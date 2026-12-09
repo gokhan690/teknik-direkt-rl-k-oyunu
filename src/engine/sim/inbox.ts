@@ -1,0 +1,28 @@
+import type { GameState, InboxItem, InboxParams } from '../model/state';
+
+/** Gelen kutusunda tutulacak en fazla kayıt; eskiler atılır (kayıt boyutu bütçesi). */
+export const INBOX_LIMIT = 200;
+
+export function addInboxItem(state: GameState, key: string, params: InboxParams = {}): InboxItem {
+  const item: InboxItem = { id: state.nextInboxId++, day: state.today, key, params, read: false };
+  state.inbox.push(item);
+  if (state.inbox.length > INBOX_LIMIT) state.inbox.splice(0, state.inbox.length - INBOX_LIMIT);
+  return item;
+}
+
+export function markInboxRead(state: GameState, id: number | 'all'): number {
+  let changed = 0;
+  for (const item of state.inbox) {
+    if (!item.read && (id === 'all' || item.id === id)) {
+      item.read = true;
+      changed++;
+    }
+  }
+  return changed;
+}
+
+export function unreadCount(state: GameState): number {
+  let n = 0;
+  for (const item of state.inbox) if (!item.read) n++;
+  return n;
+}

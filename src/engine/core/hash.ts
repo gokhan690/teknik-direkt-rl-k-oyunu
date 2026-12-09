@@ -1,0 +1,161 @@
+/**
+ * Özet (hash) ve kanonik serileştirme.
+ *
+ * `canonicalStringify` aynı değer için her zaman aynı metni üretir (anahtarlar sıralı,
+ * ikili diziler etiketli base64). Hem durum özeti hem de dışa aktarılan kayıt dosyası bunu kullanır.
+ */
+
+/** Metinden 128 bit özet (cyrb128): dört adet 32 bit işaretsiz tam sayı. */
+export function hash128(text: string): readonly [number, number, number, number] {
+  let h1 = 1779033703;
+  let h2 = 3144134277;
+  let h3 = 1013904242;
+  let h4 = 2773480762;
+  for (let i = 0; i < text.length; i++) {
+    const k = text.charCodeAt(i);
+    h1 = h2 ^ Math.imul(h1 ^ k, 597399067);
+    h2 = h3 ^ Math.imul(h2 ^ k, 2869860233);
+    h3 = h4 ^ Math.imul(h3 ^ k, 951274213);
+    h4 = h1 ^ Math.imul(h4 ^ k, 2716044179);
+  }
+  h1 = Math.imul(h3 ^ (h1 >>> 18), 597399067);
+  h2 = Math.imul(h4 ^ (h2 >>> 22), 2869860233);
+  h3 = Math.imul(h1 ^ (h3 >>> 17), 951274213);
+  h4 = Math.imul(h2 ^ (h4 >>> 19), 2716044179);
+  h1 ^= h2 ^ h3 ^ h4;
+  h2 ^= h1;
+  h3 ^= h1;
+  h4 ^= h1;
+  return [h1 >>> 0, h2 >>> 0, h3 >>> 0, h4 >>> 0];
+}
+
+/** Metnin 32 haneli onaltılık özeti. */
+export function hashHex(text: string): string {
+  const h = hash128(text);
+  let out = '';
+  for (let i = 0; i < 4; i++) out += (h[i] as number).toString(16).padStart(8, '0');
+  return out;
+}
+
+/** 32 bit FNV-1a; küçük, hızlı anahtar özetleri için. */
+export function fnv1a32(text: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+// ---- base64 (motor tarayıcı API'si kullanamadığı için kendi uygulaması)
+
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+export function bytesToBase64(bytes: Uint8Array): string {
+  let out = '';
+  const n = bytes.length;
+  for (let i = 0; i < n; i += 3) {
+    const b0 = bytes[i] as number;
+    const b1 = i + 1 < n ? (bytes[i + 1] as number) : 0;
+    const b2 = i + 2 < n ? (bytes[i + 2] as number) : 0;
+    out += B64[b0 >> 2];
+    out += B64[((b0 & 3) << 4) | (b1 >> 4)];
+    out += i + 1 < n ? B64[((b1 & 15) << 2) | (b2 >> 6)] : '=';
+    out += i + 2 < n ? B64[b2 & 63] : '=';
+  }
+  return out;
+}
+
+export function base64ToBytes(text: string): Uint8Array {
+  let len = text.length;
+  if (len % 4 !== 0) throw new RangeError('base64: uzunluk 4\'ün katı değil');
+  let pad = 0;
+  if (len > 0 && text[len - 1] === '=') pad++;
+  if (len > 1 && text[len - 2] === '=') pad++;
+  const out = new Uint8Array((len / 4) * 3 - pad);
+  len -= pad;
+  let o = 0;
+  let acc = 0;
+  let bits = 0;
+  for (let i = 0; i < len; i++) {
+    const v = B64.indexOf(text[i] as string);
+    if (v < 0) throw new RangeError('base64: geçersiz karakter');
+    acc = (acc << 6) | v;
+    bits += 6;
+    if (bits >= 8) {
+      bits -= 8;
+      out[o++] = (acc >> bits) & 255;
+    }
+  }
+  return out;
+}
+
+// ---- kanonik JSON
+
+const U8_TAG = '$u8';
+
+function isPlainObject(value: object): boolean {
+  const proto = Object.getPrototypeOf(value) as unknown;
+  return proto === Object.prototype || proto === null;
+}
+
+function write(value: unknown, path: string): string {
+  if (value === null) return 'null';
+  switch (typeof value) {
+    case 'boolean':
+      return value ? 'true' : 'false';
+    case 'string':
+      return JSON.stringify(value);
+    case 'number':
+      if (!Number.isFinite(value)) throw new TypeError(`Serileştirilemez sayı (${value}) @ ${path}`);
+      return value === 0 ? '0' : String(value);
+    case 'object':
+      break;
+    default:
+      throw new TypeError(`Serileştirilemez tür (${typeof value}) @ ${path}`);
+  }
+  if (value instanceof Uint8Array) return `{"${U8_TAG}":"${bytesToBase64(value)}"}`;
+  if (Array.isArray(value)) {
+    let out = '[';
+    for (let i = 0; i < value.length; i++) {
+      if (i > 0) out += ',';
+      out += write(value[i], `${path}[${i}]`);
+    }
+    return out + ']';
+  }
+  if (!isPlainObject(value)) throw new TypeError(`Düz nesne değil @ ${path}`);
+  const record = value as Record<string, unknown>;
+  const keys = Object.keys(record).sort();
+  let out = '{';
+  let first = true;
+  for (const key of keys) {
+    const v = record[key];
+    if (v === undefined) continue;
+    if (!first) out += ',';
+    first = false;
+    out += JSON.stringify(key) + ':' + write(v, `${path}.${key}`);
+  }
+  return out + '}';
+}
+
+/** Değerin kanonik JSON metni. `undefined` alanlar atlanır; NaN/Infinity ve sınıf örnekleri hata verir. */
+export function canonicalStringify(value: unknown): string {
+  return write(value, '$');
+}
+
+/** `canonicalStringify` çıktısını geri okur (etiketli ikili diziler `Uint8Array` olur). */
+export function canonicalParse(text: string): unknown {
+  return JSON.parse(text, (_key, v: unknown) => {
+    if (v !== null && typeof v === 'object' && !Array.isArray(v)) {
+      const keys = Object.keys(v);
+      const tagged = (v as Record<string, unknown>)[U8_TAG];
+      if (keys.length === 1 && typeof tagged === 'string') return base64ToBytes(tagged);
+    }
+    return v;
+  });
+}
+
+/** Herhangi bir düz veri değerinin 32 haneli özeti. */
+export function hashValue(value: unknown): string {
+  return hashHex(canonicalStringify(value));
+}
