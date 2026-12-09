@@ -1,0 +1,455 @@
+# Teknik Direktörlük Oyunu — Ana Plan
+
+## Bağlam
+
+Telefon (dikey, 360 px) için
+çevrimdışı, tek oyunculu, Football Manager derinliğinde bir menajerlik simülasyonu sıfırdan kurulacak.
+Teknik kararlar verilmiş durumda: TS strict + React + Vite + Tailwind + Zustand; saf TS motor
+(Web Worker'da), tohumlu RNG, Dexie/IndexedDB kayıt, Vitest, tamamen kurgu veri.
+
+Kalıcı kurallar `CLAUDE.md` dosyasındadır. Fazlar sırayla uygulanır; her faz sonunda durulur ve
+gösterilir, bir sonraki faz ayrı onayla başlar.
+
+## Durum
+
+| Faz | Durum |
+|---|---|
+| Faz 0 — iskelet | sürüyor |
+| Faz 1 — oynanabilir çekirdek | onay bekliyor |
+| Faz 2–5 | planlanacak |
+
+---
+
+## 1. Klasör yapısı ve modül sınırları
+
+```
+/
+├─ CLAUDE.md                  kalıcı kurallar
+├─ docs/PLAN.md               bu plan (+ faz ilerleme işaretleri)
+├─ packs/default/             varsayılan veri paketi (JSON: isim havuzları, ülke, lig şablonu)
+├─ src/
+│  ├─ engine/                 SAF TS. DOM/React/tarayıcı API'si YOK. Math.random/Date YOK.
+│  │  ├─ core/                rng.ts, hash.ts, gameDate.ts (gün sayısı tabanlı takvim),
+│  │  │                       detMath.ts (deterministik sigmoid/üs), ids.ts, heap.ts
+│  │  ├─ model/               tüm durum tipleri (yalnızca tip + sabitler)
+│  │  ├─ datapack/            paket şeması, doğrulama, yükleme/dışa aktarma
+│  │  ├─ worldgen/            tohumdan dünya: isimler, kulüpler, oyuncular, renkler, stadyum
+│  │  ├─ competition/         fikstür üretimi, puan durumu, sıralama kuralları, düşme/çıkma
+│  │  ├─ player/              yetenek hesabı, mevki puanı, kondisyon, form, gelişim/düşüş, değer
+│  │  ├─ tactics/             dizilişler, roller, talimatlar, geçerlilik denetimi
+│  │  ├─ match/               maç motoru (durum makinesi), istatistik, oyuncu puanı
+│  │  ├─ ai/                  YZ kulüp: kadro seçimi, taktik seçimi, transfer mantığı
+│  │  ├─ transfer/            teklif, pazarlık, sözleşme, dönemler
+│  │  ├─ sim/                 oyun döngüsü: günlük boru hattı, olay kuyruğu, komutlar, sorgular
+│  │  ├─ save/                serileştirme, sürüm zarfı, migration zinciri
+│  │  ├─ balance.ts           tüm ayar katsayıları tek yerde
+│  │  └─ index.ts             motorun TEK dış yüzeyi (Engine API)
+│  ├─ worker/                 engine.worker.ts (kabuk), protocol.ts (mesaj tipleri),
+│  │                          persistence.ts (Dexie — tarayıcı API'si burada, motorda değil)
+│  ├─ app/                    React arayüzü
+│  │  ├─ bridge/              engineClient.ts (Promise tabanlı RPC + olay aboneliği)
+│  │  ├─ store/               Zustand dilimleri (yalnızca görünüm modeli/DTO önbelleği)
+│  │  ├─ i18n/                tr.json, (sonra en.json), Türkçe ek yardımcıları
+│  │  ├─ ui/                  tasarım sistemi: Button, Sheet, List, AttrBadge, TabBar…
+│  │  ├─ screens/             ekran başına klasör
+│  │  └─ routes.tsx
+│  └─ main.tsx
+├─ tests/
+│  ├─ balance/                arayüzsüz çok sezonlu denge testi + metrik raporu
+│  ├─ fixtures/saves/         eski sürüm kayıt örnekleri (migration testleri)
+│  └─ e2e/                    Playwright duman testi (360×740)
+└─ .github/workflows/ci.yml
+```
+
+**Sınırların zorla uygulanması (yalnızca gelenek değil):**
+- `src/engine` için ayrı `tsconfig.engine.json`: `lib: ["ES2022"]` (DOM yok) → `window`, `document`,
+  `indexedDB` kullanımı derleme hatası.
+- ESLint: `engine/**` içinde `no-restricted-imports` (react, dexie, `../app`, `../worker`),
+  `no-restricted-properties` (`Math.random`, `Date.now`), `no-restricted-globals` (`Date`, `performance`).
+- `app/**` motoru yalnızca `engine/index.ts` tiplerinden ve `bridge` üzerinden görür; motor fonksiyonlarını
+  doğrudan çağırmaz (her şey Worker'dan geçer).
+- Bağımlılık yönü: `app → worker/protocol → engine`. Tersi yasak.
+
+**Durum nerede yaşar:** Oyun durumunun tek kopyası Worker'dadır. Arayüz bütün durumu almaz; ekran başına
+küçük görünüm modelleri (DTO) sorgular. Zustand yalnızca bu DTO'ları ve arayüz durumunu tutar.
+
+---
+
+## 2. Çekirdek veri modeli ve kayıt şeması
+
+Tasarım ilkeleri: düz veri (sınıf yok), id ile normalize tablolar, para tam sayı, tarih tam sayı gün,
+özellikler tam sayı. Metin motor içinde tutulmaz (yalnızca anahtar + parametre; çeviri arayüzde).
+
+```ts
+// --- kimlikler ve temel tipler
+type Id<T extends string> = number & { __b: T };
+type PlayerId = Id<'player'>; type ClubId = Id<'club'>; type CompId = Id<'comp'>;
+type MatchId = Id<'match'>;  type NationId = Id<'nation'>;
+type Day = number;            // oyun başlangıcından itibaren gün; takvim gameDate.ts ile hesaplanır
+type Money = number;          // tam sayı para birimi
+type Attr = number;           // 10..200 (ekranda 1..20; ondalık gelişim için ×10 saklanır)
+
+// --- oyuncu
+interface Player {
+  id: PlayerId; firstName: string; lastName: string;
+  nationId: NationId; birthDay: Day; foot: 'L' | 'R' | 'B'; heightCm: number;
+  attrs: Uint8Array;            // sabit sıralı özellik dizisi (ATTR indeksleri model/attrs.ts)
+  positions: Uint8Array;        // 14 mevki için yatkınlık 0..20
+  ca: number; pa: number;       // mevcut / potansiyel yetenek 1..200
+  hidden: { consistency: number; bigMatches: number; injuryProne: number;
+            professionalism: number; ambition: number; loyalty: number; /* … */ };
+  condition: number;            // 0..100 maç kondisyonu
+  sharpness: number;            // 0..100 maç eksikliği
+  form: number[];               // son 5 maç puanı
+  morale: number;               // 0..100
+  injury: { type: number; until: Day } | null;
+  suspension: number;           // kalan maç
+  clubId: ClubId | null; contract: Contract | null;
+  value: Money;                 // önbellek; haftalık yeniden hesap
+  seasonStats: PlayerSeasonStats; history: PlayerSeasonLine[];
+}
+// Özellik grupları (Faz 1 seti; sonradan genişler):
+// teknik: bitiricilik, şut, pas, orta, dripling, ilk kontrol, top kapma, markaj, kafa, duran top
+// zihinsel: karar, soğukkanlılık, pozisyon alma, topsuz, vizyon, çalışkanlık, takım oyunu, agresiflik
+// fiziksel: hız, ivme, dayanıklılık, güç, zıplama, çeviklik
+// kaleci: refleks, elle kontrol, bire bir, hava hakimiyeti, dağıtım
+
+interface Contract { wage: Money; startDay: Day; endDay: Day; releaseClause: Money | null;
+                     squadRole: number; /* Faz 2: bonuslar, maddeler */ }
+
+// --- kulüp
+interface Club {
+  id: ClubId; name: string; shortName: string; nationId: NationId; city: string;
+  colors: [string, string]; stadium: { name: string; capacity: number };
+  reputation: number;           // 1..10000
+  finances: { balance: Money; transferBudget: Money; wageBudget: Money; ledger: LedgerLine[] };
+  facilities: { training: number; youth: number };   // Faz 2'de etkin
+  squad: PlayerId[]; tactic: Tactic; managerId: number | null;
+}
+
+// --- taktik
+interface Tactic {
+  formation: FormationId;                       // '4-4-2', '4-2-3-1' …
+  slots: { pos: PositionId; role: RoleId; duty: 'D' | 'S' | 'A'; playerId: PlayerId | null }[]; // 11
+  bench: PlayerId[];
+  team: { mentality: 1|2|3|4|5; tempo: 1|2|3; width: 1|2|3; pressing: 1|2|3;
+          defLine: 1|2|3; passing: 1|2|3 };
+  setPieces: { penalties: PlayerId | null; freeKicks: PlayerId | null;
+               corners: PlayerId | null; captain: PlayerId | null };
+  // Faz 3+: oyuncu talimatları, rakibe özel ayar
+}
+
+// --- müsabaka
+interface Competition { id: CompId; nationId: NationId; kind: 'league' | 'cup';
+  tier: number; name: string; clubIds: ClubId[]; rules: LeagueRules;
+  fixtures: MatchId[]; table: TableRow[]; }
+interface LeagueRules { rounds: 2; pointsWin: 3; promoted: number; relegated: number;
+  tiebreak: ('gd' | 'gf' | 'h2h')[]; subsAllowed: number; benchSize: number; }
+interface Match { id: MatchId; compId: CompId; round: number; day: Day;
+  home: ClubId; away: ClubId; result: MatchResult | null; }
+interface MatchResult { hg: number; ag: number; stats: TeamStats[]; ratings: PlayerRating[];
+  events: MatchEvent[]; /* anlatım olayları yalnızca kullanıcının maçlarında saklanır */ }
+
+// --- dünya ve oyun durumu
+interface GameState {
+  meta: { seed: string; packId: string; packHash: string; startYear: number };
+  today: Day; season: number;
+  rng: RngState;                                 // adlandırılmış akışların durumu
+  nations: Nation[]; clubs: Club[]; players: Player[]; comps: Competition[]; matches: Match[];
+  queue: ScheduledEvent[];                       // olay kuyruğu (min-heap, gün+öncelik+sıra)
+  transfers: { window: WindowState; offers: Offer[]; history: TransferRecord[] };
+  manager: { name: string; clubId: ClubId; reputation: number; history: ManagerSeasonLine[] };
+  inbox: InboxItem[];                            // { key, params, day, read, action? }
+  records: SeasonArchive[];                      // geçmiş sezon özetleri
+}
+```
+
+### Kayıt şeması
+
+- **Zarf:** `{ format: 'tdsave', schemaVersion: number, engineVersion: string, packId, packHash,
+  seed, savedAt, summary: {kulüp, tarih, sezon}, chunks }`.
+- **Parçalı saklama:** `meta`, `world` (uluslar/kulüpler/müsabakalar), `players` (özellikler `Uint8Array`
+  olarak — IndexedDB structured clone bunu ikili saklar), `matches:<sezon>`, `archive`. Yalnızca değişen
+  parçalar yazılır.
+- **Dexie tabloları:** `slots` (id, ad, özet, schemaVersion, güncelleme zamanı, boyut),
+  `chunks` (`[slotId+key]`, veri). Yuvalar: 1 otomatik kayıt (dönen) + sınırsız elle kayıt.
+- **Migration:** `engine/save/migrations.ts` içinde `vN → vN+1` saf fonksiyon zinciri. Her sürüm artışında
+  `tests/fixtures/saves/vN.tdsave` eklenir; test, tüm eski örneklerin güncel sürüme yüklenebildiğini doğrular.
+  Daha yeni sürümlü kayıt açılmaya çalışılırsa anlaşılır hata.
+- **Dışa/içe aktarma:** tek dosya `.tdsave` = gzip (`CompressionStream`) uygulanmış zarf. İçe aktarmada şema
+  doğrulaması + migration.
+- **Boyut bütçesi (nihai kapsam tahmini):** ~25 bin oyuncu × ~300 B ≈ 7,5 MB + maç arşivi. Anlatım olayları
+  yalnızca kullanıcı maçlarında; eski sezon maçları özet satıra indirgenir. Hedef < 20 MB; CI'da ölçülür.
+- **Veri paketi:** `packs/default/pack.json` + şema (`engine/datapack/schema.ts`): ülkeler, ad/soyad
+  havuzları, şehirler, kulüp adı kalıpları, lig şablonları, renk paletleri. Paket ya "tohumdan üret"
+  kuralları ya da hazır varlık listeleri (ileride editör çıktısı) içerebilir. Doğrulama: valibot.
+
+---
+
+## 3. Simülasyon döngüsü
+
+### Zaman ve olay kuyruğu
+- Zaman birimi **gün**. Kullanıcı "Devam et"e basınca motor, bir **durma noktasına** kadar gün gün ilerler:
+  kullanıcının maç günü, yanıt bekleyen teklif/karar, transfer döneminin son günü, sezon sonu.
+- `ScheduledEvent { day, priority, seq, type, payload }` min-heap'te tutulur. Tek seferlik olaylar (maç,
+  sözleşme bitişi, teklif son tarihi) ve takvim olayları (dönem aç/kapa, sezon devri, genç üretimi) aynı
+  kuyruktan geçer. `seq` eşit önceliklerde kararlı sıra sağlar (determinizm).
+
+### Günlük boru hattı (sabit sıra)
+1. Güne ait kuyruk olayları (dönem açılışı, sözleşme bitişi, teklif cevapları…)
+2. Toparlanma/antrenman: kondisyon, sakatlık iyileşmesi (Faz 2: antrenman etkisi)
+3. Maçlar: YZ maçları tam hızda; kullanıcının maçı varsa **dur** ve etkileşimli maça geç
+4. Maç sonrası: puan durumu, istatistik, ceza/sakatlık, moral, form
+5. YZ kulüp kararları (transfer teklifleri, kadro) — haftanın belirli günlerinde
+6. Finans (maç günü geliri; aylık maaş)
+7. Haftalık: oyuncu gelişimi, değer güncellemesi
+8. Gelen kutusu/haber üretimi, otomatik kayıt noktası
+
+Sezon devri ayrı bir olaydır: ödüller → düşme/çıkma → yaşlanma/emeklilik → genç üretimi → yeni fikstür.
+
+### Determinizm
+- RNG: `sfc32`, tohum metinden `hash → splitmix` ile. **Adlandırılmış akışlar:** `rng.stream('match', matchId)`,
+  `rng.stream('transfer', day)` gibi; her akış ana tohum + anahtardan türetilir. Böylece bir sisteme yeni
+  rastgele çağrı eklemek diğerlerini kaydırmaz ve maçlar sıradan bağımsız aynı sonucu verir.
+- Kayan nokta tuzakları: `Math.exp/pow/sin/log` JS motorları arasında son bitte farklı olabilir. Motor yalnızca
+  `+ − × ÷ sqrt` ve `detMath.ts` içindeki kendi yaklaşık fonksiyonlarını kullanır (ESLint ile zorlanır).
+- Yineleme sırası: yalnızca diziler ve id sıralı döngüler; nesne anahtarı sırasına güvenilmez.
+- **Durum özeti (hash):** kanonik serileştirme üzerinden FNV-1a. Testler "aynı tohum + aynı komutlar → aynı
+  hash"i doğrular; isteğe bağlı komut günlüğü ile hata ayıklamada yeniden oynatma.
+
+### Worker iletişimi
+```ts
+// app → worker
+type Request =
+  | { id: number; kind: 'cmd';   cmd: Command }      // durumu değiştirir
+  | { id: number; kind: 'query'; q: Query };          // salt okunur DTO ister
+type Command =
+  | { type: 'newGame'; seed: string; packId: string; managerName: string; clubId?: ClubId }
+  | { type: 'advance' }                               // sonraki durma noktasına kadar
+  | { type: 'setTactic'; tactic: Tactic }
+  | { type: 'match.start' } | { type: 'match.step'; until: 'nextEvent' | 'halfTime' | 'end' }
+  | { type: 'match.sub'; out: PlayerId; in: PlayerId } | { type: 'match.setTactic'; tactic: Tactic }
+  | { type: 'transfer.offer'; /* … */ } | { type: 'transfer.respond'; /* … */ }
+  | { type: 'save'; slotId: string } | { type: 'load'; slotId: string }
+  | { type: 'export'; slotId: string } | { type: 'import'; file: ArrayBuffer };
+// worker → app
+type Response = { id: number; ok: true; data: unknown } | { id: number; ok: false; error: EngineError };
+type Push =
+  | { kind: 'progress'; day: Day; label: string }     // ilerleme çubuğu
+  | { kind: 'stopped'; reason: StopReason }           // maç günü, karar bekleniyor…
+  | { kind: 'matchEvents'; events: MatchEvent[] }     // canlı anlatım akışı
+  | { kind: 'invalidate'; views: ViewKey[] };         // hangi DTO'lar bayatladı
+```
+- İnce, kendi yazdığımız tipli RPC (Comlink yok). `invalidate` gelince Zustand ilgili görünümü yeniden sorgular.
+- Dexie, Worker kabuğunda çalışır (`worker/persistence.ts`): büyük kayıt verisi ana iş parçacığına taşınmaz.
+  Motor yalnızca `serialize()/deserialize()` verir.
+- Aynı Engine API testlerde Worker olmadan doğrudan çağrılır (arayüzsüz denge testi bu yolla koşar).
+
+---
+
+## 4. Maç motoru
+
+### Yaklaşım: bölge tabanlı, top sahipliği zinciri (olay tabanlı)
+Yeniden başlatılabilir durum makinesi: `createMatch(ctx) → MatchState`, `stepMatch(state, until)`,
+`applyMatchCommand(state, cmd)`. **Kullanıcı maçı ve YZ maçları aynı kodu koşar**; hızlı modda yalnızca
+anlatım olayı üretimi kapatılır (RNG tüketimi aynı kalır → aynı sonuç).
+
+1. **Hazırlık:** Saha 3 koridor × 6 dilim = 18 bölge. Her oyuncu için *etkin özellik* =
+   özellik × mevki yatkınlığı × kondisyon × moral/form × rol uyumu. Diziliş + rol/görev her oyuncuya
+   bölge başına hücum/savunma varlık ağırlığı verir. Sonuç takım başına bölge güç haritasıdır; oyuncu
+   değişikliği, taktik değişikliği, kırmızı kart ve her 5 dakikada (yorgunluk) yeniden hesaplanır.
+2. **Döngü:** Maç ~180–200 top sahipliğinden oluşur; her biri tempo ayarına bağlı süre tüketir.
+   Top sahipliği içinde adım adım:
+   - *Eylem seçimi* (kısa pas, uzun top, dripling, orta, ara pası, şut): top sahibinin rolü, takım
+     talimatları ve bölgeye göre ağırlıklı seçim.
+   - *İkili mücadele:* hücumcu(lar) ve o bölgedeki savunmacı(lar) varlık ağırlığına göre seçilir.
+     `p = sigmoid((A − D) / k)`; A ve D eyleme özgü özellik karışımı (ör. dripling: dripling+çeviklik+hız
+     ↔ top kapma+pozisyon alma+hız). Sonuç: ilerle / topu koru / kaybet / faul / taç-korner / ofsayt.
+   - *Pozisyon:* son dilimde fırsat kalitesi → şut tipi, mesafe, baskı → **xG**.
+   - *Şut:* isabet (bitiricilik, soğukkanlılık, baskı) → blok → kaleci (refleks/pozisyon ↔ şut kalitesi)
+     → gol / kurtarış (tutma, çelme → korner veya dönen top).
+   - *Duran toplar:* korner, serbest vuruş, penaltı ayrı küçük çözümleyiciler (taktikteki görevliler).
+   - *Disiplin ve sakatlık:* faul şiddeti × agresiflik → sarı/kırmızı; temas + yatkınlık → sakatlık.
+3. **Yorgunluk:** dakika başına kondisyon düşüşü = dayanıklılık, tempo, pres ve rolün iş yüküne bağlı.
+4. **Etkenler:** ev sahibi avantajı, takım uyumu, moral, gizli özellikler (istikrar, büyük maç).
+5. **Çıktı:** her olay `{ minute, type, zone, playerId, otherId, outcome }` — metin içermez; arayüz i18n
+   şablonlarından Türkçe anlatım üretir (çeşit seçimi olay id'sinden türetilir, RNG'yi etkilemez).
+   Bölge koordinatı baştan kaydedildiği için Faz 4'teki 2D görünüm aynı olay akışını oynatır.
+6. **Oyuncu puanı:** olay başına katkı (pas, top kapma, şut, gol, asist, hata, kurtarış) toplanır,
+   mevkiye göre ağırlıklanır, 6,7 ortalamalı 1–10 ölçeğine oturtulur.
+7. **YZ menajer:** en iyi 11 seçimi, skor ve dakikaya göre mentalite/değişiklik kuralları.
+
+Tüm katsayılar `engine/balance.ts` içinde; `npm run balance` metrik tablosu basar.
+
+### Denge metrikleri (testte aralık dışına çıkınca kırmızı)
+
+| Alan | Metrik | Hedef aralık |
+|---|---|---|
+| Gol | maç başına gol | 2,5 – 3,0 |
+| Sonuç | ev / beraberlik / deplasman | %43–48 / %23–28 / %26–32 |
+| Skor | 0-0 oranı; 5+ farklı maç | %6–9; < %2,5 |
+| Şut | takım başına şut; isabet oranı; gole çevirme | 11–14; %32–38; %9–12 |
+| xG | toplam xG ↔ toplam gol sapması | < %5 |
+| Top | topa sahip olma uçları | %30–70 dışı nadir (< %3) |
+| Disiplin | maç başına sarı; kırmızı; penaltı | 3,5–4,5; 0,15–0,25; 0,22–0,32 |
+| Diğer | korner; faul (maç başına) | 9–11; 22–28 |
+| Lig | şampiyon / sonuncu maç başına puan | 2,1–2,5 / 0,55–0,95 |
+| Lig | takım gücü ↔ puan sıra korelasyonu | 0,75–0,90 (ne kura ne kader) |
+| Birey | gol kralı (34 maç); ortalama puan | 18–30 gol; 6,6–6,9 |
+| Sakatlık | takım başına sezonluk sakatlık | 15–25 |
+| 10 sezon | lig ortalama CA kayması; yaş ortalaması | ±%3; 25–27 |
+| 10 sezon | sistemdeki toplam para artışı; maaş/gelir | yıllık < %5; %50–75 |
+| 10 sezon | oyuncu değeri dağılımı (medyan, en üst %1) | başlangıca göre ±%25 |
+| 10 sezon | iflas eden kulüp; kadro büyüklüğü | 0; 20–32 |
+| Performans | tek maç (Node, hızlı mod); 1 hafta | < 1,5 ms; bütçe aşağıda |
+
+Performans bütçesi: orta Android ≈ masaüstü Node'un 4–6 katı yavaş varsayımıyla CI'da Node eşikleri
+(1 hafta < 350 ms) kullanılır; gerçek cihaz ölçümü faz sonu kontrol listesinde.
+
+---
+
+## 5. Ekran haritası ve gezinme
+
+**Kabuk:** üst başlık (kulüp, tarih) · içerik · **sabit "Devam et" şeridi** (her ekranda aynı yerde, alt
+sekmenin hemen üstünde; sıradaki olayı da yazar: "Devam et · Cmt: X – Y") · alt sekme çubuğu (5 sekme).
+Yönlendirme: React Router (hash tabanlı — PWA ve Capacitor'da sorunsuz). Detaylar yığın (stack) olarak açılır.
+Filtre/sıralama/sütun seti seçimi alt sayfa (bottom sheet). Dokunma hedefi ≥ 44 px, koyu tema varsayılan.
+
+```
+Açılış ─ Ana Menü ─┬─ Yeni Oyun: tohum → dünya üretimi → kulüp seçimi → menajer adı
+                   ├─ Devam Et / Kayıtlar (yuvalar, dışa/içe aktar, sil)
+                   └─ Ayarlar (dil, tema, anlatım hızı)
+
+Oyun içi alt sekmeler
+1. Ana Sayfa   sıradaki maç kartı · gelen kutusu · lig özeti · haberler
+               [F3: yönetim güveni, basın]
+2. Kadro       Oyuncular (liste: 3-4 sütun + sütun seti seçici) → Oyuncu Detayı
+               (Genel | Özellikler | Sözleşme | Geçmiş) → Karşılaştır
+               Taktik (saha görünümü: diziliş, rol/görev, talimatlar, duran top görevlileri, yedekler)
+               [F2: Antrenman · F4: Dinamikler]
+3. Müsabaka    Fikstür · Puan Durumu (dokununca kulüp) · İstatistik (gol/asist/puan)
+               → Kulüp Detayı → kadrosu → Oyuncu Detayı    [F3: kupalar, diğer ülkeler]
+4. Transfer    Oyuncu Arama (filtre sayfası) · Kısa Liste · Teklifler (gelen/giden) · Geçmiş
+               → Teklif Yap / Pazarlık alt sayfası         [F2: Scouting, kiralama, maddeler]
+5. Kulüp       Genel · Finans (özet) · Geçmiş/Rekorlar · Kaydet/Menü
+               [F2: Altyapı, Tesisler · F4: Personel · F3: İş başvurusu]
+
+Maç akışı (tam ekran, alt sekme gizli; "Devam et" aynı konumda bağlama göre etiket değiştirir)
+Maç Önü (kadrolar, rakip özeti) → Canlı Maç (skor, dakika, anlatım akışı, hız, duraklat;
+alt sayfalar: Değişiklik | Taktik | İstatistik | Puanlar) → Devre Arası → Maç Sonu
+(istatistik, puanlar, diğer sonuçlar) → Ana Sayfa
+```
+
+Özellik gösterimi: sayı + renk bandı (1–20; 5 kademe), `AttrBadge` bileşeni; karşılaştırmada yan yana
+fark vurgusu. Türkçe anlatım için ek yardımcıları (`'in/'ın/'un/'ün`, `'e/'a`, `'den/'dan`) i18n katmanında.
+
+---
+
+## 6. Görev listesi
+
+Her görev: küçük, kendi testiyle biter, ayrı commit. `✓ ölçüt` kabul koşuludur.
+
+### Faz 0 — İskelet (bu onayla yapılacak tek faz)
+
+| # | Görev | ✓ Ölçüt |
+|---|---|---|
+| 0.1 | `docs/PLAN.md` ve `CLAUDE.md` yaz | dosyalar depoda |
+| 0.2 | Vite + React + TS strict iskeleti; npm betikleri (`dev, build, typecheck, lint, test, balance, e2e`) | `npm run build` geçer |
+| 0.3 | Tailwind (koyu tema belirteçleri, 44 px yardımcıları), temel `ui/` (Button, Screen, TabBar, Sheet) | 360 px'te ekran görüntüsü |
+| 0.4 | Motor sınırı: `tsconfig.engine.json` (DOM'suz) + ESLint yasakları | motor içinde `document`/`Math.random` yazınca lint/tsc kırılır (test ile kanıt) |
+| 0.5 | `core/rng.ts`: sfc32, metin tohumu, adlandırılmış akışlar, durum kaydet/yükle, `int/float/pick/shuffle/weighted/normal` | bilinen vektör testleri; dağılım testi; akış bağımsızlığı testi |
+| 0.6 | `core/gameDate.ts`, `core/hash.ts` (FNV-1a + kanonik serileştirme), `core/detMath.ts`, `core/heap.ts` | birim testleri (artık yıl, haftanın günü, heap sırası) |
+| 0.7 | Asgari `GameState` + Engine API iskeleti (`newGame`, `advance` gün sayacı, `query`) + olay kuyruğu | "aynı tohum → aynı hash" testi |
+| 0.8 | `save/`: zarf, `serialize/deserialize`, migration zinciri (örnek v1→v2 testi ile) | gidiş-dönüş testi; eski örnek yükleme testi |
+| 0.9 | Worker kabuğu + `protocol.ts` + `engineClient.ts` (Promise RPC, push olayları) | sahte Worker ile birim testi |
+| 0.10 | `worker/persistence.ts` (Dexie): yuvalar, parçalı yazma, otomatik kayıt, gzip dışa/içe aktarma | `fake-indexeddb` ile test |
+| 0.11 | i18n altyapısı (i18next, `tr.json`, Türkçe ek yardımcıları) | ek yardımcıları birim testi |
+| 0.12 | Uygulama kabuğu: Ana Menü → Yeni Oyun (tohum) → oyun kabuğu (5 boş sekme + sabit Devam et, gün ilerler) → Kaydet/Yükle/Dışa-İçe aktar | elle + e2e |
+| 0.13 | PWA (vite-plugin-pwa: manifest, çevrimdışı önbellek, `storage.persist()` isteği) | çevrimdışı açılış e2e |
+| 0.14 | Denge testi koşum takımı iskeleti (arayüzsüz çalıştırıcı + metrik raporlayıcı, şimdilik boş metrik) | `npm run balance` çalışır |
+| 0.15 | Playwright duman testi (360×740): yeni oyun → 7 gün ilerle → kaydet → yenile → yükle | CI'da geçer |
+| 0.16 | GitHub Actions: lint, typecheck, test, build, e2e | dalda yeşil |
+
+**Faz 0 sonunda gösterilecek:** çalışan kabuk (ekran görüntüleri), test/CI çıktısı, klasör yapısı.
+Oynanış yok; mimarinin uçtan uca kanıtı var (Worker ↔ arayüz ↔ kayıt ↔ determinizm).
+
+### Faz 1 — Oynanabilir çekirdek (ayrı onayla)
+
+| # | Görev | ✓ Ölçüt |
+|---|---|---|
+| 1.1 | Model tipleri: Player, Club, Tactic, Competition, Match; özellik/mevki sabitleri | tsc |
+| 1.2 | Veri paketi şeması + doğrulama + varsayılan paket (1 ülke: isim havuzu, şehirler, kalıplar) | geçersiz paket reddi testi |
+| 1.3 | Dünya üretimi: kulüpler (itibar eğrisi, renk, stadyum, bütçe) | aynı tohum aynı dünya; ad çakışması yok |
+| 1.4 | Oyuncu üretimi: mevkiye göre özellik profili, CA/PA, yaş dağılımı, sözleşme, kadro dengesi | her kulüpte mevki başına asgari sayı; CA ↔ itibar korelasyonu |
+| 1.5 | `player/`: mevki puanı, CA hesabı, piyasa değeri, maaş beklentisi | tekdüzelik testleri |
+| 1.6 | Fikstür (çift devreli, ev/deplasman dengesi), takvim yerleşimi | her takım 34 maç, 17 ev; art arda ev ≤ 2 |
+| 1.7 | Puan durumu, sıralama kuralları | bilinen örnek tablolar |
+| 1.8 | Taktik modeli: 6–8 diziliş, mevki başına 2–3 rol, takım talimatları, geçerlilik | geçersiz 11 reddi |
+| 1.9 | YZ kadro/taktik seçimi (sakat/cezalı hariç en iyi 11 + yedek) | hep geçerli kadro |
+| 1.10 | Maç motoru A: hazırlık, bölge güç haritası | simetri testi (eşit takımlar ≈ eşit) |
+| 1.11 | Maç motoru B: top sahipliği döngüsü, mücadeleler, şut/xG/kaleci | 10 bin maçta gol/şut aralıkta |
+| 1.12 | Maç motoru C: duran toplar, kart, sakatlık, yorgunluk, uzatma dakikası | disiplin metrikleri aralıkta |
+| 1.13 | Maç motoru D: değişiklik/taktik komutları, YZ maç içi kararlar, durum makinesi `step` | duraklat-devam ≡ kesintisiz (aynı hash) |
+| 1.14 | İstatistik + oyuncu puanı | puan ortalaması/dağılımı aralıkta |
+| 1.15 | Günlük boru hattı: maç günü, toparlanma, ceza, form/moral (basit) | bir sezon arayüzsüz biter |
+| 1.16 | Oyuncu gelişimi/düşüşü (haftalık, yaş eğrisi), emeklilik | 10 sezonda CA kayması ±%3 |
+| 1.17 | Sezon devri: düşme/çıkma, arşiv, yaşlanma, basit genç üretimi (kadro tamamlama), yeni fikstür | 10 sezon kesintisiz |
+| 1.18 | Basit finans: maaş, bilet, sıralama ödülü, bütçe | iflas yok |
+| 1.19 | Basit transfer: dönemler, değer tabanlı teklif, YZ kabul/ret, basit sözleşme, serbest oyuncu, YZ↔YZ transfer | kadro 20–32; para korunumu testi |
+| 1.20 | Gelen kutusu olayları (maç sonucu, teklif, sakatlık, dönem) | anahtar+parametre, metin yok |
+| 1.21 | **10 sezon denge testi** + metrik raporu + performans eşiği | tablo yeşil; CI'da koşar |
+| 1.22 | Sorgu DTO'ları (kadro, oyuncu, tablo, fikstür, arama…) | tip + anlık görüntü testleri |
+| 1.23 | Arayüz: Yeni Oyun akışı (kulüp seçimi) | e2e |
+| 1.24 | Arayüz: Kadro listesi (sütun setleri, sıralama/filtre sayfası), Oyuncu Detayı, Karşılaştır | 360 px, yatay kaydırma yok |
+| 1.25 | Arayüz: Taktik ekranı (dokun-değiştir, rol/görev sayfası) | geçersiz kadroda uyarı |
+| 1.26 | Arayüz: Fikstür, Puan Durumu, İstatistik, Kulüp Detayı | — |
+| 1.27 | Arayüz: Maç akışı (maç önü, canlı anlatım, hız, değişiklik/taktik, devre, maç sonu) + Türkçe anlatım şablonları | e2e: maç oynanır |
+| 1.28 | Arayüz: Transfer (arama, teklif, pazarlık, gelen teklifler), Ana Sayfa, Gelen Kutusu, Finans özeti | e2e |
+| 1.29 | Sezon sonu ekranı (şampiyon, düşenler/çıkanlar, ödüller) + kayıt şeması v1 sabitleme | tam sezon e2e (hızlı) |
+| 1.30 | Cilâ: boş/yükleniyor durumları, erişilebilirlik, performans ölçümü, kayıt boyutu ölçümü | kontrol listesi |
+
+Faz 2–5 görevleri ilgili fazın başında aynı ayrıntıda çıkarılıp `docs/PLAN.md`'ye eklenecek.
+
+---
+
+## 7. Riskler ve açık sorular
+
+### Riskler
+| Risk | Önlem |
+|---|---|
+| Maç motoru dengesi en büyük emek kalemi; "gerçekçi hissettirme" uzun ayar ister | Metrik tablosu ilk günden CI'da; katsayılar tek dosyada; her değişiklikte 10 sezon raporu |
+| Nihai kapsamda (çok ülke) haftalık < 2 sn hedefi tam detaylı motorla tutmayabilir | Faz 3'te arka plan ligleri için basitleştirilmiş "hızlı sonuç" modeli (aynı güç haritası, olay zinciri yok). Faz 1'den itibaren maç başına süre ölçülür |
+| Tarayıcılar arası kayan nokta farkı determinizmi bozar | `detMath.ts`, yasaklı `Math.*` listesi, CI'da hash altın değerleri |
+| iOS Safari, ana ekrana eklenmemiş PWA verisini ~7 gün kullanılmayınca silebilir | `storage.persist()`, belirgin "dışa aktar" hatırlatması; kalıcı çözüm Capacitor sürümü |
+| Kayıt formatı erken donarsa migration yükü | Faz 1 sonuna kadar şema "v0 – uyumluluk sözü yok"; v1 Faz 1 sonunda sabitlenir |
+| Rastgele isim birleşimleri gerçek kişilerle çakışabilir | Havuzlar yaygın ad/soyadlardan; bilinen ünlü birleşimleri için engel listesi |
+| Kapsam çok geniş; fazlar uzayabilir | Her faz oynanabilir biter; faz içi görevler küçük ve bağımsız commit |
+| Türkçe ekler ve büyük/küçük harf (İ/ı) anlatımda bozuk görünür | i18n ek yardımcıları + `tr` yerel ayarı, birim testli |
+
+### Karar beklediğim sorular (parantez içi: yanıt gelmezse uygulayacağım varsayılan)
+1. **Özellik ölçeği:** 1–20 mi, 1–100 mü? *(1–20 görünür, içeride ondalıklı)*
+2. **Faz 1 lig yapısı:** kademe başına kaç takım, kaç düşer/çıkar? *(18 + 18 takım, 3 düşer / 3 çıkar, play-off yok)*
+3. **Kurgu coğrafya:** gerçek ülke ve şehir adları + kurgu kulüp adları mı (ör. "Eskişehir Demirspor" değil,
+   "Eskişehir Yıldırım SK" gibi), yoksa tamamen uydurma ülke/şehirler mi? İlk ülke Türkiye benzeri mi?
+   *(gerçek ülke/şehir adları, tamamen kurgu kulüpler; ilk ülke Türkiye)*
+4. **Para birimi:** *(€, tam sayı)*
+5. **Kulüp seçimi:** oyuncu iki kademeden istediği kulübü seçebilsin mi? *(evet)*
+6. **Faz 1 maç deneyimi:** hız ayarlı canlı anlatım + değişiklik/taktik müdahalesi + "anında sonuç" seçeneği yeterli mi? *(evet)*
+7. **Oyunun adı ve uygulama kimliği** (PWA adı, ileride mağaza paketi kimliği)? *(geçici ad: "Teknik Direktör")*
+8. **Yayın:** telefonda deneyebilmen için CI'dan GitHub Pages'e otomatik yayın kurayım mı? *(hayır; istersen Faz 0 sonunda eklerim)*
+9. **Araçlar:** paket yöneticisi npm, CI GitHub Actions, e2e Playwright uygun mu? *(evet)*
+10. **Sezon takvimi:** sezon Ağustos–Mayıs, yaz ve kış transfer dönemi, başlangıç 2026/27? *(evet)*
+
+Bu soruların hiçbiri Faz 0'ı engellemiyor; yanıtların Faz 1 başlamadan netleşmesi yeterli.
+
+---
+
+## Doğrulama (Faz 0)
+
+- `npm run lint && npm run typecheck && npm test && npm run build` yeşil.
+- Sınır kanıtı: motor klasörüne bilerek `document`/`Math.random` koyan test senaryosu kırılıyor.
+- Determinizm: aynı tohumla iki bağımsız çalıştırma → aynı durum hash'i; kaydet → yükle → ilerle ile
+  kesintisiz ilerleme aynı hash.
+- `npm run e2e` (Playwright, 360×740): yeni oyun → ilerle → kaydet → sayfayı yenile → yükle → dışa aktar →
+  içe aktar; çevrimdışı açılış. Ekran görüntüleri sana gösterilir.
+- GitHub Actions dalda yeşil; değişiklikler `claude/compassionate-wright-fnfo3b` dalına gönderilir (PR açılmaz).
