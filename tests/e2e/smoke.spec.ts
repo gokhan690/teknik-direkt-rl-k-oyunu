@@ -4,28 +4,73 @@ import { expect, test, type Page } from '@playwright/test';
 const SHOTS = process.env.E2E_SCREENSHOT_DIR;
 
 async function shot(page: Page, name: string): Promise<void> {
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` });
+  if (!SHOTS) return;
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${SHOTS}/${name}.png` });
 }
 
-async function startGame(page: Page, name: string, seed: string): Promise<void> {
+/** Yeni oyun: ad + tohum → kulüp seçimi → oyun. `club` listedeki sıradır (itibara göre dizili). */
+async function startGame(page: Page, name: string, seed: string, club = 4): Promise<void> {
   await page.goto('./');
   await page.getByTestId('menu-new').click();
   await page.getByTestId('manager-name').fill(name);
   await page.getByTestId('seed').fill(seed);
+  await page.getByTestId('to-clubs').click();
+  await page.getByTestId('club-choice').nth(club).click();
   await page.getByTestId('start-game').click();
   await expect(page.getByTestId('manager')).toHaveText(name);
 }
+
+/** Alt şeritteki tek düğme: ekrana göre "Devam et", "Maçı başlat", "Yeni sezona geç"… */
+const mainButton = (page: Page) => page.locator('[data-testid="today"]').locator('xpath=../..').getByRole('button');
 
 /** "Devam et"e basar ve tarih değişene kadar bekler. */
 async function advance(page: Page): Promise<void> {
   const before = await page.getByTestId('today').textContent();
   await page.getByTestId('continue').click();
-  await expect(page.getByTestId('today')).not.toHaveText(before ?? '');
-  await expect(page.getByTestId('continue')).toBeEnabled();
+  await expect(page.getByTestId('today')).not.toHaveText(before ?? '', { timeout: 30_000 });
+  await expect(mainButton(page)).toBeEnabled();
+}
+
+type Stop = 'match' | 'season' | 'day';
+
+/**
+ * Oyunu bir adım ilerletir: maç günündeyse maçı hızlı sonuçla oynatır, sezon bittiyse durur,
+ * değilse "Devam et"e basar. Dönen değer ne olduğunu söyler.
+ */
+async function step(page: Page): Promise<Stop> {
+  const button = mainButton(page);
+  await expect(button).toBeEnabled({ timeout: 30_000 });
+  const id = await button.getAttribute('data-testid');
+  if (id === 'season-next') return 'season';
+  if (id === 'match-start') {
+    await page.getByTestId('quick-result').click();
+    await expect(page.getByTestId('report')).toBeVisible({ timeout: 30_000 });
+    return 'match';
+  }
+  const label = ((await button.textContent()) ?? '').trim();
+  if (label !== 'Devam et') {
+    // Bekleyen maç ya da sezon özeti: düğme o ekrana götürür.
+    await button.click();
+    await expect(page).toHaveURL(/\/game\/(match|season)/);
+    return 'day';
+  }
+  await advance(page);
+  return 'day';
+}
+
+/** İlk maça kadar ilerler ve maç öncesi ekranında durur. */
+async function toFirstMatch(page: Page): Promise<void> {
+  for (let i = 0; i < 40; i++) {
+    if ((await mainButton(page).getAttribute('data-testid')) === 'match-start') return;
+    await step(page);
+  }
+  throw new Error('maç gününe ulaşılamadı');
 }
 
 async function stateHash(page: Page): Promise<string> {
   await page.getByRole('link', { name: 'Kulüp' }).click();
+  await page.getByTestId('tab-game').click();
   const hash = page.getByTestId('state-hash');
   await expect(hash).toHaveText(/^[0-9a-f]{32}$/);
   return (await hash.textContent()) ?? '';
@@ -36,7 +81,18 @@ async function expectNoHorizontalScroll(page: Page): Promise<void> {
   expect(overflow).toBe(0);
 }
 
-test('yeni oyun → ilerle → kaydet → yenile → yükle: durum birebir geri gelir', async ({ page }) => {
+/** Görünen bütün düğme ve bağlantılar en az 44×44 px olmalı. */
+async function expectTouchTargets(page: Page, where: string): Promise<void> {
+  const small = await page.evaluate(() =>
+    [...document.querySelectorAll('button, a, select, input:not([type="file"])')]
+      .map((el) => ({ rect: el.getBoundingClientRect(), text: (el.textContent ?? '').trim().slice(0, 30) || el.getAttribute('aria-label') || el.tagName }))
+      .filter(({ rect }) => rect.width > 0 && rect.height > 0 && (rect.height < 44 || rect.width < 44))
+      .map(({ rect, text }) => `${text} (${Math.round(rect.width)}×${Math.round(rect.height)})`),
+  );
+  expect(small, where).toEqual([]);
+}
+
+test('yeni oyun → kulüp seç → kaydet → yenile → yükle: durum birebir geri gelir', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'Teknik Direktör' })).toBeVisible();
   await shot(page, '01-ana-menu');
@@ -44,12 +100,19 @@ test('yeni oyun → ilerle → kaydet → yenile → yükle: durum birebir geri 
   await page.getByTestId('menu-new').click();
   await page.getByTestId('manager-name').fill('Deniz');
   await page.getByTestId('seed').fill('E2E-TOHUM');
-  await shot(page, '02-yeni-oyun');
+  await page.getByTestId('to-clubs').click();
+  // 18 + 18 kulüp, hepsi seçilebilir.
+  await expect(page.getByTestId('club-choice')).toHaveCount(36);
+  await shot(page, '02-kulup-secimi');
+  await page.getByTestId('club-choice').nth(4).click();
+  const clubName = (await page.getByTestId('club-choice-name').nth(4).textContent()) ?? '';
   await page.getByTestId('start-game').click();
 
+  await expect(page.getByTestId('club-name')).toHaveText(clubName);
   await expect(page.getByTestId('today')).toHaveText('1 Temmuz 2026');
-  await expect(page.getByTestId('today-detail')).toHaveText('Çarşamba · 1. gün');
-  await expect(page.getByTestId('inbox-item')).toHaveCount(1);
+  await expect(page.getByTestId('today-detail')).toHaveText('Çarşamba · 2026/27');
+  await expect(page.getByTestId('next-match')).toBeVisible();
+  await shot(page, '03-ana-sayfa');
 
   // Türkçe hâl eki: motor yalnızca adı gönderir, eki çeviri katmanı getirir.
   const tabsBefore = await page.getByRole('navigation').boundingBox();
@@ -58,20 +121,14 @@ test('yeni oyun → ilerle → kaydet → yenile → yükle: durum birebir geri 
   // Alt sayfa arkadaki ekranı kaydırmaz: sekme çubuğu yerinden oynamaz.
   await page.waitForTimeout(300);
   expect(await page.getByRole('navigation').boundingBox()).toEqual(tabsBefore);
-  await shot(page, '03-gelen-kutusu-detay');
   await page.getByRole('button', { name: 'Kapat' }).click();
 
-  // İlk durma noktası: 6 Temmuz Pazartesi (haftalık özet). İkincisi bir hafta sonra.
   await advance(page);
-  await expect(page.getByTestId('today')).toHaveText('6 Temmuz 2026');
-  await advance(page);
-  await expect(page.getByTestId('today')).toHaveText('13 Temmuz 2026');
-  await expect(page.getByTestId('inbox-item')).toHaveCount(3);
-  await expect(page.getByTestId('unread')).toHaveText('2 okunmamış');
-  await shot(page, '04-ana-sayfa');
+  await expect(page.getByTestId('today')).not.toHaveText('1 Temmuz 2026');
+  const today = (await page.getByTestId('today').textContent()) ?? '';
 
   const hash = await stateHash(page);
-  await shot(page, '05-kulup');
+  await shot(page, '04-kulup-oyun');
   await page.getByTestId('save-new').click();
   await expect(page.getByTestId('notice')).toContainText('kaydedildi');
 
@@ -80,38 +137,31 @@ test('yeni oyun → ilerle → kaydet → yenile → yükle: durum birebir geri 
   await expect(page.getByTestId('menu-continue')).toBeVisible();
   await page.getByTestId('menu-saves').click();
   await expect(page.getByTestId('slot')).toHaveCount(2); // elle kayıt + otomatik kayıt
-  await shot(page, '06-kayitlar');
-  await page.getByTestId('slot').filter({ hasText: 'Deniz · 13 Temmuz 2026' }).first().click();
-  await page.waitForTimeout(300);
-  await shot(page, '07-kayit-alt-sayfa');
+  await page.getByTestId('slot').filter({ hasText: `Deniz · ${today}` }).first().click();
+  await shot(page, '05-kayitlar');
   await page.getByTestId('slot-load').click();
 
-  await expect(page.getByTestId('today')).toHaveText('13 Temmuz 2026');
+  await expect(page.getByTestId('today')).toHaveText(today);
+  await expect(page.getByTestId('club-name')).toHaveText(clubName);
   expect(await stateHash(page)).toBe(hash);
 });
 
 test('aynı tohum + aynı kararlar ayrı bir cihazda aynı durum özetini verir', async ({ browser }) => {
-  const hashes: string[] = [];
-  for (let device = 0; device < 2; device++) {
+  test.setTimeout(120_000);
+  const play = async (seed: string): Promise<string> => {
     const context = await browser.newContext();
     const page = await context.newPage();
-    await startGame(page, 'Ada', 'AYNI-TOHUM');
-    await advance(page);
-    await advance(page);
-    await advance(page);
-    hashes.push(await stateHash(page));
+    await startGame(page, 'Ada', seed);
+    await toFirstMatch(page);
+    await step(page); // ilk maç, hızlı sonuç
+    await step(page);
+    const hash = await stateHash(page);
     await context.close();
-  }
-  expect(hashes[0]).toBe(hashes[1]);
-
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  await startGame(page, 'Ada', 'BASKA-TOHUM');
-  await advance(page);
-  await advance(page);
-  await advance(page);
-  expect(await stateHash(page)).not.toBe(hashes[0]);
-  await context.close();
+    return hash;
+  };
+  const first = await play('AYNI-TOHUM');
+  expect(await play('AYNI-TOHUM')).toBe(first);
+  expect(await play('BASKA-TOHUM')).not.toBe(first);
 });
 
 test('dışa aktar → sil → içe aktar: kayıt dosyadan geri gelir', async ({ page }) => {
@@ -127,7 +177,7 @@ test('dışa aktar → sil → içe aktar: kayıt dosyadan geri gelir', async ({
   const downloadPromise = page.waitForEvent('download');
   await page.getByTestId('slot-export').click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe('teknik-direktor-isil-oz-2026-07-06.tdsave');
+  expect(download.suggestedFilename()).toMatch(/^teknik-direktor-isil-oz-2026-07-\d\d\.tdsave$/);
   const bytes = await readFile(await download.path());
   expect(bytes[0]).toBe(0x1f); // gzip
   expect(bytes.length).toBeLessThan(20 * 1024 * 1024);
@@ -165,26 +215,210 @@ test('telefon arayüzü kuralları: yatay kaydırma yok, Devam et sabit, dokunma
   expect(continueBox).not.toBeNull();
   expect(continueBox!.height).toBeGreaterThanOrEqual(44);
 
+  const check = async (where: string) => {
+    // "Devam et" her ekranda piksel piksel aynı yerde.
+    expect(await mainButton(page).boundingBox(), where).toEqual(continueBox);
+    await expectNoHorizontalScroll(page);
+    await expectTouchTargets(page, where);
+  };
+
   for (const tab of ['Kadro', 'Müsabaka', 'Transfer', 'Kulüp', 'Ana Sayfa']) {
     await page.getByRole('link', { name: tab }).click();
     await expect(page.getByRole('link', { name: tab })).toHaveAttribute('aria-current', 'page');
-    // "Devam et" her sekmede piksel piksel aynı yerde.
-    expect(await page.getByTestId('continue').boundingBox()).toEqual(continueBox);
-    await expectNoHorizontalScroll(page);
-    if (tab === 'Kadro') await shot(page, '08-kadro-yakinda');
-
-    // Görünen bütün düğme ve bağlantılar en az 44 px yüksekliğinde.
-    const small = await page.evaluate(() =>
-      [...document.querySelectorAll('button, a')]
-        .map((el) => ({ rect: el.getBoundingClientRect(), text: (el.textContent ?? '').trim() }))
-        .filter(({ rect }) => rect.width > 0 && (rect.height < 44 || rect.width < 44))
-        .map(({ rect, text }) => `${text} (${Math.round(rect.width)}×${Math.round(rect.height)})`),
-    );
-    expect(small).toEqual([]);
+    await check(tab);
   }
+
+  // Kadro: sütun setleri, filtre alt sayfası, oyuncu detayı, taktik.
+  await page.getByRole('link', { name: 'Kadro' }).click();
+  await expect(page.getByTestId('player-row')).not.toHaveCount(0);
+  await shot(page, '06-kadro');
+  for (const set of ['Durum', 'İstatistik', 'Sözleşme']) {
+    await page.getByTestId('column-sets').getByRole('radio', { name: set }).click();
+    await check(`Kadro · ${set}`);
+  }
+  await page.getByTestId('open-filter').click();
+  await check('Kadro · filtre');
+  await shot(page, '07-kadro-filtre');
+  await page.getByRole('button', { name: 'Kapat' }).click();
+  await page.getByTestId('player-row').first().click();
+  await expect(page.getByTestId('player-attrs')).toBeVisible();
+  await check('Oyuncu · özellikler');
+  await shot(page, '08-oyuncu');
+  await page.getByTestId('tab-stats').click();
+  await check('Oyuncu · istatistik');
+  await page.getByTestId('tab-deal').click();
+  await check('Oyuncu · sözleşme');
+  await page.getByTestId('back').click();
+  await page.getByTestId('tab-tactic').click();
+  await expect(page.getByTestId('tactic-slot')).toHaveCount(11);
+  await check('Taktik');
+  await shot(page, '09-taktik');
+
+  // Müsabaka: puan durumu, fikstür, istatistik.
+  await page.getByRole('link', { name: 'Müsabaka' }).click();
+  await expect(page.getByTestId('league-table').locator('li')).toHaveCount(18);
+  await shot(page, '10-puan-durumu');
+  await page.getByTestId('tab-fixtures').click();
+  await check('Fikstür');
+  await shot(page, '11-fikstur');
+  await page.getByTestId('tab-stats').click();
+  await check('İstatistik');
+
+  // Transfer: arama, filtre, teklifler.
+  await page.getByRole('link', { name: 'Transfer' }).click();
+  await expect(page.getByTestId('search-count')).toBeVisible();
+  await shot(page, '12-transfer');
+  await page.getByTestId('search-filter').click();
+  await check('Transfer · filtre');
+  await page.getByRole('button', { name: 'Kapat' }).click();
+  for (const tab of ['offers', 'shortlist', 'history']) {
+    await page.getByTestId(`tab-${tab}`).click();
+    await check(`Transfer · ${tab}`);
+  }
+
+  // Kulüp: genel, mali durum.
+  await page.getByRole('link', { name: 'Kulüp' }).click();
+  await check('Kulüp · genel');
+  await page.getByTestId('tab-finance').click();
+  await expect(page.getByTestId('finance')).toBeVisible();
+  await check('Kulüp · mali durum');
+  await shot(page, '13-mali-durum');
 
   // Devam et'e basmak her sekmede zamanı ilerletir.
   await page.getByRole('link', { name: 'Transfer' }).click();
+  await advance(page);
+});
+
+test('taktik ve transfer: diziliş değişir, serbest oyuncu kadroya katılır', async ({ page }) => {
+  await startGame(page, 'Kaan', 'TRANSFER');
+
+  // Diziliş değişince sahada yine 11 oyuncu olur ve taktik geçerli kalır.
+  await page.getByRole('link', { name: 'Kadro' }).click();
+  await page.getByTestId('tab-tactic').click();
+  const formation = page.getByTestId('formation');
+  const before = await formation.inputValue();
+  const other = await formation.locator('option').evaluateAll((options, current) => (options as HTMLOptionElement[]).map((o) => o.value).find((v) => v !== current), before);
+  await formation.selectOption(other!);
+  await expect(formation).toHaveValue(other!);
+  await expect(page.getByTestId('tactic-slot')).toHaveCount(11);
+  await expect(page.getByTestId('tactic-problems')).toHaveCount(0);
+
+  await page.getByTestId('tab-players').click();
+  await expect(page.getByTestId('squad-summary')).toContainText('26 / 26 oyuncu');
+
+  // Serbest oyuncu: bonservis yok, doğrudan sözleşme.
+  await page.getByRole('link', { name: 'Transfer' }).click();
+  await page.getByTestId('search-filter').click();
+  await page.getByRole('radio', { name: 'Serbest' }).click();
+  await page.getByRole('button', { name: 'Uygula' }).click();
+  await expect(page.getByTestId('player-row').first()).toContainText('Serbest oyuncu');
+  await page.getByTestId('player-row').first().click();
+  await page.getByTestId('tab-deal').click();
+  await page.getByTestId('make-offer').click();
+
+  await expect(page).toHaveURL(/tab=offers/);
+  await page.getByTestId('offer-contract').click();
+  await shot(page, '14-sozlesme');
+  await page.getByTestId('contract-submit').click();
+  await expect(page.getByTestId('transfer-notice')).toContainText('imzayı attı');
+
+  await page.getByTestId('tab-history').click();
+  await expect(page.getByTestId('transfer-history').locator('li')).not.toHaveCount(0);
+  await page.getByRole('link', { name: 'Kadro' }).click();
+  await expect(page.getByTestId('squad-summary')).toContainText('27 / 27 oyuncu');
+});
+
+test('canlı maç: anlatım akar, oyuncu değişir, devre arası ve maç sonu gelir', async ({ page }) => {
+  test.setTimeout(180_000);
+  await startGame(page, 'Efe', 'CANLI-MAC');
+  await toFirstMatch(page);
+  await expect(page.getByTestId('pre-match')).toBeVisible();
+  await shot(page, '15-mac-oncesi');
+
+  await page.getByTestId('match-start').click();
+  await expect(page.getByTestId('live-match')).toBeVisible();
+  await page.getByTestId('match-speed').getByRole('radio', { name: '4×' }).click();
+  await expect(page.getByTestId('commentary').locator('li')).not.toHaveCount(0);
+  await expect(page.getByTestId('commentary').locator('li').nth(3)).toBeVisible({ timeout: 20_000 });
+  await shot(page, '16-canli-mac');
+
+  // Maç sürerken "Devam et" şeridi aynı yerde kalır; düğme duraklatır.
+  await expect(page.getByTestId('match-toggle')).toHaveText('Duraklat');
+  await page.getByTestId('match-toggle').click();
+  await expect(page.getByTestId('match-toggle')).toHaveText('Devam ettir');
+  const status = await page.getByTestId('match-status').textContent();
+  await page.waitForTimeout(1200);
+  await expect(page.getByTestId('match-status')).toHaveText(status ?? '');
+
+  // Oyuncu değişikliği ve oyun anlayışı.
+  await page.getByTestId('tab-lineup').click();
+  await page.getByTestId('match-mentality').getByRole('radio', { name: 'Ofansif' }).click();
+  await expect(page.getByTestId('match-mentality').getByRole('radio', { name: 'Ofansif' })).toBeChecked();
+  const outName = ((await page.getByTestId('pitch-player').nth(9).locator('span').nth(1).textContent()) ?? '').trim();
+  await page.getByTestId('pitch-player').nth(9).click();
+  await page.getByTestId('sub-candidate').first().click();
+  await expect(page.getByTestId('pitch-player').nth(9)).not.toContainText(outName);
+  await shot(page, '17-mac-kadro');
+  await page.getByTestId('tab-stats').click();
+  await expect(page.getByTestId('match-stats')).toBeVisible();
+  await page.getByTestId('tab-feed').click();
+  await expect(page.getByTestId('commentary')).toContainText(outName);
+
+  await page.getByTestId('match-toggle').click();
+  await expect(page.getByTestId('match-second-half')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId('match-status')).toHaveText('Devre arası');
+  await page.getByTestId('match-second-half').click();
+  await expect(page.getByTestId('match-finish')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId('match-status')).toHaveText('Maç bitti');
+  const score = await page.getByTestId('score').textContent();
+  await page.getByTestId('match-finish').click();
+
+  await expect(page.getByTestId('report')).toBeVisible();
+  await expect(page.getByTestId('score')).toHaveText(score ?? '');
+  await shot(page, '18-mac-raporu');
+  await page.getByTestId('tab-ratings').click();
+  await expect(page.getByTestId('report-ratings').locator('li')).not.toHaveCount(0);
+  await expect(page.getByTestId('continue')).toHaveText('Devam et');
+});
+
+test('tam sezon: 34 hafta oynanır, sezon özeti gelir, yeni sezon başlar', async ({ page }) => {
+  test.setTimeout(600_000);
+  await startGame(page, 'Sezon', 'TAM-SEZON');
+
+  let matches = 0;
+  for (let i = 0; i < 400; i++) {
+    const stop = await step(page);
+    if (stop === 'match') matches++;
+    if (stop === 'season') break;
+  }
+  expect(matches).toBe(34);
+
+  await expect(page.getByTestId('season-summary')).toBeVisible();
+  await expect(page.getByTestId('season-user')).toBeVisible();
+  await expect(page.getByTestId('season-summary')).toContainText('2026/27 sezonu');
+  await expect(page.getByTestId('season-summary')).toContainText('Gol kralı');
+  await shot(page, '19-sezon-ozeti');
+  await expectNoHorizontalScroll(page);
+
+  // Sezon bitmeden puan durumunda herkes 34 maç oynamış olmalı.
+  await page.getByRole('link', { name: 'Müsabaka' }).click();
+  await expect(page.getByTestId('table-row-own')).toContainText('34');
+  await shot(page, '20-sezon-sonu-puan');
+
+  await mainButton(page).click();
+  await page.getByTestId('season-next').click();
+  await expect(page.getByTestId('home')).toBeVisible();
+  await expect(page.getByTestId('continue')).toHaveText('Devam et');
+
+  // Yeni sezon 1 Temmuz'da açılır: fikstür çekilir, sezon etiketi değişir.
+  for (let i = 0; i < 12 && !(await page.getByTestId('today').textContent())?.includes('Temmuz 2027'); i++) await step(page);
+  await expect(page.getByTestId('today-detail')).toContainText('2027/28');
+  await page.getByRole('link', { name: 'Ana Sayfa' }).click();
+  await expect(page.getByTestId('next-match')).toBeVisible();
+
+  // Yeni sezonda puan durumu sıfırdan başlar.
+  await page.getByRole('link', { name: 'Müsabaka' }).click();
+  await expect(page.getByTestId('league-table').locator('li')).toHaveCount(18);
   await advance(page);
 });
 
@@ -204,8 +438,10 @@ test('çevrimdışı açılır ve oynanır (PWA)', async ({ page, context }) => 
 
   await page.getByTestId('menu-new').click();
   await page.getByTestId('manager-name').fill('Çevrimdışı');
+  await page.getByTestId('to-clubs').click();
+  await page.getByTestId('club-choice').first().click();
   await page.getByTestId('start-game').click();
   await advance(page);
-  await expect(page.getByTestId('today')).toHaveText('6 Temmuz 2026');
+  await expect(page.getByTestId('today')).not.toHaveText('1 Temmuz 2026');
   await context.setOffline(false);
 });
