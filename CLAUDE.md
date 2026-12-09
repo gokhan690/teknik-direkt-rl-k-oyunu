@@ -56,9 +56,8 @@ Bir işi bitmiş saymadan önce `npm run check` yeşil olmalı; arayüze dokunul
 - Kayıt formatı sürümlüdür (`engine/save`). Durum şeklini değiştiren her değişiklik: `SCHEMA_VERSION`
   artışı + `migrations.ts` içinde `vN → vN+1` adımı + `tests/fixtures/saves/` altına eski sürüm örneği.
 - Yeni sürümün örnek kaydı: `WRITE_FIXTURE=1 npx vitest run tests/fixtures`. Var olan örnek dosyalar değiştirilmez.
-- Faz 1 bitene kadar şema "v0 dönemi"dir: migration altyapısı test edilir ama eski kayıtlarla uyumluluk
-  sözü verilmez. Faz 1 sonunda şema dondurulur ve `MIN_SUPPORTED_VERSION` o sürüme çekilir; ondan sonra
-  her şekil değişikliği gerçek migration + örnek kayıtla gelir.
+- Şema Faz 1 sonunda **v2** olarak donduruldu (`MIN_SUPPORTED_VERSION = 2`; daha eski kayıtlar "çok eski"
+  hatasıyla reddedilir). Artık her şekil değişikliği gerçek migration + örnek kayıtla gelir.
 - Bütçe: kayıt dosyası 20 MB altında.
 
 ## Test

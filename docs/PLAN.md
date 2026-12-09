@@ -15,8 +15,8 @@ Faz 0 sonrası); her faz "kapanış kapısı"ndan geçer ve kısa bir durum notu
 | Faz | Durum |
 |---|---|
 | Faz 0 — iskelet | tamamlandı |
-| Faz 1 — oynanabilir çekirdek | sürüyor |
-| Faz 2 — tam transfer, finans, scouting, antrenman, altyapı | sırada |
+| Faz 1 — oynanabilir çekirdek | tamamlandı |
+| Faz 2 — tam transfer, finans, scouting, antrenman, altyapı | sürüyor |
 | Faz 3 — çok ülke, kupalar, YZ menajerler, yönetim ve basın | sırada |
 | Faz 4 — 2D maç, kadro dinamikleri, personel, milli takımlar | sırada |
 | Faz 5 — editör, denge ayarı, mağaza hazırlığı | sırada |
@@ -406,7 +406,9 @@ Oynanış yok; mimarinin uçtan uca kanıtı var (Worker ↔ arayüz ↔ kayıt 
 - **Kayıt şeması v1** yalnızca Faz 0 iskeletini içeriyor; Faz 1 bitene kadar "v0 dönemi" kuralı geçerli
   (bkz. CLAUDE.md), yani Faz 1'de dünya eklenirken şema serbestçe değişecek.
 
-### Faz 1 — Oynanabilir çekirdek
+### Faz 1 — Oynanabilir çekirdek (tamamlandı)
+
+Görevlerin tamamı (1.1–1.30) bitti; sapmalar aşağıdaki sonuç notlarında.
 
 | # | Görev | ✓ Ölçüt |
 |---|---|---|
@@ -441,7 +443,75 @@ Oynanış yok; mimarinin uçtan uca kanıtı var (Worker ↔ arayüz ↔ kayıt 
 | 1.29 | Sezon sonu ekranı (şampiyon, düşenler/çıkanlar, ödüller) + kayıt şeması v1 sabitleme | tam sezon e2e (hızlı) |
 | 1.30 | Cilâ: boş/yükleniyor durumları, erişilebilirlik, performans ölçümü, kayıt boyutu ölçümü | kontrol listesi |
 
-Faz 2–5 görevleri ilgili fazın başında aynı ayrıntıda çıkarılıp `docs/PLAN.md`'ye eklenecek.
+#### Faz 1 sonuç notları (ölçümler, plandan sapmalar, basitleştirmeler)
+
+**Ölçümler (kapanış kapısı):** 260 birim testi, 8 uçtan uca test (tam sezon dahil) ve 41 metriklik denge
+tablosu yeşil. 10 sezon: maç başına 2,71 gol, ev sahibi galibiyeti %45, şampiyon 2,28 / sonuncu 0,58 puan ortalaması,
+kadro gücü ↔ puan korelasyonu 0,80, iflas yok, toplam para yıllık +%0,1. Ortalama hafta 37 ms, en yavaş
+hafta 102 ms (bütçe: masaüstünde 330 ms ≈ telefonda 2 sn). Kayıt 1,3 MB (sıkıştırılmamış). Arayüzden tam
+sezon (34 hafta, hızlı sonuç) Playwright ile 20 saniyede oynanıyor.
+
+**Kayıt şeması v2 olarak donduruldu** (`MIN_SUPPORTED_VERSION = 2`); Faz 0 iskelet kayıtları "çok eski"
+hatasıyla reddedilir. Bundan sonra her şekil değişikliği migration + örnek kayıtla gelir.
+
+**Netleşen kararlar**
+
+- Özellikler `Uint8Array` yerine düz `number[]` (10..200): JSON kaydı ve durum özeti için ek dönüşüm
+  gerekmiyor; 1.000 oyuncuda bellek farkı önemsiz.
+- Varsayılan veri paketi JSON dosyası değil TS modülü (`engine/datapack/defaultPack.ts`); yerleşik paket
+  kayıtta taşınmaz, yerleşik olmayan paket kayıtla birlikte taşınır.
+- Otomatik kayıt: her maçtan sonra, sezon sonunda, maçsız dönemde haftada bir ve uygulama arka plana
+  alınırken.
+- "Devam et" durma noktaları: maç günü, yanıt bekleyen teklif (gelen kutusu), sezon sonu; yoksa 7 gün.
+- Yeni sezon 1 Temmuz'da açılır; sezon sonu ekranı son maçtan sonra gelir ve aradaki haftalar boş geçer.
+- Alt kulüplerin puanı için iki ekonomi ayarı: maaş bütçesi kasadaki paradan pay alır
+  (`finance.reserveWageShare`), lig değiştiren kulübün itibarı yeni ligin bandına çekilir.
+  "Sonuncu maç başına puan" hedefi 0,55 yerine 0,50–0,95 (gerçek liglerde sonuncu ortalaması ≈ 0,55;
+  alt sınır dört tohumda da tutuyor).
+- Oyuncu değeri metriklerinin tabanı oyun başı değil ilk sezon sonu (üretilen dünya ilk sezonda dengeye
+  oturuyor).
+
+**Basitleştirildi**
+
+- basitleştirildi: veri paketi doğrulaması elle yazıldı (valibot eklenmedi); hata `pack.invalid` + alan yolu.
+- basitleştirildi: puan eşitliğinde ikili averaj yok; sıra puan → averaj → atılan gol → galibiyet → kulüp kimliği.
+- basitleştirildi: ikinci kademeden düşme yok (altında lig yok); lig adları genel ("Türkiye Birinci Ligi").
+- basitleştirildi: kart cezaları sezon başında sıfırlanır; sarı kart sınırı tek eşik (4 sarı = 1 maç).
+- basitleştirildi: maç içinde arayüzden yalnızca oyuncu değişikliği ve oyun anlayışı değişir; maç içi
+  değişiklikler kulübün kayıtlı taktiğine geri yazılmaz. Diziliş/rol değişikliği maç dışında yapılır.
+- basitleştirildi: transfer tek adımlıdır (teklif → kabul / karşı teklif / ret → sözleşme: maaş + süre).
+  Taksit, bonus, kiralama, menajer payı Faz 2'de. YZ kulüpleri kullanıcının oyuncusunu yalnızca teklifle
+  alır; ilk transfer dönemi bilerek sakin geçer.
+- basitleştirildi: finans tek kasa + sezonluk gelir/gider defteri; borç, faiz ve finansal kurallar Faz 2'de.
+- basitleştirildi: genç üretimi sezon devrinde kadro tamamlama olarak çalışır (altyapı takımı yok).
+- basitleştirildi: moral ve form tek sayıdır; etkenleri (süre, sonuç) kabaca işlenir. Antrenman yok,
+  gelişim yaş eğrisi + oynama süresiyle haftalık ilerler.
+- basitleştirildi: oyuncu karşılaştırma yalnızca kendi kadrondan biriyle ve özellik düzeyinde.
+- basitleştirildi: motor modüllerinin birim testleri dosya başına değil klasör başına toplandı
+  (`match.test.ts`, `player.test.ts`…); örnek kayıt testi alan alan değil şekil (anahtar/tip) karşılaştırır.
+- basitleştirildi: maç dakikaları uzatmalarla birlikte sayılır (tam maç 90 yerine 95–97 dakika görünebilir).
+
+### Faz 2 — Tam transfer, finans, scouting, antrenman, altyapı
+
+Şema v2 donduğu için bu fazda durum şeklini değiştiren her görev `SCHEMA_VERSION` artışı + migration +
+örnek kayıtla gelir (görevler tek şema sürümünde toplanabilir: v3).
+
+| # | Görev | ✓ Ölçüt |
+|---|---|---|
+| 2.1 | Sözleşme modeli genişler: süre, maaş, imza parası, bonuslar (maç/gol), serbest kalma bedeli, kadro rolü vaadi; şema v3 + migration | v2 örnek kayıt açılır; sözleşme alanları dolu |
+| 2.2 | Sözleşme pazarlığı (oyuncu talepleri, karşı teklif turları, sabır), sözleşme yenileme aynı akışla | tur sayısı sınırlı; kabul/ret kuralları testli |
+| 2.3 | Bonservis pazarlığı: peşinat + taksit, sonraki satış payı, maç/gol bonusu maddeleri; vadesi gelen ödemeler | para korunumu testi (taksitler dahil) |
+| 2.4 | Kiralama (maaş paylaşımı, satın alma opsiyonu, dönüş), serbest oyuncu ve sözleşmesi biten oyuncuyla ön anlaşma | kiralık oyuncu sezon sonunda döner |
+| 2.5 | YZ kulüp transfer mantığı: kadro ihtiyacı analizi, hedef listesi, satış/kiralama kararı, bütçe disiplini | 10 sezon: kadro 20–32, transfer sayısı aralıkta |
+| 2.6 | Finans: sponsor, bilet/kombine, yayın geliri, ödül, maaş, tesis gideri, borç/faiz, aylık bilanço, maaş/gelir sınırı | iflas yok; maaş/gelir aralıkta |
+| 2.7 | Scouting: gözlemci görevleri (lig/mevki/oyuncu), **bilgi sisi** (özellikler aralık olarak; bilgi düzeyi zamanla artar), rapor, kısa liste | bilinmeyen oyuncuda aralık; görev sonunda daralır |
+| 2.8 | Antrenman: haftalık program, yoğunluk, bireysel odak, yük → kondisyon/sakatlık riski, gelişime etkisi | yoğunluk ↔ sakatlık/gelişim tekdüzelik testi |
+| 2.9 | Altyapı: yıllık genç üretimi (tesis ve itibar etkili), U19 kadrosu ve ligi (hızlı sonuç), A takıma çıkarma | genç akışı ↔ emeklilik dengesi |
+| 2.10 | Tesis seviyeleri ve yatırım kararları (antrenman, altyapı, stadyum kapasitesi) | yatırım maliyeti/etkisi testli |
+| 2.11 | Ekranlar: pazarlık akışı, Finans (özet/gelir-gider/maaş), Scouting (görevler/raporlar/kısa liste), Antrenman, Altyapı, Tesisler | e2e; 360 px kuralları |
+| 2.12 | Denge: 10 sezonda para enflasyonu, maaş/gelir, değer dağılımı, genç akışı ↔ emeklilik dengesi | tablo yeşil |
+
+Faz 3–5 görevleri ilgili fazın başında aynı ayrıntıda çıkarılıp buraya eklenecek.
 
 ---
 
