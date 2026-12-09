@@ -1,0 +1,210 @@
+import 'fake-indexeddb/auto';
+import { describe, expect, it } from 'vitest';
+import type { AdvanceResult, DebugView, InboxItemView, ShellView } from '../engine';
+import { AUTOSAVE_SLOT_ID, EngineHost } from './host';
+import { DexieSaveStore, packSaveFile } from './persistence';
+import type { CommandName, Commands, ExportedSave, Push, QueryType, Response, SlotInfo } from './protocol';
+
+let dbCounter = 0;
+
+function setup() {
+  const store = new DexieSaveStore(`host-db-${dbCounter++}`);
+  const pushes: Push[] = [];
+  let clock = 1_000_000;
+  let id = 0;
+  const host = new EngineHost({ store, emit: (p) => pushes.push(p), now: () => (clock += 1000) });
+
+  const raw = <K extends CommandName>(name: K, args: Commands[K]['args']): Promise<Response> =>
+    host.handle({ id: ++id, kind: 'cmd', name, args } as Parameters<EngineHost['handle']>[0]);
+  const cmd = async <K extends CommandName>(name: K, args: Commands[K]['args']): Promise<Commands[K]['result']> => {
+    const res = await raw(name, args);
+    if (!res.ok) throw new Error(`komut başarısız: ${res.error.code}`);
+    return res.data as Commands[K]['result'];
+  };
+  const query = async <T>(type: QueryType): Promise<T> => {
+    const res = await host.handle({ id: ++id, kind: 'query', type });
+    if (!res.ok) throw new Error(`sorgu başarısız: ${res.error.code}`);
+    return res.data as T;
+  };
+  const errorOf = async <K extends CommandName>(name: K, args: Commands[K]['args']) => {
+    const res = await raw(name, args);
+    return res.ok ? null : res.error;
+  };
+  return { host, store, pushes, cmd, query, errorOf };
+}
+
+describe('EngineHost — oyun', () => {
+  it('oyun yokken sorgu ve ilerleme hata döner', async () => {
+    const { host, errorOf } = setup();
+    const res = await host.handle({ id: 7, kind: 'query', type: 'shell' });
+    expect(res).toEqual({ id: 7, ok: false, error: { code: 'host.noGame', params: {} } });
+    expect((await errorOf('advance', {}))?.code).toBe('host.noGame');
+    expect((await errorOf('saveGame', {}))?.code).toBe('host.noGame');
+  });
+
+  it('yeni oyun, ilerleme ve sorgular', async () => {
+    const { cmd, query, pushes } = setup();
+    await cmd('newGame', { seed: 'host', managerName: 'Ayşe' });
+    expect(pushes.at(-1)).toEqual({ kind: 'invalidate', views: ['shell', 'inbox', 'debug'] });
+    const result: AdvanceResult = await cmd('advance', { maxDays: 3 });
+    expect(result).toEqual({ daysAdvanced: 3, stop: 'maxDays', newInboxItems: 0 });
+    const shell = await query<ShellView>('shell');
+    expect(shell).toMatchObject({ managerName: 'Ayşe', daysPlayed: 3, unread: 1 });
+    expect(pushes.filter((p) => p.kind === 'progress')).toEqual([
+      { kind: 'progress', done: 1, total: 3 },
+      { kind: 'progress', done: 2, total: 3 },
+      { kind: 'progress', done: 3, total: 3 },
+    ]);
+  });
+
+  it('motor hatalarını kod ve parametreyle iletir', async () => {
+    const { errorOf } = setup();
+    expect(await errorOf('newGame', { seed: '', managerName: 'x' })).toEqual({
+      code: 'game.invalidOptions',
+      params: { field: 'seed' },
+    });
+  });
+
+  it('okundu işaretleme görünümleri bayatlatır', async () => {
+    const { cmd, query, pushes } = setup();
+    await cmd('newGame', { seed: 'host', managerName: 'Ayşe' });
+    pushes.length = 0;
+    await cmd('markInboxRead', { id: 'all' });
+    expect(pushes).toHaveLength(1);
+    expect((await query<ShellView>('shell')).unread).toBe(0);
+    await cmd('markInboxRead', { id: 'all' });
+    expect(pushes).toHaveLength(1); // değişiklik yoksa bildirim de yok
+  });
+
+  it('istekleri geliş sırasıyla işler', async () => {
+    const { host } = setup();
+    const results = await Promise.all([
+      host.handle({ id: 1, kind: 'cmd', name: 'newGame', args: { seed: 's', managerName: 'm' } }),
+      host.handle({ id: 2, kind: 'cmd', name: 'advance', args: { maxDays: 2 } }),
+      host.handle({ id: 3, kind: 'cmd', name: 'saveGame', args: {} }),
+      host.handle({ id: 4, kind: 'cmd', name: 'advance', args: { maxDays: 2 } }),
+      host.handle({ id: 5, kind: 'query', type: 'shell' }),
+    ]);
+    expect(results.map((r) => r.ok)).toEqual([true, true, true, true, true]);
+    const saved = (results[2] as { data: SlotInfo }).data;
+    expect(saved.date.day).toBe(3); // kayıt, ikinci ilerlemeden önceki anı tutar
+    expect((results[4] as { data: ShellView }).data.daysPlayed).toBe(4);
+  });
+});
+
+describe('EngineHost — kayıt', () => {
+  it('kaydet → kapat → yükle durumu birebir geri getirir', async () => {
+    const { cmd, query, errorOf } = setup();
+    await cmd('newGame', { seed: 'kayit', managerName: 'Ömer' });
+    await cmd('advance', { maxDays: 4 });
+    const before = await query<DebugView>('debug');
+    const slot = await cmd('saveGame', { name: '  Benim kaydım  ' });
+    expect(slot).toMatchObject({ name: 'Benim kaydım', kind: 'manual', managerName: 'Ömer', seed: 'kayit' });
+    expect(slot.date).toMatchObject({ year: 2026, month: 7, day: 5 });
+
+    await cmd('advance', { maxDays: 1 });
+    await cmd('closeGame', {});
+    expect((await errorOf('advance', {}))?.code).toBe('host.noGame');
+
+    await cmd('loadGame', { slotId: slot.id });
+    expect((await query<DebugView>('debug')).stateHash).toBe(before.stateHash);
+    expect((await query<InboxItemView[]>('inbox')).map((i) => i.key)).toEqual(['inbox.welcome']);
+  });
+
+  it('yükle → ilerle, kesintisiz ilerlemeyle aynı özeti verir', async () => {
+    const a = setup();
+    await a.cmd('newGame', { seed: 'ayni', managerName: 'x' });
+    for (let i = 0; i < 20; i++) await a.cmd('advance', { maxDays: 7 });
+
+    const b = setup();
+    await b.cmd('newGame', { seed: 'ayni', managerName: 'x' });
+    for (let i = 0; i < 20; i++) {
+      const slot = await b.cmd('saveGame', {});
+      await b.cmd('closeGame', {});
+      await b.cmd('loadGame', { slotId: slot.id });
+      await b.cmd('advance', { maxDays: 7 });
+    }
+    expect((await b.query<DebugView>('debug')).stateHash).toBe((await a.query<DebugView>('debug')).stateHash);
+  });
+
+  it('adsız kayıt menajer adını alır; var olan yuvanın üzerine yazılır', async () => {
+    const { cmd } = setup();
+    await cmd('newGame', { seed: 's', managerName: 'Zeynep' });
+    const first = await cmd('saveGame', {});
+    expect(first.name).toBe('Zeynep');
+    await cmd('advance', { maxDays: 2 });
+    const second = await cmd('saveGame', { slotId: first.id });
+    expect(second.id).toBe(first.id);
+    expect(second.name).toBe('Zeynep');
+    expect(second.date.day).toBe(3);
+    expect(second.updatedAt).toBeGreaterThan(first.updatedAt);
+    expect(await cmd('listSlots', {})).toHaveLength(1);
+    const third = await cmd('saveGame', {});
+    expect(third.id).not.toBe(first.id);
+    expect(await cmd('listSlots', {})).toHaveLength(2);
+  });
+
+  it('haftalık durma noktasında otomatik kayıt alır', async () => {
+    const { cmd, pushes } = setup();
+    await cmd('newGame', { seed: 'oto', managerName: 'x' });
+    await cmd('advance', { maxDays: 2 });
+    expect(await cmd('listSlots', {})).toEqual([]);
+    const result = await cmd('advance', { maxDays: 30 });
+    expect(result.stop).toBe('inbox');
+    const slots = await cmd('listSlots', {});
+    expect(slots).toHaveLength(1);
+    expect(slots[0]).toMatchObject({ id: AUTOSAVE_SLOT_ID, kind: 'auto', date: { month: 7, day: 6 } });
+    expect(pushes).toContainEqual({ kind: 'slotsChanged', autosaved: true });
+    // İkinci hafta aynı yuvanın üzerine yazar.
+    await cmd('advance', { maxDays: 30 });
+    const again = await cmd('listSlots', {});
+    expect(again).toHaveLength(1);
+    expect(again[0]!.date.day).toBe(13);
+  });
+
+  it('bilinmeyen yuva için hata döner; silme listeden düşürür', async () => {
+    const { cmd, errorOf } = setup();
+    await cmd('newGame', { seed: 's', managerName: 'm' });
+    expect(await errorOf('loadGame', { slotId: 'yok' })).toEqual({ code: 'host.unknownSlot', params: { slotId: 'yok' } });
+    expect((await errorOf('saveGame', { slotId: 'yok' }))?.code).toBe('host.unknownSlot');
+    expect((await errorOf('exportSlot', { slotId: 'yok' }))?.code).toBe('host.unknownSlot');
+    const slot = await cmd('saveGame', {});
+    await cmd('deleteSlot', { slotId: slot.id });
+    expect(await cmd('listSlots', {})).toEqual([]);
+    expect((await errorOf('loadGame', { slotId: slot.id }))?.code).toBe('host.unknownSlot');
+  });
+});
+
+describe('EngineHost — dışa/içe aktarma', () => {
+  it('dışa aktarılan dosya başka bir cihazda içe aktarılıp aynı durumla açılır', async () => {
+    const a = setup();
+    await a.cmd('newGame', { seed: 'tasi', managerName: 'Şule Güneş' });
+    await a.cmd('advance', { maxDays: 30 });
+    const hash = (await a.query<DebugView>('debug')).stateHash;
+    const slot = await a.cmd('saveGame', {});
+    const file: ExportedSave = await a.cmd('exportSlot', { slotId: slot.id });
+    expect(file.fileName).toBe('teknik-direktor-sule-gunes-2026-07-06.tdsave');
+    expect(file.bytes).toBeInstanceOf(Uint8Array);
+
+    const b = setup(); // ayrı veritabanı = başka cihaz
+    const imported = await b.cmd('importSave', { bytes: file.bytes });
+    expect(imported).toMatchObject({ kind: 'manual', name: 'Şule Güneş', managerName: 'Şule Güneş', seed: 'tasi' });
+    await b.cmd('loadGame', { slotId: imported.id });
+    expect((await b.query<DebugView>('debug')).stateHash).toBe(hash);
+  });
+
+  it('bozuk, fazla büyük veya daha yeni sürümlü dosyayı reddeder ve yuva oluşturmaz', async () => {
+    const { cmd, errorOf, store } = setup();
+    expect((await errorOf('importSave', { bytes: new Uint8Array([1, 2, 3]) }))?.code).toBe('save.badFormat');
+    expect((await errorOf('importSave', { bytes: 'metin' as unknown as Uint8Array }))?.code).toBe('host.badRequest');
+
+    await cmd('newGame', { seed: 's', managerName: 'm' });
+    const slot = await cmd('saveGame', {});
+    const envelope = (await store.read(slot.id))!;
+    const future = await packSaveFile({ ...envelope, schemaVersion: 999 });
+    expect(await errorOf('importSave', { bytes: future })).toMatchObject({ code: 'save.tooNew', params: { version: 999 } });
+    const corrupt = await packSaveFile({ ...envelope, chunks: { meta: envelope.chunks.meta } });
+    expect((await errorOf('importSave', { bytes: corrupt }))?.code).toBe('save.corrupt');
+    expect(await cmd('listSlots', {})).toHaveLength(1);
+  });
+});

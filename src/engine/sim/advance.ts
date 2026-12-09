@@ -16,6 +16,8 @@ export type StopReason = 'maxDays' | 'inbox';
 export interface AdvanceOptions {
   /** En fazla kaç gün ilerlenecek (varsayılan 1). Durma noktasına gelinirse daha erken biter. */
   maxDays?: number;
+  /** Her gün işlendikten sonra çağrılır (ilerleme göstergesi için). Durumu değiştirmemelidir. */
+  onDay?: (done: number, total: number) => void;
 }
 
 export interface AdvanceResult {
@@ -58,6 +60,7 @@ export function advance(state: GameState, options: AdvanceOptions = {}): Advance
   while (days < maxDays) {
     const reason = runDay(state);
     days++;
+    options.onDay?.(days, maxDays);
     if (reason !== null) {
       stop = reason;
       break;

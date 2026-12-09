@@ -6,7 +6,7 @@
  * dizisine `vN → vN+1` adımı eklenir.
  */
 
-import { canonicalParse, canonicalStringify } from '../core/hash';
+import { canonicalParse, canonicalStringify, hashHex } from '../core/hash';
 import type { Day } from '../core/gameDate';
 import { EngineError } from '../model/errors';
 import { ENGINE_VERSION, type GameState } from '../model/state';
@@ -169,4 +169,10 @@ export function decodeSaveFile(text: string): SaveEnvelope {
   }
   assertEnvelope(parsed);
   return parsed;
+}
+
+/** Bir parçanın özeti ve yaklaşık boyutu; kabuk, değişmeyen parçaları yeniden yazmamak için kullanır. */
+export function digestChunk(chunk: unknown): { hash: string; size: number } {
+  const text = canonicalStringify(chunk);
+  return { hash: hashHex(text), size: text.length };
 }

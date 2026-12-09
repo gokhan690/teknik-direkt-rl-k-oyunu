@@ -17,6 +17,7 @@ export { advance, type AdvanceOptions, type AdvanceResult, type StopReason } fro
 export { markInboxRead } from './sim/inbox';
 export { createGame, MAX_NAME_LENGTH, MAX_SEED_LENGTH, type NewGameOptions } from './sim/newGame';
 export {
+  dateView,
   hashGame,
   runQuery,
   type DateView,
@@ -30,6 +31,7 @@ export {
   assertEnvelope,
   decodeSaveFile,
   deserializeGame,
+  digestChunk,
   encodeSaveFile,
   migrateEnvelope,
   MIGRATIONS,
