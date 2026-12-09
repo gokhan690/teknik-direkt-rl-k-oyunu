@@ -1,5 +1,263 @@
 /**
  * Denge katsayıları. Maç motoru, ekonomi ve oyuncu gelişimi ayarlarının TEK yeri burasıdır;
- * başka dosyaya "sihirli sayı" yazılmaz. Faz 1'de dolacak.
+ * başka dosyaya "sihirli sayı" yazılmaz. Değerler `npm run balance` raporuna göre ayarlanır.
  */
-export const BALANCE = {} as const;
+export const BALANCE = {
+  player: {
+    /** Mevki yatkınlığı 0 olan oyuncunun o mevkideki verimi (20'de 1). */
+    familiarityFloor: 0.55,
+    /** CA 100 oyuncunun taban piyasa değeri ve CA başına üstel artış. */
+    valueBase: 1_200_000,
+    valueGrowth: 0.068,
+    /** CA 100 oyuncunun haftalık maaşı ve CA başına üstel artış. */
+    wageBase: 5_600,
+    wageGrowth: 0.058,
+    minWage: 250,
+    minValue: 5_000,
+    /** Genç oyuncuda potansiyelin değere katkısı: bu yaşta tam, `potentialEndAge` yaşında sıfır. */
+    potentialStartAge: 17,
+    potentialEndAge: 27,
+    potentialWeight: 0.65,
+    /** Yaşa göre değer çarpanı (indeks = yaş − 27; öncesi 1). */
+    ageValue: [1, 0.96, 0.9, 0.8, 0.68, 0.55, 0.42, 0.32, 0.24, 0.18, 0.14, 0.1],
+    /** Kalecilerde yaş eğrisi bu kadar yıl geç başlar. */
+    keeperAgeShift: 2,
+  },
+  world: {
+    /** Kulüp itibarından kadro ortalaması CA: taban + itibar × eğim. */
+    caBase: 55,
+    caPerRep: 0.01,
+    /** Kadro kademelerinin ortalamadan farkı ve yayılımı: ilk 11, rotasyon, gençler. */
+    tierOffset: [6, -4, -15],
+    tierSpread: [5, 5, 6],
+    /** Özellik profilinin keskinliği: kilit özellik ile ilgisiz özellik arasındaki fark. */
+    profileSpread: 52,
+    attrNoise: 11,
+    squadSize: 26,
+    freeAgents: 70,
+    /** Stadyum kapasitesi = taban + (itibar/10000)² × ölçek. */
+    stadiumBase: 4_000,
+    stadiumScale: 70_000,
+  },
+  match: {
+    /** İkili mücadelede yetenek farkının etkisi: p = sigmoid((A − D) / skillScale). Büyüdükçe fark önemsizleşir. */
+    skillScale: 68,
+    /** Ev sahibinin etkin özellik çarpanı. */
+    homeAdvantage: 1.055,
+    /** Kondisyonun etkin özelliğe etkisi: çarpan = condFloor + (1 − condFloor) × kondisyon/100. */
+    condFloor: 0.72,
+    /** Günlük form yayılımı (istikrarsız oyuncuda en fazla ± bu kadar). */
+    formSpread: 0.05,
+    /** Bölge ağırlığının uzaklıkla düşüşü (koridor, dilim). */
+    falloffX: 1.6,
+    falloffY: 1.0,
+    /** Eylem süreleri (sn). */
+    time: { pass: 4.4, dribble: 5.2, cross: 5.5, long: 6, through: 4.5, shot: 5, goal: 58, foul: 24, corner: 28, goalKick: 22, penalty: 75, injury: 70, sub: 28, offside: 18, out: 11 },
+    /** Tempo ayarının (1..3) eylem süresi çarpanı ve pas isabetine etkisi. */
+    tempoTime: [1.14, 1, 0.88],
+    tempoRisk: 0.014,
+    /** Dilime göre eylem ağırlıkları: [pas, uzun top, dripling, ara pası, orta, uzak şut]. */
+    actions: [
+      [0.8, 0.2, 0, 0, 0, 0],
+      [0.78, 0.13, 0.08, 0, 0, 0],
+      [0.72, 0.08, 0.12, 0.03, 0, 0],
+      [0.6, 0.04, 0.15, 0.03, 0.05, 0.017],
+      [0.4, 0, 0.16, 0.04, 0.3, 0.04],
+    ],
+    /** Ceza sahasında: [şut, geri pas (kesme), dripling]. */
+    boxActions: [0.6, 0.22, 0.18],
+    /** Pas yönü olasılıkları dilime göre: [ileri, yan, geri]. */
+    passDir: [[0.8, 0.2, 0], [0.62, 0.3, 0.08], [0.52, 0.34, 0.14], [0.46, 0.36, 0.18], [0.3, 0.45, 0.25]],
+    /** Hedef dilime göre ileri pasın taban başarı oranı (dilim 1..5). */
+    passBase: [0.94, 0.9, 0.85, 0.6, 0.32],
+    passSide: 0.94,
+    passBack: 0.97,
+    passSpread: 0.16,
+    /** Sayısal üstünlüğün (bölgedeki savunma payı) pas ve driplinge etkisi. */
+    pressEffect: 0.22,
+    mentalityForward: 0.1,
+    dribbleBase: 0.4,
+    dribbleSpread: 0.3,
+    throughBase: 0.2,
+    throughSpread: 0.3,
+    offsideBase: 0.16,
+    offsideLine: 0.05,
+    crossBase: 0.36,
+    crossSpread: 0.25,
+    crossBlockedCorner: 0.3,
+    keeperClaim: 0.12,
+    aerialBase: 0.3,
+    aerialSpread: 0.3,
+    clearCorner: 0.1,
+    secondBall: 0.26,
+    longBase: 0.42,
+    longSpread: 0.3,
+    /** Şut türüne göre: beklenen gol, blok olasılığı, isabet tabanı. Sıra SHOT sabitleriyle aynı. */
+    shotXg: [0.108, 0.03, 0.09, 0.24, 0.055, 0.76],
+    shotBlock: [0.22, 0.3, 0.06, 0.03, 0.2, 0],
+    shotOnTarget: [0.46, 0.33, 0.39, 0.62, 0.37, 0.84],
+    shotAimSpread: 0.2,
+    shotGoalSpread: 0.55,
+    /** Şutçu becerisine eklenen denge payı (ortalama şutçu ↔ ortalama kaleci eşitlensin diye). */
+    shotSkillOffset: 23,
+    blockedCorner: 0.3,
+    blockedRetain: 0.2,
+    saveCorner: 0.25,
+    saveRebound: 0.07,
+    post: 0.05,
+    /** Fırsat kalitesi çarpanları: pasla, driplingle, kesme pasla, dönen topla, dar açıdan. */
+    quality: { pass: 1, dribble: 1.12, cutback: 1.3, rebound: 1.35, angle: 0.5 },
+    /** Faul olasılıkları. */
+    foulOnPass: 0.024,
+    foulOnDribble: 0.15,
+    foulAggression: 0.5,
+    cautionedFoul: 0.3,
+    yellow: 0.15,
+    yellowDanger: 0.1,
+    red: 0.003,
+    redLastMan: 0.12,
+    penaltyInBox: 0.45,
+    freeKickShot: 0.5,
+    freeKickCross: 0.3,
+    /** Korner sonuçları: kafa şutu fırsatı, ikinci korner. */
+    cornerChance: 0.26,
+    cornerAgain: 0.06,
+    /** Sakatlık: faul başına ve 5 dakikalık dilimde oyuncu başına. */
+    injuryOnFoul: 0.012,
+    injuryTick: 0.0007,
+    /** 5 dakikada kondisyon kaybı tabanı ve ayar etkileri. */
+    fatigue: 1.05,
+    fatigueTempo: 0.12,
+    fatiguePress: 0.14,
+    /** Baskı ayarının savunma varlığına etkisi (rakip yarı sahada). */
+    pressWeight: 0.14,
+    /** Uzatma dakikası sınırları: [ilk yarı en az, en çok, ikinci yarı en az, en çok]. */
+    addedTime: [1, 4, 2, 9],
+    /** Biriken duraklamanın uzatmaya yansıyan payı. */
+    addedShare: 0.45,
+  },
+  rating: {
+    base: 6.0,
+    passOk: 0.009,
+    passFail: 0.035,
+    key: 0.22,
+    dribOk: 0.1,
+    dribFail: 0.05,
+    tackle: 0.1,
+    intercept: 0.05,
+    aerialWon: 0.05,
+    onTarget: 0.12,
+    shotOff: 0.03,
+    goal: 0.95,
+    assist: 0.55,
+    save: 0.2,
+    foul: 0.05,
+    lost: 0.03,
+    yellow: 0.2,
+    red: 1.3,
+    /** Yenen gol başına: kaleci, savunma, diğer. */
+    conceded: [0.3, 0.16, 0.06],
+    /** Gol yememe primi: kaleci, savunma. */
+    cleanSheet: [0.7, 0.45],
+    win: 0.25,
+    loss: 0.15,
+    /** Bu dakikadan az oynayanın puanı tabana doğru çekilir. */
+    fullMinutes: 30,
+  },
+  finance: {
+    /** Yıllık gelir ölçeği: taban × exp(büyüme × itibar/10000) × ülke zenginliği. */
+    incomeBase: 1_300_000,
+    incomeGrowth: 5.2,
+    startBalanceShare: 0.25,
+    transferBudgetShare: 0.12,
+    wageBudgetSlack: 1.12,
+    /** Beklenen yıllık gelirin kalemlere dağılımı. */
+    ticketShare: 0.2,
+    tvShare: 0.34,
+    sponsorShare: 0.3,
+    prizeShare: 0.16,
+    /** İşletme gideri: beklenen gelirin payı (aylık ödenir). */
+    operationsShare: 0.32,
+    /** Yayın gelirinin lig içinde eşit dağıtılan kısmı; kalanı itibara göre. */
+    tvEqual: 0.5,
+    /** Ödül havuzunda şampiyonun payı sonuncunun bu kadar katıdır. */
+    prizeTopRatio: 4,
+    /** Maaş bütçesi: beklenen gelirin bu payı / 52. */
+    wageBudgetShare: 0.68,
+    /** Kasadaki paranın yıllık maaş bütçesine eklenen payı. */
+    reserveWageShare: 0.12,
+    /** Sezon sonunda sahibin müdahalesi: kasa beklenen gelirin bu katını aşarsa fazlası alınır, bu katının altına inerse açık kapatılır. */
+    ownerCap: 0.9,
+    ownerFloor: -0.15,
+    /** Stadyum doluluğu: taban + ev sahibi itibarı + rakip itibarı + form. */
+    fillBase: 0.42,
+    fillHomeRep: 0.4,
+    fillAwayRep: 0.12,
+    fillForm: 0.06,
+  },
+  sim: {
+    /** Günlük kondisyon toparlanması (dayanıklılık 100 için) ve sakatken çarpanı. */
+    recovery: 5.2,
+    /** Maç hazırlığı: 90 dakikada kazanılan, haftada kaybedilen. */
+    sharpGain: 14,
+    sharpDecay: 4,
+    sharpFloor: 30,
+    /** Cezaya götüren sarı kart sayısı ve kırmızı kart cezaları (maç): ikinci sarı, doğrudan. */
+    yellowLimit: 4,
+    redBan: [1, 2],
+    /** Antrenman sakatlığı: oyuncu başına haftalık olasılık (yatkınlık 10 için). */
+    trainingInjury: 0.0045,
+    /** Sonuca göre moral değişimi: galibiyet, beraberlik, mağlubiyet. */
+    moraleResult: [4, 0, -4],
+    moraleDrift: 0.08,
+  },
+  develop: {
+    /** Haftalık gelişim = oran × (PA − CA) × yaş çarpanı × çevre çarpanları. */
+    growthRate: 0.0058,
+    /** Yaşa göre gelişim çarpanı (indeks = yaş − 15; sonrası 0). */
+    growthByAge: [1, 1, 1, 1, 0.95, 0.85, 0.72, 0.58, 0.44, 0.3, 0.2, 0.12, 0.06],
+    /** Düşüş başlangıç yaşı ve yıl başına hızlanma (haftalık CA kaybı = (yaş − başlangıç + 1) × oran). */
+    declineAge: 31,
+    declineRate: 0.021,
+    keeperAgeShift: 3,
+    /** Bir özellik puanının (10..200 ölçeğinde 1) CA'ya ortalama katkısı. */
+    caPerPoint: 0.08,
+    /** Emeklilik: bu yaştan itibaren yıllık olasılık her yaş için bu kadar artar. */
+    retireAge: 34,
+    retireStep: 0.2,
+  },
+  reputation: {
+    /** Sezon sonunda itibar, lig sırasının karşılık geldiği itibara bu oranda yaklaşır. */
+    drift: 0.22,
+    /** Çıkan kulübün itibarı en az (yeni lig tabanı − bu); düşenin en çok (yeni lig tavanı + bu). */
+    promotedGap: 150,
+    relegatedGap: 500,
+  },
+  youth: {
+    /** Kulüp başına yıllık genç sayısı [en az, en çok]. */
+    intake: [2, 4],
+    /** Genç CA'sı: kulüp CA düzeyinin bu oranı ± yayılım; PA = CA + [en az, en çok] + tesis etkisi. */
+    caRatio: 0.6,
+    caSpread: 7,
+    paGain: [20, 72],
+    facilityBonus: 1.6,
+  },
+  transfer: {
+    /** YZ kulübünün dönem içinde bir günde harekete geçme olasılığı. */
+    aiDaily: 0.11,
+    /** Aday taramasında bakılan rastgele oyuncu sayısı. */
+    sample: 70,
+    /** Satıcının istediği bedel = değer × bu çarpan (kilit oyuncuda ×keyFactor, listedeyse ×listedFactor). */
+    asking: 1.15,
+    keyFactor: 1.5,
+    listedFactor: 0.75,
+    /** Oyuncu, itibarı mevcut kulübünün bu oranından düşük kulübe gitmez. */
+    minRepRatio: 0.85,
+    squadMin: 21,
+    squadMax: 30,
+    /** Fesih bedeli: kalan maaşın bu payı. */
+    releaseShare: 0.25,
+    /** Teklifin yanıtlanma süresi (gün). */
+    responseDays: 2,
+  },
+} as const;

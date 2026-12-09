@@ -1,0 +1,1116 @@
+/**
+ * Yerleşik veri paketi. Bütün kulüpler kurgudur; şehir ve ülke adları gerçektir.
+ * Dosya düz JSON verisidir (editör çıktısıyla aynı biçim); elle düzenlenebilir.
+ */
+
+import type { DataPack } from './schema';
+
+export const DEFAULT_PACK: DataPack = {
+ "format": "tdpack",
+ "version": 1,
+ "id": "default",
+ "name": "Varsayılan paket",
+ "nations": [
+  {
+   "code": "TUR",
+   "name": "Türkiye",
+   "firstNames": [
+    "Ahmet",
+    "Mehmet",
+    "Mustafa",
+    "Ali",
+    "Hüseyin",
+    "Hasan",
+    "İbrahim",
+    "İsmail",
+    "Osman",
+    "Yusuf",
+    "Murat",
+    "Ömer",
+    "Ramazan",
+    "Halil",
+    "Süleyman",
+    "Abdullah",
+    "Mahmut",
+    "Recep",
+    "Salih",
+    "Fatih",
+    "Kadir",
+    "Emre",
+    "Hakan",
+    "Adem",
+    "Kemal",
+    "Yaşar",
+    "Bekir",
+    "Musa",
+    "Metin",
+    "Serkan",
+    "Orhan",
+    "Burak",
+    "Gökhan",
+    "Uğur",
+    "Yunus",
+    "Volkan",
+    "Onur",
+    "Erkan",
+    "Erdem",
+    "Cem",
+    "Can",
+    "Kaan",
+    "Berk",
+    "Deniz",
+    "Efe",
+    "Arda",
+    "Emir",
+    "Kerem",
+    "Eren",
+    "Mert",
+    "Ozan",
+    "Barış",
+    "Tolga",
+    "Tuncay",
+    "Selim",
+    "Serdar",
+    "Sinan",
+    "Taner",
+    "Tarık",
+    "Umut",
+    "Utku",
+    "Yiğit",
+    "Zafer",
+    "Koray",
+    "Levent",
+    "Melih",
+    "Nihat",
+    "Okan",
+    "Oğuz",
+    "Özgür",
+    "Polat",
+    "Rıza",
+    "Sefa",
+    "Sercan",
+    "Soner",
+    "Şahin",
+    "Şükrü",
+    "Taylan",
+    "Tayfun",
+    "Turgut",
+    "Ufuk",
+    "Vedat",
+    "Yasin",
+    "Yavuz",
+    "Yılmaz",
+    "Zeki",
+    "Alper",
+    "Anıl",
+    "Atakan",
+    "Batuhan",
+    "Berkay",
+    "Bora",
+    "Buğra",
+    "Cihan",
+    "Çağrı",
+    "Doğan",
+    "Doğukan",
+    "Emrah",
+    "Enes",
+    "Engin",
+    "Ercan",
+    "Erhan",
+    "Ersin",
+    "Ertuğrul",
+    "Ferhat",
+    "Furkan",
+    "Görkem",
+    "Güven",
+    "Halit",
+    "İlker",
+    "İlhan",
+    "Kağan",
+    "Kutay",
+    "Mertcan",
+    "Muhammed",
+    "Necati",
+    "Oktay",
+    "Orkun",
+    "Sami",
+    "Samet",
+    "Savaş",
+    "Semih",
+    "Tunahan",
+    "Tuna",
+    "Ege",
+    "Alp",
+    "Aras",
+    "Poyraz",
+    "Çınar",
+    "Rüzgar",
+    "Toprak",
+    "Atlas",
+    "Aziz",
+    "Bilal",
+    "Celal",
+    "Cemal",
+    "Coşkun",
+    "Davut",
+    "Ekrem",
+    "Fikret",
+    "Galip",
+    "Harun",
+    "Kazım",
+    "Lütfi",
+    "Nurettin",
+    "Rıfat",
+    "Sabri",
+    "Şener",
+    "Talha",
+    "Veli",
+    "Yakup",
+    "Ziya",
+    "Eymen",
+    "Miraç",
+    "Göktuğ",
+    "Berat",
+    "Kıvanç",
+    "Oğulcan",
+    "Sarp",
+    "Timur",
+    "Tamer",
+    "Suat",
+    "Reşat",
+    "Nedim",
+    "Mahir",
+    "İzzet",
+    "Hilmi",
+    "Fuat",
+    "Ferit",
+    "Erol",
+    "Cüneyt",
+    "Bülent",
+    "Aykut",
+    "Aydın",
+    "Atilla",
+    "Altan",
+    "Akın",
+    "Adnan"
+   ],
+   "lastNames": [
+    "Yılmaz",
+    "Kaya",
+    "Demir",
+    "Şahin",
+    "Çelik",
+    "Yıldız",
+    "Yıldırım",
+    "Öztürk",
+    "Aydın",
+    "Özdemir",
+    "Arslan",
+    "Doğan",
+    "Kılıç",
+    "Aslan",
+    "Çetin",
+    "Kara",
+    "Koç",
+    "Kurt",
+    "Özkan",
+    "Şimşek",
+    "Polat",
+    "Korkmaz",
+    "Özer",
+    "Çakır",
+    "Erdoğan",
+    "Yavuz",
+    "Can",
+    "Acar",
+    "Şen",
+    "Aktaş",
+    "Güler",
+    "Yalçın",
+    "Güneş",
+    "Bozkurt",
+    "Bulut",
+    "Keskin",
+    "Ünal",
+    "Turan",
+    "Gül",
+    "Özcan",
+    "Işık",
+    "Kaplan",
+    "Avcı",
+    "Sarı",
+    "Tekin",
+    "Taş",
+    "Köse",
+    "Yüksel",
+    "Ateş",
+    "Aksoy",
+    "Karaca",
+    "Çiftçi",
+    "Demirci",
+    "Uçar",
+    "Akın",
+    "Bayram",
+    "Uysal",
+    "Er",
+    "Güven",
+    "Altun",
+    "Karakaya",
+    "Türk",
+    "Kocabaş",
+    "Toprak",
+    "Duman",
+    "Tuncer",
+    "Sönmez",
+    "Akgül",
+    "Soylu",
+    "Başaran",
+    "Ekinci",
+    "Çoban",
+    "Durmaz",
+    "Yiğit",
+    "Tunç",
+    "Akbulut",
+    "Bilgin",
+    "Coşkun",
+    "Eren",
+    "Gündüz",
+    "Önal",
+    "Karataş",
+    "Savaş",
+    "Zengin",
+    "Bayraktar",
+    "Erdem",
+    "Sezer",
+    "Çınar",
+    "Ayhan",
+    "Uzun",
+    "Altın",
+    "Kalkan",
+    "Bektaş",
+    "Dinç",
+    "Ergin",
+    "Özbek",
+    "Tan",
+    "Aras",
+    "Akar",
+    "Güngör",
+    "Çağlar",
+    "Baysal",
+    "Oral",
+    "Kılınç",
+    "Kandemir",
+    "Yaman",
+    "Özgür",
+    "Aksu",
+    "Tezcan",
+    "Sevim",
+    "Karaaslan",
+    "Çevik",
+    "Dursun",
+    "Ay",
+    "Varol",
+    "Ergün",
+    "Baş",
+    "Ocak",
+    "Atalay",
+    "Demirtaş",
+    "Karadağ",
+    "Öner",
+    "Soysal",
+    "Göktaş",
+    "Bilgiç",
+    "Yurt",
+    "Dağ",
+    "Alkan",
+    "Işıklı",
+    "Kahraman",
+    "Metin",
+    "Okur",
+    "Sarıkaya",
+    "Akyüz",
+    "Erbay",
+    "Günay",
+    "Elmas",
+    "Türkmen",
+    "Özel",
+    "Karabulut",
+    "Durak",
+    "Kılıçaslan",
+    "Sağlam",
+    "Ersoy",
+    "Albayrak",
+    "Şentürk",
+    "Çalışkan",
+    "Kaçar",
+    "Gökçe",
+    "Akdoğan",
+    "Yazıcı",
+    "Tanrıverdi",
+    "Topal",
+    "Özkaya",
+    "Uslu",
+    "Aydemir",
+    "Küçük",
+    "Büyük",
+    "Doğru",
+    "Öz",
+    "Gök",
+    "Ekici",
+    "Kol",
+    "Balcı",
+    "Başer",
+    "Bal",
+    "Ceylan",
+    "Çam",
+    "Demirel",
+    "Eker",
+    "Ertuğ",
+    "Fidan",
+    "Gencer",
+    "Gürbüz",
+    "Hancı",
+    "İnce",
+    "Karahan",
+    "Kavak",
+    "Kızıl",
+    "Koçak",
+    "Mutlu",
+    "Oğuz",
+    "Özalp",
+    "Pala",
+    "Saygın",
+    "Seven",
+    "Tok",
+    "Tuna",
+    "Uğurlu",
+    "Vural",
+    "Yaşar",
+    "Zorlu",
+    "Akçay",
+    "Bağcı",
+    "Cömert",
+    "Çakmak",
+    "Dalkılıç",
+    "Ekşi",
+    "Girgin",
+    "Hazar",
+    "İpek",
+    "Kanat",
+    "Leblebici",
+    "Menekşe",
+    "Narin",
+    "Orman",
+    "Pektaş",
+    "Sancak",
+    "Tetik",
+    "Ulusoy",
+    "Yenigün"
+   ],
+   "blockedNames": [
+    "Arda Turan",
+    "Hakan Şükür",
+    "Burak Yılmaz",
+    "Arda Güler",
+    "Cenk Tosun",
+    "Volkan Demirel",
+    "Fatih Terim",
+    "Şenol Güneş",
+    "Kenan Yıldız",
+    "Nihat Kahveci",
+    "Selçuk İnan",
+    "Mert Günok",
+    "Merih Demiral",
+    "Ozan Kabak",
+    "Cengiz Ünder",
+    "Yusuf Yazıcı",
+    "Zeki Çelik",
+    "Salih Özcan",
+    "Enes Ünal",
+    "Kaan Ayhan",
+    "Yunus Akgün",
+    "Okan Buruk",
+    "Hasan Şaş",
+    "Bülent Korkmaz",
+    "Emre Aşık",
+    "Tayfun Korkut",
+    "Sergen Yalçın",
+    "Oğuz Çetin",
+    "Rıdvan Dilmen",
+    "Tanju Çolak",
+    "Metin Oktay",
+    "Can Bartu",
+    "Semih Şentürk",
+    "Gökhan Gönül",
+    "Caner Erkin",
+    "Olcay Şahan",
+    "Mehmet Topal",
+    "Nuri Şahin",
+    "Emre Can",
+    "Ozan Tufan",
+    "Volkan Şen",
+    "Umut Bulut",
+    "Gökhan Töre",
+    "Servet Çetin",
+    "Emre Belözoğlu",
+    "Tuncay Şanlı",
+    "Hamit Altıntop",
+    "Halil Altıntop",
+    "Mesut Özil",
+    "İlhan Mansız",
+    "Ümit Davala",
+    "Ergün Penbe",
+    "Tugay Kerimoğlu",
+    "Alpay Özalan",
+    "Rüştü Reçber",
+    "Orkun Kökçü",
+    "Ferdi Kadıoğlu",
+    "Altay Bayındır",
+    "Mert Müldür",
+    "Kerem Aktürkoğlu",
+    "Uğurcan Çakır",
+    "Çağlar Söyüncü",
+    "Okay Yokuşlu",
+    "Semih Kılıçsoy",
+    "İsmail Yüksek",
+    "Samet Akaydin",
+    "Ali Koç",
+    "Aziz Yıldırım",
+    "Fikret Orman",
+    "Burak Elmas",
+    "Hakan Balta",
+    "Engin Baytar",
+    "Emre Çolak",
+    "Mehmet Ekici",
+    "Selçuk Şahin",
+    "Tolga Zengin",
+    "Onur Kıvrak",
+    "Serkan Balcı",
+    "Mustafa Denizli",
+    "Yılmaz Vural",
+    "Aykut Kocaman",
+    "Ersun Yanal",
+    "Hakan Arıkan",
+    "Mert Hakan Yandaş",
+    "Serdar Aziz",
+    "Serdar Dursun",
+    "Hasan Ali Kaldırım",
+    "Ömer Toprak",
+    "Cenk Şahin",
+    "Emre Akbaba",
+    "Deniz Türüç",
+    "Dorukhan Toköz",
+    "Efecan Karaca",
+    "Berkay Özcan",
+    "Taylan Antalyalı",
+    "Halil Dervişoğlu",
+    "Abdülkadir Ömür",
+    "Yusuf Sarı",
+    "Oğuzhan Özyakup",
+    "Ali Kaya",
+    "Kemal Kılıç"
+   ],
+   "cities": [
+    {
+     "name": "İstanbul",
+     "pop": 15800
+    },
+    {
+     "name": "Ankara",
+     "pop": 5700
+    },
+    {
+     "name": "İzmir",
+     "pop": 4400
+    },
+    {
+     "name": "Bursa",
+     "pop": 3100
+    },
+    {
+     "name": "Antalya",
+     "pop": 2600
+    },
+    {
+     "name": "Konya",
+     "pop": 2300
+    },
+    {
+     "name": "Adana",
+     "pop": 2250
+    },
+    {
+     "name": "Şanlıurfa",
+     "pop": 2150
+    },
+    {
+     "name": "Gaziantep",
+     "pop": 2130
+    },
+    {
+     "name": "Kocaeli",
+     "pop": 2030
+    },
+    {
+     "name": "Mersin",
+     "pop": 1900
+    },
+    {
+     "name": "Diyarbakır",
+     "pop": 1790
+    },
+    {
+     "name": "Hatay",
+     "pop": 1670
+    },
+    {
+     "name": "Manisa",
+     "pop": 1460
+    },
+    {
+     "name": "Kayseri",
+     "pop": 1430
+    },
+    {
+     "name": "Samsun",
+     "pop": 1360
+    },
+    {
+     "name": "Balıkesir",
+     "pop": 1250
+    },
+    {
+     "name": "Kahramanmaraş",
+     "pop": 1170
+    },
+    {
+     "name": "Van",
+     "pop": 1140
+    },
+    {
+     "name": "Aydın",
+     "pop": 1130
+    },
+    {
+     "name": "Tekirdağ",
+     "pop": 1110
+    },
+    {
+     "name": "Sakarya",
+     "pop": 1060
+    },
+    {
+     "name": "Denizli",
+     "pop": 1050
+    },
+    {
+     "name": "Muğla",
+     "pop": 1030
+    },
+    {
+     "name": "Eskişehir",
+     "pop": 900
+    },
+    {
+     "name": "Mardin",
+     "pop": 870
+    },
+    {
+     "name": "Trabzon",
+     "pop": 810
+    },
+    {
+     "name": "Malatya",
+     "pop": 800
+    },
+    {
+     "name": "Ordu",
+     "pop": 760
+    },
+    {
+     "name": "Erzurum",
+     "pop": 750
+    },
+    {
+     "name": "Afyonkarahisar",
+     "pop": 740
+    },
+    {
+     "name": "Sivas",
+     "pop": 635
+    },
+    {
+     "name": "Adıyaman",
+     "pop": 630
+    },
+    {
+     "name": "Batman",
+     "pop": 630
+    },
+    {
+     "name": "Tokat",
+     "pop": 600
+    },
+    {
+     "name": "Zonguldak",
+     "pop": 590
+    },
+    {
+     "name": "Elazığ",
+     "pop": 590
+    },
+    {
+     "name": "Kütahya",
+     "pop": 580
+    },
+    {
+     "name": "Çanakkale",
+     "pop": 560
+    },
+    {
+     "name": "Osmaniye",
+     "pop": 550
+    },
+    {
+     "name": "Çorum",
+     "pop": 530
+    },
+    {
+     "name": "Giresun",
+     "pop": 450
+    },
+    {
+     "name": "Isparta",
+     "pop": 445
+    },
+    {
+     "name": "Aksaray",
+     "pop": 430
+    },
+    {
+     "name": "Yozgat",
+     "pop": 420
+    },
+    {
+     "name": "Edirne",
+     "pop": 415
+    },
+    {
+     "name": "Düzce",
+     "pop": 400
+    },
+    {
+     "name": "Kastamonu",
+     "pop": 380
+    },
+    {
+     "name": "Uşak",
+     "pop": 375
+    },
+    {
+     "name": "Kırklareli",
+     "pop": 370
+    },
+    {
+     "name": "Niğde",
+     "pop": 365
+    },
+    {
+     "name": "Rize",
+     "pop": 345
+    },
+    {
+     "name": "Amasya",
+     "pop": 340
+    },
+    {
+     "name": "Bolu",
+     "pop": 320
+    },
+    {
+     "name": "Nevşehir",
+     "pop": 310
+    },
+    {
+     "name": "Yalova",
+     "pop": 300
+    },
+    {
+     "name": "Burdur",
+     "pop": 275
+    },
+    {
+     "name": "Karaman",
+     "pop": 260
+    },
+    {
+     "name": "Karabük",
+     "pop": 250
+    },
+    {
+     "name": "Kırşehir",
+     "pop": 245
+    },
+    {
+     "name": "Bilecik",
+     "pop": 230
+    },
+    {
+     "name": "Sinop",
+     "pop": 220
+    },
+    {
+     "name": "Artvin",
+     "pop": 170
+    }
+   ],
+   "clubPatterns": [
+    "{city} {word} SK",
+    "{city} {word} FK",
+    "{city} {word}",
+    "{city} {word} SK",
+    "{word} {city}"
+   ],
+   "clubWords": [
+    "Yıldırım",
+    "Atılgan",
+    "Poyraz",
+    "Ateş",
+    "Şimşek",
+    "Kale",
+    "Doruk",
+    "Meşale",
+    "Yelken",
+    "Çınar",
+    "Ufuk",
+    "Kervan",
+    "Rüzgâr",
+    "Pusula",
+    "Zirve",
+    "Yiğitler",
+    "Sancak",
+    "Akın",
+    "Bayrak",
+    "Dalga",
+    "Gözcü",
+    "Hisar",
+    "Irmak",
+    "Köprü",
+    "Lodos",
+    "Mercan",
+    "Nehir",
+    "Pınar",
+    "Sahil",
+    "Tayfun",
+    "Vadi",
+    "Yakamoz",
+    "Barış",
+    "Umut",
+    "Şahinler",
+    "Doğanlar",
+    "Kaplan",
+    "Yunus",
+    "Martı",
+    "Turna",
+    "Ceylan",
+    "Alp",
+    "Boran",
+    "Tan",
+    "Çağlayan",
+    "Yaman",
+    "Erdem",
+    "Öncü",
+    "Atak",
+    "Hamle",
+    "Kıvılcım",
+    "Yalçın",
+    "Ozan",
+    "Çelebi",
+    "Seyyah",
+    "Körfez",
+    "Burç",
+    "Sur",
+    "Ocak",
+    "Harman",
+    "Bağ",
+    "Bahar",
+    "Tuğra",
+    "Mızrak",
+    "Kalkan",
+    "Okçular",
+    "Süvari",
+    "Denizci",
+    "Dağcı",
+    "Bozkır",
+    "Ova",
+    "Yayla",
+    "Tepe",
+    "Kıyı",
+    "Ada",
+    "Liman"
+   ],
+   "blockedClubs": [
+    "Galatasaray",
+    "Fenerbahçe",
+    "Beşiktaş",
+    "Trabzonspor",
+    "Bursaspor",
+    "Konyaspor",
+    "Antalyaspor",
+    "Kayserispor",
+    "Sivasspor",
+    "Gaziantep FK",
+    "Gaziantepspor",
+    "Adana Demirspor",
+    "Adanaspor",
+    "Eskişehirspor",
+    "Göztepe",
+    "Altay",
+    "Samsunspor",
+    "Çaykur Rizespor",
+    "Rizespor",
+    "Kasımpaşa",
+    "İstanbul Başakşehir",
+    "Başakşehir",
+    "Alanyaspor",
+    "Hatayspor",
+    "Ankaragücü",
+    "Gençlerbirliği",
+    "Kocaelispor",
+    "Sakaryaspor",
+    "Denizlispor",
+    "Malatyaspor",
+    "Yeni Malatyaspor",
+    "Giresunspor",
+    "Boluspor",
+    "Erzurumspor",
+    "Manisaspor",
+    "Manisa FK",
+    "Mersin İdman Yurdu",
+    "Balıkesirspor",
+    "Bandırmaspor",
+    "Ümraniyespor",
+    "Pendikspor",
+    "Fatih Karagümrük",
+    "İstanbulspor",
+    "Tuzlaspor",
+    "Altınordu",
+    "Menemenspor",
+    "Keçiörengücü",
+    "Çorum FK",
+    "Çorumspor",
+    "Şanlıurfaspor",
+    "Diyarbakırspor",
+    "Amed SK",
+    "Elazığspor",
+    "Karşıyaka",
+    "Bucaspor",
+    "Orduspor",
+    "Zonguldakspor",
+    "Kahramanmaraşspor",
+    "Batman Petrolspor",
+    "Vanspor",
+    "Tokatspor",
+    "Isparta 32 Spor",
+    "Afyonspor",
+    "Uşakspor",
+    "Düzcespor",
+    "Kastamonuspor",
+    "Ankara Demirspor",
+    "Kayseri Erciyesspor",
+    "Akhisarspor",
+    "Akhisar Belediyespor",
+    "Eyüpspor",
+    "Sarıyer",
+    "Bodrumspor",
+    "Bodrum FK",
+    "Iğdır FK",
+    "Esenler Erokspor",
+    "Sarıyer SK",
+    "Vefa",
+    "Beykoz",
+    "Zeytinburnuspor",
+    "Kartalspor",
+    "Karabükspor",
+    "Kardemir Karabükspor",
+    "Mardinspor",
+    "Siirtspor",
+    "Aydınspor",
+    "Muğlaspor",
+    "Edirnespor",
+    "Tekirdağspor",
+    "Çanakkale Dardanelspor",
+    "Dardanelspor",
+    "Yalovaspor",
+    "Yozgatspor",
+    "Niğde Anadolu FK",
+    "Nevşehirspor",
+    "Kırşehirspor",
+    "Aksarayspor",
+    "Karaman FK",
+    "Sinopspor",
+    "Artvin Hopaspor",
+    "Bilecikspor",
+    "Burdurspor",
+    "Amasyaspor",
+    "Kırklarelispor",
+    "Osmaniyespor",
+    "Adıyamanspor",
+    "Kütahyaspor",
+    "Sivas Belediyespor",
+    "Ofspor",
+    "Petrol Ofisi",
+    "Hacettepe",
+    "Ankaraspor",
+    "Osmanlıspor",
+    "Bugsaşspor",
+    "MKE Ankaragücü"
+   ],
+   "colors": [
+    [
+     "#c62828",
+     "#ffffff"
+    ],
+    [
+     "#1565c0",
+     "#ffffff"
+    ],
+    [
+     "#f9a825",
+     "#1a237e"
+    ],
+    [
+     "#2e7d32",
+     "#ffffff"
+    ],
+    [
+     "#111111",
+     "#f5f5f5"
+    ],
+    [
+     "#6a1b9a",
+     "#ffffff"
+    ],
+    [
+     "#ef6c00",
+     "#111111"
+    ],
+    [
+     "#00838f",
+     "#ffffff"
+    ],
+    [
+     "#ad1457",
+     "#ffffff"
+    ],
+    [
+     "#283593",
+     "#fdd835"
+    ],
+    [
+     "#4e342e",
+     "#ffe0b2"
+    ],
+    [
+     "#00695c",
+     "#fdd835"
+    ],
+    [
+     "#b71c1c",
+     "#111111"
+    ],
+    [
+     "#0d47a1",
+     "#e53935"
+    ],
+    [
+     "#1b5e20",
+     "#fbc02d"
+    ],
+    [
+     "#37474f",
+     "#ffffff"
+    ],
+    [
+     "#d84315",
+     "#ffffff"
+    ],
+    [
+     "#4527a0",
+     "#ffb300"
+    ],
+    [
+     "#558b2f",
+     "#111111"
+    ],
+    [
+     "#0277bd",
+     "#ffeb3b"
+    ],
+    [
+     "#880e4f",
+     "#90caf9"
+    ],
+    [
+     "#f57f17",
+     "#2e7d32"
+    ],
+    [
+     "#263238",
+     "#ef5350"
+    ],
+    [
+     "#5d4037",
+     "#ffffff"
+    ],
+    [
+     "#1e88e5",
+     "#111111"
+    ],
+    [
+     "#e53935",
+     "#fdd835"
+    ],
+    [
+     "#00796b",
+     "#ffffff"
+    ],
+    [
+     "#7b1fa2",
+     "#fdd835"
+    ],
+    [
+     "#3949ab",
+     "#ffffff"
+    ],
+    [
+     "#c0ca33",
+     "#1b5e20"
+    ]
+   ],
+   "leagues": [
+    {
+     "name": "Türkiye Birinci Ligi",
+     "short": "1. Lig",
+     "clubs": 18,
+     "promoted": 0,
+     "relegated": 3,
+     "weekday": 5,
+     "repTop": 7600,
+     "repBottom": 4700
+    },
+    {
+     "name": "Türkiye İkinci Ligi",
+     "short": "2. Lig",
+     "clubs": 18,
+     "promoted": 3,
+     "relegated": 0,
+     "weekday": 6,
+     "repTop": 4600,
+     "repBottom": 3000
+    }
+   ],
+   "wealth": 1
+  }
+ ]
+};

@@ -1,7 +1,11 @@
 export type EngineErrorCode =
   | 'game.invalidOptions'
+  | 'game.badCommand'
+  | 'game.busy'
+  | 'pack.invalid'
   | 'save.badFormat'
   | 'save.tooNew'
+  | 'save.tooOld'
   | 'save.corrupt'
   | 'save.migrationMissing';
 

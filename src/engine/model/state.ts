@@ -1,14 +1,22 @@
 /**
- * Oyun durumunun tipleri. Durum düz veridir (sınıf yok) ve olduğu gibi serileştirilir.
- * Faz 0'da yalnızca iskelet vardır: takvim, olay kuyruğu, gelen kutusu. Dünya (kulüpler,
- * oyuncular, müsabakalar) Faz 1'de eklenir.
+ * Oyun durumunun tipleri. Durum düz veridir (sınıf yok, Map/Set yok) ve olduğu gibi serileştirilir.
+ * Kimlikler tam sayıdır: kulüp, ülke ve müsabaka kimliği dizideki indekstir; oyuncu kimliği artan sayıdır
+ * (emekli olanlar diziden çıkar, bkz. world/lookup.ts).
  */
 
 import type { Day } from '../core/gameDate';
+import type { DataPack } from '../datapack/schema';
+import type { MatchReport, MatchState } from '../match/types';
 
-export const ENGINE_VERSION = '0.1.0';
+export const ENGINE_VERSION = '0.2.0';
 
 export const DEFAULT_PACK_ID = 'default';
+
+export type PlayerId = number;
+export type ClubId = number;
+export type CompId = number;
+export type NationId = number;
+export type Money = number;
 
 export interface GameMeta {
   /** Dünyanın ve bütün rastgeleliğin türediği tohum. */
@@ -18,7 +26,325 @@ export interface GameMeta {
   startDay: Day;
 }
 
-export type ScheduledEventType = 'weeklyDigest';
+// ---------------------------------------------------------------------------------------------
+// Oyuncu
+
+/** Kadro rolü: 0 yıldız, 1 ilk 11, 2 rotasyon, 3 yedek, 4 genç. */
+export type SquadRole = 0 | 1 | 2 | 3 | 4;
+
+export interface Contract {
+  /** Haftalık maaş. */
+  wage: Money;
+  start: Day;
+  /** Sözleşmenin son günü (dahil). */
+  end: Day;
+  role: SquadRole;
+  /** Serbest kalma bedeli; yoksa null. */
+  clause: Money | null;
+}
+
+export interface PlayerStats {
+  apps: number;
+  subs: number;
+  mins: number;
+  goals: number;
+  assists: number;
+  yellows: number;
+  reds: number;
+  /** Maç puanlarının toplamı ×10 (tam sayı). */
+  ratingSum: number;
+  rated: number;
+  motm: number;
+  cleanSheets: number;
+  shots: number;
+}
+
+export interface PlayerSeasonLine {
+  season: number;
+  clubId: ClubId | null;
+  apps: number;
+  goals: number;
+  assists: number;
+  /** Ortalama puan ×10; hiç oynamadıysa 0. */
+  avg: number;
+}
+
+export interface Injury {
+  kind: number;
+  /** İyileşeceği gün (o gün oynayabilir). */
+  until: Day;
+}
+
+export interface Player {
+  id: PlayerId;
+  first: string;
+  last: string;
+  nation: NationId;
+  birth: Day;
+  /** 0 sağ, 1 sol, 2 iki ayak. */
+  foot: 0 | 1 | 2;
+  height: number;
+  /** ATTR sırasıyla 10..200. */
+  attrs: number[];
+  /** POS sırasıyla mevki yatkınlığı 0..20. */
+  pos: number[];
+  /** HIDDEN sırasıyla 1..20. */
+  hidden: number[];
+  /** Mevcut / potansiyel yetenek 1..200. */
+  ca: number;
+  pa: number;
+  /** Kondisyon 0..100. */
+  cond: number;
+  /** Maç hazırlığı 0..100. */
+  sharp: number;
+  morale: number;
+  /** Son maç puanları ×10 (en fazla 5; en yeni sonda). */
+  form: number[];
+  injury: Injury | null;
+  /** Kalan ceza (maç). */
+  susp: number;
+  /** Cezaya sayılan sarı kart birikimi. */
+  yellowAcc: number;
+  clubId: ClubId | null;
+  contract: Contract | null;
+  /** Kulübe katıldığı gün. */
+  joined: Day;
+  /** Piyasa değeri (önbellek; haftalık güncellenir). */
+  value: Money;
+  /** Satış listesinde mi. */
+  listed: boolean;
+  stats: PlayerStats;
+  history: PlayerSeasonLine[];
+}
+
+// ---------------------------------------------------------------------------------------------
+// Taktik
+
+export type Duty = 0 | 1 | 2; // savunma, destek, hücum
+
+export interface TacticSlot {
+  /** POS indeksi. */
+  pos: number;
+  /** ROLES indeksi. */
+  role: number;
+  duty: Duty;
+  player: PlayerId | null;
+}
+
+export interface Tactic {
+  /** FORMATIONS indeksi. */
+  formation: number;
+  /** 11 mevki; ilk eleman kalecidir. */
+  slots: TacticSlot[];
+  bench: PlayerId[];
+  /** 1 çok savunmacı … 5 çok hücumcu. */
+  mentality: number;
+  /** 1 yavaş … 3 hızlı. */
+  tempo: number;
+  /** 1 dar … 3 geniş. */
+  width: number;
+  /** 1 az … 3 yoğun. */
+  pressing: number;
+  /** 1 geride … 3 önde. */
+  defLine: number;
+  /** 1 kısa … 3 uzun/direkt. */
+  passing: number;
+  pens: PlayerId | null;
+  freeKicks: PlayerId | null;
+  corners: PlayerId | null;
+  captain: PlayerId | null;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Kulüp
+
+/** Sezonluk gelir/gider kalemleri (LEDGER sırası, finance/finance.ts). */
+export type Ledger = number[];
+
+export interface ClubFinance {
+  balance: Money;
+  transferBudget: Money;
+  /** Haftalık maaş bütçesi. */
+  wageBudget: Money;
+  /** Bu sezonun kalemleri. */
+  ledger: Ledger;
+  /** Geçen sezonun kalemleri. */
+  prev: Ledger;
+}
+
+export interface ClubSeasonLine {
+  season: number;
+  comp: CompId;
+  pos: number;
+  pts: number;
+}
+
+export interface Club {
+  id: ClubId;
+  name: string;
+  short: string;
+  /** Skor tabelası için 3 harfli kısaltma. */
+  code: string;
+  nation: NationId;
+  city: string;
+  /** Ana ve ikinci renk (#rrggbb). */
+  colors: [string, string];
+  stadium: number;
+  /** İtibar 1..10000. */
+  rep: number;
+  fin: ClubFinance;
+  /** Tesis seviyeleri 1..10. */
+  training: number;
+  youth: number;
+  comp: CompId;
+  squad: PlayerId[];
+  tactic: Tactic;
+  history: ClubSeasonLine[];
+}
+
+export interface Nation {
+  id: NationId;
+  code: string;
+  name: string;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Müsabaka
+
+export interface TableRow {
+  club: ClubId;
+  p: number;
+  w: number;
+  d: number;
+  l: number;
+  gf: number;
+  ga: number;
+  pts: number;
+  /** Son 5 maç: 3 galibiyet, 1 beraberlik, 0 mağlubiyet (en yeni sonda). */
+  form: number[];
+}
+
+export interface LeagueRules {
+  pointsWin: number;
+  pointsDraw: number;
+  promoted: number;
+  relegated: number;
+  subs: number;
+  bench: number;
+}
+
+export interface Competition {
+  id: CompId;
+  nation: NationId;
+  kind: 'league';
+  tier: number;
+  name: string;
+  short: string;
+  clubs: ClubId[];
+  rules: LeagueRules;
+  /** Sıralı puan durumu (lider başta). */
+  table: TableRow[];
+  rounds: number;
+  /** Maç günü: 0 pazartesi … 6 pazar. */
+  weekday: number;
+}
+
+export interface Fixture {
+  /** Sezon içi kimlik = `fixtures` dizisindeki indeks. */
+  id: number;
+  comp: CompId;
+  round: number;
+  day: Day;
+  home: ClubId;
+  away: ClubId;
+  played: boolean;
+  hg: number;
+  ag: number;
+  att: number;
+  /** Goller, düz üçlüler hâlinde: dakika, oyuncu, taraf (0 ev, 1 deplasman; +2 penaltı, +4 kendi kalesine). */
+  goals: number[];
+}
+
+// ---------------------------------------------------------------------------------------------
+// Transfer
+
+export type OfferStatus = 'pending' | 'countered' | 'agreed' | 'rejected' | 'done' | 'withdrawn';
+
+export interface Offer {
+  id: number;
+  player: PlayerId;
+  /** Alıcı kulüp. */
+  from: ClubId;
+  /** Satıcı kulüp; serbest oyuncuda null. */
+  to: ClubId | null;
+  fee: Money;
+  /** Satıcının karşı teklifi (status = countered). */
+  counter: Money;
+  wage: Money;
+  years: number;
+  day: Day;
+  status: OfferStatus;
+}
+
+export type TransferKind = 'transfer' | 'free' | 'release' | 'youth' | 'retire';
+
+export interface TransferRecord {
+  day: Day;
+  player: PlayerId;
+  name: string;
+  from: ClubId | null;
+  to: ClubId | null;
+  fee: Money;
+  kind: TransferKind;
+}
+
+export interface TransferState {
+  /** 0 kapalı, 1 yaz dönemi, 2 kış dönemi. */
+  window: number;
+  offers: Offer[];
+  nextOfferId: number;
+  /** Bu sezonun işlemleri. */
+  history: TransferRecord[];
+  /** Kullanıcının kısa listesi. */
+  shortlist: PlayerId[];
+}
+
+// ---------------------------------------------------------------------------------------------
+// Sezon arşivi
+
+export interface SeasonAward {
+  /** 'topScorer' | 'topAssist' | 'bestPlayer' */
+  kind: string;
+  comp: CompId;
+  player: PlayerId;
+  name: string;
+  club: ClubId | null;
+  value: number;
+}
+
+export interface SeasonCompSummary {
+  comp: CompId;
+  /** Sıralı kulüp kimlikleri (şampiyon başta). */
+  order: ClubId[];
+  pts: number[];
+  promoted: ClubId[];
+  relegated: ClubId[];
+}
+
+export interface SeasonArchive {
+  season: number;
+  comps: SeasonCompSummary[];
+  awards: SeasonAward[];
+  /** Kullanıcının kulübü, sırası ve müsabakası. */
+  userClub: ClubId | null;
+  userPos: number;
+  userComp: CompId;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Zaman, gelen kutusu
+
+export type ScheduledEventType = 'week' | 'month' | 'windowOpen' | 'windowClose' | 'seasonEnd' | 'newSeason';
 
 /** Olay kuyruğu kaydı. Sıra: gün → öncelik → seq (eşitlik kalmaz, sıra kararlıdır). */
 export interface ScheduledEvent {
@@ -26,9 +352,16 @@ export interface ScheduledEvent {
   priority: number;
   seq: number;
   type: ScheduledEventType;
+  arg: number;
 }
 
 export type InboxParams = Record<string, string | number>;
+
+export interface InboxRef {
+  /** 'player' | 'club' | 'match' | 'offer' | 'season' | 'finance' */
+  t: string;
+  id: number;
+}
 
 /** Gelen kutusu kaydı: metin değil, çeviri anahtarı + parametre taşır. */
 export interface InboxItem {
@@ -37,14 +370,42 @@ export interface InboxItem {
   key: string;
   params: InboxParams;
   read: boolean;
+  ref: InboxRef | null;
+}
+
+/** Kullanıcıdan beklenen iş; varken gün ilerlemez. */
+export type Pending = { kind: 'match'; fixture: number } | { kind: 'seasonEnd'; season: number };
+
+export interface UserState {
+  clubId: ClubId;
 }
 
 export interface GameState {
   meta: GameMeta;
+  /** Yerleşik olmayan veri paketi kayıtla birlikte taşınır; yerleşik pakette null. */
+  pack: DataPack | null;
   today: Day;
+  /** Sezonun başladığı yıl (2026 → 2026/27). */
+  season: number;
   nextSeq: number;
   nextInboxId: number;
+  nextPlayerId: number;
   /** Min-yığın düzeninde saklanır (core/heap). */
   queue: ScheduledEvent[];
   inbox: InboxItem[];
+  nations: Nation[];
+  clubs: Club[];
+  /** Kimliğe göre artan sırada. */
+  players: Player[];
+  comps: Competition[];
+  /** Bu sezonun maçları; güne, sonra kimliğe göre sıralı. */
+  fixtures: Fixture[];
+  transfers: TransferState;
+  user: UserState;
+  pending: Pending | null;
+  /** Kullanıcının oynanmakta olan maçı. */
+  live: MatchState | null;
+  /** Kullanıcının son maçının raporu. */
+  lastMatch: MatchReport | null;
+  archive: SeasonArchive[];
 }
