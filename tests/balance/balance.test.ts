@@ -18,6 +18,9 @@ describe(`denge testi: ${SEASONS} sezon arayüzsüz simülasyon`, () => {
   const run = simulateSeasons(SEED, SEASONS);
   const t = run.totals;
   const seasons = run.seasons;
+  // Lig düzeyindeki metrikler (sezon başına 2 lig = az örnek) ikinci bir tohumla birlikte ortalanır;
+  // tek tohumda bu ortalamalar aralığın kenarında gürültüyle oynar.
+  const league = [...seasons, ...simulateSeasons(`${SEED}-b`, SEASONS, 0, false).seasons];
   const first = seasons[0]!;
   const last = seasons[seasons.length - 1]!;
   const per = (n: number) => n / t.matches;
@@ -44,10 +47,10 @@ describe(`denge testi: ${SEASONS} sezon arayüzsüz simülasyon`, () => {
     { id: 'match.pens', label: 'Maç başına penaltı', value: per(t.pens), min: 0.22, max: 0.32 },
     { id: 'match.corners', label: 'Maç başına korner', value: per(t.corners), min: 9, max: 11 },
     { id: 'match.fouls', label: 'Maç başına faul', value: per(t.fouls), min: 22, max: 28 },
-    { id: 'league.champion', label: 'Şampiyon maç başına puan', value: avg(seasons, (s) => s.championPpg), min: 2.1, max: 2.5 },
-    { id: 'league.bottom', label: 'Sonuncu maç başına puan', value: avg(seasons, (s) => s.bottomPpg), min: 0.5, max: 0.95 },
-    { id: 'league.correlation', label: 'Kadro gücü ↔ puan korelasyonu', value: avg(seasons, (s) => s.strengthCorrelation), min: 0.75, max: 0.9 },
-    { id: 'player.topScorer', label: 'Gol kralı (34 maç)', value: avg(seasons, (s) => s.topScorer), min: 18, max: 30 },
+    { id: 'league.champion', label: 'Şampiyon maç başına puan', value: avg(league, (s) => s.championPpg), min: 2.1, max: 2.5 },
+    { id: 'league.bottom', label: 'Sonuncu maç başına puan', value: avg(league, (s) => s.bottomPpg), min: 0.5, max: 0.95 },
+    { id: 'league.correlation', label: 'Kadro gücü ↔ puan korelasyonu', value: avg(league, (s) => s.strengthCorrelation), min: 0.75, max: 0.9 },
+    { id: 'player.topScorer', label: 'Gol kralı (34 maç)', value: avg(league, (s) => s.topScorer), min: 18, max: 30 },
     { id: 'player.rating', label: 'Ortalama maç puanı', value: avg(seasons, (s) => s.avgRating), min: 6.6, max: 6.9 },
     { id: 'player.injuries', label: 'Takım başına sezonluk sakatlık', value: avg(seasons, (s) => s.injuriesPerTeam), min: 15, max: 25 },
     { id: 'world.caDrift', label: 'Ortalama CA kayması', value: pct(last.avgCa - run.start.avgCa, run.start.avgCa), min: -3, max: 3, unit: '%' },

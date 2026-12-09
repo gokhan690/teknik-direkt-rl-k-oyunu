@@ -7,13 +7,16 @@
  */
 
 import { canonicalParse, canonicalStringify, hashHex } from '../core/hash';
-import type { Day } from '../core/gameDate';
+import { fromYmd, type Day } from '../core/gameDate';
+import { DEFAULT_PACK } from '../datapack/defaultPack';
+import type { DataPack } from '../datapack/schema';
+import { annualIncome } from '../finance/income';
 import { EngineError } from '../model/errors';
 import { stateProblems } from '../model/integrity';
 import { ENGINE_VERSION, type GameState } from '../model/state';
 
 export const SAVE_FORMAT = 'tdsave';
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 /** Açılabilen en eski şema sürümü. Daha eskisi `save.tooOld` ile reddedilir (v1 = Faz 0 iskeleti). */
 export const MIN_SUPPORTED_VERSION = 2;
 
@@ -81,7 +84,37 @@ function v2to3(chunks: SaveChunks): SaveChunks {
   return { ...chunks, players, clubs, transfers: { ...transfers, offers, installments: [], clauses: [] } };
 }
 
-export const MIGRATIONS: readonly Migration[] = [v2to3];
+/**
+ * v3 → v4 (Faz 2 finans ve tesisler): deftere faiz kalemi, kulübe bilet düzeyi, sponsor anlaşması, borç,
+ * aylık kapanışlar ve tesis yatırımları. Sponsor tutarı o günkü itibardan türetilir; anlaşmalar kulüpten
+ * kulübe farklı sezonlarda biter. Süren sezonda kombine yoktur (bilet geliri maç günü satışından gelir).
+ */
+function v3to4(chunks: SaveChunks): SaveChunks {
+  const sim = chunks.sim as Raw;
+  const season = sim.season as number;
+  const pack = (chunks.pack as DataPack | null) ?? DEFAULT_PACK;
+  const pad = (ledger: unknown) => {
+    const list = [...(ledger as number[])];
+    while (list.length < 13) list.push(0);
+    return list;
+  };
+  const clubs = (chunks.clubs as Raw[]).map((c) => {
+    const fin = c.fin as Raw;
+    const wealth = pack.nations[c.nation as number]?.wealth ?? 1;
+    const sponsor = Math.round(annualIncome(c.rep as number, wealth) * 0.3);
+    return {
+      ...c,
+      projects: [],
+      fin: {
+        ...fin, ledger: pad(fin.ledger), prev: pad(fin.prev), ledgerFrom: fromYmd(season, 7, 1), ticket: 2, seasonTickets: 0,
+        sponsor: { amount: sponsor, until: season + ((c.id as number) % 3), bonus: 0 }, sponsorOffers: [], debt: 0, months: [], warned: false,
+      },
+    };
+  });
+  return { ...chunks, clubs };
+}
+
+export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4];
 
 function deepCopy<T>(value: T): T {
   return canonicalParse(canonicalStringify(value)) as T;

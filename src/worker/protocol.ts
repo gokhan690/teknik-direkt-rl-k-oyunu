@@ -70,6 +70,11 @@ export interface Commands {
   counterOffer: { args: { offerId: number; terms: Partial<DealTerms> }; result: CounterResult };
   setListed: { args: { playerId: number; listed: boolean }; result: null };
   setForLoan: { args: { playerId: number; on: boolean }; result: null };
+  setTicketPrice: { args: { level: number }; result: null };
+  chooseSponsor: { args: { index: number }; result: null };
+  takeLoan: { args: { amount: number }; result: null };
+  repayLoan: { args: { amount: number }; result: null };
+  startProject: { args: { kind: number }; result: null };
   releasePlayer: { args: { playerId: number }; result: null };
   renewContract: { args: { playerId: number; terms: ContractTerms }; result: ContractAnswer };
   toggleShortlist: { args: { playerId: number }; result: boolean };

@@ -7,7 +7,7 @@ import { BALANCE } from '../balance';
 import { clamp } from '../core/detMath';
 import { ageOn, fromYmd, nextWeekday } from '../core/gameDate';
 import { deriveRng, type Rng } from '../core/rng';
-import { payPrizes, rolloverFinance, wageBill } from '../finance/finance';
+import { payPrizes, rolloverFinance, settleSponsors, wageBill } from '../finance/finance';
 import { P } from '../model/attrs';
 import type {
   Club, Competition, Fixture, GameState, Player, SeasonArchive, SeasonAward, SeasonCompSummary,
@@ -146,6 +146,10 @@ export function endSeason(state: GameState): void {
       }
     });
   }
+  // İtibarlar güncellendikten sonra: sponsor primleri ve süresi biten anlaşmalar için yeni teklifler.
+  let sponsorNews = false;
+  for (const comp of state.comps) sponsorNews = settleSponsors(state, comp) || sponsorNews;
+  if (sponsorNews) addInboxItem(state, 'inbox.sponsorOffers', { count: userClub.fin.sponsorOffers.length }, { t: 'finance', id: 0 });
   const userComp = userClub.comp;
   const userPos = state.comps[userComp]!.table.findIndex((r) => r.club === userClub.id) + 1;
   const archive: SeasonArchive = { season: state.season, comps, awards, userClub: userClub.id, userPos, userComp };
@@ -403,7 +407,12 @@ export function startSeason(state: GameState): void {
     ensureSquad(state, club, rng);
   }
   for (const p of state.players) p.value = marketValue(p, state.today);
-  rolloverFinance(state);
+  const notes = rolloverFinance(state);
+  if (notes.sponsorAuto) {
+    const sponsor = state.clubs[state.user.clubId]!.fin.sponsor;
+    addInboxItem(state, 'inbox.sponsorAuto', { amount: sponsor.amount, years: sponsor.until - state.season + 1 }, { t: 'finance', id: 0 });
+  }
+  if (notes.wageRule > 0) addInboxItem(state, 'inbox.wageRule', { ratio: notes.wageRule, limit: Math.round(BALANCE.finance.wageRule * 100) }, { t: 'finance', id: 0 });
   for (const club of state.clubs) {
     if (club.id === state.user.clubId) continue;
     pickLineup(club.tactic, squadOf(state, club), () => true, state.comps[club.comp]!.rules.bench);

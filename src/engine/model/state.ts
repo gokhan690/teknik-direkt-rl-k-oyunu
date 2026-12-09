@@ -8,7 +8,7 @@ import type { Day } from '../core/gameDate';
 import type { DataPack } from '../datapack/schema';
 import type { MatchReport, MatchState } from '../match/types';
 
-export const ENGINE_VERSION = '0.3.0';
+export const ENGINE_VERSION = '0.4.0';
 
 export const DEFAULT_PACK_ID = 'default';
 
@@ -211,6 +211,45 @@ export interface ClubFinance {
   ledger: Ledger;
   /** Geçen sezonun kalemleri. */
   prev: Ledger;
+  /** Defterin başladığı gün (sezon devri); aylık kapanışlar bundan sonrasını sayar. */
+  ledgerFrom: Day;
+  /** Bilet fiyat düzeyi 0..4 (2 = olağan). */
+  ticket: number;
+  /** Bu sezon satılan kombine sayısı. */
+  seasonTickets: number;
+  sponsor: Sponsor;
+  /** Gelecek sezon için bekleyen sponsor teklifleri (seçilmezse sezon başında ikincisi imzalanır). */
+  sponsorOffers: Sponsor[];
+  /** Banka kredisi anaparası. */
+  debt: Money;
+  /** Aylık kapanışlar, eskiden yeniye (en çok 24). */
+  months: MonthLine[];
+  /** Maaş/gelir kuralını geçen sezon aştı: bu sezon transfer bütçesi kısılır. */
+  warned: boolean;
+}
+
+/** Ana sponsor anlaşması. */
+export interface Sponsor {
+  /** Yıllık tutar (aylık ödenir). */
+  amount: Money;
+  /** Geçerli olduğu son sezon. */
+  until: number;
+  /** Ligi üst yarıda bitirince sezon sonunda ödenen prim. */
+  bonus: Money;
+}
+
+/** Ay kapanışı: o ayın geliri, gideri ve ay sonu kasası. */
+export interface MonthLine {
+  day: Day;
+  balance: Money;
+  income: Money;
+  expense: Money;
+}
+
+/** Süren tesis yatırımı: 0 antrenman, 1 altyapı, 2 stadyum. */
+export interface Project {
+  kind: number;
+  done: Day;
 }
 
 export interface ClubSeasonLine {
@@ -241,6 +280,7 @@ export interface Club {
   squad: PlayerId[];
   /** Başka kulübe kiralanmış oyuncular (sahibi bu kulüp). */
   loanedOut: PlayerId[];
+  projects: Project[];
   tactic: Tactic;
   history: ClubSeasonLine[];
 }

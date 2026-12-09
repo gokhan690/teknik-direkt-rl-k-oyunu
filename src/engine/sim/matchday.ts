@@ -7,6 +7,7 @@ import { BALANCE } from '../balance';
 import { applyResult } from '../comp/table';
 import { deriveRng } from '../core/rng';
 import { earn, L, spend } from '../finance/ledger';
+import { attendance, matchdayIncome } from '../finance/tickets';
 import { POS_LINE } from '../model/attrs';
 import type { Club, Fixture, GameState, Player } from '../model/state';
 import { createMatch, playToEnd } from '../match/engine';
@@ -20,7 +21,6 @@ import { findPlayer, isAvailable, squadOf } from '../world/lookup';
 import { addInboxItem } from './inbox';
 
 const S = BALANCE.sim;
-const F = BALANCE.finance;
 
 /** Maçtan önce kadroyu hazırlar. YZ kulübü baştan seçer; kullanıcının kadrosunda yalnızca geçersiz yerler doldurulur. */
 export function prepareLineup(state: GameState, club: Club): void {
@@ -63,23 +63,6 @@ export function setupMatch(state: GameState, fixture: Fixture, verbose: boolean,
   });
 }
 
-function attendance(state: GameState, home: Club, away: Club): number {
-  const row = state.comps[home.comp]!.table.find((r) => r.club === home.id);
-  let form = 0;
-  if (row && row.form.length > 0) form = row.form.reduce((a, b) => a + b, 0) / row.form.length - 1.3;
-  const fill = F.fillBase + (F.fillHomeRep * home.rep) / 9000 + (F.fillAwayRep * away.rep) / 9000 + F.fillForm * form;
-  return Math.round(home.stadium * Math.max(0.15, Math.min(1, fill)));
-}
-
-/** Maç başına bilet geliri: sezonluk bilet payı iç saha maçlarına, doluluğa göre dağıtılır. */
-function ticketIncome(state: GameState, home: Club, att: number, expectedIncome: number): number {
-  const comp = state.comps[home.comp]!;
-  const homeGames = comp.rounds / 2;
-  const typicalFill = F.fillBase + (F.fillHomeRep * home.rep) / 9000 + F.fillAwayRep * 0.5;
-  const typical = home.stadium * Math.max(0.15, Math.min(1, typicalFill));
-  return Math.round(((expectedIncome * F.ticketShare) / homeGames) * (att / typical));
-}
-
 function bump(list: number[], value: number, max: number): void {
   list.push(value);
   if (list.length > max) list.shift();
@@ -105,7 +88,7 @@ export function applyMatchResult(
     if (e.t === EV.goal) fixture.goals.push(e.m, e.p, e.s + (e.x === SHOT.penalty ? 2 : 0));
   }
   applyResult(comp.table, comp.rules, home.id, away.id, hg, ag);
-  earn(home, L.tickets, ticketIncome(state, home, fixture.att, expectedIncome(home)));
+  earn(home, L.tickets, matchdayIncome(state, home, fixture.att, expectedIncome(home)));
 
   // Maça çıkmayan cezalıların cezası bir maç azalır (yeni cezalar eklenmeden önce).
   const played = new Set<number>();

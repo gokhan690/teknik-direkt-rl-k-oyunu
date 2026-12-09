@@ -4,14 +4,14 @@ import type { Club, Ledger } from '../model/state';
 
 export const LEDGER_KEYS = [
   'tickets', 'tv', 'sponsor', 'prize', 'sales', 'otherIn',
-  'wages', 'purchases', 'operations', 'facilities', 'signing', 'otherOut',
+  'wages', 'purchases', 'operations', 'facilities', 'signing', 'otherOut', 'interest',
 ] as const;
 
 export type LedgerKey = (typeof LEDGER_KEYS)[number];
 
 export const L = {
   tickets: 0, tv: 1, sponsor: 2, prize: 3, sales: 4, otherIn: 5,
-  wages: 6, purchases: 7, operations: 8, facilities: 9, signing: 10, otherOut: 11,
+  wages: 6, purchases: 7, operations: 8, facilities: 9, signing: 10, otherOut: 11, interest: 12,
 } as const satisfies Record<LedgerKey, number>;
 
 export const LEDGER_INCOME_COUNT = 6;

@@ -188,7 +188,19 @@ describe('sorgular', () => {
     expect(mine.renewal!.ask.years).toBe(3);
 
     const finance = runQuery(game, 'finance');
-    expect(finance.ledger).toHaveLength(12);
+    expect(finance.ledger).toHaveLength(13);
+    expect(finance.ticketPrices).toHaveLength(5);
+    expect(finance.ticketPrices[4]!).toBeGreaterThan(finance.ticketPrices[0]!);
+    expect(finance.seasonTickets).toBeGreaterThan(0);
+    expect(finance.sponsor.amount).toBeGreaterThan(0);
+    expect(finance.debtLimit).toBeGreaterThan(0);
+    expect(finance.months.length).toBeGreaterThan(0);
+    expect(finance.wageRatio).toBeGreaterThan(0);
+    const facilities = runQuery(game, 'facilities');
+    expect(facilities.rows.map((r) => r.kind)).toEqual([0, 1, 2]);
+    expect(facilities.upkeep).toBeGreaterThan(0);
+    expect(facilities.rows[2]!.level).toBe(runQuery(game, 'club', {}).stadium);
+    for (const row of facilities.rows) expect(row.canStart ? row.cost : 0).toBeLessThanOrEqual(facilities.balance);
     expect(finance.income).toBeGreaterThan(0);
     expect(finance.expense).toBeGreaterThan(0);
     expect(finance.wageBill).toBeLessThanOrEqual(finance.wageBudget);

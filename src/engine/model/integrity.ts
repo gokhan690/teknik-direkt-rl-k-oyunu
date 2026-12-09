@@ -35,6 +35,10 @@ export function stateProblems(state: GameState, limit = 20): string[] {
       if (seen.has(id)) add(`oyuncu ${id} iki kadroda`);
       seen.add(id);
     }
+    const fin = club.fin;
+    if (fin.debt < 0 || fin.seasonTickets < 0 || fin.seasonTickets > club.stadium || fin.ledger.length !== fin.prev.length) add(`kulüp ${i}: finans`);
+    if (fin.ticket < 0 || fin.ticket > 4 || fin.sponsor.amount < 0) add(`kulüp ${i}: bilet/sponsor`);
+    if (club.training < 1 || club.training > 10 || club.youth < 1 || club.youth > 10 || club.projects.length > 3) add(`kulüp ${i}: tesis`);
     for (const id of club.loanedOut) {
       const p = byId.get(id);
       if (!p || !p.loan || p.loan.from !== i || p.clubId === i) add(`kulüp ${i}: kiralık oyuncu ${id}`);

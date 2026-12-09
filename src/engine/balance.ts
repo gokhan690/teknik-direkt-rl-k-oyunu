@@ -177,7 +177,7 @@ export const BALANCE = {
     sponsorShare: 0.3,
     prizeShare: 0.16,
     /** İşletme gideri: beklenen gelirin payı (aylık ödenir). */
-    operationsShare: 0.32,
+    operationsShare: 0.29,
     /** Yayın gelirinin lig içinde eşit dağıtılan kısmı; kalanı itibara göre. */
     tvEqual: 0.5,
     /** Ödül havuzunda şampiyonun payı sonuncunun bu kadar katıdır. */
@@ -194,6 +194,46 @@ export const BALANCE = {
     fillHomeRep: 0.4,
     fillAwayRep: 0.12,
     fillForm: 0.06,
+    /** Bilet fiyat düzeyleri (0..4): fiyat çarpanı ve seyirci çarpanı. */
+    ticketPrice: [0.7, 0.85, 1, 1.15, 1.3],
+    ticketCrowd: [1.12, 1.06, 1, 0.9, 0.78],
+    /** Kombine: kapasitenin payı = taban + itibar payı + geçen sezonun sırası; fiyat düzeyine göre çarpan; maç başı indirim. */
+    seasonBase: 0.14,
+    seasonRep: 0.22,
+    seasonPos: 0.08,
+    seasonCrowd: [1.25, 1.12, 1, 0.85, 0.7],
+    seasonDiscount: 0.8,
+    /** Sponsor teklifleri [1 yıl, 3 yıl, 2 yıl + primli]: tutar çarpanı, süre, prim çarpanı; sıraya göre ±yayılım. */
+    sponsorOffers: [[1.05, 1, 0], [0.97, 3, 0], [0.9, 2, 0.22]],
+    sponsorPos: 0.08,
+    /** Kredi: sınır (beklenen gelirin payı), yıllık faiz, aylık zorunlu anapara payı; eksi kasaya yıllık faiz. */
+    debtLimit: 0.4,
+    debtRate: 0.07,
+    debtRepay: 0.03,
+    overdraftRate: 0.12,
+    /** Finansal kural: sezonluk maaş / işletme geliri bu oranı aşarsa gelecek sezonun transfer bütçesi kısılır. */
+    wageRule: 0.8,
+    wageRulePenalty: 0.5,
+    /** Aylık kapanış geçmişi (ay). */
+    monthsKept: 24,
+  },
+  facility: {
+    maxLevel: 10,
+    /** Antrenman/altyapı yükseltmesi: maliyet = beklenen gelir × (taban + seviye × artış); süre gün. */
+    costBase: 0.05,
+    costStep: 0.012,
+    days: 120,
+    daysStep: 15,
+    /** Stadyum: kapasite artışı (oran, en az koltuk), koltuk başına maliyet = beklenen gelir payı / kapasite, süre, üst sınır. */
+    stadiumGrow: 0.1,
+    stadiumMinSeats: 1000,
+    stadiumCost: 0.14,
+    stadiumDays: 240,
+    stadiumMax: 90_000,
+    /** Bakım: yılda beklenen gelir × pay × (antrenman + altyapı seviyesi) / 20. */
+    upkeep: 0.06,
+    /** YZ: kasa beklenen gelirin bu payını aşınca, itibarının hak ettiği seviyeye kadar yatırım yapar. */
+    aiCash: 0.55,
   },
   sim: {
     /** Günlük kondisyon toparlanması (dayanıklılık 100 için) ve sakatken çarpanı. */

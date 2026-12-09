@@ -1,5 +1,6 @@
 /** Yeni oyun: tohumdan dünyayı üretir, ilk sezonun fikstürünü ve takvim olaylarını kurar. */
 
+import { sellSeasonTickets } from '../finance/finance';
 import { scheduleFixtures, scheduleRecurring, scheduleSeasonEvents } from '../comp/season';
 import { fromYmd } from '../core/gameDate';
 import { DEFAULT_PACK } from '../datapack/defaultPack';
@@ -97,6 +98,12 @@ export function createGame(options: NewGameOptions): GameState {
     lastMatch: null,
     archive: [],
   };
+  for (const c of state.clubs) {
+    // İlk sponsor anlaşmaları kulüpten kulübe farklı sezonlarda biter; kombineler satılır.
+    c.fin.sponsor.until = START_YEAR + (c.id % 3);
+    c.fin.ledgerFrom = startDay;
+    sellSeasonTickets(state, c);
+  }
   scheduleFixtures(state);
   scheduleSeasonEvents(state);
   scheduleRecurring(state);

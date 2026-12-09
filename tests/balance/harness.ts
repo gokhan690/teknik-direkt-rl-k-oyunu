@@ -180,7 +180,7 @@ function manageSquad(game: GameState): void {
   }
 }
 
-function snapshot(game: GameState, startBalance: number, injuries: number, hash: string): SeasonSnapshot {
+function snapshot(game: GameState, startBalance: number, injuries: number, hash: string, autumn: Map<number, number>): SeasonSnapshot {
   const top = game.comps[0]!;
   const games = top.rounds;
   const inTop = new Set(top.clubs);
@@ -194,7 +194,9 @@ function snapshot(game: GameState, startBalance: number, injuries: number, hash:
   }
   let correlation = 0;
   for (const comp of game.comps) {
-    correlation += spearman(comp.table.map((r) => clubStrength(game, r.club)), comp.table.map((r) => r.pts));
+    // Kadro gücü: yaz dönemi kapandıktan sonraki ve sezon sonundaki gücün ortalaması (kış transferleri kadroyu değiştirir).
+    const strength = (club: number) => (clubStrength(game, club) + (autumn.get(club) ?? clubStrength(game, club))) / 2;
+    correlation += spearman(comp.table.map((r) => strength(r.club)), comp.table.map((r) => r.pts));
   }
   const stats = worldStats(game);
   const sizes = game.clubs.map((c) => c.squad.length);
@@ -251,6 +253,8 @@ export function simulateSeasons(seed: string, seasons: number, clubId = 0, withH
   let weekMs = 0;
   let days = 0;
   let renewedIn = -1;
+  let autumnOf = -1;
+  const autumn = new Map<number, number>();
   const t0 = performance.now();
   const finalSeason = game.season + seasons;
   const startBalance = game.clubs.reduce((s, c) => s + c.fin.balance, 0);
@@ -280,13 +284,17 @@ export function simulateSeasons(seed: string, seasons: number, clubId = 0, withH
       }
     }
     if (result.stop === 'seasonEnd') {
-      snapshots.push(snapshot(game, startBalance, injuries, withHash ? hashGame(game) : ''));
+      snapshots.push(snapshot(game, startBalance, injuries, withHash ? hashGame(game) : '', autumn));
       injuries = 0;
       injuredUntil.clear();
       acknowledgeSeasonEnd(game);
     }
     // Nisan uyarısından sonra (ve sezon başında) bot kadrosunu düzenler.
     const month = runQuery(game, 'shell').date.month;
+    if (month === 9 && autumnOf !== game.season) {
+      autumnOf = game.season;
+      for (const club of game.clubs) autumn.set(club.id, clubStrength(game, club.id));
+    }
     if ((month === 4 || month === 7) && renewedIn !== game.season * 100 + month) {
       renewedIn = game.season * 100 + month;
       manageSquad(game);

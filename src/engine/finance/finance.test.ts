@@ -1,21 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../balance';
 import { newGame } from '../testkit';
-import { expectedIncome, monthlyFinance, payPrizes, rolloverFinance, setBudgets, wageBill } from './finance';
+import { chooseSponsor, repayLoan, setTicketPrice, startUserProject, takeLoan } from './commands';
+import { aiInvest, completeProjects, PROJECT, stadiumGain, upgradeCost, upgradeDays, upkeep } from './facilities';
+import {
+  closeMonth, debtLimit, debtPayment, expectedIncome, monthlyFinance, payPrizes, rolloverFinance, setBudgets, settleSponsors, wageBill, wageRatio,
+} from './finance';
 import { annualIncome } from './income';
 import { earn, emptyLedger, L, LEDGER_INCOME_COUNT, LEDGER_KEYS, ledgerExpense, ledgerIncome, spend } from './ledger';
+import { sponsorOffers } from './sponsor';
+import { attendance, matchdayIncome, referenceCapacity, seasonTicketCount, seasonTicketIncome, seatPrice } from './tickets';
+import { deriveRng } from '../core/rng';
+import { EngineError } from '../model/errors';
+import { play, playUntilSeason } from '../testkit';
 
 describe('defter', () => {
   it('gelir ve gider kasaya ve kaleme işlenir', () => {
     const g = newGame();
     const club = g.clubs[0]!;
     const before = club.fin.balance;
+    const sold = club.fin.ledger[L.tickets]!;
     earn(club, L.tickets, 1000);
     spend(club, L.wages, 400);
     expect(club.fin.balance).toBe(before + 600);
-    expect(club.fin.ledger[L.tickets]).toBe(1000);
+    expect(club.fin.ledger[L.tickets]).toBe(sold + 1000);
     expect(club.fin.ledger[L.wages]).toBe(400);
-    expect(ledgerIncome(club.fin.ledger)).toBe(1000);
+    expect(ledgerIncome(club.fin.ledger)).toBe(sold + 1000);
     expect(ledgerExpense(club.fin.ledger)).toBe(400);
   });
 
@@ -42,7 +52,9 @@ describe('kulüp finansı', () => {
     monthlyFinance(g);
     const ledger = club.fin.ledger;
     expect(ledger[L.wages]).toBe(Math.round((bill * 52) / 12));
-    expect(ledger[L.sponsor]).toBe(Math.round((expectedIncome(g, club) * BALANCE.finance.sponsorShare) / 12));
+    expect(ledger[L.sponsor]).toBe(Math.round(club.fin.sponsor.amount / 12));
+    expect(ledger[L.facilities]!).toBeGreaterThan(0);
+    expect(ledger[L.interest]).toBe(0);
     expect(ledger[L.tv]!).toBeGreaterThan(0);
     expect(ledger[L.operations]!).toBeGreaterThan(0);
   });
@@ -75,12 +87,16 @@ describe('kulüp finansı', () => {
     const poor = g.clubs[1]!;
     rich.fin.balance = 10_000_000_000;
     poor.fin.balance = -10_000_000_000;
-    earn(g.clubs[2]!, L.tickets, 5000);
+    const third = g.clubs[2]!;
+    const sold = third.fin.ledger[L.tickets]!;
+    earn(third, L.tickets, 5000);
     rolloverFinance(g);
-    expect(rich.fin.balance).toBe(Math.round(expectedIncome(g, rich) * BALANCE.finance.ownerCap));
-    expect(poor.fin.balance).toBe(Math.round(expectedIncome(g, poor) * BALANCE.finance.ownerFloor));
-    expect(g.clubs[2]!.fin.prev[L.tickets]).toBe(5000);
-    expect(g.clubs[2]!.fin.ledger[L.tickets]).toBe(0);
+    // Sınıra çekildikten sonra yeni sezonun kombine geliri eklenir.
+    expect(rich.fin.balance).toBe(Math.round(expectedIncome(g, rich) * BALANCE.finance.ownerCap) + rich.fin.ledger[L.tickets]!);
+    expect(poor.fin.balance).toBe(Math.round(expectedIncome(g, poor) * BALANCE.finance.ownerFloor) + poor.fin.ledger[L.tickets]!);
+    expect(third.fin.prev[L.tickets]).toBe(sold + 5000);
+    expect(third.fin.ledger[L.tickets]).toBe(seasonTicketIncome(g, third, third.fin.seasonTickets, expectedIncome(g, third)));
+    expect(third.fin.ledgerFrom).toBe(g.today);
   });
 
   it('bütçeler: maaş bütçesi mevcut maaş yükünün altına inmez', () => {
@@ -90,5 +106,262 @@ describe('kulüp finansı', () => {
       expect(club.fin.wageBudget).toBeGreaterThanOrEqual(wageBill(g, club));
       expect(club.fin.transferBudget).toBeGreaterThanOrEqual(0);
     }
+  });
+});
+
+function reason(fn: () => void): string {
+  try {
+    fn();
+  } catch (e) {
+    if (e instanceof EngineError) return String(e.params?.reason ?? e.code);
+    throw e;
+  }
+  return '';
+}
+
+describe('bilet ve kombine', () => {
+  it('fiyat arttıkça koltuk pahalanır, seyirci ve kombine azalır', () => {
+    const g = newGame('bilet');
+    const club = g.clubs[20]!;
+    const away = g.clubs[21]!;
+    const e = expectedIncome(g, club);
+    club.fin.seasonTickets = 0;
+    const rows = [0, 1, 2, 3, 4].map((level) => {
+      club.fin.ticket = level;
+      return { price: seatPrice(g, club, e), crowd: attendance(g, club, away), season: seasonTicketCount(g, club) };
+    });
+    for (let i = 1; i < rows.length; i++) {
+      expect(rows[i]!.price).toBeGreaterThan(rows[i - 1]!.price);
+      expect(rows[i]!.crowd).toBeLessThanOrEqual(rows[i - 1]!.crowd);
+      expect(rows[i]!.season).toBeLessThan(rows[i - 1]!.season);
+    }
+  });
+
+  it('seyirci stadyumu aşmaz, kombineliler hep sayılır; maç günü geliri yalnızca kombinesizlerden', () => {
+    const g = newGame('bilet');
+    const club = g.clubs[0]!;
+    const away = g.clubs[1]!;
+    const e = expectedIncome(g, club);
+    expect(club.fin.seasonTickets).toBeGreaterThan(0);
+    expect(club.fin.seasonTickets).toBeLessThanOrEqual(club.stadium * 0.7);
+    const att = attendance(g, club, away);
+    expect(att).toBeLessThanOrEqual(club.stadium);
+    expect(att).toBeGreaterThanOrEqual(club.fin.seasonTickets);
+    expect(matchdayIncome(g, club, att, e)).toBe(Math.round(seatPrice(g, club, e) * (att - club.fin.seasonTickets)));
+    expect(matchdayIncome(g, club, club.fin.seasonTickets - 5, e)).toBe(0);
+  });
+
+  it('talep stadyumu aşıyorsa genişletme seyirciyi artırır', () => {
+    const g = newGame('bilet');
+    const club = g.clubs[0]!;
+    club.stadium = Math.round(referenceCapacity(club.rep) * 0.5);
+    club.fin.seasonTickets = 0;
+    const before = attendance(g, club, g.clubs[1]!);
+    expect(before).toBe(club.stadium);
+    club.stadium += stadiumGain(club);
+    expect(attendance(g, club, g.clubs[1]!)).toBeGreaterThan(before);
+  });
+
+  it('bir sezonda bilet geliri beklenen payın makul yakınındadır', () => {
+    const g = newGame('bilet-sezon');
+    playUntilSeason(g, g.season + 1);
+    let ratio = 0;
+    for (const club of g.clubs) ratio += club.fin.prev[L.tickets]! / (expectedIncome(g, club) * BALANCE.finance.ticketShare);
+    ratio /= g.clubs.length;
+    expect(ratio).toBeGreaterThan(0.8);
+    expect(ratio).toBeLessThan(1.2);
+  }, 120000);
+});
+
+describe('sponsor', () => {
+  it('teklifler: kısa ve yüksek, uzun ve güvenli, primli; sıra iyiyse tutar artar', () => {
+    const g = newGame('sponsor');
+    const club = g.clubs[3]!;
+    const e = expectedIncome(g, club);
+    const top = sponsorOffers(g, club, e, 0, 18);
+    const bottom = sponsorOffers(g, club, e, 17, 18);
+    expect(top).toHaveLength(3);
+    expect(top[0]!.amount).toBeGreaterThan(top[1]!.amount);
+    expect(top[1]!.until - g.season).toBe(3);
+    expect(top[2]!.bonus).toBeGreaterThan(0);
+    expect(top[0]!.amount).toBeGreaterThan(bottom[0]!.amount);
+    expect(sponsorOffers(g, club, e, 0, 18)).toEqual(top);
+  });
+
+  it('süresi biten anlaşmaya teklif gelir, kullanıcı seçer; seçmezse ikinci teklif imzalanır', () => {
+    const g = newGame('sponsor');
+    const mine = g.clubs[0]!;
+    mine.fin.sponsor.until = g.season;
+    const comp = g.comps[mine.comp]!;
+    expect(settleSponsors(g, comp)).toBe(true);
+    expect(mine.fin.sponsorOffers).toHaveLength(3);
+    const offers = mine.fin.sponsorOffers.map((o) => ({ ...o }));
+    expect(reason(() => chooseSponsor(g, 7))).toBe('noSponsorOffer');
+    chooseSponsor(g, 2);
+    expect(mine.fin.sponsorOffers).toEqual([offers[2]]);
+    expect(rolloverFinance(g).sponsorAuto).toBe(false);
+    expect(mine.fin.sponsor).toEqual(offers[2]);
+    expect(mine.fin.sponsorOffers).toHaveLength(0);
+
+    mine.fin.sponsor.until = g.season;
+    settleSponsors(g, comp);
+    const second = { ...mine.fin.sponsorOffers[1]! };
+    expect(rolloverFinance(g).sponsorAuto).toBe(true);
+    expect(mine.fin.sponsor).toEqual(second);
+  });
+
+  it('prim yalnızca üst yarıda bitirene ödenir', () => {
+    const g = newGame('sponsor');
+    const comp = g.comps[0]!;
+    const first = g.clubs[comp.table[0]!.club]!;
+    const last = g.clubs[comp.table[comp.table.length - 1]!.club]!;
+    for (const club of [first, last]) club.fin.sponsor = { amount: 1_000_000, until: g.season + 2, bonus: 250_000 };
+    const before = [first.fin.ledger[L.sponsor]!, last.fin.ledger[L.sponsor]!];
+    settleSponsors(g, comp);
+    expect(first.fin.ledger[L.sponsor]! - before[0]!).toBe(250_000);
+    expect(last.fin.ledger[L.sponsor]! - before[1]!).toBe(0);
+  });
+});
+
+describe('borç ve aylık kapanış', () => {
+  it('kredi sınırla alınır; faiz gider yazılır, anapara kasadan düşer', () => {
+    const g = newGame('borc');
+    const club = g.clubs[0]!;
+    const limit = debtLimit(g, club);
+    expect(reason(() => takeLoan(g, limit + 1))).toBe('debtLimit');
+    expect(reason(() => takeLoan(g, -5))).toBe('amount');
+    const cash = club.fin.balance;
+    takeLoan(g, limit);
+    expect(club.fin.balance).toBe(cash + limit);
+    const due = debtPayment(g, club);
+    expect(due.interest).toBe(Math.round((limit * BALANCE.finance.debtRate) / 12));
+    expect(due.principal).toBeGreaterThan(0);
+    monthlyFinance(g);
+    expect(club.fin.ledger[L.interest]).toBe(due.interest);
+    expect(club.fin.debt).toBe(limit - due.principal);
+    repayLoan(g, club.fin.debt * 2);
+    expect(club.fin.debt).toBe(0);
+    expect(reason(() => repayLoan(g, 1000))).toBe('noDebt');
+  });
+
+  it('eksi kasa faiz işletir', () => {
+    const g = newGame('borc');
+    const club = g.clubs[5]!;
+    club.fin.balance = -50_000_000;
+    monthlyFinance(g);
+    expect(club.fin.ledger[L.interest]!).toBeGreaterThan(0);
+  });
+
+  it('aylık kapanışlar o ayın gelir ve giderini tutar; toplamı defterle aynıdır', () => {
+    const g = newGame('kapanis');
+    play(g, 150);
+    const fin = g.clubs[0]!.fin;
+    expect(fin.months.length).toBeGreaterThanOrEqual(4);
+    closeMonth(g, g.clubs[0]!);
+    let income = 0;
+    let expense = 0;
+    for (const m of fin.months) {
+      income += m.income;
+      expense += m.expense;
+    }
+    expect(income).toBe(ledgerIncome(fin.ledger));
+    expect(expense).toBe(ledgerExpense(fin.ledger));
+    const count = fin.months.length;
+    closeMonth(g, g.clubs[0]!);
+    expect(fin.months).toHaveLength(count);
+  }, 60000);
+
+  it('maaş/gelir kuralını aşan kulübün gelecek sezon transfer bütçesi kısılır', () => {
+    const g = newGame('kural');
+    const club = g.clubs[0]!;
+    club.fin.ledger = emptyLedger();
+    earn(club, L.tv, 1_000_000);
+    spend(club, L.wages, 900_000);
+    expect(wageRatio(club.fin.ledger)).toBeCloseTo(0.9);
+    const notes = rolloverFinance(g);
+    expect(notes.wageRule).toBe(90);
+    expect(club.fin.warned).toBe(true);
+    const cut = club.fin.transferBudget;
+    club.fin.warned = false;
+    setBudgets(g, club);
+    expect(cut).toBeLessThan(club.fin.transferBudget);
+    expect(g.clubs[1]!.fin.warned).toBe(false);
+  });
+});
+
+describe('tesisler', () => {
+  it('yatırım: bedel peşin ödenir, süre sonunda seviye artar', () => {
+    const g = newGame('tesis');
+    const club = g.clubs[0]!;
+    club.training = 4;
+    const e = expectedIncome(g, club);
+    const cost = upgradeCost(club, PROJECT.training, e);
+    const days = upgradeDays(club, PROJECT.training);
+    expect(cost).toBeGreaterThan(0);
+    club.fin.balance = cost - 1;
+    expect(reason(() => startUserProject(g, PROJECT.training))).toBe('cash');
+    club.fin.balance = cost * 3;
+    startUserProject(g, PROJECT.training);
+    expect(club.fin.balance).toBe(cost * 2);
+    expect(club.fin.ledger[L.facilities]).toBe(cost);
+    expect(reason(() => startUserProject(g, PROJECT.training))).toBe('projectRunning');
+    expect(completeProjects(g)).toEqual([]);
+    expect(club.training).toBe(4);
+    g.today += days;
+    expect(completeProjects(g)).toEqual([PROJECT.training]);
+    expect(club.training).toBe(5);
+    expect(club.projects).toHaveLength(0);
+  });
+
+  it('üst seviye pahalıdır; en üst seviyede yatırım yapılamaz; stadyum kapasiteyi büyütür', () => {
+    const g = newGame('tesis');
+    const club = g.clubs[0]!;
+    const e = expectedIncome(g, club);
+    club.youth = 2;
+    const low = upgradeCost(club, PROJECT.youth, e);
+    club.youth = 8;
+    expect(upgradeCost(club, PROJECT.youth, e)).toBeGreaterThan(low);
+    club.youth = 10;
+    expect(reason(() => startUserProject(g, PROJECT.youth))).toBe('maxLevel');
+    expect(reason(() => startUserProject(g, 9))).toBe('projectKind');
+    club.fin.balance = e * 5;
+    const seats = club.stadium;
+    const gain = stadiumGain(club);
+    startUserProject(g, PROJECT.stadium);
+    g.today += upgradeDays(club, PROJECT.stadium);
+    completeProjects(g);
+    expect(club.stadium).toBe(seats + gain);
+  });
+
+  it('bakım gideri seviyeyle artar', () => {
+    const g = newGame('tesis');
+    const club = g.clubs[0]!;
+    const e = expectedIncome(g, club);
+    club.training = 3;
+    const low = upkeep(club, e);
+    club.training = 9;
+    expect(upkeep(club, e)).toBeGreaterThan(low);
+  });
+
+  it('YZ kulübü kasası doluysa ve tesisi geride kaldıysa yatırım yapar', () => {
+    const g = newGame('tesis');
+    const club = g.clubs[2]!;
+    const e = expectedIncome(g, club);
+    club.training = 1;
+    club.youth = 1;
+    club.fin.balance = e;
+    aiInvest(g, deriveRng('t', 1), club, e);
+    expect(club.projects).toHaveLength(1);
+    const poor = g.clubs[3]!;
+    poor.fin.balance = 0;
+    aiInvest(g, deriveRng('t', 1), poor, expectedIncome(g, poor));
+    expect(poor.projects).toHaveLength(0);
+  });
+
+  it('bilet fiyatı komutu düzeyi doğrular', () => {
+    const g = newGame('tesis');
+    expect(reason(() => setTicketPrice(g, 5))).toBe('ticketLevel');
+    setTicketPrice(g, 4);
+    expect(g.clubs[0]!.fin.ticket).toBe(4);
   });
 });

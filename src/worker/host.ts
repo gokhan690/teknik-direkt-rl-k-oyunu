@@ -7,7 +7,7 @@
 import {
   acceptCounter, acknowledgeSeasonEnd, advance, autoPickUserLineup, counterOffer, createGame, dateView, deserializeGame, EngineError,
   finishUserMatch, makeOffer, markInboxRead, previewClubs, proposeContract, releaseOwnPlayer, renewContract,
-  respondOffer, reviseOffer, runQuery, serializeGame, setForLoan, setListed, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
+  chooseSponsor, repayLoan, respondOffer, reviseOffer, runQuery, serializeGame, setForLoan, setListed, setTicketPrice, startUserProject, takeLoan, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
   userMatchTactic, userSubstitute, withdrawOffer, type GameState, type SaveEnvelope,
 } from '../engine';
 import { packSaveFile, unpackSaveFile, type SaveStore, type SlotRecord, type SlotTarget } from './persistence';
@@ -200,6 +200,16 @@ export class EngineHost {
         return this.mutate((g) => setListed(g, request.args.playerId, request.args.listed)) ?? null;
       case 'setForLoan':
         return this.mutate((g) => setForLoan(g, request.args.playerId, request.args.on)) ?? null;
+      case 'setTicketPrice':
+        return this.mutate((g) => setTicketPrice(g, request.args.level)) ?? null;
+      case 'chooseSponsor':
+        return this.mutate((g) => chooseSponsor(g, request.args.index)) ?? null;
+      case 'takeLoan':
+        return this.mutate((g) => takeLoan(g, request.args.amount)) ?? null;
+      case 'repayLoan':
+        return this.mutate((g) => repayLoan(g, request.args.amount)) ?? null;
+      case 'startProject':
+        return this.mutate((g) => startUserProject(g, request.args.kind)) ?? null;
       case 'releasePlayer':
         return this.mutate((g) => releaseOwnPlayer(g, request.args.playerId)) ?? null;
       case 'renewContract':

@@ -13,6 +13,7 @@ import {
 } from '../views/comp';
 import { homeView, inboxView, shellView, type HomeView, type InboxItemView, type ShellView } from '../views/home';
 import { matchView, reportView, type MatchView, type ReportView } from '../views/matchView';
+import { facilitiesView, type FacilitiesView } from '../views/facilities';
 import { financeView, offersView, type FinanceView, type OffersView } from '../views/money';
 import {
   playerView, searchView, squadView, type PlayerView, type SearchArgs, type SearchView, type SquadView,
@@ -47,6 +48,7 @@ export interface Queries {
   club: { args: { id?: number }; result: ClubView };
   offers: { args: NoArgs; result: OffersView };
   finance: { args: NoArgs; result: FinanceView };
+  facilities: { args: NoArgs; result: FacilitiesView };
   match: { args: { from?: number }; result: MatchView | null };
   report: { args: NoArgs; result: ReportView | null };
   seasonSummary: { args: { season?: number }; result: SeasonSummaryView | null };
@@ -59,7 +61,7 @@ export type QueryResults = { [K in QueryType]: Queries[K]['result'] };
 
 export const QUERY_TYPES: readonly QueryType[] = [
   'shell', 'home', 'inbox', 'debug', 'catalog', 'squad', 'player', 'search', 'tactic', 'table', 'fixtures', 'stats',
-  'club', 'offers', 'finance', 'match', 'report', 'seasonSummary',
+  'club', 'offers', 'finance', 'facilities', 'match', 'report', 'seasonSummary',
 ];
 
 export function hashGame(state: GameState): string {
@@ -108,6 +110,8 @@ export function runQuery(state: GameState, type: QueryType, rawArgs: unknown = {
       return offersView(state);
     case 'finance':
       return financeView(state);
+    case 'facilities':
+      return facilitiesView(state);
     case 'match':
       return matchView(state, (a as AnyArgs['match']).from);
     case 'report':

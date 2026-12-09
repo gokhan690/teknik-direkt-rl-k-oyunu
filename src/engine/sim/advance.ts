@@ -6,6 +6,7 @@
  * oynanmaz; `pending` olarak bırakılır ve ilerleme durur.
  */
 
+import { completeProjects } from '../finance/facilities';
 import { BALANCE } from '../balance';
 import { endSeason, ensureSquad, startSeason } from '../comp/season';
 import { fromYmd, toYmd } from '../core/gameDate';
@@ -82,6 +83,7 @@ function weekly(state: GameState): void {
     }
   }
   for (const club of state.clubs) ensureSquad(state, club, rng);
+  for (const kind of completeProjects(state)) addInboxItem(state, 'inbox.projectDone', { facility: kind }, { t: 'club', id: user });
 }
 
 function contractWarnings(state: GameState): boolean {

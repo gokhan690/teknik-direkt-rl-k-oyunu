@@ -1,0 +1,64 @@
+/** Kullanıcının finans ve tesis kararları. */
+
+import { BALANCE } from '../balance';
+import { EngineError } from '../model/errors';
+import type { Club, GameState } from '../model/state';
+import { canUpgrade, isRunning, PROJECT_KINDS, startProject, upgradeCost } from './facilities';
+import { debtLimit, expectedIncome } from './finance';
+
+const F = BALANCE.finance;
+
+function bad(reason: string): never {
+  throw new EngineError('game.badCommand', { reason });
+}
+
+function userClub(state: GameState): Club {
+  return state.clubs[state.user.clubId]!;
+}
+
+/** Bilet fiyat düzeyi (0..4). Maç günü satışını hemen, kombineyi gelecek sezon etkiler. */
+export function setTicketPrice(state: GameState, level: number): void {
+  if (!Number.isInteger(level) || level < 0 || level >= F.ticketPrice.length) bad('ticketLevel');
+  userClub(state).fin.ticket = level;
+}
+
+/** Bekleyen sponsor tekliflerinden birini seçer; anlaşma yeni sezonda başlar. */
+export function chooseSponsor(state: GameState, index: number): void {
+  const fin = userClub(state).fin;
+  const offer = Number.isInteger(index) ? fin.sponsorOffers[index] : undefined;
+  if (!offer || fin.sponsorOffers.length < 2) bad('noSponsorOffer');
+  fin.sponsorOffers = [offer];
+}
+
+function amountOf(value: number): number {
+  if (!Number.isFinite(value) || value <= 0) bad('amount');
+  return Math.round(value);
+}
+
+export function takeLoan(state: GameState, value: number): void {
+  const club = userClub(state);
+  const amount = amountOf(value);
+  if (club.fin.debt + amount > debtLimit(state, club)) bad('debtLimit');
+  club.fin.debt += amount;
+  club.fin.balance += amount;
+}
+
+export function repayLoan(state: GameState, value: number): void {
+  const club = userClub(state);
+  const amount = Math.min(amountOf(value), club.fin.debt);
+  if (amount <= 0) bad('noDebt');
+  if (amount > club.fin.balance) bad('cash');
+  club.fin.debt -= amount;
+  club.fin.balance -= amount;
+}
+
+/** Tesis yatırımı başlatır (0 antrenman, 1 altyapı, 2 stadyum). Bedel kasadan peşin ödenir. */
+export function startUserProject(state: GameState, kind: number): void {
+  const club = userClub(state);
+  if (!(PROJECT_KINDS as readonly number[]).includes(kind)) bad('projectKind');
+  if (isRunning(club, kind)) bad('projectRunning');
+  if (!canUpgrade(club, kind)) bad('maxLevel');
+  const e = expectedIncome(state, club);
+  if (upgradeCost(club, kind, e) > club.fin.balance) bad('cash');
+  startProject(state, club, kind, e);
+}

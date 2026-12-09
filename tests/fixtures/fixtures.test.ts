@@ -85,6 +85,10 @@ function buildSample(): GameState {
   game.transfers.installments.push({ from: 1, to: 0, amount: 100, left: 6 });
   game.transfers.clauses.push({ kind: 0, player: others[3]!.id, payer: 0, to: 2, value: 10, left: 0 });
   toggleShortlist(game, game.players.find((p) => p.clubId === 0)!.id);
+  // Şema v4: bekleyen sponsor teklifi, kredi ve süren tesis yatırımı.
+  club.fin.sponsorOffers = [{ amount: 120_000, until: game.season + 2, bonus: 10_000 }];
+  club.fin.debt = 50_000;
+  club.projects.push({ kind: 0, done: game.today + 90 });
   return game;
 }
 

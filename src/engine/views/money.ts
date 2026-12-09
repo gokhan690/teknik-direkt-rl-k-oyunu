@@ -1,13 +1,16 @@
 /** Transfer ve finans görünümleri. */
 
 import { BALANCE } from '../balance';
-import { expectedIncome, wageBill } from '../finance/finance';
+import { debtLimit, debtPayment, expectedIncome, wageBill, wageRatio } from '../finance/finance';
+import { seatPrice } from '../finance/tickets';
 import { ledgerExpense, ledgerIncome } from '../finance/ledger';
-import type { ContractTerms, DealTerms, GameState, Offer, Talks, TransferRecord } from '../model/state';
+import type { ContractTerms, DealTerms, GameState, Offer, Sponsor, Talks, TransferRecord } from '../model/state';
 import { installmentTotals } from '../transfer/deal';
 import { isWindowOpen, loansIn } from '../transfer/market';
 import { findPlayer } from '../world/lookup';
 import { clubRefById, dateView, playerRow, type ClubRef, type DateView, type PlayerRow } from './common';
+
+const F = BALANCE.finance;
 
 export interface OfferView {
   id: number;
@@ -138,18 +141,41 @@ export interface FinanceView {
   /** Kalan transfer taksitleri: ödenecek ve alınacak. */
   installmentsOwed: number;
   installmentsDue: number;
+  /** Bilet: fiyat düzeyi 0..4, her düzeyin koltuk fiyatı, bu sezonun kombine sayısı ve kapasite. */
+  ticket: number;
+  ticketPrices: number[];
+  seasonTickets: number;
+  stadium: number;
+  sponsor: Sponsor;
+  /** Gelecek sezon için bekleyen teklifler; tek kaldıysa seçim yapılmıştır. */
+  sponsorOffers: Sponsor[];
+  /** Kredi: anapara, sınır, bu ayın faizi ve zorunlu anapara ödemesi, yıllık oranlar (%). */
+  debt: number;
+  debtLimit: number;
+  debtInterest: number;
+  debtPrincipal: number;
+  debtRate: number;
+  overdraftRate: number;
+  /** Aylık kapanışlar, eskiden yeniye. */
+  months: { date: DateView; balance: number; income: number; expense: number }[];
+  /** Bu sezonun maaş / işletme geliri oranı (%), kural sınırı (%) ve geçen sezonun ihlali. */
+  wageRatio: number;
+  wageRule: number;
+  warned: boolean;
 }
 
 export function financeView(state: GameState): FinanceView {
   const club = state.clubs[state.user.clubId]!;
   const fin = club.fin;
   const installments = installmentTotals(state, club.id);
+  const expected = expectedIncome(state, club);
+  const due = debtPayment(state, club);
   return {
     balance: fin.balance,
     transferBudget: fin.transferBudget,
     wageBudget: fin.wageBudget,
     wageBill: wageBill(state, club),
-    expected: expectedIncome(state, club),
+    expected,
     ledger: [...fin.ledger],
     prev: [...fin.prev],
     income: ledgerIncome(fin.ledger),
@@ -158,5 +184,22 @@ export function financeView(state: GameState): FinanceView {
     prevExpense: ledgerExpense(fin.prev),
     installmentsOwed: installments.owed,
     installmentsDue: installments.due,
+    ticket: fin.ticket,
+    ticketPrices: F.ticketPrice.map((_, level) => Math.round(seatPrice(state, { ...club, fin: { ...fin, ticket: level } }, expected))),
+    seasonTickets: fin.seasonTickets,
+    stadium: club.stadium,
+    sponsor: { ...fin.sponsor },
+    sponsorOffers: fin.sponsorOffers.map((offer) => ({ ...offer })),
+    debt: fin.debt,
+    debtLimit: debtLimit(state, club),
+    debtInterest: due.interest,
+    debtPrincipal: due.principal,
+    debtRate: Math.round(F.debtRate * 100),
+    overdraftRate: Math.round(F.overdraftRate * 100),
+    // Kapanış ay başında yazılır; gösterilen tarih kapanan dönemin son günüdür.
+    months: fin.months.map((m) => ({ date: dateView(m.day - 1), balance: m.balance, income: m.income, expense: m.expense })),
+    wageRatio: Math.round(wageRatio(fin.ledger) * 100),
+    wageRule: Math.round(F.wageRule * 100),
+    warned: fin.warned,
   };
 }

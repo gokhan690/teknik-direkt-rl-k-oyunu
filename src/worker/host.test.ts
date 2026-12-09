@@ -1,8 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import type {
-  AdvanceResult, DebugView, InboxItemView, MatchView, PlayerView, ReportView, SearchView, ShellView, SquadView, TacticView,
-} from '../engine';
+import type { AdvanceResult, DebugView, FacilitiesView, FinanceView, InboxItemView, MatchView, PlayerView, ReportView, SearchView, ShellView, SquadView, TacticView } from '../engine';
 import { AUTOSAVE_SLOT_ID, EngineHost } from './host';
 import { DexieSaveStore, packSaveFile } from './persistence';
 import type { CommandName, Commands, ExportedSave, Push, QueryType, Response, SlotInfo } from './protocol';
@@ -116,6 +114,23 @@ describe('EngineHost — oyun', () => {
     const target = found.rows[0]!;
     expect(await cmd('toggleShortlist', { playerId: target.id })).toBe(true);
     expect((await query<SearchView>('search', { scope: 'shortlist' })).rows.map((p) => p.id)).toEqual([target.id]);
+
+    // Faz 2 komutları: kiralık listesi, bilet fiyatı, kredi, tesis yatırımı.
+    await cmd('setForLoan', { playerId: own.id, on: true });
+    expect((await query<PlayerView>('player', { id: own.id })).forLoan).toBe(true);
+    await cmd('setTicketPrice', { level: 3 });
+    const before = await query<FinanceView>('finance');
+    expect(before.ticket).toBe(3);
+    await cmd('takeLoan', { amount: 100_000 });
+    await cmd('repayLoan', { amount: 40_000 });
+    const after = await query<FinanceView>('finance');
+    expect(after.debt).toBe(60_000);
+    expect(after.balance).toBe(before.balance + 60_000);
+    expect(await errorOf('chooseSponsor', { index: 0 })).toMatchObject({ code: 'game.badCommand', params: { reason: 'noSponsorOffer' } });
+    await cmd('startProject', { kind: 0 });
+    const facilities = await query<FacilitiesView>('facilities');
+    expect(facilities.rows[0]!.running).not.toBeNull();
+    expect(await errorOf('startProject', { kind: 0 })).toMatchObject({ params: { reason: 'projectRunning' } });
   });
 
   it('motor hatalarını kod ve parametreyle iletir', async () => {

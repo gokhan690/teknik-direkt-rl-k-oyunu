@@ -83,6 +83,8 @@ export type {
 } from './views/comp';
 export type { HomeView, InboxItemView, ShellView } from './views/home';
 export type { MatchPlayerView, MatchView, ReportView } from './views/matchView';
+export type { FacilitiesView, FacilityRow } from './views/facilities';
 export type { FinanceView, OffersView, OfferView, TransferRecordView } from './views/money';
+export { chooseSponsor, repayLoan, setTicketPrice, startUserProject, takeLoan } from './finance/commands';
 export type { HistoryLineView, PlayerView, SearchArgs, SearchView, SquadView } from './views/squad';
 export type { CatalogView, TacticPlayerView, TacticView } from './views/tacticView';
