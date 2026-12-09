@@ -571,7 +571,25 @@ hatasıyla reddedilir. Bundan sonra her şekil değişikliği migration + örnek
   başka kulüplerin U19 oyuncuları görüntülenemez ve transfer edilemez.
 - basitleştirildi: sis yalnızca özellik/güç/potansiyel üzerindedir; piyasa değeri ve maaş herkese açıktır.
 
-Faz 3–5 görevleri ilgili fazın başında aynı ayrıntıda çıkarılıp buraya eklenecek.
+### Faz 3 — Çok ülke, kupalar, YZ menajerler, yönetim ve basın
+
+Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sürümlerinde toplanabilir).
+
+| # | Görev | ✓ Ölçüt |
+|---|---|---|
+| 3.1 | Veri paketine 5 ülke daha (kurgu kulüpler, ülkeye özgü ad havuzları), ülke başına 2 kademe | paket doğrulaması; gerçek kulüp adı üretilmez |
+| 3.2 | Oyun başında **etkin lig seçimi**: etkin ligler tam motorla, diğerleri **hızlı sonuç modeli** (aynı güç haritası, olay zinciri yok) | haftalık süre bütçesi; hızlı sonuçta gol/puan dağılımı aralıkta |
+| 3.3 | Ulusal kupa (eleme, kura, uzatma/penaltı), süper kupa; takvim çakışma çözümü | her turda doğru sayıda eşleşme; kupa şampiyonu arşivde |
+| 3.4 | Kıta kupaları: katılım kuralları, grup + eleme, ülke katsayısı | katılımcılar lig sırasından; çakışan maç günü yok |
+| 3.5 | Ülkeler arası transfer, yabancı oyuncu sınırı, itibar ve lig gücü | sınır aşılmaz; ülkeler arası para korunumu |
+| 3.6 | YZ menajerler: kişilik/taktik tercihi, işe alınma/kovulma, kulüp değiştirme | her kulübün menajeri var; 10 sezonda değişim aralıkta |
+| 3.7 | Yönetim: sezon beklentisi, güven, uyarı, kovulma; iş ilanları, başvuru, teklif, kulüp değiştirme, işsiz kalma | kovulma ve yeni işe geçiş uçtan uca testli |
+| 3.8 | Basın: maç önü/sonrası basın toplantısı (yanıt → moral/güven etkisi), haber akışı | yanıtın etkisi testli; metinler i18n |
+| 3.9 | Taktik derinliği: oyuncu talimatları, rakibe özel ayar, duran top düzenleri | talimat ↔ maç istatistiği tekdüzelik testi |
+| 3.10 | Ekranlar: müsabaka seçici, kupa ağacı, kıta sıralamaları, Yönetim, İş arama, Basın, Haberler | e2e; 360 px kuralları |
+| 3.11 | Denge + performans: çok ülkeli 10 sezon; hafta başına süre ve kayıt boyutu bütçeleri CI'da | tablo yeşil; hafta < bütçe, kayıt < 20 MB |
+
+Faz 4–5 görevleri ilgili fazın başında aynı ayrıntıda çıkarılıp buraya eklenecek.
 
 ---
 
