@@ -57,7 +57,6 @@
     "export": "Dışa aktar",
     "exportDone": "Dosya hazırlandı: {{file}}",
     "deleteConfirm": "Bu kayıt silinsin mi? Geri alınamaz.",
-    "meta": "{{date}} · {{size}}",
     "clubLine": "{{club}} · {{season}}",
     "seed": "Tohum: {{seed}}",
     "updated": "Son kayıt: {{when}}"
@@ -415,7 +414,11 @@
     "notInterested": "Oyuncu kulübüne sıcak bakmıyor; ancak yüksek maaşla ikna olur.",
     "windowClosed": "Transfer dönemi kapalı; teklif dönem açılınca yapılabilir.",
     "addShortlist": "Takip listesine ekle",
-    "shortlisted": "Takip listesinden çıkar"
+    "shortlisted": "Takip listesinden çıkar",
+    "compare": "Kadromdan biriyle karşılaştır",
+    "comparePick": "Kiminle karşılaştırılsın?",
+    "comparedWith": "{{name}} ile karşılaştırılıyor",
+    "compareClear": "Kaldır"
   },
   "stat": {
     "apps": "Maç",

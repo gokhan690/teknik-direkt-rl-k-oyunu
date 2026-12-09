@@ -36,8 +36,14 @@ function Fact({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-/** Oyuncu detayı: özellikler (sayı + renk), durum, istatistik ve sözleşme/transfer işlemleri. */
+/** Oyuncu ekranı; başka bir oyuncuya geçilince sekme, form ve karşılaştırma durumu sıfırlanır. */
 export function Player() {
+  const { id } = useParams();
+  return <PlayerScreen key={id} />;
+}
+
+/** Oyuncu detayı: özellikler (sayı + renk), durum, istatistik ve sözleşme/transfer işlemleri. */
+function PlayerScreen() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const id = Number(useParams().id);
@@ -48,6 +54,11 @@ export function Player() {
   const [sheet, setSheet] = useState<'renew' | 'offer' | 'release' | null>(null);
   const [fee, setFee] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Karşılaştırma: kendi kadrodan seçilen ikinci oyuncunun özellikleri yan yana gösterilir.
+  const [compareId, setCompareId] = useState<number | null>(null);
+  const [picking, setPicking] = useState(false);
+  const other = useQuery('player', { id: compareId ?? 0 }, compareId !== null);
+  const squad = useQuery('squad', {}, picking);
 
   if (!player || !catalog) {
     return (
@@ -149,14 +160,34 @@ export function Player() {
 
       {tab === 'attrs' && (
         <div className="flex flex-col gap-4 p-3" data-testid="player-attrs">
+          {compareId !== null && other ? (
+            <div className="flex items-center gap-2 rounded-xl border border-line bg-surface py-1 pr-1 pl-3" data-testid="compare-bar">
+              <span className="min-w-0 flex-1 truncate text-[13px]">
+                {t('player.comparedWith', { name: `${other.first} ${other.last}` })}
+              </span>
+              <OvrBadge value={other.ovr} />
+              <Button className="shrink-0 px-3" onClick={() => setCompareId(null)} data-testid="compare-clear">
+                {t('player.compareClear')}
+              </Button>
+            </div>
+          ) : (
+            <Button block onClick={() => setPicking(true)} data-testid="compare-open">
+              {t('player.compare')}
+            </Button>
+          )}
           {groups.map((g) => (
             <section key={g.group}>
               <SectionTitle>{t(`attrGroup.${g.group}`)}</SectionTitle>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
+              <div className={`grid gap-x-4 gap-y-1.5 ${compareId !== null && other ? 'grid-cols-1' : 'grid-cols-2'}`}>
                 {Array.from({ length: g.to - g.from + 1 }, (_, i) => g.from + i).map((index) => (
                   <div key={index} className="flex min-h-8 items-center justify-between gap-2">
-                    <span className="truncate text-[13px]">{t(`attr.${catalog.attrs[index]!}`)}</span>
+                    <span className="min-w-0 flex-1 truncate text-[13px]">{t(`attr.${catalog.attrs[index]!}`)}</span>
                     <AttrBadge value={player.attrs[index]!} />
+                    {compareId !== null && other && (
+                      <span className="opacity-70">
+                        <AttrBadge value={other.attrs[index]!} />
+                      </span>
+                    )}
                   </div>
                 ))}
               </div>
@@ -296,6 +327,33 @@ export function Player() {
           )}
         </div>
       )}
+
+      <Sheet open={picking} title={t('player.comparePick')} onClose={() => setPicking(false)}>
+        <ul className="mb-2 divide-y divide-line overflow-hidden rounded-xl border border-line">
+          {(squad?.players ?? [])
+            .filter((p) => p.id !== player.id)
+            .sort((a, b) => Number(b.positions[0] === player.bestPos) - Number(a.positions[0] === player.bestPos) || b.ovr - a.ovr || a.id - b.id)
+            .map((p) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  className="flex min-h-12 w-full items-center gap-2 px-3 text-left active:bg-surface-2"
+                  data-testid="compare-candidate"
+                  onClick={() => {
+                    setCompareId(p.id);
+                    setPicking(false);
+                  }}
+                >
+                  <PosTag pos={catalog.positions[p.positions[0]!]!} line={catalog.posLine[p.positions[0]!]!} />
+                  <span className="min-w-0 flex-1 truncate text-[15px]">
+                    {p.first} {p.last}
+                  </span>
+                  <OvrBadge value={p.ovr} />
+                </button>
+              </li>
+            ))}
+        </ul>
+      </Sheet>
 
       <Sheet open={sheet === 'renew'} title={t('player.renew')} onClose={() => setSheet(null)}>
         {player.renewal && (

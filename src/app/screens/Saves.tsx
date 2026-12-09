@@ -137,6 +137,9 @@ export function Saves() {
           <div className="flex flex-col gap-3">
             <div className="text-sm text-muted">
               <p>{`${selected.managerName} · ${formatDate(t, selected.date, 'long')}`}</p>
+              {selected.club !== '' && (
+                <p>{t('saves.clubLine', { club: selected.club, season: t('common.seasonLong', { from: selected.season, to: (selected.season + 1) % 100 }) })}</p>
+              )}
               <p>{t('saves.seed', { seed: selected.seed })}</p>
               <p>{t('saves.updated', { when: formatTimestamp(selected.updatedAt, i18n.language) })}</p>
             </div>

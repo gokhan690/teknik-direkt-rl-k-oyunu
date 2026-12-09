@@ -244,6 +244,16 @@ test('telefon arayüzü kuralları: yatay kaydırma yok, Devam et sabit, dokunma
   await expect(page.getByTestId('player-attrs')).toBeVisible();
   await check('Oyuncu · özellikler');
   await shot(page, '08-oyuncu');
+  // Karşılaştırma: kadrodan seçilen ikinci oyuncunun özellikleri yan yana gelir.
+  const attrCount = await page.getByTestId('player-attrs').locator('section').first().locator('span.tabular-nums').count();
+  await page.getByTestId('compare-open').click();
+  await page.getByTestId('compare-candidate').first().click();
+  await expect(page.getByTestId('compare-bar')).toContainText('ile karşılaştırılıyor');
+  await expect(page.getByTestId('player-attrs').locator('section').first().locator('span.tabular-nums')).toHaveCount(attrCount * 2);
+  await check('Oyuncu · karşılaştırma');
+  await shot(page, '08b-karsilastirma');
+  await page.getByTestId('compare-clear').click();
+  await expect(page.getByTestId('compare-open')).toBeVisible();
   await page.getByTestId('tab-stats').click();
   await check('Oyuncu · istatistik');
   await page.getByTestId('tab-deal').click();
