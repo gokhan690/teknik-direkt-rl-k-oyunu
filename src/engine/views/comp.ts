@@ -1,0 +1,284 @@
+/** Müsabaka görünümleri: puan durumu, fikstür, istatistikler, kulüp detayı, sezon özeti. */
+
+import { ageOn } from '../core/gameDate';
+import { expectedIncome, wageBill } from '../finance/finance';
+import { EngineError } from '../model/errors';
+import type { ClubSeasonLine, Fixture, GameState, Player, SeasonAward } from '../model/state';
+import { FORMATIONS } from '../tactics/formations';
+import { squadOf } from '../world/lookup';
+import { clubRef, clubRefById, dateView, playerRow, repStars, type ClubRef, type DateView, type PlayerRow } from './common';
+
+export interface CompRef {
+  id: number;
+  name: string;
+  short: string;
+  tier: number;
+}
+
+export interface TableRowView {
+  club: ClubRef;
+  p: number;
+  w: number;
+  d: number;
+  l: number;
+  gf: number;
+  ga: number;
+  pts: number;
+  form: number[];
+}
+
+export interface TableView {
+  comp: CompRef;
+  comps: CompRef[];
+  rows: TableRowView[];
+  /** Yükselme ve düşme hattındaki sıra sayıları. */
+  promoted: number;
+  relegated: number;
+  userClub: number;
+  played: number;
+  rounds: number;
+}
+
+function compRef(state: GameState, id: number): CompRef {
+  const comp = state.comps[id];
+  if (!comp) throw new EngineError('game.badCommand', { reason: 'noComp' });
+  return { id: comp.id, name: comp.name, short: comp.short, tier: comp.tier };
+}
+
+function userComp(state: GameState): number {
+  return state.clubs[state.user.clubId]!.comp;
+}
+
+export function tableView(state: GameState, compId?: number): TableView {
+  const id = compId ?? userComp(state);
+  const comp = state.comps[id];
+  if (!comp) throw new EngineError('game.badCommand', { reason: 'noComp' });
+  const hasUpper = state.comps.some((c) => c.nation === comp.nation && c.tier === comp.tier - 1);
+  const hasLower = state.comps.some((c) => c.nation === comp.nation && c.tier === comp.tier + 1);
+  let played = 0;
+  for (const row of comp.table) if (row.p > played) played = row.p;
+  return {
+    comp: compRef(state, id),
+    comps: state.comps.map((c) => compRef(state, c.id)),
+    rows: comp.table.map((r) => ({
+      club: clubRef(state.clubs[r.club]!), p: r.p, w: r.w, d: r.d, l: r.l, gf: r.gf, ga: r.ga, pts: r.pts, form: [...r.form],
+    })),
+    promoted: hasUpper ? comp.rules.promoted : 0,
+    relegated: hasLower ? comp.rules.relegated : 0,
+    userClub: state.user.clubId,
+    played,
+    rounds: comp.rounds,
+  };
+}
+
+export interface FixtureView {
+  id: number;
+  comp: string;
+  round: number;
+  date: DateView;
+  home: ClubRef;
+  away: ClubRef;
+  played: boolean;
+  hg: number;
+  ag: number;
+}
+
+export function fixtureView(state: GameState, f: Fixture): FixtureView {
+  return {
+    id: f.id, comp: state.comps[f.comp]!.short, round: f.round, date: dateView(f.day),
+    home: clubRef(state.clubs[f.home]!), away: clubRef(state.clubs[f.away]!), played: f.played, hg: f.hg, ag: f.ag,
+  };
+}
+
+export interface FixturesArgs {
+  /** Kulübün sezon fikstürü (verilmezse ve `comp` yoksa kullanıcının kulübü). */
+  clubId?: number;
+  /** Müsabakanın bir haftası. */
+  comp?: number;
+  round?: number;
+}
+
+export interface FixturesView {
+  club: ClubRef | null;
+  comp: CompRef | null;
+  comps: CompRef[];
+  round: number;
+  rounds: number;
+  list: FixtureView[];
+  userClub: number;
+}
+
+export function fixturesView(state: GameState, args: FixturesArgs): FixturesView {
+  const comps = state.comps.map((c) => compRef(state, c.id));
+  if (args.comp !== undefined) {
+    const comp = state.comps[args.comp];
+    if (!comp) throw new EngineError('game.badCommand', { reason: 'noComp' });
+    let round = args.round ?? 0;
+    if (round <= 0) {
+      // Sıradaki hafta: oynanmamış ilk maçın haftası (sezon bittiyse son hafta).
+      round = comp.rounds;
+      for (const f of state.fixtures) {
+        if (f.comp === comp.id && !f.played) {
+          round = f.round;
+          break;
+        }
+      }
+    }
+    round = Math.max(1, Math.min(comp.rounds, round));
+    const list = state.fixtures.filter((f) => f.comp === comp.id && f.round === round).map((f) => fixtureView(state, f));
+    return { club: null, comp: compRef(state, comp.id), comps, round, rounds: comp.rounds, list, userClub: state.user.clubId };
+  }
+  const club = state.clubs[args.clubId ?? state.user.clubId];
+  if (!club) throw new EngineError('game.badCommand', { reason: 'noClub' });
+  const list = state.fixtures.filter((f) => f.home === club.id || f.away === club.id).map((f) => fixtureView(state, f));
+  return {
+    club: clubRef(club), comp: compRef(state, club.comp), comps, round: 0, rounds: state.comps[club.comp]!.rounds, list,
+    userClub: state.user.clubId,
+  };
+}
+
+export interface StatLine {
+  player: number;
+  name: string;
+  club: ClubRef | null;
+  value: number;
+  apps: number;
+}
+
+export interface StatsView {
+  comp: CompRef;
+  comps: CompRef[];
+  goals: StatLine[];
+  assists: StatLine[];
+  /** Ortalama puan ×10 (en az 5 maç). */
+  ratings: StatLine[];
+  cleanSheets: StatLine[];
+  cards: StatLine[];
+}
+
+function topBy(state: GameState, players: Player[], value: (p: Player) => number, count: number): StatLine[] {
+  return players
+    .map((p) => ({ p, v: value(p) }))
+    .filter((x) => x.v > 0)
+    .sort((a, b) => b.v - a.v || a.p.stats.mins - b.p.stats.mins || a.p.id - b.p.id)
+    .slice(0, count)
+    .map(({ p, v }) => ({
+      player: p.id, name: `${p.first} ${p.last}`, club: clubRefById(state, p.clubId), value: v, apps: p.stats.apps + p.stats.subs,
+    }));
+}
+
+export function statsView(state: GameState, compId?: number): StatsView {
+  const id = compId ?? userComp(state);
+  const comp = state.comps[id];
+  if (!comp) throw new EngineError('game.badCommand', { reason: 'noComp' });
+  const inComp = new Set(comp.clubs);
+  const players = state.players.filter((p) => p.clubId !== null && inComp.has(p.clubId) && p.stats.apps + p.stats.subs > 0);
+  const N = 20;
+  return {
+    comp: compRef(state, id),
+    comps: state.comps.map((c) => compRef(state, c.id)),
+    goals: topBy(state, players, (p) => p.stats.goals, N),
+    assists: topBy(state, players, (p) => p.stats.assists, N),
+    ratings: topBy(state, players, (p) => (p.stats.rated >= 5 ? Math.round(p.stats.ratingSum / p.stats.rated) : 0), N),
+    cleanSheets: topBy(state, players, (p) => p.stats.cleanSheets, N),
+    cards: topBy(state, players, (p) => p.stats.yellows + p.stats.reds * 3, N),
+  };
+}
+
+export interface ClubView {
+  club: ClubRef;
+  city: string;
+  nation: string;
+  stadium: number;
+  /** İtibar, yarım yıldız 1..10. */
+  rep: number;
+  comp: CompRef;
+  pos: number;
+  own: boolean;
+  formation: string;
+  squadSize: number;
+  avgAge: number;
+  squadValue: number;
+  training: number;
+  youth: number;
+  /** Yalnızca kendi kulübünde dolu. */
+  finance: { balance: number; transferBudget: number; wageBudget: number; wageBill: number; income: number } | null;
+  history: (ClubSeasonLine & { compName: string })[];
+  top: PlayerRow[];
+  next: FixtureView[];
+  last: FixtureView[];
+}
+
+export function clubView(state: GameState, clubId?: number): ClubView {
+  const club = state.clubs[clubId ?? state.user.clubId];
+  if (!club) throw new EngineError('game.badCommand', { reason: 'noClub' });
+  const own = club.id === state.user.clubId;
+  const squad = squadOf(state, club);
+  const comp = state.comps[club.comp]!;
+  const mine = state.fixtures.filter((f) => f.home === club.id || f.away === club.id);
+  const top = squad.map((p) => playerRow(state, p)).sort((a, b) => b.ovr - a.ovr || a.id - b.id).slice(0, 5);
+  return {
+    club: clubRef(club),
+    city: club.city,
+    nation: state.nations[club.nation]?.name ?? '',
+    stadium: club.stadium,
+    rep: repStars(club.rep),
+    comp: compRef(state, comp.id),
+    pos: comp.table.findIndex((r) => r.club === club.id) + 1,
+    own,
+    formation: FORMATIONS[club.tactic.formation]?.key ?? '',
+    squadSize: squad.length,
+    avgAge: squad.length === 0 ? 0 : Math.round((squad.reduce((s, p) => s + ageOn(p.birth, state.today), 0) / squad.length) * 10) / 10,
+    squadValue: squad.reduce((s, p) => s + p.value, 0),
+    training: club.training,
+    youth: club.youth,
+    finance: own
+      ? {
+          balance: club.fin.balance, transferBudget: club.fin.transferBudget, wageBudget: club.fin.wageBudget,
+          wageBill: wageBill(state, club), income: expectedIncome(state, club),
+        }
+      : null,
+    history: club.history.map((h) => ({ ...h, compName: state.comps[h.comp]?.short ?? '' })).reverse(),
+    top,
+    next: mine.filter((f) => !f.played).slice(0, 3).map((f) => fixtureView(state, f)),
+    last: mine.filter((f) => f.played).slice(-5).reverse().map((f) => fixtureView(state, f)),
+  };
+}
+
+export interface SeasonSummaryView {
+  season: number;
+  seasons: number[];
+  userClub: ClubRef | null;
+  userPos: number;
+  userComp: CompRef;
+  comps: {
+    comp: CompRef;
+    champion: ClubRef;
+    top: { club: ClubRef; pts: number }[];
+    promoted: ClubRef[];
+    relegated: ClubRef[];
+  }[];
+  awards: (SeasonAward & { clubName: string; compName: string })[];
+}
+
+export function seasonSummaryView(state: GameState, season?: number): SeasonSummaryView | null {
+  const archive = season === undefined ? state.archive[state.archive.length - 1] : state.archive.find((a) => a.season === season);
+  if (!archive) return null;
+  return {
+    season: archive.season,
+    seasons: state.archive.map((a) => a.season),
+    userClub: clubRefById(state, archive.userClub),
+    userPos: archive.userPos,
+    userComp: compRef(state, archive.userComp),
+    comps: archive.comps.map((c) => ({
+      comp: compRef(state, c.comp),
+      champion: clubRef(state.clubs[c.order[0]!]!),
+      top: c.order.slice(0, 3).map((id, i) => ({ club: clubRef(state.clubs[id]!), pts: c.pts[i]! })),
+      promoted: c.promoted.map((id) => clubRef(state.clubs[id]!)),
+      relegated: c.relegated.map((id) => clubRef(state.clubs[id]!)),
+    })),
+    awards: archive.awards.map((a) => ({
+      ...a, clubName: clubRefById(state, a.club)?.name ?? '', compName: state.comps[a.comp]?.short ?? '',
+    })),
+  };
+}

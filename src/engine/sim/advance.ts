@@ -1,23 +1,39 @@
 /**
  * Oyun döngüsü: zamanı gün gün ilerletir.
  *
- * Her gün sabit sırayla işlenir. Faz 0'da boru hattında yalnızca kuyruk olayları vardır;
- * antrenman, maç, transfer, finans adımları sonraki fazlarda bu sıraya eklenir (docs/PLAN.md §3).
+ * Her gün sabit sırayla işlenir: gece toparlanması → takvim ilerler → kuyruk olayları (hafta, ay,
+ * transfer dönemi, sezon sonu, yeni sezon) → transfer pazarı → günün maçları. Kullanıcının maçı
+ * oynanmaz; `pending` olarak bırakılır ve ilerleme durur.
  */
 
+import { BALANCE } from '../balance';
+import { endSeason, ensureSquad, startSeason } from '../comp/season';
+import { fromYmd, toYmd } from '../core/gameDate';
 import { deriveRng } from '../core/rng';
-import type { GameState, ScheduledEvent } from '../model/state';
+import { expectedIncome, monthlyFinance } from '../finance/finance';
+import { A, H } from '../model/attrs';
+import type { MatchState } from '../match/types';
+import type { Club, Fixture, GameState, ScheduledEvent } from '../model/state';
+import { developPlayer } from '../player/develop';
+import { injuryDays, pickInjuryKind } from '../player/injury';
+import { marketValue } from '../player/value';
+import { fullName, transferDay } from '../transfer/market';
 import { addInboxItem } from './inbox';
+import { fixturesOn, simulateFixture } from './matchday';
 import { popDueEvent, PRIORITY, scheduleEvent } from './queue';
 
+const S = BALANCE.sim;
+
 /** Gün ilerlemesinin neden durduğu. */
-export type StopReason = 'maxDays' | 'inbox';
+export type StopReason = 'maxDays' | 'match' | 'inbox' | 'seasonEnd';
 
 export interface AdvanceOptions {
   /** En fazla kaç gün ilerlenecek (varsayılan 1). Durma noktasına gelinirse daha erken biter. */
   maxDays?: number;
   /** Her gün işlendikten sonra çağrılır (ilerleme göstergesi için). Durumu değiştirmemelidir. */
   onDay?: (done: number, total: number) => void;
+  /** Arka planda oynanan her maçtan sonra çağrılır (denge ölçümleri için). Durumu değiştirmemelidir. */
+  onMatch?: (match: MatchState, fixture: Fixture) => void;
 }
 
 export interface AdvanceResult {
@@ -27,38 +43,140 @@ export interface AdvanceResult {
 }
 
 export const MAX_ADVANCE_DAYS = 366;
-export const DIGEST_TIP_COUNT = 4;
 
-/** Olayı işler; kullanıcının dikkatini gerektiriyorsa durma nedenini döndürür. */
-function handleEvent(state: GameState, event: ScheduledEvent): StopReason | null {
-  switch (event.type) {
-    case 'weeklyDigest': {
-      const rng = deriveRng(state.meta.seed, 'weeklyDigest', event.day);
-      const week = Math.floor((event.day - state.meta.startDay) / 7) + 1;
-      addInboxItem(state, 'inbox.weeklyDigest', { week, tip: rng.int(0, DIGEST_TIP_COUNT - 1) });
-      scheduleEvent(state, event.day + 7, 'weeklyDigest', PRIORITY.inbox);
-      return 'inbox';
+/** Gece: kondisyon toparlanır, iyileşen sakatlar döner. */
+function nightly(state: GameState): void {
+  const today = state.today + 1;
+  const user = state.user.clubId;
+  for (const p of state.players) {
+    if (p.injury !== null && p.injury.until <= today) {
+      p.injury = null;
+      if (p.clubId === user) addInboxItem(state, 'inbox.recovered', { player: fullName(p) }, { t: 'player', id: p.id });
+    }
+    if (p.cond < 100) {
+      const gain = S.recovery * (0.6 + (0.4 * p.attrs[A.stamina]!) / 100) * (p.injury !== null ? 0.5 : 1);
+      p.cond = Math.min(100, Math.round(p.cond + gain));
     }
   }
 }
 
+/** Pazartesi: gelişim, değer, maç hazırlığı, moral, antrenman sakatlıkları, kadro güvencesi. */
+function weekly(state: GameState): void {
+  const rng = deriveRng(state.meta.seed, 'week', state.today);
+  const user = state.user.clubId;
+  for (const p of state.players) {
+    const club = p.clubId === null ? null : state.clubs[p.clubId]!;
+    developPlayer(rng, p, state.today, club ? club.training : 0);
+    p.value = marketValue(p, state.today);
+    p.sharp = Math.max(S.sharpFloor, p.sharp - S.sharpDecay);
+    const drift = (60 - p.morale) * S.moraleDrift;
+    p.morale = Math.max(0, Math.min(100, p.morale + (drift > 0 ? Math.ceil(drift) : Math.floor(drift))));
+    if (club && p.injury === null && rng.float() < (S.trainingInjury * p.hidden[H.injuryProne]!) / 10) {
+      const kind = pickInjuryKind(rng);
+      const days = injuryDays(rng, kind);
+      p.injury = { kind, until: state.today + days };
+      if (p.clubId === user) addInboxItem(state, 'inbox.trainingInjury', { player: fullName(p), kind, days }, { t: 'player', id: p.id });
+    }
+  }
+  for (const club of state.clubs) ensureSquad(state, club, rng);
+}
+
+function contractWarnings(state: GameState): boolean {
+  const club = state.clubs[state.user.clubId]!;
+  const seasonEnd = fromYmd(state.season + 1, 6, 30);
+  let count = 0;
+  for (const p of state.players) {
+    if (p.clubId === club.id && p.contract && p.contract.end <= seasonEnd) count++;
+  }
+  if (count === 0) return false;
+  addInboxItem(state, 'inbox.contractsExpiring', { count }, { t: 'club', id: club.id });
+  return true;
+}
+
+/** Olayı işler; kullanıcının dikkatini gerektiriyorsa durma nedenini döndürür. */
+function handleEvent(state: GameState, event: ScheduledEvent): StopReason | null {
+  switch (event.type) {
+    case 'week':
+      weekly(state);
+      scheduleEvent(state, event.day + 7, 'week', PRIORITY.weekly);
+      return null;
+    case 'month': {
+      monthlyFinance(state);
+      const { year, month } = toYmd(event.day);
+      scheduleEvent(state, month === 12 ? fromYmd(year + 1, 1, 1) : fromYmd(year, month + 1, 1), 'month', PRIORITY.monthly);
+      const club = state.clubs[state.user.clubId]!;
+      if (club.fin.balance < 0) addInboxItem(state, 'inbox.inDebt', { balance: club.fin.balance }, { t: 'finance', id: 0 });
+      if ((month === 1 || month === 4) && contractWarnings(state)) return 'inbox';
+      return null;
+    }
+    case 'windowOpen':
+      state.transfers.window = event.arg;
+      addInboxItem(state, 'inbox.windowOpen', { window: event.arg });
+      return null;
+    case 'windowClose':
+      addInboxItem(state, 'inbox.windowClosed', { window: state.transfers.window });
+      state.transfers.window = 0;
+      return null;
+    case 'seasonEnd':
+      endSeason(state);
+      return 'seasonEnd';
+    case 'newSeason':
+      startSeason(state);
+      return 'inbox';
+  }
+}
+
 /** Bir sonraki güne geçer ve o günün boru hattını çalıştırır. */
-function runDay(state: GameState): StopReason | null {
+function runDay(state: GameState, onMatch?: (match: MatchState, fixture: Fixture) => void): StopReason | null {
+  nightly(state);
   state.today += 1;
   let stop: StopReason | null = null;
   for (let event = popDueEvent(state, state.today); event; event = popDueEvent(state, state.today)) {
-    stop = handleEvent(state, event) ?? stop;
+    const reason = handleEvent(state, event);
+    if (reason === 'seasonEnd' || (reason !== null && stop === null)) stop = reason;
+  }
+  if (transferDay(state) && stop === null) stop = 'inbox';
+
+  const [from, to] = fixturesOn(state, state.today);
+  if (to > from) {
+    const incomes = new Map<number, number>();
+    const income = (club: Club) => {
+      let value = incomes.get(club.id);
+      if (value === undefined) {
+        value = expectedIncome(state, club);
+        incomes.set(club.id, value);
+      }
+      return value;
+    };
+    const user = state.user.clubId;
+    for (let i = from; i < to; i++) {
+      const fixture = state.fixtures[i]!;
+      if (fixture.played) continue;
+      if (fixture.home === user || fixture.away === user) {
+        state.pending = { kind: 'match', fixture: fixture.id };
+        stop = 'match';
+      } else {
+        const match = simulateFixture(state, fixture, income);
+        onMatch?.(match, fixture);
+      }
+    }
   }
   return stop;
+}
+
+function pendingStop(state: GameState): StopReason | null {
+  if (state.pending === null) return null;
+  return state.pending.kind === 'match' ? 'match' : 'seasonEnd';
 }
 
 export function advance(state: GameState, options: AdvanceOptions = {}): AdvanceResult {
   const maxDays = Math.min(Math.max(1, Math.floor(options.maxDays ?? 1)), MAX_ADVANCE_DAYS);
   const inboxBefore = state.nextInboxId;
   let days = 0;
-  let stop: StopReason = 'maxDays';
+  let stop: StopReason = pendingStop(state) ?? 'maxDays';
+  if (stop !== 'maxDays') return { daysAdvanced: 0, stop, newInboxItems: 0 };
   while (days < maxDays) {
-    const reason = runDay(state);
+    const reason = runDay(state, options.onMatch);
     days++;
     options.onDay?.(days, maxDays);
     if (reason !== null) {

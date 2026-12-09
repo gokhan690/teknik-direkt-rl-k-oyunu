@@ -1,176 +1,347 @@
 import { describe, expect, it } from 'vitest';
 import { fromYmd, weekdayOf } from '../core/gameDate';
 import { EngineError } from '../model/errors';
-import { advance, DIGEST_TIP_COUNT, MAX_ADVANCE_DAYS } from './advance';
+import { stateProblems } from '../model/integrity';
+import { deserializeGame, serializeGame } from '../save/save';
+import { newGame, play, playToFirstMatch } from '../testkit';
+import { cloneTactic } from '../tactics/tactic';
+import { squadOf } from '../world/lookup';
+import { advance, MAX_ADVANCE_DAYS } from './advance';
 import { addInboxItem, INBOX_LIMIT, markInboxRead, unreadCount } from './inbox';
-import { createGame } from './newGame';
-import { hashGame, runQuery } from './queries';
-import { compareEvents, popDueEvent, scheduleEvent } from './queue';
+import { applyMatchResult, fixturesOn, prepareLineup, setupMatch, simulateFixture } from './matchday';
+import { createGame, MAX_NAME_LENGTH, MAX_SEED_LENGTH, previewClubs } from './newGame';
+import { hashGame } from './queries';
+import { popDueEvent, PRIORITY, scheduleEvent } from './queue';
+import {
+  acknowledgeSeasonEnd, autoPickUserLineup, finishUserMatch, setUserTactic, startUserMatch, stepUserMatch,
+  userMatchTactic, userSubstitute,
+} from './userMatch';
 
-const opts = { seed: 'altin', managerName: 'Deneme' };
+const codeOf = (fn: () => unknown): string => {
+  try {
+    fn();
+  } catch (e) {
+    if (e instanceof EngineError) return `${e.code}:${String(e.params.field ?? e.params.reason ?? '')}`;
+    throw e;
+  }
+  return '';
+};
 
-describe('createGame', () => {
-  it('1 Temmuz 2026 Çarşamba günü, hoş geldin mesajıyla başlar', () => {
-    const g = createGame(opts);
+describe('yeni oyun', () => {
+  it('1 Temmuz 2026 çarşamba günü, seçilen kulüple başlar', () => {
+    const g = newGame('baslangic', 7);
     expect(g.today).toBe(fromYmd(2026, 7, 1));
+    expect(weekdayOf(g.today)).toBe(2);
+    expect(g.season).toBe(2026);
+    expect(g.user.clubId).toBe(7);
+    expect(g.transfers.window).toBe(1);
     expect(g.inbox).toHaveLength(1);
-    expect(g.inbox[0]).toMatchObject({ key: 'inbox.welcome', params: { manager: 'Deneme' }, read: false });
-    expect(g.queue).toHaveLength(1);
-    expect(weekdayOf(g.queue[0]!.day)).toBe(0);
+    expect(g.inbox[0]).toMatchObject({ key: 'inbox.welcome', read: false });
+    expect(g.inbox[0]!.params.club).toBe(g.clubs[7]!.name);
+    expect(stateProblems(g)).toEqual([]);
   });
 
-  it('boşlukları kırpar, geçersiz seçenekleri reddeder', () => {
-    expect(createGame({ seed: '  a  ', managerName: ' B ' }).meta).toMatchObject({ seed: 'a', managerName: 'B' });
-    expect(() => createGame({ seed: '   ', managerName: 'x' })).toThrow(EngineError);
-    expect(() => createGame({ seed: 'x', managerName: '' })).toThrow(EngineError);
-    expect(() => createGame({ seed: 'x'.repeat(33), managerName: 'x' })).toThrow(EngineError);
-    try {
-      createGame({ seed: 'x', managerName: 'y'.repeat(25) });
-      expect.unreachable();
-    } catch (e) {
-      expect(e).toMatchObject({ code: 'game.invalidOptions', params: { field: 'managerName' } });
-    }
+  it('geçersiz seçenekleri reddeder', () => {
+    expect(codeOf(() => createGame({ seed: ' ', managerName: 'A', clubId: 0 }))).toBe('game.invalidOptions:seed');
+    expect(codeOf(() => createGame({ seed: 'x'.repeat(MAX_SEED_LENGTH + 1), managerName: 'A', clubId: 0 }))).toBe('game.invalidOptions:seed');
+    expect(codeOf(() => createGame({ seed: 's', managerName: '', clubId: 0 }))).toBe('game.invalidOptions:managerName');
+    expect(codeOf(() => createGame({ seed: 's', managerName: 'x'.repeat(MAX_NAME_LENGTH + 1), clubId: 0 }))).toBe('game.invalidOptions:managerName');
+    expect(codeOf(() => createGame({ seed: 's', managerName: 'A', clubId: 36 }))).toBe('game.invalidOptions:clubId');
+    expect(codeOf(() => createGame({ seed: 's', managerName: 'A', clubId: 0, pack: { format: 'x' } }))).toBe('pack.invalid:');
   });
-});
 
-describe('olay kuyruğu', () => {
-  it('gün → öncelik → ekleme sırasına göre çıkarır ve günü gelmeyeni vermez', () => {
-    const g = createGame(opts);
-    g.queue.length = 0;
-    scheduleEvent(g, 20, 'weeklyDigest', 5);
-    scheduleEvent(g, 10, 'weeklyDigest', 9);
-    scheduleEvent(g, 10, 'weeklyDigest', 1);
-    scheduleEvent(g, 10, 'weeklyDigest', 1);
-    expect(popDueEvent(g, 9)).toBeUndefined();
-    const first = popDueEvent(g, 10)!;
-    const second = popDueEvent(g, 10)!;
-    const third = popDueEvent(g, 10)!;
-    expect([first.priority, second.priority, third.priority]).toEqual([1, 1, 9]);
-    expect(first.seq).toBeLessThan(second.seq);
-    expect(popDueEvent(g, 10)).toBeUndefined();
-    expect(popDueEvent(g, 25)!.day).toBe(20);
-    expect(compareEvents(first, second)).toBeLessThan(0);
+  it('kulüp önizlemesi oluşan oyunla aynı kulüpleri verir', () => {
+    const choices = previewClubs('onizleme');
+    const g = newGame('onizleme', 3);
+    expect(choices).toHaveLength(36);
+    expect(choices.map((c) => c.name)).toEqual(g.clubs.map((c) => c.name));
+    expect(choices[3]).toMatchObject({ id: 3, comp: g.clubs[3]!.comp, rep: g.clubs[3]!.rep });
+  });
+
+  it('aynı tohum aynı durumu üretir (dondurulmuş özet)', () => {
+    const a = newGame('altin', 0);
+    const b = newGame('altin', 0);
+    expect(hashGame(a)).toBe(hashGame(b));
+    expect(hashGame(newGame('altin', 1))).not.toBe(hashGame(a));
+    // Dondurulmuş altın değer: dünya üretimi değişirse kırılır (bilerek).
+    expect(hashGame(a)).toMatchInlineSnapshot(`"f101d5a84a50fbb3beb97d34c3767eef"`);
   });
 });
 
-describe('advance', () => {
-  it('varsayılan olarak bir gün ilerler', () => {
-    const g = createGame(opts);
-    const r = advance(g);
-    expect(r).toEqual({ daysAdvanced: 1, stop: 'maxDays', newInboxItems: 0 });
-    expect(g.today).toBe(fromYmd(2026, 7, 2));
+describe('gün ilerletme', () => {
+  it('kullanıcının maç gününde durur ve maç bitene kadar ilerlemez', () => {
+    const g = newGame('ilerleme', 2);
+    const first = g.fixtures.find((f) => f.home === 2 || f.away === 2)!;
+    let result = advance(g, { maxDays: MAX_ADVANCE_DAYS });
+    while (result.stop === 'inbox') result = advance(g, { maxDays: MAX_ADVANCE_DAYS });
+    expect(result.stop).toBe('match');
+    expect(g.today).toBe(first.day);
+    expect(g.pending).toEqual({ kind: 'match', fixture: first.id });
+    expect(advance(g, { maxDays: 5 })).toEqual({ daysAdvanced: 0, stop: 'match', newInboxItems: 0 });
+    // Aynı günün diğer maçları oynanmıştır.
+    const [from, to] = fixturesOn(g, g.today);
+    for (let i = from; i < to; i++) expect(g.fixtures[i]!.played).toBe(i !== first.id);
   });
 
-  it('haftalık özet Pazartesi gelir, ilerlemeyi durdurur ve kendini yeniden zamanlar', () => {
-    const g = createGame(opts);
-    const r = advance(g, { maxDays: 30 });
-    expect(r).toEqual({ daysAdvanced: 5, stop: 'inbox', newInboxItems: 1 });
-    expect(g.today).toBe(fromYmd(2026, 7, 6));
-    const item = g.inbox.at(-1)!;
-    expect(item.key).toBe('inbox.weeklyDigest');
-    expect(item.params.week).toBe(1);
-    expect(item.params.tip).toBeGreaterThanOrEqual(0);
-    expect(item.params.tip).toBeLessThan(DIGEST_TIP_COUNT);
-    expect(g.queue).toHaveLength(1);
-    expect(g.queue[0]!.day).toBe(g.today + 7);
-    expect(advance(g, { maxDays: 30 })).toMatchObject({ daysAdvanced: 7, stop: 'inbox' });
+  it('maxDays sınırlanır ve ilerleme bildirilir', () => {
+    const g = newGame('ilerleme', 2);
+    const seen: number[] = [];
+    const result = advance(g, { maxDays: 3, onDay: (done) => seen.push(done) });
+    expect(result).toMatchObject({ daysAdvanced: 3, stop: 'maxDays' });
+    expect(seen).toEqual([1, 2, 3]);
+    expect(advance(g, { maxDays: -4 }).daysAdvanced).toBe(1);
   });
 
-  it('maxDays sınırlanır', () => {
-    const g = createGame(opts);
-    expect(advance(g, { maxDays: 0 }).daysAdvanced).toBe(1);
-    expect(advance(g, { maxDays: 2.9 }).daysAdvanced).toBe(2);
-    expect(MAX_ADVANCE_DAYS).toBe(366);
-  });
-});
-
-describe('determinizm', () => {
-  const play = (seed: string, steps: number[]) => {
-    const g = createGame({ seed, managerName: 'Deneme' });
-    for (const s of steps) advance(g, { maxDays: s });
-    return g;
-  };
-
-  it('aynı tohum + aynı komutlar aynı özeti verir', () => {
-    const steps = [1, 1, 7, 3, 30, 2, 2, 9];
-    expect(hashGame(play('tohum', steps))).toBe(hashGame(play('tohum', steps)));
+  it('determinizm: aynı tohum + aynı komutlar = aynı özet', () => {
+    const run = () => {
+      const g = newGame('determinizm', 12);
+      play(g, 120);
+      return hashGame(g);
+    };
+    const first = run();
+    expect(run()).toBe(first);
+    expect(first).toMatchInlineSnapshot(`"ea3bc3428165657937bd4cdfb8fd7a02"`);
   });
 
-  it('farklı tohum farklı sonuç verir', () => {
-    const steps = Array.from({ length: 40 }, () => 7);
-    expect(hashGame(play('tohum-a', steps))).not.toBe(hashGame(play('tohum-b', steps)));
-  });
-
-  it('ilerleme adımlarının bölünme şekli sonucu değiştirmez', () => {
-    const a = createGame(opts);
-    for (let i = 0; i < 70; i++) advance(a);
-    const b = createGame(opts);
-    while (b.today < a.today) advance(b, { maxDays: a.today - b.today });
+  it('adım büyüklüğü sonucu değiştirmez', () => {
+    const a = newGame('adim', 5);
+    const b = newGame('adim', 5);
+    play(a, 70);
+    for (let i = 0; i < 70; i++) play(b, 1);
     expect(hashGame(b)).toBe(hashGame(a));
   });
 
-  it('dondurulmuş altın özet: motor davranışı fark edilmeden değişmesin', () => {
-    const g = createGame(opts);
-    advance(g, { maxDays: 100 });
-    for (let i = 0; i < 30; i++) advance(g, { maxDays: 7 });
-    expect(g.today).toBe(9893);
-    expect(g.inbox.slice(-2).map((i) => i.params)).toEqual([{ week: 30, tip: 0 }, { week: 31, tip: 1 }]);
-    expect(hashGame(g)).toBe('6459bc9c4ba2a314249cc50401a3812f');
+  it('kaydet → yükle → ilerle, kesintisiz ilerlemeyle aynı özeti verir', () => {
+    const straight = newGame('kayit-ilerle', 9);
+    play(straight, 80);
+    let resumed = newGame('kayit-ilerle', 9);
+    for (let i = 0; i < 8; i++) {
+      resumed = deserializeGame(serializeGame(resumed));
+      play(resumed, 10);
+    }
+    expect(hashGame(resumed)).toBe(hashGame(straight));
+  });
+
+  it('haftalık ve aylık işler çalışır: maaş ödenir, kondisyon toparlanır, kuyruk sızmaz', () => {
+    const g = newGame('haftalik', 3);
+    const club = g.clubs[3]!;
+    const balance = club.fin.balance;
+    for (const p of squadOf(g, club)) p.cond = 60;
+    play(g, 40);
+    expect(club.fin.balance).not.toBe(balance);
+    expect(club.fin.ledger[6]!).toBeGreaterThan(0);
+    for (const p of squadOf(g, club)) expect(p.cond).toBe(100);
+    expect(g.queue.length).toBeLessThanOrEqual(8);
+    expect(stateProblems(g)).toEqual([]);
+  });
+
+  it('transfer dönemi 1 Eylül sabahı kapanır, 1 Ocak sabahı açılır', () => {
+    const g = newGame('donem', 3);
+    play(g, fromYmd(2026, 8, 31) - g.today);
+    expect(g.transfers.window).toBe(1);
+    play(g, 1);
+    expect(g.transfers.window).toBe(0);
+    play(g, fromYmd(2027, 1, 1) - g.today);
+    expect(g.transfers.window).toBe(2);
+    play(g, 31);
+    expect(g.transfers.window).toBe(0);
   });
 });
 
-describe('gelen kutusu', () => {
+describe('maç günü', () => {
+  it('arka plan maçı sonucu tabloya, istatistiğe ve kasaya işler', () => {
+    const g = newGame('macgunu', 0);
+    const fixture = g.fixtures.find((f) => f.home !== 0 && f.away !== 0)!;
+    g.today = fixture.day;
+    const home = g.clubs[fixture.home]!;
+    const balance = home.fin.balance;
+    const ms = simulateFixture(g, fixture, () => 20_000_000);
+    expect(fixture.played).toBe(true);
+    expect([fixture.hg, fixture.ag]).toEqual(ms.score);
+    expect(fixture.att).toBeGreaterThan(0);
+    expect(fixture.goals.length).toBe((fixture.hg + fixture.ag) * 3);
+    const table = g.comps[fixture.comp]!.table;
+    const row = table.find((r) => r.club === home.id)!;
+    expect(row.p).toBe(1);
+    expect(row.gf).toBe(fixture.hg);
+    expect(home.fin.balance).toBeGreaterThan(balance);
+    const squad = squadOf(g, home);
+    expect(squad.filter((p) => p.stats.apps === 1)).toHaveLength(11);
+    expect(squad.reduce((n, p) => n + p.stats.goals, 0)).toBeLessThanOrEqual(fixture.hg);
+    expect(squad.some((p) => p.cond < 100)).toBe(true);
+    expect(g.lastMatch).toBeNull();
+  });
+
+  it('sakat ve cezalı oyuncu kadroya alınmaz; ceza maç geçince azalır', () => {
+    const g = newGame('ceza', 0);
+    const fixture = g.fixtures.find((f) => f.home !== 0 && f.away !== 0)!;
+    g.today = fixture.day;
+    const club = g.clubs[fixture.home]!;
+    const banned = squadOf(g, club).find((p) => p.id === club.tactic.slots[5]!.player)!;
+    const injured = squadOf(g, club).find((p) => p.id === club.tactic.slots[6]!.player)!;
+    banned.susp = 2;
+    injured.injury = { kind: 3, until: g.today + 20 };
+    prepareLineup(g, club);
+    const picked = [...club.tactic.slots.map((s) => s.player), ...club.tactic.bench];
+    expect(picked).not.toContain(banned.id);
+    expect(picked).not.toContain(injured.id);
+    simulateFixture(g, fixture, () => 1);
+    expect(banned.susp).toBe(1);
+  });
+
+  it('kırmızı kart ceza, dördüncü sarı kart bir maç ceza getirir', () => {
+    const g = newGame('kart', 0);
+    const fixture = g.fixtures.find((f) => f.home !== 0 && f.away !== 0)!;
+    g.today = fixture.day;
+    const ms = setupMatch(g, fixture, false, [true, true]);
+    const a = ms.players[1]!;
+    const b = ms.players[2]!;
+    const pa = squadOf(g, g.clubs[fixture.home]!).find((p) => p.id === a.id)!;
+    const pb = squadOf(g, g.clubs[fixture.home]!).find((p) => p.id === b.id)!;
+    pb.yellowAcc = 3;
+    ms.period = 4;
+    ms.elapsed = 5400;
+    a.red = true;
+    b.yellow = 1;
+    applyMatchResult(g, fixture, ms, () => 1);
+    expect(pa.susp).toBe(2);
+    expect(pa.stats.reds).toBe(1);
+    expect(pb.susp).toBe(1);
+    expect(pb.yellowAcc).toBe(0);
+  });
+});
+
+describe('kullanıcının maçı', () => {
+  it('hızlı sonuç: maç oynanır, rapor oluşur, ilerleme serbest kalır', () => {
+    const g = newGame('hizli', 4);
+    playToFirstMatch(g);
+    const fixture = g.fixtures[(g.pending as { fixture: number }).fixture]!;
+    const report = finishUserMatch(g);
+    expect(fixture.played).toBe(true);
+    expect(report.score).toEqual([fixture.hg, fixture.ag]);
+    expect(report.players.length).toBeGreaterThanOrEqual(22);
+    expect(report.events.length).toBeGreaterThan(20);
+    expect(g.lastMatch).toBe(report);
+    expect(g.pending).toBeNull();
+    expect(g.live).toBeNull();
+    expect(advance(g).daysAdvanced).toBe(1);
+    expect(codeOf(() => finishUserMatch(g))).toBe('game.badCommand:noMatch');
+  });
+
+  it('adım adım oynatma devre arasında durur; maç ortasında kayıt alınıp devam edilebilir', () => {
+    const straight = newGame('canli', 4);
+    playToFirstMatch(straight);
+    startUserMatch(straight);
+    while (straight.live!.period !== 4) stepUserMatch(straight, 300);
+    const direct = finishUserMatch(straight);
+
+    let g = newGame('canli', 4);
+    playToFirstMatch(g);
+    startUserMatch(g);
+    stepUserMatch(g, 100000);
+    expect(g.live!.period).toBe(2);
+    for (let guard = 0; guard < 100 && g.live!.period !== 4; guard++) {
+      g = deserializeGame(serializeGame(g));
+      stepUserMatch(g, 300);
+    }
+    const resumed = finishUserMatch(g);
+    expect(resumed.score).toEqual(direct.score);
+    expect(hashGame(g)).toBe(hashGame(straight));
+  });
+
+  it('kullanıcı oyuncu değiştirir ve taktik verir; YZ kullanıcının yerine değişiklik yapmaz', () => {
+    const g = newGame('mudahale', 4);
+    playToFirstMatch(g);
+    const ms = startUserMatch(g);
+    const side = g.fixtures[ms.fixture]!.home === 4 ? 0 : 1;
+    expect(ms.auto[side]).toBe(false);
+    expect(ms.auto[1 - side]).toBe(true);
+    stepUserMatch(g, 1200);
+    const bench = ms.players.find((p) => p.side === side && p.slot === -1)!;
+    userSubstitute(g, 10, bench.id);
+    expect(ms.teams[side]!.subsLeft).toBe(4);
+    expect(codeOf(() => userSubstitute(g, 10, 999999))).toBe('game.badCommand:substitution');
+    const tactic = cloneTactic(ms.teams[side]!.tactic);
+    tactic.mentality = 5;
+    userMatchTactic(g, tactic);
+    expect(ms.teams[side]!.tactic.mentality).toBe(5);
+    stepUserMatch(g, 100000);
+    stepUserMatch(g, 100000);
+    expect(ms.period).toBe(4);
+    expect(ms.teams[side]!.subsLeft).toBe(4);
+    finishUserMatch(g);
+    expect(stateProblems(g)).toEqual([]);
+  });
+
+  it('maç dışı taktik: geçerli taktik kaydedilir, geçersiz reddedilir, otomatik seçim çalışır', () => {
+    const g = newGame('taktik', 4);
+    const club = g.clubs[4]!;
+    const next = cloneTactic(club.tactic);
+    next.mentality = 4;
+    next.pressing = 3;
+    next.captain = next.slots[3]!.player;
+    setUserTactic(g, next);
+    expect(club.tactic.mentality).toBe(4);
+    expect(club.tactic.captain).toBe(next.slots[3]!.player);
+    expect(club.tactic).not.toBe(next);
+
+    const bad = cloneTactic(club.tactic);
+    bad.slots[2]!.player = g.clubs[9]!.squad[0]!;
+    expect(codeOf(() => setUserTactic(g, bad))).toBe('game.badCommand:tactic.notInSquad');
+    const dup = cloneTactic(club.tactic);
+    dup.slots[2]!.player = dup.slots[3]!.player;
+    expect(codeOf(() => setUserTactic(g, dup))).toBe('game.badCommand:tactic.duplicate');
+
+    const empty = cloneTactic(club.tactic);
+    empty.slots[4]!.player = null;
+    setUserTactic(g, empty);
+    autoPickUserLineup(g);
+    expect(club.tactic.slots.every((s) => s.player !== null)).toBe(true);
+    expect(club.tactic.mentality).toBe(4);
+  });
+
+  it('sezon sonu onayı yalnızca sezon sonunda geçerlidir', () => {
+    const g = newGame('onay', 4);
+    expect(codeOf(() => acknowledgeSeasonEnd(g))).toBe('game.badCommand:noSeasonEnd');
+    g.pending = { kind: 'seasonEnd', season: 2026 };
+    acknowledgeSeasonEnd(g);
+    expect(g.pending).toBeNull();
+  });
+});
+
+describe('gelen kutusu ve kuyruk', () => {
   it('okundu işaretleme ve sayım', () => {
-    const g = createGame(opts);
-    advance(g, { maxDays: 30 });
-    expect(unreadCount(g)).toBe(2);
+    const g = newGame('kutu');
+    addInboxItem(g, 'inbox.windowOpen', { window: 1 });
+    addInboxItem(g, 'inbox.injury', { player: 'A B', kind: 2, days: 9 }, { t: 'player', id: 5 });
+    expect(unreadCount(g)).toBe(3);
     expect(markInboxRead(g, g.inbox[0]!.id)).toBe(1);
     expect(markInboxRead(g, g.inbox[0]!.id)).toBe(0);
-    expect(unreadCount(g)).toBe(1);
-    expect(markInboxRead(g, 'all')).toBe(1);
+    expect(markInboxRead(g, 'all')).toBe(2);
     expect(unreadCount(g)).toBe(0);
+    expect(g.inbox[2]!.ref).toEqual({ t: 'player', id: 5 });
   });
 
-  it('sınırı aşınca en eski kayıtları atar', () => {
-    const g = createGame(opts);
-    for (let i = 0; i < INBOX_LIMIT + 25; i++) addInboxItem(g, 'inbox.test', { i });
+  it('gelen kutusu sınırlıdır; eski kayıtlar atılır, kimlikler artmaya devam eder', () => {
+    const g = newGame('kutu');
+    for (let i = 0; i < INBOX_LIMIT + 50; i++) addInboxItem(g, 'inbox.windowOpen', { window: 1 });
     expect(g.inbox).toHaveLength(INBOX_LIMIT);
-    expect(g.inbox.at(-1)!.params.i).toBe(INBOX_LIMIT + 24);
-    expect(new Set(g.inbox.map((x) => x.id)).size).toBe(INBOX_LIMIT);
-  });
-});
-
-describe('sorgular', () => {
-  it('kabuk görünümü', () => {
-    const g = createGame(opts);
-    advance(g, { maxDays: 3 });
-    expect(runQuery(g, 'shell')).toEqual({
-      managerName: 'Deneme',
-      seed: 'altin',
-      date: { year: 2026, month: 7, day: 4, dayNumber: g.today, weekday: 5 },
-      daysPlayed: 3,
-      unread: 1,
-    });
+    expect(g.inbox[g.inbox.length - 1]!.id).toBe(INBOX_LIMIT + 51);
   });
 
-  it('gelen kutusu yeniden eskiye sıralıdır ve durumdan bağımsız kopyadır', () => {
-    const g = createGame(opts);
-    advance(g, { maxDays: 30 });
-    const view = runQuery(g, 'inbox');
-    expect(view.map((v) => v.key)).toEqual(['inbox.weeklyDigest', 'inbox.welcome']);
-    view[0]!.params.week = 99;
-    expect(g.inbox.at(-1)!.params.week).toBe(1);
-  });
-
-  it('tanılama görünümü özet ve sürümleri verir, sorgu durumu değiştirmez', () => {
-    const g = createGame(opts);
-    const before = hashGame(g);
-    const debug = runQuery(g, 'debug');
-    runQuery(g, 'shell');
-    runQuery(g, 'inbox');
-    expect(debug.stateHash).toBe(before);
-    expect(hashGame(g)).toBe(before);
-    expect(debug.queuedEvents).toBe(1);
-    expect(debug.schemaVersion).toBeGreaterThanOrEqual(1);
+  it('olaylar gün, öncelik ve eklenme sırasıyla çıkar', () => {
+    const g = newGame('kuyruk');
+    g.queue = [];
+    scheduleEvent(g, 20, 'week', PRIORITY.weekly);
+    scheduleEvent(g, 10, 'month', PRIORITY.monthly);
+    scheduleEvent(g, 10, 'windowOpen', PRIORITY.calendar, 2);
+    scheduleEvent(g, 10, 'seasonEnd', PRIORITY.season);
+    scheduleEvent(g, 10, 'windowClose', PRIORITY.calendar);
+    expect(popDueEvent(g, 9)).toBeUndefined();
+    const order: string[] = [];
+    for (let e = popDueEvent(g, 10); e; e = popDueEvent(g, 10)) order.push(e.type);
+    expect(order).toEqual(['seasonEnd', 'windowOpen', 'windowClose', 'month']);
+    expect(g.queue).toHaveLength(1);
+    expect(popDueEvent(g, 25)).toMatchObject({ type: 'week', arg: 0 });
   });
 });

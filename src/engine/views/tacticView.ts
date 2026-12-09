@@ -1,0 +1,94 @@
+/** Taktik ekranının görünümü ve arayüzün ihtiyaç duyduğu sabit kataloglar (diziliş, rol, mevki adları). */
+
+import { LEDGER_INCOME_COUNT, LEDGER_KEYS } from '../finance/ledger';
+import { ATTR_GROUPS, ATTR_KEYS, POS_COUNT, POS_KEYS, POS_LINE } from '../model/attrs';
+import type { GameState, Tactic } from '../model/state';
+import { INJURIES } from '../player/injury';
+import { ratingAt } from '../player/rating';
+import { FORMATIONS } from '../tactics/formations';
+import { ROLES, ROLES_BY_POS } from '../tactics/roles';
+import { cloneTactic, tacticProblems, type TacticProblem } from '../tactics/tactic';
+import { findPlayer, isAvailable, squadOf } from '../world/lookup';
+import { injuryView, toOverall, type InjuryView } from './common';
+
+/** Oyun boyunca değişmeyen tablolar; arayüz bir kez ister. */
+export interface CatalogView {
+  attrs: string[];
+  attrGroups: { group: string; from: number; to: number }[];
+  positions: string[];
+  /** Mevkinin hattı: 0 kaleci, 1 savunma, 2 orta saha, 3 hücum. */
+  posLine: number[];
+  formations: { key: string; slots: { pos: number; x: number }[] }[];
+  roles: { key: string; positions: number[]; keyAttrs: number[] }[];
+  rolesByPos: number[][];
+  injuries: string[];
+  ledger: string[];
+  ledgerIncomeCount: number;
+}
+
+export function catalogView(): CatalogView {
+  return {
+    attrs: [...ATTR_KEYS],
+    attrGroups: ATTR_GROUPS.map((g) => ({ ...g })),
+    positions: [...POS_KEYS],
+    posLine: [...POS_LINE],
+    formations: FORMATIONS.map((f) => ({ key: f.key, slots: f.slots.map((s) => ({ ...s })) })),
+    roles: ROLES.map((r) => ({ key: r.key, positions: [...r.positions], keyAttrs: [...r.keyAttrs] })),
+    rolesByPos: ROLES_BY_POS.map((list) => [...list]),
+    injuries: INJURIES.map((i) => i.key),
+    ledger: [...LEDGER_KEYS],
+    ledgerIncomeCount: LEDGER_INCOME_COUNT,
+  };
+}
+
+export interface TacticPlayerView {
+  id: number;
+  first: string;
+  last: string;
+  /** POS sırasıyla o mevkideki genel güç 1..99. */
+  posOvr: number[];
+  bestPos: number;
+  cond: number;
+  sharp: number;
+  morale: number;
+  injury: InjuryView | null;
+  susp: number;
+  available: boolean;
+}
+
+export interface TacticView {
+  tactic: Tactic;
+  players: TacticPlayerView[];
+  problems: TacticProblem[];
+  benchSize: number;
+}
+
+export function tacticPlayers(state: GameState, clubId: number): TacticPlayerView[] {
+  const club = state.clubs[clubId]!;
+  return squadOf(state, club).map((p) => {
+    const posOvr: number[] = [];
+    let best = 0;
+    for (let pos = 0; pos < POS_COUNT; pos++) {
+      posOvr.push(toOverall(ratingAt(p.attrs, p.pos, pos)));
+      if (posOvr[pos]! > posOvr[best]!) best = pos;
+    }
+    return {
+      id: p.id, first: p.first, last: p.last, posOvr, bestPos: best, cond: p.cond, sharp: p.sharp, morale: p.morale,
+      injury: injuryView(state, p), susp: p.susp, available: isAvailable(p, state.today),
+    };
+  });
+}
+
+export function tacticView(state: GameState): TacticView {
+  const club = state.clubs[state.user.clubId]!;
+  const problems = tacticProblems(club.tactic, new Set(club.squad), (id) => {
+    const p = findPlayer(state, id);
+    return p !== undefined && isAvailable(p, state.today);
+  });
+  return {
+    tactic: cloneTactic(club.tactic),
+    players: tacticPlayers(state, club.id),
+    problems,
+    benchSize: state.comps[club.comp]!.rules.bench,
+  };
+}

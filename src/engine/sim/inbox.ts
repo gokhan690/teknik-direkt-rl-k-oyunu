@@ -1,10 +1,12 @@
-import type { GameState, InboxItem, InboxParams } from '../model/state';
+import type { GameState, InboxItem, InboxParams, InboxRef } from '../model/state';
 
 /** Gelen kutusunda tutulacak en fazla kayıt; eskiler atılır (kayıt boyutu bütçesi). */
 export const INBOX_LIMIT = 200;
 
-export function addInboxItem(state: GameState, key: string, params: InboxParams = {}): InboxItem {
-  const item: InboxItem = { id: state.nextInboxId++, day: state.today, key, params, read: false };
+export function addInboxItem(
+  state: GameState, key: string, params: InboxParams = {}, ref: InboxRef | null = null,
+): InboxItem {
+  const item: InboxItem = { id: state.nextInboxId++, day: state.today, key, params, read: false, ref };
   state.inbox.push(item);
   if (state.inbox.length > INBOX_LIMIT) state.inbox.splice(0, state.inbox.length - INBOX_LIMIT);
   return item;

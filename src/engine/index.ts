@@ -4,29 +4,31 @@
  */
 
 export type { Day, Weekday, Ymd } from './core/gameDate';
+export { hashHex } from './core/hash';
+export { DEFAULT_PACK } from './datapack/defaultPack';
+export { PACK_FORMAT, PACK_VERSION, validatePack, type DataPack, type PackLeague, type PackNation } from './datapack/schema';
+export { EV, SHOT, type MatchEvent, type MatchReport, type MatchState, type ReportPlayer, type TeamStats } from './match/types';
 export { EngineError, type EngineErrorCode } from './model/errors';
+export { stateProblems } from './model/integrity';
 export {
   DEFAULT_PACK_ID,
   ENGINE_VERSION,
+  type ClubSeasonLine,
+  type Duty,
   type GameMeta,
   type GameState,
   type InboxItem,
   type InboxParams,
+  type InboxRef,
+  type Offer,
+  type OfferStatus,
+  type PlayerSeasonLine,
+  type PlayerStats,
+  type SeasonAward,
+  type Tactic,
+  type TacticSlot,
+  type TransferKind,
 } from './model/state';
-export { advance, type AdvanceOptions, type AdvanceResult, type StopReason } from './sim/advance';
-export { markInboxRead } from './sim/inbox';
-export { createGame, MAX_NAME_LENGTH, MAX_SEED_LENGTH, type NewGameOptions } from './sim/newGame';
-export {
-  dateView,
-  hashGame,
-  runQuery,
-  type DateView,
-  type DebugView,
-  type InboxItemView,
-  type QueryResults,
-  type QueryType,
-  type ShellView,
-} from './sim/queries';
 export {
   assertEnvelope,
   decodeSaveFile,
@@ -35,6 +37,7 @@ export {
   encodeSaveFile,
   migrateEnvelope,
   MIGRATIONS,
+  MIN_SUPPORTED_VERSION,
   SAVE_FORMAT,
   SCHEMA_VERSION,
   serializeGame,
@@ -43,4 +46,38 @@ export {
   type SaveEnvelope,
   type SaveSummary,
 } from './save/save';
-export { hashHex } from './core/hash';
+export { advance, MAX_ADVANCE_DAYS, type AdvanceOptions, type AdvanceResult, type StopReason } from './sim/advance';
+export { markInboxRead } from './sim/inbox';
+export {
+  createGame, MAX_NAME_LENGTH, MAX_SEED_LENGTH, previewClubs, START_YEAR, type ClubChoice, type NewGameOptions,
+} from './sim/newGame';
+export {
+  hashGame,
+  QUERY_TYPES,
+  runQuery,
+  type DebugView,
+  type Queries,
+  type QueryArgs,
+  type QueryResult,
+  type QueryResults,
+  type QueryType,
+} from './sim/queries';
+export {
+  acknowledgeSeasonEnd, autoPickUserLineup, finishUserMatch, setUserTactic, startUserMatch, stepUserMatch,
+  userMatchTactic, userSubstitute,
+} from './sim/userMatch';
+export type { TacticProblem } from './tactics/tactic';
+export {
+  acceptCounter, makeOffer, proposeContract, releaseOwnPlayer, renewContract, respondOffer, setListed, toggleShortlist,
+  withdrawOffer, type ContractAnswer,
+} from './transfer/market';
+export { dateView, type ClubRef, type DateView, type InjuryView, type PlayerRow } from './views/common';
+export type {
+  ClubView, CompRef, FixturesArgs, FixturesView, FixtureView, SeasonSummaryView, StatLine, StatsView, TableRowView,
+  TableView,
+} from './views/comp';
+export type { HomeView, InboxItemView, ShellView } from './views/home';
+export type { MatchPlayerView, MatchView, ReportView } from './views/matchView';
+export type { FinanceView, OffersView, OfferView, TransferRecordView } from './views/money';
+export type { HistoryLineView, PlayerView, SearchArgs, SearchView, SquadView } from './views/squad';
+export type { CatalogView, TacticPlayerView, TacticView } from './views/tacticView';

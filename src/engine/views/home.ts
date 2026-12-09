@@ -1,0 +1,141 @@
+/** Kabuk (her ekranda görünen üst bilgi), ana sayfa ve gelen kutusu görünümleri. */
+
+import { wageBill } from '../finance/finance';
+import type { GameState, InboxParams, InboxRef } from '../model/state';
+import { unreadCount } from '../sim/inbox';
+import { tacticProblems, type TacticProblem } from '../tactics/tactic';
+import { findPlayer, isAvailable, squadOf } from '../world/lookup';
+import { clubRef, dateView, type ClubRef, type DateView } from './common';
+import { fixtureView, type FixtureView, type TableRowView } from './comp';
+
+export interface ShellView {
+  managerName: string;
+  seed: string;
+  date: DateView;
+  daysPlayed: number;
+  unread: number;
+  club: ClubRef;
+  season: number;
+  /** Kullanıcıdan beklenen iş: 'match' | 'seasonEnd' | null. */
+  pending: string | null;
+  /** Maç başladı mı (yarıda bırakılmış olabilir). */
+  live: boolean;
+  /** 0 kapalı, 1 yaz, 2 kış. */
+  window: number;
+  balance: number;
+}
+
+export function shellView(state: GameState): ShellView {
+  const club = state.clubs[state.user.clubId]!;
+  return {
+    managerName: state.meta.managerName,
+    seed: state.meta.seed,
+    date: dateView(state.today),
+    daysPlayed: state.today - state.meta.startDay,
+    unread: unreadCount(state),
+    club: clubRef(club),
+    season: state.season,
+    pending: state.pending?.kind ?? null,
+    live: state.live !== null,
+    window: state.transfers.window,
+    balance: club.fin.balance,
+  };
+}
+
+export interface InboxItemView {
+  id: number;
+  date: DateView;
+  key: string;
+  params: InboxParams;
+  read: boolean;
+  ref: InboxRef | null;
+}
+
+export function inboxView(state: GameState, limit = 200): InboxItemView[] {
+  const items: InboxItemView[] = [];
+  for (let i = state.inbox.length - 1; i >= 0 && items.length < limit; i--) {
+    const item = state.inbox[i]!;
+    items.push({
+      id: item.id, date: dateView(item.day), key: item.key, params: { ...item.params }, read: item.read,
+      ref: item.ref ? { ...item.ref } : null,
+    });
+  }
+  return items;
+}
+
+export interface HomeView {
+  club: ClubRef;
+  comp: string;
+  pos: number;
+  /** Kullanıcının çevresindeki puan durumu satırları ve ilk satırın sırası. */
+  table: TableRowView[];
+  tableFrom: number;
+  next: FixtureView | null;
+  /** Sıradaki maça kalan gün (maç günü 0). */
+  nextIn: number;
+  last: FixtureView | null;
+  injured: number;
+  suspended: number;
+  lowCondition: number;
+  problems: TacticProblem[];
+  squadSize: number;
+  balance: number;
+  transferBudget: number;
+  wageBudget: number;
+  wageBill: number;
+  inbox: InboxItemView[];
+  /** Bekleyen gelen teklif sayısı. */
+  offers: number;
+}
+
+export function homeView(state: GameState): HomeView {
+  const club = state.clubs[state.user.clubId]!;
+  const comp = state.comps[club.comp]!;
+  const index = comp.table.findIndex((r) => r.club === club.id);
+  const from = Math.max(0, Math.min(comp.table.length - 5, index - 2));
+  const table = comp.table.slice(from, from + 5).map((r) => ({
+    club: clubRef(state.clubs[r.club]!), p: r.p, w: r.w, d: r.d, l: r.l, gf: r.gf, ga: r.ga, pts: r.pts, form: [...r.form],
+  }));
+  let next = null;
+  let last = null;
+  for (const f of state.fixtures) {
+    if (f.home !== club.id && f.away !== club.id) continue;
+    if (f.played) last = f;
+    else if (next === null) next = f;
+  }
+  const squad = squadOf(state, club);
+  let injured = 0;
+  let suspended = 0;
+  let lowCondition = 0;
+  const xi = new Set(club.tactic.slots.map((s) => s.player));
+  for (const p of squad) {
+    if (p.injury !== null && p.injury.until > state.today) injured++;
+    if (p.susp > 0) suspended++;
+    if (xi.has(p.id) && p.cond < 80) lowCondition++;
+  }
+  const problems = tacticProblems(club.tactic, new Set(club.squad), (id) => {
+    const p = findPlayer(state, id);
+    return p !== undefined && isAvailable(p, state.today);
+  });
+  return {
+    club: clubRef(club),
+    comp: comp.name,
+    pos: index + 1,
+    table,
+    tableFrom: from + 1,
+    next: next ? fixtureView(state, next) : null,
+    nextIn: next ? next.day - state.today : -1,
+    last: last ? fixtureView(state, last) : null,
+    injured,
+    suspended,
+    lowCondition,
+    problems,
+    squadSize: squad.length,
+    balance: club.fin.balance,
+    transferBudget: club.fin.transferBudget,
+    wageBudget: club.fin.wageBudget,
+    wageBill: wageBill(state, club),
+    inbox: inboxView(state, 4),
+    offers: state.transfers.offers.filter((o) => o.to === club.id && o.status === 'pending').length,
+  };
+}

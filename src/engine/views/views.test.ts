@@ -1,0 +1,238 @@
+import { describe, expect, it } from 'vitest';
+import { advance } from '../sim/advance';
+import { QUERY_TYPES, runQuery } from '../sim/queries';
+import { finishUserMatch, startUserMatch, stepUserMatch } from '../sim/userMatch';
+import { newGame, play, playToFirstMatch, playUntilSeason } from '../testkit';
+import { makeOffer, toggleShortlist } from '../transfer/market';
+import { repStars, toAttr, toOverall, toStars } from './common';
+
+const game = (() => {
+  const g = newGame('gorunum', 8);
+  play(g, 75);
+  return g;
+})();
+
+describe('görünüm ölçekleri', () => {
+  it('iç ölçekleri görünen ölçeklere çevirir ve sınırlar', () => {
+    expect(toAttr(10)).toBe(1);
+    expect(toAttr(135)).toBe(14);
+    expect(toAttr(200)).toBe(20);
+    expect(toAttr(999)).toBe(20);
+    expect(toOverall(124)).toBe(62);
+    expect(toOverall(0)).toBe(1);
+    expect(toStars(30)).toBe(1);
+    expect(toStars(180)).toBe(10);
+    expect(repStars(7600)).toBe(8);
+  });
+});
+
+describe('sorgular', () => {
+  it('her sorgu düz veri döndürür (Worker sınırından taşınabilir)', () => {
+    for (const type of QUERY_TYPES) {
+      const args = type === 'player' ? { id: game.clubs[8]!.squad[0]! } : {};
+      const result = runQuery(game, type, args as never);
+      expect(JSON.parse(JSON.stringify(result ?? null)), type).toEqual(result ?? null);
+    }
+  });
+
+  it('sorgular durumu değiştirmez', () => {
+    const before = runQuery(game, 'debug').stateHash;
+    for (const type of QUERY_TYPES) runQuery(game, type, (type === 'player' ? { id: game.players[0]!.id } : {}) as never);
+    expect(runQuery(game, 'debug').stateHash).toBe(before);
+  });
+
+  it('kabuk ve ana sayfa: kulüp, tarih, sıradaki maç', () => {
+    const shell = runQuery(game, 'shell');
+    expect(shell.club.id).toBe(8);
+    expect(shell.date.dayNumber).toBe(game.today);
+    expect(shell.pending).toBeNull();
+    const home = runQuery(game, 'home');
+    expect(home.pos).toBeGreaterThanOrEqual(1);
+    expect(home.table).toHaveLength(5);
+    expect(home.table.some((r) => r.club.id === 8)).toBe(true);
+    expect(home.next).not.toBeNull();
+    expect(home.nextIn).toBeGreaterThanOrEqual(0);
+    expect(home.last?.played).toBe(true);
+    expect(home.wageBill).toBeGreaterThan(0);
+  });
+
+  it('kadro: ilk 11 başta, kendi kulübü işaretli; başka kulüp de sorgulanabilir', () => {
+    const squad = runQuery(game, 'squad', {});
+    expect(squad.own).toBe(true);
+    expect(squad.players).toHaveLength(game.clubs[8]!.squad.length);
+    expect(squad.players.slice(0, 11).every((p) => p.lineup === 0)).toBe(true);
+    expect(squad.players[0]!.positions[0]).toBe(0);
+    for (const p of squad.players) {
+      expect(p.ovr).toBeGreaterThan(0);
+      expect(p.ovr).toBeLessThan(100);
+      expect(p.age).toBeGreaterThan(14);
+    }
+    const other = runQuery(game, 'squad', { clubId: 3 });
+    expect(other.own).toBe(false);
+    expect(other.club.id).toBe(3);
+  });
+
+  it('oyuncu detayı: özellikler 1–20, kendi oyuncusunda yenileme, başkasında pazar bilgisi', () => {
+    const own = runQuery(game, 'player', { id: game.clubs[8]!.squad[0]! });
+    expect(own.attrs).toHaveLength(29);
+    for (const v of own.attrs) {
+      expect(v).toBeGreaterThanOrEqual(1);
+      expect(v).toBeLessThanOrEqual(20);
+    }
+    expect(own.posOvr).toHaveLength(14);
+    expect(own.own).toBe(true);
+    expect(own.market).toBeNull();
+    expect(own.renewal!.demand).toBeGreaterThan(0);
+    const other = runQuery(game, 'player', { id: game.clubs[2]!.squad[0]! });
+    expect(other.own).toBe(false);
+    expect(other.market!.asking).toBeGreaterThan(0);
+    expect(other.renewal).toBeNull();
+    expect(() => runQuery(game, 'player', { id: 999999 })).toThrow(/badCommand/);
+  });
+
+  it('arama: süzgeçler ve sıralama', () => {
+    const all = runQuery(game, 'search', {});
+    expect(all.rows.length).toBe(50);
+    expect(all.total).toBeGreaterThan(900);
+    expect(all.rows.every((r) => r.club?.id !== 8)).toBe(true);
+    for (let i = 1; i < all.rows.length; i++) expect(all.rows[i]!.ovr).toBeLessThanOrEqual(all.rows[i - 1]!.ovr);
+
+    const free = runQuery(game, 'search', { scope: 'free', limit: 100 });
+    expect(free.rows.every((r) => r.club === null)).toBe(true);
+    const keepers = runQuery(game, 'search', { group: 0, maxAge: 23, sort: 'age' });
+    expect(keepers.rows.length).toBeGreaterThan(0);
+    expect(keepers.rows.every((r) => r.positions[0] === 0 && r.age <= 23)).toBe(true);
+    const cheap = runQuery(game, 'search', { maxValue: 200_000, sort: 'value' });
+    expect(cheap.rows.every((r) => r.value <= 200_000)).toBe(true);
+
+    const target = game.players.find((p) => p.clubId === 5)!;
+    const byName = runQuery(game, 'search', { text: target.last.toLocaleUpperCase('tr') });
+    expect(byName.rows.some((r) => r.id === target.id)).toBe(true);
+    expect(runQuery(game, 'search', { text: 'zzzzqq' }).total).toBe(0);
+  });
+
+  it('taktik ve katalog', () => {
+    const tactic = runQuery(game, 'tactic');
+    expect(tactic.tactic.slots).toHaveLength(11);
+    expect(tactic.players).toHaveLength(game.clubs[8]!.squad.length);
+    expect(tactic.players[0]!.posOvr).toHaveLength(14);
+    expect(tactic.benchSize).toBe(9);
+    tactic.tactic.mentality = 1;
+    expect(game.clubs[8]!.tactic.mentality).not.toBe(1);
+    const catalog = runQuery(game, 'catalog');
+    expect(catalog.attrs).toHaveLength(29);
+    expect(catalog.positions).toHaveLength(14);
+    expect(catalog.formations.length).toBeGreaterThanOrEqual(9);
+    expect(catalog.roles.length).toBe(21);
+    expect(catalog.rolesByPos).toHaveLength(14);
+    expect(catalog.ledger.slice(0, catalog.ledgerIncomeCount)).toContain('tv');
+  });
+
+  it('puan durumu, fikstür, istatistik, kulüp', () => {
+    const table = runQuery(game, 'table', {});
+    expect(table.rows).toHaveLength(18);
+    expect(table.comp.id).toBe(game.clubs[8]!.comp);
+    expect(table.comps).toHaveLength(2);
+    expect(table.played).toBeGreaterThan(0);
+    const top = runQuery(game, 'table', { comp: 0 });
+    expect(top.relegated).toBe(3);
+    expect(top.promoted).toBe(0);
+    expect(runQuery(game, 'table', { comp: 1 }).promoted).toBe(3);
+
+    const mine = runQuery(game, 'fixtures', {});
+    expect(mine.list).toHaveLength(34);
+    expect(mine.list.every((f) => f.home.id === 8 || f.away.id === 8)).toBe(true);
+    const round = runQuery(game, 'fixtures', { comp: 0, round: 1 });
+    expect(round.list).toHaveLength(9);
+    expect(round.list.every((f) => f.played)).toBe(true);
+    const next = runQuery(game, 'fixtures', { comp: 0 });
+    expect(next.round).toBeGreaterThan(1);
+    expect(next.list.some((f) => !f.played)).toBe(true);
+
+    const stats = runQuery(game, 'stats', { comp: 0 });
+    expect(stats.goals.length).toBeGreaterThan(5);
+    for (let i = 1; i < stats.goals.length; i++) expect(stats.goals[i]!.value).toBeLessThanOrEqual(stats.goals[i - 1]!.value);
+    expect(stats.ratings[0]!.value).toBeGreaterThan(60);
+
+    const club = runQuery(game, 'club', {});
+    expect(club.own).toBe(true);
+    expect(club.finance).not.toBeNull();
+    expect(club.top).toHaveLength(5);
+    expect(club.last.length).toBeGreaterThan(0);
+    const other = runQuery(game, 'club', { id: 1 });
+    expect(other.finance).toBeNull();
+    expect(other.squadSize).toBeGreaterThan(15);
+  });
+
+  it('teklifler ve finans', () => {
+    const g = newGame('gorunum-teklif', 8);
+    const target = g.players.find((p) => p.clubId === 3)!;
+    g.clubs[8]!.fin.transferBudget = 100_000_000;
+    makeOffer(g, target.id, 1000);
+    toggleShortlist(g, target.id);
+    const offers = runQuery(g, 'offers');
+    expect(offers.outgoing).toHaveLength(1);
+    expect(offers.outgoing[0]).toMatchObject({ player: target.id, status: 'pending', fee: 1000 });
+    expect(offers.outgoing[0]!.club!.id).toBe(3);
+    expect(offers.shortlist.map((r) => r.id)).toEqual([target.id]);
+    expect(offers.windowOpen).toBe(true);
+    expect(runQuery(g, 'player', { id: target.id }).offerId).toBe(offers.outgoing[0]!.id);
+
+    const finance = runQuery(game, 'finance');
+    expect(finance.ledger).toHaveLength(12);
+    expect(finance.income).toBeGreaterThan(0);
+    expect(finance.expense).toBeGreaterThan(0);
+    expect(finance.wageBill).toBeLessThanOrEqual(finance.wageBudget);
+  });
+
+  it('maç görünümü: canlı maç, olay dilimi ve rapor', () => {
+    const g = newGame('gorunum-mac', 8);
+    expect(runQuery(g, 'match', {})).toBeNull();
+    expect(runQuery(g, 'report')).toBeNull();
+    playToFirstMatch(g);
+    expect(runQuery(g, 'shell').pending).toBe('match');
+    startUserMatch(g);
+    const before = runQuery(g, 'match', {})!;
+    expect(before.period).toBe(0);
+    expect(before.minute).toBe(0);
+    expect(before.players.filter((p) => p.slot >= 0)).toHaveLength(22);
+    expect(before.clubs[before.userSide]!.id).toBe(8);
+    stepUserMatch(g, 1500);
+    const mid = runQuery(g, 'match', { from: 5 })!;
+    expect(mid.period).toBe(1);
+    expect(mid.minute).toBe(26);
+    expect(mid.events.length).toBe(mid.eventCount - 5);
+    expect(mid.ball.zone).toBeGreaterThanOrEqual(0);
+    expect(mid.ball.zone).toBeLessThan(18);
+    stepUserMatch(g, 100000);
+    const half = runQuery(g, 'match', {})!;
+    expect(half.period).toBe(2);
+    expect(half.minute).toBe(45);
+    finishUserMatch(g);
+    const report = runQuery(g, 'report')!;
+    expect(report.clubs[report.userSide]!.id).toBe(8);
+    expect(report.players.length).toBeGreaterThan(21);
+    expect(report.events.length).toBeGreaterThan(10);
+    expect(runQuery(g, 'match', {})).toBeNull();
+  });
+
+  it('sezon özeti: sezon bitmeden boş, bitince şampiyon ve ödüller', () => {
+    expect(runQuery(game, 'seasonSummary', {})).toBeNull();
+    const g = newGame('gorunum-sezon', 8);
+    while (g.pending?.kind !== 'seasonEnd') {
+      const r = advance(g, { maxDays: 30 });
+      if (r.stop === 'match') finishUserMatch(g);
+    }
+    const summary = runQuery(g, 'seasonSummary', {})!;
+    expect(summary.season).toBe(2026);
+    expect(summary.comps).toHaveLength(2);
+    expect(summary.comps[0]!.relegated).toHaveLength(3);
+    expect(summary.comps[1]!.promoted).toHaveLength(3);
+    expect(summary.awards.filter((a) => a.kind === 'topScorer')).toHaveLength(2);
+    expect(summary.userPos).toBeGreaterThanOrEqual(1);
+    expect(runQuery(g, 'shell').pending).toBe('seasonEnd');
+    playUntilSeason(g, 2027);
+    expect(runQuery(g, 'seasonSummary', { season: 2026 })!.season).toBe(2026);
+    expect(runQuery(g, 'club', {}).history).toHaveLength(1);
+  }, 60000);
+});

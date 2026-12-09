@@ -1,0 +1,196 @@
+/** Kadro, oyuncu detayı ve oyuncu arama görünümleri. */
+
+import { ageOn } from '../core/gameDate';
+import { EngineError } from '../model/errors';
+import { POS_COUNT } from '../model/attrs';
+import type { GameState, Player, PlayerSeasonLine, PlayerStats } from '../model/state';
+import { ratingAt } from '../player/rating';
+import { wageDemand } from '../player/value';
+import { askingPrice, GROUP_OF_POS, isInterested, isWindowOpen, releaseCost, wageDemandFor } from '../transfer/market';
+import { findPlayer, squadOf } from '../world/lookup';
+import {
+  clubRef, clubRefById, dateView, injuryView, playerRow, toAttr, toOverall, toStars, type ClubRef, type DateView,
+  type InjuryView, type PlayerRow,
+} from './common';
+
+export interface SquadView {
+  club: ClubRef;
+  own: boolean;
+  players: PlayerRow[];
+  wageBill: number;
+  wageBudget: number;
+}
+
+export function squadView(state: GameState, clubId?: number): SquadView {
+  const club = state.clubs[clubId ?? state.user.clubId];
+  if (!club) throw new EngineError('game.badCommand', { reason: 'noClub' });
+  const players = squadOf(state, club).map((p) => playerRow(state, p));
+  // Varsayılan sıra: ilk 11, yedekler, kadro dışı; içinde mevki ve güç.
+  players.sort((a, b) => a.lineup - b.lineup || a.positions[0]! - b.positions[0]! || b.ovr - a.ovr || a.id - b.id);
+  return {
+    club: clubRef(club),
+    own: club.id === state.user.clubId,
+    players,
+    wageBill: players.reduce((sum, p) => sum + p.wage, 0),
+    wageBudget: club.fin.wageBudget,
+  };
+}
+
+export interface HistoryLineView extends PlayerSeasonLine {
+  club: string;
+}
+
+export interface PlayerView {
+  id: number;
+  first: string;
+  last: string;
+  age: number;
+  birth: DateView;
+  nation: string;
+  nationName: string;
+  height: number;
+  foot: number;
+  club: ClubRef | null;
+  own: boolean;
+  /** ATTR sırasıyla görünen özellikler 1..20. */
+  attrs: number[];
+  /** POS sırasıyla mevki yatkınlığı 0..20. */
+  positions: number[];
+  /** POS sırasıyla o mevkideki genel güç 1..99. */
+  posOvr: number[];
+  bestPos: number;
+  ovr: number;
+  pot: number;
+  cond: number;
+  sharp: number;
+  morale: number;
+  /** Son maç puanları ×10. */
+  form: number[];
+  injury: InjuryView | null;
+  susp: number;
+  value: number;
+  listed: boolean;
+  contract: { wage: number; end: DateView; role: number } | null;
+  stats: PlayerStats;
+  history: HistoryLineView[];
+  shortlisted: boolean;
+  /** Kullanıcının bu oyuncu için süren teklifi (yoksa 0). */
+  offerId: number;
+  /** Transfer bilgileri (kendi oyuncusu değilse). */
+  market: {
+    asking: number;
+    wageDemand: number;
+    interested: boolean;
+    windowOpen: boolean;
+  } | null;
+  /** Kendi oyuncusu için: yenileme maaş beklentisi ve fesih bedeli. */
+  renewal: { demand: number; releaseCost: number } | null;
+}
+
+export function playerView(state: GameState, id: number): PlayerView {
+  const p = findPlayer(state, id);
+  if (!p) throw new EngineError('game.badCommand', { reason: 'noPlayer' });
+  const row = playerRow(state, p);
+  const userClub = state.clubs[state.user.clubId]!;
+  const own = p.clubId === userClub.id;
+  const posOvr: number[] = [];
+  for (let pos = 0; pos < POS_COUNT; pos++) posOvr.push(toOverall(ratingAt(p.attrs, p.pos, pos)));
+  const offer = state.transfers.offers.find(
+    (o) => o.player === id && o.from === userClub.id && (o.status === 'pending' || o.status === 'countered' || o.status === 'agreed'),
+  );
+  return {
+    id: p.id,
+    first: p.first,
+    last: p.last,
+    age: row.age,
+    birth: dateView(p.birth),
+    nation: row.nation,
+    nationName: state.nations[p.nation]?.name ?? '',
+    height: p.height,
+    foot: p.foot,
+    club: row.club,
+    own,
+    attrs: p.attrs.map(toAttr),
+    positions: [...p.pos],
+    posOvr,
+    bestPos: row.positions[0]!,
+    ovr: row.ovr,
+    pot: toStars(p.pa),
+    cond: p.cond,
+    sharp: p.sharp,
+    morale: p.morale,
+    form: [...p.form],
+    injury: injuryView(state, p),
+    susp: p.susp,
+    value: p.value,
+    listed: p.listed,
+    contract: p.contract ? { wage: p.contract.wage, end: dateView(p.contract.end), role: p.contract.role } : null,
+    stats: { ...p.stats },
+    history: p.history.map((h) => ({ ...h, club: clubRefById(state, h.clubId)?.name ?? '' })).reverse(),
+    shortlisted: state.transfers.shortlist.includes(id),
+    offerId: offer?.id ?? 0,
+    market: own
+      ? null
+      : {
+          asking: askingPrice(state, p),
+          wageDemand: wageDemandFor(state, p, userClub),
+          interested: isInterested(state, p, userClub),
+          windowOpen: isWindowOpen(state),
+        },
+    renewal: own
+      ? { demand: Math.max(wageDemand(p, state.today), Math.round((p.contract?.wage ?? 0) * 0.9)), releaseCost: releaseCost(state, p) }
+      : null,
+  };
+}
+
+export interface SearchArgs {
+  text?: string;
+  /** Mevki grubu: 0 kaleci, 1 stoper, 2 bek, 3 merkez orta saha, 4 kanat, 5 forvet. */
+  group?: number;
+  maxAge?: number;
+  minOvr?: number;
+  maxValue?: number;
+  /** 'all' | 'free' | 'listed' | 'shortlist' */
+  scope?: string;
+  /** 'ovr' | 'value' | 'age' | 'pot' */
+  sort?: string;
+  limit?: number;
+}
+
+export interface SearchView {
+  rows: PlayerRow[];
+  total: number;
+  windowOpen: boolean;
+}
+
+const fold = (text: string) => text.toLocaleLowerCase('tr');
+
+export function searchView(state: GameState, args: SearchArgs): SearchView {
+  const user = state.user.clubId;
+  const text = args.text ? fold(args.text.trim()) : '';
+  const shortlist = new Set(state.transfers.shortlist);
+  const matches: Player[] = [];
+  for (const p of state.players) {
+    if (p.clubId === user) continue;
+    if (args.scope === 'free' && p.clubId !== null) continue;
+    if (args.scope === 'listed' && !p.listed) continue;
+    if (args.scope === 'shortlist' && !shortlist.has(p.id)) continue;
+    if (args.maxValue !== undefined && p.value > args.maxValue) continue;
+    if (args.maxAge !== undefined && ageOn(p.birth, state.today) > args.maxAge) continue;
+    if (text.length > 0 && !fold(`${p.first} ${p.last}`).includes(text)) continue;
+    matches.push(p);
+  }
+  let rows = matches.map((p) => playerRow(state, p));
+  if (args.group !== undefined) rows = rows.filter((r) => GROUP_OF_POS[r.positions[0]!] === args.group);
+  if (args.minOvr !== undefined) rows = rows.filter((r) => r.ovr >= args.minOvr!);
+  const sort = args.sort ?? 'ovr';
+  rows.sort((a, b) => {
+    if (sort === 'value') return b.value - a.value || a.id - b.id;
+    if (sort === 'age') return a.age - b.age || b.ovr - a.ovr || a.id - b.id;
+    if (sort === 'pot') return b.pot - a.pot || b.ovr - a.ovr || a.id - b.id;
+    return b.ovr - a.ovr || a.value - b.value || a.id - b.id;
+  });
+  const limit = Math.max(1, Math.min(100, args.limit ?? 50));
+  return { rows: rows.slice(0, limit), total: rows.length, windowOpen: isWindowOpen(state) };
+}
+

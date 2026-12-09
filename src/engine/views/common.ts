@@ -1,0 +1,136 @@
+/** Görünüm modellerinin (DTO) ortak parçaları. Arayüz oyun durumunu değil yalnızca bu düz verileri görür. */
+
+import { ageOn, toYmd, weekdayOf, type Day, type Weekday, type Ymd } from '../core/gameDate';
+import type { Club, GameState, Player } from '../model/state';
+import { bestPosition, naturalPositions, ratingAt } from '../player/rating';
+
+export interface DateView extends Ymd {
+  dayNumber: Day;
+  weekday: Weekday;
+}
+
+export function dateView(day: Day): DateView {
+  return { ...toYmd(day), dayNumber: day, weekday: weekdayOf(day) };
+}
+
+export interface ClubRef {
+  id: number;
+  name: string;
+  short: string;
+  code: string;
+  colors: [string, string];
+}
+
+export function clubRef(club: Club): ClubRef {
+  return { id: club.id, name: club.name, short: club.short, code: club.code, colors: [...club.colors] };
+}
+
+export function clubRefById(state: GameState, id: number | null): ClubRef | null {
+  const club = id === null ? undefined : state.clubs[id];
+  return club ? clubRef(club) : null;
+}
+
+/** İç ölçek (10..200) → görünen özellik (1..20). */
+export function toAttr(value: number): number {
+  return Math.max(1, Math.min(20, Math.round(value / 10)));
+}
+
+/** Mevki puanı (0..200) → görünen genel güç (1..99). */
+export function toOverall(rating: number): number {
+  return Math.max(1, Math.min(99, Math.round(rating / 2)));
+}
+
+/** Potansiyel → yarım yıldız sayısı (1..10). */
+export function toStars(ability: number): number {
+  return Math.max(1, Math.min(10, Math.round((ability - 30) / 15)));
+}
+
+/** İtibar (1..10000) → yarım yıldız sayısı (1..10). */
+export function repStars(rep: number): number {
+  return Math.max(1, Math.min(10, Math.round(rep / 1000)));
+}
+
+export interface InjuryView {
+  kind: number;
+  /** Kalan gün. */
+  days: number;
+}
+
+/** Liste satırı: kadro, arama ve kısa liste aynı satırı kullanır. */
+export interface PlayerRow {
+  id: number;
+  first: string;
+  last: string;
+  age: number;
+  nation: string;
+  /** Doğal mevkiler (POS indeksleri), en iyisi başta. */
+  positions: number[];
+  /** En iyi mevkideki genel güç 1..99. */
+  ovr: number;
+  /** Potansiyel, yarım yıldız 1..10. */
+  pot: number;
+  cond: number;
+  sharp: number;
+  morale: number;
+  injury: InjuryView | null;
+  susp: number;
+  value: number;
+  wage: number;
+  /** Sözleşmenin bittiği yıl (yoksa 0). */
+  contractYear: number;
+  listed: boolean;
+  club: ClubRef | null;
+  apps: number;
+  goals: number;
+  assists: number;
+  /** Ortalama maç puanı ×10 (oynamadıysa 0). */
+  avg: number;
+  /** Kadrodaki yeri: 0 ilk 11, 1 yedek, 2 kadro dışı. */
+  lineup: number;
+}
+
+export function injuryView(state: GameState, p: Player): InjuryView | null {
+  if (p.injury === null || p.injury.until <= state.today) return null;
+  return { kind: p.injury.kind, days: p.injury.until - state.today };
+}
+
+export function fullName(p: Player): string {
+  return `${p.first} ${p.last}`;
+}
+
+export function playerRow(state: GameState, p: Player): PlayerRow {
+  const best = bestPosition(p.attrs, p.pos);
+  const naturals = naturalPositions(p.pos).filter((x) => x !== best);
+  const club = p.clubId === null ? null : state.clubs[p.clubId]!;
+  let lineup = 2;
+  if (club) {
+    if (club.tactic.slots.some((s) => s.player === p.id)) lineup = 0;
+    else if (club.tactic.bench.includes(p.id)) lineup = 1;
+  }
+  const s = p.stats;
+  return {
+    id: p.id,
+    first: p.first,
+    last: p.last,
+    age: ageOn(p.birth, state.today),
+    nation: state.nations[p.nation]?.code ?? '',
+    positions: [best, ...naturals],
+    ovr: toOverall(ratingAt(p.attrs, p.pos, best)),
+    pot: toStars(p.pa),
+    cond: p.cond,
+    sharp: p.sharp,
+    morale: p.morale,
+    injury: injuryView(state, p),
+    susp: p.susp,
+    value: p.value,
+    wage: p.contract?.wage ?? 0,
+    contractYear: p.contract ? toYmd(p.contract.end).year : 0,
+    listed: p.listed,
+    club: club ? clubRef(club) : null,
+    apps: s.apps + s.subs,
+    goals: s.goals,
+    assists: s.assists,
+    avg: s.rated > 0 ? Math.round(s.ratingSum / s.rated) : 0,
+    lineup,
+  };
+}

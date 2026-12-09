@@ -3,22 +3,28 @@
  *
  * Motor yalnızca durum ↔ zarf dönüşümünü yapar; diske yazma (IndexedDB, gzip) Worker
  * kabuğunun işidir. Durum şekli değiştiğinde SCHEMA_VERSION artırılır ve MIGRATIONS
- * dizisine `vN → vN+1` adımı eklenir.
+ * dizisine `vN → vN+1` adımı eklenir. Durum düz veridir; her üst düzey alan bir parçadır.
  */
 
 import { canonicalParse, canonicalStringify, hashHex } from '../core/hash';
 import type { Day } from '../core/gameDate';
 import { EngineError } from '../model/errors';
+import { stateProblems } from '../model/integrity';
 import { ENGINE_VERSION, type GameState } from '../model/state';
 
 export const SAVE_FORMAT = 'tdsave';
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
+/** Açılabilen en eski şema sürümü. Daha eskisi `save.tooOld` ile reddedilir (v1 = Faz 0 iskeleti). */
+export const MIN_SUPPORTED_VERSION = 2;
 
 export type SaveChunks = Record<string, unknown>;
 
 export interface SaveSummary {
   managerName: string;
   today: Day;
+  /** Kulüp adı ve sezon (kayıt listesi için; v1 kayıtlarında yoktur). */
+  club?: string;
+  season?: number;
 }
 
 export interface SaveEnvelope {
@@ -31,7 +37,7 @@ export interface SaveEnvelope {
   chunks: SaveChunks;
 }
 
-/** `MIGRATIONS[i]`, şema sürümü `i + 1` olan parçaları `i + 2` sürümüne taşır. Saf fonksiyon olmalıdır. */
+/** `MIGRATIONS[i]`, şema sürümü `MIN_SUPPORTED_VERSION + i` olan parçaları bir sonraki sürüme taşır. Saf fonksiyon olmalıdır. */
 export type Migration = (chunks: SaveChunks) => SaveChunks;
 
 export const MIGRATIONS: readonly Migration[] = [];
@@ -44,6 +50,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+/** Durumun parçalara ayrıldığı alanlar. `sim` küçük sayaçları ve kuyruğu bir arada tutar. */
+const ARRAY_CHUNKS = ['inbox', 'nations', 'clubs', 'players', 'comps', 'fixtures', 'archive'] as const;
+
 /** Durumun kayıt zarfı. Dönen değer durumdan bağımsız bir kopyadır. */
 export function serializeGame(state: GameState): SaveEnvelope {
   return deepCopy<SaveEnvelope>({
@@ -52,11 +61,29 @@ export function serializeGame(state: GameState): SaveEnvelope {
     engineVersion: ENGINE_VERSION,
     seed: state.meta.seed,
     packId: state.meta.packId,
-    summary: { managerName: state.meta.managerName, today: state.today },
+    summary: {
+      managerName: state.meta.managerName,
+      today: state.today,
+      club: state.clubs[state.user.clubId]?.name ?? '',
+      season: state.season,
+    },
     chunks: {
       meta: state.meta,
-      sim: { today: state.today, nextSeq: state.nextSeq, nextInboxId: state.nextInboxId, queue: state.queue },
+      pack: state.pack,
+      sim: {
+        today: state.today, season: state.season, nextSeq: state.nextSeq, nextInboxId: state.nextInboxId,
+        nextPlayerId: state.nextPlayerId, queue: state.queue, pending: state.pending, user: state.user,
+      },
       inbox: state.inbox,
+      nations: state.nations,
+      clubs: state.clubs,
+      players: state.players,
+      comps: state.comps,
+      fixtures: state.fixtures,
+      transfers: state.transfers,
+      live: state.live,
+      lastMatch: state.lastMatch,
+      archive: state.archive,
     },
   });
 }
@@ -78,80 +105,125 @@ export function migrateEnvelope(
   envelope: SaveEnvelope,
   migrations: readonly Migration[] = MIGRATIONS,
   target: number = SCHEMA_VERSION,
+  oldest: number = MIN_SUPPORTED_VERSION,
 ): SaveEnvelope {
   if (envelope.schemaVersion > target) {
     throw new EngineError('save.tooNew', { version: envelope.schemaVersion, supported: target });
   }
+  if (envelope.schemaVersion < oldest) {
+    throw new EngineError('save.tooOld', { version: envelope.schemaVersion, supported: oldest });
+  }
   let chunks = deepCopy(envelope.chunks);
   for (let version = envelope.schemaVersion; version < target; version++) {
-    const step = migrations[version - 1];
+    const step = migrations[version - oldest];
     if (!step) throw new EngineError('save.migrationMissing', { version });
     chunks = step(chunks);
   }
   return { ...envelope, summary: { ...envelope.summary }, schemaVersion: target, chunks };
 }
 
+function corrupt(path: string): never {
+  throw new EngineError('save.corrupt', {}, path);
+}
+
 function num(value: unknown, path: string): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) throw new EngineError('save.corrupt', {}, path);
+  if (typeof value !== 'number' || !Number.isFinite(value)) corrupt(path);
   return value;
 }
 
 function str(value: unknown, path: string): string {
-  if (typeof value !== 'string') throw new EngineError('save.corrupt', {}, path);
+  if (typeof value !== 'string') corrupt(path);
   return value;
 }
 
 function rec(value: unknown, path: string): Record<string, unknown> {
-  if (!isRecord(value)) throw new EngineError('save.corrupt', {}, path);
+  if (!isRecord(value)) corrupt(path);
   return value;
 }
 
 function arr(value: unknown, path: string): unknown[] {
-  if (!Array.isArray(value)) throw new EngineError('save.corrupt', {}, path);
+  if (!Array.isArray(value)) corrupt(path);
   return value;
 }
 
-/** Zarftan oyun durumunu kurar: biçimi doğrular, gerekirse eski sürümden taşır. */
+function nullableRec(value: unknown, path: string): Record<string, unknown> | null {
+  return value === null || value === undefined ? null : rec(value, path);
+}
+
+/**
+ * Zarftan oyun durumunu kurar: biçimi doğrular, gerekirse eski sürümden taşır. Parçaların genel şekli
+ * ve çapraz başvurular denetlenir; tek tek alanların türü, zarfı yalnızca motor ürettiği için ayrıca
+ * doğrulanmaz.
+ */
 export function deserializeGame(input: unknown): GameState {
   assertEnvelope(input);
   const { chunks } = migrateEnvelope(input);
 
   const meta = rec(chunks.meta, 'meta');
   const sim = rec(chunks.sim, 'sim');
+  const user = rec(sim.user, 'sim.user');
+  const transfers = rec(chunks.transfers, 'transfers');
+  for (const key of ARRAY_CHUNKS) {
+    for (const [i, item] of arr(chunks[key], key).entries()) rec(item, `${key}[${i}]`);
+  }
+  for (const [i, raw] of arr(sim.queue, 'sim.queue').entries()) {
+    const e = rec(raw, `sim.queue[${i}]`);
+    num(e.day, 'queue.day');
+    num(e.priority, 'queue.priority');
+    num(e.seq, 'queue.seq');
+    num(e.arg, 'queue.arg');
+    str(e.type, 'queue.type');
+  }
+  for (const [i, raw] of (chunks.inbox as unknown[]).entries()) {
+    const item = rec(raw, `inbox[${i}]`);
+    num(item.id, 'inbox.id');
+    str(item.key, 'inbox.key');
+    const params = rec(item.params, `inbox[${i}].params`);
+    for (const key of Object.keys(params)) {
+      const v = params[key];
+      if (typeof v !== 'string' && typeof v !== 'number') corrupt(`inbox[${i}].params`);
+    }
+  }
+  arr(transfers.offers, 'transfers.offers');
+  arr(transfers.history, 'transfers.history');
+  arr(transfers.shortlist, 'transfers.shortlist');
 
-  return {
+  const state = {
     meta: {
       seed: str(meta.seed, 'meta.seed'),
       packId: str(meta.packId, 'meta.packId'),
       managerName: str(meta.managerName, 'meta.managerName'),
       startDay: num(meta.startDay, 'meta.startDay'),
     },
+    pack: nullableRec(chunks.pack, 'pack'),
     today: num(sim.today, 'sim.today'),
+    season: num(sim.season, 'sim.season'),
     nextSeq: num(sim.nextSeq, 'sim.nextSeq'),
     nextInboxId: num(sim.nextInboxId, 'sim.nextInboxId'),
-    queue: arr(sim.queue, 'sim.queue').map((raw, i) => {
-      const e = rec(raw, `sim.queue[${i}]`);
-      if (e.type !== 'weeklyDigest') throw new EngineError('save.corrupt', {}, `sim.queue[${i}].type`);
-      return { day: num(e.day, 'day'), priority: num(e.priority, 'priority'), seq: num(e.seq, 'seq'), type: e.type };
-    }),
-    inbox: arr(chunks.inbox, 'inbox').map((raw, i) => {
-      const item = rec(raw, `inbox[${i}]`);
-      const params: Record<string, string | number> = {};
-      const rawParams = rec(item.params, `inbox[${i}].params`);
-      for (const key of Object.keys(rawParams).sort()) {
-        const v = rawParams[key];
-        if (typeof v !== 'string' && typeof v !== 'number') throw new EngineError('save.corrupt', {}, `inbox[${i}].params`);
-        params[key] = v;
-      }
-      return {
-        id: num(item.id, 'id'),
-        day: num(item.day, 'day'),
-        key: str(item.key, 'key'),
-        params,
-        read: item.read === true,
-      };
-    }),
-  };
+    nextPlayerId: num(sim.nextPlayerId, 'sim.nextPlayerId'),
+    queue: sim.queue,
+    inbox: chunks.inbox,
+    nations: chunks.nations,
+    clubs: chunks.clubs,
+    players: chunks.players,
+    comps: chunks.comps,
+    fixtures: chunks.fixtures,
+    transfers,
+    user: { clubId: num(user.clubId, 'sim.user.clubId') },
+    pending: nullableRec(sim.pending, 'sim.pending'),
+    live: nullableRec(chunks.live, 'live'),
+    lastMatch: nullableRec(chunks.lastMatch, 'lastMatch'),
+    archive: chunks.archive,
+  } as unknown as GameState;
+
+  let problems: string[];
+  try {
+    problems = stateProblems(state, 1);
+  } catch {
+    corrupt('state');
+  }
+  if (problems.length > 0) corrupt(problems[0]!);
+  return state;
 }
 
 /** Zarfın dosya metni (kanonik JSON; ikili diziler base64). */

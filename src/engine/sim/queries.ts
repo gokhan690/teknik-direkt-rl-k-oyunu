@@ -1,26 +1,23 @@
 /**
- * Sorgular: arayüzün ihtiyaç duyduğu küçük görünüm modellerini (DTO) üretir.
- * Arayüz bütün oyun durumunu görmez; yalnızca bu DTO'ları ister.
+ * Sorgular: arayüzün ihtiyaç duyduğu görünüm modellerini (DTO) üretir.
+ * Arayüz bütün oyun durumunu görmez; yalnızca bu DTO'ları ister. Her sorgunun adı, argümanı ve sonucu
+ * `Queries` eşlemesinde tanımlıdır.
  */
 
-import { toYmd, weekdayOf, type Day, type Weekday, type Ymd } from '../core/gameDate';
 import { hashValue } from '../core/hash';
-import { ENGINE_VERSION, type GameState, type InboxParams } from '../model/state';
+import { ENGINE_VERSION, type GameState } from '../model/state';
 import { SCHEMA_VERSION } from '../save/save';
-import { unreadCount } from './inbox';
-
-export interface DateView extends Ymd {
-  dayNumber: Day;
-  weekday: Weekday;
-}
-
-export interface ShellView {
-  managerName: string;
-  seed: string;
-  date: DateView;
-  daysPlayed: number;
-  unread: number;
-}
+import {
+  clubView, fixturesView, seasonSummaryView, statsView, tableView, type ClubView, type FixturesArgs, type FixturesView,
+  type SeasonSummaryView, type StatsView, type TableView,
+} from '../views/comp';
+import { homeView, inboxView, shellView, type HomeView, type InboxItemView, type ShellView } from '../views/home';
+import { matchView, reportView, type MatchView, type ReportView } from '../views/matchView';
+import { financeView, offersView, type FinanceView, type OffersView } from '../views/money';
+import {
+  playerView, searchView, squadView, type PlayerView, type SearchArgs, type SearchView, type SquadView,
+} from '../views/squad';
+import { catalogView, tacticView, type CatalogView, type TacticView } from '../views/tacticView';
 
 /** Geliştirici/tanılama bilgisi. Özet hesabı bütün durumu dolaştığı için ayrı sorgudur. */
 export interface DebugView {
@@ -29,57 +26,93 @@ export interface DebugView {
   engineVersion: string;
   schemaVersion: number;
   queuedEvents: number;
+  players: number;
 }
 
-export interface InboxItemView {
-  id: number;
-  date: DateView;
-  key: string;
-  params: InboxParams;
-  read: boolean;
+type NoArgs = Record<string, never>;
+
+export interface Queries {
+  shell: { args: NoArgs; result: ShellView };
+  home: { args: NoArgs; result: HomeView };
+  inbox: { args: NoArgs; result: InboxItemView[] };
+  debug: { args: NoArgs; result: DebugView };
+  catalog: { args: NoArgs; result: CatalogView };
+  squad: { args: { clubId?: number }; result: SquadView };
+  player: { args: { id: number }; result: PlayerView };
+  search: { args: SearchArgs; result: SearchView };
+  tactic: { args: NoArgs; result: TacticView };
+  table: { args: { comp?: number }; result: TableView };
+  fixtures: { args: FixturesArgs; result: FixturesView };
+  stats: { args: { comp?: number }; result: StatsView };
+  club: { args: { id?: number }; result: ClubView };
+  offers: { args: NoArgs; result: OffersView };
+  finance: { args: NoArgs; result: FinanceView };
+  match: { args: { from?: number }; result: MatchView | null };
+  report: { args: NoArgs; result: ReportView | null };
+  seasonSummary: { args: { season?: number }; result: SeasonSummaryView | null };
 }
 
-export interface QueryResults {
-  shell: ShellView;
-  inbox: InboxItemView[];
-  debug: DebugView;
-}
+export type QueryType = keyof Queries;
+export type QueryArgs<K extends QueryType> = Queries[K]['args'];
+export type QueryResult<K extends QueryType> = Queries[K]['result'];
+export type QueryResults = { [K in QueryType]: Queries[K]['result'] };
 
-export type QueryType = keyof QueryResults;
-
-export function dateView(day: Day): DateView {
-  return { ...toYmd(day), dayNumber: day, weekday: weekdayOf(day) };
-}
+export const QUERY_TYPES: readonly QueryType[] = [
+  'shell', 'home', 'inbox', 'debug', 'catalog', 'squad', 'player', 'search', 'tactic', 'table', 'fixtures', 'stats',
+  'club', 'offers', 'finance', 'match', 'report', 'seasonSummary',
+];
 
 export function hashGame(state: GameState): string {
   return hashValue(state);
 }
 
-export function runQuery<K extends QueryType>(state: GameState, type: K): QueryResults[K];
-export function runQuery(state: GameState, type: QueryType): QueryResults[QueryType] {
+type AnyArgs = { [K in QueryType]: QueryArgs<K> };
+
+export function runQuery<K extends QueryType>(state: GameState, type: K, args?: QueryArgs<K>): QueryResult<K>;
+export function runQuery(state: GameState, type: QueryType, rawArgs: unknown = {}): QueryResults[QueryType] {
+  const a = (rawArgs ?? {}) as Partial<AnyArgs[QueryType]> & Record<string, never>;
   switch (type) {
     case 'shell':
-      return {
-        managerName: state.meta.managerName,
-        seed: state.meta.seed,
-        date: dateView(state.today),
-        daysPlayed: state.today - state.meta.startDay,
-        unread: unreadCount(state),
-      };
+      return shellView(state);
+    case 'home':
+      return homeView(state);
+    case 'inbox':
+      return inboxView(state);
     case 'debug':
       return {
         stateHash: hashGame(state),
         engineVersion: ENGINE_VERSION,
         schemaVersion: SCHEMA_VERSION,
         queuedEvents: state.queue.length,
+        players: state.players.length,
       };
-    case 'inbox': {
-      const items: InboxItemView[] = [];
-      for (let i = state.inbox.length - 1; i >= 0; i--) {
-        const item = state.inbox[i]!;
-        items.push({ id: item.id, date: dateView(item.day), key: item.key, params: { ...item.params }, read: item.read });
-      }
-      return items;
-    }
+    case 'catalog':
+      return catalogView();
+    case 'squad':
+      return squadView(state, (a as AnyArgs['squad']).clubId);
+    case 'player':
+      return playerView(state, (a as AnyArgs['player']).id);
+    case 'search':
+      return searchView(state, a as AnyArgs['search']);
+    case 'tactic':
+      return tacticView(state);
+    case 'table':
+      return tableView(state, (a as AnyArgs['table']).comp);
+    case 'fixtures':
+      return fixturesView(state, a as AnyArgs['fixtures']);
+    case 'stats':
+      return statsView(state, (a as AnyArgs['stats']).comp);
+    case 'club':
+      return clubView(state, (a as AnyArgs['club']).id);
+    case 'offers':
+      return offersView(state);
+    case 'finance':
+      return financeView(state);
+    case 'match':
+      return matchView(state, (a as AnyArgs['match']).from);
+    case 'report':
+      return reportView(state);
+    case 'seasonSummary':
+      return seasonSummaryView(state, (a as AnyArgs['seasonSummary']).season);
   }
 }

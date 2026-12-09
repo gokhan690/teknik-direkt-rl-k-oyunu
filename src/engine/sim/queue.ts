@@ -4,16 +4,20 @@ import type { GameState, ScheduledEvent, ScheduledEventType } from '../model/sta
 
 /** Aynı gün içinde küçük öncelik önce çalışır. */
 export const PRIORITY = {
+  season: 5,
   calendar: 10,
-  inbox: 90,
+  weekly: 20,
+  monthly: 30,
 } as const;
 
 export function compareEvents(a: ScheduledEvent, b: ScheduledEvent): number {
   return a.day - b.day || a.priority - b.priority || a.seq - b.seq;
 }
 
-export function scheduleEvent(state: GameState, day: Day, type: ScheduledEventType, priority: number): void {
-  heapPush(state.queue, { day, priority, seq: state.nextSeq++, type }, compareEvents);
+export function scheduleEvent(
+  state: GameState, day: Day, type: ScheduledEventType, priority: number, arg = 0,
+): void {
+  heapPush(state.queue, { day, priority, seq: state.nextSeq++, type, arg }, compareEvents);
 }
 
 /** Verilen güne (dahil) kadar zamanı gelmiş sıradaki olayı kuyruktan çıkarır. */
