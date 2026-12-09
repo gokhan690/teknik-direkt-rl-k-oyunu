@@ -1,6 +1,7 @@
 /** Taktik ekranının görünümü ve arayüzün ihtiyaç duyduğu sabit kataloglar (diziliş, rol, mevki adları). */
 
 import { LEDGER_INCOME_COUNT, LEDGER_KEYS } from '../finance/ledger';
+import { EV, SHOT } from '../match/types';
 import { ATTR_GROUPS, ATTR_KEYS, POS_COUNT, POS_KEYS, POS_LINE } from '../model/attrs';
 import type { GameState, Tactic } from '../model/state';
 import { INJURIES } from '../player/injury';
@@ -24,6 +25,16 @@ export interface CatalogView {
   injuries: string[];
   ledger: string[];
   ledgerIncomeCount: number;
+  /** Maç olayı türlerinin adları (EV sayısı → ad) ve şut türleri (SHOT sayısı → ad). */
+  events: string[];
+  shots: string[];
+}
+
+/** `{ ad: sayı }` tablosunu sayıya göre sıralı ad dizisine çevirir. */
+function namesByIndex(table: Readonly<Record<string, number>>): string[] {
+  const out: string[] = [];
+  for (const key of Object.keys(table).sort()) out[table[key]!] = key;
+  return out;
 }
 
 export function catalogView(): CatalogView {
@@ -38,6 +49,8 @@ export function catalogView(): CatalogView {
     injuries: INJURIES.map((i) => i.key),
     ledger: [...LEDGER_KEYS],
     ledgerIncomeCount: LEDGER_INCOME_COUNT,
+    events: namesByIndex(EV),
+    shots: namesByIndex(SHOT),
   };
 }
 

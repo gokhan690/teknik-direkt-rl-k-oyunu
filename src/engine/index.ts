@@ -63,7 +63,7 @@ export {
   type QueryType,
 } from './sim/queries';
 export {
-  acknowledgeSeasonEnd, autoPickUserLineup, finishUserMatch, setUserTactic, startUserMatch, stepUserMatch,
+  acknowledgeSeasonEnd, autoPickUserLineup, finishUserMatch, setUserFormation, setUserTactic, startUserMatch, stepUserMatch,
   userMatchTactic, userSubstitute,
 } from './sim/userMatch';
 export type { TacticProblem } from './tactics/tactic';

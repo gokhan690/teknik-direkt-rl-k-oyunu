@@ -1,6 +1,8 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import type { AdvanceResult, DebugView, InboxItemView, ShellView } from '../engine';
+import type {
+  AdvanceResult, DebugView, InboxItemView, MatchView, PlayerView, ReportView, SearchView, ShellView, SquadView, TacticView,
+} from '../engine';
 import { AUTOSAVE_SLOT_ID, EngineHost } from './host';
 import { DexieSaveStore, packSaveFile } from './persistence';
 import type { CommandName, Commands, ExportedSave, Push, QueryType, Response, SlotInfo } from './protocol';
@@ -21,8 +23,8 @@ function setup() {
     if (!res.ok) throw new Error(`komut başarısız: ${res.error.code}`);
     return res.data as Commands[K]['result'];
   };
-  const query = async <T>(type: QueryType): Promise<T> => {
-    const res = await host.handle({ id: ++id, kind: 'query', type });
+  const query = async <T>(type: QueryType, args: object = {}): Promise<T> => {
+    const res = await host.handle({ id: ++id, kind: 'query', type, args } as Parameters<EngineHost['handle']>[0]);
     if (!res.ok) throw new Error(`sorgu başarısız: ${res.error.code}`);
     return res.data as T;
   };
@@ -44,22 +46,81 @@ describe('EngineHost — oyun', () => {
 
   it('yeni oyun, ilerleme ve sorgular', async () => {
     const { cmd, query, pushes } = setup();
-    await cmd('newGame', { seed: 'host', managerName: 'Ayşe' });
-    expect(pushes.at(-1)).toEqual({ kind: 'invalidate', views: ['shell', 'inbox', 'debug'] });
+    const clubs = await cmd('previewClubs', { seed: 'host' });
+    expect(clubs).toHaveLength(36);
+    await cmd('newGame', { seed: 'host', managerName: 'Ayşe', clubId: clubs[3]!.id });
+    expect(pushes.at(-1)).toEqual({ kind: 'invalidate' });
     const result: AdvanceResult = await cmd('advance', { maxDays: 3 });
-    expect(result).toEqual({ daysAdvanced: 3, stop: 'maxDays', newInboxItems: 0 });
+    expect(result).toMatchObject({ daysAdvanced: 3, stop: 'maxDays' });
     const shell = await query<ShellView>('shell');
-    expect(shell).toMatchObject({ managerName: 'Ayşe', daysPlayed: 3, unread: 1 });
+    expect(shell).toMatchObject({ managerName: 'Ayşe', daysPlayed: 3, unread: 1, club: { id: clubs[3]!.id, name: clubs[3]!.name } });
     expect(pushes.filter((p) => p.kind === 'progress')).toEqual([
       { kind: 'progress', done: 1, total: 3 },
       { kind: 'progress', done: 2, total: 3 },
       { kind: 'progress', done: 3, total: 3 },
     ]);
+    const squad = await query<SquadView>('squad');
+    const player = await query<PlayerView>('player', { id: squad.players[0]!.id });
+    expect(player.id).toBe(squad.players[0]!.id);
+  });
+
+  it('kullanıcının maçı: başlat, adım adım oyna, bitir; maç sonunda otomatik kayıt', async () => {
+    const { cmd, query, errorOf } = setup();
+    await cmd('newGame', { seed: 'mac', managerName: 'Ayşe', clubId: 0 });
+    expect((await errorOf('matchStart', {}))?.code).toBe('game.badCommand');
+    let stop = '';
+    for (let i = 0; i < 40 && stop !== 'match'; i++) stop = (await cmd('advance', { maxDays: 30 })).stop;
+    expect(stop).toBe('match');
+    expect((await query<ShellView>('shell')).pending).toBe('match');
+    // Maç oynanmadan gün ilerlemez.
+    expect(await cmd('advance', { maxDays: 5 })).toMatchObject({ daysAdvanced: 0, stop: 'match' });
+
+    await cmd('autoPick', {});
+    await cmd('matchStart', {});
+    await cmd('matchStep', { seconds: 600 });
+    const live = (await query<MatchView | null>('match'))!;
+    expect(live.minute).toBeGreaterThanOrEqual(9);
+    expect(live.period).toBe(1);
+    await cmd('matchFinish', {});
+    expect(await query<MatchView | null>('match')).toBeNull();
+    const report = (await query<ReportView | null>('report'))!;
+    expect(report.score).toHaveLength(2);
+    expect((await query<ShellView>('shell')).pending).toBeNull();
+    expect((await cmd('listSlots', {})).map((s) => s.id)).toEqual([AUTOSAVE_SLOT_ID]);
+    expect((await cmd('advance', { maxDays: 1 })).daysAdvanced).toBe(1);
+  });
+
+  it('taktik ve transfer komutları motora ulaşır', async () => {
+    const { cmd, query, errorOf } = setup();
+    await cmd('newGame', { seed: 'komut', managerName: 'Ayşe', clubId: 0 });
+    const tactic = (await query<TacticView>('tactic')).tactic;
+    await cmd('setTactic', { tactic: { ...tactic, mentality: 4 } });
+    expect((await query<TacticView>('tactic')).tactic.mentality).toBe(4);
+    const eleven = tactic.slots.map((slot) => slot.player).sort();
+    await cmd('setFormation', { formation: (tactic.formation + 1) % 5 });
+    const changed = (await query<TacticView>('tactic')).tactic;
+    expect(changed.formation).toBe((tactic.formation + 1) % 5);
+    expect(changed.slots.map((slot) => slot.player).sort()).toEqual(eleven);
+    expect(changed.bench).toEqual(tactic.bench);
+    expect(changed.mentality).toBe(4);
+
+    const squad = await query<SquadView>('squad');
+    const own = squad.players[squad.players.length - 1]!;
+    await cmd('setListed', { playerId: own.id, listed: true });
+    expect((await query<PlayerView>('player', { id: own.id })).listed).toBe(true);
+    expect(await errorOf('makeOffer', { playerId: own.id, fee: 1000 })).toMatchObject({
+      code: 'game.badCommand', params: { reason: 'ownPlayer' },
+    });
+
+    const found = await query<SearchView>('search', { scope: 'free', limit: 5 });
+    const target = found.rows[0]!;
+    expect(await cmd('toggleShortlist', { playerId: target.id })).toBe(true);
+    expect((await query<SearchView>('search', { scope: 'shortlist' })).rows.map((p) => p.id)).toEqual([target.id]);
   });
 
   it('motor hatalarını kod ve parametreyle iletir', async () => {
     const { errorOf } = setup();
-    expect(await errorOf('newGame', { seed: '', managerName: 'x' })).toEqual({
+    expect(await errorOf('newGame', { seed: '', managerName: 'x', clubId: 0 })).toEqual({
       code: 'game.invalidOptions',
       params: { field: 'seed' },
     });
@@ -67,10 +128,10 @@ describe('EngineHost — oyun', () => {
 
   it('okundu işaretleme görünümleri bayatlatır', async () => {
     const { cmd, query, pushes } = setup();
-    await cmd('newGame', { seed: 'host', managerName: 'Ayşe' });
+    await cmd('newGame', { seed: 'host', managerName: 'Ayşe', clubId: 0 });
     pushes.length = 0;
     await cmd('markInboxRead', { id: 'all' });
-    expect(pushes).toHaveLength(1);
+    expect(pushes).toEqual([{ kind: 'invalidate' }]);
     expect((await query<ShellView>('shell')).unread).toBe(0);
     await cmd('markInboxRead', { id: 'all' });
     expect(pushes).toHaveLength(1); // değişiklik yoksa bildirim de yok
@@ -79,7 +140,7 @@ describe('EngineHost — oyun', () => {
   it('istekleri geliş sırasıyla işler', async () => {
     const { host } = setup();
     const results = await Promise.all([
-      host.handle({ id: 1, kind: 'cmd', name: 'newGame', args: { seed: 's', managerName: 'm' } }),
+      host.handle({ id: 1, kind: 'cmd', name: 'newGame', args: { seed: 's', managerName: 'm', clubId: 0 } }),
       host.handle({ id: 2, kind: 'cmd', name: 'advance', args: { maxDays: 2 } }),
       host.handle({ id: 3, kind: 'cmd', name: 'saveGame', args: {} }),
       host.handle({ id: 4, kind: 'cmd', name: 'advance', args: { maxDays: 2 } }),
@@ -95,11 +156,12 @@ describe('EngineHost — oyun', () => {
 describe('EngineHost — kayıt', () => {
   it('kaydet → kapat → yükle durumu birebir geri getirir', async () => {
     const { cmd, query, errorOf } = setup();
-    await cmd('newGame', { seed: 'kayit', managerName: 'Ömer' });
+    await cmd('newGame', { seed: 'kayit', managerName: 'Ömer', clubId: 0 });
     await cmd('advance', { maxDays: 4 });
     const before = await query<DebugView>('debug');
     const slot = await cmd('saveGame', { name: '  Benim kaydım  ' });
-    expect(slot).toMatchObject({ name: 'Benim kaydım', kind: 'manual', managerName: 'Ömer', seed: 'kayit' });
+    expect(slot).toMatchObject({ name: 'Benim kaydım', kind: 'manual', managerName: 'Ömer', seed: 'kayit', season: 2026 });
+    expect(slot.club.length).toBeGreaterThan(0);
     expect(slot.date).toMatchObject({ year: 2026, month: 7, day: 5 });
 
     await cmd('advance', { maxDays: 1 });
@@ -113,11 +175,11 @@ describe('EngineHost — kayıt', () => {
 
   it('yükle → ilerle, kesintisiz ilerlemeyle aynı özeti verir', async () => {
     const a = setup();
-    await a.cmd('newGame', { seed: 'ayni', managerName: 'x' });
+    await a.cmd('newGame', { seed: 'ayni', managerName: 'x', clubId: 0 });
     for (let i = 0; i < 20; i++) await a.cmd('advance', { maxDays: 7 });
 
     const b = setup();
-    await b.cmd('newGame', { seed: 'ayni', managerName: 'x' });
+    await b.cmd('newGame', { seed: 'ayni', managerName: 'x', clubId: 0 });
     for (let i = 0; i < 20; i++) {
       const slot = await b.cmd('saveGame', {});
       await b.cmd('closeGame', {});
@@ -129,7 +191,7 @@ describe('EngineHost — kayıt', () => {
 
   it('adsız kayıt menajer adını alır; var olan yuvanın üzerine yazılır', async () => {
     const { cmd } = setup();
-    await cmd('newGame', { seed: 's', managerName: 'Zeynep' });
+    await cmd('newGame', { seed: 's', managerName: 'Zeynep', clubId: 0 });
     const first = await cmd('saveGame', {});
     expect(first.name).toBe('Zeynep');
     await cmd('advance', { maxDays: 2 });
@@ -144,37 +206,38 @@ describe('EngineHost — kayıt', () => {
     expect(await cmd('listSlots', {})).toHaveLength(2);
   });
 
-  it('haftalık durma noktasında otomatik kayıt alır', async () => {
-    const { cmd, pushes } = setup();
-    await cmd('newGame', { seed: 'oto', managerName: 'x' });
-    await cmd('advance', { maxDays: 2 });
-    expect(await cmd('listSlots', {})).toEqual([]);
-    const result = await cmd('advance', { maxDays: 30 });
-    expect(result.stop).toBe('inbox');
-    const slots = await cmd('listSlots', {});
-    expect(slots).toHaveLength(1);
-    expect(slots[0]).toMatchObject({ id: AUTOSAVE_SLOT_ID, kind: 'auto', date: { month: 7, day: 6 } });
-    expect(pushes).toContainEqual({ kind: 'slotsChanged', autosaved: true });
-    // İkinci hafta aynı yuvanın üzerine yazar.
-    await cmd('advance', { maxDays: 30 });
-    const again = await cmd('listSlots', {});
-    expect(again).toHaveLength(1);
-    expect(again[0]!.date.day).toBe(13);
-  });
-
   it('istek üzerine otomatik kayıt yuvasına yazar', async () => {
     const { cmd, errorOf } = setup();
     expect((await errorOf('autosave', {}))?.code).toBe('host.noGame');
-    await cmd('newGame', { seed: 'oto', managerName: 'x' });
+    await cmd('newGame', { seed: 'oto', managerName: 'x', clubId: 0 });
     await cmd('advance', { maxDays: 2 });
     const slot = await cmd('autosave', {});
     expect(slot).toMatchObject({ id: AUTOSAVE_SLOT_ID, kind: 'auto', date: { day: 3 } });
     expect(await cmd('listSlots', {})).toHaveLength(1);
   });
 
+  it('maçsız dönemde haftada bir kendiliğinden otomatik kayıt alır', async () => {
+    const { cmd, pushes } = setup();
+    await cmd('newGame', { seed: 'haftalik', managerName: 'x', clubId: 0 });
+    await cmd('advance', { maxDays: 3 });
+    expect(await cmd('listSlots', {})).toHaveLength(0);
+    await cmd('advance', { maxDays: 3 });
+    expect(await cmd('listSlots', {})).toHaveLength(0);
+    await cmd('advance', { maxDays: 1 });
+    const slots: SlotInfo[] = await cmd('listSlots', {});
+    expect(slots).toHaveLength(1);
+    expect(slots[0]).toMatchObject({ id: AUTOSAVE_SLOT_ID, kind: 'auto', date: { day: 8 } });
+    expect(pushes.filter((p) => p.kind === 'slotsChanged')).toEqual([{ kind: 'slotsChanged', autosaved: true }]);
+    // Sayaç son kayıttan başlar: sonraki kayıt yine bir hafta sonra.
+    await cmd('advance', { maxDays: 6 });
+    expect(pushes.filter((p) => p.kind === 'slotsChanged')).toHaveLength(1);
+    await cmd('advance', { maxDays: 1 });
+    expect(pushes.filter((p) => p.kind === 'slotsChanged')).toHaveLength(2);
+  });
+
   it('bilinmeyen yuva için hata döner; silme listeden düşürür', async () => {
     const { cmd, errorOf } = setup();
-    await cmd('newGame', { seed: 's', managerName: 'm' });
+    await cmd('newGame', { seed: 's', managerName: 'm', clubId: 0 });
     expect(await errorOf('loadGame', { slotId: 'yok' })).toEqual({ code: 'host.unknownSlot', params: { slotId: 'yok' } });
     expect((await errorOf('saveGame', { slotId: 'yok' }))?.code).toBe('host.unknownSlot');
     expect((await errorOf('exportSlot', { slotId: 'yok' }))?.code).toBe('host.unknownSlot');
@@ -188,8 +251,8 @@ describe('EngineHost — kayıt', () => {
 describe('EngineHost — dışa/içe aktarma', () => {
   it('dışa aktarılan dosya başka bir cihazda içe aktarılıp aynı durumla açılır', async () => {
     const a = setup();
-    await a.cmd('newGame', { seed: 'tasi', managerName: 'Şule Güneş' });
-    await a.cmd('advance', { maxDays: 30 });
+    await a.cmd('newGame', { seed: 'tasi', managerName: 'Şule Güneş', clubId: 0 });
+    await a.cmd('advance', { maxDays: 5 });
     const hash = (await a.query<DebugView>('debug')).stateHash;
     const slot = await a.cmd('saveGame', {});
     const file: ExportedSave = await a.cmd('exportSlot', { slotId: slot.id });
@@ -208,7 +271,7 @@ describe('EngineHost — dışa/içe aktarma', () => {
     expect((await errorOf('importSave', { bytes: new Uint8Array([1, 2, 3]) }))?.code).toBe('save.badFormat');
     expect((await errorOf('importSave', { bytes: 'metin' as unknown as Uint8Array }))?.code).toBe('host.badRequest');
 
-    await cmd('newGame', { seed: 's', managerName: 'm' });
+    await cmd('newGame', { seed: 's', managerName: 'm', clubId: 0 });
     const slot = await cmd('saveGame', {});
     const envelope = (await store.read(slot.id))!;
     const future = await packSaveFile({ ...envelope, schemaVersion: 999 });

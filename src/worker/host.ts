@@ -5,8 +5,10 @@
  */
 
 import {
-  advance, createGame, dateView, deserializeGame, EngineError, markInboxRead, runQuery, serializeGame,
-  type GameState, type QueryType, type SaveEnvelope,
+  acceptCounter, acknowledgeSeasonEnd, advance, autoPickUserLineup, createGame, dateView, deserializeGame, EngineError,
+  finishUserMatch, makeOffer, markInboxRead, previewClubs, proposeContract, releaseOwnPlayer, renewContract,
+  respondOffer, runQuery, serializeGame, setListed, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
+  userMatchTactic, userSubstitute, withdrawOffer, type GameState, type SaveEnvelope,
 } from '../engine';
 import { packSaveFile, unpackSaveFile, type SaveStore, type SlotRecord, type SlotTarget } from './persistence';
 import type {
@@ -14,10 +16,10 @@ import type {
 } from './protocol';
 
 export const AUTOSAVE_SLOT_ID = 'auto';
+/** Maç oynanmayan dönemde otomatik kayıtlar arasındaki en uzun süre (oyun günü). */
+export const AUTOSAVE_EVERY_DAYS = 7;
 export const MAX_IMPORT_BYTES = 64 * 1024 * 1024;
 export const MAX_SLOT_NAME_LENGTH = 40;
-
-const ALL_VIEWS: QueryType[] = ['shell', 'inbox', 'debug'];
 
 export class HostError extends Error {
   readonly code: HostErrorCode;
@@ -44,6 +46,8 @@ function toSlotInfo(record: SlotRecord): SlotInfo {
     name: record.name,
     kind: record.kind,
     managerName: record.summary.managerName,
+    club: record.summary.club ?? '',
+    season: record.summary.season ?? 0,
     seed: record.seed,
     date: dateView(record.summary.today),
     schemaVersion: record.schemaVersion,
@@ -77,6 +81,8 @@ function fileSafe(text: string): string {
 
 export class EngineHost {
   private game: GameState | null = null;
+  /** Son otomatik kaydın oyun günü; haftada en az bir otomatik kayıt bununla ölçülür. */
+  private autosavedOn = 0;
   private queue: Promise<unknown> = Promise.resolve();
   private slotCounter = 0;
   private readonly deps: HostDeps;
@@ -94,7 +100,10 @@ export class EngineHost {
 
   private async process(request: Request): Promise<Response> {
     try {
-      const data = request.kind === 'query' ? runQuery(this.requireGame(), request.type) : await this.execute(request);
+      const data =
+        request.kind === 'query'
+          ? runQuery(this.requireGame(), request.type, request.args as never)
+          : await this.execute(request);
       return { id: request.id, ok: true, data };
     } catch (error) {
       return { id: request.id, ok: false, error: toErrorInfo(error) };
@@ -106,14 +115,24 @@ export class EngineHost {
     return this.game;
   }
 
-  private invalidate(views: QueryType[] = ALL_VIEWS): void {
-    this.deps.emit({ kind: 'invalidate', views });
+  private invalidate(): void {
+    this.deps.emit({ kind: 'invalidate' });
+  }
+
+  /** Oyun durumunu değiştiren komut: çalıştır, görünümleri bayat işaretle. */
+  private mutate<T>(run: (game: GameState) => T): T {
+    const result = run(this.requireGame());
+    this.invalidate();
+    return result;
   }
 
   private async execute(request: CommandRequest): Promise<Commands[CommandName]['result']> {
     switch (request.name) {
+      case 'previewClubs':
+        return previewClubs(request.args.seed);
       case 'newGame': {
         this.game = createGame(request.args);
+        this.autosavedOn = this.game.today;
         this.invalidate();
         return null;
       }
@@ -130,16 +149,57 @@ export class EngineHost {
           },
         });
         this.invalidate();
-        // Haftalık durma noktası aynı zamanda otomatik kayıt noktasıdır.
-        if (result.stop === 'inbox') await this.autosave(game);
+        // Otomatik kayıt: sezon sonu durağında ve maçsız dönemde haftada bir (maç sonları ayrıca kaydedilir).
+        if (result.stop === 'seasonEnd' || game.today - this.autosavedOn >= AUTOSAVE_EVERY_DAYS) await this.autosave(game);
         return result;
       }
       case 'autosave':
         return this.autosave(this.requireGame());
       case 'markInboxRead': {
-        if (markInboxRead(this.requireGame(), request.args.id) > 0) this.invalidate(['shell', 'inbox', 'debug']);
+        if (markInboxRead(this.requireGame(), request.args.id) > 0) this.invalidate();
         return null;
       }
+      case 'matchStart':
+        return this.mutate((g) => void startUserMatch(g)) ?? null;
+      case 'matchStep':
+        return this.mutate((g) => void stepUserMatch(g, request.args.seconds)) ?? null;
+      case 'matchSub':
+        return this.mutate((g) => userSubstitute(g, request.args.outSlot, request.args.inPlayerId)) ?? null;
+      case 'matchTactic':
+        return this.mutate((g) => userMatchTactic(g, request.args.tactic)) ?? null;
+      case 'matchFinish': {
+        const game = this.requireGame();
+        finishUserMatch(game);
+        this.invalidate();
+        await this.autosave(game);
+        return null;
+      }
+      case 'ackSeasonEnd':
+        return this.mutate((g) => acknowledgeSeasonEnd(g)) ?? null;
+      case 'setTactic':
+        return this.mutate((g) => setUserTactic(g, request.args.tactic)) ?? null;
+      case 'setFormation':
+        return this.mutate((g) => setUserFormation(g, request.args.formation)) ?? null;
+      case 'autoPick':
+        return this.mutate((g) => autoPickUserLineup(g)) ?? null;
+      case 'makeOffer':
+        return this.mutate((g) => void makeOffer(g, request.args.playerId, request.args.fee)) ?? null;
+      case 'acceptCounter':
+        return this.mutate((g) => acceptCounter(g, request.args.offerId)) ?? null;
+      case 'withdrawOffer':
+        return this.mutate((g) => withdrawOffer(g, request.args.offerId)) ?? null;
+      case 'proposeContract':
+        return this.mutate((g) => proposeContract(g, request.args.offerId, request.args.wage, request.args.years));
+      case 'respondOffer':
+        return this.mutate((g) => respondOffer(g, request.args.offerId, request.args.accept)) ?? null;
+      case 'setListed':
+        return this.mutate((g) => setListed(g, request.args.playerId, request.args.listed)) ?? null;
+      case 'releasePlayer':
+        return this.mutate((g) => releaseOwnPlayer(g, request.args.playerId)) ?? null;
+      case 'renewContract':
+        return this.mutate((g) => renewContract(g, request.args.playerId, request.args.wage, request.args.years));
+      case 'toggleShortlist':
+        return this.mutate((g) => toggleShortlist(g, request.args.playerId));
       case 'saveGame': {
         const game = this.requireGame();
         const { slotId, name } = request.args;
@@ -159,6 +219,7 @@ export class EngineHost {
         const envelope = await this.deps.store.read(request.args.slotId);
         if (!envelope) throw new HostError('host.unknownSlot', { slotId: request.args.slotId });
         this.game = deserializeGame(envelope);
+        this.autosavedOn = this.game.today;
         this.invalidate();
         return null;
       }
@@ -196,6 +257,7 @@ export class EngineHost {
 
   private async autosave(game: GameState): Promise<SlotInfo> {
     const info = await this.writeSlot({ id: AUTOSAVE_SLOT_ID, name: '', kind: 'auto' }, serializeGame(game));
+    this.autosavedOn = game.today;
     this.deps.emit({ kind: 'slotsChanged', autosaved: true });
     return info;
   }

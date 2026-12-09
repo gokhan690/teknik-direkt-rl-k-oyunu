@@ -5,9 +5,11 @@ import { DexieSaveStore, packSaveFile, unpackSaveFile } from './persistence';
 
 let dbCounter = 0;
 const newStore = () => new DexieSaveStore(`test-db-${dbCounter++}`);
+/** Kayıt zarfındaki parça sayısı. */
+const CHUNKS = Object.keys(serializeGame(createGame({ seed: 'depo', managerName: 'Çağrı', clubId: 0 })).chunks).length;
 
 function sampleEnvelope(days = 10): SaveEnvelope {
-  const g = createGame({ seed: 'depo', managerName: 'Çağrı' });
+  const g = createGame({ seed: 'depo', managerName: 'Çağrı', clubId: 0 });
   advance(g, { maxDays: days });
   return serializeGame(g);
 }
@@ -17,7 +19,7 @@ describe('DexieSaveStore', () => {
     const store = newStore();
     const envelope = sampleEnvelope();
     const { record, chunksWritten } = await store.write({ id: 'a', name: 'İlk', kind: 'manual' }, envelope, 1000);
-    expect(chunksWritten).toBe(3);
+    expect(chunksWritten).toBe(CHUNKS);
     expect(record).toMatchObject({ id: 'a', name: 'İlk', kind: 'manual', updatedAt: 1000, seed: 'depo' });
     expect(record.sizeBytes).toBeGreaterThan(50);
     const read = await store.read('a');
@@ -33,14 +35,16 @@ describe('DexieSaveStore', () => {
 
   it('yalnızca değişen parçaları yeniden yazar', async () => {
     const store = newStore();
-    const g = createGame({ seed: 'depo', managerName: 'Çağrı' });
+    const g = createGame({ seed: 'depo', managerName: 'Çağrı', clubId: 0 });
     const target = { id: 'a', name: 'x', kind: 'manual' as const };
-    expect((await store.write(target, serializeGame(g), 1)).chunksWritten).toBe(3);
+    expect((await store.write(target, serializeGame(g), 1)).chunksWritten).toBe(CHUNKS);
     // Değişiklik yok → hiçbir parça yazılmaz.
     expect((await store.write(target, serializeGame(g), 2)).chunksWritten).toBe(0);
-    // Bir gün ilerle: yalnızca 'sim' değişir (meta ve gelen kutusu aynı).
-    advance(g);
-    expect((await store.write(target, serializeGame(g), 3)).chunksWritten).toBe(1);
+    // Bir gün ilerle: dünya değişir ama paket, ülkeler, fikstür, arşiv gibi parçalar aynı kalır.
+    advance(g, { maxDays: 1 });
+    const written = (await store.write(target, serializeGame(g), 3)).chunksWritten;
+    expect(written).toBeGreaterThanOrEqual(1);
+    expect(written).toBeLessThan(CHUNKS - 4);
     expect(await store.read('a')).toEqual(serializeGame(g));
     expect((await store.get('a'))?.updatedAt).toBe(3);
   });
@@ -52,7 +56,7 @@ describe('DexieSaveStore', () => {
     await store.write(target, { ...envelope, chunks: { ...envelope.chunks, gecici: [1, 2, 3] } }, 1);
     const stats = await store.write(target, envelope, 2);
     expect(stats.chunksDeleted).toBe(1);
-    expect(Object.keys((await store.read('a'))!.chunks).sort()).toEqual(['inbox', 'meta', 'sim']);
+    expect(Object.keys((await store.read('a'))!.chunks).sort()).toEqual(Object.keys(envelope.chunks).sort());
   });
 
   it('ikili diziler ikili olarak saklanır ve geri gelir', async () => {
@@ -89,7 +93,7 @@ describe('DexieSaveStore', () => {
 
 describe('dışa/içe aktarma dosyası', () => {
   it('gzip gidiş-dönüş zarfı korur ve düz metinden küçüktür', async () => {
-    const g = createGame({ seed: 'dosya', managerName: 'Işıl' });
+    const g = createGame({ seed: 'dosya', managerName: 'Işıl', clubId: 0 });
     for (let i = 0; i < 60; i++) advance(g, { maxDays: 7 });
     const envelope = serializeGame(g);
     const bytes = await packSaveFile(envelope);

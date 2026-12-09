@@ -8,8 +8,9 @@ import { EngineError } from '../model/errors';
 import type { Fixture, GameState, Tactic } from '../model/state';
 import { applyMatchTactic, isFinished, playToEnd, stepMatch, substitute } from '../match/engine';
 import type { MatchReport, MatchState } from '../match/types';
+import { FORMATION_COUNT } from '../tactics/formations';
 import { pickLineup } from '../tactics/select';
-import { cloneTactic, tacticProblems } from '../tactics/tactic';
+import { changeFormation, cloneTactic, tacticProblems } from '../tactics/tactic';
 import { isAvailable, squadOf } from '../world/lookup';
 import { applyMatchResult, setupMatch } from './matchday';
 
@@ -109,6 +110,25 @@ export function setUserTactic(state: GameState, tactic: Tactic): void {
   next.corners = check(next.corners);
   next.captain = check(next.captain);
   club.tactic = next;
+}
+
+/**
+ * Dizilişi değiştirir: ilk 11'deki oyuncular yeni mevkilere en uygun biçimde yeniden dağıtılır, roller
+ * yeni mevkilerin varsayılanına döner; yedekler ve talimatlar korunur.
+ */
+export function setUserFormation(state: GameState, formation: number): void {
+  if (state.live !== null) bad('matchInProgress');
+  if (!Number.isInteger(formation) || formation < 0 || formation >= FORMATION_COUNT) bad('tactic.formation');
+  const club = state.clubs[state.user.clubId]!;
+  const tactic = club.tactic;
+  if (tactic.formation === formation) return;
+  const eleven = new Set<number>();
+  for (const slot of tactic.slots) if (slot.player !== null) eleven.add(slot.player);
+  const bench = [...tactic.bench];
+  changeFormation(tactic, formation);
+  const pool = squadOf(state, club).filter((p) => eleven.has(p.id));
+  pickLineup(tactic, pool, () => true, 0, false);
+  tactic.bench = bench;
 }
 
 /** İlk 11 ve yedekleri otomatik seçer (diziliş ve talimatlar korunur). */

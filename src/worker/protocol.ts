@@ -3,7 +3,10 @@
  * Mesajlar structured clone ile taşınır: düz veri ve ikili diziler dışında bir şey içermez.
  */
 
-import type { AdvanceResult, DateView, EngineErrorCode, QueryResults, QueryType } from '../engine';
+import type {
+  AdvanceResult, ClubChoice, ContractAnswer, DateView, EngineErrorCode, Queries, QueryArgs, QueryResult, QueryResults,
+  QueryType, Tactic,
+} from '../engine';
 
 export type SlotKind = 'auto' | 'manual';
 
@@ -13,6 +16,9 @@ export interface SlotInfo {
   name: string;
   kind: SlotKind;
   managerName: string;
+  /** Kulüp adı ve sezon (eski kayıtlarda bulunmayabilir). */
+  club: string;
+  season: number;
   seed: string;
   date: DateView;
   schemaVersion: number;
@@ -28,16 +34,49 @@ export interface ExportedSave {
 }
 
 /** Durumu değiştiren veya kalıcılığa dokunan komutlar: ad → argüman ve sonuç tipi. */
+type NoArgs = Record<string, never>;
+
+/** Durumu değiştiren veya kalıcılığa dokunan komutlar: ad → argüman ve sonuç tipi. */
 export interface Commands {
-  newGame: { args: { seed: string; managerName: string }; result: null };
-  closeGame: { args: Record<string, never>; result: null };
+  /** Oyun kurulmadan, tohumdan çıkacak kulüpleri listeler. */
+  previewClubs: { args: { seed: string }; result: ClubChoice[] };
+  newGame: { args: { seed: string; managerName: string; clubId: number }; result: null };
+  closeGame: { args: NoArgs; result: null };
   advance: { args: { maxDays?: number }; result: AdvanceResult };
   markInboxRead: { args: { id: number | 'all' }; result: null };
+
+  // Kullanıcının maçı
+  matchStart: { args: NoArgs; result: null };
+  /** Maçı en çok `seconds` oyun saniyesi ilerletir (devre arasında ve maç sonunda durur). */
+  matchStep: { args: { seconds: number }; result: null };
+  matchSub: { args: { outSlot: number; inPlayerId: number }; result: null };
+  matchTactic: { args: { tactic: Tactic }; result: null };
+  /** Kalan süreyi hızlı sonuçla oynar ve maçı kapatır. */
+  matchFinish: { args: NoArgs; result: null };
+  ackSeasonEnd: { args: NoArgs; result: null };
+
+  // Taktik
+  setTactic: { args: { tactic: Tactic }; result: null };
+  setFormation: { args: { formation: number }; result: null };
+  autoPick: { args: NoArgs; result: null };
+
+  // Transfer ve sözleşme
+  makeOffer: { args: { playerId: number; fee: number }; result: null };
+  acceptCounter: { args: { offerId: number }; result: null };
+  withdrawOffer: { args: { offerId: number }; result: null };
+  proposeContract: { args: { offerId: number; wage: number; years: number }; result: ContractAnswer };
+  respondOffer: { args: { offerId: number; accept: boolean }; result: null };
+  setListed: { args: { playerId: number; listed: boolean }; result: null };
+  releasePlayer: { args: { playerId: number }; result: null };
+  renewContract: { args: { playerId: number; wage: number; years: number }; result: ContractAnswer };
+  toggleShortlist: { args: { playerId: number }; result: boolean };
+
+  // Kayıt
   saveGame: { args: { slotId?: string; name?: string }; result: SlotInfo };
   /** Otomatik kayıt yuvasına yazar (ör. uygulama arka plana alınırken). */
-  autosave: { args: Record<string, never>; result: SlotInfo };
+  autosave: { args: NoArgs; result: SlotInfo };
   loadGame: { args: { slotId: string }; result: null };
-  listSlots: { args: Record<string, never>; result: SlotInfo[] };
+  listSlots: { args: NoArgs; result: SlotInfo[] };
   deleteSlot: { args: { slotId: string }; result: null };
   exportSlot: { args: { slotId: string }; result: ExportedSave };
   importSave: { args: { bytes: Uint8Array }; result: SlotInfo };
@@ -49,11 +88,9 @@ export type CommandRequest = {
   [K in CommandName]: { id: number; kind: 'cmd'; name: K; args: Commands[K]['args'] };
 }[CommandName];
 
-export interface QueryRequest {
-  id: number;
-  kind: 'query';
-  type: QueryType;
-}
+export type QueryRequest = {
+  [K in QueryType]: { id: number; kind: 'query'; type: K; args?: QueryArgs<K> };
+}[QueryType];
 
 export type Request = CommandRequest | QueryRequest;
 
@@ -79,9 +116,10 @@ export type Response =
 /** Worker'ın kendiliğinden gönderdiği bildirimler. */
 export type Push =
   | { kind: 'progress'; done: number; total: number }
-  | { kind: 'invalidate'; views: QueryType[] }
+  /** Oyun durumu değişti: önbellekteki bütün görünümler bayat. */
+  | { kind: 'invalidate' }
   | { kind: 'slotsChanged'; autosaved: boolean };
 
 export type WorkerMessage = { t: 'res'; res: Response } | { t: 'push'; push: Push };
 
-export type { QueryResults, QueryType };
+export type { Queries, QueryArgs, QueryResult, QueryResults, QueryType };
