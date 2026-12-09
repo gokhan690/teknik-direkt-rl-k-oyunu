@@ -498,11 +498,11 @@ hatasıyla reddedilir. Bundan sonra her şekil değişikliği migration + örnek
 
 | # | Görev | ✓ Ölçüt |
 |---|---|---|
-| 2.1 | Sözleşme modeli genişler: süre, maaş, imza parası, bonuslar (maç/gol), serbest kalma bedeli, kadro rolü vaadi; şema v3 + migration | v2 örnek kayıt açılır; sözleşme alanları dolu |
-| 2.2 | Sözleşme pazarlığı (oyuncu talepleri, karşı teklif turları, sabır), sözleşme yenileme aynı akışla | tur sayısı sınırlı; kabul/ret kuralları testli |
-| 2.3 | Bonservis pazarlığı: peşinat + taksit, sonraki satış payı, maç/gol bonusu maddeleri; vadesi gelen ödemeler | para korunumu testi (taksitler dahil) |
-| 2.4 | Kiralama (maaş paylaşımı, satın alma opsiyonu, dönüş), serbest oyuncu ve sözleşmesi biten oyuncuyla ön anlaşma | kiralık oyuncu sezon sonunda döner |
-| 2.5 | YZ kulüp transfer mantığı: kadro ihtiyacı analizi, hedef listesi, satış/kiralama kararı, bütçe disiplini | 10 sezon: kadro 20–32, transfer sayısı aralıkta |
+| 2.1 ✅ | Sözleşme modeli genişler: süre, maaş, imza parası, bonuslar (maç/gol), serbest kalma bedeli, kadro rolü vaadi; şema v3 + migration | v2 örnek kayıt açılır; sözleşme alanları dolu |
+| 2.2 ✅ | Sözleşme pazarlığı (oyuncu talepleri, karşı teklif turları, sabır), sözleşme yenileme aynı akışla | tur sayısı sınırlı; kabul/ret kuralları testli |
+| 2.3 ✅ | Bonservis pazarlığı: peşinat + taksit, sonraki satış payı, maç/gol bonusu maddeleri; vadesi gelen ödemeler | para korunumu testi (taksitler dahil) |
+| 2.4 ✅ | Kiralama (maaş paylaşımı, satın alma opsiyonu, dönüş), serbest oyuncu ve sözleşmesi biten oyuncuyla ön anlaşma | kiralık oyuncu sezon sonunda döner |
+| 2.5 ✅ | YZ kulüp transfer mantığı: kadro ihtiyacı analizi, hedef listesi, satış/kiralama kararı, bütçe disiplini | 10 sezon: kadro 20–32, transfer sayısı aralıkta |
 | 2.6 | Finans: sponsor, bilet/kombine, yayın geliri, ödül, maaş, tesis gideri, borç/faiz, aylık bilanço, maaş/gelir sınırı | iflas yok; maaş/gelir aralıkta |
 | 2.7 | Scouting: gözlemci görevleri (lig/mevki/oyuncu), **bilgi sisi** (özellikler aralık olarak; bilgi düzeyi zamanla artar), rapor, kısa liste | bilinmeyen oyuncuda aralık; görev sonunda daralır |
 | 2.8 | Antrenman: haftalık program, yoğunluk, bireysel odak, yük → kondisyon/sakatlık riski, gelişime etkisi | yoğunluk ↔ sakatlık/gelişim tekdüzelik testi |
@@ -510,6 +510,22 @@ hatasıyla reddedilir. Bundan sonra her şekil değişikliği migration + örnek
 | 2.10 | Tesis seviyeleri ve yatırım kararları (antrenman, altyapı, stadyum kapasitesi) | yatırım maliyeti/etkisi testli |
 | 2.11 | Ekranlar: pazarlık akışı, Finans (özet/gelir-gider/maaş), Scouting (görevler/raporlar/kısa liste), Antrenman, Altyapı, Tesisler | e2e; 360 px kuralları |
 | 2.12 | Denge: 10 sezonda para enflasyonu, maaş/gelir, değer dağılımı, genç akışı ↔ emeklilik dengesi | tablo yeşil |
+
+**Faz 2 ara notları (2.1–2.5, şema v3):**
+
+- Sözleşme paketi "haftalık karşılık" olarak değerlenir (maaş + imza parası/süre + beklenen maç ücreti ve gol
+  bonusu); oyuncu açılış talebinden beklentisine doğru `askRounds` turda iner, sabır biterse masadan kalkar ve
+  30 gün görüşmez. Rol vaadi (Yıldız / İlk 11) tutulmazsa aylık moral düşer.
+- Bonservis: peşinat + aylık taksit, sonraki satış payı, 20 maç bonusu; kiralama: maaş payı + satın alma
+  opsiyonu; son altı ayda ön anlaşma. Para korunumu `deal.test.ts` ile sınanır.
+- Denge (10 sezon): sezon başına 114 transfer + 15 kiralama, kadro 23–30, maaş/gelir %58, korelasyon 0,81,
+  iflas yok. Yeni metrik: `world.loans`.
+- basitleştirildi: menajer (temsilci) komisyonu yok; oyuncu talebi tek "haftalık karşılık" ölçüsüyle hesaplanır.
+- basitleştirildi: YZ ↔ YZ anlaşmaları yalnızca peşinat / 12 ay taksit / satış payı kullanır; YZ kiralamalarında
+  bedel ve opsiyon yok (yalnızca maaş payı). Kullanıcıya gelen tekliflerde karşı teklif tek ölçüye
+  (anlaşmanın alıcıya maliyeti) göre yanıtlanır.
+- basitleştirildi: kiralama hep sezon sonuna kadardır; erken geri çağırma yok.
+- basitleştirildi: gol bonusu sözleşmede var, bonservis maddelerinde yalnızca maç bonusu var.
 
 Faz 3–5 görevleri ilgili fazın başında aynı ayrıntıda çıkarılıp buraya eklenecek.
 

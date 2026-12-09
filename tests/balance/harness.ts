@@ -68,6 +68,7 @@ export interface SeasonSnapshot {
   freeAgents: number;
   injuriesPerTeam: number;
   transfers: number;
+  loans: number;
   problems: string[];
 }
 
@@ -164,7 +165,8 @@ function manageSquad(game: GameState): void {
     if (!keep.has(row.id) && row.age > 22) continue;
     const view = runQuery(game, 'player', { id: row.id });
     try {
-      renewContract(game, row.id, view.renewal!.demand, row.age >= 31 ? 1 : 3);
+      const answer = renewContract(game, row.id, { ...view.renewal!.ask, years: row.age >= 31 ? 1 : 3 });
+      if (!answer.accepted && answer.ask) renewContract(game, row.id, answer.ask);
     } catch {
       // Bütçe yetmezse oyuncu sezon sonunda ayrılır.
     }
@@ -231,6 +233,7 @@ function snapshot(game: GameState, startBalance: number, injuries: number, hash:
     freeAgents: game.players.filter((p) => p.clubId === null).length,
     injuriesPerTeam: injuries / game.clubs.length,
     transfers: game.transfers.history.filter((t) => t.kind === 'transfer' || t.kind === 'free').length,
+    loans: game.transfers.history.filter((t) => t.kind === 'loan').length,
     problems: stateProblems(game, 3),
   };
 }

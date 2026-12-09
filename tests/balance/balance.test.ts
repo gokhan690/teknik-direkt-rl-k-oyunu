@@ -62,6 +62,7 @@ describe(`denge testi: ${SEASONS} sezon arayüzsüz simülasyon`, () => {
     { id: 'world.squadMax', label: 'En büyük kadro', value: Math.max(...seasons.map((s) => s.squadMax)), min: 20, max: 32 },
     { id: 'world.players', label: 'Oyuncu sayısı', value: last.players, min: 900, max: 1400 },
     { id: 'world.transfers', label: 'Sezon başına transfer', value: avg(seasons.slice(1), (s) => s.transfers), min: 60, max: 260 },
+    { id: 'world.loans', label: 'Sezon başına kiralama', value: avg(seasons.slice(1), (s) => s.loans), min: 10, max: 90 },
     { id: 'world.integrity', label: 'Durum bütünlüğü sorunu', value: seasons.reduce((n, s) => n + s.problems.length, 0), min: 0, max: 0 },
     { id: 'perf.slowestWeek', label: 'En yavaş hafta', value: run.slowestWeekMs, min: 0, max: WEEK_BUDGET_MS, unit: 'ms' },
     { id: 'perf.avgWeek', label: 'Ortalama hafta', value: run.elapsedMs / run.weeks, min: 0, max: WEEK_BUDGET_MS / 4, unit: 'ms' },
@@ -78,7 +79,7 @@ describe(`denge testi: ${SEASONS} sezon arayüzsüz simülasyon`, () => {
       [
         s.season, `CA ${s.avgCa.toFixed(1)}`, `yaş ${s.avgAge.toFixed(1)}`, `kadro ${s.squadMin}-${s.squadMax}`,
         `oyuncu ${s.players} (serbest ${s.freeAgents})`, `kasa ${(s.totalBalance / 1e6).toFixed(0)}M`,
-        `maaş/gelir ${(100 * s.wageToIncome).toFixed(0)}%`, `transfer ${s.transfers}`, `sakatlık ${s.injuriesPerTeam.toFixed(1)}`,
+        `maaş/gelir ${(100 * s.wageToIncome).toFixed(0)}%`, `transfer ${s.transfers}`, `kiralık ${s.loans}`, `sakatlık ${s.injuriesPerTeam.toFixed(1)}`,
         `medyan ${(s.valueMedian / 1e3).toFixed(0)}K`, `üst ${(s.valueTop / 1e6).toFixed(1)}M`,
       ].join('  '),
     );
