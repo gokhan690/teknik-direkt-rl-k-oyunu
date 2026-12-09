@@ -16,8 +16,8 @@ Faz 0 sonrası); her faz "kapanış kapısı"ndan geçer ve kısa bir durum notu
 |---|---|
 | Faz 0 — iskelet | tamamlandı |
 | Faz 1 — oynanabilir çekirdek | tamamlandı |
-| Faz 2 — tam transfer, finans, scouting, antrenman, altyapı | sürüyor |
-| Faz 3 — çok ülke, kupalar, YZ menajerler, yönetim ve basın | sırada |
+| Faz 2 — tam transfer, finans, scouting, antrenman, altyapı | tamamlandı |
+| Faz 3 — çok ülke, kupalar, YZ menajerler, yönetim ve basın | sürüyor |
 | Faz 4 — 2D maç, kadro dinamikleri, personel, milli takımlar | sırada |
 | Faz 5 — editör, denge ayarı, mağaza hazırlığı | sırada |
 
@@ -491,7 +491,7 @@ hatasıyla reddedilir. Bundan sonra her şekil değişikliği migration + örnek
   (`match.test.ts`, `player.test.ts`…); örnek kayıt testi alan alan değil şekil (anahtar/tip) karşılaştırır.
 - basitleştirildi: maç dakikaları uzatmalarla birlikte sayılır (tam maç 90 yerine 95–97 dakika görünebilir).
 
-### Faz 2 — Tam transfer, finans, scouting, antrenman, altyapı
+### Faz 2 — Tam transfer, finans, scouting, antrenman, altyapı (tamamlandı)
 
 Şema v2 donduğu için bu fazda durum şeklini değiştiren her görev `SCHEMA_VERSION` artışı + migration +
 örnek kayıtla gelir (görevler tek şema sürümünde toplanabilir: v3).
@@ -504,12 +504,12 @@ hatasıyla reddedilir. Bundan sonra her şekil değişikliği migration + örnek
 | 2.4 ✅ | Kiralama (maaş paylaşımı, satın alma opsiyonu, dönüş), serbest oyuncu ve sözleşmesi biten oyuncuyla ön anlaşma | kiralık oyuncu sezon sonunda döner |
 | 2.5 ✅ | YZ kulüp transfer mantığı: kadro ihtiyacı analizi, hedef listesi, satış/kiralama kararı, bütçe disiplini | 10 sezon: kadro 20–32, transfer sayısı aralıkta |
 | 2.6 ✅ | Finans: sponsor, bilet/kombine, yayın geliri, ödül, maaş, tesis gideri, borç/faiz, aylık bilanço, maaş/gelir sınırı | iflas yok; maaş/gelir aralıkta |
-| 2.7 | Scouting: gözlemci görevleri (lig/mevki/oyuncu), **bilgi sisi** (özellikler aralık olarak; bilgi düzeyi zamanla artar), rapor, kısa liste | bilinmeyen oyuncuda aralık; görev sonunda daralır |
-| 2.8 | Antrenman: haftalık program, yoğunluk, bireysel odak, yük → kondisyon/sakatlık riski, gelişime etkisi | yoğunluk ↔ sakatlık/gelişim tekdüzelik testi |
-| 2.9 | Altyapı: yıllık genç üretimi (tesis ve itibar etkili), U19 kadrosu ve ligi (hızlı sonuç), A takıma çıkarma | genç akışı ↔ emeklilik dengesi |
+| 2.7 ✅ | Scouting: gözlemci görevleri (lig/mevki/oyuncu), **bilgi sisi** (özellikler aralık olarak; bilgi düzeyi zamanla artar), rapor, kısa liste | bilinmeyen oyuncuda aralık; görev sonunda daralır |
+| 2.8 ✅ | Antrenman: haftalık program, yoğunluk, bireysel odak, yük → kondisyon/sakatlık riski, gelişime etkisi | yoğunluk ↔ sakatlık/gelişim tekdüzelik testi |
+| 2.9 ✅ | Altyapı: yıllık genç üretimi (tesis ve itibar etkili), U19 kadrosu ve ligi (hızlı sonuç), A takıma çıkarma | genç akışı ↔ emeklilik dengesi |
 | 2.10 ✅ | Tesis seviyeleri ve yatırım kararları (antrenman, altyapı, stadyum kapasitesi) | yatırım maliyeti/etkisi testli |
-| 2.11 | Ekranlar: pazarlık akışı, Finans (özet/gelir-gider/maaş), Scouting (görevler/raporlar/kısa liste), Antrenman, Altyapı, Tesisler | e2e; 360 px kuralları |
-| 2.12 | Denge: 10 sezonda para enflasyonu, maaş/gelir, değer dağılımı, genç akışı ↔ emeklilik dengesi | tablo yeşil |
+| 2.11 ✅ | Ekranlar: pazarlık akışı, Finans (özet/gelir-gider/maaş), Scouting (görevler/raporlar/kısa liste), Antrenman, Altyapı, Tesisler | e2e; 360 px kuralları |
+| 2.12 ✅ | Denge: 10 sezonda para enflasyonu, maaş/gelir, değer dağılımı, genç akışı ↔ emeklilik dengesi | tablo yeşil |
 
 **Faz 2 ara notları (2.1–2.5, şema v3):**
 
@@ -543,6 +543,33 @@ hatasıyla reddedilir. Bundan sonra her şekil değişikliği migration + örnek
 - basitleştirildi: YZ kulüpleri kredi kullanmaz ve bilet fiyatını değiştirmez; sezon sonunda sahip müdahalesi
   (kasa tavanı/tabanı) sürüyor. Kredi geri ödemesi deftere yazılmaz (yalnızca faiz gider kalemidir).
 - basitleştirildi: finansal kuralın tek yaptırımı transfer bütçesi kesintisidir (puan silme/transfer yasağı yok).
+
+**Faz 2 sonuç notları (2.7–2.9 + 2.11–2.12, şema v5):**
+
+- Scouting: her oyuncuda kullanıcının bilgi düzeyi (`known` 0..100; ligdeki rakip 55, öteki lig 35, serbest 30,
+  yeni çıkan 20). Bilgi 90'ın altındayken görünümler özellik, güç ve potansiyeli **aralık** olarak verir; aralık
+  tohumdan türetilir, gerçeği içerir ama ortalamaz. Gözlemci görevleri: tek oyuncu (10 gün, tam bilgi), lig
+  taraması (28), genç yetenekler (35), serbest oyuncular (21); haftada 6 oyuncu izlenir, bitince en iyi 5'i
+  raporlanır. Kullanıcının maçında oynayan rakipler de biraz tanınır. Gözlemci sayısı 2 (itibar ≥ 6000 ise 3).
+- Antrenman: yoğunluk (hafif/normal/ağır) gelişim hızını, antrenman sakatlığını, kondisyon toparlamayı ve maç
+  formunun korunmasını değiştirir; takım odağı ve bireysel odak (teknik/zihinsel/fiziksel) gelişen özellikleri
+  yönlendirir. YZ kulüpleri normal + dengeli düzende kalır.
+- Altyapı: her kulübün `club.u19` kadrosu (A takım listesinin dışında, maaşsız). Her yaz 4–6 genç (15–16 yaş)
+  gelir, 19 yaşını dolduran ayrılır; YZ kulüpleri 17+ yaşındaki en iyi 2–4 genci A takıma çıkarır (eski doğrudan
+  genç üretiminin yerini aldı), kullanıcı kendisi çıkarır. U19 ligi her hafta hızlı sonuçla (Poisson) oynanır.
+- Kayıt: v4 → v5 taşımasında U19 kadroları boş başlar ve ilk sezon devrinde kurulur.
+- Ekranlar: Kadro › Antrenman, Kadro › Altyapı (kadro + U19 ligi), Transfer › Gözlem (görevler + raporlar),
+  Transfer › Listeler (takip + geçmiş); oyuncu ekranında bilgi düzeyi, "Gözlemci gönder" ve bireysel odak.
+- Kapanış ölçümleri (10 sezon, 48 metrik yeşil): korelasyon 0,79, CA kayması +%1,7, yıllık para +%0,2,
+  maaş/gelir %59, değer medyanı −%7; kulüp başına sezonda 3,0 genç A takıma çıkıyor, U19 kadrosu ortalama 13,
+  U19 CA kayması +%2,7.
+- basitleştirildi: gün gün antrenman programı yok; haftalık yoğunluk + odak var. Antrenör/gözlemci kişileri yok
+  (Faz 4 personel): gözlemci yalnızca sayıdır, hepsi aynı niteliktedir.
+- basitleştirildi: görev kapsamı lig / gençler / serbestler / tek oyuncu; ülke ve mevki süzgeci yok (çok ülke
+  Faz 3'te gelince ülke eklenecek). Rapor yalnızca önerilen oyuncu listesidir; yazılı değerlendirme yok.
+- basitleştirildi: U19 maçları olay zinciri olmadan sonuçlanır, U19 oyuncularının sakatlığı/kondisyonu izlenmez,
+  başka kulüplerin U19 oyuncuları görüntülenemez ve transfer edilemez.
+- basitleştirildi: sis yalnızca özellik/güç/potansiyel üzerindedir; piyasa değeri ve maaş herkese açıktır.
 
 Faz 3–5 görevleri ilgili fazın başında aynı ayrıntıda çıkarılıp buraya eklenecek.
 

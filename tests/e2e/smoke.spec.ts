@@ -281,10 +281,27 @@ test('telefon arayüzü kuralları: yatay kaydırma yok, Devam et sabit, dokunma
   await page.getByTestId('search-filter').click();
   await check('Transfer · filtre');
   await page.getByRole('button', { name: 'Kapat' }).click();
-  for (const tab of ['offers', 'shortlist', 'history']) {
+  for (const tab of ['scout', 'offers', 'lists']) {
     await page.getByTestId(`tab-${tab}`).click();
     await check(`Transfer · ${tab}`);
   }
+  await page.getByTestId('lists-part').getByRole('radio', { name: 'Geçmiş' }).click();
+  await check('Transfer · geçmiş');
+
+  // Kadro: antrenman ve altyapı (genç oyuncu sayfası dahil).
+  await page.getByRole('link', { name: 'Kadro' }).click();
+  await page.getByTestId('tab-training').click();
+  await check('Antrenman');
+  await page.getByTestId('training-player').first().click();
+  await check('Antrenman · bireysel odak');
+  await page.getByRole('button', { name: 'Kapat' }).click();
+  await page.getByTestId('tab-youth').click();
+  await check('Altyapı');
+  await page.getByTestId('youth-row').first().click();
+  await check('Altyapı · oyuncu');
+  await page.getByRole('button', { name: 'Kapat' }).click();
+  await page.getByTestId('youth-part').getByRole('radio', { name: 'U19 ligi' }).click();
+  await check('Altyapı · U19 ligi');
 
   // Kulüp: genel, mali durum.
   await page.getByRole('link', { name: 'Kulüp' }).click();
@@ -351,7 +368,8 @@ test('taktik ve transfer: diziliş değişir, serbest oyuncu kadroya katılır',
   await page.getByTestId('contract-submit').click();
   await expect(page.getByTestId('transfer-notice')).toContainText('imzayı attı');
 
-  await page.getByTestId('tab-history').click();
+  await page.getByTestId('tab-lists').click();
+  await page.getByTestId('lists-part').getByRole('radio', { name: 'Geçmiş' }).click();
   await expect(page.getByTestId('transfer-history').locator('li')).not.toHaveCount(0);
   await page.getByRole('link', { name: 'Kadro' }).click();
   await expect(page.getByTestId('squad-summary')).toContainText('27 / 27 oyuncu');
@@ -370,6 +388,82 @@ test('taktik ve transfer: diziliş değişir, serbest oyuncu kadroya katılır',
   await expect(page).toHaveURL(/tab=offers/);
   await expect(page.getByTestId('outgoing-offer').first()).toContainText('Kiralama');
   await shot(page, '17-teklifler');
+});
+
+test('antrenman, altyapı ve gözlem: düzen değişir, genç A takıma çıkar, gözlemci görevi başlar', async ({ page }) => {
+  await startGame(page, 'Deniz', 'ALTYAPI-1');
+
+  // Antrenman: yoğunluk ve odak; etkiler yüzdeyle görünür.
+  await page.getByRole('link', { name: 'Kadro' }).click();
+  await page.getByTestId('tab-training').click();
+  await expect(page.getByTestId('training-effects')).toContainText('%100');
+  await page.getByTestId('training-intensity').getByRole('radio', { name: 'Ağır' }).click();
+  await expect(page.getByTestId('training-intensity').getByRole('radio', { name: 'Ağır' })).toBeChecked();
+  await expect(page.getByTestId('training-effects')).toContainText('%112');
+  await page.getByTestId('training-focus').getByRole('radio', { name: 'Fiziksel' }).click();
+  await page.getByTestId('training-player').first().click();
+  await page.getByTestId('training-player-focus').getByRole('radio', { name: 'Teknik' }).click();
+  await expect(page.getByTestId('training-player').first()).toContainText('Teknik');
+  await shot(page, '21-antrenman');
+
+  // Altyapı: U19 kadrosu, lig tablosu; bir genç A takıma çıkarılır.
+  await page.getByTestId('tab-youth').click();
+  await expect(page.getByTestId('youth-summary')).toContainText('12 / 22');
+  await expect(page.getByTestId('youth-row')).toHaveCount(12);
+  await shot(page, '22-altyapi');
+  await page.getByTestId('youth-part').getByRole('radio', { name: 'U19 ligi' }).click();
+  await expect(page.getByTestId('youth-table').locator('li')).toHaveCount(18);
+  await page.getByTestId('youth-part').getByRole('radio', { name: 'Oyuncular' }).click();
+  // Yıldız sırasına göre ilk çıkarılabilir genci bul.
+  const rows = page.getByTestId('youth-row');
+  for (let i = 0; i < 12; i++) {
+    await rows.nth(i).click();
+    if (await page.getByTestId('youth-promote').isEnabled()) break;
+    await page.getByRole('button', { name: 'Kapat' }).click();
+  }
+  await shot(page, '23-genc-oyuncu');
+  await page.getByTestId('youth-promote').click();
+  await expect(page).toHaveURL(/\/game\/player\/\d+/);
+  await expect(page.getByTestId('player-focus')).toBeVisible();
+  await page.getByRole('link', { name: 'Kadro' }).click();
+  await expect(page.getByTestId('squad-summary')).toContainText('27 / 27 oyuncu');
+  await page.getByTestId('tab-youth').click();
+  await expect(page.getByTestId('youth-row')).toHaveCount(11);
+
+  // Bilgi sisi: az tanınan oyuncunun özellikleri aralık; gözlemci gönderilir.
+  await page.getByRole('link', { name: 'Transfer' }).click();
+  await page.getByTestId('player-row').first().click();
+  await expect(page.getByTestId('player-fog')).toBeVisible();
+  await expect(page.getByTestId('player-ovr')).toContainText('–');
+  await shot(page, '24-bilgi-sisi');
+  await page.getByTestId('scout-player').click();
+  await expect(page.getByTestId('scout-running')).toBeVisible();
+
+  // Gözlem ekranı: görevler, lig taraması, iptal.
+  await page.getByRole('link', { name: 'Transfer' }).click();
+  await page.getByTestId('tab-scout').click();
+  await expect(page.getByTestId('scout-mission')).toHaveCount(1);
+  await page.getByTestId('scout-league').click();
+  await page.getByTestId('scout-comp').last().click();
+  await expect(page.getByTestId('scout-mission')).toHaveCount(2);
+  await page.getByTestId('scout-young').click();
+  await expect(page.getByTestId('scout-count')).toContainText('3 / 3');
+  await expect(page.getByTestId('scout-free')).toBeDisabled();
+  await shot(page, '25-gozlem');
+  await page.getByTestId('scout-cancel').last().click();
+  await expect(page.getByTestId('scout-mission')).toHaveCount(2);
+  await expect(page.getByTestId('scout-free')).toBeEnabled();
+
+  // Görevler bitince rapor yazılır.
+  for (let i = 0; i < 16 && (await page.getByTestId('scout-report').count()) < 2; i++) {
+    await step(page);
+    await page.getByRole('link', { name: 'Transfer' }).click();
+    await page.getByTestId('tab-scout').click();
+    await expect(page.getByTestId('scouting')).toBeVisible();
+  }
+  await expect(page.getByTestId('scout-report')).toHaveCount(2);
+  await expect(page.getByTestId('scout-report-player').first()).toBeVisible();
+  await shot(page, '26-gozlem-raporu');
 });
 
 test('canlı maç: anlatım akar, oyuncu değişir, devre arası ve maç sonu gelir', async ({ page }) => {

@@ -506,7 +506,7 @@ export interface ScheduledEvent {
 export type InboxParams = Record<string, string | number>;
 
 export interface InboxRef {
-  /** 'player' | 'club' | 'match' | 'offer' | 'season' | 'finance' */
+  /** 'player' | 'club' | 'match' | 'offer' | 'season' | 'finance' | 'youth' | 'scout' */
   t: string;
   id: number;
 }

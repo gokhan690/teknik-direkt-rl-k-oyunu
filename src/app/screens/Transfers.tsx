@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Scouting } from './Scouting';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { DealTerms, OfferView, SearchArgs } from '../../engine';
@@ -14,8 +15,8 @@ import { Sheet } from '../ui/Sheet';
 import { Loading, SectionTitle } from '../ui/SubHeader';
 import { Segment, Tabs } from '../ui/Tabs';
 
-type Tab = 'search' | 'offers' | 'shortlist' | 'history';
-const TABS: readonly Tab[] = ['search', 'offers', 'shortlist', 'history'];
+type Tab = 'search' | 'scout' | 'offers' | 'lists';
+const TABS: readonly Tab[] = ['search', 'scout', 'offers', 'lists'];
 
 const SCOPES = ['all', 'listed', 'free'] as const;
 const SORTS = ['ovr', 'pot', 'value', 'age'] as const;
@@ -428,6 +429,29 @@ function History() {
   );
 }
 
+/** Takip listesi ve sezonun gerçekleşen işlemleri. */
+function Lists() {
+  const { t } = useTranslation();
+  const [part, setPart] = useState<'shortlist' | 'history'>('shortlist');
+  return (
+    <>
+      <div className="px-3 pt-3 pb-1">
+        <Segment
+          label={t('transfers.tab.lists')}
+          value={part}
+          onChange={setPart}
+          testId="lists-part"
+          options={[
+            { value: 'shortlist', label: t('transfers.shortlist') },
+            { value: 'history', label: t('transfers.history') },
+          ]}
+        />
+      </div>
+      {part === 'shortlist' ? <Shortlist /> : <History />}
+    </>
+  );
+}
+
 /** Transfer sekmesi: oyuncu arama, teklifler, kısa liste ve sezonun işlemleri. */
 export function Transfers() {
   const { t } = useTranslation();
@@ -447,8 +471,8 @@ export function Transfers() {
       />
       {tab === 'search' && <Search />}
       {tab === 'offers' && <Offers />}
-      {tab === 'shortlist' && <Shortlist />}
-      {tab === 'history' && <History />}
+      {tab === 'scout' && <Scouting />}
+      {tab === 'lists' && <Lists />}
     </div>
   );
 }

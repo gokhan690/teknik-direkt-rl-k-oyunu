@@ -11,6 +11,11 @@ import { Sheet } from '../ui/Sheet';
 import { Loading } from '../ui/SubHeader';
 import { Segment, Tabs } from '../ui/Tabs';
 import { Tactics } from './Tactics';
+import { Training } from './Training';
+import { Youth } from './Youth';
+
+const SQUAD_TABS = ['players', 'tactic', 'training', 'youth'] as const;
+type SquadTab = (typeof SQUAD_TABS)[number];
 
 const SORTS = ['lineup', 'ovr', 'age', 'value', 'wage', 'cond', 'goals'] as const;
 type Sort = (typeof SORTS)[number];
@@ -43,7 +48,8 @@ export function Squad() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') === 'tactic' ? 'tactic' : 'players';
+  const raw = params.get('tab');
+  const tab: SquadTab = raw === 'tactic' || raw === 'training' || raw === 'youth' ? raw : 'players';
   const squad = useQuery('squad', {});
   const catalog = useQuery('catalog');
   const [columns, setColumns] = useState<ColumnSet>('general');
@@ -67,14 +73,15 @@ export function Squad() {
       <Tabs
         label={t('tabs.squad')}
         value={tab}
-        onChange={(value) => setParams(value === 'tactic' ? { tab: 'tactic' } : {}, { replace: true })}
-        options={[
-          { value: 'players', label: t('squad.players') },
-          { value: 'tactic', label: t('squad.tactic') },
-        ]}
+        onChange={(value) => setParams(value === 'players' ? {} : { tab: value }, { replace: true })}
+        options={SQUAD_TABS.map((value) => ({ value, label: t(`squad.${value}`) }))}
       />
       {tab === 'tactic' ? (
         <Tactics />
+      ) : tab === 'training' ? (
+        <Training />
+      ) : tab === 'youth' ? (
+        <Youth />
       ) : !squad || !catalog ? (
         <Loading />
       ) : (

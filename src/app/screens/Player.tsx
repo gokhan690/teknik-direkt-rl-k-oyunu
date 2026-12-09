@@ -119,8 +119,13 @@ function PlayerScreen() {
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
-          <OvrBadge value={player.ovr} testId="player-ovr" />
-          <Stars half={player.pot} />
+          <OvrBadge value={player.ovr} hi={player.ovrHi} testId="player-ovr" />
+          <span className="flex items-center gap-1">
+            <Stars half={player.pot} />
+            {player.potHi > player.pot && (
+              <span className="text-[11px] text-warn tabular-nums">–{(player.potHi / 2).toLocaleString('tr')}</span>
+            )}
+          </span>
         </div>
       </div>
 
@@ -166,6 +171,42 @@ function PlayerScreen() {
 
       {tab === 'attrs' && (
         <div className="flex flex-col gap-4 p-3" data-testid="player-attrs">
+          {!player.own && player.known < 90 && (
+            <div className="rounded-xl border border-line bg-surface p-3" data-testid="player-fog">
+              <div className="flex items-center justify-between gap-2 text-[13px]">
+                <span>{t('scout.known')}</span>
+                <span className="tabular-nums">%{player.known}</span>
+              </div>
+              <div className="mt-1.5 h-1.5 rounded-full bg-line" aria-hidden>
+                <div className="h-full rounded-full bg-accent" style={{ width: `${player.known}%` }} />
+              </div>
+              <p className="mt-2 text-[12px] leading-snug text-muted">{t('scout.fogHint')}</p>
+              {player.scouted ? (
+                <p className="mt-2 text-[13px] text-warn" data-testid="scout-running">{t('scout.watching')}</p>
+              ) : (
+                <Button
+                  block
+                  className="mt-2"
+                  onClick={() => void cmd('startScouting', { kind: 0, target: player.id })}
+                  data-testid="scout-player"
+                >
+                  {t('scout.sendScout')}
+                </Button>
+              )}
+            </div>
+          )}
+          {player.own && (
+            <div>
+              <p className="mb-1.5 text-[13px] text-muted">{t('training.ownFocus')}</p>
+              <Segment
+                label={t('training.ownFocus')}
+                value={player.focus}
+                onChange={(focus) => void cmd('setPlayerFocus', { playerId: player.id, focus })}
+                testId="player-focus"
+                options={[0, 1, 2, 3].map((value) => ({ value, label: t(`training.focus.${value}`) }))}
+              />
+            </div>
+          )}
           {compareId !== null && other ? (
             <div className="flex items-center gap-2 rounded-xl border border-line bg-surface py-1 pr-1 pl-3" data-testid="compare-bar">
               <span className="min-w-0 flex-1 truncate text-[13px]">
@@ -188,7 +229,7 @@ function PlayerScreen() {
                 {Array.from({ length: g.to - g.from + 1 }, (_, i) => g.from + i).map((index) => (
                   <div key={index} className="flex min-h-8 items-center justify-between gap-2">
                     <span className="min-w-0 flex-1 truncate text-[13px]">{t(`attr.${catalog.attrs[index]!}`)}</span>
-                    <AttrBadge value={player.attrs[index]!} />
+                    <AttrBadge value={player.attrs[index]!} hi={player.attrsHi[index]!} />
                     {compareId !== null && other && (
                       <span className="opacity-70">
                         <AttrBadge value={other.attrs[index]!} />

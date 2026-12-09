@@ -19,8 +19,17 @@ const TIER_CLASS = [
   'bg-tier-4/25 text-tier-4',
 ];
 
-/** Özellik rozeti: 1..20 arası sayı, kademesine göre renkli. */
-export function AttrBadge({ value }: { value: number }) {
+/** Özellik rozeti: 1..20 arası sayı, kademesine göre renkli. Az tanınan oyuncuda `value`–`hi` aralığı gösterilir. */
+export function AttrBadge({ value, hi }: { value: number; hi?: number }) {
+  if (hi !== undefined && hi > value) {
+    return (
+      <span
+        className={`inline-flex h-7 w-12 shrink-0 items-center justify-center rounded-md border border-dashed border-current/40 text-[12px] font-semibold tabular-nums ${TIER_CLASS[attrTier(Math.round((value + hi) / 2))]}`}
+      >
+        {value}–{hi}
+      </span>
+    );
+  }
   return (
     <span className={`inline-flex h-7 w-8 shrink-0 items-center justify-center rounded-md text-sm font-bold tabular-nums ${TIER_CLASS[attrTier(value)]}`}>
       {value}
@@ -37,7 +46,17 @@ export function ovrTier(value: number): number {
   return 0;
 }
 
-export function OvrBadge({ value, testId }: { value: number; testId?: string }) {
+export function OvrBadge({ value, hi, testId }: { value: number; hi?: number; testId?: string }) {
+  if (hi !== undefined && hi > value) {
+    return (
+      <span
+        className={`inline-flex h-7 w-12 shrink-0 items-center justify-center rounded-md border border-dashed border-current/40 text-[12px] font-semibold tabular-nums ${TIER_CLASS[ovrTier(Math.round((value + hi) / 2))]}`}
+        data-testid={testId}
+      >
+        {value}–{hi}
+      </span>
+    );
+  }
   return (
     <span
       className={`inline-flex h-7 w-9 shrink-0 items-center justify-center rounded-md text-sm font-bold tabular-nums ${TIER_CLASS[ovrTier(value)]}`}

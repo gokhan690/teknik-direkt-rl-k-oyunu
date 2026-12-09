@@ -69,6 +69,10 @@ export interface SeasonSnapshot {
   injuriesPerTeam: number;
   transfers: number;
   loans: number;
+  /** Sezon başında A takıma çıkan genç sayısı (kulüp başına) ve U19 kadrolarının ortalama büyüklüğü, CA'sı. */
+  youthPromoted: number;
+  u19Size: number;
+  u19Ca: number;
   problems: string[];
 }
 
@@ -247,6 +251,9 @@ function snapshot(game: GameState, startBalance: number, injuries: number, hash:
     injuriesPerTeam: injuries / game.clubs.length,
     transfers: game.transfers.history.filter((t) => t.kind === 'transfer' || t.kind === 'free').length,
     loans: game.transfers.history.filter((t) => t.kind === 'loan').length,
+    youthPromoted: game.transfers.history.filter((t) => t.kind === 'youth').length / game.clubs.length,
+    u19Size: game.clubs.reduce((s, c) => s + c.u19.length, 0) / game.clubs.length,
+    u19Ca: game.clubs.reduce((s, c) => s + c.u19.reduce((x, p) => x + p.ca, 0), 0) / Math.max(1, game.clubs.reduce((s, c) => s + c.u19.length, 0)),
     problems: stateProblems(game, 3),
   };
 }

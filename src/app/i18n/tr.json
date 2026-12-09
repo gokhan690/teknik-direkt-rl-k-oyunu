@@ -149,7 +149,9 @@
     },
     "onlyFit": "Yalnızca oynayabilecek olanlar",
     "xi": "İlk 11",
-    "bench": "Yedek"
+    "bench": "Yedek",
+    "training": "Antrenman",
+    "youth": "Altyapı"
   },
   "cols": {
     "pos": "Mvk",
@@ -471,9 +473,9 @@
   "transfers": {
     "tab": {
       "search": "Arama",
+      "scout": "Gözlem",
       "offers": "Teklifler",
-      "shortlist": "Takip",
-      "history": "Geçmiş"
+      "lists": "Listeler"
     },
     "transferBudget": "Transfer bütçesi",
     "wageRoom": "Maaş payı",
@@ -538,7 +540,9 @@
     "preSigned": "{{name}} ön anlaşmayı imzaladı; sezon sonunda katılacak.",
     "counterFor": "{{name}} için karşı teklif",
     "reviseFor": "{{name}} için yeni şartlar",
-    "sendCounter": "Karşı teklifi gönder"
+    "sendCounter": "Karşı teklifi gönder",
+    "shortlist": "Takip listesi",
+    "history": "Geçmiş"
   },
   "offerStatus": {
     "in": {
@@ -976,7 +980,9 @@
       "offer": "Tekliflere git",
       "season": "Sezon özetine git",
       "finance": "Mali duruma git",
-      "match": "Maç raporuna git"
+      "match": "Maç raporuna git",
+      "youth": "Altyapıya git",
+      "scout": "Raporlara git"
     },
     "welcome": {
       "title": "{{club}} kulübüne hoş geldin",
@@ -1262,5 +1268,71 @@
     "offerSeats": "+{{gain}} koltuk: {{cost}} · {{days}} gün",
     "start": "Yatırımı başlat",
     "noCash": "Kasa yetmiyor"
+  },
+  "training": {
+    "intensity": "Yoğunluk",
+    "facility": "Tesis düzeyi {{level}}",
+    "level": {
+      "0": "Hafif",
+      "1": "Normal",
+      "2": "Ağır"
+    },
+    "effect": {
+      "growth": "Gelişim hızı",
+      "sharp": "Maç formunu koruma",
+      "recovery": "Kondisyon toparlama",
+      "injury": "Antrenman sakatlığı riski"
+    },
+    "teamFocus": "Takım odağı",
+    "focus": {
+      "0": "Dengeli",
+      "1": "Teknik",
+      "2": "Zihinsel",
+      "3": "Fiziksel"
+    },
+    "focusHint": "Seçilen alandaki özellikler daha hızlı gelişir; öteki alanlar biraz geride kalır.",
+    "ownFocus": "Bireysel odak",
+    "ownFocusHint": "Oyuncu ek çalışmasını bu alana ayırır. Takım odağıyla aynı alan seçilirse etki katlanır."
+  },
+  "youth": {
+    "summary": "U19 kadrosu {{count}} / {{max}} · altyapı tesisi düzey {{level}}",
+    "players": "Oyuncular",
+    "table": "U19 ligi",
+    "empty": "Altyapıda oyuncu yok; yeni kuşak sezon başında gelir.",
+    "age": "{{age}} yaş",
+    "leaving": "son sezonu",
+    "tableTitle": "U19 ligi · {{round}}. hafta",
+    "line": "{{age}} yaş · U19'da {{apps}} maç, {{goals}} gol",
+    "promote": "A takıma çıkar",
+    "tooYoung": "A takım için çok genç",
+    "squadFull": "A takım kadrosu dolu",
+    "release": "Altyapıdan gönder"
+  },
+  "scout": {
+    "known": "Oyuncu hakkındaki bilgin",
+    "fogHint": "Az tanıdığın oyuncuların özellikleri aralık olarak görünür. Gözlemci izledikçe aralık daralır.",
+    "watching": "Gözlemcin bu oyuncuyu izliyor.",
+    "sendScout": "Gözlemci gönder",
+    "missions": "Görevler",
+    "busy": "{{busy}} / {{total}} gözlemci görevde",
+    "noMissions": "Süren görev yok.",
+    "kind": {
+      "0": "Oyuncu izleme",
+      "1": "Lig taraması",
+      "2": "Genç yetenekler",
+      "3": "Serbest oyuncular"
+    },
+    "kindNamed": {
+      "0": "{{name}}",
+      "1": "{{name}} taraması"
+    },
+    "missionLine": "{{date}} · {{count}} gün kaldı",
+    "found": "{{count}} oyuncu izlendi",
+    "cancel": "İptal",
+    "hint": "Lig taraması {{league}}, genç yetenekler {{young}}, serbest oyuncular {{free}} gün sürer. Tek bir oyuncuyu izletmek için ({{player}} gün) oyuncu ekranını kullan.",
+    "reports": "Raporlar",
+    "noReports": "Henüz rapor yok.",
+    "emptyReport": "Önerilecek oyuncu çıkmadı.",
+    "pickLeague": "Hangi lig taransın?"
   }
 }

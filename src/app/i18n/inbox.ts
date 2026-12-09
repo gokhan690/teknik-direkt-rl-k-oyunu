@@ -31,6 +31,10 @@ export function inboxTarget(item: InboxItemView): string | null {
       return '/game/club?tab=finance';
     case 'match':
       return '/game/report';
+    case 'youth':
+      return '/game/squad?tab=youth';
+    case 'scout':
+      return '/game/transfers?tab=scout';
     default:
       return null;
   }

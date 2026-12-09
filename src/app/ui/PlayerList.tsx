@@ -22,8 +22,18 @@ function usePlayerColumns(set: ColumnSet): Column[] {
     case 'general':
       return [
         { key: 'age', width: 'w-9', cell: (r) => num(r.age) },
-        { key: 'pot', width: 'w-9', cell: (r) => <span className="text-warn tabular-nums">{(r.pot / 2).toLocaleString('tr', { minimumFractionDigits: 1 })}</span> },
-        { key: 'ovr', width: 'w-10', cell: (r) => <OvrBadge value={r.ovr} /> },
+        {
+          key: 'pot',
+          width: 'w-11',
+          cell: (r) => (
+            <span className="text-warn tabular-nums">
+              {r.potHi > r.pot
+                ? `${(r.pot / 2).toLocaleString('tr')}–${(r.potHi / 2).toLocaleString('tr')}`
+                : (r.pot / 2).toLocaleString('tr', { minimumFractionDigits: 1 })}
+            </span>
+          ),
+        },
+        { key: 'ovr', width: 'w-12', cell: (r) => <OvrBadge value={r.ovr} hi={r.ovrHi} /> },
       ];
     case 'status':
       return [
