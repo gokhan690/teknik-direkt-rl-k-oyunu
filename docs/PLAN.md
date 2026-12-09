@@ -7,16 +7,29 @@ Telefon (dikey, 360 px) için
 Teknik kararlar verilmiş durumda: TS strict + React + Vite + Tailwind + Zustand; saf TS motor
 (Web Worker'da), tohumlu RNG, Dexie/IndexedDB kayıt, Vitest, tamamen kurgu veri.
 
-Kalıcı kurallar `CLAUDE.md` dosyasındadır. Fazlar sırayla uygulanır; her faz sonunda durulur ve
-gösterilir, bir sonraki faz ayrı onayla başlar.
+Kalıcı kurallar `CLAUDE.md` dosyasındadır. Fazlar sırayla ve durmadan uygulanır (kullanıcı kararı,
+Faz 0 sonrası); her faz "kapanış kapısı"ndan geçer ve kısa bir durum notuyla kapanır.
 
 ## Durum
 
 | Faz | Durum |
 |---|---|
-| Faz 0 — iskelet | tamamlandı (onay bekliyor) |
-| Faz 1 — oynanabilir çekirdek | onay bekliyor |
-| Faz 2–5 | planlanacak |
+| Faz 0 — iskelet | tamamlandı |
+| Faz 1 — oynanabilir çekirdek | sürüyor |
+| Faz 2 — tam transfer, finans, scouting, antrenman, altyapı | sırada |
+| Faz 3 — çok ülke, kupalar, YZ menajerler, yönetim ve basın | sırada |
+| Faz 4 — 2D maç, kadro dinamikleri, personel, milli takımlar | sırada |
+| Faz 5 — editör, denge ayarı, mağaza hazırlığı | sırada |
+
+### Verilen kararlar (Faz 0 sonrası)
+
+- Kapsam: Faz 1–5 art arda, faz sonunda onay beklenmeden.
+- §7'deki açık soruların hepsi varsayılanla: özellik 1–20 (içeride ×10), 18 + 18 takım, 3 düşer / 3 çıkar,
+  gerçek ülke/şehir adları + tamamen kurgu kulüpler, ilk ülke Türkiye, para birimi €, kulüp seçimi serbest,
+  hız ayarlı canlı anlatım + anında sonuç, ad "Teknik Direktör", sezon Ağustos–Mayıs, başlangıç 2026/27.
+- Yayın: GitHub Pages'e otomatik yayın (`.github/workflows/pages.yml`). Depo ayarlarında
+  Settings → Pages → Source: "GitHub Actions" seçilmelidir (bunu yalnızca depo sahibi yapabilir).
+- Kayıt şeması Faz 1 sonunda dondurulur; Faz 0/1 ara kayıtları desteklenmez.
 
 ---
 
@@ -349,7 +362,7 @@ fark vurgusu. Türkçe anlatım için ek yardımcıları (`'in/'ın/'un/'ün`, `
 
 Her görev: küçük, kendi testiyle biter, ayrı commit. `✓ ölçüt` kabul koşuludur.
 
-### Faz 0 — İskelet (bu onayla yapılacak tek faz)
+### Faz 0 — İskelet (tamamlandı)
 
 | # | Görev | ✓ Ölçüt |
 |---|---|---|
@@ -393,7 +406,7 @@ Oynanış yok; mimarinin uçtan uca kanıtı var (Worker ↔ arayüz ↔ kayıt 
 - **Kayıt şeması v1** yalnızca Faz 0 iskeletini içeriyor; Faz 1 bitene kadar "v0 dönemi" kuralı geçerli
   (bkz. CLAUDE.md), yani Faz 1'de dünya eklenirken şema serbestçe değişecek.
 
-### Faz 1 — Oynanabilir çekirdek (ayrı onayla)
+### Faz 1 — Oynanabilir çekirdek
 
 | # | Görev | ✓ Ölçüt |
 |---|---|---|

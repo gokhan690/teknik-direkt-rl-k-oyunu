@@ -57,7 +57,8 @@ Bir işi bitmiş saymadan önce `npm run check` yeşil olmalı; arayüze dokunul
   artışı + `migrations.ts` içinde `vN → vN+1` adımı + `tests/fixtures/saves/` altına eski sürüm örneği.
 - Yeni sürümün örnek kaydı: `WRITE_FIXTURE=1 npx vitest run tests/fixtures`. Var olan örnek dosyalar değiştirilmez.
 - Faz 1 bitene kadar şema "v0 dönemi"dir: migration altyapısı test edilir ama eski kayıtlarla uyumluluk
-  sözü verilmez. v1 Faz 1 sonunda sabitlenir.
+  sözü verilmez. Faz 1 sonunda şema dondurulur ve `MIN_SUPPORTED_VERSION` o sürüme çekilir; ondan sonra
+  her şekil değişikliği gerçek migration + örnek kayıtla gelir.
 - Bütçe: kayıt dosyası 20 MB altında.
 
 ## Test
@@ -79,7 +80,12 @@ Bir işi bitmiş saymadan önce `npm run check` yeşil olmalı; arayüze dokunul
 
 ## Çalışma düzeni
 
-- Fazlar sırayla yapılır. Her faz sonunda dur, sonucu göster, bir sonraki faz için onay bekle.
+- Fazlar sırayla ve **durmadan** yapılır (kullanıcı kararı); faz sonunda onay beklenmez.
+- Bir faz, **kapanış kapısı** geçilmeden kapanmaz: `npm run check` + `npm run balance` + `npm run e2e` yeşil →
+  `docs/PLAN.md` durum tablosu ve fazın sonuç notları güncel → commit + push → CI yeşil → kısa durum notu.
 - Her faz sonunda oyun baştan sona çalışır durumda olmalı.
-- Görevler küçük ve kendi testiyle biter; her görev ayrı commit.
+- Görevler küçük ve kendi testiyle biter; her görev ayrı commit. Biten görev `docs/PLAN.md` içinde işaretlenir
+  (uzun oturumlarda kalıcı hafıza orasıdır).
 - Yeni faz başlarken görev listesi `docs/PLAN.md` dosyasına eklenir, biten fazın durumu güncellenir.
+- Bir sistem basitleştirilirse sessizce atlanmaz; `docs/PLAN.md` sonuç notlarına "basitleştirildi: …" yazılır.
+- Yalnızca kullanıcıya ait kararlar (mağaza hesabı, imza anahtarı vb.) durum notunda sorulur; iş durmaz.
