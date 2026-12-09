@@ -1,12 +1,16 @@
 /**
  * Arayüzsüz denge testi koşum takımı.
  *
- * Motoru Worker ve arayüz olmadan doğrudan çalıştırır, sezonlar boyunca simüle eder ve
- * metrikleri hedef aralıklarla karşılaştırır. Faz 1'de maç, lig ve ekonomi metrikleri
- * (docs/PLAN.md §4) buradaki listeye eklenir.
+ * Motoru Worker ve arayüz olmadan doğrudan çalıştırır, sezonlar boyunca simüle eder ve metrikleri
+ * toplar. Kullanıcının kulübünü basit bir "bot menajer" yönetir: maçtan önce kadroyu otomatik seçer,
+ * maçları hızlı sonuçla geçer, biten sözleşmeleri yeniler, kalabalık kadroyu toplar.
  */
 import { performance } from 'node:perf_hooks';
-import { advance, createGame, encodeSaveFile, hashGame, serializeGame, type GameState } from '../../src/engine';
+import {
+  acknowledgeSeasonEnd, advance, autoPickUserLineup, createGame, encodeSaveFile, finishUserMatch, hashGame,
+  releaseOwnPlayer, renewContract, runQuery, serializeGame, stateProblems, type GameState, type MatchState,
+  type TeamStats,
+} from '../../src/engine';
 
 export interface Metric {
   id: string;
@@ -18,39 +22,276 @@ export interface Metric {
   unit?: string;
 }
 
+export interface MatchTotals {
+  matches: number;
+  goals: number;
+  home: number;
+  draw: number;
+  away: number;
+  nilNil: number;
+  bigMargin: number;
+  shots: number;
+  onTarget: number;
+  xg: number;
+  /** Penaltı dışı gol ve xG (sapma hesabı için hepsi dahil tutulur). */
+  yellows: number;
+  reds: number;
+  pens: number;
+  corners: number;
+  fouls: number;
+  offsides: number;
+  passes: number;
+  passOk: number;
+  possExtreme: number;
+}
+
+export interface SeasonSnapshot {
+  season: number;
+  hash: string;
+  /** Üst lig: şampiyon ve sonuncunun maç başına puanı, gol kralı. */
+  championPpg: number;
+  bottomPpg: number;
+  topScorer: number;
+  /** Kadro gücü ↔ puan sırası korelasyonu (ligler ortalaması). */
+  strengthCorrelation: number;
+  avgRating: number;
+  avgCa: number;
+  avgAge: number;
+  squadMin: number;
+  squadMax: number;
+  totalBalance: number;
+  wageToIncome: number;
+  valueMedian: number;
+  valueTop: number;
+  bankrupt: number;
+  players: number;
+  freeAgents: number;
+  injuriesPerTeam: number;
+  transfers: number;
+  problems: string[];
+}
+
 export interface SimulationRun {
   game: GameState;
-  seasons: number;
+  seasons: SeasonSnapshot[];
+  /** Oyun başındaki dünya (1 Temmuz). */
+  start: { avgCa: number; avgAge: number; valueMedian: number; valueTop: number };
+  totals: MatchTotals;
   weeks: number;
   /** Simülasyonun toplam süresi (ms). */
   elapsedMs: number;
   /** En yavaş haftanın süresi (ms). */
   slowestWeekMs: number;
-  /** Her sezon sonundaki durum özeti. */
-  seasonHashes: string[];
 }
 
-export const DAYS_PER_SEASON = 364;
+function emptyTotals(): MatchTotals {
+  return {
+    matches: 0, goals: 0, home: 0, draw: 0, away: 0, nilNil: 0, bigMargin: 0, shots: 0, onTarget: 0, xg: 0, yellows: 0,
+    reds: 0, pens: 0, corners: 0, fouls: 0, offsides: 0, passes: 0, passOk: 0, possExtreme: 0,
+  };
+}
 
-/** Verilen tohumla `seasons` sezonu hafta hafta simüle eder. */
-export function simulateSeasons(seed: string, seasons: number): SimulationRun {
-  const game = createGame({ seed, managerName: 'Denge Testi' });
-  const seasonHashes: string[] = [];
-  let slowestWeekMs = 0;
-  let weeks = 0;
-  const start = performance.now();
-  for (let season = 0; season < seasons; season++) {
-    const seasonEnd = game.today + DAYS_PER_SEASON;
-    while (game.today < seasonEnd) {
-      const weekStart = performance.now();
-      const weekEnd = Math.min(game.today + 7, seasonEnd);
-      while (game.today < weekEnd) advance(game, { maxDays: weekEnd - game.today });
-      slowestWeekMs = Math.max(slowestWeekMs, performance.now() - weekStart);
-      weeks++;
-    }
-    seasonHashes.push(hashGame(game));
+function addMatch(t: MatchTotals, score: readonly number[], stats: readonly TeamStats[]): void {
+  const [hg, ag] = [score[0]!, score[1]!];
+  t.matches++;
+  t.goals += hg + ag;
+  if (hg > ag) t.home++;
+  else if (hg < ag) t.away++;
+  else t.draw++;
+  if (hg + ag === 0) t.nilNil++;
+  if (Math.abs(hg - ag) >= 5) t.bigMargin++;
+  const poss = stats[0]!.poss / Math.max(1, stats[0]!.poss + stats[1]!.poss);
+  if (poss < 0.3 || poss > 0.7) t.possExtreme++;
+  for (const s of stats) {
+    t.shots += s.shots;
+    t.onTarget += s.onTarget;
+    t.xg += s.xg;
+    t.yellows += s.yellows;
+    t.reds += s.reds;
+    t.pens += s.pens;
+    t.corners += s.corners;
+    t.fouls += s.fouls;
+    t.offsides += s.offsides;
+    t.passes += s.passes;
+    t.passOk += s.passOk;
   }
-  return { game, seasons, weeks, elapsedMs: performance.now() - start, slowestWeekMs, seasonHashes };
+}
+
+const AGE_DAYS = 365.2425;
+
+function quantile(sorted: number[], q: number): number {
+  if (sorted.length === 0) return 0;
+  return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))]!;
+}
+
+function spearman(a: number[], b: number[]): number {
+  const rank = (values: number[]) => {
+    const order = values.map((v, i) => ({ v, i })).sort((x, y) => y.v - x.v);
+    const out = new Array<number>(values.length);
+    order.forEach((o, r) => (out[o.i] = r));
+    return out;
+  };
+  const ra = rank(a);
+  const rb = rank(b);
+  const n = a.length;
+  let d2 = 0;
+  for (let i = 0; i < n; i++) d2 += (ra[i]! - rb[i]!) * (ra[i]! - rb[i]!);
+  return 1 - (6 * d2) / (n * (n * n - 1));
+}
+
+function worldStats(game: GameState) {
+  const signed = game.players.filter((p) => p.clubId !== null);
+  const values = signed.map((p) => p.value).sort((x, y) => x - y);
+  return {
+    avgCa: signed.reduce((s, p) => s + p.ca, 0) / signed.length,
+    avgAge: signed.reduce((s, p) => s + (game.today - p.birth) / AGE_DAYS, 0) / signed.length,
+    valueMedian: quantile(values, 0.5),
+    valueTop: quantile(values, 0.99),
+  };
+}
+
+function clubStrength(game: GameState, clubId: number): number {
+  const top = game.players.filter((p) => p.clubId === clubId).map((p) => p.ca).sort((x, y) => y - x).slice(0, 14);
+  return top.reduce((s, v) => s + v, 0) / Math.max(1, top.length);
+}
+
+/** Bot menajer: sözleşmesi bu sezon biten işe yarar oyuncuları yeniler, kalabalık kadroyu toplar. */
+function manageSquad(game: GameState): void {
+  const squad = runQuery(game, 'squad', {}).players.sort((a, b) => b.ovr - a.ovr);
+  const keep = new Set(squad.slice(0, 24).map((p) => p.id));
+  for (const row of squad) {
+    if (row.contractYear > game.season + 1) continue;
+    if (!keep.has(row.id) && row.age > 22) continue;
+    const view = runQuery(game, 'player', { id: row.id });
+    try {
+      renewContract(game, row.id, view.renewal!.demand, row.age >= 31 ? 1 : 3);
+    } catch {
+      // Bütçe yetmezse oyuncu sezon sonunda ayrılır.
+    }
+  }
+  for (const row of squad.slice(30).reverse()) {
+    try {
+      releaseOwnPlayer(game, row.id);
+    } catch {
+      break;
+    }
+  }
+}
+
+function snapshot(game: GameState, startBalance: number, injuries: number, hash: string): SeasonSnapshot {
+  const top = game.comps[0]!;
+  const games = top.rounds;
+  const inTop = new Set(top.clubs);
+  let topScorer = 0;
+  let ratingSum = 0;
+  let rated = 0;
+  for (const p of game.players) {
+    if (p.clubId !== null && inTop.has(p.clubId) && p.stats.goals > topScorer) topScorer = p.stats.goals;
+    ratingSum += p.stats.ratingSum;
+    rated += p.stats.rated;
+  }
+  let correlation = 0;
+  for (const comp of game.comps) {
+    correlation += spearman(comp.table.map((r) => clubStrength(game, r.club)), comp.table.map((r) => r.pts));
+  }
+  const stats = worldStats(game);
+  const sizes = game.clubs.map((c) => c.squad.length);
+  let income = 0;
+  let wages = 0;
+  let bankrupt = 0;
+  let balance = 0;
+  for (const club of game.clubs) {
+    const ledger = club.fin.ledger;
+    // Kalem sırası: tickets, tv, sponsor, prize, sales, otherIn | wages, purchases, …
+    income += ledger[0]! + ledger[1]! + ledger[2]! + ledger[3]!;
+    wages += ledger[6]!;
+    balance += club.fin.balance;
+    const yearly = ledger[0]! + ledger[1]! + ledger[2]! + ledger[3]!;
+    if (club.fin.balance < -0.5 * yearly) bankrupt++;
+  }
+  void startBalance;
+  return {
+    season: game.season,
+    hash,
+    championPpg: top.table[0]!.pts / games,
+    bottomPpg: top.table[top.table.length - 1]!.pts / games,
+    topScorer,
+    strengthCorrelation: correlation / game.comps.length,
+    avgRating: rated === 0 ? 0 : ratingSum / rated / 10,
+    avgCa: stats.avgCa,
+    avgAge: stats.avgAge,
+    squadMin: Math.min(...sizes),
+    squadMax: Math.max(...sizes),
+    totalBalance: balance,
+    wageToIncome: wages / Math.max(1, income),
+    valueMedian: stats.valueMedian,
+    valueTop: stats.valueTop,
+    bankrupt,
+    players: game.players.length,
+    freeAgents: game.players.filter((p) => p.clubId === null).length,
+    injuriesPerTeam: injuries / game.clubs.length,
+    transfers: game.transfers.history.filter((t) => t.kind === 'transfer' || t.kind === 'free').length,
+    problems: stateProblems(game, 3),
+  };
+}
+
+/** Verilen tohumla `seasons` sezonu gün gün simüle eder. */
+export function simulateSeasons(seed: string, seasons: number, clubId = 0, withHash = true): SimulationRun {
+  const game = createGame({ seed, managerName: 'Denge Testi', clubId });
+  const start = worldStats(game);
+  const totals = emptyTotals();
+  const snapshots: SeasonSnapshot[] = [];
+  const onMatch = (ms: MatchState) => addMatch(totals, ms.score, [ms.teams[0].stats, ms.teams[1].stats]);
+  const injuredUntil = new Map<number, number>();
+  let injuries = 0;
+  let slowestWeekMs = 0;
+  let weekMs = 0;
+  let days = 0;
+  let renewedIn = -1;
+  const t0 = performance.now();
+  const finalSeason = game.season + seasons;
+  const startBalance = game.clubs.reduce((s, c) => s + c.fin.balance, 0);
+
+  while (game.season < finalSeason) {
+    const dayStart = performance.now();
+    const result = advance(game, { maxDays: 1, onMatch });
+    if (result.stop === 'match') {
+      autoPickUserLineup(game);
+      const report = finishUserMatch(game);
+      addMatch(totals, report.score, report.stats);
+    }
+    weekMs += performance.now() - dayStart;
+    if (result.daysAdvanced > 0) {
+      days++;
+      if (days % 7 === 0) {
+        slowestWeekMs = Math.max(slowestWeekMs, weekMs);
+        weekMs = 0;
+      }
+    }
+    // Ölçüm (süreye dahil değil): yeni sakatlıklar.
+    for (const p of game.players) {
+      if (p.injury === null || p.clubId === null) continue;
+      if (injuredUntil.get(p.id) !== p.injury.until) {
+        injuredUntil.set(p.id, p.injury.until);
+        injuries++;
+      }
+    }
+    if (result.stop === 'seasonEnd') {
+      snapshots.push(snapshot(game, startBalance, injuries, withHash ? hashGame(game) : ''));
+      injuries = 0;
+      injuredUntil.clear();
+      acknowledgeSeasonEnd(game);
+    }
+    // Nisan uyarısından sonra (ve sezon başında) bot kadrosunu düzenler.
+    const month = runQuery(game, 'shell').date.month;
+    if ((month === 4 || month === 7) && renewedIn !== game.season * 100 + month) {
+      renewedIn = game.season * 100 + month;
+      manageSquad(game);
+    }
+  }
+  return {
+    game, seasons: snapshots, start, totals, weeks: Math.floor(days / 7), elapsedMs: performance.now() - t0, slowestWeekMs,
+  };
 }
 
 /** Kayıt dosyasının sıkıştırılmamış boyutu (bayt). */
@@ -62,7 +303,7 @@ export function isInRange(metric: Metric): boolean {
   return metric.value >= metric.min && metric.value <= metric.max;
 }
 
-const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(3));
+const fmt = (n: number) => (Number.isInteger(n) ? String(n) : Math.abs(n) >= 100 ? n.toFixed(1) : n.toFixed(3));
 
 /** Metrikleri hizalı bir tablo olarak yazar. */
 export function formatReport(title: string, metrics: Metric[]): string {

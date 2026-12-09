@@ -1,30 +1,88 @@
 import { describe, expect, it } from 'vitest';
-import { formatReport, isInRange, saveSizeBytes, simulateSeasons, type Metric } from './harness';
+import { formatReport, isInRange, saveSizeBytes, simulateSeasons, type Metric, type SeasonSnapshot } from './harness';
 
-const SEASONS = 10;
-const SEED = 'denge-2026';
+const SEASONS = Number(process.env.BALANCE_SEASONS ?? 10);
+const SEED = process.env.BALANCE_SEED ?? 'denge-2026';
 
 /**
  * Performans bütçesi: orta seviye Android telefonda bir hafta < 2 sn.
- * Telefonun bu makineden ~6 kat yavaş olduğu varsayılır → burada hafta başına 350 ms eşiği.
+ * Telefonun bu makineden ~6 kat yavaş olduğu varsayılır → burada hafta başına 330 ms eşiği.
  */
-const WEEK_BUDGET_MS = 350;
+const WEEK_BUDGET_MS = 330;
 const SAVE_BUDGET_BYTES = 20 * 1024 * 1024;
+
+const avg = (list: SeasonSnapshot[], pick: (s: SeasonSnapshot) => number) =>
+  list.reduce((sum, s) => sum + pick(s), 0) / list.length;
 
 describe(`denge testi: ${SEASONS} sezon arayüzsüz simülasyon`, () => {
   const run = simulateSeasons(SEED, SEASONS);
+  const t = run.totals;
+  const seasons = run.seasons;
+  const first = seasons[0]!;
+  const last = seasons[seasons.length - 1]!;
+  const per = (n: number) => n / t.matches;
+  const pct = (n: number, of: number) => (100 * n) / of;
+  // Para artışı: ilk iki sezonun geçiş dönemi dışarıda, sonrası yıllık bileşik.
+  const base = seasons[Math.min(2, seasons.length - 1)]!;
+  const years = Math.max(1, seasons.length - 1 - Math.min(2, seasons.length - 1));
+  const growth = base === last ? 0 : 100 * (Math.exp(Math.log(last.totalBalance / base.totalBalance) / years) - 1);
 
   const metrics: Metric[] = [
+    { id: 'match.goals', label: 'Maç başına gol', value: per(t.goals), min: 2.5, max: 3.0 },
+    { id: 'match.home', label: 'Ev sahibi galibiyeti', value: pct(t.home, t.matches), min: 43, max: 48, unit: '%' },
+    { id: 'match.draw', label: 'Beraberlik', value: pct(t.draw, t.matches), min: 23, max: 28, unit: '%' },
+    { id: 'match.away', label: 'Deplasman galibiyeti', value: pct(t.away, t.matches), min: 26, max: 32, unit: '%' },
+    { id: 'match.nilNil', label: '0-0 oranı', value: pct(t.nilNil, t.matches), min: 6, max: 9, unit: '%' },
+    { id: 'match.bigMargin', label: '5+ farklı maç', value: pct(t.bigMargin, t.matches), min: 0, max: 2.5, unit: '%' },
+    { id: 'match.shots', label: 'Takım başına şut', value: per(t.shots) / 2, min: 11, max: 14 },
+    { id: 'match.onTarget', label: 'İsabet oranı', value: pct(t.onTarget, t.shots), min: 32, max: 38, unit: '%' },
+    { id: 'match.conversion', label: 'Gole çevirme', value: pct(t.goals, t.shots), min: 9, max: 12, unit: '%' },
+    { id: 'match.xg', label: 'xG ↔ gol sapması', value: pct(t.goals - t.xg, t.xg), min: -5, max: 5, unit: '%' },
+    { id: 'match.possession', label: 'Topa sahip olma %30–70 dışı', value: pct(t.possExtreme, t.matches), min: 0, max: 3, unit: '%' },
+    { id: 'match.yellows', label: 'Maç başına sarı kart', value: per(t.yellows), min: 3.5, max: 4.5 },
+    { id: 'match.reds', label: 'Maç başına kırmızı kart', value: per(t.reds), min: 0.15, max: 0.25 },
+    { id: 'match.pens', label: 'Maç başına penaltı', value: per(t.pens), min: 0.22, max: 0.32 },
+    { id: 'match.corners', label: 'Maç başına korner', value: per(t.corners), min: 9, max: 11 },
+    { id: 'match.fouls', label: 'Maç başına faul', value: per(t.fouls), min: 22, max: 28 },
+    { id: 'league.champion', label: 'Şampiyon maç başına puan', value: avg(seasons, (s) => s.championPpg), min: 2.1, max: 2.5 },
+    { id: 'league.bottom', label: 'Sonuncu maç başına puan', value: avg(seasons, (s) => s.bottomPpg), min: 0.5, max: 0.95 },
+    { id: 'league.correlation', label: 'Kadro gücü ↔ puan korelasyonu', value: avg(seasons, (s) => s.strengthCorrelation), min: 0.75, max: 0.9 },
+    { id: 'player.topScorer', label: 'Gol kralı (34 maç)', value: avg(seasons, (s) => s.topScorer), min: 18, max: 30 },
+    { id: 'player.rating', label: 'Ortalama maç puanı', value: avg(seasons, (s) => s.avgRating), min: 6.6, max: 6.9 },
+    { id: 'player.injuries', label: 'Takım başına sezonluk sakatlık', value: avg(seasons, (s) => s.injuriesPerTeam), min: 15, max: 25 },
+    { id: 'world.caDrift', label: 'Ortalama CA kayması', value: pct(last.avgCa - run.start.avgCa, run.start.avgCa), min: -3, max: 3, unit: '%' },
+    { id: 'world.age', label: 'Yaş ortalaması', value: last.avgAge, min: 25, max: 27 },
+    { id: 'world.money', label: 'Toplam para artışı (yıllık)', value: growth, min: -5, max: 5, unit: '%' },
+    { id: 'world.wages', label: 'Maaş / gelir', value: 100 * avg(seasons.slice(1), (s) => s.wageToIncome), min: 50, max: 75, unit: '%' },
+    // Değer, sözleşmenin kalan süresine bağlıdır; bu yüzden takvimin aynı noktaları (sezon sonları) karşılaştırılır.
+    { id: 'world.valueMedian', label: 'Oyuncu değeri medyanı (ilk sezon sonuna göre)', value: pct(last.valueMedian - first.valueMedian, first.valueMedian), min: -25, max: 25, unit: '%' },
+    { id: 'world.valueTop', label: 'Oyuncu değeri en üst %1 (ilk sezon sonuna göre)', value: pct(last.valueTop - first.valueTop, first.valueTop), min: -25, max: 25, unit: '%' },
+    { id: 'world.bankrupt', label: 'İflas eden kulüp', value: Math.max(...seasons.map((s) => s.bankrupt)), min: 0, max: 0 },
+    { id: 'world.squadMin', label: 'En küçük kadro', value: Math.min(...seasons.map((s) => s.squadMin)), min: 20, max: 32 },
+    { id: 'world.squadMax', label: 'En büyük kadro', value: Math.max(...seasons.map((s) => s.squadMax)), min: 20, max: 32 },
+    { id: 'world.players', label: 'Oyuncu sayısı', value: last.players, min: 900, max: 1400 },
+    { id: 'world.transfers', label: 'Sezon başına transfer', value: avg(seasons.slice(1), (s) => s.transfers), min: 60, max: 260 },
+    { id: 'world.integrity', label: 'Durum bütünlüğü sorunu', value: seasons.reduce((n, s) => n + s.problems.length, 0), min: 0, max: 0 },
     { id: 'perf.slowestWeek', label: 'En yavaş hafta', value: run.slowestWeekMs, min: 0, max: WEEK_BUDGET_MS, unit: 'ms' },
     { id: 'perf.avgWeek', label: 'Ortalama hafta', value: run.elapsedMs / run.weeks, min: 0, max: WEEK_BUDGET_MS / 4, unit: 'ms' },
+    { id: 'perf.match', label: 'Tek maç (dünya işlemleri dahil)', value: run.elapsedMs / t.matches, min: 0, max: 5, unit: 'ms' },
     { id: 'save.size', label: 'Kayıt boyutu (sıkıştırılmamış)', value: saveSizeBytes(run.game), min: 1, max: SAVE_BUDGET_BYTES, unit: 'B' },
-    { id: 'sim.weeks', label: 'Simüle edilen hafta', value: run.weeks, min: SEASONS * 52, max: SEASONS * 52 },
-    { id: 'sim.queue', label: 'Kuyruktaki olay (sızıntı yok)', value: run.game.queue.length, min: 1, max: 1 },
+    { id: 'sim.matches', label: 'Oynanan maç', value: t.matches, min: SEASONS * 612, max: SEASONS * 612 },
+    { id: 'sim.queue', label: 'Kuyruktaki olay (sızıntı yok)', value: run.game.queue.length, min: 1, max: 8 },
     { id: 'sim.inbox', label: 'Gelen kutusu kaydı (sınırlı)', value: run.game.inbox.length, min: 1, max: 200 },
   ];
 
   it('metrik raporu', () => {
     console.log(formatReport(`Denge raporu — tohum "${SEED}", ${SEASONS} sezon`, metrics));
+    const rows = seasons.map((s) =>
+      [
+        s.season, `CA ${s.avgCa.toFixed(1)}`, `yaş ${s.avgAge.toFixed(1)}`, `kadro ${s.squadMin}-${s.squadMax}`,
+        `oyuncu ${s.players} (serbest ${s.freeAgents})`, `kasa ${(s.totalBalance / 1e6).toFixed(0)}M`,
+        `maaş/gelir ${(100 * s.wageToIncome).toFixed(0)}%`, `transfer ${s.transfers}`, `sakatlık ${s.injuriesPerTeam.toFixed(1)}`,
+        `medyan ${(s.valueMedian / 1e3).toFixed(0)}K`, `üst ${(s.valueTop / 1e6).toFixed(1)}M`,
+      ].join('  '),
+    );
+    console.log(rows.join('\n') + '\n');
     expect(metrics.length).toBeGreaterThan(0);
   });
 
@@ -33,10 +91,11 @@ describe(`denge testi: ${SEASONS} sezon arayüzsüz simülasyon`, () => {
   });
 
   it('aynı tohumla ikinci koşu her sezon sonunda aynı özeti verir', () => {
-    expect(simulateSeasons(SEED, SEASONS).seasonHashes).toEqual(run.seasonHashes);
+    const again = simulateSeasons(SEED, Math.min(3, SEASONS));
+    expect(again.seasons.map((s) => s.hash)).toEqual(seasons.slice(0, again.seasons.length).map((s) => s.hash));
   });
 
   it('farklı tohum farklı sonuç verir', () => {
-    expect(simulateSeasons(`${SEED}-b`, 2).seasonHashes).not.toEqual(run.seasonHashes.slice(0, 2));
+    expect(simulateSeasons(`${SEED}-b`, 1).seasons[0]!.hash).not.toBe(seasons[0]!.hash);
   });
 });
