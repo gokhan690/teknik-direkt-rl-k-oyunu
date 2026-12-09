@@ -1,0 +1,278 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Navigate, useNavigate } from 'react-router-dom';
+import type { MatchPlayerView } from '../../engine';
+import { describeEvent } from '../i18n/commentary';
+import { formatRating } from '../i18n/format';
+import { gameStore, useGame, useQuery } from '../store';
+import { usePrimaryAction } from '../store/ui';
+import { Chip, pctClass, PosTag } from '../ui/badges';
+import { Button } from '../ui/Button';
+import { Scoreboard, StatCompare } from '../ui/MatchParts';
+import { Sheet } from '../ui/Sheet';
+import { Loading, SectionTitle } from '../ui/SubHeader';
+import { Segment, Tabs } from '../ui/Tabs';
+
+/** Hız kademesi → her adımda oynanan maç saniyesi (adımlar 450 ms arayla atılır). */
+const SPEEDS = [
+  { value: 1, seconds: 20 },
+  { value: 2, seconds: 50 },
+  { value: 4, seconds: 140 },
+] as const;
+const TICK_MS = 450;
+const SHOWN_EVENTS = 60;
+
+type Tab = 'feed' | 'stats' | 'lineup';
+
+function PreMatch() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const home = useQuery('home');
+  const tactic = useQuery('tactic');
+  const cmd = useGame((s) => s.cmd);
+  const busy = useGame((s) => s.busy);
+  const blocked = tactic ? tactic.problems.some((p) => p !== 'unavailable' && p !== 'bench') : true;
+
+  usePrimaryAction({
+    label: t('match.start'),
+    testId: 'match-start',
+    disabled: blocked,
+    onClick: () => void cmd('matchStart', {}),
+  });
+
+  if (!home || !tactic || !home.next) return <Loading />;
+  return (
+    <div data-testid="pre-match">
+      <Scoreboard clubs={[home.next.home, home.next.away]} score={null} status={t('home.nextMeta', { comp: home.next.comp, round: home.next.round })} />
+      <div className="flex flex-col gap-3 p-3">
+        {tactic.problems.length > 0 && (
+          <div className="rounded-xl border border-danger/50 bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">
+            {tactic.problems.map((problem) => (
+              <p key={problem}>{t(`problem.${problem}`)}</p>
+            ))}
+          </div>
+        )}
+        <p className="text-sm text-muted">{t('match.preHint')}</p>
+        <Button block className="h-12" onClick={() => navigate('/game/squad?tab=tactic')} data-testid="pre-tactic">
+          {t('match.toTactic')}
+        </Button>
+        {tactic.problems.length > 0 && (
+          <Button block className="h-12" disabled={busy} onClick={() => void cmd('autoPick', {})} data-testid="pre-autopick">
+            {t('tactic.autoPick')}
+          </Button>
+        )}
+        <Button
+          block
+          className="h-12"
+          disabled={busy}
+          data-testid="quick-result"
+          onClick={() =>
+            void (async () => {
+              if (blocked && (await cmd('autoPick', {})) === undefined) return;
+              if ((await cmd('matchFinish', {})) !== undefined) navigate('/game/report', { replace: true });
+            })()
+          }
+        >
+          {t('match.quickResult')}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function LiveMatch() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const match = useQuery('match', {});
+  const catalog = useQuery('catalog');
+  const cmd = useGame((s) => s.cmd);
+  const busy = useGame((s) => s.busy);
+  const [playing, setPlaying] = useState(true);
+  const [speed, setSpeed] = useState<number>(1);
+  const [tab, setTab] = useState<Tab>('feed');
+  const [subOut, setSubOut] = useState<MatchPlayerView | null>(null);
+  const stepping = useRef(false);
+
+  const period = match?.period ?? 0;
+  const running = playing && (period === 0 || period === 1 || period === 3);
+
+  // Maç saati: aralıklarla motoru bir adım ilerletir. Devre arasında ve maç sonunda kendiliğinden durur.
+  useEffect(() => {
+    if (!running) return;
+    const seconds = SPEEDS.find((s) => s.value === speed)?.seconds ?? 20;
+    const timer = setInterval(() => {
+      if (stepping.current) return;
+      stepping.current = true;
+      void gameStore
+        .getState()
+        .cmd('matchStep', { seconds }, { quiet: true })
+        .then((result) => {
+          stepping.current = false;
+          if (result === undefined) setPlaying(false);
+        });
+    }, TICK_MS);
+    return () => clearInterval(timer);
+  }, [running, speed]);
+
+  const finish = async () => {
+    setPlaying(false);
+    if ((await cmd('matchFinish', {})) !== undefined) navigate('/game/report', { replace: true });
+  };
+
+  usePrimaryAction(
+    period === 4
+      ? { label: t('match.finish'), testId: 'match-finish', onClick: () => void finish() }
+      : period === 2
+        ? {
+            label: t('match.secondHalf'),
+            testId: 'match-second-half',
+            onClick: () => void cmd('matchStep', { seconds: 1 }, { quiet: true }).then(() => setPlaying(true)),
+          }
+        : { label: t(playing ? 'match.pause' : 'match.resume'), testId: 'match-toggle', onClick: () => setPlaying(!playing) },
+  );
+
+  const names = useMemo(() => new Map((match?.players ?? []).map((p) => [p.id, p.name])), [match]);
+  if (!match || !catalog) return <Loading />;
+
+  const status =
+    period === 4
+      ? t('match.fullTime')
+      : period === 2
+        ? t('match.halfTime')
+        : period === 0
+          ? t('match.aboutToStart')
+          : match.added > 0
+            ? `${match.minute}+${match.added}'`
+            : `${match.minute}'`;
+
+  const first = Math.max(0, match.events.length - SHOWN_EVENTS);
+  const feed = match.events.slice(first).map((event, i) => describeEvent(t, catalog, event, first + i, names, match.clubs)).reverse();
+  const mine = match.players.filter((p) => p.side === match.userSide);
+  const onPitch = mine.filter((p) => p.slot >= 0).sort((a, b) => a.slot - b.slot);
+  // Yedekler: çıkan oyuncunun mevkisine, sonra hattına uyanlar öne gelir.
+  const fit = (p: MatchPlayerView) =>
+    subOut === null ? 0 : p.pos === subOut.pos ? 0 : catalog.posLine[p.pos] === catalog.posLine[subOut.pos] ? 1 : 2;
+  const bench = mine.filter((p) => p.slot === -1).sort((a, b) => fit(a) - fit(b));
+  const canSub = match.subsLeft > 0 && period !== 4;
+
+  return (
+    <div data-testid="live-match">
+      <Scoreboard clubs={match.clubs} score={match.score} status={status} />
+      <div className="flex items-center gap-2 px-3 pt-3">
+        <div className="min-w-0 flex-1">
+          <Segment
+            label={t('match.speed')}
+            value={speed}
+            onChange={setSpeed}
+            testId="match-speed"
+            options={SPEEDS.map((s) => ({ value: s.value, label: t('match.speedValue', { value: s.value }) }))}
+          />
+        </div>
+        <Button className="shrink-0 px-3" disabled={busy || period === 4} onClick={() => void finish()} data-testid="quick-result">
+          {t('match.quickResult')}
+        </Button>
+      </div>
+      <div className="mt-3">
+        <Tabs
+          label={t('match.sections')}
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: 'feed', label: t('match.tab.feed') },
+            { value: 'stats', label: t('match.tab.stats') },
+            { value: 'lineup', label: t('match.tab.lineup') },
+          ]}
+        />
+      </div>
+
+      {tab === 'feed' && (
+        <ol className="divide-y divide-line" data-testid="commentary" aria-live="polite">
+          {feed.map((line, i) => (
+            <li key={feed.length - i} className={`flex gap-2 px-3 py-2 ${line.tone === 'goal' ? 'bg-accent/10' : ''}`}>
+              <span className="w-11 shrink-0 text-[13px] text-muted tabular-nums">{line.minute}</span>
+              <span
+                className={`min-w-0 flex-1 text-[14px] leading-snug ${line.tone === 'goal' ? 'font-semibold text-accent' : line.tone === 'card' ? 'text-warn' : line.tone === 'info' ? 'text-muted' : ''}`}
+              >
+                {line.text}
+              </span>
+            </li>
+          ))}
+          {feed.length === 0 && <li className="px-3 py-6 text-center text-muted">{t('match.aboutToStart')}</li>}
+        </ol>
+      )}
+
+      {tab === 'stats' && <StatCompare stats={match.stats} />}
+
+      {tab === 'lineup' && (
+        <div className="flex flex-col gap-4 p-3">
+          <div>
+            <p className="mb-1 text-[13px] text-muted">{t('tactic.mentality.label')}</p>
+            <Segment
+              label={t('tactic.mentality.label')}
+              value={match.tactic.mentality}
+              testId="match-mentality"
+              onChange={(value) => void cmd('matchTactic', { tactic: { ...match.tactic, mentality: value } }, { quiet: true })}
+              options={[1, 2, 3, 4, 5].map((value) => ({ value, label: t(`tactic.mentality.${value}`) }))}
+            />
+          </div>
+          <section>
+            <SectionTitle trailing={<span className="text-[12px] text-muted">{t('match.subsLeft', { count: match.subsLeft })}</span>}>{t('match.onPitch')}</SectionTitle>
+            <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+              {onPitch.map((p) => (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    disabled={!canSub}
+                    onClick={() => setSubOut(p)}
+                    className="flex min-h-12 w-full items-center gap-2 px-3 text-left active:bg-surface-2"
+                    data-testid="pitch-player"
+                  >
+                    <PosTag pos={catalog.positions[p.pos]!} line={catalog.posLine[p.pos]!} />
+                    <span className="min-w-0 flex-1 truncate text-[15px]">{p.name}</span>
+                    {p.goals > 0 && <Chip tone="accent">{t('match.goals', { count: p.goals })}</Chip>}
+                    {p.yellow > 0 && <Chip tone="warn">{t('match.yellow')}</Chip>}
+                    {p.injured && <Chip tone="danger">{t('match.injured')}</Chip>}
+                    <span className={`w-8 shrink-0 text-center text-[13px] tabular-nums ${pctClass(p.cond)}`}>{p.cond}</span>
+                    <span className="w-8 shrink-0 text-center text-[13px] font-semibold tabular-nums">{formatRating(p.rating)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-[12px] text-muted">{t('match.subHint')}</p>
+          </section>
+        </div>
+      )}
+
+      <Sheet open={subOut !== null} title={subOut ? t('match.subFor', { name: subOut.name }) : ''} onClose={() => setSubOut(null)}>
+        <ul className="mb-2 divide-y divide-line overflow-hidden rounded-xl border border-line">
+          {bench.map((p) => (
+            <li key={p.id}>
+              <button
+                type="button"
+                className="flex min-h-12 w-full items-center gap-2 px-3 text-left active:bg-surface-2"
+                data-testid="sub-candidate"
+                onClick={() => {
+                  if (subOut) void cmd('matchSub', { outSlot: subOut.slot, inPlayerId: p.id }, { quiet: true });
+                  setSubOut(null);
+                }}
+              >
+                <PosTag pos={catalog.positions[p.pos]!} line={catalog.posLine[p.pos]!} />
+                <span className="min-w-0 flex-1 truncate text-[15px]">{p.name}</span>
+                <span className={`text-[13px] tabular-nums ${pctClass(p.cond)}`}>{p.cond}</span>
+              </button>
+            </li>
+          ))}
+          {bench.length === 0 && <li className="px-3 py-4 text-center text-muted">{t('match.noBench')}</li>}
+        </ul>
+      </Sheet>
+    </div>
+  );
+}
+
+/** Maç ekranı: maç günü önizlemesi, canlı anlatım (hız ayarlı) ve hızlı sonuç. */
+export function Match() {
+  const shell = useGame((s) => s.shell);
+  if (!shell) return null;
+  if (shell.pending !== 'match') return <Navigate to="/game/report" replace />;
+  return shell.live ? <LiveMatch /> : <PreMatch />;
+}

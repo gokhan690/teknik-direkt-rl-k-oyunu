@@ -4,7 +4,7 @@ import { EngineHost } from '../../worker/host';
 import { DexieSaveStore } from '../../worker/persistence';
 import type { Request, WorkerMessage } from '../../worker/protocol';
 import { EngineClient, type WorkerPort } from '../bridge/engineClient';
-import { createGameStore } from './game';
+import { createGameStore, queryKey } from './game';
 
 let dbCounter = 0;
 
@@ -33,65 +33,91 @@ function setup() {
 }
 
 describe('oyun deposu (arayüz ↔ köprü ↔ motor sunucusu uçtan uca)', () => {
-  it('yeni oyun görünümleri doldurur', async () => {
+  it('yeni oyun kabuğu doldurur; görünümler istenince önbelleğe girer', async () => {
     const store = setup();
-    expect(await store.getState().newGame('depo', 'Ece')).toBe(true);
+    expect(await store.getState().newGame('depo', 'Ece', 4)).toBe(true);
     const s = store.getState();
-    expect(s.shell).toMatchObject({ managerName: 'Ece', daysPlayed: 0, unread: 1 });
-    expect(s.inbox.map((i) => i.key)).toEqual(['inbox.welcome']);
+    expect(s.shell).toMatchObject({ managerName: 'Ece', daysPlayed: 0, unread: 1, club: { id: 4 } });
     expect(s.busy).toBe(false);
     expect(s.error).toBeNull();
+    const inbox = await s.fetch('inbox');
+    expect(inbox?.map((i) => i.key)).toEqual(['inbox.welcome']);
+    expect(store.getState().cache[queryKey('inbox')]?.data).toBe(inbox);
+    // Aynı sürümde ikinci istek önbellekten döner.
+    expect(await store.getState().fetch('inbox')).toBe(inbox);
   });
 
   it('geçersiz seçenekte hata depoya yazılır, oyun açılmaz', async () => {
     const store = setup();
-    expect(await store.getState().newGame('', 'Ece')).toBe(false);
+    expect(await store.getState().newGame('', 'Ece', 0)).toBe(false);
     expect(store.getState().error).toEqual({ code: 'game.invalidOptions', params: { field: 'seed' } });
     expect(store.getState().shell).toBeNull();
   });
 
-  it('devam et haftalık durma noktasına ilerler, otomatik kayıt yuvası listeye düşer', async () => {
+  it('komut sürümü artırır, bayat görünüm yeniden istenir', async () => {
     const store = setup();
-    await store.getState().newGame('depo', 'Ece');
-    const result = await store.getState().advance();
-    expect(result).toMatchObject({ daysAdvanced: 5, stop: 'inbox' });
-    expect(store.getState().shell).toMatchObject({ daysPlayed: 5, unread: 2 });
+    await store.getState().newGame('depo', 'Ece', 0);
+    const before = store.getState().version;
+    const first = await store.getState().fetch('inbox');
+    await store.getState().cmd('markInboxRead', { id: 'all' });
+    expect(store.getState().version).toBeGreaterThan(before);
+    expect(store.getState().shell?.unread).toBe(0);
+    const second = await store.getState().fetch('inbox');
+    expect(second).not.toBe(first);
+    expect(second?.every((i) => i.read)).toBe(true);
+  });
+
+  it('devam et maç gününde durur; maç bitince otomatik kayıt yuvası listeye düşer', async () => {
+    const store = setup();
+    await store.getState().newGame('depo', 'Ece', 0);
+    let stop = '';
+    for (let i = 0; i < 40 && stop !== 'match'; i++) stop = (await store.getState().advance())?.stop ?? '';
+    expect(stop).toBe('match');
+    expect(store.getState().shell?.pending).toBe('match');
     expect(store.getState().progress).toBeNull();
+    // Maçsız haftalarda da haftalık otomatik kayıt alınmıştır.
     await new Promise((r) => setTimeout(r, 20));
-    expect(store.getState().autosaveTick).toBe(1);
+    const weekly = store.getState().autosaveTick;
+    expect(weekly).toBeGreaterThan(0);
+    await store.getState().cmd('autoPick', {});
+    await store.getState().cmd('matchFinish', {});
+    expect(store.getState().shell?.pending).toBeNull();
+    expect((await store.getState().fetch('report'))?.score).toHaveLength(2);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(store.getState().autosaveTick).toBe(weekly + 1);
     expect(store.getState().slots.map((s) => s.kind)).toEqual(['auto']);
   });
 
-  it('okundu işaretleme sayacı günceller', async () => {
+  it('motorun reddettiği komut hatayı depoya yazar ve undefined döner', async () => {
     const store = setup();
-    await store.getState().newGame('depo', 'Ece');
-    await store.getState().markInboxRead('all');
-    expect(store.getState().shell?.unread).toBe(0);
-    expect(store.getState().inbox.every((i) => i.read)).toBe(true);
+    await store.getState().newGame('depo', 'Ece', 0);
+    expect(await store.getState().cmd('matchStart', {})).toBeUndefined();
+    expect(store.getState().error?.code).toBe('game.badCommand');
+    // Başarılı komutun sonucu null olabilir; hata ile karışmaz.
+    expect(await store.getState().cmd('markInboxRead', { id: 'all' })).toBeNull();
+    expect(store.getState().error).toBeNull();
   });
 
   it('kaydet → menüye dön → yükle aynı durumu geri getirir', async () => {
     const store = setup();
-    await store.getState().newGame('depo', 'Ece');
+    await store.getState().newGame('depo', 'Ece', 0);
     await store.getState().advance();
-    await store.getState().wantDebug();
-    const hash = store.getState().debug?.stateHash;
+    const hash = (await store.getState().fetch('debug'))?.stateHash;
     expect(hash).toMatch(/^[0-9a-f]{32}$/);
     const slot = await store.getState().saveGame();
     expect(slot?.kind).toBe('manual');
 
     await store.getState().closeGame();
     expect(store.getState().shell).toBeNull();
-    expect(store.getState().debug).toBeNull();
+    expect(store.getState().cache).toEqual({});
 
     expect(await store.getState().loadGame(slot!.id)).toBe(true);
-    await store.getState().wantDebug();
-    expect(store.getState().debug?.stateHash).toBe(hash);
+    expect((await store.getState().fetch('debug'))?.stateHash).toBe(hash);
   });
 
   it('menüye dönerken otomatik kayıt alınır', async () => {
     const store = setup();
-    await store.getState().newGame('depo', 'Ece');
+    await store.getState().newGame('depo', 'Ece', 0);
     await store.getState().closeGame();
     await store.getState().refreshSlots();
     expect(store.getState().slots.map((s) => s.kind)).toEqual(['auto']);
@@ -99,7 +125,7 @@ describe('oyun deposu (arayüz ↔ köprü ↔ motor sunucusu uçtan uca)', () =
 
   it('dışa aktar → sil → içe aktar', async () => {
     const store = setup();
-    await store.getState().newGame('depo', 'Ece');
+    await store.getState().newGame('depo', 'Ece', 0);
     const slot = (await store.getState().saveGame())!;
     const file = (await store.getState().exportSlot(slot.id))!;
     expect(file.fileName).toMatch(/^teknik-direktor-ece-2026-07-01\.tdsave$/);
@@ -108,7 +134,7 @@ describe('oyun deposu (arayüz ↔ köprü ↔ motor sunucusu uçtan uca)', () =
     expect(store.getState().slots).toEqual([]);
     const imported = await store.getState().importSave(file.bytes);
     expect(imported).toMatchObject({ managerName: 'Ece', kind: 'manual' });
-    expect(await store.getState().importSave(new Uint8Array([9, 9, 9]))).toBeNull();
+    expect(await store.getState().importSave(new Uint8Array([9, 9, 9]))).toBeUndefined();
     expect(store.getState().error?.code).toBe('save.badFormat');
   });
 });

@@ -1,11 +1,14 @@
 /**
- * Arayüz durumu. Oyun durumunun kendisi Worker'dadır; burada yalnızca görünüm modelleri (DTO),
+ * Arayüz durumu. Oyun durumunun kendisi Worker'dadır; burada yalnızca görünüm modelleri (DTO) önbelleği,
  * kayıt yuvası listesi ve "meşgul/hata" gibi arayüz bilgisi tutulur.
+ *
+ * Önbellek: her sorgu `tür + argüman` anahtarıyla saklanır. Worker "durum değişti" dediğinde `version`
+ * artar; ekrandaki sorgular (`useQuery`) kendilerini yeniden ister, eski veri yenisi gelene dek görünür.
  */
 
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type { AdvanceResult, DebugView, InboxItemView, QueryType, ShellView } from '../../engine';
-import type { ExportedSave, SlotInfo } from '../../worker/protocol';
+import type { AdvanceResult, QueryArgs, QueryResult, QueryType, ShellView } from '../../engine';
+import type { CommandName, Commands, ExportedSave, SlotInfo } from '../../worker/protocol';
 import { EngineRequestError, type EngineClient } from '../bridge/engineClient';
 
 export interface UiError {
@@ -13,11 +16,22 @@ export interface UiError {
   params: Record<string, string | number>;
 }
 
+interface CacheEntry {
+  version: number;
+  data: unknown;
+}
+
+export interface CommandOptions {
+  /** "Meşgul" durumu gösterilmesin (maç akışı gibi sık komutlarda). */
+  quiet?: boolean;
+}
+
 export interface GameStoreState {
   /** Açık oyun yoksa null. */
   shell: ShellView | null;
-  inbox: InboxItemView[];
-  debug: DebugView | null;
+  /** Oyun durumunun arayüzdeki sürümü; her değişiklikte artar. */
+  version: number;
+  cache: Record<string, CacheEntry>;
   slots: SlotInfo[];
   slotsLoaded: boolean;
   busy: boolean;
@@ -26,45 +40,48 @@ export interface GameStoreState {
   autosaveTick: number;
   error: UiError | null;
 
-  newGame(seed: string, managerName: string): Promise<boolean>;
-  advance(): Promise<AdvanceResult | null>;
-  markInboxRead(id: number | 'all'): Promise<void>;
-  saveGame(slotId?: string): Promise<SlotInfo | null>;
+  /** Oyun komutu gönderir; hata olursa depoya yazar ve `undefined` döner (başarılı sonuç `null` olabilir). */
+  cmd<K extends CommandName>(name: K, args: Commands[K]['args'], options?: CommandOptions): Promise<Commands[K]['result'] | undefined>;
+  /** Görünümü ister ve önbelleğe yazar (aynı sürüm zaten varsa istemez). */
+  fetch<K extends QueryType>(type: K, args?: QueryArgs<K>): Promise<QueryResult<K> | undefined>;
+  newGame(seed: string, managerName: string, clubId: number): Promise<boolean>;
+  advance(): Promise<AdvanceResult | undefined>;
+  saveGame(slotId?: string): Promise<SlotInfo | undefined>;
   loadGame(slotId: string): Promise<boolean>;
   closeGame(): Promise<void>;
   autosave(): Promise<void>;
   refreshSlots(): Promise<void>;
   deleteSlot(slotId: string): Promise<void>;
-  exportSlot(slotId: string): Promise<ExportedSave | null>;
-  importSave(bytes: Uint8Array): Promise<SlotInfo | null>;
-  wantDebug(): Promise<void>;
+  exportSlot(slotId: string): Promise<ExportedSave | undefined>;
+  importSave(bytes: Uint8Array): Promise<SlotInfo | undefined>;
   setError(error: UiError | null): void;
 }
 
 /** "Devam et" bir sonraki durma noktasına kadar ilerler; hiçbir şey olmazsa en fazla bir hafta. */
 export const CONTINUE_MAX_DAYS = 7;
 
+/** Önbellekte tutulan en fazla görünüm; aşılınca bayat olanlar atılır. */
+const CACHE_LIMIT = 80;
+
+export function queryKey(type: QueryType, args?: object): string {
+  return `${type}:${JSON.stringify(args ?? {})}`;
+}
+
 function toUiError(error: unknown): UiError {
   if (error instanceof EngineRequestError) return { code: error.code, params: error.params };
   return { code: 'host.internal', params: {} };
 }
 
+/** Oyun durumuna dokunmayan komutlar: sonrasında kabuk yenilenmez. */
+const STORAGE_COMMANDS: ReadonlySet<CommandName> = new Set([
+  'previewClubs', 'saveGame', 'autosave', 'listSlots', 'deleteSlot', 'exportSlot', 'importSave', 'closeGame',
+]);
+
 export function createGameStore(engine: () => EngineClient): StoreApi<GameStoreState> {
   let bound = false;
-  let debugWanted = false;
+  const inFlight = new Map<string, Promise<unknown>>();
 
   const store = createStore<GameStoreState>()((set, get) => {
-    /** Açık oyunun görünümlerini yeniden ister. */
-    const refresh = async (views: readonly QueryType[]): Promise<void> => {
-      const client = engine();
-      const [shell, inbox, debug] = await Promise.all([
-        views.includes('shell') ? client.query('shell') : Promise.resolve(get().shell),
-        views.includes('inbox') ? client.query('inbox') : Promise.resolve(get().inbox),
-        views.includes('debug') && debugWanted ? client.query('debug') : Promise.resolve(get().debug),
-      ]);
-      set({ shell, inbox, debug });
-    };
-
     /** Worker bildirimlerine bir kez bağlanır. */
     const bind = (): EngineClient => {
       const client = engine();
@@ -76,7 +93,7 @@ export function createGameStore(engine: () => EngineClient): StoreApi<GameStoreS
               set({ progress: { done: push.done, total: push.total } });
               break;
             case 'invalidate':
-              // Görünümler, komutu çağıran eylemin sonunda topluca yenilenir.
+              set({ version: get().version + 1 });
               break;
             case 'slotsChanged':
               if (push.autosaved) set({ autosaveTick: get().autosaveTick + 1 });
@@ -88,23 +105,33 @@ export function createGameStore(engine: () => EngineClient): StoreApi<GameStoreS
       return client;
     };
 
-    /** Komutu "meşgul" durumuyla sarar; hata olursa depoya yazar ve null döner. */
-    const run = async <T>(task: (client: EngineClient) => Promise<T>): Promise<T | null> => {
-      set({ busy: true, error: null });
+    const refreshShell = async (): Promise<void> => {
+      set({ shell: await bind().query('shell') });
+    };
+
+    /** İşi "meşgul" durumuyla sarar; hata olursa depoya yazar ve `undefined` döner. */
+    const run = async <T>(task: (client: EngineClient) => Promise<T>, quiet = false): Promise<T | undefined> => {
+      if (quiet) set({ error: null });
+      else set({ busy: true, error: null });
       try {
         return await task(bind());
       } catch (error) {
         set({ error: toUiError(error) });
-        return null;
+        return undefined;
       } finally {
-        set({ busy: false, progress: null });
+        if (!quiet) set({ busy: false, progress: null });
       }
+    };
+
+    const clearGame = () => {
+      inFlight.clear();
+      set({ shell: null, cache: {}, version: get().version + 1 });
     };
 
     return {
       shell: null,
-      inbox: [],
-      debug: null,
+      version: 0,
+      cache: {},
       slots: [],
       slotsLoaded: false,
       busy: false,
@@ -112,28 +139,59 @@ export function createGameStore(engine: () => EngineClient): StoreApi<GameStoreS
       autosaveTick: 0,
       error: null,
 
-      async newGame(seed, managerName) {
+      cmd(name, args, options) {
+        return run(async (client) => {
+          const result = await client.command(name, args);
+          if (!STORAGE_COMMANDS.has(name)) await refreshShell();
+          return result;
+        }, options?.quiet === true);
+      },
+
+      async fetch(type, args) {
+        const key = queryKey(type, args);
+        const version = get().version;
+        const cached = get().cache[key];
+        if (cached && cached.version === version) return cached.data as QueryResult<typeof type>;
+        const flightKey = `${version}|${key}`;
+        let flight = inFlight.get(flightKey);
+        if (!flight) {
+          flight = bind()
+            .query(type, args)
+            .then((data) => {
+              // Yanıt beklerken oyun kapandıysa ya da durum yeniden değiştiyse veri yine yazılır; sürüm
+              // eski kaldığı için ekran yenisini ister.
+              if (get().shell === null && type !== 'shell') return data;
+              let cache = get().cache;
+              const keys = Object.keys(cache);
+              if (keys.length >= CACHE_LIMIT) {
+                const current = get().version;
+                cache = Object.fromEntries(keys.filter((k) => cache[k]!.version === current).map((k) => [k, cache[k]!]));
+              }
+              set({ cache: { ...cache, [key]: { version, data } } });
+              return data;
+            })
+            .catch((error: unknown) => {
+              set({ error: toUiError(error) });
+              return undefined;
+            })
+            .finally(() => inFlight.delete(flightKey));
+          inFlight.set(flightKey, flight);
+        }
+        return (await flight) as QueryResult<typeof type> | undefined;
+      },
+
+      async newGame(seed, managerName, clubId) {
         const ok = await run(async (client) => {
-          await client.command('newGame', { seed, managerName });
-          await refresh(['shell', 'inbox', 'debug']);
+          await client.command('newGame', { seed, managerName, clubId });
+          set({ cache: {} });
+          await refreshShell();
           return true;
         });
         return ok === true;
       },
 
       advance() {
-        return run(async (client) => {
-          const result = await client.command('advance', { maxDays: CONTINUE_MAX_DAYS });
-          await refresh(['shell', 'inbox', 'debug']);
-          return result;
-        });
-      },
-
-      async markInboxRead(id) {
-        await run(async (client) => {
-          await client.command('markInboxRead', { id });
-          await refresh(['shell', 'inbox', 'debug']);
-        });
+        return get().cmd('advance', { maxDays: CONTINUE_MAX_DAYS });
       },
 
       saveGame(slotId) {
@@ -143,7 +201,8 @@ export function createGameStore(engine: () => EngineClient): StoreApi<GameStoreS
       async loadGame(slotId) {
         const ok = await run(async (client) => {
           await client.command('loadGame', { slotId });
-          await refresh(['shell', 'inbox', 'debug']);
+          set({ cache: {} });
+          await refreshShell();
           return true;
         });
         return ok === true;
@@ -154,8 +213,7 @@ export function createGameStore(engine: () => EngineClient): StoreApi<GameStoreS
           if (get().shell) await client.command('autosave', {});
           await client.command('closeGame', {});
         });
-        debugWanted = false;
-        set({ shell: null, inbox: [], debug: null });
+        clearGame();
       },
 
       async autosave() {
@@ -186,16 +244,6 @@ export function createGameStore(engine: () => EngineClient): StoreApi<GameStoreS
 
       importSave(bytes) {
         return run((client) => client.command('importSave', { bytes }, [bytes.buffer as ArrayBuffer]));
-      },
-
-      async wantDebug() {
-        debugWanted = true;
-        if (!get().shell) return;
-        try {
-          set({ debug: await bind().query('debug') });
-        } catch (error) {
-          set({ error: toUiError(error) });
-        }
       },
 
       setError(error) {

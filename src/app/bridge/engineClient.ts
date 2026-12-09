@@ -4,7 +4,7 @@
  */
 
 import type {
-  CommandName, Commands, ErrorCode, ErrorInfo, Push, QueryResults, QueryType, Request, WorkerMessage,
+  CommandName, Commands, ErrorCode, ErrorInfo, Push, QueryArgs, QueryResult, QueryType, Request, WorkerMessage,
 } from '../../worker/protocol';
 
 /** `Worker` arayüzünün kullanılan alt kümesi; testlerde sahte uygulama verilebilir. */
@@ -54,8 +54,8 @@ export class EngineClient {
   }
 
   /** Salt okunur görünüm modeli ister. */
-  query<K extends QueryType>(type: K): Promise<QueryResults[K]> {
-    return this.send<QueryResults[K]>({ kind: 'query', type });
+  query<K extends QueryType>(type: K, args?: QueryArgs<K>): Promise<QueryResult<K>> {
+    return this.send<QueryResult<K>>({ kind: 'query', type, args: args ?? {} } as RequestBody);
   }
 
   /** Worker bildirimlerine abone olur; dönen fonksiyon aboneliği kaldırır. */

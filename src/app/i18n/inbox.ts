@@ -1,0 +1,37 @@
+import type { TFunction } from 'i18next';
+import type { CatalogView, InboxItemView } from '../../engine';
+import { formatMoney } from './format';
+
+/** Motorun gönderdiği ham parametreleri (tutar, sakatlık türü, dönem) okunur metne çevirir. */
+export function inboxParams(t: TFunction, item: InboxItemView, catalog: CatalogView | undefined): Record<string, string | number> {
+  const out: Record<string, string | number> = { ...item.params };
+  for (const key of ['fee', 'balance'] as const) {
+    const value = out[key];
+    if (typeof value === 'number') out[key] = formatMoney(t, value);
+  }
+  if (typeof out.kind === 'number') out.kind = catalog ? t(`injury.${catalog.injuries[out.kind] ?? 'knock'}`) : '';
+  if (typeof out.window === 'number') out.window = t(`windowName.${out.window}`);
+  return out;
+}
+
+/** Gelen kutusu kaydının götürdüğü ekran (yoksa null). */
+export function inboxTarget(item: InboxItemView): string | null {
+  const ref = item.ref;
+  if (!ref) return null;
+  switch (ref.t) {
+    case 'player':
+      return `/game/player/${ref.id}`;
+    case 'club':
+      return `/game/club/${ref.id}`;
+    case 'offer':
+      return '/game/transfers?tab=offers';
+    case 'season':
+      return '/game/season';
+    case 'finance':
+      return '/game/club?tab=finance';
+    case 'match':
+      return '/game/report';
+    default:
+      return null;
+  }
+}

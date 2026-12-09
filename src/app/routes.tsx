@@ -1,12 +1,20 @@
 import { createHashRouter, Navigate, Outlet } from 'react-router-dom';
 import { Club } from './screens/Club';
+import { ClubInfo } from './screens/ClubInfo';
+import { Competition } from './screens/Competition';
 import { GameLayout } from './screens/GameLayout';
 import { Home } from './screens/Home';
+import { Inbox } from './screens/Inbox';
 import { MainMenu } from './screens/MainMenu';
+import { Match } from './screens/Match';
 import { NewGame } from './screens/NewGame';
-import { Placeholder } from './screens/Placeholder';
+import { Player } from './screens/Player';
+import { Report } from './screens/Report';
 import { Saves } from './screens/Saves';
+import { Season } from './screens/Season';
 import { Settings } from './screens/Settings';
+import { Squad } from './screens/Squad';
+import { Transfers } from './screens/Transfers';
 import { ErrorBanner } from './ui/ErrorBanner';
 
 function Root() {
@@ -33,10 +41,16 @@ export const router = createHashRouter([
         children: [
           { index: true, element: <Navigate to="/game/home" replace /> },
           { path: 'home', element: <Home /> },
-          { path: 'squad', element: <Placeholder section="squad" /> },
-          { path: 'competition', element: <Placeholder section="competition" /> },
-          { path: 'transfers', element: <Placeholder section="transfers" /> },
+          { path: 'inbox', element: <Inbox /> },
+          { path: 'squad', element: <Squad /> },
+          { path: 'player/:id', element: <Player /> },
+          { path: 'competition', element: <Competition /> },
+          { path: 'transfers', element: <Transfers /> },
           { path: 'club', element: <Club /> },
+          { path: 'club/:id', element: <ClubInfo /> },
+          { path: 'match', element: <Match /> },
+          { path: 'report', element: <Report /> },
+          { path: 'season', element: <Season /> },
         ],
       },
       { path: '*', element: <Navigate to="/" replace /> },

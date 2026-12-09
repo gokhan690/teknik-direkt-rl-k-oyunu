@@ -27,6 +27,8 @@ export async function initI18n(): Promise<typeof i18n> {
       lng === 'tr' ? withSuffix(String(value), grammaticalCase) : String(value),
     );
   }
+  // Sezon yazımı için iki haneli yıl: "{{to, pad2}}" → "07".
+  i18n.services.formatter?.add('pad2', (value: unknown) => String(value).padStart(2, '0'));
   return i18n;
 }
 

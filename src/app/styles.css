@@ -13,6 +13,13 @@
   --color-on-accent: #04130a;
   --color-danger: #f0635f;
   --color-warn: #f5b041;
+  --color-sky: #5aa9f0;
+  /* Özellik kademeleri (1..20 → 5 kademe): sayı ile birlikte kullanılır. */
+  --color-tier-0: #e0625d;
+  --color-tier-1: #e39a4b;
+  --color-tier-2: #d6c95a;
+  --color-tier-3: #6fcf7a;
+  --color-tier-4: #35d0c0;
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 

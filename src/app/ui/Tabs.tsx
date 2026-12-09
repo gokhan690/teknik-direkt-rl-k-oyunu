@@ -1,0 +1,65 @@
+interface TabsProps<T extends string> {
+  value: T;
+  options: readonly { value: T; label: string; badge?: number }[];
+  onChange: (value: T) => void;
+  label: string;
+}
+
+/** Ekran içi sekmeler: sığacak kadar (en çok 4) seçenek, eşit genişlikte; yatay kaydırma yok. */
+export function Tabs<T extends string>({ value, options, onChange, label }: TabsProps<T>) {
+  return (
+    <div role="tablist" aria-label={label} className="flex shrink-0 gap-1 border-b border-line bg-surface px-2">
+      {options.map((option) => {
+        const active = option.value === value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(option.value)}
+            data-testid={`tab-${option.value}`}
+            className={`relative flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1 px-1 text-sm ${active ? 'font-semibold text-accent' : 'text-muted'}`}
+          >
+            <span className="truncate">{option.label}</span>
+            {option.badge !== undefined && option.badge > 0 && (
+              <span className="min-w-4 rounded-full bg-danger px-1 text-center text-[10px] leading-4 font-bold text-white">{option.badge}</span>
+            )}
+            {active && <span className="absolute inset-x-2 bottom-0 h-0.5 rounded bg-accent" aria-hidden="true" />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+interface SegmentProps<T extends string | number> {
+  value: T;
+  options: readonly { value: T; label: string }[];
+  onChange: (value: T) => void;
+  label: string;
+  testId?: string;
+}
+
+/** Tek satırlık seçim düğmeleri (1–5 arası ayar, sütun seti…). */
+export function Segment<T extends string | number>({ value, options, onChange, label, testId }: SegmentProps<T>) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex gap-1 rounded-xl bg-surface-2 p-1" data-testid={testId}>
+      {options.map((option) => {
+        const active = option.value === value;
+        return (
+          <button
+            key={String(option.value)}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={() => onChange(option.value)}
+            className={`min-h-11 min-w-0 flex-1 rounded-lg px-1 text-[13px] ${active ? 'bg-accent font-semibold text-on-accent' : 'text-ink active:bg-line'}`}
+          >
+            <span className="block truncate">{option.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}

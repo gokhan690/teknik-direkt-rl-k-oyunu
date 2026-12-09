@@ -1,0 +1,375 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import type { OfferView, SearchArgs } from '../../engine';
+import { formatMoney, formatShortDate } from '../i18n/format';
+import { useGame, useQuery } from '../store';
+import { Chip, ClubBadge, OvrBadge } from '../ui/badges';
+import { Button } from '../ui/Button';
+import { CheckRow } from '../ui/CheckRow';
+import { ContractForm } from '../ui/ContractForm';
+import { COLUMN_SETS, PlayerList, type ColumnSet } from '../ui/PlayerList';
+import { Sheet } from '../ui/Sheet';
+import { Loading, SectionTitle } from '../ui/SubHeader';
+import { Segment, Tabs } from '../ui/Tabs';
+
+type Tab = 'search' | 'offers' | 'shortlist' | 'history';
+const TABS: readonly Tab[] = ['search', 'offers', 'shortlist', 'history'];
+
+const SCOPES = ['all', 'listed', 'free'] as const;
+const SORTS = ['ovr', 'pot', 'value', 'age'] as const;
+const GROUPS = [-1, 0, 1, 2, 3, 4, 5] as const;
+const AGES = [0, 21, 24, 28, 32] as const;
+const OVRS = [0, 50, 60, 70, 80] as const;
+
+const inputClass =
+  'h-11 w-full rounded-xl border border-line bg-surface px-3 text-base text-ink placeholder:text-muted focus:border-accent focus:outline-none';
+
+const STATUS_TONE = { pending: 'muted', countered: 'warn', agreed: 'accent', rejected: 'danger', done: 'accent', withdrawn: 'muted' } as const;
+
+function Search() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const catalog = useQuery('catalog');
+  const [text, setText] = useState('');
+  const [filters, setFilters] = useState<{ scope: string; sort: string; group: number; maxAge: number; minOvr: number; affordable: boolean }>({
+    scope: 'all', sort: 'ovr', group: -1, maxAge: 0, minOvr: 0, affordable: false,
+  });
+  const [columns, setColumns] = useState<ColumnSet>('general');
+  const [open, setOpen] = useState(false);
+  const budget = useQuery('offers')?.transferBudget ?? 0;
+
+  const args: SearchArgs = { scope: filters.scope, sort: filters.sort, limit: 60 };
+  if (text.trim().length >= 2) args.text = text.trim();
+  if (filters.group >= 0) args.group = filters.group;
+  if (filters.maxAge > 0) args.maxAge = filters.maxAge;
+  if (filters.minOvr > 0) args.minOvr = filters.minOvr;
+  if (filters.affordable) args.maxValue = budget;
+  const result = useQuery('search', args);
+  const active = filters.scope !== 'all' || filters.sort !== 'ovr' || filters.group >= 0 || filters.maxAge > 0 || filters.minOvr > 0 || filters.affordable;
+
+  return (
+    <>
+      <div className="flex gap-2 px-3 pt-3">
+        <input
+          className={`${inputClass} min-w-0 flex-1`}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={t('transfers.searchPlaceholder')}
+          aria-label={t('transfers.searchPlaceholder')}
+          enterKeyHint="search"
+          autoComplete="off"
+          data-testid="search-text"
+        />
+        <Button className={`shrink-0 px-3 ${active ? 'border-accent text-accent' : ''}`} onClick={() => setOpen(true)} data-testid="search-filter">
+          {t('common.filter')}
+        </Button>
+      </div>
+      <div className="px-3 pt-2">
+        <Segment
+          label={t('squad.columns')}
+          value={columns}
+          onChange={setColumns}
+          options={COLUMN_SETS.map((value) => ({ value, label: t(`squad.columnSet.${value}`) }))}
+        />
+      </div>
+      {!result || !catalog ? (
+        <Loading />
+      ) : (
+        <>
+          <p className="px-3 py-2 text-[12px] text-muted" data-testid="search-count">
+            {t('transfers.found', { count: result.total, shown: result.rows.length })}
+            {!result.windowOpen && ` · ${t('transfers.windowClosedShort')}`}
+          </p>
+          <PlayerList
+            rows={result.rows}
+            catalog={catalog}
+            columns={columns}
+            showClub
+            empty={t('transfers.noResults')}
+            onSelect={(row) => navigate(`/game/player/${row.id}`)}
+          />
+        </>
+      )}
+      <Sheet open={open} title={t('transfers.filterTitle')} onClose={() => setOpen(false)}>
+        <div className="flex flex-col gap-4 pb-2">
+          <div>
+            <p className="mb-1.5 text-sm text-muted">{t('transfers.scope')}</p>
+            <Segment
+              label={t('transfers.scope')}
+              value={filters.scope}
+              onChange={(scope) => setFilters({ ...filters, scope })}
+              options={SCOPES.map((value) => ({ value, label: t(`transfers.scopes.${value}`) }))}
+            />
+          </div>
+          <div>
+            <p className="mb-1.5 text-sm text-muted">{t('transfers.group')}</p>
+            <div className="grid grid-cols-4 gap-1.5">
+              {GROUPS.map((value) => (
+                <Button
+                  key={value}
+                  variant={filters.group === value ? 'primary' : 'secondary'}
+                  className="px-1 text-[13px]"
+                  onClick={() => setFilters({ ...filters, group: value })}
+                >
+                  {t(`transfers.groups.${value < 0 ? 'all' : value}`)}
+                </Button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="mb-1.5 text-sm text-muted">{t('transfers.maxAge')}</p>
+            <Segment
+              label={t('transfers.maxAge')}
+              value={filters.maxAge}
+              onChange={(maxAge) => setFilters({ ...filters, maxAge })}
+              options={AGES.map((value) => ({ value, label: value === 0 ? t('transfers.any') : `≤${value}` }))}
+            />
+          </div>
+          <div>
+            <p className="mb-1.5 text-sm text-muted">{t('transfers.minOvr')}</p>
+            <Segment
+              label={t('transfers.minOvr')}
+              value={filters.minOvr}
+              onChange={(minOvr) => setFilters({ ...filters, minOvr })}
+              options={OVRS.map((value) => ({ value, label: value === 0 ? t('transfers.any') : `${value}+` }))}
+            />
+          </div>
+          <div>
+            <p className="mb-1.5 text-sm text-muted">{t('squad.sortBy')}</p>
+            <Segment
+              label={t('squad.sortBy')}
+              value={filters.sort}
+              onChange={(sort) => setFilters({ ...filters, sort })}
+              options={SORTS.map((value) => ({ value, label: t(`transfers.sorts.${value}`) }))}
+            />
+          </div>
+          <CheckRow checked={filters.affordable} onChange={(affordable) => setFilters({ ...filters, affordable })} testId="only-affordable">
+            {t('transfers.affordable', { budget: formatMoney(t, budget) })}
+          </CheckRow>
+          <Button variant="primary" block className="h-12" onClick={() => setOpen(false)}>
+            {t('common.apply')}
+          </Button>
+        </div>
+      </Sheet>
+    </>
+  );
+}
+
+function OfferCard({ offer, incoming, onContract }: { offer: OfferView; incoming: boolean; onContract: (offer: OfferView) => void }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const cmd = useGame((s) => s.cmd);
+  const open = offer.status === 'pending' || offer.status === 'countered' || offer.status === 'agreed';
+  return (
+    <div className={`rounded-xl border border-line bg-surface p-3 ${open ? '' : 'opacity-60'}`} data-testid={incoming ? 'incoming-offer' : 'outgoing-offer'}>
+      <button type="button" className="flex min-h-11 w-full items-center gap-2 text-left" onClick={() => navigate(`/game/player/${offer.player}`)}>
+        <OvrBadge value={offer.ovr} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[15px] font-medium">{offer.playerName}</span>
+          <span className="flex items-center gap-1.5 text-[12px] text-muted">
+            {offer.club ? (
+              <>
+                <ClubBadge club={offer.club} size={16} />
+                <span className="truncate">{offer.club.name}</span>
+              </>
+            ) : (
+              <span>{t('player.freeAgent')}</span>
+            )}
+            <span className="shrink-0">· {formatShortDate(t, offer.date)}</span>
+          </span>
+        </span>
+        <Chip tone={STATUS_TONE[offer.status]}>{t(`offerStatus.${incoming ? 'in' : 'out'}.${offer.status}`)}</Chip>
+      </button>
+      <p className="mt-1 text-[14px]">
+        {t(offer.status === 'countered' ? 'transfers.counterLine' : 'transfers.feeLine', {
+          fee: formatMoney(t, offer.fee),
+          counter: formatMoney(t, offer.counter),
+          value: formatMoney(t, offer.value),
+        })}
+      </p>
+      {open && (
+        <div className="mt-2 flex gap-2">
+          {incoming ? (
+            <>
+              <Button variant="primary" block onClick={() => void cmd('respondOffer', { offerId: offer.id, accept: true })} data-testid="offer-accept">
+                {t('transfers.accept')}
+              </Button>
+              <Button block onClick={() => void cmd('respondOffer', { offerId: offer.id, accept: false })} data-testid="offer-reject">
+                {t('transfers.reject')}
+              </Button>
+            </>
+          ) : (
+            <>
+              {offer.status === 'countered' && (
+                <Button variant="primary" block onClick={() => void cmd('acceptCounter', { offerId: offer.id })} data-testid="counter-accept">
+                  {t('transfers.acceptCounter')}
+                </Button>
+              )}
+              {offer.status === 'agreed' && (
+                <Button variant="primary" block onClick={() => onContract(offer)} data-testid="offer-contract">
+                  {t('transfers.offerContract')}
+                </Button>
+              )}
+              <Button block onClick={() => void cmd('withdrawOffer', { offerId: offer.id })} data-testid="offer-withdraw">
+                {t('transfers.withdraw')}
+              </Button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Offers() {
+  const { t } = useTranslation();
+  const view = useQuery('offers');
+  const cmd = useGame((s) => s.cmd);
+  const [contract, setContract] = useState<OfferView | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const target = useQuery('player', { id: contract?.player ?? 0 }, contract !== null);
+
+  if (!view) return <Loading />;
+  return (
+    <div className="flex flex-col gap-4 p-3">
+      <div className="grid grid-cols-3 gap-2 text-center">
+        {(
+          [
+            ['transferBudget', formatMoney(t, view.transferBudget)],
+            ['wageRoom', formatMoney(t, view.wageBudget - view.wageBill)],
+            ['window', t(`window.${view.window}`)],
+          ] as const
+        ).map(([key, value]) => (
+          <div key={key} className="rounded-xl border border-line bg-surface px-1 py-2">
+            <p className="truncate text-[14px] font-semibold tabular-nums">{value}</p>
+            <p className="truncate text-[11px] text-muted">{t(`transfers.${key}`)}</p>
+          </div>
+        ))}
+      </div>
+      {notice !== null && (
+        <p role="status" className="rounded-xl border border-accent/50 bg-accent/10 px-3 py-2 text-sm" data-testid="transfer-notice">
+          {notice}
+        </p>
+      )}
+      <section>
+        <SectionTitle>{t('transfers.incoming')}</SectionTitle>
+        {view.incoming.length === 0 ? (
+          <p className="text-sm text-muted">{t('transfers.noIncoming')}</p>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {view.incoming.map((offer) => (
+              <OfferCard key={offer.id} offer={offer} incoming onContract={setContract} />
+            ))}
+          </div>
+        )}
+      </section>
+      <section>
+        <SectionTitle>{t('transfers.outgoing')}</SectionTitle>
+        {view.outgoing.length === 0 ? (
+          <p className="text-sm text-muted">{t('transfers.noOutgoing')}</p>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {view.outgoing.map((offer) => (
+              <OfferCard key={offer.id} offer={offer} incoming={false} onContract={setContract} />
+            ))}
+          </div>
+        )}
+      </section>
+      <Sheet open={contract !== null} title={contract ? t('transfers.contractFor', { name: contract.playerName }) : ''} onClose={() => setContract(null)}>
+        {contract && target?.market ? (
+          <ContractForm
+            key={contract.id}
+            demand={target.market.wageDemand}
+            submitLabel={t('contract.propose')}
+            onSubmit={(wage, years) => cmd('proposeContract', { offerId: contract.id, wage, years }, { quiet: true })}
+            onAccepted={() => {
+              setNotice(t('transfers.signed', { name: contract.playerName }));
+              setContract(null);
+            }}
+          />
+        ) : (
+          <Loading />
+        )}
+      </Sheet>
+    </div>
+  );
+}
+
+function Shortlist() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const view = useQuery('offers');
+  const catalog = useQuery('catalog');
+  const [columns, setColumns] = useState<ColumnSet>('general');
+  if (!view || !catalog) return <Loading />;
+  return (
+    <>
+      <div className="px-3 pt-3 pb-2">
+        <Segment
+          label={t('squad.columns')}
+          value={columns}
+          onChange={setColumns}
+          options={COLUMN_SETS.map((value) => ({ value, label: t(`squad.columnSet.${value}`) }))}
+        />
+      </div>
+      <PlayerList
+        rows={view.shortlist}
+        catalog={catalog}
+        columns={columns}
+        showClub
+        empty={t('transfers.noShortlist')}
+        onSelect={(row) => navigate(`/game/player/${row.id}`)}
+      />
+    </>
+  );
+}
+
+function History() {
+  const { t } = useTranslation();
+  const view = useQuery('offers');
+  if (!view) return <Loading />;
+  if (view.history.length === 0) return <p className="px-4 py-8 text-center text-muted">{t('transfers.noHistory')}</p>;
+  return (
+    <ul className="divide-y divide-line" data-testid="transfer-history">
+      {view.history.map((record, i) => (
+        <li key={i} className="flex min-h-13 items-center gap-2 px-3 py-1.5">
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[15px]">{record.name}</span>
+            <span className="block truncate text-[12px] text-muted">
+              {t('transfers.route', { from: record.from?.short ?? t('transfers.nowhere'), to: record.to?.short ?? t('transfers.nowhere') })}
+              {' · '}
+              {formatShortDate(t, record.date)}
+            </span>
+          </span>
+          <span className="shrink-0 text-[13px] tabular-nums">{record.fee > 0 ? formatMoney(t, record.fee) : t(`transferKind.${record.kind}`)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Transfer sekmesi: oyuncu arama, teklifler, kısa liste ve sezonun işlemleri. */
+export function Transfers() {
+  const { t } = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const raw = params.get('tab') as Tab | null;
+  const tab: Tab = raw && TABS.includes(raw) ? raw : 'search';
+  const offers = useQuery('offers');
+  const waiting = offers ? offers.incoming.filter((o) => o.status === 'pending').length + offers.outgoing.filter((o) => o.status === 'countered' || o.status === 'agreed').length : 0;
+
+  return (
+    <div className="flex min-h-full flex-col">
+      <Tabs
+        label={t('tabs.transfers')}
+        value={tab}
+        onChange={(value) => setParams(value === 'search' ? {} : { tab: value }, { replace: true })}
+        options={TABS.map((value) => ({ value, label: t(`transfers.tab.${value}`), badge: value === 'offers' ? waiting : undefined }))}
+      />
+      {tab === 'search' && <Search />}
+      {tab === 'offers' && <Offers />}
+      {tab === 'shortlist' && <Shortlist />}
+      {tab === 'history' && <History />}
+    </div>
+  );
+}

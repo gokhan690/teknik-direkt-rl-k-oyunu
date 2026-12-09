@@ -1,78 +1,143 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { InboxItemView } from '../../engine';
-import { formatDate } from '../i18n/format';
-import { useGame } from '../store';
-import { ListCard, ListRow } from '../ui/ListRow';
-import { Sheet } from '../ui/Sheet';
+import { useNavigate } from 'react-router-dom';
+import { formatDate, formatMoney } from '../i18n/format';
+import { useGame, useQuery } from '../store';
+import { ClubBadge } from '../ui/badges';
+import { FixtureRow } from '../ui/FixtureRow';
+import { ChevronIcon } from '../ui/icons';
+import { InboxList } from '../ui/InboxList';
+import { Loading, SectionTitle } from '../ui/SubHeader';
 
+function LinkButton({ label, onClick, testId }: { label: string; onClick: () => void; testId?: string }) {
+  return (
+    <button type="button" onClick={onClick} className="-my-2 flex min-h-11 items-center gap-0.5 rounded-lg px-1 text-[13px] text-accent active:bg-surface-2" data-testid={testId}>
+      {label}
+      <ChevronIcon className="size-4" />
+    </button>
+  );
+}
+
+/** Ana sayfa: sıradaki maç, dikkat isteyen işler, puan durumu özeti, son maç ve gelen kutusu. */
 export function Home() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const shell = useGame((s) => s.shell);
-  const inbox = useGame((s) => s.inbox);
-  const markInboxRead = useGame((s) => s.markInboxRead);
-  const [open, setOpen] = useState<InboxItemView | null>(null);
-
+  const home = useQuery('home');
   if (!shell) return null;
+  if (!home) return <Loading />;
 
-  const openItem = (item: InboxItemView) => {
-    setOpen(item);
-    if (!item.read) void markInboxRead(item.id);
-  };
+  const matchDay = shell.pending === 'match';
+  const alerts: { key: string; text: string; to: string; tone: string }[] = [];
+  for (const problem of home.problems) {
+    alerts.push({ key: `p-${problem}`, text: t(`problem.${problem}`), to: '/game/squad?tab=tactic', tone: 'text-danger' });
+  }
+  if (home.offers > 0) alerts.push({ key: 'offers', text: t('home.offersWaiting', { count: home.offers }), to: '/game/transfers?tab=offers', tone: 'text-warn' });
+  if (home.injured > 0) alerts.push({ key: 'injured', text: t('home.injured', { count: home.injured }), to: '/game/squad', tone: 'text-muted' });
+  if (home.suspended > 0) alerts.push({ key: 'suspended', text: t('home.suspended', { count: home.suspended }), to: '/game/squad', tone: 'text-muted' });
+  if (home.lowCondition > 0) alerts.push({ key: 'tired', text: t('home.lowCondition', { count: home.lowCondition }), to: '/game/squad?tab=tactic', tone: 'text-muted' });
+  if (home.wageBill > home.wageBudget) alerts.push({ key: 'wage', text: t('home.overWageBudget'), to: '/game/club?tab=finance', tone: 'text-warn' });
 
   return (
-    <div className="p-4">
-      <div className="mb-2 flex min-h-11 items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="truncate text-base font-semibold">{t('home.inbox')}</h2>
-          {shell.unread > 0 && (
-            <p className="truncate text-[13px] text-muted" data-testid="unread">
-              {t('home.unread', { count: shell.unread })}
-            </p>
-          )}
-        </div>
-        {shell.unread > 0 && (
+    <div className="flex flex-col gap-5 p-3" data-testid="home">
+      <section>
+        <SectionTitle>{t(matchDay ? 'home.matchDay' : 'home.nextMatch')}</SectionTitle>
+        {home.next ? (
           <button
             type="button"
-            className="min-h-11 shrink-0 rounded-lg px-2 text-sm whitespace-nowrap text-accent active:bg-surface-2"
-            onClick={() => void markInboxRead('all')}
-            data-testid="mark-all-read"
+            onClick={() => navigate(matchDay ? '/game/match' : '/game/competition')}
+            className={`w-full rounded-xl border bg-surface p-3 text-left active:bg-surface-2 ${matchDay ? 'border-accent' : 'border-line'}`}
+            data-testid="next-match"
           >
-            {t('home.markAllRead')}
+            <p className="mb-2 text-center text-[12px] text-muted">
+              {t('home.nextMeta', { comp: home.next.comp, round: home.next.round })} ·{' '}
+              {home.nextIn <= 0 ? t('home.today') : home.nextIn === 1 ? t('home.tomorrow') : formatDate(t, home.next.date)}
+            </p>
+            <div className="flex items-center gap-2">
+              <span className="flex min-w-0 flex-1 flex-col items-center gap-1">
+                <ClubBadge club={home.next.home} size={40} />
+                <span className="max-w-full truncate text-[14px] font-medium">{home.next.home.short}</span>
+              </span>
+              <span className="shrink-0 text-sm text-muted">{t('home.versus')}</span>
+              <span className="flex min-w-0 flex-1 flex-col items-center gap-1">
+                <ClubBadge club={home.next.away} size={40} />
+                <span className="max-w-full truncate text-[14px] font-medium">{home.next.away.short}</span>
+              </span>
+            </div>
           </button>
+        ) : (
+          <p className="rounded-xl border border-line bg-surface p-3 text-center text-sm text-muted">{t('home.noMatch')}</p>
         )}
-      </div>
+      </section>
 
-      {inbox.length === 0 ? (
-        <p className="pt-8 text-center text-muted">{t('home.empty')}</p>
-      ) : (
-        <ListCard>
-          {inbox.map((item) => (
-            <ListRow
-              key={item.id}
-              testId="inbox-item"
-              leading={
-                <span className={`block size-2.5 rounded-full ${item.read ? 'bg-transparent' : 'bg-accent'}`} aria-hidden="true" />
-              }
-              title={<span className={item.read ? 'text-muted' : 'font-semibold'}>{t(`${item.key}.title`, item.params)}</span>}
-              subtitle={formatDate(t, item.date)}
-              chevron
-              onClick={() => openItem(item)}
-            />
-          ))}
-        </ListCard>
+      {alerts.length > 0 && (
+        <section>
+          <SectionTitle>{t('home.attention')}</SectionTitle>
+          <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface" data-testid="alerts">
+            {alerts.map((alert) => (
+              <button key={alert.key} type="button" onClick={() => navigate(alert.to)} className="flex min-h-11 w-full items-center gap-2 px-3 text-left active:bg-surface-2">
+                <span className={`min-w-0 flex-1 text-[14px] ${alert.tone}`}>{alert.text}</span>
+                <ChevronIcon className="size-4 shrink-0 text-muted" />
+              </button>
+            ))}
+          </div>
+        </section>
       )}
 
-      <Sheet open={open !== null} title={open ? t(`${open.key}.title`, open.params) : ''} onClose={() => setOpen(null)}>
-        {open && (
-          <div className="pb-2">
-            <p className="mb-2 text-sm text-muted">{formatDate(t, open.date, 'long')}</p>
-            <p className="text-[15px] leading-relaxed" data-testid="inbox-body">
-              {t(`${open.key}.body`, open.params)}
-            </p>
+      <section>
+        <SectionTitle trailing={<LinkButton label={t('home.fullTable')} onClick={() => navigate('/game/competition')} testId="to-table" />}>
+          {t('home.tableTitle', { comp: home.comp, pos: home.pos })}
+        </SectionTitle>
+        <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+          {home.table.map((row, i) => {
+            const own = row.club.id === shell.club.id;
+            return (
+              <div key={row.club.id} className={`flex min-h-10 items-center gap-2 px-3 ${own ? 'bg-accent/10' : ''}`}>
+                <span className="w-6 shrink-0 text-center text-[13px] text-muted tabular-nums">{home.tableFrom + i}</span>
+                <ClubBadge club={row.club} size={20} />
+                <span className={`min-w-0 flex-1 truncate text-[14px] ${own ? 'font-semibold' : ''}`}>{row.club.short}</span>
+                <span className="w-7 shrink-0 text-center text-[13px] text-muted tabular-nums">{row.p}</span>
+                <span className="w-8 shrink-0 text-center text-[14px] font-bold tabular-nums">{row.pts}</span>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {home.last && (
+        <section>
+          <SectionTitle>{t('home.lastMatch')}</SectionTitle>
+          <div className="overflow-hidden rounded-xl border border-line bg-surface">
+            <FixtureRow fixture={home.last} userClub={shell.club.id} onClick={() => navigate('/game/report')} />
           </div>
-        )}
-      </Sheet>
+        </section>
+      )}
+
+      <section>
+        <SectionTitle>{t('home.finance')}</SectionTitle>
+        <div className="grid grid-cols-3 gap-2 text-center">
+          {(
+            [
+              ['balance', formatMoney(t, home.balance)],
+              ['transferBudget', formatMoney(t, home.transferBudget)],
+              ['wageRoom', formatMoney(t, home.wageBudget - home.wageBill)],
+            ] as const
+          ).map(([key, value]) => (
+            <div key={key} className="rounded-xl border border-line bg-surface px-1 py-2">
+              <p className="truncate text-[14px] font-semibold tabular-nums">{value}</p>
+              <p className="truncate text-[11px] text-muted">{t(`home.${key}`)}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <SectionTitle
+          trailing={<LinkButton label={shell.unread > 0 ? t('home.unread', { count: shell.unread }) : t('home.allInbox')} onClick={() => navigate('/game/inbox')} testId="to-inbox" />}
+        >
+          {t('home.inbox')}
+        </SectionTitle>
+        {home.inbox.length === 0 ? <p className="text-sm text-muted">{t('home.empty')}</p> : <InboxList items={home.inbox} />}
+      </section>
     </div>
   );
 }

@@ -1,0 +1,348 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate, useParams } from 'react-router-dom';
+import { formatDate, formatMoney, formatRating } from '../i18n/format';
+import { useGame, useQuery } from '../store';
+import { AttrBadge, Chip, ClubBadge, OvrBadge, pctClass, PosTag, Stars } from '../ui/badges';
+import { Button } from '../ui/Button';
+import { ContractForm } from '../ui/ContractForm';
+import { MoneyInput, niceStep } from '../ui/MoneyInput';
+import { Sheet } from '../ui/Sheet';
+import { Loading, SectionTitle, SubHeader } from '../ui/SubHeader';
+import { Tabs } from '../ui/Tabs';
+
+type Tab = 'attrs' | 'stats' | 'deal';
+
+function Meter({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="min-w-0 flex-1">
+      <div className="flex items-baseline justify-between gap-1">
+        <span className="truncate text-[12px] text-muted">{label}</span>
+        <span className={`text-[13px] font-semibold tabular-nums ${pctClass(value)}`}>{value}</span>
+      </div>
+      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-line">
+        <div className={`h-full rounded-full bg-current ${pctClass(value)}`} style={{ width: `${value}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function Fact({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex min-h-9 items-center justify-between gap-3 border-b border-line py-1.5 last:border-b-0">
+      <span className="text-[13px] text-muted">{label}</span>
+      <span className="truncate text-[14px]">{value}</span>
+    </div>
+  );
+}
+
+/** Oyuncu detayı: özellikler (sayı + renk), durum, istatistik ve sözleşme/transfer işlemleri. */
+export function Player() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const id = Number(useParams().id);
+  const player = useQuery('player', { id }, Number.isInteger(id));
+  const catalog = useQuery('catalog');
+  const cmd = useGame((s) => s.cmd);
+  const [tab, setTab] = useState<Tab>('attrs');
+  const [sheet, setSheet] = useState<'renew' | 'offer' | 'release' | null>(null);
+  const [fee, setFee] = useState<number | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  if (!player || !catalog) {
+    return (
+      <>
+        <SubHeader title="" />
+        <Loading />
+      </>
+    );
+  }
+
+  const isKeeper = player.bestPos === 0;
+  const groups = catalog.attrGroups.filter((g) => (isKeeper ? g.group !== 'technical' : g.group !== 'goalkeeping'));
+  const naturals = player.positions.map((fam, pos) => ({ fam, pos })).filter((p) => p.fam >= 10).sort((a, b) => b.fam - a.fam || a.pos - b.pos);
+  const market = player.market;
+  const offerFee = fee ?? market?.asking ?? 0;
+  const stats = player.stats;
+
+  const onOffer = async () => {
+    const result = await cmd('makeOffer', { playerId: player.id, fee: player.club ? offerFee : 0 });
+    if (result === undefined) return;
+    setSheet(null);
+    navigate('/game/transfers?tab=offers');
+  };
+
+  return (
+    <div className="pb-4">
+      <SubHeader
+        title={`${player.first} ${player.last}`}
+        subtitle={player.club ? player.club.name : t('player.freeAgent')}
+        trailing={
+          !player.own && (
+            <button
+              type="button"
+              aria-pressed={player.shortlisted}
+              onClick={() => void cmd('toggleShortlist', { playerId: player.id }, { quiet: true })}
+              className={`flex min-h-11 shrink-0 items-center rounded-lg px-2 text-[13px] ${player.shortlisted ? 'text-warn' : 'text-accent'}`}
+              data-testid="shortlist-toggle"
+            >
+              {t(player.shortlisted ? 'player.shortlisted' : 'player.addShortlist')}
+            </button>
+          )
+        }
+      />
+
+      <div className="flex items-center gap-3 px-3 pt-3">
+        {player.club ? <ClubBadge club={player.club} size={44} /> : <span className="size-11 shrink-0 rounded-full border border-dashed border-line" />}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap gap-1">
+            {naturals.slice(0, 4).map((p) => (
+              <PosTag key={p.pos} pos={catalog.positions[p.pos]!} line={catalog.posLine[p.pos]!} />
+            ))}
+          </div>
+          <p className="mt-1 text-[13px] leading-snug text-muted">
+            {t('player.bio', { age: player.age, nation: player.nationName, height: player.height, foot: t(`foot.${player.foot}`) })}
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <OvrBadge value={player.ovr} testId="player-ovr" />
+          <Stars half={player.pot} />
+        </div>
+      </div>
+
+      <div className="flex gap-3 px-3 pt-3">
+        <Meter label={t('cols.condLong')} value={player.cond} />
+        <Meter label={t('cols.sharpLong')} value={player.sharp} />
+        <Meter label={t('cols.moraleLong')} value={player.morale} />
+      </div>
+
+      {(player.injury || player.susp > 0 || player.listed) && (
+        <div className="flex flex-wrap gap-1.5 px-3 pt-3">
+          {player.injury && (
+            <Chip tone="danger">
+              {t('player.injuryDetail', { kind: t(`injury.${catalog.injuries[player.injury.kind]!}`), count: player.injury.days })}
+            </Chip>
+          )}
+          {player.susp > 0 && <Chip tone="warn">{t('player.suspended', { count: player.susp })}</Chip>}
+          {player.listed && <Chip tone="warn">{t('player.listed')}</Chip>}
+        </div>
+      )}
+
+      {notice !== null && (
+        <p role="status" className="mx-3 mt-3 rounded-xl border border-accent/50 bg-accent/10 px-3 py-2 text-sm" data-testid="player-notice">
+          {notice}
+        </p>
+      )}
+
+      <div className="mt-3">
+        <Tabs
+          label={t('player.sections')}
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: 'attrs', label: t('player.tab.attrs') },
+            { value: 'stats', label: t('player.tab.stats') },
+            { value: 'deal', label: t(player.own ? 'player.tab.contract' : 'player.tab.transfer') },
+          ]}
+        />
+      </div>
+
+      {tab === 'attrs' && (
+        <div className="flex flex-col gap-4 p-3" data-testid="player-attrs">
+          {groups.map((g) => (
+            <section key={g.group}>
+              <SectionTitle>{t(`attrGroup.${g.group}`)}</SectionTitle>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
+                {Array.from({ length: g.to - g.from + 1 }, (_, i) => g.from + i).map((index) => (
+                  <div key={index} className="flex min-h-8 items-center justify-between gap-2">
+                    <span className="truncate text-[13px]">{t(`attr.${catalog.attrs[index]!}`)}</span>
+                    <AttrBadge value={player.attrs[index]!} />
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+          <section>
+            <SectionTitle>{t('player.positions')}</SectionTitle>
+            <div className="flex flex-col gap-1.5">
+              {naturals.map((p) => (
+                <div key={p.pos} className="flex min-h-8 items-center gap-2">
+                  <PosTag pos={catalog.positions[p.pos]!} line={catalog.posLine[p.pos]!} />
+                  <span className="min-w-0 flex-1 truncate text-[13px]">{t(`posName.${catalog.positions[p.pos]!}`)}</span>
+                  <span className="text-[12px] text-muted">{t(p.fam >= 18 ? 'player.natural' : p.fam >= 14 ? 'player.competent' : 'player.awkward')}</span>
+                  <OvrBadge value={player.posOvr[p.pos]!} />
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {tab === 'stats' && (
+        <div className="flex flex-col gap-4 p-3">
+          <section>
+            <SectionTitle>{t('player.thisSeason')}</SectionTitle>
+            <div className="grid grid-cols-4 gap-2 text-center">
+              {(
+                [
+                  ['apps', stats.apps + stats.subs],
+                  ['goals', stats.goals],
+                  ['assists', stats.assists],
+                  ['avg', formatRating(stats.rated > 0 ? Math.round(stats.ratingSum / stats.rated) : 0)],
+                  ['mins', stats.mins],
+                  ['yellows', stats.yellows],
+                  ['reds', stats.reds],
+                  ['motm', stats.motm],
+                ] as const
+              ).map(([key, value]) => (
+                <div key={key} className="rounded-xl border border-line bg-surface px-1 py-2">
+                  <p className="text-base font-semibold tabular-nums">{value}</p>
+                  <p className="truncate text-[11px] text-muted">{t(`stat.${key}`)}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+          {player.form.length > 0 && (
+            <section>
+              <SectionTitle>{t('player.form')}</SectionTitle>
+              <div className="flex gap-1.5">
+                {player.form.map((rating, i) => (
+                  <span key={i} className="flex h-8 min-w-10 items-center justify-center rounded-md bg-surface-2 px-1 text-[13px] font-semibold tabular-nums">
+                    {formatRating(rating)}
+                  </span>
+                ))}
+              </div>
+            </section>
+          )}
+          <section>
+            <SectionTitle>{t('player.history')}</SectionTitle>
+            {player.history.length === 0 ? (
+              <p className="text-sm text-muted">{t('player.noHistory')}</p>
+            ) : (
+              <div className="overflow-hidden rounded-xl border border-line">
+                <div className="flex h-8 items-center gap-2 bg-surface-2 px-3 text-[11px] text-muted">
+                  <span className="w-12 shrink-0">{t('cols.season')}</span>
+                  <span className="min-w-0 flex-1">{t('cols.club')}</span>
+                  <span className="w-8 shrink-0 text-center">{t('cols.apps')}</span>
+                  <span className="w-8 shrink-0 text-center">{t('cols.goals')}</span>
+                  <span className="w-9 shrink-0 text-center">{t('cols.avg')}</span>
+                </div>
+                {player.history.map((h, i) => (
+                  <div key={i} className="flex min-h-9 items-center gap-2 border-t border-line px-3 text-[13px]">
+                    <span className="w-12 shrink-0 tabular-nums">{t('common.seasonShort', { from: h.season % 100, to: (h.season + 1) % 100 })}</span>
+                    <span className="min-w-0 flex-1 truncate">{h.club || '–'}</span>
+                    <span className="w-8 shrink-0 text-center tabular-nums">{h.apps}</span>
+                    <span className="w-8 shrink-0 text-center tabular-nums">{h.goals}</span>
+                    <span className="w-9 shrink-0 text-center tabular-nums">{formatRating(h.avg)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {tab === 'deal' && (
+        <div className="flex flex-col gap-4 p-3">
+          <div className="rounded-xl border border-line bg-surface px-3">
+            <Fact label={t('player.value')} value={<span data-testid="player-value">{formatMoney(t, player.value)}</span>} />
+            <Fact label={t('player.wage')} value={player.contract ? t('player.wagePerWeek', { wage: formatMoney(t, player.contract.wage) }) : '–'} />
+            <Fact label={t('player.contractEnd')} value={player.contract ? formatDate(t, player.contract.end) : '–'} />
+            {market && player.club && <Fact label={t('player.asking')} value={formatMoney(t, market.asking)} />}
+            {market && <Fact label={t('player.wageDemand')} value={t('player.wagePerWeek', { wage: formatMoney(t, market.wageDemand) })} />}
+            {player.renewal && <Fact label={t('player.releaseCost')} value={formatMoney(t, player.renewal.releaseCost)} />}
+          </div>
+
+          {player.own && player.renewal && (
+            <div className="flex flex-col gap-2">
+              <Button variant="primary" block className="h-12" onClick={() => setSheet('renew')} data-testid="renew">
+                {t('player.renew')}
+              </Button>
+              <Button
+                block
+                className="h-12"
+                onClick={() => void cmd('setListed', { playerId: player.id, listed: !player.listed }, { quiet: true })}
+                data-testid="toggle-listed"
+              >
+                {t(player.listed ? 'player.unlist' : 'player.list')}
+              </Button>
+              <Button variant="danger" block className="h-12" onClick={() => setSheet('release')} data-testid="release">
+                {t('player.release')}
+              </Button>
+            </div>
+          )}
+
+          {market && (
+            <div className="flex flex-col gap-2">
+              {!market.interested && <p className="text-sm text-warn">{t('player.notInterested')}</p>}
+              {player.club && !market.windowOpen && <p className="text-sm text-warn">{t('player.windowClosed')}</p>}
+              {player.offerId > 0 ? (
+                <Button variant="primary" block className="h-12" onClick={() => navigate('/game/transfers?tab=offers')} data-testid="view-offer">
+                  {t('player.viewOffer')}
+                </Button>
+              ) : (
+                <Button
+                  variant="primary"
+                  block
+                  className="h-12"
+                  disabled={player.club !== null && !market.windowOpen}
+                  onClick={() => (player.club ? setSheet('offer') : void onOffer())}
+                  data-testid="make-offer"
+                >
+                  {t(player.club ? 'player.makeOffer' : 'player.offerContract')}
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      <Sheet open={sheet === 'renew'} title={t('player.renew')} onClose={() => setSheet(null)}>
+        {player.renewal && (
+          <ContractForm
+            demand={player.renewal.demand}
+            submitLabel={t('contract.propose')}
+            onSubmit={(wage, years) => cmd('renewContract', { playerId: player.id, wage, years }, { quiet: true })}
+            onAccepted={() => {
+              setSheet(null);
+              setNotice(t('player.renewed'));
+            }}
+          />
+        )}
+      </Sheet>
+
+      <Sheet open={sheet === 'offer'} title={t('player.makeOffer')} onClose={() => setSheet(null)}>
+        {market && (
+          <div className="flex flex-col gap-4 pb-2">
+            <p className="text-sm text-muted">{t('player.offerHint', { value: formatMoney(t, player.value), asking: formatMoney(t, market.asking) })}</p>
+            <MoneyInput label={t('player.fee')} value={offerFee} onChange={setFee} step={niceStep(market.asking)} testId="offer-fee" />
+            <Button variant="primary" block className="h-12" onClick={() => void onOffer()} data-testid="offer-submit">
+              {t('player.sendOffer')}
+            </Button>
+          </div>
+        )}
+      </Sheet>
+
+      <Sheet open={sheet === 'release'} title={t('player.release')} onClose={() => setSheet(null)}>
+        {player.renewal && (
+          <div className="flex flex-col gap-4 pb-2">
+            <p className="text-[15px]">{t('player.releaseConfirm', { name: `${player.first} ${player.last}`, cost: formatMoney(t, player.renewal.releaseCost) })}</p>
+            <Button
+              variant="danger"
+              block
+              className="h-12"
+              data-testid="release-confirm"
+              onClick={() =>
+                void cmd('releasePlayer', { playerId: player.id }).then((result) => {
+                  if (result !== undefined) navigate('/game/squad', { replace: true });
+                })
+              }
+            >
+              {t('player.releaseYes')}
+            </Button>
+          </div>
+        )}
+      </Sheet>
+    </div>
+  );
+}

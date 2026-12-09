@@ -12,8 +12,18 @@
     "delete": "Sil",
     "save": "Kaydet",
     "load": "Yükle",
+    "apply": "Uygula",
+    "filter": "Filtre",
+    "loading": "Yükleniyor…",
     "working": "Çalışıyor…",
-    "dismiss": "Kapat"
+    "dismiss": "Kapat",
+    "increase": "Artır",
+    "increaseMore": "Çok artır",
+    "decrease": "Azalt",
+    "decreaseMore": "Çok azalt",
+    "seasonLong": "{{from}}/{{to, pad2}} sezonu",
+    "seasonShort": "{{from, pad2}}/{{to, pad2}}",
+    "stars": "{{value}} yıldız"
   },
   "menu": {
     "continue": "Devam et",
@@ -27,8 +37,12 @@
     "managerName": "Menajer adı",
     "managerPlaceholder": "Adın",
     "seed": "Dünya tohumu",
-    "seedHint": "Aynı tohum her zaman aynı dünyayı üretir. Arkadaşınla aynı tohumu kullanırsanız aynı ligde başlarsınız.",
+    "seedHint": "Aynı tohum her zaman aynı dünyayı üretir. Arkadaşınla aynı tohumu kullanırsanız aynı kulüpler ve oyuncularla başlarsınız.",
     "randomSeed": "Rastgele",
+    "next": "Kulüp seç",
+    "pickClub": "Kulübünü seç",
+    "pickHint": "Yıldızlar kulübün itibarını gösterir. Güçlü kulüpte beklenti, zayıf kulüpte iş daha fazladır.",
+    "clubMeta": "{{stadium}} kişilik · {{balance}}",
     "start": "Oyuna başla",
     "nameRequired": "Menajer adını yaz.",
     "seedRequired": "Bir tohum yaz ya da rastgele üret."
@@ -36,7 +50,7 @@
   "saves": {
     "title": "Kayıtlar",
     "empty": "Henüz kayıt yok.",
-    "emptyHint": "Oyun her hafta otomatik kaydedilir. Kulüp sekmesinden elle de kaydedebilirsin.",
+    "emptyHint": "Oyun her maçtan sonra ve en geç haftada bir otomatik kaydedilir. Kulüp sekmesinden elle de kaydedebilirsin.",
     "auto": "Otomatik kayıt",
     "import": "Dosyadan içe aktar",
     "importDone": "\"{{name}}\" içe aktarıldı.",
@@ -44,6 +58,7 @@
     "exportDone": "Dosya hazırlandı: {{file}}",
     "deleteConfirm": "Bu kayıt silinsin mi? Geri alınamaz.",
     "meta": "{{date}} · {{size}}",
+    "clubLine": "{{club}} · {{season}}",
     "seed": "Tohum: {{seed}}",
     "updated": "Son kayıt: {{when}}"
   },
@@ -67,24 +82,510 @@
     "transfers": "Transfer",
     "club": "Kulüp"
   },
+  "continueBar": {
+    "detail": "{{weekday}} · {{season}}/{{next, pad2}}",
+    "progress": "{{done}} / {{total}} gün",
+    "autosaved": "Otomatik kaydedildi",
+    "toMatch": "Maça git",
+    "backToMatch": "Maça dön",
+    "toSeason": "Sezon özeti"
+  },
   "home": {
+    "matchDay": "Maç günü",
+    "nextMatch": "Sıradaki maç",
+    "nextMeta": "{{comp}} · {{round}}. hafta",
+    "today": "bugün",
+    "tomorrow": "yarın",
+    "versus": "–",
+    "noMatch": "Takvimde maç yok.",
+    "lastMatch": "Son maç",
+    "attention": "Dikkat",
+    "injured": "{{count}} sakat oyuncu",
+    "suspended": "{{count}} cezalı oyuncu",
+    "lowCondition": "İlk 11'de {{count}} yorgun oyuncu",
+    "offersWaiting": "Yanıt bekleyen {{count}} teklif",
+    "overWageBudget": "Maaşlar bütçeyi aşıyor",
+    "tableTitle": "{{comp}} · {{pos}}. sıra",
+    "fullTable": "Tümü",
+    "finance": "Mali durum",
+    "balance": "Kasa",
+    "transferBudget": "Transfer bütçesi",
+    "wageRoom": "Maaş payı",
     "inbox": "Gelen kutusu",
+    "allInbox": "Tümü",
     "unread": "{{count}} okunmamış",
     "markAllRead": "Tümünü okundu say",
     "empty": "Gelen kutusu boş."
   },
-  "continueBar": {
-    "detail": "{{weekday}} · {{count}}. gün",
-    "progress": "{{done}} / {{total}} gün",
-    "autosaved": "Otomatik kaydedildi"
+  "squad": {
+    "players": "Oyuncular",
+    "tactic": "Taktik",
+    "summary": "{{count}} / {{total}} oyuncu · maaş {{bill}} / {{budget}}",
+    "empty": "Bu filtreye uyan oyuncu yok.",
+    "columns": "Sütunlar",
+    "columnSet": {
+      "general": "Genel",
+      "status": "Durum",
+      "stats": "İstatistik",
+      "contract": "Sözleşme"
+    },
+    "filterTitle": "Filtre ve sıralama",
+    "sortBy": "Sıralama",
+    "sort": {
+      "lineup": "Diziliş",
+      "ovr": "Güç",
+      "age": "Yaş",
+      "value": "Değer",
+      "wage": "Maaş",
+      "cond": "Kondisyon",
+      "goals": "Gol"
+    },
+    "line": "Hat",
+    "lines": {
+      "all": "Tümü",
+      "0": "Kaleci",
+      "1": "Defans",
+      "2": "Orta",
+      "3": "Hücum"
+    },
+    "onlyFit": "Yalnızca oynayabilecek olanlar",
+    "xi": "İlk 11",
+    "bench": "Yedek"
   },
-  "placeholder": {
-    "title": "Yakında",
-    "squad": "Kadro, oyuncu detayları ve taktik ekranı Faz 1'de gelecek.",
-    "competition": "Fikstür, puan durumu ve istatistikler Faz 1'de gelecek.",
-    "transfers": "Oyuncu arama, teklifler ve pazarlık Faz 1'de gelecek."
+  "cols": {
+    "pos": "Mvk",
+    "name": "Oyuncu",
+    "age": "Yaş",
+    "pot": "Pot",
+    "ovr": "Güç",
+    "cond": "Kond",
+    "sharp": "Form",
+    "morale": "Moral",
+    "apps": "Maç",
+    "goals": "Gol",
+    "avg": "Ort",
+    "wage": "Maaş",
+    "until": "Bitiş",
+    "value": "Değer",
+    "condLong": "Kondisyon",
+    "sharpLong": "Maç formu",
+    "moraleLong": "Moral",
+    "season": "Sezon",
+    "club": "Kulüp",
+    "played": "O",
+    "goalDiff": "Av",
+    "points": "P",
+    "won": "Galibiyet",
+    "drawn": "Beraberlik",
+    "lost": "Mağlubiyet",
+    "goalsFor": "Atılan gol",
+    "goalsAgainst": "Yenen gol",
+    "goalDiffLong": "Averaj",
+    "pointsLong": "Puan",
+    "mins": "Dk",
+    "rating": "Not"
+  },
+  "attrGroup": {
+    "technical": "Teknik",
+    "mental": "Zihinsel",
+    "physical": "Fiziksel",
+    "goalkeeping": "Kalecilik"
+  },
+  "attr": {
+    "finishing": "Bitiricilik",
+    "longShots": "Uzaktan şut",
+    "passing": "Pas",
+    "crossing": "Orta",
+    "dribbling": "Dripling",
+    "firstTouch": "İlk kontrol",
+    "tackling": "Top kapma",
+    "marking": "Markaj",
+    "heading": "Kafa vuruşu",
+    "setPieces": "Duran top",
+    "decisions": "Karar alma",
+    "composure": "Soğukkanlılık",
+    "positioning": "Pozisyon alma",
+    "offTheBall": "Topsuz oyun",
+    "vision": "Vizyon",
+    "workRate": "Çalışkanlık",
+    "teamwork": "Takım oyunu",
+    "aggression": "Agresiflik",
+    "pace": "Hız",
+    "acceleration": "Hızlanma",
+    "stamina": "Dayanıklılık",
+    "strength": "Güç",
+    "jumping": "Zıplama",
+    "agility": "Çeviklik",
+    "reflexes": "Refleks",
+    "handling": "Top tutma",
+    "oneOnOnes": "Bire bir",
+    "aerial": "Hava hâkimiyeti",
+    "distribution": "Top dağıtımı"
+  },
+  "pos": {
+    "GK": "KL",
+    "DL": "SLB",
+    "DC": "STP",
+    "DR": "SĞB",
+    "WBL": "SLK",
+    "WBR": "SĞK",
+    "DM": "DOS",
+    "ML": "SLO",
+    "MC": "MO",
+    "MR": "SĞO",
+    "AML": "SLA",
+    "AMC": "OOS",
+    "AMR": "SĞA",
+    "ST": "SF"
+  },
+  "posName": {
+    "GK": "Kaleci",
+    "DL": "Sol bek",
+    "DC": "Stoper",
+    "DR": "Sağ bek",
+    "WBL": "Sol kanat bek",
+    "WBR": "Sağ kanat bek",
+    "DM": "Defansif orta saha",
+    "ML": "Sol orta saha",
+    "MC": "Merkez orta saha",
+    "MR": "Sağ orta saha",
+    "AML": "Sol açık",
+    "AMC": "Ofansif orta saha",
+    "AMR": "Sağ açık",
+    "ST": "Santrfor"
+  },
+  "role": {
+    "keeper": "Kaleci",
+    "sweeperKeeper": "Libero kaleci",
+    "centreBack": "Stoper",
+    "ballPlayingDefender": "Oyun kurucu stoper",
+    "fullBack": "Bek",
+    "wingBack": "Kanat bek",
+    "anchor": "Ön libero",
+    "deepPlaymaker": "Geriden oyun kurucu",
+    "ballWinner": "Top kapan orta saha",
+    "centralMid": "Merkez orta saha",
+    "boxToBox": "İki yönlü orta saha",
+    "playmaker": "Oyun kurucu",
+    "wideMid": "Kanat orta saha",
+    "winger": "Kanat oyuncusu",
+    "insideForward": "İçe kat eden kanat",
+    "attackingMid": "Ofansif orta saha",
+    "shadowStriker": "Gizli forvet",
+    "advancedForward": "Uç forvet",
+    "targetMan": "Pivot santrfor",
+    "poacher": "Fırsatçı golcü",
+    "deepForward": "Geriye gelen forvet"
+  },
+  "duty": {
+    "0": "Savunma",
+    "1": "Destek",
+    "2": "Hücum"
+  },
+  "foot": {
+    "0": "sağ ayak",
+    "1": "sol ayak",
+    "2": "iki ayak"
+  },
+  "injury": {
+    "knock": "darbe",
+    "muscleStrain": "kas zorlanması",
+    "ankleSprain": "ayak bileği burkulması",
+    "hamstring": "arka adale sakatlığı",
+    "groin": "kasık sakatlığı",
+    "kneeLigament": "diz bağı sakatlığı",
+    "fracture": "kırık",
+    "cruciate": "çapraz bağ kopması",
+    "concussion": "beyin sarsıntısı",
+    "back": "bel sakatlığı"
+  },
+  "tactic": {
+    "formation": "Diziliş",
+    "autoPick": "En iyi 11'i seç",
+    "liveNote": "Maç sürüyor: diziliş, roller ve talimatlar maç bitince değişir. Oyuncu değişikliği ve oyun anlayışı maç ekranından yapılır.",
+    "role": "Rol",
+    "duty": "Görev",
+    "emptySlot": "Boş",
+    "pickPlayer": "Oyuncu seç",
+    "unavailable": "Oynayamaz",
+    "noReserves": "Seçilebilecek oyuncu yok.",
+    "bench": "Yedek kulübesi",
+    "benchCount": "{{count}} / {{max}}",
+    "addBench": "Yedek ekle",
+    "removeFromBench": "{{name}} yedeklerden çıkar",
+    "instructions": "Takım talimatları",
+    "setPieces": "Duran top görevlileri",
+    "auto": "Otomatik",
+    "captain": "Kaptan",
+    "pens": "Penaltı",
+    "freeKicks": "Serbest vuruş",
+    "corners": "Korner",
+    "mentality": {
+      "label": "Oyun anlayışı",
+      "1": "Kapalı",
+      "2": "Temkinli",
+      "3": "Dengeli",
+      "4": "Ofansif",
+      "5": "Hücum"
+    },
+    "tempo": {
+      "label": "Tempo",
+      "1": "Yavaş",
+      "2": "Normal",
+      "3": "Hızlı"
+    },
+    "width": {
+      "label": "Genişlik",
+      "1": "Dar",
+      "2": "Normal",
+      "3": "Geniş"
+    },
+    "pressing": {
+      "label": "Pres",
+      "1": "Az",
+      "2": "Normal",
+      "3": "Yoğun"
+    },
+    "defLine": {
+      "label": "Savunma hattı",
+      "1": "Geride",
+      "2": "Normal",
+      "3": "Önde"
+    },
+    "passing": {
+      "label": "Pas tarzı",
+      "1": "Kısa",
+      "2": "Karışık",
+      "3": "Uzun"
+    }
+  },
+  "problem": {
+    "formation": "Diziliş geçersiz.",
+    "slots": "Sahada 11 oyuncu olmalı.",
+    "role": "Bir oyuncunun rolü mevkisine uymuyor.",
+    "instruction": "Bir talimatın değeri geçersiz.",
+    "duplicate": "Aynı oyuncu iki yerde görünüyor.",
+    "notInSquad": "Kadroda olmayan bir oyuncu seçilmiş.",
+    "empty": "İlk 11'de boş mevki var.",
+    "unavailable": "İlk 11'de sakat ya da cezalı oyuncu var.",
+    "bench": "Yedek kulübesi geçersiz."
+  },
+  "player": {
+    "bio": "{{age}} yaş · {{nation}} · {{height}} cm · {{foot}}",
+    "sections": "Oyuncu bölümleri",
+    "tab": {
+      "attrs": "Özellikler",
+      "stats": "İstatistik",
+      "contract": "Sözleşme",
+      "transfer": "Transfer"
+    },
+    "positions": "Mevkiler",
+    "natural": "Asıl mevki",
+    "competent": "Oynayabilir",
+    "awkward": "Zorlanır",
+    "injuredDays": "Sakat · {{count}} gün",
+    "injuryDetail": "Sakat: {{kind}} · {{count}} gün",
+    "suspended": "Cezalı · {{count}} maç",
+    "listed": "Satış listesinde",
+    "thisSeason": "Bu sezon",
+    "form": "Son maç notları",
+    "history": "Geçmiş sezonlar",
+    "noHistory": "Henüz geçmiş sezon kaydı yok.",
+    "value": "Piyasa değeri",
+    "wage": "Maaş",
+    "wagePerWeek": "{{wage}} / hafta",
+    "contractEnd": "Sözleşme bitişi",
+    "asking": "Kulübün istediği",
+    "wageDemand": "Maaş beklentisi",
+    "releaseCost": "Fesih bedeli",
+    "freeAgent": "Serbest oyuncu",
+    "renew": "Sözleşme yenile",
+    "renewed": "Sözleşme yenilendi.",
+    "list": "Satış listesine koy",
+    "unlist": "Satış listesinden çıkar",
+    "release": "Sözleşmeyi feshet",
+    "releaseConfirm": "{{name}} serbest bırakılsın mı? Kulüp {{cost}} fesih bedeli öder. Geri alınamaz.",
+    "releaseYes": "Evet, serbest bırak",
+    "makeOffer": "Teklif yap",
+    "offerContract": "Sözleşme öner",
+    "viewOffer": "Teklifi gör",
+    "sendOffer": "Teklifi gönder",
+    "fee": "Bonservis bedeli",
+    "offerHint": "Piyasa değeri {{value}}. Kulübü yaklaşık {{asking}} istiyor.",
+    "notInterested": "Oyuncu kulübüne sıcak bakmıyor; ancak yüksek maaşla ikna olur.",
+    "windowClosed": "Transfer dönemi kapalı; teklif dönem açılınca yapılabilir.",
+    "addShortlist": "Takip listesine ekle",
+    "shortlisted": "Takip listesinden çıkar"
+  },
+  "stat": {
+    "apps": "Maç",
+    "goals": "Gol",
+    "assists": "Asist",
+    "avg": "Ort. not",
+    "mins": "Dakika",
+    "yellows": "Sarı",
+    "reds": "Kırmızı",
+    "motm": "Maçın adamı"
+  },
+  "contract": {
+    "demand": "Oyuncunun beklentisi haftalık {{wage}}.",
+    "wage": "Haftalık maaş",
+    "years": "Süre",
+    "yearCount": "{{count}} yıl",
+    "propose": "Sözleşmeyi öner",
+    "refused": {
+      "wage": "Oyuncu kabul etmedi; en az haftalık {{wage}} istiyor.",
+      "notInterested": "Oyuncu kulübüne gelmek istemiyor; ancak haftalık {{wage}} ile ikna olur.",
+      "wageBudget": "Maaş bütçesi bu sözleşmeye yetmiyor."
+    }
+  },
+  "transfers": {
+    "tab": {
+      "search": "Arama",
+      "offers": "Teklifler",
+      "shortlist": "Takip",
+      "history": "Geçmiş"
+    },
+    "transferBudget": "Transfer bütçesi",
+    "wageRoom": "Maaş payı",
+    "window": "Transfer dönemi",
+    "searchPlaceholder": "Oyuncu adı ara",
+    "found": "{{count}} oyuncu bulundu · ilk {{shown}} gösteriliyor",
+    "windowClosedShort": "dönem kapalı",
+    "noResults": "Bu aramaya uyan oyuncu yok.",
+    "filterTitle": "Arama filtresi",
+    "scope": "Kapsam",
+    "scopes": {
+      "all": "Tümü",
+      "listed": "Satılık",
+      "free": "Serbest"
+    },
+    "group": "Mevki",
+    "groups": {
+      "all": "Tümü",
+      "0": "Kaleci",
+      "1": "Stoper",
+      "2": "Bek",
+      "3": "Orta saha",
+      "4": "Kanat",
+      "5": "Forvet"
+    },
+    "maxAge": "En fazla yaş",
+    "minOvr": "En az güç",
+    "any": "Tümü",
+    "sorts": {
+      "ovr": "Güç",
+      "pot": "Potansiyel",
+      "value": "Değer",
+      "age": "Yaş"
+    },
+    "affordable": "Yalnızca bütçeme uyanlar ({{budget}})",
+    "incoming": "Oyuncularıma gelen teklifler",
+    "outgoing": "Yaptığım teklifler",
+    "noIncoming": "Oyuncularına gelen teklif yok.",
+    "noOutgoing": "Yaptığın bir teklif yok.",
+    "feeLine": "Teklif {{fee}} · değer {{value}}",
+    "counterLine": "Teklif {{fee}} · karşı teklif {{counter}}",
+    "accept": "Kabul et",
+    "reject": "Reddet",
+    "acceptCounter": "Karşı teklifi kabul et",
+    "withdraw": "Geri çek",
+    "offerContract": "Sözleşme öner",
+    "contractFor": "{{name}} için sözleşme",
+    "signed": "{{name}} imzayı attı.",
+    "noShortlist": "Takip listen boş. Oyuncu ekranından ekleyebilirsin.",
+    "noHistory": "Henüz gerçekleşen transfer yok.",
+    "route": "{{from}} → {{to}}",
+    "nowhere": "Serbest"
+  },
+  "offerStatus": {
+    "in": {
+      "pending": "Yanıt bekliyor",
+      "countered": "Karşı teklif",
+      "agreed": "Anlaşıldı",
+      "rejected": "Reddedildi",
+      "done": "Tamamlandı",
+      "withdrawn": "Geri çekildi"
+    },
+    "out": {
+      "pending": "Yanıt bekleniyor",
+      "countered": "Karşı teklif geldi",
+      "agreed": "Kulüple anlaşıldı",
+      "rejected": "Reddedildi",
+      "done": "Tamamlandı",
+      "withdrawn": "Geri çekildi"
+    }
+  },
+  "transferKind": {
+    "transfer": "Transfer",
+    "free": "Bedelsiz",
+    "release": "Fesih",
+    "youth": "Altyapı",
+    "retire": "Emekli"
+  },
+  "competition": {
+    "tab": {
+      "table": "Puan durumu",
+      "fixtures": "Fikstür",
+      "stats": "İstatistik"
+    },
+    "pick": "Müsabaka",
+    "progress": "{{played}} / {{rounds}} hafta oynandı",
+    "zoneUp": "Yükselme hattı",
+    "zoneDown": "Düşme hattı",
+    "rowTitle": "{{pos}}. {{club}}",
+    "form": "Son maçlar",
+    "goClub": "Kulübe git",
+    "fixtureMode": "Fikstür görünümü",
+    "byRound": "Haftalar",
+    "myFixtures": "Maçlarım",
+    "round": "{{round}}. hafta",
+    "prevRound": "Önceki hafta",
+    "nextRound": "Sonraki hafta",
+    "statKind": "İstatistik türü",
+    "stats": {
+      "goals": "Gol",
+      "assists": "Asist",
+      "ratings": "Not",
+      "cleanSheets": "Kaleci",
+      "cards": "Kart"
+    },
+    "apps": "{{count}} maç",
+    "noStats": "Henüz istatistik yok."
+  },
+  "form": {
+    "0": "Mağlubiyet",
+    "1": "Beraberlik",
+    "3": "Galibiyet"
+  },
+  "clubInfo": {
+    "sections": "Kulüp bölümleri",
+    "tab": {
+      "overview": "Genel",
+      "squad": "Kadro"
+    },
+    "city": "Şehir",
+    "league": "Lig",
+    "leaguePos": "{{comp}} · {{pos}}. sıra",
+    "stadium": "Stadyum",
+    "capacity": "{{formatted}} kişilik",
+    "formation": "Diziliş",
+    "squad": "Kadro",
+    "squadLine": "{{count}} oyuncu · yaş ort. {{age}}",
+    "squadValue": "Kadro değeri",
+    "next": "Sıradaki maçlar",
+    "last": "Son maçlar",
+    "topPlayers": "Öne çıkan oyuncular",
+    "history": "Geçmiş sezonlar",
+    "historyLine": "{{pos}}. sıra · {{pts}} puan"
   },
   "club": {
+    "tab": {
+      "overview": "Genel",
+      "finance": "Mali durum",
+      "game": "Oyun"
+    },
+    "pastSeasons": "Geçmiş sezonlar",
     "saveSection": "Kayıt",
     "saveNew": "Yeni kayıt oluştur",
     "saved": "\"{{name}}\" kaydedildi.",
@@ -96,39 +597,438 @@
     "stateHash": "Durum özeti",
     "schema": "Kayıt şeması",
     "engine": "Motor sürümü",
-    "queued": "Kuyruktaki olay",
+    "players": "Oyuncu sayısı",
     "hashHint": "Aynı tohum ve aynı kararlar her cihazda aynı özeti verir."
   },
-  "inbox": {
-    "welcome": {
-      "title": "Hoş geldin",
-      "body": "Yönetim kurulu {{manager, dative}} güveniyor. Kulüp, kadro ve lig Faz 1 ile birlikte gelecek; şimdilik takvim işliyor ve oyun kaydediliyor."
+  "finance": {
+    "balance": "Kasa",
+    "transferBudget": "Transfer bütçesi",
+    "wageBill": "Maaş gideri",
+    "wageBudget": "Maaş bütçesi",
+    "perWeek": "{{amount}} / hf",
+    "ledger": "Gelir ve gider",
+    "item": "Kalem",
+    "thisSeason": "Bu sezon",
+    "lastSeason": "Geçen sezon",
+    "income": "Toplam gelir",
+    "expense": "Toplam gider",
+    "net": "Net",
+    "expected": "Bu sezon beklenen gelir: {{amount}}"
+  },
+  "ledger": {
+    "tickets": "Bilet",
+    "tv": "Yayın",
+    "sponsor": "Sponsor",
+    "prize": "Ödül",
+    "sales": "Oyuncu satışı",
+    "otherIn": "Diğer gelir",
+    "wages": "Maaşlar",
+    "purchases": "Oyuncu alımı",
+    "operations": "İşletme",
+    "facilities": "Tesisler",
+    "signing": "İmza ve fesih",
+    "otherOut": "Diğer gider"
+  },
+  "match": {
+    "preHint": "Maça çıkmadan önce ilk 11'i ve taktiği gözden geçirebilirsin. Hızlı sonuç maçı anlatımsız oynatır.",
+    "toTactic": "Taktik ve ilk 11",
+    "quickResult": "Hızlı sonuç",
+    "start": "Maçı başlat",
+    "pause": "Duraklat",
+    "resume": "Devam ettir",
+    "secondHalf": "İkinci yarıyı başlat",
+    "finish": "Maçı bitir",
+    "aboutToStart": "Başlamak üzere",
+    "halfTime": "Devre arası",
+    "fullTime": "Maç bitti",
+    "speed": "Hız",
+    "speedValue": "{{value}}×",
+    "sections": "Maç bölümleri",
+    "tab": {
+      "feed": "Anlatım",
+      "stats": "İstatistik",
+      "lineup": "Kadro"
     },
-    "weeklyDigest": {
-      "title": "{{week}}. hafta özeti",
-      "body": "Bir hafta daha geride kaldı. $t(inbox.weeklyDigest.tips.{{tip}})",
-      "tips": {
-        "0": "Oyun her hafta başında otomatik kaydedilir.",
-        "1": "Kaydını dışa aktarıp başka bir cihazda içe aktarabilirsin.",
-        "2": "Aynı tohum ve aynı kararlar her zaman aynı sonucu verir.",
-        "3": "Uygulamayı ana ekrana eklersen çevrimdışı da çalışır."
-      }
+    "onPitch": "Sahadakiler",
+    "subsLeft": "{{count}} değişiklik hakkı",
+    "subHint": "Oyuncu değiştirmek için sahadaki oyuncuya dokun.",
+    "subFor": "{{name}} yerine",
+    "noBench": "Yedek kulübesinde oyuncu kalmadı.",
+    "goals": "{{count}} gol",
+    "yellow": "Sarı",
+    "injured": "Sakat"
+  },
+  "matchStat": {
+    "possession": "Topla oynama",
+    "shots": "Şut",
+    "onTarget": "İsabetli şut",
+    "xg": "Gol beklentisi (xG)",
+    "passAccuracy": "Pas isabeti",
+    "corners": "Korner",
+    "fouls": "Faul",
+    "offsides": "Ofsayt",
+    "yellows": "Sarı kart",
+    "reds": "Kırmızı kart"
+  },
+  "report": {
+    "title": "Maç raporu",
+    "tab": {
+      "summary": "Özet",
+      "stats": "İstatistik",
+      "ratings": "Notlar"
+    },
+    "noGoals": "Maçta gol olmadı.",
+    "attendance": "Seyirci",
+    "motm": "Maçın adamı",
+    "team": "Takım",
+    "event": {
+      "goal": "Gol",
+      "ownGoal": "Kendi kalesine",
+      "red": "Kırmızı",
+      "secondYellow": "İkinci sarı",
+      "penaltyMissed": "Penaltı kaçtı"
     }
+  },
+  "season": {
+    "title": "Sezon özeti",
+    "pick": "Sezon",
+    "userLine": "{{club}} · {{comp}} · {{pos}}. sıra",
+    "promoted": "Yükselenler:",
+    "relegated": "Düşenler:",
+    "awards": "Ödüller",
+    "award": {
+      "topScorer": "Gol kralı",
+      "topAssist": "Asist kralı",
+      "bestPlayer": "Yılın oyuncusu"
+    },
+    "next": "Yeni sezona geç"
+  },
+  "window": {
+    "0": "Dönem kapalı",
+    "1": "Yaz dönemi",
+    "2": "Kış dönemi"
+  },
+  "windowName": {
+    "1": "Yaz",
+    "2": "Kış"
+  },
+  "money": {
+    "mn": "{{v}} mn €",
+    "k": "{{v}} bin €",
+    "plain": "{{v}} €"
   },
   "date": {
     "long": "{{day}} {{month}} {{year}}, {{weekday}}",
     "medium": "{{day}} {{month}} {{year}}",
-    "months": ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"],
-    "weekdays": ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]
+    "short": "{{day}} {{month}}",
+    "months": [
+      "Ocak",
+      "Şubat",
+      "Mart",
+      "Nisan",
+      "Mayıs",
+      "Haziran",
+      "Temmuz",
+      "Ağustos",
+      "Eylül",
+      "Ekim",
+      "Kasım",
+      "Aralık"
+    ],
+    "monthsShort": [
+      "Oca",
+      "Şub",
+      "Mar",
+      "Nis",
+      "May",
+      "Haz",
+      "Tem",
+      "Ağu",
+      "Eyl",
+      "Eki",
+      "Kas",
+      "Ara"
+    ],
+    "weekdays": [
+      "Pazartesi",
+      "Salı",
+      "Çarşamba",
+      "Perşembe",
+      "Cuma",
+      "Cumartesi",
+      "Pazar"
+    ]
+  },
+  "ev": {
+    "kickoff": [
+      "Hakem düdüğünü çaldı, maç başladı.",
+      "İlk düdük geldi; top oyunda."
+    ],
+    "secondHalf": [
+      "İkinci yarı başladı.",
+      "Takımlar yeniden sahada; ikinci yarı başladı."
+    ],
+    "halfTime": ["İlk yarı sona erdi.", "Hakem ilk yarıyı bitirdi."],
+    "fullTime": ["Maç sona erdi.", "Hakem son düdüğü çaldı."],
+    "attack": [
+      "{{club}} atağa kalktı; top {{p, locative}}.",
+      "{{p}} topu rakip yarı sahaya taşıyor.",
+      "{{club}} hücumda; {{p}} boş alan arıyor.",
+      "{{p}} ceza sahasına yaklaşıyor."
+    ],
+    "tackle": [
+      "{{p}} araya girdi, topu {{q, ablative}} aldı.",
+      "{{p}} temiz bir müdahaleyle topu kaptı.",
+      "{{q}} topu kaptırdı; kazanan {{p}}."
+    ],
+    "shotSaved": [
+      "{{p}} vurdu; kaleci {{q}} kurtardı.",
+      "{{p, genitive}} şutunda {{q}} gole izin vermedi.",
+      "{{shot}} {{p, ablative}}; {{q}} topu kornere çeldi.",
+      "{{p}} denedi, {{q}} yerinde."
+    ],
+    "shotOff": [
+      "{{p}} vurdu; top auta gitti.",
+      "{{p, genitive}} şutu kaleyi bulmadı.",
+      "{{shot}} {{p, ablative}}; top farklı şekilde dışarıda."
+    ],
+    "shotBlocked": [
+      "{{p, genitive}} şutu {{q, dative}} çarptı.",
+      "{{p}} vurdu, {{q}} araya girdi.",
+      "{{q}} gövdesini siper etti; {{p, genitive}} şutu döndü."
+    ],
+    "post": [
+      "Direk! {{p, genitive}} şutu direkten döndü.",
+      "{{p}} vurdu; top direği sıyırıp auta çıktı.",
+      "{{club}} gole çok yaklaştı; {{p, genitive}} vuruşunda direk geçit vermedi."
+    ],
+    "corner": [
+      "{{club}} korner kazandı; topun başında {{p}}.",
+      "Korner {{club}} için; {{p}} kullanacak."
+    ],
+    "freeKick": [
+      "{{club}} serbest vuruş kullanacak; topun başında {{p}}.",
+      "Tehlikeli noktadan serbest vuruş; {{p}} hazırlanıyor."
+    ],
+    "foul": [
+      "{{p}}, {{q, dative}} faul yaptı.",
+      "Hakem düdüğü çaldı: {{p, genitive}} {{q, dative}} müdahalesi faul.",
+      "{{q}} yerde kaldı; faulü yapan {{p}}."
+    ],
+    "yellow": [
+      "{{p}} sarı kart gördü.",
+      "Hakem {{p, dative}} sarı kartı gösterdi."
+    ],
+    "red": [
+      "Kırmızı kart! {{p}} oyundan atıldı.",
+      "{{p}} doğrudan kırmızı kart gördü; {{club}} eksik kaldı."
+    ],
+    "secondYellow": [
+      "{{p}} ikinci sarıdan kırmızı kart gördü.",
+      "İkinci sarı kart: {{p}} oyun dışında, {{club}} eksik kaldı."
+    ],
+    "penalty": [
+      "Penaltı! {{club}} penaltı kazandı; topun başına {{p}} geçiyor.",
+      "Hakem beyaz noktayı gösterdi; penaltıyı {{p}} kullanacak."
+    ],
+    "penaltyMissed": [
+      "{{p}} penaltıdan yararlanamadı!",
+      "Penaltı kaçtı! {{p}} fırsatı harcadı."
+    ],
+    "offside": [
+      "{{p}} ofsayta yakalandı.",
+      "Yardımcı hakemin bayrağı havada: {{p}} ofsayt."
+    ],
+    "injury": [
+      "{{p}} sakatlandı; sağlık ekibi sahada.",
+      "{{p}} yerde kaldı, devam etmesi zor görünüyor."
+    ],
+    "sub": [
+      "{{club}} oyuncu değiştirdi: {{q}} çıktı, {{p}} girdi.",
+      "Değişiklik: {{p}} oyuna giriyor, {{q}} kenara geliyor."
+    ],
+    "tactic": [
+      "{{club}} oyun anlayışını değiştirdi.",
+      "{{club}} kulübesinden yeni talimat geldi."
+    ],
+    "ownGoal": [
+      "{{p}} topu kendi kalesine gönderdi! Gol {{other, dative}} yazıldı.",
+      "Talihsiz an: {{p}} kendi kalesine attı."
+    ],
+    "goal": {
+      "close": [
+        "GOL! {{p}} ceza sahasında affetmedi.",
+        "GOL! {{club}} golü buldu; fileleri havalandıran {{p}}.",
+        "GOL! {{p}} yakın mesafeden topu ağlara gönderdi."
+      ],
+      "long": [
+        "GOL! {{p}} uzaktan vurdu, top ağlarda.",
+        "GOL! {{p, genitive}} ceza sahası dışından şutu kaleciyi çaresiz bıraktı.",
+        "GOL! {{p}} uzaklardan harika bir gol attı."
+      ],
+      "header": [
+        "GOL! {{p}} kafayı vurdu, top filelerde.",
+        "GOL! Ortaya iyi yükselen {{p}} kafayla golü attı."
+      ],
+      "oneOnOne": [
+        "GOL! {{p}} kaleciyle karşı karşıya kaldı ve hata yapmadı.",
+        "GOL! Savunmanın arkasına sarkan {{p}} topu ağlara yolladı."
+      ],
+      "freeKick": [
+        "GOL! {{p}} serbest vuruştan harika vurdu.",
+        "GOL! {{p, genitive}} frikiği barajın üstünden ağlara gitti."
+      ],
+      "penalty": [
+        "GOL! {{p}} penaltıyı gole çevirdi.",
+        "GOL! {{p}} beyaz noktadan hata yapmadı."
+      ]
+    },
+    "assist": "Asist: {{q}}.",
+    "shotKind": {
+      "close": "Yakın mesafeden şut",
+      "long": "Uzaktan şut",
+      "header": "Kafa vuruşu",
+      "oneOnOne": "Karşı karşıya vuruş",
+      "freeKick": "Serbest vuruş",
+      "penalty": "Penaltı"
+    }
+  },
+  "inbox": {
+    "go": {
+      "player": "Oyuncuya git",
+      "club": "Kulübe git",
+      "offer": "Tekliflere git",
+      "season": "Sezon özetine git",
+      "finance": "Mali duruma git",
+      "match": "Maç raporuna git"
+    },
+    "welcome": {
+      "title": "{{club}} kulübüne hoş geldin",
+      "body": "Yönetim kurulu {{manager, dative}} güveniyor. Kadronu ve taktiğini gözden geçir; yaz transfer dönemi açık. İlk lig maçı yaklaşınca takvim seni durduracak."
+    },
+    "playerSold": {
+      "title": "{{player}} satıldı",
+      "body": "{{player}}, {{fee}} karşılığında {{club}} kulübüne transfer oldu."
+    },
+    "playerSigned": {
+      "title": "{{player}} imzayı attı",
+      "body": "{{player}} kadroya katıldı. Ödenen bonservis: {{fee}}."
+    },
+    "offerReceived": {
+      "title": "{{player}} için teklif",
+      "body": "{{club}}, {{player}} için {{fee}} teklif etti. Teklifler ekranından kabul edebilir ya da reddedebilirsin."
+    },
+    "offerAccepted": {
+      "title": "Teklif kabul edildi",
+      "body": "{{club}}, {{player}} için yaptığın {{fee}} teklifi kabul etti. Şimdi oyuncuyla sözleşmede anlaşman gerekiyor."
+    },
+    "offerCountered": {
+      "title": "Karşı teklif geldi",
+      "body": "{{club}}, {{player}} için {{fee}} istiyor. Karşı teklifi kabul edebilir ya da teklifini geri çekebilirsin."
+    },
+    "offerRejected": {
+      "title": "Teklif reddedildi",
+      "body": "{{club}}, {{player}} için yaptığın teklifi reddetti."
+    },
+    "offerExpired": {
+      "title": "Teklif süresi doldu",
+      "body": "{{player}} için açık olan teklif sonuçlanmadan kapandı."
+    },
+    "seasonEnd": {
+      "title": "Sezon bitti",
+      "body": "{{comp}} sezonunu {{pos}}. sırada tamamladın. Sezon özetinde şampiyonu, yükselen ve düşen takımları, ödülleri görebilirsin."
+    },
+    "newSeason": {
+      "title": "Yeni sezon başlıyor",
+      "body": "Yeni sezonda {{comp}} içinde mücadele edeceksin. Bütçeler yenilendi, fikstür çekildi, yaz transfer dönemi açık."
+    },
+    "retired": {
+      "title": "{{player}} futbolu bıraktı",
+      "body": "{{player}}, {{age}} yaşında futbolu bıraktığını açıkladı."
+    },
+    "contractExpired": {
+      "title": "Sözleşme sona erdi",
+      "body": "{{player, genitive}} sözleşmesi bitti; oyuncu kulüpten ayrıldı."
+    },
+    "youthIntake": {
+      "title": "Altyapıdan yeni oyuncular",
+      "body": "Altyapıdan {{count}} genç oyuncu A takım kadrosuna katıldı."
+    },
+    "emergencyPlayers": {
+      "title": "Kadro tamamlandı",
+      "body": "Kadro maça çıkamayacak kadar daraldığı için kulüp {{count}} oyuncuyu kısa süreli sözleşmeyle kadroya kattı."
+    },
+    "recovered": {
+      "title": "{{player}} iyileşti",
+      "body": "{{player}} sakatlığını atlattı; yeniden oynayabilir."
+    },
+    "trainingInjury": {
+      "title": "{{player}} antrenmanda sakatlandı",
+      "body": "{{player}} antrenmanda sakatlandı ({{kind}}). Yaklaşık {{days}} gün sahalardan uzak kalacak."
+    },
+    "injury": {
+      "title": "{{player}} sakatlandı",
+      "body": "{{player}} maçta sakatlandı ({{kind}}). Yaklaşık {{days}} gün sahalardan uzak kalacak."
+    },
+    "suspended": {
+      "title": "{{player}} cezalı",
+      "body": "{{player}} kırmızı kart nedeniyle {{matches}} maç oynayamayacak."
+    },
+    "suspendedYellows": {
+      "title": "{{player}} cezalı",
+      "body": "{{player}} sarı kart sınırını doldurdu; sıradaki maçta oynayamayacak."
+    },
+    "contractsExpiring": {
+      "title": "Biten sözleşmeler",
+      "body": "{{count}} oyuncunun sözleşmesi sezon sonunda bitiyor. Yenilemezsen sezon sonunda ayrılacaklar."
+    },
+    "inDebt": {
+      "title": "Kasa ekside",
+      "body": "Kulübün kasası {{balance}}. Maaş yükünü azaltmayı ya da oyuncu satmayı düşün."
+    },
+    "windowOpen": {
+      "title": "Transfer dönemi açıldı",
+      "body": "{{window}} transfer dönemi başladı. Kulüplerle bonservis pazarlığı yapabilirsin."
+    },
+    "windowClosed": {
+      "title": "Transfer dönemi kapandı",
+      "body": "{{window}} transfer dönemi sona erdi. Yeni dönem açılana kadar yalnızca serbest oyuncularla anlaşabilirsin."
+    }
   },
   "error": {
     "title": "Bir sorun oluştu",
     "game": {
-      "invalidOptions": "Oyun seçenekleri geçersiz."
+      "invalidOptions": "Oyun seçenekleri geçersiz.",
+      "badCommand": "Bu işlem şu anda yapılamıyor.",
+      "busy": "Oyun şu anda başka bir işlemle meşgul."
+    },
+    "reason": {
+      "budget": "Transfer bütçesi bu teklife yetmiyor.",
+      "contract": "Sözleşme koşulları geçersiz.",
+      "fee": "Teklif tutarı geçersiz.",
+      "matchInProgress": "Maç sürerken bu işlem yapılamaz.",
+      "noMatch": "Oynanacak bir maç yok.",
+      "noOffer": "Teklif bulunamadı.",
+      "noPlayer": "Oyuncu bulunamadı.",
+      "noClub": "Kulüp bulunamadı.",
+      "noComp": "Müsabaka bulunamadı.",
+      "noSeasonEnd": "Sezon henüz bitmedi.",
+      "offerExists": "Bu oyuncu için zaten açık bir teklifin var.",
+      "offerState": "Teklif artık bu işleme uygun değil.",
+      "ownPlayer": "Kendi oyuncuna teklif yapamazsın.",
+      "seconds": "Geçersiz süre.",
+      "squadTooSmall": "Kadro daha fazla küçültülemez.",
+      "substitution": "Bu oyuncu değişikliği yapılamıyor.",
+      "tactic": "Taktik geçersiz.",
+      "windowClosed": "Transfer dönemi kapalı."
+    },
+    "pack": {
+      "invalid": "Veri paketi geçersiz ({{path}})."
     },
     "save": {
       "badFormat": "Bu dosya bir Teknik Direktör kaydı değil ya da bozulmuş.",
       "tooNew": "Bu kayıt oyunun daha yeni bir sürümüyle oluşturulmuş. Önce uygulamayı güncelle.",
+      "tooOld": "Bu kayıt çok eski bir sürümle oluşturulmuş; artık açılamıyor.",
       "corrupt": "Kayıt bozuk; açılamadı.",
       "migrationMissing": "Bu eski kayıt güncel sürüme taşınamadı."
     },

@@ -30,3 +30,25 @@ export function formatBytes(bytes: number, locale: string): string {
 export function formatTimestamp(ms: number, locale: string): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(ms));
 }
+
+/** Para: 1 250 000 → "€1,3 Mn", 350 000 → "€350 B", 800 → "€800". Kısaltmalar çeviriden gelir. */
+export function formatMoney(t: TFunction, amount: number, locale = 'tr'): string {
+  const abs = Math.abs(amount);
+  const sign = amount < 0 ? '−' : '';
+  const num = (value: number, digits: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(value);
+  if (abs >= 1_000_000) return sign + t('money.mn', { v: num(abs / 1_000_000, abs >= 100_000_000 ? 0 : abs >= 10_000_000 ? 1 : 2) });
+  if (abs >= 10_000) return sign + t('money.k', { v: num(abs / 1000, 0) });
+  if (abs >= 1000) return sign + t('money.k', { v: num(abs / 1000, 1) });
+  return sign + t('money.plain', { v: num(abs, 0) });
+}
+
+/** Maç puanı ×10 → "7,2" (oynamadıysa "–"). */
+export function formatRating(value: number, locale = 'tr'): string {
+  if (value <= 0) return '–';
+  return new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value / 10);
+}
+
+/** Kısa tarih: "15 Ağu". */
+export function formatShortDate(t: TFunction, date: DateView): string {
+  return t('date.short', { day: date.day, month: t(`date.monthsShort.${date.month - 1}`) });
+}

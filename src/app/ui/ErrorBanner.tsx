@@ -2,14 +2,27 @@ import { useTranslation } from 'react-i18next';
 import { useGame } from '../store';
 import { CloseIcon } from './icons';
 
+/**
+ * Hata kodunun çeviri anahtarı. Reddedilen komutlarda (`game.badCommand`) motorun verdiği neden
+ * ayrı bir metne çevrilir; taktik sorunları taktik ekranındaki metinleri kullanır.
+ */
+export function errorKey(code: string, params: Record<string, string | number>, exists: (key: string) => boolean): string {
+  if (code === 'game.badCommand' && typeof params.reason === 'string') {
+    const reason = params.reason;
+    const key = reason.startsWith('tactic.') ? `problem.${reason.slice(7)}` : `error.reason.${reason}`;
+    if (exists(key)) return key;
+  }
+  const key = `error.${code}`;
+  return exists(key) ? key : 'error.host.internal';
+}
+
 /** Depodaki son hatayı ekranın üstünde gösterir; hata metni koddan çevrilir. */
 export function ErrorBanner() {
   const { t, i18n } = useTranslation();
   const error = useGame((s) => s.error);
   const setError = useGame((s) => s.setError);
   if (!error) return null;
-  const key = `error.${error.code}`;
-  const message = i18n.exists(key) ? t(key, error.params) : t('error.host.internal');
+  const message = t(errorKey(error.code, error.params, (key) => i18n.exists(key)), error.params);
   return (
     <div
       role="alert"

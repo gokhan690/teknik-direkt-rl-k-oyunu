@@ -1,0 +1,128 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { eventMinute } from '../i18n/commentary';
+import { formatDate, formatRating } from '../i18n/format';
+import { useQuery } from '../store';
+import { Chip, PosTag } from '../ui/badges';
+import { Scoreboard, StatCompare } from '../ui/MatchParts';
+import { Loading, SubHeader } from '../ui/SubHeader';
+import { Segment, Tabs } from '../ui/Tabs';
+
+/** Maç raporu: skor, goller, istatistikler ve oyuncu puanları. */
+export function Report() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const report = useQuery('report');
+  const catalog = useQuery('catalog');
+  const [tab, setTab] = useState<'summary' | 'stats' | 'ratings'>('summary');
+  const [side, setSide] = useState<number | null>(null);
+
+  if (report === null) return <Navigate to="/game/home" replace />;
+  if (!report || !catalog) {
+    return (
+      <>
+        <SubHeader title={t('report.title')} backTo="/game/home" />
+        <Loading />
+      </>
+    );
+  }
+
+  const shownSide = side ?? report.userSide;
+  const names = new Map(report.players.map((p) => [p.id, p.name]));
+  const goalKinds = new Set(['goal', 'ownGoal']);
+  const keyKinds = new Set(['goal', 'ownGoal', 'red', 'secondYellow', 'penaltyMissed']);
+  const keyEvents = report.events.filter((e) => keyKinds.has(catalog.events[e.t] ?? ''));
+  const players = report.players.filter((p) => p.side === shownSide && p.mins > 0).sort((a, b) => Number(b.started) - Number(a.started) || a.pos - b.pos);
+  const motm = names.get(report.motm);
+
+  return (
+    <div data-testid="report">
+      <SubHeader title={t('report.title')} subtitle={`${t('home.nextMeta', { comp: report.comp, round: report.round })} · ${formatDate(t, report.date)}`} backTo="/game/home" />
+      <Scoreboard clubs={report.clubs} score={report.score} status={t('match.fullTime')} />
+      <Tabs
+        label={t('report.title')}
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: 'summary', label: t('report.tab.summary') },
+          { value: 'stats', label: t('report.tab.stats') },
+          { value: 'ratings', label: t('report.tab.ratings') },
+        ]}
+      />
+      {tab === 'summary' && (
+        <div className="flex flex-col gap-3 p-3">
+          {keyEvents.length === 0 ? (
+            <p className="py-4 text-center text-muted">{t('report.noGoals')}</p>
+          ) : (
+            <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface" data-testid="report-events">
+              {keyEvents.map((e, i) => {
+                const kind = catalog.events[e.t] ?? '';
+                // Kendi kalesine gol karşı takımın hanesine yazılır.
+                const home = (kind === 'ownGoal' ? 1 - e.s : e.s) === 0;
+                return (
+                  <li key={i} className={`flex min-h-10 items-center gap-2 px-3 text-[14px] ${home ? '' : 'flex-row-reverse text-right'}`}>
+                    <span className="w-11 shrink-0 text-[13px] text-muted tabular-nums">{eventMinute(e)}</span>
+                    <span className="min-w-0 flex-1 truncate">
+                      {names.get(e.p) ?? ''}
+                      {goalKinds.has(kind) && e.q >= 0 && names.has(e.q) && <span className="text-muted"> ({names.get(e.q)})</span>}
+                    </span>
+                    <Chip tone={goalKinds.has(kind) ? 'accent' : 'danger'}>{t(`report.event.${kind}`)}</Chip>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <div className="rounded-xl border border-line bg-surface px-3">
+            {motm !== undefined && (
+              <div className="flex min-h-10 items-center justify-between gap-3 border-b border-line">
+                <span className="text-[13px] text-muted">{t('report.motm')}</span>
+                <button type="button" className="min-h-10 truncate text-[14px] text-accent" onClick={() => navigate(`/game/player/${report.motm}`)}>
+                  {motm}
+                </button>
+              </div>
+            )}
+            <div className="flex min-h-10 items-center justify-between gap-3">
+              <span className="text-[13px] text-muted">{t('report.attendance')}</span>
+              <span className="text-[14px] tabular-nums">{report.att.toLocaleString('tr')}</span>
+            </div>
+          </div>
+        </div>
+      )}
+      {tab === 'stats' && <StatCompare stats={report.stats} />}
+      {tab === 'ratings' && (
+        <div className="p-3">
+          <Segment
+            label={t('report.team')}
+            value={shownSide}
+            onChange={setSide}
+            options={[
+              { value: 0, label: report.clubs[0].short },
+              { value: 1, label: report.clubs[1].short },
+            ]}
+          />
+          <div className="mt-3 flex h-8 items-center gap-2 px-3 text-[11px] text-muted">
+            <span className="w-10 shrink-0">{t('cols.pos')}</span>
+            <span className="min-w-0 flex-1">{t('cols.name')}</span>
+            <span className="w-8 shrink-0 text-center">{t('cols.mins')}</span>
+            <span className="w-8 shrink-0 text-center">{t('cols.goals')}</span>
+            <span className="w-9 shrink-0 text-center">{t('cols.rating')}</span>
+          </div>
+          <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface" data-testid="report-ratings">
+            {players.map((p) => (
+              <li key={p.id}>
+                <button type="button" className="flex min-h-11 w-full items-center gap-2 px-3 text-left active:bg-surface-2" onClick={() => navigate(`/game/player/${p.id}`)}>
+                  {p.pos >= 0 ? <PosTag pos={catalog.positions[p.pos]!} line={catalog.posLine[p.pos]!} /> : <span className="w-10 shrink-0" />}
+                  <span className={`min-w-0 flex-1 truncate text-[14px] ${p.id === report.motm ? 'font-semibold text-accent' : ''}`}>{p.name}</span>
+                  <span className="w-8 shrink-0 text-center text-[13px] text-muted tabular-nums">{p.mins}</span>
+                  <span className="w-8 shrink-0 text-center text-[13px] tabular-nums">{p.goals > 0 ? p.goals : ''}</span>
+                  <span className="w-9 shrink-0 text-center text-[14px] font-semibold tabular-nums">{formatRating(p.rating)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}

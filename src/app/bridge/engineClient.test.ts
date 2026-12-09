@@ -37,7 +37,7 @@ describe('EngineClient', () => {
     const second = client.query('shell');
     expect(worker.sent).toEqual([
       { id: 1, kind: 'cmd', name: 'advance', args: { maxDays: 3 } },
-      { id: 2, kind: 'query', type: 'shell' },
+      { id: 2, kind: 'query', type: 'shell', args: {} },
     ]);
     // Yanıtlar ters sırada gelse de doğru Promise çözülür.
     worker.deliver({ t: 'res', res: { id: 2, ok: true, data: { managerName: 'A' } } });
@@ -62,7 +62,7 @@ describe('EngineClient', () => {
     const seen: string[] = [];
     const off = client.subscribe((push) => seen.push(push.kind));
     client.subscribe((push) => seen.push(`2:${push.kind}`));
-    worker.deliver({ t: 'push', push: { kind: 'invalidate', views: ['shell'] } });
+    worker.deliver({ t: 'push', push: { kind: 'invalidate' } });
     off();
     worker.deliver({ t: 'push', push: { kind: 'progress', done: 1, total: 2 } });
     expect(seen).toEqual(['invalidate', '2:invalidate', '2:progress']);

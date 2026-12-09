@@ -1,7 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { formatMoney } from '../i18n/format';
 import { useGame } from '../store';
+import { ClubBadge } from '../ui/badges';
 import { ContinueBar } from '../ui/ContinueBar';
 import { ClubIcon, HomeIcon, SquadIcon, TransferIcon, TrophyIcon } from '../ui/icons';
 import { TabBar, type TabItem } from '../ui/TabBar';
@@ -24,6 +26,13 @@ export function GameLayout() {
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, [autosave]);
 
+  // Ekran değişince içerik en baştan başlar; aynı ekranın sekmeleri arasında konum korunur.
+  const { pathname } = useLocation();
+  const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    mainRef.current?.scrollTo(0, 0);
+  }, [pathname]);
+
   if (!shell) return <Navigate to="/" replace />;
 
   const tabs: TabItem[] = [
@@ -36,12 +45,24 @@ export function GameLayout() {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex min-h-12 shrink-0 items-center border-b border-line bg-surface px-4 pt-[env(safe-area-inset-top)]">
-        <p className="truncate font-semibold" data-testid="manager">
-          {shell.managerName}
-        </p>
+      <header className="flex min-h-12 shrink-0 items-center gap-2 border-b border-line bg-surface px-3 pt-[env(safe-area-inset-top)]">
+        <ClubBadge club={shell.club} size={30} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[15px] leading-tight font-semibold" data-testid="club-name">
+            {shell.club.name}
+          </p>
+          <p className="truncate text-[12px] leading-tight text-muted" data-testid="manager">
+            {shell.managerName}
+          </p>
+        </div>
+        <div className="shrink-0 text-right">
+          <p className={`text-[13px] leading-tight font-semibold tabular-nums ${shell.balance < 0 ? 'text-danger' : ''}`} data-testid="balance">
+            {formatMoney(t, shell.balance)}
+          </p>
+          <p className={`text-[11px] leading-tight ${shell.window > 0 ? 'text-accent' : 'text-muted'}`}>{t(`window.${shell.window}`)}</p>
+        </div>
       </header>
-      <main className="min-h-0 flex-1 overflow-y-auto">
+      <main ref={mainRef} className="min-h-0 flex-1 overflow-y-auto" id="game-main">
         <Outlet />
       </main>
       <ContinueBar />
