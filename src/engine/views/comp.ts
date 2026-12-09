@@ -13,6 +13,9 @@ export interface CompRef {
   name: string;
   short: string;
   tier: number;
+  nation: number;
+  nationCode: string;
+  nationName: string;
 }
 
 export interface TableRowView {
@@ -42,7 +45,8 @@ export interface TableView {
 function compRef(state: GameState, id: number): CompRef {
   const comp = state.comps[id];
   if (!comp) throw new EngineError('game.badCommand', { reason: 'noComp' });
-  return { id: comp.id, name: comp.name, short: comp.short, tier: comp.tier };
+  const nation = state.nations[comp.nation]!;
+  return { id: comp.id, name: comp.name, short: comp.short, tier: comp.tier, nation: nation.id, nationCode: nation.code, nationName: nation.name };
 }
 
 function userComp(state: GameState): number {

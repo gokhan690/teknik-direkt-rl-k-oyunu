@@ -9,6 +9,11 @@ export function newGame(seed = 'test', clubId = 0): GameState {
   return createGame({ seed, managerName: 'Test Menajer', clubId });
 }
 
+/** Çok ülkeli oyun: `nations` yüklenir, `active` olanlar tam motorla oynanır (kulüp kimliği bütün paketteki sıradır). */
+export function newWorldGame(seed: string, clubId: number, nations: number[], active?: number[]): GameState {
+  return createGame({ seed, managerName: 'Test Menajer', clubId, nations, active });
+}
+
 /** Kullanıcı maçlarını hızlı sonuçla geçerek `days` gün ilerler. */
 export function play(state: GameState, days: number): void {
   const target = state.today + days;

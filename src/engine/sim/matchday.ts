@@ -64,7 +64,7 @@ export function setupMatch(state: GameState, fixture: Fixture, verbose: boolean,
   });
 }
 
-function bump(list: number[], value: number, max: number): void {
+export function bump(list: number[], value: number, max: number): void {
   list.push(value);
   if (list.length > max) list.shift();
 }

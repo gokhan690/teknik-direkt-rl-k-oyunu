@@ -45,7 +45,18 @@
     "clubMeta": "{{stadium}} kişilik · {{balance}}",
     "start": "Oyuna başla",
     "nameRequired": "Menajer adını yaz.",
-    "seedRequired": "Bir tohum yaz ya da rastgele üret."
+    "seedRequired": "Bir tohum yaz ya da rastgele üret.",
+    "nation": "Ülke",
+    "worldButton": "Ligler: {{full}} ayrıntılı · {{quick}} hızlı sonuçlu ülke",
+    "worldTitle": "Oyundaki ligler",
+    "worldHint": "Ayrıntılı liglerin maçları tam maç motoruyla, hızlı sonuçlu liglerin maçları yalnızca skorla oynanır. Kapalı ülkelerin kulüpleri oyunda yer almaz. Daha çok ayrıntılı lig, haftaların daha yavaş geçmesi ve daha büyük kayıt demektir.",
+    "worldOwn": "kulübünün ülkesi, her zaman ayrıntılı",
+    "mode": {
+      "off": "Kapalı",
+      "quick": "Hızlı",
+      "full": "Ayrıntılı"
+    },
+    "worldSolo": "Yalnızca kendi ülkem"
   },
   "saves": {
     "title": "Kayıtlar",

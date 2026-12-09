@@ -19,6 +19,10 @@ export interface NewGameOptions {
   clubId: number;
   /** Özel veri paketi; verilmezse yerleşik paket. */
   pack?: unknown;
+  /** Dünyaya alınacak ülkeler (paket indeksleri); verilmezse yalnızca kulübün ülkesi. */
+  nations?: number[];
+  /** Maçları tam motorla oynanacak ülkeler (`nations` içinden); verilmezse yalnızca kulübün ülkesi. */
+  active?: number[];
 }
 
 export const START_YEAR = 2026;
@@ -37,6 +41,10 @@ export interface ClubChoice {
   rep: number;
   balance: number;
   stadium: number;
+  /** Ülke (paket indeksi), kodu ve adı. */
+  nation: number;
+  nationCode: string;
+  nationName: string;
 }
 
 function resolvePack(raw: unknown): DataPack {
@@ -49,8 +57,8 @@ function checkSeed(raw: string): string {
   return seed;
 }
 
-function buildWorld(pack: DataPack, seed: string): World {
-  return generateWorld(pack, seed, fromYmd(START_YEAR, 7, 1), START_YEAR);
+function buildWorld(pack: DataPack, seed: string, loaded?: readonly number[]): World {
+  return generateWorld(pack, seed, fromYmd(START_YEAR, 7, 1), START_YEAR, loaded);
 }
 
 /** Yeni oyun ekranı için: bu tohumla üretilecek dünyanın kulüpleri. */
@@ -61,6 +69,7 @@ export function previewClubs(rawSeed: string, rawPack?: unknown): ClubChoice[] {
     return {
       id: club.id, name: club.name, city: club.city, colors: [...club.colors], comp: comp.id, compName: comp.name,
       tier: comp.tier, rep: club.rep, balance: club.fin.balance, stadium: club.stadium,
+      nation: club.nation, nationCode: world.nations[club.nation]!.code, nationName: world.nations[club.nation]!.name,
     };
   });
 }
@@ -72,10 +81,29 @@ export function createGame(options: NewGameOptions): GameState {
     throw new EngineError('game.invalidOptions', { field: 'managerName' });
   }
   const pack = resolvePack(options.pack);
-  const world = buildWorld(pack, seed);
-  if (!Number.isInteger(options.clubId) || options.clubId < 0 || options.clubId >= world.clubs.length) {
-    throw new EngineError('game.invalidOptions', { field: 'clubId' });
+  // Kulüp kimliği bütün paketin dünyasındaki sıradır (`previewClubs`); yüklenen ülkelere göre yeniden hesaplanır.
+  const sizes = pack.nations.map((n) => n.leagues.reduce((sum, l) => sum + l.clubs, 0));
+  let nation = -1;
+  let index = Number.isInteger(options.clubId) && options.clubId >= 0 ? options.clubId : -1;
+  for (let i = 0; i < sizes.length && index >= 0; i++) {
+    if (index < sizes[i]!) {
+      nation = i;
+      break;
+    }
+    index -= sizes[i]!;
   }
+  if (nation < 0) throw new EngineError('game.invalidOptions', { field: 'clubId' });
+  const pick = (raw: number[] | undefined, field: string, allowed: (n: number) => boolean): number[] => {
+    const list = [...new Set(raw ?? [nation])].sort((a, b) => a - b);
+    if (!list.includes(nation) || list.some((n) => !Number.isInteger(n) || !allowed(n))) {
+      throw new EngineError('game.invalidOptions', { field });
+    }
+    return list;
+  };
+  const loaded = pick(options.nations, 'nations', (n) => (sizes[n] ?? 0) > 0);
+  const active = pick(options.active, 'active', (n) => loaded.includes(n));
+  const world = buildWorld(pack, seed, loaded);
+  const clubId = loaded.filter((n) => n < nation).reduce((sum, n) => sum + sizes[n]!, 0) + index;
 
   const startDay = fromYmd(START_YEAR, 7, 1);
   const state: GameState = {
@@ -94,12 +122,13 @@ export function createGame(options: NewGameOptions): GameState {
     comps: world.comps,
     fixtures: [],
     transfers: { window: 1, offers: [], nextOfferId: 1, history: [], shortlist: [], installments: [], clauses: [] },
-    user: { clubId: options.clubId },
+    user: { clubId },
     pending: null,
     live: null,
     lastMatch: null,
     archive: [],
     scouting: { missions: [], reports: [], nextId: 1 },
+    world: { active },
   };
   seedU19(state);
   seedKnowledge(state);
@@ -112,7 +141,7 @@ export function createGame(options: NewGameOptions): GameState {
   scheduleFixtures(state);
   scheduleSeasonEvents(state);
   scheduleRecurring(state);
-  const club = state.clubs[options.clubId]!;
+  const club = state.clubs[clubId]!;
   addInboxItem(state, 'inbox.welcome', { manager: managerName, club: club.name }, { t: 'club', id: club.id });
   return state;
 }

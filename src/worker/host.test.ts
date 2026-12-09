@@ -45,7 +45,8 @@ describe('EngineHost — oyun', () => {
   it('yeni oyun, ilerleme ve sorgular', async () => {
     const { cmd, query, pushes } = setup();
     const clubs = await cmd('previewClubs', { seed: 'host' });
-    expect(clubs).toHaveLength(36);
+    expect(clubs).toHaveLength(216);
+    expect(clubs.filter((c) => c.nationCode === 'TUR')).toHaveLength(36);
     await cmd('newGame', { seed: 'host', managerName: 'Ayşe', clubId: clubs[3]!.id });
     expect(pushes.at(-1)).toEqual({ kind: 'invalidate' });
     const result: AdvanceResult = await cmd('advance', { maxDays: 3 });

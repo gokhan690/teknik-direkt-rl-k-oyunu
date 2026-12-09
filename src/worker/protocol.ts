@@ -40,7 +40,8 @@ type NoArgs = Record<string, never>;
 export interface Commands {
   /** Oyun kurulmadan, tohumdan çıkacak kulüpleri listeler. */
   previewClubs: { args: { seed: string }; result: ClubChoice[] };
-  newGame: { args: { seed: string; managerName: string; clubId: number }; result: null };
+  /** `nations`: dünyaya alınacak ülkeler; `active`: maçları tam motorla oynanacaklar (verilmezse yalnızca kulübün ülkesi). */
+  newGame: { args: { seed: string; managerName: string; clubId: number; nations?: number[]; active?: number[] }; result: null };
   closeGame: { args: NoArgs; result: null };
   advance: { args: { maxDays?: number }; result: AdvanceResult };
   markInboxRead: { args: { id: number | 'all' }; result: null };

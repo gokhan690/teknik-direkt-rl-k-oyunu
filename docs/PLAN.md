@@ -577,8 +577,8 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
 
 | # | Görev | ✓ Ölçüt |
 |---|---|---|
-| 3.1 | Veri paketine 5 ülke daha (kurgu kulüpler, ülkeye özgü ad havuzları), ülke başına 2 kademe | paket doğrulaması; gerçek kulüp adı üretilmez |
-| 3.2 | Oyun başında **etkin lig seçimi**: etkin ligler tam motorla, diğerleri **hızlı sonuç modeli** (aynı güç haritası, olay zinciri yok) | haftalık süre bütçesi; hızlı sonuçta gol/puan dağılımı aralıkta |
+| 3.1 ✅ | Veri paketine 5 ülke daha (kurgu kulüpler, ülkeye özgü ad havuzları), ülke başına 2 kademe | paket doğrulaması; gerçek kulüp adı üretilmez |
+| 3.2 ✅ | Oyun başında **etkin lig seçimi**: etkin ligler tam motorla, diğerleri **hızlı sonuç modeli** (aynı güç haritası, olay zinciri yok) | haftalık süre bütçesi; hızlı sonuçta gol/puan dağılımı aralıkta |
 | 3.3 | Ulusal kupa (eleme, kura, uzatma/penaltı), süper kupa; takvim çakışma çözümü | her turda doğru sayıda eşleşme; kupa şampiyonu arşivde |
 | 3.4 | Kıta kupaları: katılım kuralları, grup + eleme, ülke katsayısı | katılımcılar lig sırasından; çakışan maç günü yok |
 | 3.5 | Ülkeler arası transfer, yabancı oyuncu sınırı, itibar ve lig gücü | sınır aşılmaz; ülkeler arası para korunumu |
@@ -588,6 +588,18 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
 | 3.9 | Taktik derinliği: oyuncu talimatları, rakibe özel ayar, duran top düzenleri | talimat ↔ maç istatistiği tekdüzelik testi |
 | 3.10 | Ekranlar: müsabaka seçici, kupa ağacı, kıta sıralamaları, Yönetim, İş arama, Basın, Haberler | e2e; 360 px kuralları |
 | 3.11 | Denge + performans: çok ülkeli 10 sezon; hafta başına süre ve kayıt boyutu bütçeleri CI'da | tablo yeşil; hafta < bütçe, kayıt < 20 MB |
+
+**Faz 3 sonuç notları (3.1–3.2, şema v6):**
+
+- Varsayılan paket 6 ülke (TUR + ENG, GER, ESP, ITA, FRA), ülke başına 18 + 18 kulüp = 216 kulüp. Yeni oyunda
+  ülkeler **kapalı / hızlı / tam** seçilir (`GameState.world.active`); kendi ülken her zaman tam motordur.
+  Hızlı ligler `sim/quick.ts` ile oynanır (ilk 11 CA gücünden Poisson gol; gol 2,58, ev %44, beraberlik %25,5).
+- Ölçüm (masaüstü, 2 sezon): 1 ülke 64 ms/hafta, 1,5 MB · 6 ülke/1 etkin 115 ms/hafta, 8,7 MB ·
+  6 ülke hepsi etkin 265 ms/hafta, 8,9 MB. Kayıt boyutu 3.11'de 10 sezonluk bütçeyle doğrulanacak.
+- basitleştirildi: bütün ligler 18 kulüp ve aynı takvim kalıbı (ülkeye özgü lig büyüklüğü yok).
+- basitleştirildi: hızlı liglerde olay akışı, taktik, oyuncu değişikliği ve kart cezası yok; yalnızca skor, gol/asist,
+  maç puanı, kondisyon, sarı kart sayacı ve sakatlık işlenir. Maç raporu bu maçlar için açılmaz.
+- basitleştirildi: yeni ülkelerin kulüp renkleri TUR paletinden yeniden kullanılır.
 
 Faz 4–5 görevleri ilgili fazın başında aynı ayrıntıda çıkarılıp buraya eklenecek.
 

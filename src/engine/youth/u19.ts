@@ -7,6 +7,7 @@
 import { BALANCE } from '../balance';
 import { applyResult, createTable } from '../comp/table';
 import { exp } from '../core/detMath';
+import { poisson } from '../core/dist';
 import { ageOn } from '../core/gameDate';
 import { deriveRng, type Rng } from '../core/rng';
 import { P } from '../model/attrs';
@@ -173,19 +174,6 @@ export function u19Strength(club: Club): number {
   let sum = 0;
   for (let i = 0; i < 11; i++) sum += best[i] ?? 20;
   return sum / 11;
-}
-
-function poisson(rng: Rng, mean: number): number {
-  let limit = exp(-mean);
-  let k = 0;
-  const u = rng.float();
-  let acc = limit;
-  while (u > acc && k < 9) {
-    k++;
-    limit = (limit * mean) / k;
-    acc += limit;
-  }
-  return k;
 }
 
 /** Tek devreli fikstürün (daire yöntemi) `round` turundaki eşleşmeler; ikinci devrede ev sahipliği döner. */

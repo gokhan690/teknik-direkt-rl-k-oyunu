@@ -10,13 +10,19 @@ async function shot(page: Page, name: string): Promise<void> {
 }
 
 /** Yeni oyun: ad + tohum → kulüp seçimi → oyun. `club` listedeki sıradır (itibara göre dizili). */
-async function startGame(page: Page, name: string, seed: string, club = 4): Promise<void> {
+/** `world`: 'solo' yalnızca kulübün ülkesi (hızlı testler), 'all' bütün ülkeler (ötekiler hızlı sonuçla). */
+async function startGame(page: Page, name: string, seed: string, club = 4, world: 'solo' | 'all' = 'solo'): Promise<void> {
   await page.goto('./');
   await page.getByTestId('menu-new').click();
   await page.getByTestId('manager-name').fill(name);
   await page.getByTestId('seed').fill(seed);
   await page.getByTestId('to-clubs').click();
   await page.getByTestId('club-choice').nth(club).click();
+  if (world === 'solo') {
+    await page.getByTestId('world-open').click();
+    await page.getByTestId('world-solo').click();
+    await page.getByTestId('world-done').click();
+  }
   await page.getByTestId('start-game').click();
   await expect(page.getByTestId('manager')).toHaveText(name);
 }
@@ -101,6 +107,11 @@ test('yeni oyun → kulüp seç → kaydet → yenile → yükle: durum birebir 
   await page.getByTestId('manager-name').fill('Deniz');
   await page.getByTestId('seed').fill('E2E-TOHUM');
   await page.getByTestId('to-clubs').click();
+  // Altı ülke seçilebilir; bu test yalnızca kendi ülkesiyle (küçük dünya) oynar.
+  await expect(page.getByTestId('nation-choice')).toHaveCount(6);
+  await page.getByTestId('world-open').click();
+  await page.getByTestId('world-solo').click();
+  await page.getByTestId('world-done').click();
   // 18 + 18 kulüp, hepsi seçilebilir.
   await expect(page.getByTestId('club-choice')).toHaveCount(36);
   await shot(page, '02-kulup-secimi');

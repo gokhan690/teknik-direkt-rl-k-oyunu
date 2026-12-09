@@ -13,7 +13,8 @@ import { packNation, packOf } from './pack';
 import { generateWorld, leagueRep } from './worldgen';
 
 const START = fromYmd(2026, 7, 1);
-const world = (seed: string) => generateWorld(DEFAULT_PACK, seed, START, 2026);
+const world = (seed: string) => generateWorld(DEFAULT_PACK, seed, START, 2026, [0]);
+const wholeWorld = (seed: string) => generateWorld(DEFAULT_PACK, seed, START, 2026);
 
 describe('dünya üretimi', () => {
   it('aynı tohum aynı dünyayı, farklı tohum farklı dünyayı verir', () => {
@@ -46,6 +47,39 @@ describe('dünya üretimi', () => {
         expect(blocked.has(club.name), club.name).toBe(false);
         expect(club.code).toHaveLength(3);
         expect(club.name.length).toBeGreaterThan(3);
+      }
+    }
+  });
+
+  it('bütün ülkeler: 216 kulüp, adlar ve kısaltmalar benzersiz, gerçek kulüp adı yok, kodlar yalın harf', () => {
+    const w = wholeWorld('hepsi');
+    expect(w.clubs).toHaveLength(216);
+    expect(w.comps).toHaveLength(12);
+    expect(new Set(w.clubs.map((c) => c.name)).size).toBe(216);
+    expect(new Set(w.clubs.map((c) => c.code)).size).toBe(216);
+    const blocked = new Set(DEFAULT_PACK.nations.flatMap((n) => n.blockedClubs));
+    for (const club of w.clubs) {
+      expect(blocked.has(club.name), club.name).toBe(false);
+      expect(club.code).toMatch(club.nation === 0 ? /^[A-ZÇĞİÖŞÜ0-9]{3}$/ : /^[A-Z0-9]{3}$/);
+    }
+    // Yalnızca Türkiye yüklendiğinde aynı Türk kulüpleri çıkar.
+    const tur = world('hepsi');
+    expect(w.clubs.filter((c) => c.nation === 0).map((c) => `${c.name}:${c.code}:${c.rep}`)).toEqual(tur.clubs.map((c) => `${c.name}:${c.code}:${c.rep}`));
+    // Oyuncular kulübünün ülkesindendir; güçlü lig daha güçlü kadro kurar.
+    const avg = (nation: number) => {
+      const list = w.players.filter((p) => p.clubId !== null && w.clubs[p.clubId]!.nation === nation);
+      return list.reduce((s, p) => s + p.ca, 0) / list.length;
+    };
+    expect(avg(1)).toBeGreaterThan(avg(0));
+  });
+
+  it('her ülkenin ad havuzunda engelli birleşim üretilmez', () => {
+    for (const nation of DEFAULT_PACK.nations) {
+      const blocked = new Set(nation.blockedNames);
+      const rng = deriveRng('adlar', nation.code);
+      for (let i = 0; i < 2000; i++) {
+        const name = pickName(rng, nation);
+        expect(blocked.has(`${name.first} ${name.last}`)).toBe(false);
       }
     }
   });
@@ -136,6 +170,7 @@ describe('oyuncu dizini', () => {
     expect(g.pack).toBeNull();
     expect(packOf(g)).toBe(DEFAULT_PACK);
     expect(packNation(g, 0).code).toBe('TUR');
-    expect(() => packNation(g, 5)).toThrow();
+    expect(packNation(g, 5).code).toBe('FRA');
+    expect(() => packNation(g, 6)).toThrow();
   });
 });

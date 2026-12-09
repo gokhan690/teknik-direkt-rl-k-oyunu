@@ -17,10 +17,57 @@ type StatKind = (typeof STAT_KINDS)[number];
 
 function CompPicker({ comps, value, onChange }: { comps: CompRef[]; value: number; onChange: (id: number) => void }) {
   const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
   if (comps.length < 2) return null;
+  if (comps.length <= 2) {
+    return (
+      <div className="px-3 pt-3">
+        <Segment label={t('competition.pick')} value={value} onChange={onChange} options={comps.map((c) => ({ value: c.id, label: c.name }))} testId="comp-picker" />
+      </div>
+    );
+  }
+  const current = comps.find((c) => c.id === value);
+  const nations: { id: number; name: string; comps: CompRef[] }[] = [];
+  for (const c of comps) {
+    let group = nations.find((n) => n.id === c.nation);
+    if (!group) {
+      group = { id: c.nation, name: c.nationName, comps: [] };
+      nations.push(group);
+    }
+    group.comps.push(c);
+  }
   return (
     <div className="px-3 pt-3">
-      <Segment label={t('competition.pick')} value={value} onChange={onChange} options={comps.map((c) => ({ value: c.id, label: c.name }))} testId="comp-picker" />
+      <Button className="w-full justify-between" onClick={() => setOpen(true)} data-testid="comp-picker" aria-label={t('competition.pick')}>
+        <span className="truncate">{current ? `${current.nationName} · ${current.name}` : t('competition.pick')}</span>
+        <span aria-hidden>▾</span>
+      </Button>
+      <Sheet open={open} title={t('competition.pick')} onClose={() => setOpen(false)}>
+        <div className="flex flex-col gap-3 pb-2">
+          {nations.map((n) => (
+            <div key={n.id}>
+              <div className="px-1 pb-1 text-xs font-semibold uppercase text-slate-400">{n.name}</div>
+              <div className="flex flex-col gap-1">
+                {n.comps.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    data-testid="comp-option"
+                    aria-pressed={c.id === value}
+                    className={`min-h-11 rounded-lg px-3 text-left text-sm ${c.id === value ? 'bg-emerald-700 text-white' : 'bg-slate-800 text-slate-100'}`}
+                    onClick={() => {
+                      setOpen(false);
+                      onChange(c.id);
+                    }}
+                  >
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </Sheet>
     </div>
   );
 }

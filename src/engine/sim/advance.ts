@@ -27,6 +27,7 @@ import { fullName } from '../transfer/market';
 import { addInboxItem } from './inbox';
 import { fixturesOn, simulateFixture } from './matchday';
 import { popDueEvent, PRIORITY, scheduleEvent } from './queue';
+import { quickFixture } from './quick';
 
 const S = BALANCE.sim;
 const TR = BALANCE.training;
@@ -175,8 +176,10 @@ function runDay(state: GameState, onMatch?: (match: MatchState, fixture: Fixture
         state.pending = { kind: 'match', fixture: fixture.id };
         stop = 'match';
       } else {
-        const match = simulateFixture(state, fixture, income);
-        onMatch?.(match, fixture);
+        if (state.world.active.includes(state.comps[fixture.comp]!.nation)) {
+          const match = simulateFixture(state, fixture, income);
+          onMatch?.(match, fixture);
+        } else quickFixture(state, fixture, income);
       }
     }
   }

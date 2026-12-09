@@ -18,7 +18,7 @@ import { ENGINE_VERSION, type GameState } from '../model/state';
 import { initialKnown } from '../scout/scouting';
 
 export const SAVE_FORMAT = 'tdsave';
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 /** Açılabilen en eski şema sürümü. Daha eskisi `save.tooOld` ile reddedilir (v1 = Faz 0 iskeleti). */
 export const MIN_SUPPORTED_VERSION = 2;
 
@@ -136,7 +136,14 @@ function v4to5(chunks: SaveChunks): SaveChunks {
   return { ...chunks, players, clubs, comps, scouting: { missions: [], reports: [], nextId: 1 } };
 }
 
-export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5];
+/** v5 → v6 (Faz 3 çok ülke): dünyanın kuruluşu; eski kayıtlarda yalnızca kullanıcının ülkesi vardır ve tam motorla oynanır. */
+function v5to6(chunks: SaveChunks): SaveChunks {
+  const userClub = ((chunks.sim as Raw).user as Raw).clubId as number;
+  const nation = (chunks.clubs as Raw[])[userClub]!.nation as number;
+  return { ...chunks, world: { active: [nation] } };
+}
+
+export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6];
 
 function deepCopy<T>(value: T): T {
   return canonicalParse(canonicalStringify(value)) as T;
@@ -181,6 +188,7 @@ export function serializeGame(state: GameState): SaveEnvelope {
       lastMatch: state.lastMatch,
       archive: state.archive,
       scouting: state.scouting,
+      world: state.world,
     },
   });
 }
@@ -290,6 +298,8 @@ export function deserializeGame(input: unknown): GameState {
   arr(scouting.missions, 'scouting.missions');
   arr(scouting.reports, 'scouting.reports');
   num(scouting.nextId, 'scouting.nextId');
+  const world = rec(chunks.world, 'world');
+  arr(world.active, 'world.active');
 
   const state = {
     meta: {
@@ -318,6 +328,7 @@ export function deserializeGame(input: unknown): GameState {
     lastMatch: nullableRec(chunks.lastMatch, 'lastMatch'),
     archive: chunks.archive,
     scouting,
+    world,
   } as unknown as GameState;
 
   let problems: string[];

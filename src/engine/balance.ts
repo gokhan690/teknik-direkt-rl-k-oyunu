@@ -251,6 +251,26 @@ export const BALANCE = {
     moraleResult: [4, 0, -4],
     moraleDrift: 0.08,
   },
+  /** Hızlı sonuç modeli (tam motorla oynanmayan ligler): gol sayısı takım gücünden Poisson dağılımıyla çıkar. */
+  quick: {
+    /** Takım başına ortalama gol, CA farkı başına etki (üstel), ev sahibi avantajı. */
+    goals: 1.28,
+    strength: 0.024,
+    home: 0.22,
+    /** Kadro seçiminde kondisyonun ağırlığı (0..1). */
+    condWeight: 0.4,
+    /** Maçın kondisyon maliyeti [en az, en çok], maç başı sakatlık ve sarı kart olasılığı (oyuncu başına). */
+    cond: [22, 32],
+    injury: 0.004,
+    yellow: 0.09,
+    /** Maç puanı ×10: taban, oyuncunun takım ortalamasından CA farkı başına, gol farkı başına, gol ve asist başına, yayılım. */
+    rating: 66,
+    ratingPerCa: 0.12,
+    ratingPerGoalDiff: 1.5,
+    ratingGoal: 6,
+    ratingAssist: 3,
+    ratingSpread: 5,
+  },
   develop: {
     /** Haftalık gelişim = oran × (PA − CA) × yaş çarpanı × çevre çarpanları. */
     growthRate: 0.0058,

@@ -8,7 +8,7 @@ import type { Day } from '../core/gameDate';
 import type { DataPack } from '../datapack/schema';
 import type { MatchReport, MatchState } from '../match/types';
 
-export const ENGINE_VERSION = '0.5.0';
+export const ENGINE_VERSION = '0.6.0';
 
 export const DEFAULT_PACK_ID = 'default';
 
@@ -557,6 +557,12 @@ export interface GameState {
   lastMatch: MatchReport | null;
   archive: SeasonArchive[];
   scouting: ScoutingState;
+  world: WorldSetup;
+}
+
+/** Dünyanın kuruluşu: maçları tam motorla oynanan ülkeler (ötekilerin ligleri hızlı sonuçla ilerler). */
+export interface WorldSetup {
+  active: NationId[];
 }
 
 /** Gözlemci görevi: 0 oyuncu, 1 lig, 2 genç yetenekler (21 yaş altı), 3 serbest oyuncular. */

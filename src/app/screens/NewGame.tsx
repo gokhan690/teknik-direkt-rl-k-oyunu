@@ -7,6 +7,11 @@ import { useGame } from '../store';
 import { ClubBadge, Stars } from '../ui/badges';
 import { Button } from '../ui/Button';
 import { Screen } from '../ui/Screen';
+import { Sheet } from '../ui/Sheet';
+import { Segment } from '../ui/Tabs';
+
+/** Bir ülkenin liglerinin oyundaki yeri: kapalı, hızlı sonuç, tam motor. */
+type LeagueMode = 'off' | 'quick' | 'full';
 
 const MAX_NAME = 24;
 const MAX_SEED = 32;
@@ -35,6 +40,9 @@ export function NewGame() {
   const [problem, setProblem] = useState<'name' | 'seed' | null>(null);
   const [clubs, setClubs] = useState<ClubChoice[] | null>(null);
   const [clubId, setClubId] = useState<number | null>(null);
+  const [nation, setNation] = useState(0);
+  const [modes, setModes] = useState<Record<number, LeagueMode>>({});
+  const [worldOpen, setWorldOpen] = useState(false);
   const nameId = useId();
   const seedId = useId();
   const formId = useId();
@@ -48,12 +56,18 @@ export function NewGame() {
     if (list) {
       setClubs(list);
       setClubId(null);
+      setNation(list[0]?.nation ?? 0);
+      setModes({});
     }
   };
 
   const onStart = async () => {
-    if (clubId === null) return;
-    if (await newGame(seed, name, clubId)) {
+    if (clubId === null || clubs === null) return;
+    const own = clubs.find((c) => c.id === clubId)!.nation;
+    const all = [...new Set(clubs.map((c) => c.nation))];
+    const loaded = all.filter((n) => n === own || (modes[n] ?? 'quick') !== 'off');
+    const active = all.filter((n) => n === own || modes[n] === 'full');
+    if (await newGame(seed, name, clubId, loaded, active)) {
       // Kayıtların tarayıcı tarafından kendiliğinden silinmemesi için kalıcı depolama istenir.
       void navigator.storage?.persist?.();
       navigate('/game', { replace: true });
@@ -64,7 +78,12 @@ export function NewGame() {
     'h-12 w-full rounded-xl border border-line bg-surface px-3 text-base text-ink placeholder:text-muted focus:border-accent focus:outline-none';
 
   if (clubs !== null) {
-    const tiers = [...new Set(clubs.map((c) => c.tier))].sort((a, b) => a - b);
+    const nations = [...new Map(clubs.map((c) => [c.nation, { id: c.nation, code: c.nationCode, name: c.nationName }])).values()];
+    const inNation = clubs.filter((c) => c.nation === nation);
+    const tiers = [...new Set(inNation.map((c) => c.tier))].sort((a, b) => a - b);
+    const own = clubs.find((c) => c.id === clubId)?.nation ?? nation;
+    const modeOf = (n: number): LeagueMode => (n === own ? 'full' : (modes[n] ?? 'quick'));
+    const count = (mode: LeagueMode) => nations.filter((n) => modeOf(n.id) === mode).length;
     return (
       <Screen
         title={t('newGame.pickClub')}
@@ -80,8 +99,62 @@ export function NewGame() {
         }
       >
         <p className="mb-3 text-sm text-muted">{t('newGame.pickHint')}</p>
+        {nations.length > 1 && (
+          <>
+            <div className="mb-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label={t('newGame.nation')} data-testid="nation-choices">
+              {nations.map((n) => (
+                <button
+                  key={n.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={n.id === nation}
+                  onClick={() => setNation(n.id)}
+                  data-testid="nation-choice"
+                  className={`min-h-11 truncate rounded-xl border px-2 text-[14px] ${n.id === nation ? 'border-accent bg-accent/10 font-semibold text-accent' : 'border-line bg-surface'}`}
+                >
+                  {n.name}
+                </button>
+              ))}
+            </div>
+            <Button block className="mb-4 h-12" onClick={() => setWorldOpen(true)} data-testid="world-open">
+              {t('newGame.worldButton', { full: count('full'), quick: count('quick') })}
+            </Button>
+            <Sheet open={worldOpen} title={t('newGame.worldTitle')} onClose={() => setWorldOpen(false)}>
+              <div className="flex flex-col gap-3 pb-2">
+                <p className="text-[13px] leading-snug text-muted">{t('newGame.worldHint')}</p>
+                {nations.map((n) => (
+                  <div key={n.id} data-testid="world-nation">
+                    <p className="mb-1 text-[14px]">
+                      {n.name}
+                      {n.id === own && <span className="text-muted"> · {t('newGame.worldOwn')}</span>}
+                    </p>
+                    {n.id !== own && (
+                      <Segment
+                        label={n.name}
+                        value={modeOf(n.id)}
+                        onChange={(mode) => setModes((m) => ({ ...m, [n.id]: mode }))}
+                        options={(['off', 'quick', 'full'] as const).map((value) => ({ value, label: t(`newGame.mode.${value}`) }))}
+                      />
+                    )}
+                  </div>
+                ))}
+                <Button
+                  block
+                  className="h-12"
+                  onClick={() => setModes(Object.fromEntries(nations.map((n) => [n.id, 'off' as LeagueMode])))}
+                  data-testid="world-solo"
+                >
+                  {t('newGame.worldSolo')}
+                </Button>
+                <Button variant="primary" block className="h-12" onClick={() => setWorldOpen(false)} data-testid="world-done">
+                  {t('common.apply')}
+                </Button>
+              </div>
+            </Sheet>
+          </>
+        )}
         {tiers.map((tier) => {
-          const list = clubs.filter((c) => c.tier === tier).sort((a, b) => b.rep - a.rep || a.id - b.id);
+          const list = inNation.filter((c) => c.tier === tier).sort((a, b) => b.rep - a.rep || a.id - b.id);
           return (
             <section key={tier} className="mb-5">
               <h2 className="mb-2 text-sm font-semibold text-muted">{list[0]?.compName}</h2>

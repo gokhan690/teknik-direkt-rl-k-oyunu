@@ -75,8 +75,20 @@ function upperTr(text: string): string {
   return text.replace(/i/g, 'İ').replace(/ı/g, 'I').toUpperCase();
 }
 
-function makeCode(city: string, word: string, used: Set<string>): string {
-  const letters = (text: string) => upperTr(text).replace(/[^A-ZÇĞİÖŞÜ]/g, '');
+/** Aksanlı Latin harflerinin kısa kodda kullanılan yalın karşılıkları (Türkçe dışındaki ülkeler için). */
+const PLAIN: Readonly<Record<string, string>> = {
+  À: 'A', Á: 'A', Â: 'A', Ã: 'A', Ä: 'A', Å: 'A', Ç: 'C', È: 'E', É: 'E', Ê: 'E', Ë: 'E', Ì: 'I', Í: 'I', Î: 'I', Ï: 'I',
+  Ñ: 'N', Ò: 'O', Ó: 'O', Ô: 'O', Õ: 'O', Ö: 'O', Ù: 'U', Ú: 'U', Û: 'U', Ü: 'U', ß: 'S', Œ: 'O', Æ: 'A',
+};
+
+function plainUpper(text: string): string {
+  let out = '';
+  for (const ch of text.toUpperCase()) out += PLAIN[ch] ?? ch;
+  return out.replace(/[^A-Z]/g, '');
+}
+
+function makeCode(city: string, word: string, used: Set<string>, turkish: boolean): string {
+  const letters = turkish ? (text: string) => upperTr(text).replace(/[^A-ZÇĞİÖŞÜ]/g, '') : plainUpper;
   const c = letters(city);
   const w = letters(word);
   const candidates = [c.slice(0, 3), c.slice(0, 2) + w.slice(0, 1), c.slice(0, 1) + w.slice(0, 2), w.slice(0, 3)];
@@ -181,7 +193,7 @@ function generateNation(pack: DataPack, seed: string, nationIndex: number, start
         id,
         name,
         short: word.length > 0 && shared ? word : seat.city,
-        code: makeCode(seat.city, word, usedCodes),
+        code: makeCode(seat.city, word, usedCodes, nation.code === 'TUR'),
         nation: nationIndex,
         city: seat.city,
         colors: [...nation.colors[colorIndex]!],
@@ -267,11 +279,15 @@ function generateNation(pack: DataPack, seed: string, nationIndex: number, start
 }
 
 /** Paketten ve tohumdan dünyayı üretir. Aynı girdiler her zaman aynı dünyayı verir. */
-export function generateWorld(pack: DataPack, seed: string, startDay: Day, year: number): World {
+/**
+ * `loaded`: kulüpleri ve ligleri üretilecek ülkeler (paket indeksleri); verilmezse ligi olan bütün ülkeler.
+ * Bir ülkenin kulüpleri kendi RNG akışından üretilir: başka ülkelerin yüklenmesi onları değiştirmez.
+ */
+export function generateWorld(pack: DataPack, seed: string, startDay: Day, year: number, loaded?: readonly number[]): World {
   const world: World = { nations: [], clubs: [], players: [], comps: [], nextPlayerId: 1 };
   pack.nations.forEach((nation, index) => world.nations.push({ id: index, code: nation.code, name: nation.name }));
   pack.nations.forEach((nation, index) => {
-    if (nation.leagues.length > 0) generateNation(pack, seed, index, startDay, year, world);
+    if (nation.leagues.length > 0 && (!loaded || loaded.includes(index))) generateNation(pack, seed, index, startDay, year, world);
   });
   return world;
 }

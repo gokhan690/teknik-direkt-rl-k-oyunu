@@ -46,16 +46,39 @@ describe('yeni oyun', () => {
     expect(codeOf(() => createGame({ seed: 'x'.repeat(MAX_SEED_LENGTH + 1), managerName: 'A', clubId: 0 }))).toBe('game.invalidOptions:seed');
     expect(codeOf(() => createGame({ seed: 's', managerName: '', clubId: 0 }))).toBe('game.invalidOptions:managerName');
     expect(codeOf(() => createGame({ seed: 's', managerName: 'x'.repeat(MAX_NAME_LENGTH + 1), clubId: 0 }))).toBe('game.invalidOptions:managerName');
-    expect(codeOf(() => createGame({ seed: 's', managerName: 'A', clubId: 36 }))).toBe('game.invalidOptions:clubId');
+    expect(codeOf(() => createGame({ seed: 's', managerName: 'A', clubId: 9999 }))).toBe('game.invalidOptions:clubId');
     expect(codeOf(() => createGame({ seed: 's', managerName: 'A', clubId: 0, pack: { format: 'x' } }))).toBe('pack.invalid:');
   });
 
   it('kulüp önizlemesi oluşan oyunla aynı kulüpleri verir', () => {
     const choices = previewClubs('onizleme');
     const g = newGame('onizleme', 3);
-    expect(choices).toHaveLength(36);
-    expect(choices.map((c) => c.name)).toEqual(g.clubs.map((c) => c.name));
+    expect(choices).toHaveLength(216);
+    expect(new Set(choices.map((c) => c.nationCode))).toEqual(new Set(['TUR', 'ENG', 'GER', 'ESP', 'ITA', 'FRA']));
+    // Varsayılan oyun yalnızca kulübün ülkesini yükler; o ülkenin kulüpleri önizlemeyle aynıdır.
+    expect(choices.filter((c) => c.nation === 0).map((c) => c.name)).toEqual(g.clubs.map((c) => c.name));
     expect(choices[3]).toMatchObject({ id: 3, comp: g.clubs[3]!.comp, rep: g.clubs[3]!.rep });
+  });
+
+  it('çok ülkeli oyun: kulüp kimliği önizlemedeki kulübe denk gelir; ülke seçimi doğrulanır', () => {
+    const choices = previewClubs('ulkeler');
+    const pick = choices.find((c) => c.nationCode === 'ESP' && c.tier === 2)!;
+    const solo = createGame({ seed: 'ulkeler', managerName: 'A', clubId: pick.id });
+    expect(solo.clubs).toHaveLength(36);
+    expect(solo.clubs[solo.user.clubId]!.name).toBe(pick.name);
+    expect(solo.world.active).toEqual([pick.nation]);
+    const wide = createGame({ seed: 'ulkeler', managerName: 'A', clubId: pick.id, nations: [5, 0, pick.nation], active: [pick.nation, 0] });
+    expect(wide.clubs).toHaveLength(108);
+    expect(wide.clubs[wide.user.clubId]!.name).toBe(pick.name);
+    expect(wide.world.active).toEqual([0, pick.nation]);
+    expect(wide.comps.map((c) => c.nation)).toEqual([0, 0, pick.nation, pick.nation, 5, 5]);
+    // Bir ülkenin kulüpleri, başka hangi ülkelerin yüklendiğinden bağımsızdır.
+    const names = (g: typeof solo, nation: number) => g.clubs.filter((c) => c.nation === nation).map((c) => `${c.name}:${c.rep}`);
+    expect(names(wide, pick.nation)).toEqual(names(solo, pick.nation));
+    expect(stateProblems(wide)).toEqual([]);
+    expect(codeOf(() => createGame({ seed: 's', managerName: 'A', clubId: pick.id, nations: [0] }))).toBe('game.invalidOptions:nations');
+    expect(codeOf(() => createGame({ seed: 's', managerName: 'A', clubId: pick.id, nations: [pick.nation, 99] }))).toBe('game.invalidOptions:nations');
+    expect(codeOf(() => createGame({ seed: 's', managerName: 'A', clubId: pick.id, active: [0, pick.nation] }))).toBe('game.invalidOptions:active');
   });
 
   it('aynı tohum aynı durumu üretir (dondurulmuş özet)', () => {
@@ -64,7 +87,7 @@ describe('yeni oyun', () => {
     expect(hashGame(a)).toBe(hashGame(b));
     expect(hashGame(newGame('altin', 1))).not.toBe(hashGame(a));
     // Dondurulmuş altın değer: dünya üretimi değişirse kırılır (bilerek).
-    expect(hashGame(a)).toMatchInlineSnapshot(`"0ccf9e40033991331b4743622635376f"`);
+    expect(hashGame(a)).toMatchInlineSnapshot(`"346ff51246a72a7318fffc19c3ae2e5b"`);
   });
 });
 
@@ -100,7 +123,7 @@ describe('gün ilerletme', () => {
     };
     const first = run();
     expect(run()).toBe(first);
-    expect(first).toMatchInlineSnapshot(`"f38b585a41afd917acdc08419454d722"`);
+    expect(first).toMatchInlineSnapshot(`"0cf0e29424990ca1e25b83726d3139ab"`);
   });
 
   it('adım büyüklüğü sonucu değiştirmez', () => {

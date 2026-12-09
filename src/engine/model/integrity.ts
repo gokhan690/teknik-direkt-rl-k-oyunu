@@ -67,6 +67,9 @@ export function stateProblems(state: GameState, limit = 20): string[] {
     if (comp.table.length !== comp.clubs.length || comp.u19.table.length !== comp.clubs.length) add(`müsabaka ${i}: tablo`);
     for (const id of comp.clubs) if (state.clubs[id]?.comp !== i) add(`müsabaka ${i}: kulüp ${id}`);
   });
+  const userNation = state.clubs[state.user.clubId]?.nation;
+  if (userNation === undefined || !state.world.active.includes(userNation)) add('etkin ülkeler: kullanıcının ülkesi yok');
+  for (const n of state.world.active) if (!state.comps.some((c) => c.nation === n)) add(`etkin ülke ${n}: lig yok`);
   for (const m of state.scouting.missions) {
     if (m.id >= state.scouting.nextId || m.kind < 0 || m.kind > 3 || m.until < m.start) add(`gözlem görevi ${m.id}`);
   }
