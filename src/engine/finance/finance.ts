@@ -17,10 +17,19 @@ export function expectedIncome(state: GameState, club: Club): number {
   return annualIncome(club.rep, packNation(state, club.nation).wealth);
 }
 
-/** Kulübün haftalık maaş yükü. */
+/** Kulübün haftalık maaş yükü (kiralıklarda maaş payı kadar). */
 export function wageBill(state: GameState, club: Club): number {
   let sum = 0;
-  for (const id of club.squad) sum += findPlayer(state, id)?.contract?.wage ?? 0;
+  for (const id of club.squad) {
+    const p = findPlayer(state, id);
+    if (!p?.contract) continue;
+    sum += p.loan ? Math.round((p.contract.wage * p.loan.share) / 100) : p.contract.wage;
+  }
+  // Kiralık gönderilen oyuncunun maaşının kalanını sahibi öder.
+  for (const id of club.loanedOut) {
+    const p = findPlayer(state, id);
+    if (p?.contract && p.loan) sum += p.contract.wage - Math.round((p.contract.wage * p.loan.share) / 100);
+  }
   return sum;
 }
 

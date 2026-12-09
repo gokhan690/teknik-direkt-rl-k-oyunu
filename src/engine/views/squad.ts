@@ -3,10 +3,14 @@
 import { ageOn } from '../core/gameDate';
 import { EngineError } from '../model/errors';
 import { POS_COUNT } from '../model/attrs';
-import type { GameState, Player, PlayerSeasonLine, PlayerStats } from '../model/state';
+import { BALANCE } from '../balance';
+import { wageBill } from '../finance/finance';
+import type { ContractTerms, GameState, Player, PlayerSeasonLine, PlayerStats } from '../model/state';
+import { GROUP_OF_POS } from '../player/groups';
 import { ratingAt } from '../player/rating';
-import { wageDemand } from '../player/value';
-import { askingPrice, GROUP_OF_POS, isInterested, isWindowOpen, releaseCost, wageDemandFor } from '../transfer/market';
+import { isInterested, openingAsk, reservationFor, standardTerms } from '../transfer/contract';
+import { askingPrice, isWindowOpen, ownerOf } from '../transfer/market';
+import { releaseCost } from '../transfer/offers';
 import { findPlayer, squadOf } from '../world/lookup';
 import {
   clubRef, clubRefById, dateView, injuryView, playerRow, toAttr, toOverall, toStars, type ClubRef, type DateView,
@@ -31,7 +35,7 @@ export function squadView(state: GameState, clubId?: number): SquadView {
     club: clubRef(club),
     own: club.id === state.user.clubId,
     players,
-    wageBill: players.reduce((sum, p) => sum + p.wage, 0),
+    wageBill: wageBill(state, club),
     wageBudget: club.fin.wageBudget,
   };
 }
@@ -70,7 +74,14 @@ export interface PlayerView {
   susp: number;
   value: number;
   listed: boolean;
-  contract: { wage: number; end: DateView; role: number } | null;
+  forLoan: boolean;
+  contract: {
+    wage: number; end: DateView; role: number; clause: number; signing: number; appFee: number; goalBonus: number;
+  } | null;
+  /** Kiralıksa: sahibi kulüp, bitiş, kiralayanın maaş payı (%) ve satın alma opsiyonu (0 = yok). */
+  loan: { from: ClubRef | null; until: DateView; share: number; option: number } | null;
+  /** Gelecek sezon için ön anlaşma imzaladığı kulüp. */
+  pre: ClubRef | null;
   stats: PlayerStats;
   history: HistoryLineView[];
   shortlisted: boolean;
@@ -79,12 +90,18 @@ export interface PlayerView {
   /** Transfer bilgileri (kendi oyuncusu değilse). */
   market: {
     asking: number;
+    /** Oyuncunun beklediği haftalık karşılık ve görüşmeyi açacağı tahmini talep. */
     wageDemand: number;
+    ask: ContractTerms;
     interested: boolean;
     windowOpen: boolean;
+    /** Sözleşmesi bitmek üzere: gelecek sezon için ön anlaşma yapılabilir. */
+    canPre: boolean;
+    /** Görüşmeden kalktı; bir süre yeniden görüşmez. */
+    cooldown: boolean;
   } | null;
-  /** Kendi oyuncusu için: yenileme maaş beklentisi ve fesih bedeli. */
-  renewal: { demand: number; releaseCost: number } | null;
+  /** Kendi oyuncusu için: yenileme beklentisi ve fesih bedeli. */
+  renewal: { demand: number; ask: ContractTerms; releaseCost: number; cooldown: boolean } | null;
 }
 
 export function playerView(state: GameState, id: number): PlayerView {
@@ -93,10 +110,16 @@ export function playerView(state: GameState, id: number): PlayerView {
   const row = playerRow(state, p);
   const userClub = state.clubs[state.user.clubId]!;
   const own = p.clubId === userClub.id;
+  const owned = ownerOf(p) === userClub.id;
+  const cooldown = state.transfers.offers.some(
+    (o) => o.player === id && o.from === userClub.id && o.status === 'rejected' && o.talks !== null && o.talks.patience === 0 &&
+      state.today - o.day < BALANCE.contract.cooldownDays,
+  );
+  const c = p.contract;
   const posOvr: number[] = [];
   for (let pos = 0; pos < POS_COUNT; pos++) posOvr.push(toOverall(ratingAt(p.attrs, p.pos, pos)));
   const offer = state.transfers.offers.find(
-    (o) => o.player === id && o.from === userClub.id && (o.status === 'pending' || o.status === 'countered' || o.status === 'agreed'),
+    (o) => o.player === id && o.from === userClub.id && o.kind !== 'renew' && (o.status === 'pending' || o.status === 'countered' || o.status === 'agreed'),
   );
   return {
     id: p.id,
@@ -124,21 +147,34 @@ export function playerView(state: GameState, id: number): PlayerView {
     susp: p.susp,
     value: p.value,
     listed: p.listed,
-    contract: p.contract ? { wage: p.contract.wage, end: dateView(p.contract.end), role: p.contract.role } : null,
+    forLoan: p.forLoan,
+    contract: c
+      ? { wage: c.wage, end: dateView(c.end), role: c.role, clause: c.clause ?? 0, signing: c.signing, appFee: c.appFee, goalBonus: c.goalBonus }
+      : null,
+    loan: p.loan ? { from: clubRefById(state, p.loan.from), until: dateView(p.loan.until), share: p.loan.share, option: p.loan.option } : null,
+    pre: p.pre ? clubRefById(state, p.pre.club) : null,
     stats: { ...p.stats },
     history: p.history.map((h) => ({ ...h, club: clubRefById(state, h.clubId)?.name ?? '' })).reverse(),
     shortlisted: state.transfers.shortlist.includes(id),
     offerId: offer?.id ?? 0,
-    market: own
+    market: owned
       ? null
       : {
           asking: askingPrice(state, p),
-          wageDemand: wageDemandFor(state, p, userClub),
+          wageDemand: reservationFor(state, p, userClub, standardTerms(state, p, userClub, 3)),
+          ask: openingAsk(state, p, userClub, 3),
           interested: isInterested(state, p, userClub),
           windowOpen: isWindowOpen(state),
+          canPre: c !== null && p.loan === null && p.pre === null && c.end - state.today <= BALANCE.transfer.preContractDays,
+          cooldown,
         },
-    renewal: own
-      ? { demand: Math.max(wageDemand(p, state.today), Math.round((p.contract?.wage ?? 0) * 0.9)), releaseCost: releaseCost(state, p) }
+    renewal: owned
+      ? {
+          demand: reservationFor(state, p, userClub, standardTerms(state, p, userClub, 3, c?.role)),
+          ask: openingAsk(state, p, userClub, 3),
+          releaseCost: releaseCost(state, p),
+          cooldown,
+        }
       : null,
   };
 }

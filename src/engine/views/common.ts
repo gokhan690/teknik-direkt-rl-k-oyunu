@@ -79,6 +79,9 @@ export interface PlayerRow {
   /** Sözleşmenin bittiği yıl (yoksa 0). */
   contractYear: number;
   listed: boolean;
+  forLoan: boolean;
+  /** Bu kulüpte kiralık mı. */
+  onLoan: boolean;
   club: ClubRef | null;
   apps: number;
   goals: number;
@@ -126,6 +129,8 @@ export function playerRow(state: GameState, p: Player): PlayerRow {
     wage: p.contract?.wage ?? 0,
     contractYear: p.contract ? toYmd(p.contract.end).year : 0,
     listed: p.listed,
+    forLoan: p.forLoan,
+    onLoan: p.loan !== null,
     club: club ? clubRef(club) : null,
     apps: s.apps + s.subs,
     goals: s.goals,

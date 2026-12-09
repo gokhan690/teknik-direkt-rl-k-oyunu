@@ -19,9 +19,10 @@ import { marketValue, roundMoney, wageDemand } from '../player/value';
 import { addInboxItem } from '../sim/inbox';
 import { PRIORITY, scheduleEvent } from '../sim/queue';
 import { pickLineup } from '../tactics/select';
-import {
-  contractEnd, detachFromClub, fullName, GROUP_MIN, groupCounts, groupOf, releasePlayer,
-} from '../transfer/market';
+import { GROUP_MIN, groupCounts, groupOf } from '../player/groups';
+import { makeContract, standardTerms } from '../transfer/contract';
+import { dropClauses } from '../transfer/deal';
+import { completePreContract, detachFromClub, fullName, releasePlayer, returnLoans } from '../transfer/market';
 import { addPlayer, removePlayers, squadOf } from '../world/lookup';
 import { pickName } from '../world/names';
 import { packNation } from '../world/pack';
@@ -216,6 +217,7 @@ function retirePlayers(state: GameState, rng: Rng): void {
       state.transfers.history.push({ day: state.today, player: p.id, name: fullName(p), from: p.clubId, to: null, fee: 0, kind: 'retire' });
       detachFromClub(state, p);
     }
+    dropClauses(state, p.id, null);
     gone.add(p.id);
   }
   if (gone.size > 0) {
@@ -233,6 +235,7 @@ function expireContracts(state: GameState, rng: Rng): void {
     sorted.forEach((p, i) => rank.set(p.id, i));
     for (const p of squad) {
       if (!p.contract || p.contract.end >= state.today) continue;
+      if (p.pre && completePreContract(state, p)) continue;
       if (club.id === user) {
         addInboxItem(state, 'inbox.contractExpired', { player: fullName(p) });
         releasePlayer(state, p);
@@ -242,10 +245,7 @@ function expireContracts(state: GameState, rng: Rng): void {
       const wanted = rank.get(p.id)! < 20 || (age <= 22 && p.pa - p.ca >= 10);
       if (wanted && age < 35) {
         const years = age >= 31 ? 1 : rng.int(1, 3);
-        p.contract = {
-          wage: roundMoney(Math.max(wageDemand(p, state.today), p.contract.wage * 0.9)), start: state.today,
-          end: contractEnd(state, years), role: p.contract.role, clause: null,
-        };
+        p.contract = makeContract(state, standardTerms(state, p, club, years, p.contract.role));
       } else {
         releasePlayer(state, p);
       }
@@ -276,10 +276,10 @@ export function createYouth(state: GameState, rng: Rng, club: Club, pos: number,
   });
   player.clubId = club.id;
   player.sharp = 50;
-  player.contract = {
-    wage: roundMoney(wageDemand(player, state.today)), start: state.today, end: contractEnd(state, emergency ? 1 : 3),
-    role: emergency ? 3 : 4, clause: null,
-  };
+  player.contract = makeContract(state, {
+    wage: roundMoney(wageDemand(player, state.today)), years: emergency ? 1 : 3, role: emergency ? 3 : 4, signing: 0,
+    appFee: 0, goalBonus: 0, clause: 0,
+  });
   player.value = marketValue(player, state.today);
   addPlayer(state, player);
   club.squad.push(player.id);
@@ -346,7 +346,7 @@ export function ensureSquad(state: GameState, club: Club, rng: Rng): number {
       if (best && wageBill(state, club) + wageDemand(best, state.today) <= club.fin.wageBudget * 1.1) {
         best.clubId = club.id;
         club.squad.push(best.id);
-        best.contract = { wage: roundMoney(wageDemand(best, state.today)), start: state.today, end: contractEnd(state, rng.int(1, 2)), role: 3, clause: null };
+        best.contract = makeContract(state, standardTerms(state, best, club, rng.int(1, 2), 3));
         best.joined = state.today;
         state.transfers.history.push({ day: state.today, player: best.id, name: fullName(best), from: null, to: club.id, fee: 0, kind: 'free' });
         signed = true;
@@ -394,6 +394,7 @@ export function startSeason(state: GameState): void {
   closePlayerSeason(state, ended);
   state.transfers.history = [];
   state.transfers.offers = [];
+  returnLoans(state);
   retirePlayers(state, rng);
   expireContracts(state, rng);
   youthIntake(state, rng);

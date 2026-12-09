@@ -6,7 +6,7 @@
 import { BALANCE } from '../balance';
 import { applyResult } from '../comp/table';
 import { deriveRng } from '../core/rng';
-import { earn, L } from '../finance/ledger';
+import { earn, L, spend } from '../finance/ledger';
 import { POS_LINE } from '../model/attrs';
 import type { Club, Fixture, GameState, Player } from '../model/state';
 import { createMatch, playToEnd } from '../match/engine';
@@ -15,6 +15,7 @@ import { CT, EV, SHOT, type MatchReport, type MatchState, type ReportPlayer } fr
 import { injuryDays } from '../player/injury';
 import { pickLineup } from '../tactics/select';
 import { tacticProblems } from '../tactics/tactic';
+import { noteAppearance } from '../transfer/deal';
 import { findPlayer, isAvailable, squadOf } from '../world/lookup';
 import { addInboxItem } from './inbox';
 
@@ -139,6 +140,13 @@ export function applyMatchResult(
       st.ratingSum += rating;
       st.rated++;
       if (index === motm) st.motm++;
+      // Sözleşme primleri (kulübü öder) ve transfer anlaşmasındaki maç sayısı bonusu.
+      const deal = p.contract;
+      if (deal && p.clubId !== null) {
+        const bonus = (started ? deal.appFee : 0) + deal.goalBonus * mp.c[CT.goal]!;
+        if (bonus > 0) spend(state.clubs[p.clubId]!, L.wages, bonus);
+      }
+      noteAppearance(state, p);
       const conceded = mp.side === 0 ? ag : hg;
       if (conceded === 0 && mins >= 45 && pos >= 0 && POS_LINE[pos]! <= 1) st.cleanSheets++;
       p.cond = Math.max(1, Math.round(mp.cond));

@@ -63,8 +63,27 @@ function buildSample(): GameState {
   game.players.find((p) => p.clubId === 1)!.injury = { kind: 1, until: game.today + 10 };
   const free = game.players.find((p) => p.clubId === null)!;
   const offer = makeOffer(game, free.id, 0);
-  const demand = runQuery(game, 'player', { id: free.id }).market!.wageDemand;
-  if (!proposeContract(game, offer.id, demand, 2).accepted) throw new Error('örnek transfer gerçekleşmedi');
+  const ask = runQuery(game, 'player', { id: free.id }).market!.ask;
+  const terms = { ...ask, wage: ask.wage * 2, signing: 1000, clause: 5_000_000 };
+  if (!proposeContract(game, offer.id, terms).accepted) throw new Error('örnek transfer gerçekleşmedi');
+  // Faz 2 alanları: bekleyen taksitli teklif (karşı teklifli), kiralık oyuncu, ön anlaşma, taksit ve maddeler.
+  const others = game.players.filter((p) => p.clubId === 0);
+  const deal = { fee: 1000, later: 1200, months: 12, sellOn: 10, bonus: 500, share: 100, option: 0 };
+  game.transfers.offers.push({
+    id: game.transfers.nextOfferId++, kind: 'transfer', player: others[0]!.id, from: 1, to: 0, terms: deal,
+    counter: { ...deal, fee: 2000 }, rounds: 1, contract: null, talks: null, day: game.today, status: 'countered',
+  });
+  const loaned = others[1]!;
+  game.clubs[0]!.squad = game.clubs[0]!.squad.filter((id) => id !== loaned.id);
+  game.clubs[0]!.tactic.bench = game.clubs[0]!.tactic.bench.filter((id) => id !== loaned.id);
+  for (const slot of game.clubs[0]!.tactic.slots) if (slot.player === loaned.id) slot.player = null;
+  game.clubs[0]!.loanedOut.push(loaned.id);
+  loaned.clubId = 1;
+  club.squad.push(loaned.id);
+  loaned.loan = { from: 0, until: game.today + 200, share: 60, option: 250_000 };
+  others[2]!.pre = { club: 1, terms: { ...terms } };
+  game.transfers.installments.push({ from: 1, to: 0, amount: 100, left: 6 });
+  game.transfers.clauses.push({ kind: 0, player: others[3]!.id, payer: 0, to: 2, value: 10, left: 0 });
   toggleShortlist(game, game.players.find((p) => p.clubId === 0)!.id);
   return game;
 }

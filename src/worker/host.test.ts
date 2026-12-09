@@ -108,7 +108,7 @@ describe('EngineHost — oyun', () => {
     const own = squad.players[squad.players.length - 1]!;
     await cmd('setListed', { playerId: own.id, listed: true });
     expect((await query<PlayerView>('player', { id: own.id })).listed).toBe(true);
-    expect(await errorOf('makeOffer', { playerId: own.id, fee: 1000 })).toMatchObject({
+    expect(await errorOf('makeOffer', { playerId: own.id, terms: { fee: 1000 } })).toMatchObject({
       code: 'game.badCommand', params: { reason: 'ownPlayer' },
     });
 

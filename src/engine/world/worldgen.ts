@@ -13,7 +13,8 @@ import { emptyLedger } from '../finance/ledger';
 import { P } from '../model/attrs';
 import type { Club, Competition, Nation, Player, SquadRole } from '../model/state';
 import { createPlayer } from '../player/generate';
-import { marketValue, roundMoney, wageDemand } from '../player/value';
+import { groupOf } from '../player/groups';
+import { marketValue, roundMoney, splitDemand, wageDemand } from '../player/value';
 import { FORMATION_COUNT } from '../tactics/formations';
 import { pickLineup } from '../tactics/select';
 import { createTactic } from '../tactics/tactic';
@@ -123,12 +124,10 @@ function generateSquad(
     const role: SquadRole = tier === 2 ? 4 : tier === 1 ? (i < 15 ? 2 : 3) : i < 3 ? 0 : 1;
     const years = age >= 32 ? rng.int(1, 2) : age <= 21 ? rng.int(2, 4) : rng.int(1, 4);
     player.clubId = club.id;
+    const split = splitDemand(wageDemand(player, today) * rng.range(0.9, 1.15), role, groupOf(player));
     player.contract = {
-      wage: roundMoney(wageDemand(player, today) * rng.range(0.9, 1.15)),
-      start: today,
-      end: fromYmd(year + years, 6, 30),
-      role,
-      clause: null,
+      wage: split.wage, start: today, end: fromYmd(year + years, 6, 30), role, clause: null, signing: 0,
+      appFee: split.appFee, goalBonus: split.goalBonus,
     };
     player.value = marketValue(player, today);
     players.push(player);
@@ -199,6 +198,7 @@ function generateNation(pack: DataPack, seed: string, nationIndex: number, start
         youth: clamp(Math.round(rep / 1000) + rng.int(-1, 1), 1, 10),
         comp: compId,
         squad: [],
+        loanedOut: [],
         tactic: createTactic(rng.int(0, FORMATION_COUNT - 1)),
         history: [],
       };

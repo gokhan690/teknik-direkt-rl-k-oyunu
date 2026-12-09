@@ -17,7 +17,10 @@ import type { Club, Fixture, GameState, ScheduledEvent } from '../model/state';
 import { developPlayer } from '../player/develop';
 import { injuryDays, pickInjuryKind } from '../player/injury';
 import { marketValue } from '../player/value';
-import { fullName, transferDay } from '../transfer/market';
+import { transferDay } from '../transfer/ai';
+import { checkRolePromises } from '../transfer/contract';
+import { payInstallments } from '../transfer/deal';
+import { fullName } from '../transfer/market';
 import { addInboxItem } from './inbox';
 import { fixturesOn, simulateFixture } from './matchday';
 import { popDueEvent, PRIORITY, scheduleEvent } from './queue';
@@ -102,6 +105,9 @@ function handleEvent(state: GameState, event: ScheduledEvent): StopReason | null
       return null;
     case 'month': {
       monthlyFinance(state);
+      payInstallments(state);
+      const unhappy = checkRolePromises(state);
+      if (unhappy > 0) addInboxItem(state, 'inbox.promisesBroken', { count: unhappy }, { t: 'club', id: state.user.clubId });
       const { year, month } = toYmd(event.day);
       scheduleEvent(state, month === 12 ? fromYmd(year + 1, 1, 1) : fromYmd(year, month + 1, 1), 'month', PRIORITY.monthly);
       const club = state.clubs[state.user.clubId]!;

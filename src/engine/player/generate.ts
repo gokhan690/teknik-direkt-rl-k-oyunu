@@ -130,6 +130,9 @@ export function createPlayer(rng: Rng, spec: PlayerSpec): Player {
     joined: spec.today,
     value: 0,
     listed: false,
+    forLoan: false,
+    loan: null,
+    pre: null,
     stats: emptyStats(),
     history: [],
   };

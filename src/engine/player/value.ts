@@ -8,6 +8,7 @@ import type { Player } from '../model/state';
 import { bestPosition } from './rating';
 
 const B = BALANCE.player;
+const K = BALANCE.contract;
 
 /** Parayı okunur basamağa yuvarlar: 2 anlamlı basamak, 5'in katları. */
 export function roundMoney(amount: number): number {
@@ -53,4 +54,15 @@ export function wageDemand(player: Player, today: Day): number {
   else if (age <= 21) wage *= 0.8;
   else if (age >= 34) wage *= 0.75;
   return Math.max(B.minWage, roundMoney(wage));
+}
+
+/** Haftalık beklentiyi standart pakete böler: maaş + maç başı ücret + (hücum oyuncusunda) gol primi. */
+export function splitDemand(demand: number, role: number, group: number): { wage: number; appFee: number; goalBonus: number } {
+  const apps = K.expectedApps[role]!;
+  const annual = demand * 52;
+  const appFee = role <= 2 ? roundMoney((annual * K.appFeeShare) / apps) : 0;
+  const perApp = K.goalsPerApp[group]!;
+  const goalBonus = group >= 4 && role <= 2 ? roundMoney((annual * K.goalBonusShare) / (apps * perApp)) : 0;
+  const rest = demand - (appFee * apps + goalBonus * apps * perApp) / 52;
+  return { wage: Math.max(B.minWage, roundMoney(rest)), appFee, goalBonus };
 }

@@ -259,5 +259,69 @@ export const BALANCE = {
     releaseShare: 0.25,
     /** Teklifin yanıtlanma süresi (gün). */
     responseDays: 2,
+    /** Bedel pazarlığında satıcının en fazla karşı teklif sayısı. */
+    maxRounds: 3,
+    /** Satıcının gözünde taksitin değeri: 12 aya kadar / daha uzun vadede. */
+    laterWorth: [0.9, 0.8],
+    /** Satıcının gözünde koşullu maddelerin değeri: bonus tutarının ve (sonraki satış payı × oyuncu değeri)nin payı. */
+    bonusWorth: 0.5,
+    sellOnWorth: 0.3,
+    /** Satıcı, istediği bedelin en az bu payını peşin ister. */
+    minUpfront: 0.35,
+    /** Taksitli tutarın alıcının transfer bütçesinden düşülen payı. */
+    laterBudgetShare: 0.5,
+    maxMonths: 24,
+    maxSellOn: 50,
+    /** Maç sayısı bonusu için gereken maç. */
+    bonusApps: 20,
+    /** Kiralama: satıcının kabul ettiği en düşük maaş payı (%) ve kulüp başına sınırlar. */
+    loanMinShare: 50,
+    loansIn: 3,
+    loansOut: 5,
+    /** Ön anlaşma: sözleşmenin bitimine en çok bu kadar gün kalmış oyuncuyla yapılır. */
+    preContractDays: 183,
+    /** YZ alıcının ödemeye razı olduğu en yüksek bedel: değer × (taban + yayılım × u). */
+    aiMaxBase: 1.0,
+    aiMaxSpread: 0.45,
+    /** YZ kulübünün dönem içinde günlük kiralık gönderme ve ön anlaşma arama olasılığı. */
+    aiLoanChance: 0.1,
+    aiPreChance: 0.3,
+  },
+  contract: {
+    /** Kadro rolüne göre sezonda beklenen ilk 11 maçı (yıldız, ilk 11, rotasyon, yedek, genç). */
+    expectedApps: [30, 26, 15, 6, 3],
+    /** Mevki grubuna göre ilk 11 maçı başına beklenen gol. */
+    goalsPerApp: [0, 0.03, 0.03, 0.08, 0.15, 0.35],
+    /** Standart sözleşmede yıllık paketin maç başı ücrete ve gol primine ayrılan payı. */
+    appFeeShare: 0.08,
+    goalBonusShare: 0.05,
+    /** Oyuncunun açılış talebi = beklenti × (askBase + askSpread × u); her turda beklentiye yaklaşır. */
+    askBase: 1.1,
+    askSpread: 0.1,
+    askRounds: 2,
+    /** Vaat edilen rol hak ettiğinden kötüyse / iyiyse beklentinin rol kademesi başına değişimi. */
+    roleWorse: 0.08,
+    roleBetter: 0.03,
+    /** Yaşlı oyuncuya istediğinden kısa sözleşme: yıl başına ek beklenti. */
+    yearsShort: 0.04,
+    /** Düşük serbest kalma bedeli oyuncunun işine gelir: değer × 1,5'in / × 3'ün altındaysa indirim. */
+    clauseLow: 0.06,
+    clauseMid: 0.03,
+    /** İlgilenmediği (itibarı düşük) kulüpten isteyeceği fazla. */
+    notInterested: 1.3,
+    /** Beklentinin bu oranının altındaki öneri hakaret sayılır (sabır iki azalır). */
+    insult: 0.7,
+    /** Sabır (öneri hakkı) aralığı; profesyonellik ve mizaca göre. */
+    patience: [3, 5],
+    /** Masadan kalkan oyuncuyla yeniden görüşmek için beklenecek gün. */
+    cooldownDays: 30,
+    /** Aynı kulüpte yenilemede ve 31 yaş üstünde mevcut maaşın kabul edilen alt oranı; başka kulübe geçerken istenen artış. */
+    renewFloor: 0.95,
+    veteranFloor: 0.8,
+    moveRaise: 1.05,
+    /** Rol vaadi: sezonun bu kadar maçından sonra, rolün beklediği ilk 11 oranının altında kalan oyuncunun aylık moral kaybı. */
+    promiseAfter: 8,
+    promiseShare: [0.6, 0.45],
+    promiseMorale: 6,
   },
 } as const;

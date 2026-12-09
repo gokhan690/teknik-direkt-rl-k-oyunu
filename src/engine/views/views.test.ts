@@ -3,7 +3,7 @@ import { advance } from '../sim/advance';
 import { QUERY_TYPES, runQuery } from '../sim/queries';
 import { finishUserMatch, startUserMatch, stepUserMatch } from '../sim/userMatch';
 import { newGame, play, playToFirstMatch, playUntilSeason } from '../testkit';
-import { makeOffer, toggleShortlist } from '../transfer/market';
+import { makeOffer, toggleShortlist } from '../transfer/offers';
 import { repStars, toAttr, toOverall, toStars } from './common';
 
 const game = (() => {
@@ -172,17 +172,27 @@ describe('sorgular', () => {
     toggleShortlist(g, target.id);
     const offers = runQuery(g, 'offers');
     expect(offers.outgoing).toHaveLength(1);
-    expect(offers.outgoing[0]).toMatchObject({ player: target.id, status: 'pending', fee: 1000 });
+    expect(offers.outgoing[0]).toMatchObject({ player: target.id, status: 'pending', kind: 'transfer', total: 1000, talks: null });
+    expect(offers.outgoing[0]!.terms.fee).toBe(1000);
+    expect(offers).toMatchObject({ loanedOut: [], loansIn: 0 });
     expect(offers.outgoing[0]!.club!.id).toBe(3);
     expect(offers.shortlist.map((r) => r.id)).toEqual([target.id]);
     expect(offers.windowOpen).toBe(true);
-    expect(runQuery(g, 'player', { id: target.id }).offerId).toBe(offers.outgoing[0]!.id);
+    const view = runQuery(g, 'player', { id: target.id });
+    expect(view.offerId).toBe(offers.outgoing[0]!.id);
+    expect(view.market!.ask.wage).toBeGreaterThan(0);
+    expect(view.contract).toMatchObject({ signing: 0 });
+    expect(view.loan).toBeNull();
+    const mine = runQuery(g, 'player', { id: g.clubs[8]!.squad[0]! });
+    expect(mine.market).toBeNull();
+    expect(mine.renewal!.ask.years).toBe(3);
 
     const finance = runQuery(game, 'finance');
     expect(finance.ledger).toHaveLength(12);
     expect(finance.income).toBeGreaterThan(0);
     expect(finance.expense).toBeGreaterThan(0);
     expect(finance.wageBill).toBeLessThanOrEqual(finance.wageBudget);
+    expect(finance).toMatchObject({ installmentsOwed: 0, installmentsDue: 0 });
   });
 
   it('maç görünümü: canlı maç, olay dilimi ve rapor', () => {

@@ -90,7 +90,7 @@ export function createGame(options: NewGameOptions): GameState {
     players: world.players,
     comps: world.comps,
     fixtures: [],
-    transfers: { window: 1, offers: [], nextOfferId: 1, history: [], shortlist: [] },
+    transfers: { window: 1, offers: [], nextOfferId: 1, history: [], shortlist: [], installments: [], clauses: [] },
     user: { clubId: options.clubId },
     pending: null,
     live: null,

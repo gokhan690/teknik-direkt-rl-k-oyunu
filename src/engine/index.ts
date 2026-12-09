@@ -14,6 +14,8 @@ export {
   DEFAULT_PACK_ID,
   ENGINE_VERSION,
   type ClubSeasonLine,
+  type ContractTerms,
+  type DealTerms,
   type Duty,
   type GameMeta,
   type GameState,
@@ -21,12 +23,14 @@ export {
   type InboxParams,
   type InboxRef,
   type Offer,
+  type OfferKind,
   type OfferStatus,
   type PlayerSeasonLine,
   type PlayerStats,
   type SeasonAward,
   type Tactic,
   type TacticSlot,
+  type Talks,
   type TransferKind,
 } from './model/state';
 export {
@@ -67,10 +71,11 @@ export {
   userMatchTactic, userSubstitute,
 } from './sim/userMatch';
 export type { TacticProblem } from './tactics/tactic';
+export type { ContractAnswer } from './transfer/contract';
 export {
-  acceptCounter, makeOffer, proposeContract, releaseOwnPlayer, renewContract, respondOffer, setListed, toggleShortlist,
-  withdrawOffer, type ContractAnswer,
-} from './transfer/market';
+  acceptCounter, counterOffer, makeOffer, openRenewal, proposeContract, releaseOwnPlayer, renewContract, respondOffer,
+  reviseOffer, setForLoan, setListed, simpleTerms, toggleShortlist, withdrawOffer, type CounterResult, type OfferInput,
+} from './transfer/offers';
 export { dateView, type ClubRef, type DateView, type InjuryView, type PlayerRow } from './views/common';
 export type {
   ClubView, CompRef, FixturesArgs, FixturesView, FixtureView, SeasonSummaryView, StatLine, StatsView, TableRowView,

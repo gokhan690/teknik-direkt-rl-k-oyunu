@@ -13,7 +13,7 @@ import { stateProblems } from '../model/integrity';
 import { ENGINE_VERSION, type GameState } from '../model/state';
 
 export const SAVE_FORMAT = 'tdsave';
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 /** Açılabilen en eski şema sürümü. Daha eskisi `save.tooOld` ile reddedilir (v1 = Faz 0 iskeleti). */
 export const MIN_SUPPORTED_VERSION = 2;
 
@@ -40,7 +40,48 @@ export interface SaveEnvelope {
 /** `MIGRATIONS[i]`, şema sürümü `MIN_SUPPORTED_VERSION + i` olan parçaları bir sonraki sürüme taşır. Saf fonksiyon olmalıdır. */
 export type Migration = (chunks: SaveChunks) => SaveChunks;
 
-export const MIGRATIONS: readonly Migration[] = [];
+type Raw = Record<string, unknown>;
+
+/**
+ * v2 → v3 (Faz 2 transfer modeli): sözleşmeye imza parası ve primler, oyuncuya kiralama/ön anlaşma
+ * alanları, kulübe kiralık gönderilenler listesi, tekliflere anlaşma şartları, taksit ve madde listeleri.
+ * Eski sözleşmenin maaşının %8'i, role göre beklenen maç sayısı üzerinden maç başı ücrete çevrilir.
+ */
+function v2to3(chunks: SaveChunks): SaveChunks {
+  const expectedApps = [30, 26, 15, 6, 3];
+  const players = (chunks.players as Raw[]).map((p) => {
+    const old = p.contract as Raw | null;
+    let contract: Raw | null = null;
+    if (old) {
+      const wage = old.wage as number;
+      const role = old.role as number;
+      const paid = role <= 2;
+      contract = {
+        ...old,
+        wage: paid ? Math.round(wage * 0.92) : wage,
+        signing: 0,
+        appFee: paid ? Math.round((wage * 52 * 0.08) / expectedApps[role]!) : 0,
+        goalBonus: 0,
+      };
+    }
+    return { ...p, contract, forLoan: false, loan: null, pre: null };
+  });
+  const clubs = (chunks.clubs as Raw[]).map((c) => ({ ...c, loanedOut: [] }));
+  const transfers = chunks.transfers as Raw;
+  const offers = (transfers.offers as Raw[]).map((o) => {
+    const deal = (fee: unknown) => ({ fee, later: 0, months: 0, sellOn: 0, bonus: 0, share: 100, option: 0 });
+    const wage = o.wage as number;
+    return {
+      id: o.id, kind: 'transfer', player: o.player, from: o.from, to: o.to, terms: deal(o.fee),
+      counter: o.status === 'countered' ? deal(o.counter) : null, rounds: 0,
+      contract: wage > 0 ? { wage, years: (o.years as number) || 3, role: 2, signing: 0, appFee: 0, goalBonus: 0, clause: 0 } : null,
+      talks: null, day: o.day, status: o.status,
+    };
+  });
+  return { ...chunks, players, clubs, transfers: { ...transfers, offers, installments: [], clauses: [] } };
+}
+
+export const MIGRATIONS: readonly Migration[] = [v2to3];
 
 function deepCopy<T>(value: T): T {
   return canonicalParse(canonicalStringify(value)) as T;
@@ -187,6 +228,8 @@ export function deserializeGame(input: unknown): GameState {
   arr(transfers.offers, 'transfers.offers');
   arr(transfers.history, 'transfers.history');
   arr(transfers.shortlist, 'transfers.shortlist');
+  arr(transfers.installments, 'transfers.installments');
+  arr(transfers.clauses, 'transfers.clauses');
 
   const state = {
     meta: {

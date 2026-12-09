@@ -1,0 +1,222 @@
+/**
+ * Sözleşme şartları: paketin haftalık karşılığı, oyuncunun beklentisi ve görüşme turları.
+ *
+ * Oyuncu paketi tek bir sayıya indirger (haftalık karşılık): maaş + imza parasının haftaya düşen payı +
+ * beklenen maç ücreti ve gol primi. Kabul kuralı bu sayı üzerinden çalışır; kullanıcı aynı beklentiyi
+ * maaşla, imza parasıyla ya da primlerle karşılayabilir.
+ */
+
+import { BALANCE } from '../balance';
+import { ageOn, fromYmd } from '../core/gameDate';
+import { deriveRng } from '../core/rng';
+import { H } from '../model/attrs';
+import type { Club, Contract, ContractTerms, GameState, Offer, Player, SquadRole } from '../model/state';
+import { groupOf, rankInSquad } from '../player/groups';
+import { roundMoney, splitDemand, wageDemand } from '../player/value';
+
+export { splitDemand };
+import { squadOf } from '../world/lookup';
+
+const C = BALANCE.contract;
+const T = BALANCE.transfer;
+
+export const MAX_CONTRACT_YEARS = 5;
+
+/** Sözleşmenin bittiği gün: içinde bulunulan sezonun sonundan `years − 1` yıl sonrası (30 Haziran). */
+export function contractEnd(state: GameState, years: number): number {
+  return fromYmd(state.season + Math.max(1, years), 6, 30);
+}
+
+/** Oyuncunun bu kadroda hak ettiği rol (yetenek sırasına ve yaşa göre). */
+export function deservedRole(squad: readonly Player[], player: Player, today: number): SquadRole {
+  if (ageOn(player.birth, today) <= 19 && player.pa - player.ca >= 12) return 4;
+  const rank = rankInSquad(squad, player);
+  return rank < 3 ? 0 : rank < 11 ? 1 : rank < 18 ? 2 : 3;
+}
+
+/** Paketin haftalık karşılığı. */
+export function weeklyEquivalent(player: Player, terms: ContractTerms): number {
+  const apps = C.expectedApps[terms.role]!;
+  const goals = apps * C.goalsPerApp[groupOf(player)]!;
+  return terms.wage + terms.signing / (52 * Math.max(1, terms.years)) + (terms.appFee * apps + terms.goalBonus * goals) / 52;
+}
+
+/** Oyuncu bu kulübe gitmeyi düşünür mü (itibar farkı). */
+export function isInterested(state: GameState, player: Player, club: Club): boolean {
+  if (player.clubId === null) return true;
+  const current = state.clubs[player.loan ? player.loan.from : player.clubId]!;
+  return current.id === club.id || club.rep >= current.rep * T.minRepRatio;
+}
+
+/** Oyuncunun bu kulüpten isteyeceği haftalık karşılık: daha küçük kulüp daha fazla öder. */
+export function wageDemandFor(state: GameState, player: Player, club: Club): number {
+  let demand = wageDemand(player, state.today);
+  const owner = player.loan ? player.loan.from : player.clubId;
+  if (player.contract) {
+    const veteran = ageOn(player.birth, state.today) >= 31;
+    const floor = veteran ? C.veteranFloor : owner === club.id ? C.renewFloor : C.moveRaise;
+    demand = Math.max(demand, Math.round(player.contract.wage * floor));
+  }
+  if (owner !== null && owner !== club.id) {
+    const current = state.clubs[owner]!;
+    if (club.rep < current.rep) demand *= 1 + ((current.rep - club.rep) / current.rep) * 1.5;
+  }
+  return roundMoney(demand);
+}
+
+/** YZ kulüplerinin önerdiği standart sözleşme. */
+export function standardTerms(state: GameState, player: Player, club: Club, years: number, role?: SquadRole): ContractTerms {
+  const squad = squadOf(state, club);
+  const r = role ?? deservedRole(squad, player, state.today);
+  const split = splitDemand(wageDemandFor(state, player, club), r, groupOf(player));
+  return { wage: split.wage, years, role: r, signing: 0, appFee: split.appFee, goalBonus: split.goalBonus, clause: 0 };
+}
+
+/** Şartlardan sözleşme kaydı. `extraYears`: sezonun ikinci yarısında yapılan yenilemede süre bir yıl ileri sayılır. */
+export function makeContract(state: GameState, terms: ContractTerms, extraYears = 0): Contract {
+  return {
+    wage: Math.round(terms.wage), start: state.today, end: contractEnd(state, terms.years + extraYears), role: terms.role,
+    clause: terms.clause > 0 ? Math.round(terms.clause) : null, signing: Math.round(terms.signing),
+    appFee: Math.round(terms.appFee), goalBonus: Math.round(terms.goalBonus),
+  };
+}
+
+function money(value: number): boolean {
+  return Number.isFinite(value) && value >= 0;
+}
+
+export function validTerms(terms: ContractTerms): boolean {
+  return (
+    Number.isInteger(terms.years) && terms.years >= 1 && terms.years <= MAX_CONTRACT_YEARS && Number.isFinite(terms.wage) &&
+    terms.wage > 0 && Number.isInteger(terms.role) && terms.role >= 0 && terms.role <= 4 && money(terms.signing) &&
+    money(terms.appFee) && money(terms.goalBonus) && money(terms.clause)
+  );
+}
+
+function cleanTerms(terms: ContractTerms): ContractTerms {
+  return {
+    wage: Math.round(terms.wage), years: terms.years, role: terms.role, signing: Math.round(terms.signing),
+    appFee: Math.round(terms.appFee), goalBonus: Math.round(terms.goalBonus), clause: Math.round(terms.clause),
+  };
+}
+
+/** Oyuncunun bu şartlarda (rol, süre, serbest kalma bedeli) kabul edeceği en düşük haftalık karşılık. */
+export function reservationFor(state: GameState, player: Player, club: Club, terms: ContractTerms): number {
+  let need = wageDemandFor(state, player, club);
+  if (!isInterested(state, player, club)) need *= C.notInterested;
+  const squad = squadOf(state, club);
+  const deserved = deservedRole(squad, player, state.today);
+  // "Genç" rolü yalnızca gerçekten genç oyuncuya uyar; diğerlerinde yedekten de kötü sayılır.
+  const offered = terms.role === 4 && deserved !== 4 ? 5 : terms.role;
+  const fair = deserved === 4 ? 3 : deserved;
+  if (terms.role !== 4 || deserved !== 4) {
+    if (offered > fair) need *= 1 + C.roleWorse * (offered - fair);
+    else if (offered < fair) need *= 1 - C.roleBetter * (fair - offered);
+  }
+  const age = ageOn(player.birth, state.today);
+  const wanted = age >= 33 ? 1 : age >= 30 ? 2 : 3;
+  if (age >= 30 && terms.years < wanted) need *= 1 + C.yearsShort * (wanted - terms.years);
+  if (terms.clause > 0) {
+    const ratio = terms.clause / Math.max(1, player.value);
+    if (ratio < 1.5) need *= 1 - C.clauseLow;
+    else if (ratio < 3) need *= 1 - C.clauseMid;
+  }
+  return roundMoney(need);
+}
+
+export interface ContractAnswer {
+  accepted: boolean;
+  /** Oyuncunun bu şartlarda beklediği haftalık karşılık (şu anki talebi). */
+  demand: number;
+  /** Oyuncunun karşı önerisi (kabul etmediyse ve masadaysa). */
+  ask: ContractTerms | null;
+  /** Ret nedeni: 'wage' | 'walkedAway' | 'wageBudget' | ''. */
+  reason: string;
+  patience: number;
+  rounds: number;
+}
+
+/** Görüşmenin kaçıncı turunda oyuncunun talebinin beklentiye oranı. */
+function askFactor(state: GameState, offer: Offer, rounds: number): number {
+  const u = deriveRng(state.meta.seed, 'talks', offer.id).float();
+  const opening = C.askBase + C.askSpread * u;
+  const t = Math.min(1, rounds / C.askRounds);
+  return opening - (opening - 1) * t;
+}
+
+function initialPatience(player: Player): number {
+  const calm = (player.hidden[H.professionalism]! + player.hidden[H.temperament]!) / 40;
+  return C.patience[0] + Math.round((C.patience[1] - C.patience[0]) * calm);
+}
+
+/** Şartları, haftalık karşılığı `target` olacak biçimde maaşı yükselterek düzeltir. */
+function raiseTo(player: Player, terms: ContractTerms, target: number): ContractTerms {
+  const gap = target - weeklyEquivalent(player, terms);
+  if (gap <= 0) return cleanTerms(terms);
+  let wage = roundMoney(terms.wage + gap);
+  const out = { ...cleanTerms(terms), wage };
+  // Yuvarlama talebin altında bıraktıysa bir basamak yukarı.
+  for (let guard = 0; guard < 20 && weeklyEquivalent(player, out) < target; guard++) {
+    wage = roundMoney(wage * 1.03 + 1);
+    out.wage = wage;
+  }
+  return out;
+}
+
+/**
+ * Oyuncuya bir sözleşme önerir ve yanıtını döndürür. Görüşmenin durumu teklifte (`offer.talks`) tutulur:
+ * her ret sabrı azaltır, sabır bitince oyuncu masadan kalkar (teklif reddedilir). Kabulde sözleşmeyi
+ * uygulamak çağıranın işidir.
+ */
+export function negotiate(state: GameState, offer: Offer, player: Player, club: Club, terms: ContractTerms): ContractAnswer {
+  const need = reservationFor(state, player, club, terms);
+  if (offer.talks === null) {
+    offer.talks = { rounds: 0, patience: initialPatience(player), ask: raiseTo(player, terms, need * askFactor(state, offer, 0)) };
+  }
+  const talks = offer.talks;
+  const asked = need * askFactor(state, offer, talks.rounds);
+  const eq = weeklyEquivalent(player, terms);
+  if (eq >= asked * 0.995) {
+    talks.rounds++;
+    talks.ask = cleanTerms(terms);
+    return { accepted: true, demand: roundMoney(asked), ask: null, reason: '', patience: talks.patience, rounds: talks.rounds };
+  }
+  talks.patience -= eq < need * C.insult ? 2 : 1;
+  talks.rounds++;
+  if (talks.patience <= 0) {
+    talks.patience = 0;
+    offer.status = 'rejected';
+    offer.day = state.today;
+    return { accepted: false, demand: roundMoney(asked), ask: null, reason: 'walkedAway', patience: 0, rounds: talks.rounds };
+  }
+  const next = need * askFactor(state, offer, talks.rounds);
+  talks.ask = raiseTo(player, terms, next);
+  return { accepted: false, demand: roundMoney(next), ask: talks.ask, reason: 'wage', patience: talks.patience, rounds: talks.rounds };
+}
+
+/** Oyuncunun görüşme açılmadan önceki tahmini talebi (arayüzde başlangıç değeri olarak). */
+export function openingAsk(state: GameState, player: Player, club: Club, years: number): ContractTerms {
+  const base = standardTerms(state, player, club, years);
+  return raiseTo(player, base, reservationFor(state, player, club, base) * (C.askBase + C.askSpread / 2));
+}
+
+/**
+ * Rol vaatleri (ayda bir): yıldız ya da ilk 11 rolü vaat edilip yeterince oynatılmayan oyuncunun morali
+ * düşer. Kullanıcının kulübünde etkilenen oyuncu sayısını döndürür.
+ */
+export function checkRolePromises(state: GameState): number {
+  let mine = 0;
+  for (const club of state.clubs) {
+    const row = state.comps[club.comp]!.table.find((r) => r.club === club.id);
+    const played = row ? row.p : 0;
+    if (played < C.promiseAfter) continue;
+    for (const p of squadOf(state, club)) {
+      const role = p.contract?.role ?? 4;
+      if (role > 1 || p.injury !== null || p.loan !== null || state.today - p.joined < 60) continue;
+      if (p.stats.apps / played >= C.promiseShare[role === 0 ? 0 : 1]) continue;
+      p.morale = Math.max(0, p.morale - C.promiseMorale);
+      if (club.id === state.user.clubId) mine++;
+    }
+  }
+  return mine;
+}

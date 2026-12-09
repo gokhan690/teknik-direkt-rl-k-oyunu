@@ -4,7 +4,7 @@
  */
 
 import type {
-  AdvanceResult, ClubChoice, ContractAnswer, DateView, EngineErrorCode, Queries, QueryArgs, QueryResult, QueryResults,
+  AdvanceResult, ClubChoice, ContractAnswer, ContractTerms, CounterResult, DateView, DealTerms, EngineErrorCode, Queries, QueryArgs, QueryResult, QueryResults,
   QueryType, Tactic,
 } from '../engine';
 
@@ -61,14 +61,17 @@ export interface Commands {
   autoPick: { args: NoArgs; result: null };
 
   // Transfer ve sözleşme
-  makeOffer: { args: { playerId: number; fee: number }; result: null };
+  makeOffer: { args: { playerId: number; kind?: 'transfer' | 'loan' | 'pre'; terms?: Partial<DealTerms> }; result: null };
+  reviseOffer: { args: { offerId: number; terms: Partial<DealTerms> }; result: null };
   acceptCounter: { args: { offerId: number }; result: null };
   withdrawOffer: { args: { offerId: number }; result: null };
-  proposeContract: { args: { offerId: number; wage: number; years: number }; result: ContractAnswer };
+  proposeContract: { args: { offerId: number; terms: ContractTerms }; result: ContractAnswer };
   respondOffer: { args: { offerId: number; accept: boolean }; result: null };
+  counterOffer: { args: { offerId: number; terms: Partial<DealTerms> }; result: CounterResult };
   setListed: { args: { playerId: number; listed: boolean }; result: null };
+  setForLoan: { args: { playerId: number; on: boolean }; result: null };
   releasePlayer: { args: { playerId: number }; result: null };
-  renewContract: { args: { playerId: number; wage: number; years: number }; result: ContractAnswer };
+  renewContract: { args: { playerId: number; terms: ContractTerms }; result: ContractAnswer };
   toggleShortlist: { args: { playerId: number }; result: boolean };
 
   // Kayıt

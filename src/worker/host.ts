@@ -5,9 +5,9 @@
  */
 
 import {
-  acceptCounter, acknowledgeSeasonEnd, advance, autoPickUserLineup, createGame, dateView, deserializeGame, EngineError,
+  acceptCounter, acknowledgeSeasonEnd, advance, autoPickUserLineup, counterOffer, createGame, dateView, deserializeGame, EngineError,
   finishUserMatch, makeOffer, markInboxRead, previewClubs, proposeContract, releaseOwnPlayer, renewContract,
-  respondOffer, runQuery, serializeGame, setListed, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
+  respondOffer, reviseOffer, runQuery, serializeGame, setForLoan, setListed, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
   userMatchTactic, userSubstitute, withdrawOffer, type GameState, type SaveEnvelope,
 } from '../engine';
 import { packSaveFile, unpackSaveFile, type SaveStore, type SlotRecord, type SlotTarget } from './persistence';
@@ -183,21 +183,27 @@ export class EngineHost {
       case 'autoPick':
         return this.mutate((g) => autoPickUserLineup(g)) ?? null;
       case 'makeOffer':
-        return this.mutate((g) => void makeOffer(g, request.args.playerId, request.args.fee)) ?? null;
+        return this.mutate((g) => void makeOffer(g, request.args.playerId, { kind: request.args.kind, terms: request.args.terms })) ?? null;
+      case 'reviseOffer':
+        return this.mutate((g) => reviseOffer(g, request.args.offerId, request.args.terms)) ?? null;
       case 'acceptCounter':
         return this.mutate((g) => acceptCounter(g, request.args.offerId)) ?? null;
       case 'withdrawOffer':
         return this.mutate((g) => withdrawOffer(g, request.args.offerId)) ?? null;
       case 'proposeContract':
-        return this.mutate((g) => proposeContract(g, request.args.offerId, request.args.wage, request.args.years));
+        return this.mutate((g) => proposeContract(g, request.args.offerId, request.args.terms));
       case 'respondOffer':
         return this.mutate((g) => respondOffer(g, request.args.offerId, request.args.accept)) ?? null;
+      case 'counterOffer':
+        return this.mutate((g) => counterOffer(g, request.args.offerId, request.args.terms));
       case 'setListed':
         return this.mutate((g) => setListed(g, request.args.playerId, request.args.listed)) ?? null;
+      case 'setForLoan':
+        return this.mutate((g) => setForLoan(g, request.args.playerId, request.args.on)) ?? null;
       case 'releasePlayer':
         return this.mutate((g) => releaseOwnPlayer(g, request.args.playerId)) ?? null;
       case 'renewContract':
-        return this.mutate((g) => renewContract(g, request.args.playerId, request.args.wage, request.args.years));
+        return this.mutate((g) => renewContract(g, request.args.playerId, request.args.terms));
       case 'toggleShortlist':
         return this.mutate((g) => toggleShortlist(g, request.args.playerId));
       case 'saveGame': {

@@ -3,7 +3,7 @@
  * dosyayı yakalamak ve testlerde simülasyonun durumu tutarlı bıraktığını doğrulamak için kullanılır.
  */
 
-import type { GameState } from './state';
+import type { GameState, Player } from './state';
 
 /** Bulunan sorunların listesi (boş = tutarlı). En fazla `limit` sorun döner. */
 export function stateProblems(state: GameState, limit = 20): string[] {
@@ -13,8 +13,11 @@ export function stateProblems(state: GameState, limit = 20): string[] {
   };
   const clubCount = state.clubs.length;
   const players = new Map<number, number | null>();
+  const byId = new Map<number, Player>();
   let last = 0;
   for (const p of state.players) {
+    byId.set(p.id, p);
+    if (p.loan && (p.clubId === null || !state.clubs[p.loan.from]?.loanedOut.includes(p.id))) add(`oyuncu ${p.id}: kiralama kaydı`);
     if (!Number.isInteger(p.id) || p.id <= last) add(`oyuncu sırası: ${p.id}`);
     last = p.id;
     if (p.clubId !== null && (p.clubId < 0 || p.clubId >= clubCount)) add(`oyuncu ${p.id}: kulüp ${p.clubId}`);
@@ -31,6 +34,10 @@ export function stateProblems(state: GameState, limit = 20): string[] {
       if (players.get(id) !== i) add(`kulüp ${i}: kadrodaki oyuncu ${id}`);
       if (seen.has(id)) add(`oyuncu ${id} iki kadroda`);
       seen.add(id);
+    }
+    for (const id of club.loanedOut) {
+      const p = byId.get(id);
+      if (!p || !p.loan || p.loan.from !== i || p.clubId === i) add(`kulüp ${i}: kiralık oyuncu ${id}`);
     }
     const inTactic = new Set<number>();
     for (const slot of club.tactic.slots) {

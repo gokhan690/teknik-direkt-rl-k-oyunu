@@ -8,7 +8,7 @@ import type { Day } from '../core/gameDate';
 import type { DataPack } from '../datapack/schema';
 import type { MatchReport, MatchState } from '../match/types';
 
-export const ENGINE_VERSION = '0.2.0';
+export const ENGINE_VERSION = '0.3.0';
 
 export const DEFAULT_PACK_ID = 'default';
 
@@ -38,9 +38,46 @@ export interface Contract {
   start: Day;
   /** Sözleşmenin son günü (dahil). */
   end: Day;
+  /** Vaat edilen kadro rolü. */
   role: SquadRole;
   /** Serbest kalma bedeli; yoksa null. */
   clause: Money | null;
+  /** İmzada ödenen para (kayıt amaçlı; ödeme imza günü yapılır). */
+  signing: Money;
+  /** Maç başı ücret (ilk 11'de başladığı her maç). */
+  appFee: Money;
+  /** Gol başı prim. */
+  goalBonus: Money;
+}
+
+/** Pazarlıkta konuşulan sözleşme şartları (süre yıl olarak). */
+export interface ContractTerms {
+  wage: Money;
+  years: number;
+  role: SquadRole;
+  signing: Money;
+  appFee: Money;
+  goalBonus: Money;
+  /** Serbest kalma bedeli; 0 = yok. */
+  clause: Money;
+}
+
+/** Kiralık oyuncunun kiralama bilgisi (oyuncu kiralayan kulübün kadrosundadır, sözleşmesi sahibindedir). */
+export interface Loan {
+  /** Oyuncunun sahibi kulüp. */
+  from: ClubId;
+  /** Kiralamanın son günü (dahil). */
+  until: Day;
+  /** Maaşın kiralayan kulübün ödediği yüzdesi. */
+  share: number;
+  /** Satın alma opsiyonu bedeli; 0 = yok. */
+  option: Money;
+}
+
+/** Sözleşmesi biten oyuncunun gelecek sezon için imzaladığı ön anlaşma. */
+export interface PreContract {
+  club: ClubId;
+  terms: ContractTerms;
 }
 
 export interface PlayerStats {
@@ -113,6 +150,10 @@ export interface Player {
   value: Money;
   /** Satış listesinde mi. */
   listed: boolean;
+  /** Kiralık listesinde mi. */
+  forLoan: boolean;
+  loan: Loan | null;
+  pre: PreContract | null;
   stats: PlayerStats;
   history: PlayerSeasonLine[];
 }
@@ -198,6 +239,8 @@ export interface Club {
   youth: number;
   comp: CompId;
   squad: PlayerId[];
+  /** Başka kulübe kiralanmış oyuncular (sahibi bu kulüp). */
+  loanedOut: PlayerId[];
   tactic: Tactic;
   history: ClubSeasonLine[];
 }
@@ -270,23 +313,56 @@ export interface Fixture {
 
 export type OfferStatus = 'pending' | 'countered' | 'agreed' | 'rejected' | 'done' | 'withdrawn';
 
+/** transfer: bonservisli satış; loan: kiralama; renew: sözleşme yenileme; pre: sezon sonu için ön anlaşma. */
+export type OfferKind = 'transfer' | 'loan' | 'renew' | 'pre';
+
+/** Kulüpler arası anlaşmanın şartları. */
+export interface DealTerms {
+  /** Peşin ödenen bedel (kiralamada kiralama bedeli). */
+  fee: Money;
+  /** Taksitle ödenecek toplam tutar ve taksit sayısı (aylık). */
+  later: Money;
+  months: number;
+  /** Oyuncunun sonraki satışından satıcıya kalacak pay (%). */
+  sellOn: number;
+  /** Oyuncu yeni kulübünde belirli sayıda maça çıkınca ödenecek bonus. */
+  bonus: Money;
+  /** Kiralama: maaşın alıcının ödediği yüzdesi ve satın alma opsiyonu (0 = yok). */
+  share: number;
+  option: Money;
+}
+
+/** Oyuncuyla sözleşme görüşmesinin durumu. */
+export interface Talks {
+  /** Yapılan öneri sayısı. */
+  rounds: number;
+  /** Kalan sabır; sıfıra inerse oyuncu masadan kalkar. */
+  patience: number;
+  /** Oyuncunun şu anki talebi. */
+  ask: ContractTerms;
+}
+
 export interface Offer {
   id: number;
+  kind: OfferKind;
   player: PlayerId;
   /** Alıcı kulüp. */
   from: ClubId;
   /** Satıcı kulüp; serbest oyuncuda null. */
   to: ClubId | null;
-  fee: Money;
+  terms: DealTerms;
   /** Satıcının karşı teklifi (status = countered). */
-  counter: Money;
-  wage: Money;
-  years: number;
+  counter: DealTerms | null;
+  /** Bedel pazarlığında geçen tur sayısı. */
+  rounds: number;
+  /** Alıcının oyuncuya önerdiği / anlaşılan sözleşme. */
+  contract: ContractTerms | null;
+  talks: Talks | null;
   day: Day;
   status: OfferStatus;
 }
 
-export type TransferKind = 'transfer' | 'free' | 'release' | 'youth' | 'retire';
+export type TransferKind = 'transfer' | 'free' | 'release' | 'youth' | 'retire' | 'loan' | 'loanEnd';
 
 export interface TransferRecord {
   day: Day;
@@ -298,6 +374,26 @@ export interface TransferRecord {
   kind: TransferKind;
 }
 
+/** Taksitli ödeme: her ay başında `amount` ödenir. */
+export interface Installment {
+  from: ClubId;
+  to: ClubId;
+  amount: Money;
+  /** Kalan taksit sayısı. */
+  left: number;
+}
+
+/** Koşullu madde: 0 sonraki satış payı (value = %), 1 maç sayısı bonusu (value = tutar, left = kalan maç). */
+export interface DealClause {
+  kind: number;
+  player: PlayerId;
+  /** Ödeyecek kulüp (oyuncunun şimdiki kulübü) ve alacaklı kulüp. */
+  payer: ClubId;
+  to: ClubId;
+  value: number;
+  left: number;
+}
+
 export interface TransferState {
   /** 0 kapalı, 1 yaz dönemi, 2 kış dönemi. */
   window: number;
@@ -307,6 +403,8 @@ export interface TransferState {
   history: TransferRecord[];
   /** Kullanıcının kısa listesi. */
   shortlist: PlayerId[];
+  installments: Installment[];
+  clauses: DealClause[];
 }
 
 // ---------------------------------------------------------------------------------------------
