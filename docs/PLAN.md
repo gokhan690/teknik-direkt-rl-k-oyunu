@@ -14,7 +14,7 @@ gösterilir, bir sonraki faz ayrı onayla başlar.
 
 | Faz | Durum |
 |---|---|
-| Faz 0 — iskelet | sürüyor |
+| Faz 0 — iskelet | tamamlandı (onay bekliyor) |
 | Faz 1 — oynanabilir çekirdek | onay bekliyor |
 | Faz 2–5 | planlanacak |
 
@@ -372,6 +372,26 @@ Her görev: küçük, kendi testiyle biter, ayrı commit. `✓ ölçüt` kabul k
 
 **Faz 0 sonunda gösterilecek:** çalışan kabuk (ekran görüntüleri), test/CI çıktısı, klasör yapısı.
 Oynanış yok; mimarinin uçtan uca kanıtı var (Worker ↔ arayüz ↔ kayıt ↔ determinizm).
+
+#### Faz 0 sonuç notları (plandan sapmalar ve netleşen kararlar)
+
+- **RNG durumu kayıtta tutulmuyor.** Bütün akışlar `tohum + ad + anahtar`dan türetiliyor
+  (`deriveRng(seed, 'weeklyDigest', gün)`), bu yüzden `GameState.rng` alanına gerek kalmadı. Uzun ömürlü
+  bir akış gerekirse (ör. maç ortasında kayıt) `Rng.getState()/fromState()` hazır.
+- **Tarih**, oyun başlangıcından değil 1 Ocak 2000'den itibaren gün sayısı (doğum tarihleri için negatif
+  sayı gerekmiyor).
+- **Durum özeti** 128 bit (cyrb128); 32 bit FNV-1a yalnızca küçük anahtar özetleri için duruyor.
+- **`Math.exp/pow/log` yerine** `core/detMath.ts` içinde yalnızca `+ − × ÷` kullanan `exp/ln/pow` var
+  (yerleşiklerle 1e-13 içinde örtüşüyor, altın değerlerle sabitlendi).
+- **"Devam et"** bir sonraki durma noktasına kadar ilerliyor; hiçbir şey olmazsa en fazla 7 gün. Faz 0'da
+  tek durma noktası haftalık özet (aynı zamanda otomatik kayıt noktası). Uygulama arka plana alınırken de
+  otomatik kayıt alınıyor.
+- **Görünümler ayrı sorgu:** durum özeti bütün durumu dolaştığı için `shell` yerine `debug` sorgusunda.
+- **TypeScript 6.0'a sabitlendi:** typescript-eslint henüz 7'yi desteklemiyor. `@playwright/test` de
+  geliştirme ortamındaki tarayıcıyla eşleşmesi için 1.63.0'a sabit.
+- **valibot** henüz eklenmedi; veri paketi doğrulamasıyla birlikte Faz 1'de (görev 1.2) gelecek.
+- **Kayıt şeması v1** yalnızca Faz 0 iskeletini içeriyor; Faz 1 bitene kadar "v0 dönemi" kuralı geçerli
+  (bkz. CLAUDE.md), yani Faz 1'de dünya eklenirken şema serbestçe değişecek.
 
 ### Faz 1 — Oynanabilir çekirdek (ayrı onayla)
 

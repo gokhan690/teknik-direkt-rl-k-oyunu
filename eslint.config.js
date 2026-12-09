@@ -120,8 +120,14 @@ export default tseslint.config(
     },
   },
 
+  // Testler katmanları uçtan uca bağlayabilir (gerçek motor sunucusuyla deneme).
   {
-    files: ['*.config.{js,ts}', 'tests/**/*.ts'],
+    files: ['src/app/**/*.test.{ts,tsx}'],
+    rules: { '@typescript-eslint/no-restricted-imports': 'off' },
+  },
+
+  {
+    files: ['*.config.{js,ts}', 'tests/**/*.ts', 'scripts/**/*.mjs'],
     languageOptions: { globals: globals.node },
   },
 );

@@ -162,6 +162,16 @@ describe('EngineHost — kayıt', () => {
     expect(again[0]!.date.day).toBe(13);
   });
 
+  it('istek üzerine otomatik kayıt yuvasına yazar', async () => {
+    const { cmd, errorOf } = setup();
+    expect((await errorOf('autosave', {}))?.code).toBe('host.noGame');
+    await cmd('newGame', { seed: 'oto', managerName: 'x' });
+    await cmd('advance', { maxDays: 2 });
+    const slot = await cmd('autosave', {});
+    expect(slot).toMatchObject({ id: AUTOSAVE_SLOT_ID, kind: 'auto', date: { day: 3 } });
+    expect(await cmd('listSlots', {})).toHaveLength(1);
+  });
+
   it('bilinmeyen yuva için hata döner; silme listeden düşürür', async () => {
     const { cmd, errorOf } = setup();
     await cmd('newGame', { seed: 's', managerName: 'm' });

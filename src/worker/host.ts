@@ -131,12 +131,11 @@ export class EngineHost {
         });
         this.invalidate();
         // Haftalık durma noktası aynı zamanda otomatik kayıt noktasıdır.
-        if (result.stop === 'inbox') {
-          await this.writeSlot({ id: AUTOSAVE_SLOT_ID, name: '', kind: 'auto' }, serializeGame(game));
-          this.deps.emit({ kind: 'slotsChanged', autosaved: true });
-        }
+        if (result.stop === 'inbox') await this.autosave(game);
         return result;
       }
+      case 'autosave':
+        return this.autosave(this.requireGame());
       case 'markInboxRead': {
         if (markInboxRead(this.requireGame(), request.args.id) > 0) this.invalidate(['shell', 'inbox', 'debug']);
         return null;
@@ -193,6 +192,12 @@ export class EngineHost {
         return info;
       }
     }
+  }
+
+  private async autosave(game: GameState): Promise<SlotInfo> {
+    const info = await this.writeSlot({ id: AUTOSAVE_SLOT_ID, name: '', kind: 'auto' }, serializeGame(game));
+    this.deps.emit({ kind: 'slotsChanged', autosaved: true });
+    return info;
   }
 
   private async writeSlot(target: SlotTarget, envelope: SaveEnvelope): Promise<SlotInfo> {

@@ -26,6 +26,9 @@ export class EngineRequestError extends Error {
   }
 }
 
+/** Kimliği istemcinin atadığı istek gövdesi (birleşim tipinin her üyesinden `id` çıkarılır). */
+type RequestBody = Request extends infer R ? (R extends unknown ? Omit<R, 'id'> : never) : never;
+
 interface Pending {
   resolve: (data: unknown) => void;
   reject: (error: EngineRequestError) => void;
@@ -47,7 +50,7 @@ export class EngineClient {
 
   /** Durumu değiştiren veya kalıcılığa dokunan komut gönderir. */
   command<K extends CommandName>(name: K, args: Commands[K]['args'], transfer?: Transferable[]): Promise<Commands[K]['result']> {
-    return this.send<Commands[K]['result']>({ kind: 'cmd', name, args } as Omit<Request, 'id'>, transfer);
+    return this.send<Commands[K]['result']>({ kind: 'cmd', name, args } as RequestBody, transfer);
   }
 
   /** Salt okunur görünüm modeli ister. */
@@ -63,7 +66,7 @@ export class EngineClient {
     };
   }
 
-  private send<T>(body: Omit<Request, 'id'>, transfer?: Transferable[]): Promise<T> {
+  private send<T>(body: RequestBody, transfer?: Transferable[]): Promise<T> {
     const id = this.nextId++;
     return new Promise<T>((resolve, reject) => {
       this.pending.set(id, { resolve: resolve as (data: unknown) => void, reject });

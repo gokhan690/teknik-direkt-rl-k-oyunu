@@ -34,6 +34,8 @@ export interface Commands {
   advance: { args: { maxDays?: number }; result: AdvanceResult };
   markInboxRead: { args: { id: number | 'all' }; result: null };
   saveGame: { args: { slotId?: string; name?: string }; result: SlotInfo };
+  /** Otomatik kayıt yuvasına yazar (ör. uygulama arka plana alınırken). */
+  autosave: { args: Record<string, never>; result: SlotInfo };
   loadGame: { args: { slotId: string }; result: null };
   listSlots: { args: Record<string, never>; result: SlotInfo[] };
   deleteSlot: { args: { slotId: string }; result: null };

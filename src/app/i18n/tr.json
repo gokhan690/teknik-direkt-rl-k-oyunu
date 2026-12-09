@@ -1,0 +1,148 @@
+{
+  "app": {
+    "name": "Teknik Direktör",
+    "tagline": "Çevrimdışı futbol menajerliği",
+    "version": "Sürüm {{version}}"
+  },
+  "common": {
+    "continue": "Devam et",
+    "back": "Geri",
+    "cancel": "Vazgeç",
+    "close": "Kapat",
+    "delete": "Sil",
+    "save": "Kaydet",
+    "load": "Yükle",
+    "working": "Çalışıyor…",
+    "dismiss": "Kapat"
+  },
+  "menu": {
+    "continue": "Devam et",
+    "continueHint": "{{name}} · {{date}}",
+    "newGame": "Yeni oyun",
+    "saves": "Kayıtlar",
+    "settings": "Ayarlar"
+  },
+  "newGame": {
+    "title": "Yeni oyun",
+    "managerName": "Menajer adı",
+    "managerPlaceholder": "Adın",
+    "seed": "Dünya tohumu",
+    "seedHint": "Aynı tohum her zaman aynı dünyayı üretir. Arkadaşınla aynı tohumu kullanırsanız aynı ligde başlarsınız.",
+    "randomSeed": "Rastgele",
+    "start": "Oyuna başla",
+    "nameRequired": "Menajer adını yaz.",
+    "seedRequired": "Bir tohum yaz ya da rastgele üret."
+  },
+  "saves": {
+    "title": "Kayıtlar",
+    "empty": "Henüz kayıt yok.",
+    "emptyHint": "Oyun her hafta otomatik kaydedilir. Kulüp sekmesinden elle de kaydedebilirsin.",
+    "auto": "Otomatik kayıt",
+    "import": "Dosyadan içe aktar",
+    "importDone": "\"{{name}}\" içe aktarıldı.",
+    "export": "Dışa aktar",
+    "exportDone": "Dosya hazırlandı: {{file}}",
+    "deleteConfirm": "Bu kayıt silinsin mi? Geri alınamaz.",
+    "meta": "{{date}} · {{size}}",
+    "seed": "Tohum: {{seed}}",
+    "updated": "Son kayıt: {{when}}"
+  },
+  "settings": {
+    "title": "Ayarlar",
+    "language": "Dil",
+    "languageValue": "Türkçe",
+    "storage": "Kalıcı depolama",
+    "storageOn": "Açık: tarayıcı kayıtlarını kendiliğinden silmez.",
+    "storageOff": "Kapalı: tarayıcı, yer açmak için kayıtları silebilir. Uygulamayı ana ekrana eklemek ve düzenli dışa aktarmak önerilir.",
+    "storageUnknown": "Bu tarayıcı kalıcı depolama bilgisini vermiyor.",
+    "storageRequest": "Kalıcı depolama iste",
+    "storageUsed": "Kullanılan alan: {{used}}",
+    "about": "Hakkında",
+    "aboutText": "Bütün kulüpler, oyuncular ve ligler kurgudur; tohumdan üretilir."
+  },
+  "tabs": {
+    "home": "Ana Sayfa",
+    "squad": "Kadro",
+    "competition": "Müsabaka",
+    "transfers": "Transfer",
+    "club": "Kulüp"
+  },
+  "home": {
+    "inbox": "Gelen kutusu",
+    "unread": "{{count}} okunmamış",
+    "markAllRead": "Tümünü okundu say",
+    "empty": "Gelen kutusu boş."
+  },
+  "continueBar": {
+    "detail": "{{weekday}} · {{count}}. gün",
+    "progress": "{{done}} / {{total}} gün",
+    "autosaved": "Otomatik kaydedildi"
+  },
+  "placeholder": {
+    "title": "Yakında",
+    "squad": "Kadro, oyuncu detayları ve taktik ekranı Faz 1'de gelecek.",
+    "competition": "Fikstür, puan durumu ve istatistikler Faz 1'de gelecek.",
+    "transfers": "Oyuncu arama, teklifler ve pazarlık Faz 1'de gelecek."
+  },
+  "club": {
+    "saveSection": "Kayıt",
+    "saveNew": "Yeni kayıt oluştur",
+    "saved": "\"{{name}}\" kaydedildi.",
+    "manageSaves": "Kayıtları yönet",
+    "toMenu": "Ana menüye dön",
+    "toMenuHint": "Dönmeden önce oyun otomatik kaydedilir.",
+    "diagnostics": "Tanılama",
+    "seed": "Tohum",
+    "stateHash": "Durum özeti",
+    "schema": "Kayıt şeması",
+    "engine": "Motor sürümü",
+    "queued": "Kuyruktaki olay",
+    "hashHint": "Aynı tohum ve aynı kararlar her cihazda aynı özeti verir."
+  },
+  "inbox": {
+    "welcome": {
+      "title": "Hoş geldin",
+      "body": "Yönetim kurulu {{manager, dative}} güveniyor. Kulüp, kadro ve lig Faz 1 ile birlikte gelecek; şimdilik takvim işliyor ve oyun kaydediliyor."
+    },
+    "weeklyDigest": {
+      "title": "{{week}}. hafta özeti",
+      "body": "Bir hafta daha geride kaldı. $t(inbox.weeklyDigest.tips.{{tip}})",
+      "tips": {
+        "0": "Oyun her hafta başında otomatik kaydedilir.",
+        "1": "Kaydını dışa aktarıp başka bir cihazda içe aktarabilirsin.",
+        "2": "Aynı tohum ve aynı kararlar her zaman aynı sonucu verir.",
+        "3": "Uygulamayı ana ekrana eklersen çevrimdışı da çalışır."
+      }
+    }
+  },
+  "date": {
+    "long": "{{day}} {{month}} {{year}}, {{weekday}}",
+    "medium": "{{day}} {{month}} {{year}}",
+    "months": ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"],
+    "weekdays": ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]
+  },
+  "error": {
+    "title": "Bir sorun oluştu",
+    "game": {
+      "invalidOptions": "Oyun seçenekleri geçersiz."
+    },
+    "save": {
+      "badFormat": "Bu dosya bir Teknik Direktör kaydı değil ya da bozulmuş.",
+      "tooNew": "Bu kayıt oyunun daha yeni bir sürümüyle oluşturulmuş. Önce uygulamayı güncelle.",
+      "corrupt": "Kayıt bozuk; açılamadı.",
+      "migrationMissing": "Bu eski kayıt güncel sürüme taşınamadı."
+    },
+    "host": {
+      "noGame": "Açık bir oyun yok.",
+      "unknownSlot": "Kayıt bulunamadı.",
+      "badRequest": "Geçersiz istek.",
+      "importTooLarge": "Dosya çok büyük (en fazla {{maxMb}} MB).",
+      "storage": "Depolamaya yazılamadı. Cihazda yer kalmamış olabilir.",
+      "internal": "Beklenmeyen bir hata oluştu."
+    },
+    "client": {
+      "workerCrashed": "Oyun motoru durdu. Uygulamayı yeniden aç; son otomatik kayıttan devam edebilirsin.",
+      "fileRead": "Dosya okunamadı."
+    }
+  }
+}

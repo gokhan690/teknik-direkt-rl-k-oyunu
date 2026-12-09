@@ -13,6 +13,7 @@ npm test            # Vitest birim testleri
 npm run balance     # arayüzsüz denge testi + metrik raporu
 npm run build       # üretim derlemesi (PWA)
 npm run e2e         # Playwright duman testi (360×740); önce build gerekir
+node scripts/gen-icons.mjs   # public/icon.svg dosyasından PWA simgelerini yeniden üretir
 npm run check       # lint + typecheck + test + build
 ```
 
@@ -36,6 +37,8 @@ Bir işi bitmiş saymadan önce `npm run check` yeşil olmalı; arayüze dokunul
 - Motor içinde `Math.random`, `Date`, `performance` yasak. Rastgelelik yalnızca `core/rng.ts`.
 - Her alt sistem kendi adlandırılmış RNG akışını kullanır (`deriveRng(seed, 'match', matchId)`); bir sisteme
   rastgele çağrı eklemek başka sistemin sonuçlarını kaydırmamalıdır.
+- Testlerdeki "dondurulmuş altın değer"ler (RNG çıktıları, durum özeti) bilerek kırılgandır: kırılırsa
+  motor davranışı değişmiştir. Değişiklik kasıtlıysa değeri güncelle ve kayıt uyumluluğunu düşün.
 - `Math.exp/pow/log/sin/cos/tan` ve benzerleri yasak (JS motorları arasında son bit farkı). Yalnızca
   `+ − × ÷`, `Math.sqrt`, tam sayı yardımcıları ve `core/detMath.ts`.
 - Yineleme yalnızca diziler ve id sıralı döngüler üzerinden; nesne anahtarı sırasına güvenilmez.
@@ -52,6 +55,7 @@ Bir işi bitmiş saymadan önce `npm run check` yeşil olmalı; arayüze dokunul
 
 - Kayıt formatı sürümlüdür (`engine/save`). Durum şeklini değiştiren her değişiklik: `SCHEMA_VERSION`
   artışı + `migrations.ts` içinde `vN → vN+1` adımı + `tests/fixtures/saves/` altına eski sürüm örneği.
+- Yeni sürümün örnek kaydı: `WRITE_FIXTURE=1 npx vitest run tests/fixtures`. Var olan örnek dosyalar değiştirilmez.
 - Faz 1 bitene kadar şema "v0 dönemi"dir: migration altyapısı test edilir ama eski kayıtlarla uyumluluk
   sözü verilmez. v1 Faz 1 sonunda sabitlenir.
 - Bütçe: kayıt dosyası 20 MB altında.
