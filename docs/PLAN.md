@@ -503,11 +503,11 @@ hatasıyla reddedilir. Bundan sonra her şekil değişikliği migration + örnek
 | 2.3 ✅ | Bonservis pazarlığı: peşinat + taksit, sonraki satış payı, maç/gol bonusu maddeleri; vadesi gelen ödemeler | para korunumu testi (taksitler dahil) |
 | 2.4 ✅ | Kiralama (maaş paylaşımı, satın alma opsiyonu, dönüş), serbest oyuncu ve sözleşmesi biten oyuncuyla ön anlaşma | kiralık oyuncu sezon sonunda döner |
 | 2.5 ✅ | YZ kulüp transfer mantığı: kadro ihtiyacı analizi, hedef listesi, satış/kiralama kararı, bütçe disiplini | 10 sezon: kadro 20–32, transfer sayısı aralıkta |
-| 2.6 | Finans: sponsor, bilet/kombine, yayın geliri, ödül, maaş, tesis gideri, borç/faiz, aylık bilanço, maaş/gelir sınırı | iflas yok; maaş/gelir aralıkta |
+| 2.6 ✅ | Finans: sponsor, bilet/kombine, yayın geliri, ödül, maaş, tesis gideri, borç/faiz, aylık bilanço, maaş/gelir sınırı | iflas yok; maaş/gelir aralıkta |
 | 2.7 | Scouting: gözlemci görevleri (lig/mevki/oyuncu), **bilgi sisi** (özellikler aralık olarak; bilgi düzeyi zamanla artar), rapor, kısa liste | bilinmeyen oyuncuda aralık; görev sonunda daralır |
 | 2.8 | Antrenman: haftalık program, yoğunluk, bireysel odak, yük → kondisyon/sakatlık riski, gelişime etkisi | yoğunluk ↔ sakatlık/gelişim tekdüzelik testi |
 | 2.9 | Altyapı: yıllık genç üretimi (tesis ve itibar etkili), U19 kadrosu ve ligi (hızlı sonuç), A takıma çıkarma | genç akışı ↔ emeklilik dengesi |
-| 2.10 | Tesis seviyeleri ve yatırım kararları (antrenman, altyapı, stadyum kapasitesi) | yatırım maliyeti/etkisi testli |
+| 2.10 ✅ | Tesis seviyeleri ve yatırım kararları (antrenman, altyapı, stadyum kapasitesi) | yatırım maliyeti/etkisi testli |
 | 2.11 | Ekranlar: pazarlık akışı, Finans (özet/gelir-gider/maaş), Scouting (görevler/raporlar/kısa liste), Antrenman, Altyapı, Tesisler | e2e; 360 px kuralları |
 | 2.12 | Denge: 10 sezonda para enflasyonu, maaş/gelir, değer dağılımı, genç akışı ↔ emeklilik dengesi | tablo yeşil |
 
@@ -526,6 +526,23 @@ hatasıyla reddedilir. Bundan sonra her şekil değişikliği migration + örnek
   (anlaşmanın alıcıya maliyeti) göre yanıtlanır.
 - basitleştirildi: kiralama hep sezon sonuna kadardır; erken geri çağırma yok.
 - basitleştirildi: gol bonusu sözleşmede var, bonservis maddelerinde yalnızca maç bonusu var.
+
+**Faz 2 ara notları (2.6 + 2.10, şema v4):**
+
+- Bilet: talep itibardan doğar (itibarın hak ettiği kapasite × doluluk × fiyat etkisi), stadyum üst sınırdır;
+  5 fiyat düzeyi, sezon başında peşin satılan kombine. Sponsor: anlaşma bitince 3 teklif (1 yıl yüksek /
+  3 yıl güvenli / 2 yıl primli). Kredi (sınır, aylık faiz + anapara), eksi kasaya faiz, aylık kapanış geçmişi
+  (24 ay), maaş/gelir kuralı (%80 aşılırsa gelecek sezonun transfer bütçesi yarıya iner).
+- Tesisler: antrenman/altyapı seviye yatırımı ve stadyum genişletme (peşin bedel + süre), aylık bakım gideri;
+  YZ kulüpleri kasası doluysa itibarının hak ettiği seviyeye kadar yatırım yapar.
+- Denge ölçümü: lig metrikleri (şampiyon/sonuncu puanı, korelasyon, gol kralı) iki tohumun ortalamasıdır
+  (tek tohumda aralık kenarında gürültü); kadro gücü sonbahar + sezon sonu ortalamasıyla ölçülür.
+  Son koşu: korelasyon 0,82, sonuncu 0,53 puan/maç, maaş/gelir %59, yıllık para −%1, CA kayması +%2.
+- basitleştirildi: yayın geliri ve ödül havuzu hâlâ itibardan türeyen beklenen gelirden dağıtılır (ayrı yayın
+  sözleşmesi yok); ticari gelir tek ana sponsordur (forma/stat adı ayrımı yok).
+- basitleştirildi: YZ kulüpleri kredi kullanmaz ve bilet fiyatını değiştirmez; sezon sonunda sahip müdahalesi
+  (kasa tavanı/tabanı) sürüyor. Kredi geri ödemesi deftere yazılmaz (yalnızca faiz gider kalemidir).
+- basitleştirildi: finansal kuralın tek yaptırımı transfer bütçesi kesintisidir (puan silme/transfer yasağı yok).
 
 Faz 3–5 görevleri ilgili fazın başında aynı ayrıntıda çıkarılıp buraya eklenecek.
 

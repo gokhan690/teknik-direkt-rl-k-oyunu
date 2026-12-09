@@ -5,7 +5,7 @@ import { formatMoney } from './format';
 /** Motorun gönderdiği ham parametreleri (tutar, sakatlık türü, dönem) okunur metne çevirir. */
 export function inboxParams(t: TFunction, item: InboxItemView, catalog: CatalogView | undefined): Record<string, string | number> {
   const out: Record<string, string | number> = { ...item.params };
-  for (const key of ['fee', 'balance'] as const) {
+  for (const key of ['fee', 'balance', 'amount'] as const) {
     const value = out[key];
     if (typeof value === 'number') out[key] = formatMoney(t, value);
   }

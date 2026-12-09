@@ -292,6 +292,25 @@ test('telefon arayüzü kuralları: yatay kaydırma yok, Devam et sabit, dokunma
   await page.getByTestId('tab-finance').click();
   await expect(page.getByTestId('finance')).toBeVisible();
   await check('Kulüp · mali durum');
+  await shot(page, '18-mali-ozet');
+  // Kararlar: bilet fiyatı, sponsor, kredi.
+  await page.getByTestId('finance-part').getByRole('radio', { name: 'Kararlar' }).click();
+  await page.getByTestId('ticket-price').getByRole('radio').nth(3).click();
+  await expect(page.getByTestId('ticket-price').getByRole('radio').nth(3)).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId('debt')).toHaveText('0 €');
+  await page.getByTestId('loan-take').click();
+  await expect(page.getByTestId('debt')).not.toHaveText('0 €');
+  await check('Kulüp · mali kararlar');
+  await shot(page, '19-mali-kararlar');
+  await page.getByTestId('loan-repay').click();
+  await expect(page.getByTestId('debt')).toHaveText('0 €');
+  // Tesisler: yatırım başlatılır.
+  await page.getByTestId('tab-facilities').click();
+  await expect(page.getByTestId('facilities')).toBeVisible();
+  await page.getByTestId('facility-training').getByTestId('facility-start').click();
+  await expect(page.getByTestId('facility-training').getByTestId('facility-running')).toBeVisible();
+  await check('Kulüp · tesisler');
+  await shot(page, '20-tesisler');
   await shot(page, '13-mali-durum');
 
   // Devam et'e basmak her sekmede zamanı ilerletir.

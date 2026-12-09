@@ -627,7 +627,8 @@
     "tab": {
       "overview": "Genel",
       "finance": "Mali durum",
-      "game": "Oyun"
+      "game": "Oyun",
+      "facilities": "Tesisler"
     },
     "pastSeasons": "Geçmiş sezonlar",
     "saveSection": "Kayıt",
@@ -659,7 +660,35 @@
     "net": "Net",
     "expected": "Bu sezon beklenen gelir: {{amount}}",
     "installmentsOwed": "Ödenecek taksitler",
-    "installmentsDue": "Alınacak taksitler"
+    "installmentsDue": "Alınacak taksitler",
+    "part": {
+      "summary": "Özet",
+      "ledger": "Gelir-gider",
+      "decisions": "Kararlar"
+    },
+    "wageRatio": "Maaş / gelir (sınır %{{limit}})",
+    "debt": "Kredi borcu",
+    "warned": "Geçen sezon maaş/gelir sınırı aşıldı: bu sezonun transfer bütçesi yarıya indirildi.",
+    "months": "Aylık bilanço",
+    "noMonths": "İlk ay kapanınca burada görünecek.",
+    "monthEnd": "Ay",
+    "monthLabel": "{{month}} {{year}}",
+    "tickets": "Bilet fiyatı (koltuk başı)",
+    "ticketHint": "Bu sezon {{season}} kombine satıldı · kapasite {{stadium}}. Pahalı bilet seyirciyi ve gelecek sezonun kombinesini azaltır.",
+    "sponsor": "Ana sponsor",
+    "sponsorLine": "Yılda {{amount}} · {{until}} sonuna kadar",
+    "sponsorBonus": "ilk yarıda bitirirsen +{{bonus}}",
+    "sponsorEnded": "süresi doldu",
+    "sponsorPick": "Gelecek sezon için teklifler. Seçmezsen ikinci teklif imzalanır.",
+    "sponsorChosen": "Seçtiğin anlaşma yeni sezonda başlayacak.",
+    "choose": "Seç",
+    "loan": "Banka kredisi",
+    "debtLimit": "Kredi sınırı",
+    "debtMonthly": "Bu ayın ödemesi (faiz + anapara)",
+    "loanHint": "Yıllık faiz %{{rate}}; anapara her ay kendiliğinden ödenir. Kasa eksiye düşerse %{{overdraft}} faiz işler.",
+    "amount": "Tutar",
+    "takeLoan": "Kredi çek",
+    "repayLoan": "Borç öde"
   },
   "ledger": {
     "tickets": "Bilet",
@@ -673,7 +702,8 @@
     "operations": "İşletme",
     "facilities": "Tesisler",
     "signing": "İmza ve fesih",
-    "otherOut": "Diğer gider"
+    "otherOut": "Diğer gider",
+    "interest": "Faiz"
   },
   "match": {
     "preHint": "Maça çıkmadan önce ilk 11'i ve taktiği gözden geçirebilirsin. Hızlı sonuç maçı anlatımsız oynatır.",
@@ -1075,6 +1105,22 @@
     "promisesBroken": {
       "title": "Tutulmayan rol vaadi",
       "body": "{{count}} oyuncu, sözleşmesinde vaat edilen kadro rolünü alamadığı için mutsuz."
+    },
+    "sponsorOffers": {
+      "title": "Sponsor teklifleri geldi",
+      "body": "Ana sponsor anlaşman bu sezon bitiyor. Gelecek sezon için {{count}} teklif var; Kulüp › Mali durum › Kararlar ekranından birini seç. Seçmezsen ikinci teklif imzalanır."
+    },
+    "sponsorAuto": {
+      "title": "Sponsor anlaşması imzalandı",
+      "body": "Seçim yapmadığın için yönetim yılda {{amount}} getiren {{years}} yıllık anlaşmayı imzaladı."
+    },
+    "wageRule": {
+      "title": "Maaş/gelir sınırı aşıldı",
+      "body": "Geçen sezon maaşlar işletme gelirinin %{{ratio}} kadarına ulaştı (sınır %{{limit}}). Bu sezonun transfer bütçesi yarıya indirildi."
+    },
+    "projectDone": {
+      "title": "Tesis yatırımı tamamlandı",
+      "body": "Başlattığın tesis yatırımı bitti; yeni düzey Kulüp › Tesisler ekranında."
     }
   },
   "error": {
@@ -1109,7 +1155,16 @@
       "preTooEarly": "Ön anlaşma için sözleşmenin son altı ayı beklenmeli.",
       "terms": "Anlaşma şartları geçersiz.",
       "loanLimit": "Kiralık oyuncu sınırına ulaştın.",
-      "wageBudget": "Maaş bütçesi buna yetmiyor."
+      "wageBudget": "Maaş bütçesi buna yetmiyor.",
+      "ticketLevel": "Bilet fiyat düzeyi geçersiz.",
+      "noSponsorOffer": "Seçilebilecek bir sponsor teklifi yok.",
+      "amount": "Tutar geçersiz.",
+      "debtLimit": "Kredi sınırı aşılıyor.",
+      "noDebt": "Ödenecek kredi borcu yok.",
+      "cash": "Kasadaki para buna yetmiyor.",
+      "projectKind": "Tesis türü geçersiz.",
+      "projectRunning": "Bu tesiste zaten süren bir yatırım var.",
+      "maxLevel": "Tesis en üst düzeyde."
     },
     "pack": {
       "invalid": "Veri paketi geçersiz ({{path}})."
@@ -1173,5 +1228,23 @@
     "loan": "Kiralama",
     "pre": "Ön anlaşma",
     "renew": "Yenileme"
+  },
+  "facility": {
+    "training": "Antrenman tesisi",
+    "youth": "Altyapı tesisi",
+    "stadium": "Stadyum",
+    "upkeep": "Aylık bakım gideri",
+    "level": "Seviye {{level}} / {{max}}",
+    "seats": "{{count}} koltuk",
+    "trainingHint": "Oyuncuların gelişim hızını artırır.",
+    "youthHint": "Her yaz gelen gençlerin potansiyelini artırır.",
+    "stadiumHint": "Talep kapasiteyi aşıyorsa genişletme bilet gelirini artırır.",
+    "attendance": "Bu sezonun ortalaması {{count}} seyirci.",
+    "running": "Yatırım sürüyor; {{date}} tarihinde bitecek.",
+    "maxed": "En üst düzeyde.",
+    "offerLevel": "Bir üst seviye: {{cost}} · {{days}} gün",
+    "offerSeats": "+{{gain}} koltuk: {{cost}} · {{days}} gün",
+    "start": "Yatırımı başlat",
+    "noCash": "Kasa yetmiyor"
   }
 }
