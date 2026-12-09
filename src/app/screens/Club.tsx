@@ -63,6 +63,18 @@ function Finance() {
           {total(t('finance.net'), view.income - view.expense, view.prevIncome - view.prevExpense)}
         </div>
         <p className="mt-2 text-[12px] text-muted">{t('finance.expected', { amount: formatMoney(t, view.expected) })}</p>
+        {(view.installmentsOwed > 0 || view.installmentsDue > 0) && (
+          <div className="mt-2 overflow-hidden rounded-xl border border-line text-[13px]" data-testid="installments">
+            <div className="flex min-h-9 items-center justify-between gap-2 px-3">
+              <span className="text-muted">{t('finance.installmentsOwed')}</span>
+              <span className="tabular-nums">{formatMoney(t, view.installmentsOwed)}</span>
+            </div>
+            <div className="flex min-h-9 items-center justify-between gap-2 border-t border-line px-3">
+              <span className="text-muted">{t('finance.installmentsDue')}</span>
+              <span className="tabular-nums">{formatMoney(t, view.installmentsDue)}</span>
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );

@@ -92,7 +92,7 @@ describe('çeviri kapsamı', () => {
     expect(reasons.length).toBeGreaterThan(10);
     const reasonKeys = reasons.map((reason) => (reason.startsWith('tactic.') ? `problem.${reason.slice(7)}` : `error.reason.${reason}`));
     // Sözleşme yanıtlarının nedenleri hata değil, form içi metindir.
-    const contract = new Set(['wage', 'notInterested', 'wageBudget']);
+    const contract = new Set(['wage', 'walkedAway', 'wageBudget']);
     expect(missing(reasonKeys.filter((key) => !contract.has(key.slice('error.reason.'.length))))).toEqual([]);
     expect(missing([...contract].map((reason) => `contract.refused.${reason}`))).toEqual([]);
   });

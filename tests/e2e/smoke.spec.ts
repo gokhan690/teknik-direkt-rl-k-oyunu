@@ -336,6 +336,21 @@ test('taktik ve transfer: diziliş değişir, serbest oyuncu kadroya katılır',
   await expect(page.getByTestId('transfer-history').locator('li')).not.toHaveCount(0);
   await page.getByRole('link', { name: 'Kadro' }).click();
   await expect(page.getByTestId('squad-summary')).toContainText('27 / 27 oyuncu');
+
+  // Kulüplü oyuncu: teklif türü ve şartlar seçilir; kiralama teklifi tekliflerde görünür.
+  await page.getByRole('link', { name: 'Transfer' }).click();
+  await page.getByTestId('player-row').first().click();
+  await page.getByTestId('tab-deal').click();
+  await page.getByTestId('make-offer').click();
+  await expect(page.getByTestId('offer-fee')).toBeVisible();
+  await page.getByTestId('offer-later-plus').click();
+  await shot(page, '15-teklif-sartlari');
+  await page.getByTestId('offer-kind').getByRole('radio', { name: 'Kiralama' }).click();
+  await shot(page, '16-kiralama-teklifi');
+  await page.getByTestId('offer-submit').click();
+  await expect(page).toHaveURL(/tab=offers/);
+  await expect(page.getByTestId('outgoing-offer').first()).toContainText('Kiralama');
+  await shot(page, '17-teklifler');
 });
 
 test('canlı maç: anlatım akar, oyuncu değişir, devre arası ve maç sonu gelir', async ({ page }) => {

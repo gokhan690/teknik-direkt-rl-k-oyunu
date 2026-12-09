@@ -5,11 +5,12 @@ import { formatDate, formatMoney, formatRating } from '../i18n/format';
 import { useGame, useQuery } from '../store';
 import { AttrBadge, Chip, ClubBadge, OvrBadge, pctClass, PosTag, Stars } from '../ui/badges';
 import { Button } from '../ui/Button';
+import type { DealTerms } from '../../engine';
 import { ContractForm } from '../ui/ContractForm';
-import { MoneyInput, niceStep } from '../ui/MoneyInput';
+import { DealForm, type DealKind } from '../ui/DealForm';
 import { Sheet } from '../ui/Sheet';
 import { Loading, SectionTitle, SubHeader } from '../ui/SubHeader';
-import { Tabs } from '../ui/Tabs';
+import { Segment, Tabs } from '../ui/Tabs';
 
 type Tab = 'attrs' | 'stats' | 'deal';
 
@@ -52,7 +53,7 @@ function PlayerScreen() {
   const cmd = useGame((s) => s.cmd);
   const [tab, setTab] = useState<Tab>('attrs');
   const [sheet, setSheet] = useState<'renew' | 'offer' | 'release' | null>(null);
-  const [fee, setFee] = useState<number | null>(null);
+  const [kind, setKind] = useState<DealKind>('transfer');
   const [notice, setNotice] = useState<string | null>(null);
   // Karşılaştırma: kendi kadrodan seçilen ikinci oyuncunun özellikleri yan yana gösterilir.
   const [compareId, setCompareId] = useState<number | null>(null);
@@ -73,11 +74,13 @@ function PlayerScreen() {
   const groups = catalog.attrGroups.filter((g) => (isKeeper ? g.group !== 'technical' : g.group !== 'goalkeeping'));
   const naturals = player.positions.map((fam, pos) => ({ fam, pos })).filter((p) => p.fam >= 10).sort((a, b) => b.fam - a.fam || a.pos - b.pos);
   const market = player.market;
-  const offerFee = fee ?? market?.asking ?? 0;
   const stats = player.stats;
 
-  const onOffer = async () => {
-    const result = await cmd('makeOffer', { playerId: player.id, fee: player.club ? offerFee : 0 });
+  const cash: DealTerms = { fee: 0, later: 0, months: 0, sellOn: 0, bonus: 0, share: 100, option: 0 };
+  // Kiraladığımız oyuncu: yalnızca satın alma opsiyonu kullanılabilir.
+  const borrowed = player.own && player.loan !== null;
+  const onOffer = async (offerKind: 'transfer' | 'loan' | 'pre', terms?: DealTerms) => {
+    const result = await cmd('makeOffer', terms ? { playerId: player.id, kind: offerKind, terms } : { playerId: player.id, kind: offerKind });
     if (result === undefined) return;
     setSheet(null);
     navigate('/game/transfers?tab=offers');
@@ -127,7 +130,7 @@ function PlayerScreen() {
         <Meter label={t('cols.moraleLong')} value={player.morale} />
       </div>
 
-      {(player.injury || player.susp > 0 || player.listed) && (
+      {(player.injury || player.susp > 0 || player.listed || player.forLoan || player.loan || player.pre) && (
         <div className="flex flex-wrap gap-1.5 px-3 pt-3">
           {player.injury && (
             <Chip tone="danger">
@@ -136,6 +139,9 @@ function PlayerScreen() {
           )}
           {player.susp > 0 && <Chip tone="warn">{t('player.suspended', { count: player.susp })}</Chip>}
           {player.listed && <Chip tone="warn">{t('player.listed')}</Chip>}
+          {player.forLoan && <Chip tone="warn">{t('player.forLoan')}</Chip>}
+          {player.loan && <Chip tone="accent">{t('player.onLoanFrom', { club: player.loan.from?.name ?? '' })}</Chip>}
+          {player.pre && <Chip tone="warn">{t('player.preTo', { club: player.pre.name })}</Chip>}
         </div>
       )}
 
@@ -279,49 +285,90 @@ function PlayerScreen() {
             <Fact label={t('player.value')} value={<span data-testid="player-value">{formatMoney(t, player.value)}</span>} />
             <Fact label={t('player.wage')} value={player.contract ? t('player.wagePerWeek', { wage: formatMoney(t, player.contract.wage) }) : '–'} />
             <Fact label={t('player.contractEnd')} value={player.contract ? formatDate(t, player.contract.end) : '–'} />
+            {player.contract && <Fact label={t('contract.role')} value={t(`squadRole.${player.contract.role}`)} />}
+            {player.contract && player.contract.appFee > 0 && <Fact label={t('contract.appFee')} value={formatMoney(t, player.contract.appFee)} />}
+            {player.contract && player.contract.goalBonus > 0 && <Fact label={t('contract.goalBonus')} value={formatMoney(t, player.contract.goalBonus)} />}
+            {player.contract && player.contract.clause > 0 && <Fact label={t('contract.clause')} value={formatMoney(t, player.contract.clause)} />}
+            {player.loan && <Fact label={t('player.loanUntil')} value={formatDate(t, player.loan.until)} />}
+            {player.loan && <Fact label={t('deal.share')} value={t('deal.percent', { share: player.loan.share })} />}
+            {player.loan && player.loan.option > 0 && <Fact label={t('deal.option')} value={formatMoney(t, player.loan.option)} />}
             {market && player.club && <Fact label={t('player.asking')} value={formatMoney(t, market.asking)} />}
             {market && <Fact label={t('player.wageDemand')} value={t('player.wagePerWeek', { wage: formatMoney(t, market.wageDemand) })} />}
             {player.renewal && <Fact label={t('player.releaseCost')} value={formatMoney(t, player.renewal.releaseCost)} />}
           </div>
 
-          {player.own && player.renewal && (
+          {player.renewal && (
             <div className="flex flex-col gap-2">
-              <Button variant="primary" block className="h-12" onClick={() => setSheet('renew')} data-testid="renew">
-                {t('player.renew')}
-              </Button>
-              <Button
-                block
-                className="h-12"
-                onClick={() => void cmd('setListed', { playerId: player.id, listed: !player.listed }, { quiet: true })}
-                data-testid="toggle-listed"
-              >
-                {t(player.listed ? 'player.unlist' : 'player.list')}
-              </Button>
-              <Button variant="danger" block className="h-12" onClick={() => setSheet('release')} data-testid="release">
-                {t('player.release')}
-              </Button>
+              {player.renewal.cooldown && <p className="text-sm text-warn">{t('player.cooldown')}</p>}
+              {player.pre && <p className="text-sm text-warn">{t('player.preLeaving', { club: player.pre.name })}</p>}
+              {player.own && (
+                <>
+                  <Button variant="primary" block className="h-12" disabled={player.renewal.cooldown || player.pre !== null} onClick={() => setSheet('renew')} data-testid="renew">
+                    {t('player.renew')}
+                  </Button>
+                  <Button
+                    block
+                    className="h-12"
+                    onClick={() => void cmd('setListed', { playerId: player.id, listed: !player.listed }, { quiet: true })}
+                    data-testid="toggle-listed"
+                  >
+                    {t(player.listed ? 'player.unlist' : 'player.list')}
+                  </Button>
+                  <Button
+                    block
+                    className="h-12"
+                    onClick={() => void cmd('setForLoan', { playerId: player.id, on: !player.forLoan }, { quiet: true })}
+                    data-testid="toggle-for-loan"
+                  >
+                    {t(player.forLoan ? 'player.unlistLoan' : 'player.listLoan')}
+                  </Button>
+                  <Button variant="danger" block className="h-12" onClick={() => setSheet('release')} data-testid="release">
+                    {t('player.release')}
+                  </Button>
+                </>
+              )}
             </div>
           )}
 
-          {market && (
+          {market && borrowed && player.loan && player.loan.option > 0 && (
+            <Button
+              variant="primary"
+              block
+              className="h-12"
+              onClick={() => (player.offerId > 0 ? navigate('/game/transfers?tab=offers') : void onOffer('transfer'))}
+              data-testid="buy-option"
+            >
+              {t(player.offerId > 0 ? 'player.viewOffer' : 'player.buyOption', { value: formatMoney(t, player.loan.option) })}
+            </Button>
+          )}
+
+          {market && !borrowed && (
             <div className="flex flex-col gap-2">
               {!market.interested && <p className="text-sm text-warn">{t('player.notInterested')}</p>}
+              {market.cooldown && <p className="text-sm text-warn">{t('player.cooldown')}</p>}
               {player.club && !market.windowOpen && <p className="text-sm text-warn">{t('player.windowClosed')}</p>}
               {player.offerId > 0 ? (
                 <Button variant="primary" block className="h-12" onClick={() => navigate('/game/transfers?tab=offers')} data-testid="view-offer">
                   {t('player.viewOffer')}
                 </Button>
               ) : (
-                <Button
-                  variant="primary"
-                  block
-                  className="h-12"
-                  disabled={player.club !== null && !market.windowOpen}
-                  onClick={() => (player.club ? setSheet('offer') : void onOffer())}
-                  data-testid="make-offer"
-                >
-                  {t(player.club ? 'player.makeOffer' : 'player.offerContract')}
-                </Button>
+                <>
+                  <Button
+                    variant="primary"
+                    block
+                    className="h-12"
+                    disabled={market.cooldown || (player.club !== null && (!market.windowOpen || player.loan !== null))}
+                    onClick={() => (player.club ? setSheet('offer') : void onOffer('transfer'))}
+                    data-testid="make-offer"
+                  >
+                    {t(player.club ? 'player.makeOffer' : 'player.offerContract')}
+                  </Button>
+                  {player.club && market.canPre && (
+                    <Button block className="h-12" disabled={market.cooldown} onClick={() => void onOffer('pre')} data-testid="make-pre">
+                      {t('player.preContract')}
+                    </Button>
+                  )}
+                </>
               )}
             </div>
           )}
@@ -358,25 +405,42 @@ function PlayerScreen() {
       <Sheet open={sheet === 'renew'} title={t('player.renew')} onClose={() => setSheet(null)}>
         {player.renewal && (
           <ContractForm
+            initial={player.renewal.ask}
             demand={player.renewal.demand}
+            value={player.value}
             submitLabel={t('contract.propose')}
-            onSubmit={(wage, years) => cmd('renewContract', { playerId: player.id, wage, years }, { quiet: true })}
+            onSubmit={(terms) => cmd('renewContract', { playerId: player.id, terms }, { quiet: true })}
             onAccepted={() => {
               setSheet(null);
               setNotice(t('player.renewed'));
             }}
+            onWalkedAway={() => setSheet(null)}
           />
         )}
       </Sheet>
 
       <Sheet open={sheet === 'offer'} title={t('player.makeOffer')} onClose={() => setSheet(null)}>
         {market && (
-          <div className="flex flex-col gap-4 pb-2">
-            <p className="text-sm text-muted">{t('player.offerHint', { value: formatMoney(t, player.value), asking: formatMoney(t, market.asking) })}</p>
-            <MoneyInput label={t('player.fee')} value={offerFee} onChange={setFee} step={niceStep(market.asking)} testId="offer-fee" />
-            <Button variant="primary" block className="h-12" onClick={() => void onOffer()} data-testid="offer-submit">
-              {t('player.sendOffer')}
-            </Button>
+          <div className="flex flex-col gap-4">
+            <Segment
+              label={t('player.offerKind')}
+              value={kind}
+              onChange={setKind}
+              options={[
+                { value: 'transfer', label: t('offerKind.transfer') },
+                { value: 'loan', label: t('offerKind.loan') },
+              ]}
+              testId="offer-kind"
+            />
+            <DealForm
+              key={kind}
+              kind={kind}
+              initial={kind === 'transfer' ? { ...cash, fee: market.asking } : cash}
+              value={player.value}
+              hint={t(kind === 'transfer' ? 'player.offerHint' : 'player.loanHint', { value: formatMoney(t, player.value), asking: formatMoney(t, market.asking) })}
+              submitLabel={t('player.sendOffer')}
+              onSubmit={(terms) => void onOffer(kind, terms)}
+            />
           </div>
         )}
       </Sheet>

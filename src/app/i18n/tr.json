@@ -418,7 +418,19 @@
     "compare": "Kadromdan biriyle karşılaştır",
     "comparePick": "Kiminle karşılaştırılsın?",
     "comparedWith": "{{name}} ile karşılaştırılıyor",
-    "compareClear": "Kaldır"
+    "compareClear": "Kaldır",
+    "forLoan": "Kiralık listesinde",
+    "onLoanFrom": "Kiralık · {{club}}",
+    "preTo": "Ön anlaşma · {{club}}",
+    "loanUntil": "Kiralama bitişi",
+    "cooldown": "Oyuncu son görüşmede masadan kalktı; bir süre görüşmeyecek.",
+    "preLeaving": "Oyuncu {{club}} ile ön anlaşma imzaladı; sezon sonunda ayrılacak.",
+    "listLoan": "Kiralık listesine koy",
+    "unlistLoan": "Kiralık listesinden çıkar",
+    "buyOption": "Opsiyonu kullan ({{value}})",
+    "preContract": "Gelecek sezon için ön anlaşma",
+    "offerKind": "Teklif türü",
+    "loanHint": "Sezon sonuna kadar kiralama. Maaş payı düştükçe kulübünün kabul etmesi zorlaşır."
   },
   "stat": {
     "apps": "Maç",
@@ -431,16 +443,30 @@
     "motm": "Maçın adamı"
   },
   "contract": {
-    "demand": "Oyuncunun beklentisi haftalık {{wage}}.",
+    "demand": "Oyuncunun beklentisi haftada yaklaşık {{wage}} (bonuslar dahil).",
     "wage": "Haftalık maaş",
     "years": "Süre",
     "yearCount": "{{count}} yıl",
     "propose": "Sözleşmeyi öner",
     "refused": {
-      "wage": "Oyuncu kabul etmedi; en az haftalık {{wage}} istiyor.",
-      "notInterested": "Oyuncu kulübüne gelmek istemiyor; ancak haftalık {{wage}} ile ikna olur.",
+      "wage": "Oyuncu kabul etmedi; haftada yaklaşık {{wage}} değerinde bir paket bekliyor.",
+      "walkedAway": "Oyuncu masadan kalktı. Bir süre yeniden görüşmeyecek.",
       "wageBudget": "Maaş bütçesi bu sözleşmeye yetmiyor."
-    }
+    },
+    "role": "Kadro rolü",
+    "appFee": "Maç başı ücret",
+    "signing": "İmza parası",
+    "goalBonus": "Gol bonusu",
+    "clause": "Serbest kalma bedeli",
+    "extras": "Ek maddeler (imza parası, bonus, serbest kalma)",
+    "asks": "Oyuncunun talebi:",
+    "patience": "Oyuncunun kalan sabrı: {{count}} öneri.",
+    "applyAsk": "Talebi forma uygula",
+    "line": "{{wage}}/hf · {{count}} yıl · {{role}}",
+    "lineSigning": "imza {{value}}",
+    "lineAppFee": "maç başı {{value}}",
+    "lineGoalBonus": "gol {{value}}",
+    "lineClause": "serbest kalma {{value}}"
   },
   "transfers": {
     "tab": {
@@ -487,11 +513,8 @@
     "outgoing": "Yaptığım teklifler",
     "noIncoming": "Oyuncularına gelen teklif yok.",
     "noOutgoing": "Yaptığın bir teklif yok.",
-    "feeLine": "Teklif {{fee}} · değer {{value}}",
-    "counterLine": "Teklif {{fee}} · karşı teklif {{counter}}",
     "accept": "Kabul et",
     "reject": "Reddet",
-    "acceptCounter": "Karşı teklifi kabul et",
     "withdraw": "Geri çek",
     "offerContract": "Sözleşme öner",
     "contractFor": "{{name}} için sözleşme",
@@ -499,7 +522,23 @@
     "noShortlist": "Takip listen boş. Oyuncu ekranından ekleyebilirsin.",
     "noHistory": "Henüz gerçekleşen transfer yok.",
     "route": "{{from}} → {{to}}",
-    "nowhere": "Serbest"
+    "nowhere": "Serbest",
+    "noFee": "Bonservis yok",
+    "counterLabel": "Karşı teklif:",
+    "valueLine": "Piyasa değeri {{value}}",
+    "counter": "Karşı teklif",
+    "revise": "Şartları değiştir",
+    "counterResult": {
+      "accepted": "{{name}} için şartların kabul edildi; transfer tamamlandı.",
+      "improved": "Kulüp {{name}} için teklifini yükseltti.",
+      "withdrawn": "Kulüp {{name}} için teklifini geri çekti."
+    },
+    "loans": "Kiralık gönderdiklerim · kiraladığım {{count}}/{{max}}",
+    "noLoanedOut": "Kiralık gönderdiğin oyuncu yok.",
+    "preSigned": "{{name}} ön anlaşmayı imzaladı; sezon sonunda katılacak.",
+    "counterFor": "{{name}} için karşı teklif",
+    "reviseFor": "{{name}} için yeni şartlar",
+    "sendCounter": "Karşı teklifi gönder"
   },
   "offerStatus": {
     "in": {
@@ -524,7 +563,9 @@
     "free": "Bedelsiz",
     "release": "Fesih",
     "youth": "Altyapı",
-    "retire": "Emekli"
+    "retire": "Emekli",
+    "loan": "Kiralık",
+    "loanEnd": "Kiralık dönüşü"
   },
   "competition": {
     "tab": {
@@ -616,7 +657,9 @@
     "income": "Toplam gelir",
     "expense": "Toplam gider",
     "net": "Net",
-    "expected": "Bu sezon beklenen gelir: {{amount}}"
+    "expected": "Bu sezon beklenen gelir: {{amount}}",
+    "installmentsOwed": "Ödenecek taksitler",
+    "installmentsDue": "Alınacak taksitler"
   },
   "ledger": {
     "tickets": "Bilet",
@@ -919,7 +962,7 @@
     },
     "offerReceived": {
       "title": "{{player}} için teklif",
-      "body": "{{club}}, {{player}} için {{fee}} teklif etti. Teklifler ekranından kabul edebilir ya da reddedebilirsin."
+      "body": "{{club}}, {{player}} için toplam {{fee}} teklif etti. Teklifler ekranından kabul edebilir, karşı teklif verebilir ya da reddedebilirsin."
     },
     "offerAccepted": {
       "title": "Teklif kabul edildi",
@@ -927,7 +970,7 @@
     },
     "offerCountered": {
       "title": "Karşı teklif geldi",
-      "body": "{{club}}, {{player}} için {{fee}} istiyor. Karşı teklifi kabul edebilir ya da teklifini geri çekebilirsin."
+      "body": "{{club}}, {{player}} için toplam {{fee}} istiyor. Karşı teklifi kabul edebilir, şartları değiştirebilir ya da teklifini geri çekebilirsin."
     },
     "offerRejected": {
       "title": "Teklif reddedildi",
@@ -996,6 +1039,42 @@
     "windowClosed": {
       "title": "Transfer dönemi kapandı",
       "body": "{{window}} transfer dönemi sona erdi. Yeni dönem açılana kadar yalnızca serbest oyuncularla anlaşabilirsin."
+    },
+    "loanedOut": {
+      "title": "{{player}} kiralandı",
+      "body": "{{player}} sezon sonuna kadar {{club}} forması giyecek."
+    },
+    "loanedIn": {
+      "title": "{{player}} kiralık geldi",
+      "body": "{{player}}, {{club}} kulübünden sezon sonuna kadar kiralandı."
+    },
+    "loanReturned": {
+      "title": "{{player}} kiralıktan döndü",
+      "body": "{{player}} için {{club}} ile yapılan kiralama sona erdi."
+    },
+    "preContractLeft": {
+      "title": "{{player}} ayrıldı",
+      "body": "{{player}}, daha önce imzaladığı ön anlaşmayla {{club}} kulübüne bedelsiz geçti."
+    },
+    "preContractSigned": {
+      "title": "{{player}} kadroya katıldı",
+      "body": "{{player}} ön anlaşması gereği sözleşmesi bitince bedelsiz olarak kadroya katıldı."
+    },
+    "preContractAgreed": {
+      "title": "{{player}} ön anlaşma imzaladı",
+      "body": "{{player}}, sözleşmesi bitince {{club}} kulübüne geçmek üzere ön anlaşma imzaladı. Sezon sonunda bedelsiz ayrılacak."
+    },
+    "loanCountered": {
+      "title": "Kiralama için karşı teklif",
+      "body": "{{club}}, {{player}} için maaşın %{{share}} kadarını ödemeni istiyor. Teklifler ekranından yanıtlayabilirsin."
+    },
+    "loanOfferReceived": {
+      "title": "{{player}} için kiralama teklifi",
+      "body": "{{club}}, {{player}} oyuncusunu sezon sonuna kadar kiralamak istiyor; maaşının %{{share}} kadarını ödeyecek."
+    },
+    "promisesBroken": {
+      "title": "Tutulmayan rol vaadi",
+      "body": "{{count}} oyuncu, sözleşmesinde vaat edilen kadro rolünü alamadığı için mutsuz."
     }
   },
   "error": {
@@ -1023,7 +1102,14 @@
       "squadTooSmall": "Kadro daha fazla küçültülemez.",
       "substitution": "Bu oyuncu değişikliği yapılamıyor.",
       "tactic": "Taktik geçersiz.",
-      "windowClosed": "Transfer dönemi kapalı."
+      "windowClosed": "Transfer dönemi kapalı.",
+      "cooldown": "Oyuncu bir süre yeniden görüşmek istemiyor.",
+      "onLoan": "Kiralıktaki oyuncu için bu işlem yapılamaz.",
+      "preSigned": "Oyuncu başka bir kulüple ön anlaşma imzaladı.",
+      "preTooEarly": "Ön anlaşma için sözleşmenin son altı ayı beklenmeli.",
+      "terms": "Anlaşma şartları geçersiz.",
+      "loanLimit": "Kiralık oyuncu sınırına ulaştın.",
+      "wageBudget": "Maaş bütçesi buna yetmiyor."
     },
     "pack": {
       "invalid": "Veri paketi geçersiz ({{path}})."
@@ -1047,5 +1133,45 @@
       "workerCrashed": "Oyun motoru durdu. Uygulamayı yeniden aç; son otomatik kayıttan devam edebilirsin.",
       "fileRead": "Dosya okunamadı."
     }
+  },
+  "squadRole": {
+    "0": "Yıldız",
+    "1": "İlk 11",
+    "2": "Rotasyon",
+    "3": "Yedek",
+    "4": "Genç"
+  },
+  "squadRoleShort": {
+    "0": "Yıldız",
+    "1": "İlk 11",
+    "2": "Rotas.",
+    "3": "Yedek",
+    "4": "Genç"
+  },
+  "deal": {
+    "fee": "Peşinat",
+    "later": "Taksitle ödenecek",
+    "months": "Taksit süresi",
+    "monthCount": "{{count}} ay",
+    "sellOn": "Sonraki satıştan pay",
+    "none": "Yok",
+    "percent": "%{{share}}",
+    "bonus": "Maç bonusu (20 maç sonra)",
+    "total": "Toplam bonservis: {{total}}",
+    "loanFee": "Kiralama bedeli",
+    "share": "Ödeyeceğin maaş payı",
+    "option": "Satın alma opsiyonu",
+    "lineFee": "{{fee}} peşin",
+    "lineLater": "{{value}} taksit ({{count}} ay)",
+    "lineSellOn": "%{{share}} satış payı",
+    "lineBonus": "{{value}} maç bonusu",
+    "lineLoan": "{{fee}} bedel · maaşın %{{share}} kadarı",
+    "lineOption": "opsiyon {{value}}"
+  },
+  "offerKind": {
+    "transfer": "Bonservis",
+    "loan": "Kiralama",
+    "pre": "Ön anlaşma",
+    "renew": "Yenileme"
   }
 }

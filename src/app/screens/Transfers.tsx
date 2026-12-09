@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import type { OfferView, SearchArgs } from '../../engine';
+import type { DealTerms, OfferView, SearchArgs } from '../../engine';
 import { formatMoney, formatShortDate } from '../i18n/format';
 import { useGame, useQuery } from '../store';
 import { Chip, ClubBadge, OvrBadge } from '../ui/badges';
 import { Button } from '../ui/Button';
 import { CheckRow } from '../ui/CheckRow';
-import { ContractForm } from '../ui/ContractForm';
+import { ContractForm, TermsLine } from '../ui/ContractForm';
+import { DealForm, DealLine } from '../ui/DealForm';
 import { COLUMN_SETS, PlayerList, type ColumnSet } from '../ui/PlayerList';
 import { Sheet } from '../ui/Sheet';
 import { Loading, SectionTitle } from '../ui/SubHeader';
@@ -156,11 +157,19 @@ function Search() {
   );
 }
 
-function OfferCard({ offer, incoming, onContract }: { offer: OfferView; incoming: boolean; onContract: (offer: OfferView) => void }) {
+interface OfferCardProps {
+  offer: OfferView;
+  incoming: boolean;
+  onContract: (offer: OfferView) => void;
+  onTerms: (offer: OfferView) => void;
+}
+
+function OfferCard({ offer, incoming, onContract, onTerms }: OfferCardProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const cmd = useGame((s) => s.cmd);
   const open = offer.status === 'pending' || offer.status === 'countered' || offer.status === 'agreed';
+  const negotiable = offer.kind === 'transfer' || offer.kind === 'loan';
   return (
     <div className={`rounded-xl border border-line bg-surface p-3 ${open ? '' : 'opacity-60'}`} data-testid={incoming ? 'incoming-offer' : 'outgoing-offer'}>
       <button type="button" className="flex min-h-11 w-full items-center gap-2 text-left" onClick={() => navigate(`/game/player/${offer.player}`)}>
@@ -182,18 +191,29 @@ function OfferCard({ offer, incoming, onContract }: { offer: OfferView; incoming
         <Chip tone={STATUS_TONE[offer.status]}>{t(`offerStatus.${incoming ? 'in' : 'out'}.${offer.status}`)}</Chip>
       </button>
       <p className="mt-1 text-[14px]">
-        {t(offer.status === 'countered' ? 'transfers.counterLine' : 'transfers.feeLine', {
-          fee: formatMoney(t, offer.fee),
-          counter: formatMoney(t, offer.counter),
-          value: formatMoney(t, offer.value),
-        })}
+        <span className="text-muted">{t(`offerKind.${offer.kind}`)} · </span>
+        {negotiable ? <DealLine terms={offer.terms} kind={offer.kind} /> : t('transfers.noFee')}
       </p>
+      {offer.status === 'countered' && offer.counter && (
+        <p className="mt-0.5 text-[14px] text-warn" data-testid="offer-counter">
+          {t('transfers.counterLabel')} <DealLine terms={offer.counter} kind={offer.kind} />
+        </p>
+      )}
+      <p className="mt-0.5 text-[12px] text-muted">{t('transfers.valueLine', { value: formatMoney(t, offer.value) })}</p>
+      {offer.talks && offer.status === 'agreed' && (
+        <p className="mt-0.5 text-[12px] text-muted">
+          {t('contract.asks')} <TermsLine terms={offer.talks.ask} /> · {t('contract.patience', { count: offer.talks.patience })}
+        </p>
+      )}
       {open && (
         <div className="mt-2 flex gap-2">
           {incoming ? (
             <>
               <Button variant="primary" block onClick={() => void cmd('respondOffer', { offerId: offer.id, accept: true })} data-testid="offer-accept">
                 {t('transfers.accept')}
+              </Button>
+              <Button block onClick={() => onTerms(offer)} data-testid="offer-counter-open">
+                {t('transfers.counter')}
               </Button>
               <Button block onClick={() => void cmd('respondOffer', { offerId: offer.id, accept: false })} data-testid="offer-reject">
                 {t('transfers.reject')}
@@ -203,7 +223,12 @@ function OfferCard({ offer, incoming, onContract }: { offer: OfferView; incoming
             <>
               {offer.status === 'countered' && (
                 <Button variant="primary" block onClick={() => void cmd('acceptCounter', { offerId: offer.id })} data-testid="counter-accept">
-                  {t('transfers.acceptCounter')}
+                  {t('transfers.accept')}
+                </Button>
+              )}
+              {negotiable && offer.status !== 'agreed' && (
+                <Button block onClick={() => onTerms(offer)} data-testid="offer-revise">
+                  {t('transfers.revise')}
                 </Button>
               )}
               {offer.status === 'agreed' && (
@@ -224,13 +249,27 @@ function OfferCard({ offer, incoming, onContract }: { offer: OfferView; incoming
 
 function Offers() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const view = useQuery('offers');
   const cmd = useGame((s) => s.cmd);
   const [contract, setContract] = useState<OfferView | null>(null);
+  const [terms, setTerms] = useState<{ offer: OfferView; incoming: boolean } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const target = useQuery('player', { id: contract?.player ?? 0 }, contract !== null);
 
   if (!view) return <Loading />;
+
+  const onTerms = async (next: DealTerms) => {
+    if (!terms) return;
+    const { offer, incoming } = terms;
+    if (incoming) {
+      const result = await cmd('counterOffer', { offerId: offer.id, terms: next });
+      if (result === undefined) return;
+      setNotice(t(`transfers.counterResult.${result}`, { name: offer.playerName }));
+    } else if ((await cmd('reviseOffer', { offerId: offer.id, terms: next })) === undefined) return;
+    setTerms(null);
+  };
+
   return (
     <div className="flex flex-col gap-4 p-3">
       <div className="grid grid-cols-3 gap-2 text-center">
@@ -259,7 +298,7 @@ function Offers() {
         ) : (
           <div className="flex flex-col gap-2">
             {view.incoming.map((offer) => (
-              <OfferCard key={offer.id} offer={offer} incoming onContract={setContract} />
+              <OfferCard key={offer.id} offer={offer} incoming onContract={setContract} onTerms={(o) => setTerms({ offer: o, incoming: true })} />
             ))}
           </div>
         )}
@@ -271,25 +310,65 @@ function Offers() {
         ) : (
           <div className="flex flex-col gap-2">
             {view.outgoing.map((offer) => (
-              <OfferCard key={offer.id} offer={offer} incoming={false} onContract={setContract} />
+              <OfferCard key={offer.id} offer={offer} incoming={false} onContract={setContract} onTerms={(o) => setTerms({ offer: o, incoming: false })} />
             ))}
           </div>
+        )}
+      </section>
+      <section>
+        <SectionTitle>{t('transfers.loans', { count: view.loansIn, max: view.maxLoansIn })}</SectionTitle>
+        {view.loanedOut.length === 0 ? (
+          <p className="text-sm text-muted">{t('transfers.noLoanedOut')}</p>
+        ) : (
+          <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line" data-testid="loaned-out">
+            {view.loanedOut.map((p) => (
+              <li key={p.id}>
+                <button type="button" className="flex min-h-12 w-full items-center gap-2 px-3 text-left active:bg-surface-2" onClick={() => navigate(`/game/player/${p.id}`)}>
+                  <OvrBadge value={p.ovr} />
+                  <span className="min-w-0 flex-1 truncate text-[15px]">
+                    {p.first} {p.last}
+                  </span>
+                  {p.club && (
+                    <span className="flex min-w-0 shrink items-center gap-1.5 text-[12px] text-muted">
+                      <ClubBadge club={p.club} size={16} />
+                      <span className="truncate">{p.club.name}</span>
+                    </span>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
       <Sheet open={contract !== null} title={contract ? t('transfers.contractFor', { name: contract.playerName }) : ''} onClose={() => setContract(null)}>
         {contract && target?.market ? (
           <ContractForm
             key={contract.id}
+            initial={contract.talks?.ask ?? target.market.ask}
             demand={target.market.wageDemand}
+            value={target.value}
             submitLabel={t('contract.propose')}
-            onSubmit={(wage, years) => cmd('proposeContract', { offerId: contract.id, wage, years }, { quiet: true })}
+            onSubmit={(next) => cmd('proposeContract', { offerId: contract.id, terms: next }, { quiet: true })}
             onAccepted={() => {
-              setNotice(t('transfers.signed', { name: contract.playerName }));
+              setNotice(t(contract.kind === 'pre' ? 'transfers.preSigned' : 'transfers.signed', { name: contract.playerName }));
               setContract(null);
             }}
+            onWalkedAway={() => setContract(null)}
           />
         ) : (
           <Loading />
+        )}
+      </Sheet>
+      <Sheet open={terms !== null} title={terms ? t(terms.incoming ? 'transfers.counterFor' : 'transfers.reviseFor', { name: terms.offer.playerName }) : ''} onClose={() => setTerms(null)}>
+        {terms && (
+          <DealForm
+            key={terms.offer.id}
+            kind={terms.offer.kind === 'loan' ? 'loan' : 'transfer'}
+            initial={terms.incoming ? terms.offer.terms : (terms.offer.counter ?? terms.offer.terms)}
+            value={terms.offer.value}
+            submitLabel={t(terms.incoming ? 'transfers.sendCounter' : 'player.sendOffer')}
+            onSubmit={(next) => void onTerms(next)}
+          />
         )}
       </Sheet>
     </div>
