@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vitest';
+import { BALANCE } from '../balance';
+import { ageOn, fromYmd } from '../core/gameDate';
+import { hashValue } from '../core/hash';
+import { deriveRng } from '../core/rng';
+import { DEFAULT_PACK } from '../datapack/defaultPack';
+import { P } from '../model/attrs';
+import { newGame } from '../testkit';
+import { tacticProblems } from '../tactics/tactic';
+import { addPlayer, findPlayer, isAvailable, playerOf, removePlayers, squadOf } from './lookup';
+import { pickName } from './names';
+import { packNation, packOf } from './pack';
+import { generateWorld, leagueRep } from './worldgen';
+
+const START = fromYmd(2026, 7, 1);
+const world = (seed: string) => generateWorld(DEFAULT_PACK, seed, START, 2026);
+
+describe('dünya üretimi', () => {
+  it('aynı tohum aynı dünyayı, farklı tohum farklı dünyayı verir', () => {
+    expect(hashValue(world('a'))).toBe(hashValue(world('a')));
+    expect(hashValue(world('a'))).not.toBe(hashValue(world('b')));
+  });
+
+  it('36 kulüp, 2 lig, kulüp başına 26 oyuncu ve serbest oyuncular', () => {
+    const w = world('sayim');
+    expect(w.clubs).toHaveLength(36);
+    expect(w.comps.map((c) => c.clubs.length)).toEqual([18, 18]);
+    for (const club of w.clubs) {
+      expect(club.squad).toHaveLength(BALANCE.world.squadSize);
+      expect(club.id).toBe(w.clubs.indexOf(club));
+      expect(w.comps[club.comp]!.clubs).toContain(club.id);
+    }
+    const free = w.players.filter((p) => p.clubId === null);
+    expect(free).toHaveLength(BALANCE.world.freeAgents);
+    expect(w.players).toHaveLength(36 * 26 + free.length);
+    expect(w.nextPlayerId).toBe(w.players.length + 1);
+  });
+
+  it('kulüp adları ve kısaltmaları benzersizdir; gerçek kulüp adı üretilmez', () => {
+    for (const seed of ['bir', 'iki', 'üç']) {
+      const w = world(seed);
+      expect(new Set(w.clubs.map((c) => c.name)).size).toBe(w.clubs.length);
+      expect(new Set(w.clubs.map((c) => c.code)).size).toBe(w.clubs.length);
+      const blocked = new Set(DEFAULT_PACK.nations[0]!.blockedClubs);
+      for (const club of w.clubs) {
+        expect(blocked.has(club.name), club.name).toBe(false);
+        expect(club.code).toHaveLength(3);
+        expect(club.name.length).toBeGreaterThan(3);
+      }
+    }
+  });
+
+  it('engelli ad-soyad birleşimi üretilmez', () => {
+    const nation = DEFAULT_PACK.nations[0]!;
+    const blocked = new Set(nation.blockedNames);
+    const rng = deriveRng('adlar');
+    for (let i = 0; i < 5000; i++) {
+      const name = pickName(rng, nation);
+      expect(blocked.has(`${name.first} ${name.last}`)).toBe(false);
+    }
+  });
+
+  it('her kadroda en az iki kaleci ve geçerli bir ilk 11 vardır', () => {
+    const w = world('kadro');
+    const byId = new Map(w.players.map((p) => [p.id, p]));
+    for (const club of w.clubs) {
+      const keepers = club.squad.filter((id) => byId.get(id)!.pos[P.GK]! >= 15);
+      expect(keepers.length).toBeGreaterThanOrEqual(2);
+      expect(tacticProblems(club.tactic, new Set(club.squad))).toEqual([]);
+      for (const id of club.squad) {
+        const p = byId.get(id)!;
+        expect(p.clubId).toBe(club.id);
+        expect(p.contract).not.toBeNull();
+        expect(p.contract!.end).toBeGreaterThan(START);
+        const age = ageOn(p.birth, START);
+        expect(age).toBeGreaterThanOrEqual(16);
+        expect(age).toBeLessThanOrEqual(38);
+      }
+      expect(club.fin.wageBudget).toBeGreaterThan(0);
+      expect(club.fin.balance).toBeGreaterThan(0);
+    }
+  });
+
+  it('üst lig alt ligden, itibarlı kulüp itibarsızdan güçlüdür', () => {
+    const w = world('guc');
+    const avg = (clubId: number) => {
+      const squad = w.players.filter((p) => p.clubId === clubId).sort((a, b) => b.ca - a.ca).slice(0, 11);
+      return squad.reduce((s, p) => s + p.ca, 0) / squad.length;
+    };
+    const tier = (comp: number) => w.comps[comp]!.clubs.reduce((s, id) => s + avg(id), 0) / 18;
+    expect(tier(0)).toBeGreaterThan(tier(1) + 5);
+    const league = DEFAULT_PACK.nations[0]!.leagues[0]!;
+    expect(leagueRep(league, 0)).toBe(league.repTop);
+    expect(leagueRep(league, 17)).toBe(league.repBottom);
+    expect(leagueRep(league, 5)).toBeGreaterThan(leagueRep(league, 6));
+  });
+});
+
+describe('oyuncu dizini', () => {
+  it('kimlikten oyuncu bulur; ekleme ve çıkarmadan sonra güncel kalır', () => {
+    const g = newGame('dizin');
+    const first = g.players[0]!;
+    expect(findPlayer(g, first.id)).toBe(first);
+    expect(findPlayer(g, 999999)).toBeUndefined();
+    expect(() => playerOf(g, 999999)).toThrow();
+
+    const copy = { ...g.players[1]!, id: g.nextPlayerId++, clubId: null, contract: null };
+    addPlayer(g, copy);
+    expect(findPlayer(g, copy.id)).toBe(copy);
+
+    removePlayers(g, new Set([copy.id]));
+    expect(findPlayer(g, copy.id)).toBeUndefined();
+    expect(findPlayer(g, first.id)).toBe(first);
+  });
+
+  it('squadOf kadrodaki oyuncuları kadro sırasıyla verir', () => {
+    const g = newGame('dizin');
+    const club = g.clubs[7]!;
+    expect(squadOf(g, club).map((p) => p.id)).toEqual(club.squad);
+  });
+
+  it('sakat ve cezalı oyuncu oynayamaz; iyileşme günü oynayabilir', () => {
+    const g = newGame('dizin');
+    const p = g.players[0]!;
+    expect(isAvailable(p, g.today)).toBe(true);
+    p.injury = { kind: 1, until: g.today + 3 };
+    expect(isAvailable(p, g.today + 2)).toBe(false);
+    expect(isAvailable(p, g.today + 3)).toBe(true);
+    p.injury = null;
+    p.susp = 1;
+    expect(isAvailable(p, g.today)).toBe(false);
+  });
+
+  it('paket: yerleşik pakette durum paketi taşımaz', () => {
+    const g = newGame('paket');
+    expect(g.pack).toBeNull();
+    expect(packOf(g)).toBe(DEFAULT_PACK);
+    expect(packNation(g, 0).code).toBe('TUR');
+    expect(() => packNation(g, 5)).toThrow();
+  });
+});
