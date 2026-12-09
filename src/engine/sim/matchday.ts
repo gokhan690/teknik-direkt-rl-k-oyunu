@@ -5,6 +5,7 @@
 
 import { watchMatch } from '../scout/scouting';
 import { BALANCE } from '../balance';
+import { applyCupResult, fixtureRules } from '../comp/cup';
 import { applyResult } from '../comp/table';
 import { deriveRng } from '../core/rng';
 import { earn, L, spend } from '../finance/ledger';
@@ -58,7 +59,7 @@ export function setupMatch(state: GameState, fixture: Fixture, verbose: boolean,
     clubs: [home.id, away.id],
     tactics: [home.tactic, away.tactic],
     squads: [squadOf(state, home), squadOf(state, away)],
-    subsAllowed: state.comps[fixture.comp]!.rules.subs,
+    subsAllowed: fixtureRules(state, fixture).subs,
     verbose,
     auto,
   });
@@ -75,7 +76,6 @@ export function applyMatchResult(
 ): MatchReport {
   const home = state.clubs[fixture.home]!;
   const away = state.clubs[fixture.away]!;
-  const comp = state.comps[fixture.comp]!;
   const [hg, ag] = ms.score;
   const userClub = state.user.clubId;
   const involvesUser = home.id === userClub || away.id === userClub;
@@ -88,8 +88,12 @@ export function applyMatchResult(
   for (const e of ms.events) {
     if (e.t === EV.goal) fixture.goals.push(e.m, e.p, e.s + (e.x === SHOT.penalty ? 2 : 0));
   }
-  applyResult(comp.table, comp.rules, home.id, away.id, hg, ag);
+  if (fixture.cup < 0) {
+    const comp = state.comps[fixture.comp]!;
+    applyResult(comp.table, comp.rules, home.id, away.id, hg, ag);
+  }
   earn(home, L.tickets, matchdayIncome(state, home, fixture.att, expectedIncome(home)));
+  applyCupResult(state, fixture);
 
   // Maça çıkmayan cezalıların cezası bir maç azalır (yeni cezalar eklenmeden önce).
   const played = new Set<number>();

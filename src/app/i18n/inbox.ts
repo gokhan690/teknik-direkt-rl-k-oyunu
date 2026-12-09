@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next';
 import type { CatalogView, InboxItemView } from '../../engine';
+import { cupName, cupStage } from './cup';
 import { formatMoney } from './format';
 
 /** Motorun gönderdiği ham parametreleri (tutar, sakatlık türü, dönem) okunur metne çevirir. */
@@ -11,6 +12,9 @@ export function inboxParams(t: TFunction, item: InboxItemView, catalog: CatalogV
   }
   if (typeof out.kind === 'number') out.kind = catalog ? t(`injury.${catalog.injuries[out.kind] ?? 'knock'}`) : '';
   if (typeof out.window === 'number') out.window = t(`windowName.${out.window}`);
+  if (typeof out.cup === 'number') out.cup = cupName(t, { kind: out.cup, nationName: String(out.nation ?? '') });
+  if (typeof out.left === 'number') out.stage = cupStage(t, out.left);
+  if (typeof out.home === 'number') out.venue = t(`cup.venue.${out.home}`);
   return out;
 }
 
@@ -35,6 +39,8 @@ export function inboxTarget(item: InboxItemView): string | null {
       return '/game/squad?tab=youth';
     case 'scout':
       return '/game/transfers?tab=scout';
+    case 'cup':
+      return `/game/competition?cup=${ref.id}`;
     default:
       return null;
   }

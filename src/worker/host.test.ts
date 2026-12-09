@@ -201,7 +201,7 @@ describe('EngineHost — kayıt', () => {
 
     await cmd('loadGame', { slotId: slot.id });
     expect((await query<DebugView>('debug')).stateHash).toBe(before.stateHash);
-    expect((await query<InboxItemView[]>('inbox')).map((i) => i.key)).toEqual(['inbox.welcome']);
+    expect((await query<InboxItemView[]>('inbox')).map((i) => i.key)).toContain('inbox.welcome');
   });
 
   it('yükle → ilerle, kesintisiz ilerlemeyle aynı özeti verir', async () => {

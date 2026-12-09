@@ -285,7 +285,7 @@ function generateNation(pack: DataPack, seed: string, nationIndex: number, start
  */
 export function generateWorld(pack: DataPack, seed: string, startDay: Day, year: number, loaded?: readonly number[]): World {
   const world: World = { nations: [], clubs: [], players: [], comps: [], nextPlayerId: 1 };
-  pack.nations.forEach((nation, index) => world.nations.push({ id: index, code: nation.code, name: nation.name }));
+  pack.nations.forEach((nation, index) => world.nations.push({ id: index, code: nation.code, name: nation.name, coef: [Math.round((nation.leagues[0]?.repTop ?? 0) / 10)] }));
   pack.nations.forEach((nation, index) => {
     if (nation.leagues.length > 0 && (!loaded || loaded.includes(index))) generateNation(pack, seed, index, startDay, year, world);
   });

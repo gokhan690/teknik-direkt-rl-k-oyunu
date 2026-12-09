@@ -74,7 +74,7 @@ describe(`denge testi: ${SEASONS} sezon arayüzsüz simülasyon`, () => {
     { id: 'perf.avgWeek', label: 'Ortalama hafta', value: run.elapsedMs / run.weeks, min: 0, max: WEEK_BUDGET_MS / 4, unit: 'ms' },
     { id: 'perf.match', label: 'Tek maç (dünya işlemleri dahil)', value: run.elapsedMs / t.matches, min: 0, max: 5, unit: 'ms' },
     { id: 'save.size', label: 'Kayıt boyutu (sıkıştırılmamış)', value: saveSizeBytes(run.game), min: 1, max: SAVE_BUDGET_BYTES, unit: 'B' },
-    { id: 'sim.matches', label: 'Oynanan maç', value: t.matches, min: SEASONS * 612, max: SEASONS * 612 },
+    { id: 'sim.matches', label: 'Oynanan maç', value: t.matches, min: SEASONS * 648, max: SEASONS * 648 },
     { id: 'sim.queue', label: 'Kuyruktaki olay (sızıntı yok)', value: run.game.queue.length, min: 1, max: 8 },
     { id: 'sim.inbox', label: 'Gelen kutusu kaydı (sınırlı)', value: run.game.inbox.length, min: 1, max: 200 },
   ];

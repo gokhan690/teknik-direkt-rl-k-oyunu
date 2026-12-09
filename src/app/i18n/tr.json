@@ -993,7 +993,8 @@
       "finance": "Mali duruma git",
       "match": "Maç raporuna git",
       "youth": "Altyapıya git",
-      "scout": "Raporlara git"
+      "scout": "Raporlara git",
+      "cup": "Kupaya git"
     },
     "welcome": {
       "title": "{{club}} kulübüne hoş geldin",
@@ -1146,6 +1147,26 @@
     "youthReleased": {
       "title": "Yaşı dolan gençler ayrıldı",
       "body": "A takıma çıkarılmayan {{count}} genç, U19 yaşını doldurduğu için kulüpten ayrıldı."
+    },
+    "cupDraw": {
+      "title": "{{cup}}: {{stage}} kurası",
+      "body": "{{cup}} {{stage}} turunda rakibin {{opp}}. Maçı {{venue}} oynayacaksın. Beraberlikte penaltılara gidilir."
+    },
+    "cupOut": {
+      "title": "{{cup}}: yolun sonu",
+      "body": "{{stage}} turunda {{opp}} karşısında elendin."
+    },
+    "cupGroupOut": {
+      "title": "{{cup}}: gruptan çıkamadın",
+      "body": "Grup aşaması bitti; ilk iki sıraya giremediğin için {{cup}} yolculuğu burada sona erdi."
+    },
+    "cupWon": {
+      "title": "{{cup}} senin!",
+      "body": "Finali kazandın; {{cup}} müzene girdi. Yönetim ve taraftar çok mutlu."
+    },
+    "cupFinalLost": {
+      "title": "{{cup}}: final kaybedildi",
+      "body": "Finalde {{opp}} karşısında kaybettin; kupa rakibe gitti."
     }
   },
   "error": {
@@ -1197,7 +1218,8 @@
       "squadFull": "A takım kadrosu dolu.",
       "tooYoung": "Bu oyuncu A takım için henüz çok genç.",
       "trainingFocus": "Antrenman odağı geçersiz.",
-      "trainingIntensity": "Antrenman yoğunluğu geçersiz."
+      "trainingIntensity": "Antrenman yoğunluğu geçersiz.",
+      "noCup": "Böyle bir kupa yok."
     },
     "pack": {
       "invalid": "Veri paketi geçersiz ({{path}})."
@@ -1345,5 +1367,42 @@
     "noReports": "Henüz rapor yok.",
     "emptyReport": "Önerilecek oyuncu çıkmadı.",
     "pickLeague": "Hangi lig taransın?"
+  },
+  "cup": {
+    "name": {
+      "0": "{{nation}} Kupası",
+      "1": "{{nation}} Süper Kupası",
+      "2": "Kıta Yıldızlar Kupası",
+      "3": "Kıta Kupası"
+    },
+    "short": {
+      "0": "Kupa",
+      "1": "Süper Kupa",
+      "2": "Yıldızlar K.",
+      "3": "Kıta K."
+    },
+    "stage": {
+      "group": "Grup aşaması",
+      "prelim": "Ön eleme",
+      "1": "Final",
+      "2": "Yarı final",
+      "4": "Çeyrek final",
+      "8": "Son 16",
+      "16": "Son 32",
+      "32": "Son 64",
+      "other": "Eleme turu"
+    },
+    "venue": {
+      "0": "deplasmanda",
+      "1": "kendi sahanda"
+    },
+    "continental": "Kıta kupaları",
+    "group": "{{letter}} Grubu",
+    "groupHint": "İlk {{count}} takım eleme turlarına çıkar.",
+    "notDrawn": "Kura henüz çekilmedi.",
+    "pens": "pen. {{home}}–{{away}}",
+    "winner": "Şampiyon: {{club}}",
+    "leagues": "Ligler",
+    "cups": "Kupalar"
   }
 }

@@ -73,12 +73,31 @@ export function stateProblems(state: GameState, limit = 20): string[] {
   for (const m of state.scouting.missions) {
     if (m.id >= state.scouting.nextId || m.kind < 0 || m.kind > 3 || m.until < m.start) add(`gözlem görevi ${m.id}`);
   }
+  state.cups.forEach((cup, i) => {
+    if (cup.id !== i) add(`kupa kimliği: ${cup.id}`);
+    for (const group of cup.groups) if (group.table.length !== group.clubs.length) add(`kupa ${i}: grup tablosu`);
+    cup.rounds.forEach((round, r) => {
+      if (round.ties.length !== 0 && round.ties.length !== round.fixtures.length) add(`kupa ${i} tur ${r}: eşleşme sayısı`);
+      for (const tie of round.ties) {
+        const f = state.fixtures[tie.fixture];
+        if (!f || f.cup !== i || f.home !== tie.home || f.away !== tie.away) add(`kupa ${i} tur ${r}: fikstür`);
+        else if (f.played !== tie.winner >= 0) add(`kupa ${i} tur ${r}: sonuç`);
+      }
+    });
+  });
   let day = 0;
   state.fixtures.forEach((f, i) => {
     if (f.id !== i) add(`fikstür kimliği: ${f.id}`);
     if (f.day < day) add(`fikstür sırası: ${i}`);
     day = f.day;
-    if (!state.clubs[f.home] || !state.clubs[f.away] || !state.comps[f.comp]) add(`fikstür ${i}: başvuru`);
+    if (f.cup < 0) {
+      if (!state.clubs[f.home] || !state.clubs[f.away] || !state.comps[f.comp]) add(`fikstür ${i}: başvuru`);
+    } else {
+      const cup = state.cups[f.cup];
+      const undrawn = f.home === -1 && f.away === -1 && !f.played;
+      if (!cup || f.comp !== -1 || (!undrawn && (!state.clubs[f.home] || !state.clubs[f.away]))) add(`kupa fikstürü ${i}: başvuru`);
+      else if (!undrawn && (!cup.clubs.includes(f.home) || !cup.clubs.includes(f.away))) add(`kupa fikstürü ${i}: katılımcı değil`);
+    }
   });
   if (!state.clubs[state.user.clubId]) add('kullanıcı kulübü');
   if (state.pending?.kind === 'match' && !state.fixtures[state.pending.fixture]) add('bekleyen maç');

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { matchMeta } from '../i18n/cup';
 import { Navigate, useNavigate } from 'react-router-dom';
 import type { MatchPlayerView } from '../../engine';
 import { describeEvent } from '../i18n/commentary';
@@ -43,7 +44,7 @@ function PreMatch() {
   if (!home || !tactic || !home.next) return <Loading />;
   return (
     <div data-testid="pre-match">
-      <Scoreboard clubs={[home.next.home, home.next.away]} score={null} status={t('home.nextMeta', { comp: home.next.comp, round: home.next.round })} />
+      <Scoreboard clubs={[home.next.home, home.next.away]} score={null} status={matchMeta(t, home.next)} />
       <div className="flex flex-col gap-3 p-3">
         {tactic.problems.length > 0 && (
           <div className="rounded-xl border border-danger/50 bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">

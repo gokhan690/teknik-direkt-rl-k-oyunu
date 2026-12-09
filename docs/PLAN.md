@@ -579,8 +579,8 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
 |---|---|---|
 | 3.1 ✅ | Veri paketine 5 ülke daha (kurgu kulüpler, ülkeye özgü ad havuzları), ülke başına 2 kademe | paket doğrulaması; gerçek kulüp adı üretilmez |
 | 3.2 ✅ | Oyun başında **etkin lig seçimi**: etkin ligler tam motorla, diğerleri **hızlı sonuç modeli** (aynı güç haritası, olay zinciri yok) | haftalık süre bütçesi; hızlı sonuçta gol/puan dağılımı aralıkta |
-| 3.3 | Ulusal kupa (eleme, kura, uzatma/penaltı), süper kupa; takvim çakışma çözümü | her turda doğru sayıda eşleşme; kupa şampiyonu arşivde |
-| 3.4 | Kıta kupaları: katılım kuralları, grup + eleme, ülke katsayısı | katılımcılar lig sırasından; çakışan maç günü yok |
+| 3.3 ✅ | Ulusal kupa (eleme, kura, uzatma/penaltı), süper kupa; takvim çakışma çözümü | her turda doğru sayıda eşleşme; kupa şampiyonu arşivde |
+| 3.4 ✅ | Kıta kupaları: katılım kuralları, grup + eleme, ülke katsayısı | katılımcılar lig sırasından; çakışan maç günü yok |
 | 3.5 | Ülkeler arası transfer, yabancı oyuncu sınırı, itibar ve lig gücü | sınır aşılmaz; ülkeler arası para korunumu |
 | 3.6 | YZ menajerler: kişilik/taktik tercihi, işe alınma/kovulma, kulüp değiştirme | her kulübün menajeri var; 10 sezonda değişim aralıkta |
 | 3.7 | Yönetim: sezon beklentisi, güven, uyarı, kovulma; iş ilanları, başvuru, teklif, kulüp değiştirme, işsiz kalma | kovulma ve yeni işe geçiş uçtan uca testli |
@@ -600,6 +600,21 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
 - basitleştirildi: hızlı liglerde olay akışı, taktik, oyuncu değişikliği ve kart cezası yok; yalnızca skor, gol/asist,
   maç puanı, kondisyon, sarı kart sayacı ve sakatlık işlenir. Maç raporu bu maçlar için açılmaz.
 - basitleştirildi: yeni ülkelerin kulüp renkleri TUR paletinden yeniden kullanılır.
+
+**Faz 3 sonuç notları (3.3–3.4, şema v7):**
+
+- `comp/cup.ts`: ülke başına ulusal kupa (36 kulüp → ön eleme + 5 tur, çarşamba) ve süper kupa (lig şampiyonu ×
+  kupa şampiyonu, ağustos başı); 4+ ülke yüklüyse iki kıta kupası (16'şar kulüp: 4 grup × 6 maç + çeyrek/yarı/final;
+  üst kupa salı, alt kupa perşembe). Kupa haftaları lig hafta sonlarıyla ve birbirleriyle çakışmaz.
+- Eleme fikstürleri sezon başında yer tutucu olarak açılır (kimlikler sabit); tur bitince kura çekilir.
+- Katılım: ülke katsayısı sırası (`Nation.coef`, son 5 sezon) → lig sırasından üst/alt kupa; kupa şampiyonu alt kupaya.
+- Görünümler: `cups`, `cup` sorguları; fikstür/maç/rapor DTO'larında `cup` etiketi; Müsabaka seçicide ligler + kupalar.
+- basitleştirildi: uzatma yok — eleme maçı 90 dakikada berabere biterse doğrudan penaltı atışları (`shootout`).
+- basitleştirildi: bütün eleme turları tek maç (final dahil ev sahibi kurayla); kurada seri başı/ülke koruması yok
+  (yalnızca kıta gruplarında itibar torbaları).
+- basitleştirildi: kupalarda para ödülü yok (yalnızca maç günü geliri); oyuncu istatistikleri ve kart cezaları
+  müsabakaya göre ayrılmaz (lig + kupa birlikte sayılır).
+- basitleştirildi: 4'ten az ülke yüklüyse kıta kupası kurulmaz; v6 kayıtlarında kupalar bir sonraki sezon başlar.
 
 Faz 4–5 görevleri ilgili fazın başında aynı ayrıntıda çıkarılıp buraya eklenecek.
 

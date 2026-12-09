@@ -540,7 +540,9 @@ test('tam sezon: 34 hafta oynanır, sezon özeti gelir, yeni sezon başlar', asy
     if (stop === 'match') matches++;
     if (stop === 'season') break;
   }
-  expect(matches).toBe(34);
+  // 34 lig maçı + kupa maçları (en az bir tur, en çok altı).
+  expect(matches).toBeGreaterThanOrEqual(35);
+  expect(matches).toBeLessThanOrEqual(40);
 
   await expect(page.getByTestId('season-summary')).toBeVisible();
   await expect(page.getByTestId('season-user')).toBeVisible();
@@ -593,4 +595,39 @@ test('çevrimdışı açılır ve oynanır (PWA)', async ({ page, context }) => 
   await advance(page);
   await expect(page.getByTestId('today')).not.toHaveText('1 Temmuz 2026');
   await context.setOffline(false);
+});
+
+test('kupalar: müsabaka seçici ligleri ve kupaları listeler; gruplar ve eleme turları görünür', async ({ page }) => {
+  // Altı ülkeli dünya, en güçlü kulüp: süper kupa ve kıta kupasına katılır.
+  await startGame(page, 'Kupa', 'E2E-KUPA', 0, 'all');
+  await expect(page.getByTestId('next-match')).toContainText('Türkiye Süper Kupası · Final');
+  await shot(page, '60-super-kupa-ana-sayfa');
+
+  await page.getByRole('link', { name: 'Müsabaka' }).click();
+  await page.getByTestId('comp-picker').click();
+  await expect(page.getByTestId('comp-option')).toHaveCount(12);
+  // Ülke başına kupa + süper kupa, iki kıta kupası.
+  await expect(page.getByTestId('cup-option')).toHaveCount(14);
+  await shot(page, '61-musabaka-secici');
+
+  await page.getByTestId('cup-option').filter({ hasText: 'Kıta Yıldızlar Kupası' }).click();
+  await expect(page.getByTestId('cup-view')).toBeVisible();
+  await expect(page.getByTestId('cup-group')).toHaveCount(4);
+  await expect(page.getByTestId('cup-round')).toHaveCount(3);
+  await expect(page.getByTestId('cup-round').first()).toContainText('Çeyrek final');
+  await expect(page.getByTestId('cup-round').first()).toContainText('Kura henüz çekilmedi');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await shot(page, '62-kita-kupasi');
+
+  await page.getByTestId('comp-picker').click();
+  await page.getByTestId('cup-option').filter({ hasText: /^Türkiye Kupası$/ }).click();
+  await expect(page.getByTestId('cup-round')).toHaveCount(6);
+  await expect(page.getByTestId('cup-round').first()).toContainText('Ön eleme');
+  await expect(page.getByTestId('cup-tie')).toHaveCount(4);
+  await shot(page, '63-ulusal-kupa');
+
+  // Lige dönüş.
+  await page.getByTestId('comp-picker').click();
+  await page.getByTestId('comp-option').first().click();
+  await expect(page.getByTestId('league-table').locator('li')).toHaveCount(18);
 });

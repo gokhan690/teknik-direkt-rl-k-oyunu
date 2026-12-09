@@ -8,7 +8,7 @@ import type { Day } from '../core/gameDate';
 import type { DataPack } from '../datapack/schema';
 import type { MatchReport, MatchState } from '../match/types';
 
-export const ENGINE_VERSION = '0.6.0';
+export const ENGINE_VERSION = '0.7.0';
 
 export const DEFAULT_PACK_ID = 'default';
 
@@ -297,6 +297,8 @@ export interface Nation {
   id: NationId;
   code: string;
   name: string;
+  /** Kıta katsayısı: son sezonların puanı (×100, en yeni sonda; en çok 5 sezon). */
+  coef: number[];
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -342,10 +344,57 @@ export interface Competition {
   u19: { table: TableRow[]; round: number };
 }
 
+/** Kupa türü: 0 ulusal kupa, 1 süper kupa, 2 kıta kupası (üst), 3 kıta kupası (alt). */
+export type CupKind = number;
+
+/** Eleme turunda bir eşleşme. Kura çekilene kadar fikstürde iki taraf da -1'dir. */
+export interface CupTie {
+  fixture: number;
+  home: ClubId;
+  away: ClubId;
+  /** Tur atlayan kulüp; maç oynanana kadar -1. */
+  winner: ClubId;
+  /** Penaltı atışları [ev, deplasman]; penaltıya gitmediyse boş. */
+  pens: number[];
+}
+
+export interface CupRound {
+  day: Day;
+  /** Bu turun fikstür kimlikleri (kura çekilmeden önce yer tutucu). */
+  fixtures: number[];
+  /** Kura çekildiyse eşleşmeler (fikstürlerle aynı sırada); çekilmediyse boş. */
+  ties: CupTie[];
+}
+
+export interface CupGroup {
+  clubs: ClubId[];
+  table: TableRow[];
+}
+
+/** Kupa: isteğe bağlı grup aşaması + tek maçlı eleme turları. Her sezon yeniden kurulur. */
+export interface Cup {
+  id: number;
+  kind: CupKind;
+  /** Ulusal kupalarda ülke; kıta kupalarında -1. */
+  nation: NationId;
+  clubs: ClubId[];
+  /** İlk eleme turunu oynamadan ikinci tura katılan kulüpler. */
+  byes: ClubId[];
+  groups: CupGroup[];
+  /** Grup aşamasının maç haftası sayısı (grup yoksa 0). Eleme turlarının `round` değeri bundan sonra başlar. */
+  groupRounds: number;
+  rounds: CupRound[];
+  /** Kupayı kazanan; final oynanana kadar -1. */
+  winner: ClubId;
+}
+
 export interface Fixture {
   /** Sezon içi kimlik = `fixtures` dizisindeki indeks. */
   id: number;
+  /** Lig maçında müsabaka kimliği; kupa maçında -1. */
   comp: CompId;
+  /** Kupa maçında kupa kimliği; lig maçında -1. */
+  cup: number;
   round: number;
   day: Day;
   home: ClubId;
@@ -479,10 +528,19 @@ export interface SeasonCompSummary {
   relegated: ClubId[];
 }
 
+export interface SeasonCupSummary {
+  kind: CupKind;
+  nation: NationId;
+  winner: ClubId;
+  runnerUp: ClubId;
+}
+
 export interface SeasonArchive {
   season: number;
   comps: SeasonCompSummary[];
   awards: SeasonAward[];
+  /** Sezonun kupa sonuçları. */
+  cups: SeasonCupSummary[];
   /** Kullanıcının kulübü, sırası ve müsabakası. */
   userClub: ClubId | null;
   userPos: number;
@@ -558,6 +616,7 @@ export interface GameState {
   archive: SeasonArchive[];
   scouting: ScoutingState;
   world: WorldSetup;
+  cups: Cup[];
 }
 
 /** Dünyanın kuruluşu: maçları tam motorla oynanan ülkeler (ötekilerin ligleri hızlı sonuçla ilerler). */

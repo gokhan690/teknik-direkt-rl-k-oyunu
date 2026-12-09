@@ -6,6 +6,7 @@ import type { MatchEvent, MatchReport, MatchState, ReportPlayer, TeamStats } fro
 import { cloneTactic } from '../tactics/tactic';
 import { findPlayer } from '../world/lookup';
 import { clubRef, dateView, type ClubRef, type DateView } from './common';
+import { cupTag, type CupTag } from './cup';
 
 export interface MatchPlayerView {
   id: number;
@@ -27,6 +28,7 @@ export interface MatchPlayerView {
 export interface MatchView {
   fixture: number;
   comp: string;
+  cup: CupTag | null;
   round: number;
   clubs: [ClubRef, ClubRef];
   /** 0 başlamadı, 1 ilk yarı, 2 devre arası, 3 ikinci yarı, 4 bitti. */
@@ -75,7 +77,8 @@ export function matchView(state: GameState, from = 0): MatchView | null {
   const lane = ms.side === 0 ? ms.lane : 2 - ms.lane;
   return {
     fixture: ms.fixture,
-    comp: state.comps[fixture.comp]!.short,
+    comp: state.comps[fixture.comp]?.short ?? '',
+    cup: cupTag(state, fixture),
     round: fixture.round,
     clubs: [clubRef(state.clubs[fixture.home]!), clubRef(state.clubs[fixture.away]!)],
     period: ms.period,
@@ -108,6 +111,7 @@ export function matchView(state: GameState, from = 0): MatchView | null {
 export interface ReportView {
   fixture: number;
   comp: string;
+  cup: CupTag | null;
   round: number;
   date: DateView;
   clubs: [ClubRef, ClubRef];
@@ -120,6 +124,13 @@ export interface ReportView {
   userSide: number;
 }
 
+/** Raporun kupa etiketi: rapor bu sezonun fikstürüne aitse oradan okunur. */
+function reportCup(state: GameState, report: MatchReport): CupTag | null {
+  const f = state.fixtures[report.fixture];
+  if (!f || f.cup < 0 || f.day !== report.day || f.home !== report.clubs[0]) return null;
+  return cupTag(state, f);
+}
+
 export function reportView(state: GameState, report: MatchReport | null = state.lastMatch): ReportView | null {
   if (report === null) return null;
   const home = state.clubs[report.clubs[0]];
@@ -128,6 +139,7 @@ export function reportView(state: GameState, report: MatchReport | null = state.
   return {
     fixture: report.fixture,
     comp: state.comps[report.comp]?.short ?? '',
+    cup: reportCup(state, report),
     round: report.round,
     date: dateView(report.day),
     clubs: [clubRef(home), clubRef(away)],

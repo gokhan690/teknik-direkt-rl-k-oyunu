@@ -129,6 +129,7 @@ export function createGame(options: NewGameOptions): GameState {
     archive: [],
     scouting: { missions: [], reports: [], nextId: 1 },
     world: { active },
+    cups: [],
   };
   seedU19(state);
   seedKnowledge(state);

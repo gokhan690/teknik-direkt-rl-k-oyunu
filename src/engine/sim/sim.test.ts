@@ -87,7 +87,7 @@ describe('yeni oyun', () => {
     expect(hashGame(a)).toBe(hashGame(b));
     expect(hashGame(newGame('altin', 1))).not.toBe(hashGame(a));
     // Dondurulmuş altın değer: dünya üretimi değişirse kırılır (bilerek).
-    expect(hashGame(a)).toMatchInlineSnapshot(`"346ff51246a72a7318fffc19c3ae2e5b"`);
+    expect(hashGame(a)).toMatchInlineSnapshot(`"baae583ca32d25323d7e9f701a60572a"`);
   });
 });
 
@@ -123,7 +123,7 @@ describe('gün ilerletme', () => {
     };
     const first = run();
     expect(run()).toBe(first);
-    expect(first).toMatchInlineSnapshot(`"0cf0e29424990ca1e25b83726d3139ab"`);
+    expect(first).toMatchInlineSnapshot(`"2846491ab97fe3f437129849bae2c41b"`);
   });
 
   it('adım büyüklüğü sonucu değiştirmez', () => {
@@ -335,21 +335,23 @@ describe('kullanıcının maçı', () => {
 describe('gelen kutusu ve kuyruk', () => {
   it('okundu işaretleme ve sayım', () => {
     const g = newGame('kutu');
+    const base = unreadCount(g);
     addInboxItem(g, 'inbox.windowOpen', { window: 1 });
     addInboxItem(g, 'inbox.injury', { player: 'A B', kind: 2, days: 9 }, { t: 'player', id: 5 });
-    expect(unreadCount(g)).toBe(3);
+    expect(unreadCount(g)).toBe(base + 2);
     expect(markInboxRead(g, g.inbox[0]!.id)).toBe(1);
     expect(markInboxRead(g, g.inbox[0]!.id)).toBe(0);
-    expect(markInboxRead(g, 'all')).toBe(2);
+    expect(markInboxRead(g, 'all')).toBe(base + 1);
     expect(unreadCount(g)).toBe(0);
-    expect(g.inbox[2]!.ref).toEqual({ t: 'player', id: 5 });
+    expect(g.inbox[g.inbox.length - 1]!.ref).toEqual({ t: 'player', id: 5 });
   });
 
   it('gelen kutusu sınırlıdır; eski kayıtlar atılır, kimlikler artmaya devam eder', () => {
     const g = newGame('kutu');
+    const base = g.nextInboxId;
     for (let i = 0; i < INBOX_LIMIT + 50; i++) addInboxItem(g, 'inbox.windowOpen', { window: 1 });
     expect(g.inbox).toHaveLength(INBOX_LIMIT);
-    expect(g.inbox[g.inbox.length - 1]!.id).toBe(INBOX_LIMIT + 51);
+    expect(g.inbox[g.inbox.length - 1]!.id).toBe(base + INBOX_LIMIT + 49);
   });
 
   it('olaylar gün, öncelik ve eklenme sırasıyla çıkar', () => {

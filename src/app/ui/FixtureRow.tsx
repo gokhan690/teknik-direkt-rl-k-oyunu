@@ -15,13 +15,18 @@ export function FixtureRow({ fixture, userClub, onClick }: { fixture: FixtureVie
   const body = (
     <>
       {side(fixture.home, false)}
-      <span className="w-16 shrink-0 text-center">
+      <span className="flex w-16 shrink-0 flex-col items-center text-center">
         {fixture.played ? (
           <span className="text-[15px] font-bold tabular-nums">
             {fixture.hg} – {fixture.ag}
           </span>
         ) : (
           <span className="text-[12px] text-muted">{formatShortDate(t, fixture.date)}</span>
+        )}
+        {fixture.cup && (
+          <span className="max-w-full truncate text-[10px] text-muted" data-testid="fixture-cup">
+            {fixture.cup.pens.length === 2 ? t('cup.pens', { home: fixture.cup.pens[0], away: fixture.cup.pens[1] }) : t(`cup.short.${fixture.cup.kind}`)}
+          </span>
         )}
       </span>
       {side(fixture.away, true)}

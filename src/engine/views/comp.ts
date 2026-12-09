@@ -7,6 +7,7 @@ import type { ClubSeasonLine, Fixture, GameState, Player, SeasonAward } from '..
 import { FORMATIONS } from '../tactics/formations';
 import { squadOf } from '../world/lookup';
 import { clubRef, clubRefById, dateView, playerRow, repStars, type ClubRef, type DateView, type PlayerRow } from './common';
+import { cupTag, type CupTag } from './cup';
 
 export interface CompRef {
   id: number;
@@ -77,7 +78,9 @@ export function tableView(state: GameState, compId?: number): TableView {
 
 export interface FixtureView {
   id: number;
+  /** Ligin kısa adı; kupa maçında boş (bkz. `cup`). */
   comp: string;
+  cup: CupTag | null;
   round: number;
   date: DateView;
   home: ClubRef;
@@ -89,7 +92,7 @@ export interface FixtureView {
 
 export function fixtureView(state: GameState, f: Fixture): FixtureView {
   return {
-    id: f.id, comp: state.comps[f.comp]!.short, round: f.round, date: dateView(f.day),
+    id: f.id, comp: state.comps[f.comp]?.short ?? '', cup: cupTag(state, f), round: f.round, date: dateView(f.day),
     home: clubRef(state.clubs[f.home]!), away: clubRef(state.clubs[f.away]!), played: f.played, hg: f.hg, ag: f.ag,
   };
 }

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
-import type { CompRef, StatLine, TableRowView } from '../../engine';
-import { formatRating } from '../i18n/format';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import type { CompRef, CupRef, CupTieView, StatLine, TableRowView } from '../../engine';
+import { cupName, cupStage } from '../i18n/cup';
+import { formatRating, formatShortDate } from '../i18n/format';
 import { useQuery } from '../store';
 import { ClubBadge } from '../ui/badges';
 import { Button } from '../ui/Button';
@@ -15,59 +16,170 @@ type Tab = 'table' | 'fixtures' | 'stats';
 const STAT_KINDS = ['goals', 'assists', 'ratings', 'cleanSheets', 'cards'] as const;
 type StatKind = (typeof STAT_KINDS)[number];
 
-function CompPicker({ comps, value, onChange }: { comps: CompRef[]; value: number; onChange: (id: number) => void }) {
+interface PickerGroup {
+  key: string;
+  name: string;
+  comps: CompRef[];
+  cups: CupRef[];
+}
+
+/** Müsabaka seçici: ülkeye göre gruplanmış ligler ve kupalar (alt sayfada). Kupa seçimi adres çubuğuna yazılır. */
+function CompPicker({ comps, value, onChange, cup }: { comps: CompRef[]; value: number; onChange: (id: number) => void; cup?: CupRef }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  if (comps.length < 2) return null;
-  if (comps.length <= 2) {
-    return (
-      <div className="px-3 pt-3">
-        <Segment label={t('competition.pick')} value={value} onChange={onChange} options={comps.map((c) => ({ value: c.id, label: c.name }))} testId="comp-picker" />
-      </div>
-    );
-  }
+  const [, setParams] = useSearchParams();
+  const cups = useQuery('cups', {}) ?? [];
+  if (comps.length < 2 && cups.length === 0) return null;
   const current = comps.find((c) => c.id === value);
-  const nations: { id: number; name: string; comps: CompRef[] }[] = [];
-  for (const c of comps) {
-    let group = nations.find((n) => n.id === c.nation);
+  const groups: PickerGroup[] = [];
+  const groupOf = (key: string, name: string) => {
+    let group = groups.find((g) => g.key === key);
     if (!group) {
-      group = { id: c.nation, name: c.nationName, comps: [] };
-      nations.push(group);
+      group = { key, name, comps: [], cups: [] };
+      groups.push(group);
     }
-    group.comps.push(c);
+    return group;
+  };
+  for (const c of comps) groupOf(`n${c.nation}`, c.nationName).comps.push(c);
+  for (const c of cups) {
+    if (c.nation >= 0) groupOf(`n${c.nation}`, c.nationName).cups.push(c);
   }
+  for (const c of cups) {
+    if (c.nation < 0) groupOf('cont', t('cup.continental')).cups.push(c);
+  }
+  const label = cup ? cupName(t, cup) : current ? (groups.length > 1 ? `${current.nationName} · ${current.name}` : current.name) : t('competition.pick');
+  const option = (key: string, text: string, active: boolean, mine: boolean, testId: string, pick: () => void) => (
+    <button
+      key={key}
+      type="button"
+      data-testid={testId}
+      aria-pressed={active}
+      className={`flex min-h-11 items-center justify-between rounded-lg px-3 text-left text-[15px] ${active ? 'bg-accent text-bg font-semibold' : 'bg-surface-2'}`}
+      onClick={() => {
+        setOpen(false);
+        pick();
+      }}
+    >
+      <span className="truncate">{text}</span>
+      {mine && !active && <span className="ml-2 size-2 shrink-0 rounded-full bg-accent" aria-hidden />}
+    </button>
+  );
   return (
     <div className="px-3 pt-3">
-      <Button className="w-full justify-between" onClick={() => setOpen(true)} data-testid="comp-picker" aria-label={t('competition.pick')}>
-        <span className="truncate">{current ? `${current.nationName} · ${current.name}` : t('competition.pick')}</span>
+      <Button className="w-full !justify-between" onClick={() => setOpen(true)} data-testid="comp-picker" aria-label={t('competition.pick')}>
+        <span className="truncate">{label}</span>
         <span aria-hidden>▾</span>
       </Button>
       <Sheet open={open} title={t('competition.pick')} onClose={() => setOpen(false)}>
         <div className="flex flex-col gap-3 pb-2">
-          {nations.map((n) => (
-            <div key={n.id}>
-              <div className="px-1 pb-1 text-xs font-semibold uppercase text-slate-400">{n.name}</div>
+          {groups.map((group) => (
+            <div key={group.key}>
+              <div className="px-1 pb-1 text-[11px] font-semibold tracking-wide text-muted uppercase">{group.name}</div>
               <div className="flex flex-col gap-1">
-                {n.comps.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    data-testid="comp-option"
-                    aria-pressed={c.id === value}
-                    className={`min-h-11 rounded-lg px-3 text-left text-sm ${c.id === value ? 'bg-emerald-700 text-white' : 'bg-slate-800 text-slate-100'}`}
-                    onClick={() => {
-                      setOpen(false);
-                      onChange(c.id);
-                    }}
-                  >
-                    {c.name}
-                  </button>
-                ))}
+                {group.comps.map((c) =>
+                  option(`l${c.id}`, c.name, !cup && c.id === value, false, 'comp-option', () => {
+                    setParams({}, { replace: true });
+                    onChange(c.id);
+                  }),
+                )}
+                {group.cups.map((c) =>
+                  option(`c${c.id}`, cupName(t, c), cup?.id === c.id, c.mine, 'cup-option', () => setParams({ cup: String(c.id) }, { replace: true })),
+                )}
               </div>
             </div>
           ))}
         </div>
       </Sheet>
+    </div>
+  );
+}
+
+function TieRow({ tie, userClub }: { tie: CupTieView; userClub: number }) {
+  const { t } = useTranslation();
+  const side = (club: CupTieView['home'], right: boolean) => {
+    const won = tie.winner === club.id;
+    return (
+      <span className={`flex min-w-0 flex-1 items-center gap-1.5 ${right ? '' : 'flex-row-reverse'}`}>
+        <ClubBadge club={club} size={20} />
+        <span className={`truncate text-[14px] ${club.id === userClub ? 'text-accent' : ''} ${won ? 'font-semibold' : tie.played ? 'text-muted' : ''}`}>{club.short}</span>
+      </span>
+    );
+  };
+  return (
+    <li className="flex min-h-12 items-center gap-2 px-3" data-testid="cup-tie">
+      {side(tie.home, false)}
+      <span className="flex w-16 shrink-0 flex-col items-center">
+        {tie.played ? (
+          <span className="text-[15px] font-bold tabular-nums">
+            {tie.hg} – {tie.ag}
+          </span>
+        ) : (
+          <span className="text-[12px] text-muted">{t('home.versus')}</span>
+        )}
+        {tie.pens.length === 2 && <span className="text-[10px] text-muted">{t('cup.pens', { home: tie.pens[0], away: tie.pens[1] })}</span>}
+      </span>
+      {side(tie.away, true)}
+    </li>
+  );
+}
+
+/** Kupa görünümü: gruplar (varsa) ve eleme turları. */
+function CupScreen({ id, onComp }: { id: number; onComp: (id: number) => void }) {
+  const { t } = useTranslation();
+  const view = useQuery('cup', { id });
+  const table = useQuery('table', {});
+  if (!view || !table) return <Loading />;
+  return (
+    <div data-testid="cup-view">
+      <CompPicker comps={table.comps} value={table.comp.id} onChange={onComp} cup={view.cup} />
+      {view.winner && (
+        <p className="mx-3 mt-3 rounded-xl bg-accent/15 px-3 py-2 text-[15px] font-semibold text-accent" data-testid="cup-winner">
+          {t('cup.winner', { club: view.winner.name })}
+        </p>
+      )}
+      {view.groups.length > 0 && <p className="px-3 pt-3 text-[12px] text-muted">{t('cup.groupHint', { count: view.advance })}</p>}
+      {view.groups.map((group, g) => (
+        <section key={g} className="mt-3" data-testid="cup-group">
+          <div className="flex h-8 items-center gap-2 border-y border-line bg-bg px-3 text-[11px] text-muted">
+            <span className="min-w-0 flex-1 font-semibold">{t('cup.group', { letter: String.fromCharCode(65 + g) })}</span>
+            <span className="w-7 shrink-0 text-center">{t('cols.played')}</span>
+            <span className="w-9 shrink-0 text-center">{t('cols.goalDiff')}</span>
+            <span className="w-8 shrink-0 text-center">{t('cols.points')}</span>
+          </div>
+          <ul className="divide-y divide-line">
+            {group.rows.map((row, i) => (
+              <li
+                key={row.club.id}
+                className={`flex min-h-11 items-center gap-2 border-l-4 py-1 pr-3 pl-2 ${i < view.advance ? 'border-l-accent' : 'border-l-transparent'} ${row.club.id === view.userClub ? 'bg-accent/10' : ''}`}
+              >
+                <ClubBadge club={row.club} size={22} />
+                <span className={`min-w-0 flex-1 truncate text-[15px] ${row.club.id === view.userClub ? 'font-semibold' : ''}`}>{row.club.short}</span>
+                <span className="w-7 shrink-0 text-center text-[13px] tabular-nums">{row.p}</span>
+                <span className="w-9 shrink-0 text-center text-[13px] tabular-nums">{row.gf - row.ga > 0 ? `+${row.gf - row.ga}` : row.gf - row.ga}</span>
+                <span className="w-8 shrink-0 text-center text-[15px] font-bold tabular-nums">{row.pts}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {view.rounds.map((round, r) => (
+        <section key={r} className="mt-3" data-testid="cup-round">
+          <div className="flex h-8 items-center justify-between border-y border-line bg-bg px-3 text-[11px] text-muted">
+            <span className="font-semibold">{cupStage(t, round.left)}</span>
+            <span>{formatShortDate(t, round.date)}</span>
+          </div>
+          {round.ties.length === 0 ? (
+            <p className="px-3 py-3 text-[13px] text-muted">{t('cup.notDrawn')}</p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {round.ties.map((tie) => (
+                <TieRow key={tie.fixture} tie={tie} userClub={view.userClub} />
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+      <div className="h-4" />
     </div>
   );
 }
@@ -268,6 +380,15 @@ export function Competition() {
   const { t } = useTranslation();
   const [tab, setTab] = useState<Tab>('table');
   const [comp, setComp] = useState<number | undefined>(undefined);
+  const [params] = useSearchParams();
+  const cup = params.get('cup');
+  if (cup !== null && /^\d+$/.test(cup)) {
+    return (
+      <div className="flex min-h-full flex-col">
+        <CupScreen id={Number(cup)} onComp={setComp} />
+      </div>
+    );
+  }
   return (
     <div className="flex min-h-full flex-col">
       <Tabs

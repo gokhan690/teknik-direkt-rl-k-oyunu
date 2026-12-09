@@ -163,8 +163,9 @@ function clubStrength(game: GameState, clubId: number): number {
 /** Bot menajer: sözleşmesi bu sezon biten işe yarar oyuncuları yeniler, kalabalık kadroyu toplar. */
 function manageSquad(game: GameState, promote: boolean): void {
   if (promote) {
-    // YZ kulüpleri gibi: sezon başında en yetenekli üç genç A takıma çıkar.
-    const ready = runQuery(game, 'youth').players.filter((p) => p.age >= 17).slice(0, 3);
+    // YZ kulüpleri gibi: sezon başında en yetenekli üç genç A takıma çıkar; kadro inceldiyse daha fazlası.
+    const size = runQuery(game, 'squad', {}).players.length;
+    const ready = runQuery(game, 'youth').players.filter((p) => p.age >= 17).slice(0, Math.max(3, 23 - size));
     for (const row of ready) {
       try {
         promoteUserYouth(game, row.id);

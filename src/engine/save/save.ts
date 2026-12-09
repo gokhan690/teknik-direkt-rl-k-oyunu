@@ -18,7 +18,7 @@ import { ENGINE_VERSION, type GameState } from '../model/state';
 import { initialKnown } from '../scout/scouting';
 
 export const SAVE_FORMAT = 'tdsave';
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 /** Açılabilen en eski şema sürümü. Daha eskisi `save.tooOld` ile reddedilir (v1 = Faz 0 iskeleti). */
 export const MIN_SUPPORTED_VERSION = 2;
 
@@ -143,7 +143,21 @@ function v5to6(chunks: SaveChunks): SaveChunks {
   return { ...chunks, world: { active: [nation] } };
 }
 
-export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6];
+/**
+ * v6 → v7 (Faz 3 kupalar): fikstürlere kupa alanı, ülkelere katsayı, arşive kupa özeti. Süren sezonda kupa
+ * yoktur; ilk kupalar bir sonraki sezon başında kurulur.
+ */
+function v6to7(chunks: SaveChunks): SaveChunks {
+  return {
+    ...chunks,
+    fixtures: (chunks.fixtures as Raw[]).map((f) => ({ ...f, cup: -1 })),
+    nations: (chunks.nations as Raw[]).map((n) => ({ ...n, coef: [] })),
+    archive: (chunks.archive as Raw[]).map((a) => ({ ...a, cups: [] })),
+    cups: [],
+  };
+}
+
+export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7];
 
 function deepCopy<T>(value: T): T {
   return canonicalParse(canonicalStringify(value)) as T;
@@ -154,7 +168,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** Durumun parçalara ayrıldığı alanlar. `sim` küçük sayaçları ve kuyruğu bir arada tutar. */
-const ARRAY_CHUNKS = ['inbox', 'nations', 'clubs', 'players', 'comps', 'fixtures', 'archive'] as const;
+const ARRAY_CHUNKS = ['inbox', 'nations', 'clubs', 'players', 'comps', 'fixtures', 'archive', 'cups'] as const;
 
 /** Durumun kayıt zarfı. Dönen değer durumdan bağımsız bir kopyadır. */
 export function serializeGame(state: GameState): SaveEnvelope {
@@ -189,6 +203,7 @@ export function serializeGame(state: GameState): SaveEnvelope {
       archive: state.archive,
       scouting: state.scouting,
       world: state.world,
+      cups: state.cups,
     },
   });
 }
@@ -327,6 +342,7 @@ export function deserializeGame(input: unknown): GameState {
     live: nullableRec(chunks.live, 'live'),
     lastMatch: nullableRec(chunks.lastMatch, 'lastMatch'),
     archive: chunks.archive,
+    cups: chunks.cups,
     scouting,
     world,
   } as unknown as GameState;

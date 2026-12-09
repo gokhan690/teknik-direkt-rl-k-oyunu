@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { matchMeta } from '../i18n/cup';
 import { useNavigate } from 'react-router-dom';
 import { formatDate, formatMoney } from '../i18n/format';
 import { useGame, useQuery } from '../store';
@@ -49,7 +50,7 @@ export function Home() {
             data-testid="next-match"
           >
             <p className="mb-2 text-center text-[12px] text-muted">
-              {t('home.nextMeta', { comp: home.next.comp, round: home.next.round })} ·{' '}
+              {matchMeta(t, home.next)} ·{' '}
               {home.nextIn <= 0 ? t('home.today') : home.nextIn === 1 ? t('home.tomorrow') : formatDate(t, home.next.date)}
             </p>
             <div className="flex items-center gap-2">

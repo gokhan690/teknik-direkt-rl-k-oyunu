@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { matchMeta } from '../i18n/cup';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { eventMinute } from '../i18n/commentary';
 import { formatDate, formatRating } from '../i18n/format';
@@ -38,8 +39,8 @@ export function Report() {
 
   return (
     <div data-testid="report">
-      <SubHeader title={t('report.title')} subtitle={`${t('home.nextMeta', { comp: report.comp, round: report.round })} · ${formatDate(t, report.date)}`} backTo="/game/home" />
-      <Scoreboard clubs={report.clubs} score={report.score} status={t('match.fullTime')} />
+      <SubHeader title={t('report.title')} subtitle={`${matchMeta(t, report)} · ${formatDate(t, report.date)}`} backTo="/game/home" />
+      <Scoreboard clubs={report.clubs} score={report.score} status={report.cup && report.cup.pens.length === 2 ? `${t('match.fullTime')} · ${t('cup.pens', { home: report.cup.pens[0], away: report.cup.pens[1] })}` : t('match.fullTime')} />
       <Tabs
         label={t('report.title')}
         value={tab}

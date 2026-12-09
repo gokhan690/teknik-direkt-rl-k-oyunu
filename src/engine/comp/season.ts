@@ -28,6 +28,7 @@ import { pickName } from '../world/names';
 import { packNation } from '../world/pack';
 import { leagueRep } from '../world/worldgen';
 import { clubLevel, u19NewSeason } from '../youth/u19';
+import { bindCupFixtures, buildCups, cupSummaries, updateCoefficients } from './cup';
 import { doubleRoundRobin, roundDays } from './schedule';
 import { createTable } from './table';
 
@@ -52,14 +53,19 @@ export function scheduleFixtures(state: GameState): void {
     const days = roundDays(state.season, comp.weekday, comp.rounds);
     for (const pairing of pairings) {
       fixtures.push({
-        id: 0, comp: comp.id, round: pairing.round, day: days[pairing.round - 1]!, home: pairing.home, away: pairing.away,
+        id: 0, comp: comp.id, cup: -1, round: pairing.round, day: days[pairing.round - 1]!, home: pairing.home, away: pairing.away,
         played: false, hg: 0, ag: 0, att: 0, goals: [],
       });
     }
   }
-  fixtures.sort((a, b) => a.day - b.day || a.comp - b.comp || a.home - b.home);
+  // Kupalar: geçen sezonun arşivi katılımcıları belirler (ilk sezonda itibar sırası).
+  const archive = state.archive[state.archive.length - 1];
+  fixtures.push(...buildCups(state, archive && archive.season === state.season - 1 ? archive : undefined));
+  // Sıralama kararlıdır: aynı günün kupa yer tutucuları eklendikleri sırayı korur.
+  fixtures.sort((a, b) => a.day - b.day || a.cup - b.cup || a.comp - b.comp || a.round - b.round || a.home - b.home);
   fixtures.forEach((f, i) => (f.id = i));
   state.fixtures = fixtures;
+  bindCupFixtures(state);
 }
 
 /** Sezonun takvim olaylarını kuyruğa koyar: transfer dönemleri, sezon sonu, yeni sezon. */
@@ -152,7 +158,8 @@ export function endSeason(state: GameState): void {
   if (sponsorNews) addInboxItem(state, 'inbox.sponsorOffers', { count: userClub.fin.sponsorOffers.length }, { t: 'finance', id: 0 });
   const userComp = userClub.comp;
   const userPos = state.comps[userComp]!.table.findIndex((r) => r.club === userClub.id) + 1;
-  const archive: SeasonArchive = { season: state.season, comps, awards, userClub: userClub.id, userPos, userComp };
+  updateCoefficients(state);
+  const archive: SeasonArchive = { season: state.season, comps, awards, cups: cupSummaries(state), userClub: userClub.id, userPos, userComp };
   state.archive.push(archive);
   if (state.archive.length > HISTORY_LIMIT) state.archive.shift();
   addInboxItem(state, 'inbox.seasonEnd', { season: state.season, pos: userPos, comp: state.comps[userComp]!.name }, { t: 'season', id: state.season });

@@ -12,9 +12,10 @@ import { createYouth, endSeason, ensureSquad, scheduleFixtures, startSeason } fr
 describe('fikstür', () => {
   it('her kulüp 34 maç oynar: her hafta bir maç, 17 iç saha 17 deplasman', () => {
     const g = newGame('fikstur');
-    expect(g.fixtures).toHaveLength(2 * 18 * 17);
+    const league = g.fixtures.filter((f) => f.cup < 0);
+    expect(league).toHaveLength(2 * 18 * 17);
     for (const club of g.clubs) {
-      const mine = g.fixtures.filter((f) => f.home === club.id || f.away === club.id);
+      const mine = league.filter((f) => f.home === club.id || f.away === club.id);
       expect(mine).toHaveLength(34);
       expect(mine.filter((f) => f.home === club.id)).toHaveLength(17);
       expect(new Set(mine.map((f) => f.round)).size).toBe(34);
@@ -28,7 +29,8 @@ describe('fikstür', () => {
     g.fixtures.forEach((f, i) => {
       expect(f.id).toBe(i);
       if (i > 0) expect(f.day).toBeGreaterThanOrEqual(g.fixtures[i - 1]!.day);
-      expect(weekdayOf(f.day)).toBe(g.comps[f.comp]!.weekday);
+      if (f.cup < 0) expect(weekdayOf(f.day)).toBe(g.comps[f.comp]!.weekday);
+      else expect([1, 2, 3]).toContain(weekdayOf(f.day));
     });
     expect(toYmd(g.fixtures[0]!.day).month).toBe(8);
     expect(g.fixtures[g.fixtures.length - 1]!.day).toBeLessThanOrEqual(fromYmd(2027, 5, 31));
@@ -38,10 +40,11 @@ describe('fikstür', () => {
     const a = newGame('fikstur');
     const b = newGame('fikstur');
     expect(a.fixtures).toEqual(b.fixtures);
-    const first = a.fixtures.slice(0, 9).map((f) => [f.home, f.away]);
+    const opening = () => a.fixtures.filter((f) => f.cup < 0).slice(0, 9).map((f) => [f.home, f.away]);
+    const first = opening();
     a.season++;
     scheduleFixtures(a);
-    expect(a.fixtures.slice(0, 9).map((f) => [f.home, f.away])).not.toEqual(first);
+    expect(opening()).not.toEqual(first);
   });
 });
 
@@ -81,7 +84,7 @@ describe('sezon sonu ve yeni sezon', () => {
     for (const id of up) expect(g.clubs[id]!.comp).toBe(0);
     expect(g.comps.map((c) => c.clubs.length)).toEqual([18, 18]);
     expect(stateProblems(g)).toEqual([]);
-    expect(g.fixtures).toHaveLength(612);
+    expect(g.fixtures.filter((f) => f.cup < 0)).toHaveLength(612);
     expect(g.fixtures.every((f) => !f.played)).toBe(true);
     expect(g.transfers.window).toBe(1);
     for (const p of g.players) {

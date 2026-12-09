@@ -251,6 +251,14 @@ export const BALANCE = {
     moraleResult: [4, 0, -4],
     moraleDrift: 0.08,
   },
+  /** Kupalar: penaltı atışlarında isabet olasılığı (atıcıların bitiricilik + soğukkanlılığı, kalecinin gücü). */
+  cup: {
+    penBase: 0.76,
+    penAttr: 120,
+    penPerAttr: 0.0012,
+    penKeeper: 110,
+    penPerKeeper: 0.001,
+  },
   /** Hızlı sonuç modeli (tam motorla oynanmayan ligler): gol sayısı takım gücünden Poisson dağılımıyla çıkar. */
   quick: {
     /** Takım başına ortalama gol, CA farkı başına etki (üstel), ev sahibi avantajı. */

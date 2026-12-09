@@ -11,6 +11,7 @@ import {
   clubView, fixturesView, seasonSummaryView, statsView, tableView, type ClubView, type FixturesArgs, type FixturesView,
   type SeasonSummaryView, type StatsView, type TableView,
 } from '../views/comp';
+import { cupsView, cupView, type CupRef, type CupView } from '../views/cup';
 import { homeView, inboxView, shellView, type HomeView, type InboxItemView, type ShellView } from '../views/home';
 import { matchView, reportView, type MatchView, type ReportView } from '../views/matchView';
 import { facilitiesView, type FacilitiesView } from '../views/facilities';
@@ -46,6 +47,8 @@ export interface Queries {
   table: { args: { comp?: number }; result: TableView };
   fixtures: { args: FixturesArgs; result: FixturesView };
   stats: { args: { comp?: number }; result: StatsView };
+  cups: { args: Record<string, never>; result: CupRef[] };
+  cup: { args: { id?: number }; result: CupView };
   club: { args: { id?: number }; result: ClubView };
   offers: { args: NoArgs; result: OffersView };
   finance: { args: NoArgs; result: FinanceView };
@@ -65,7 +68,7 @@ export type QueryResults = { [K in QueryType]: Queries[K]['result'] };
 
 export const QUERY_TYPES: readonly QueryType[] = [
   'shell', 'home', 'inbox', 'debug', 'catalog', 'squad', 'player', 'search', 'tactic', 'table', 'fixtures', 'stats',
-  'club', 'offers', 'finance', 'facilities', 'training', 'youth', 'scouting', 'match', 'report', 'seasonSummary',
+  'cups', 'cup', 'club', 'offers', 'finance', 'facilities', 'training', 'youth', 'scouting', 'match', 'report', 'seasonSummary',
 ];
 
 export function hashGame(state: GameState): string {
@@ -108,6 +111,10 @@ export function runQuery(state: GameState, type: QueryType, rawArgs: unknown = {
       return fixturesView(state, a as AnyArgs['fixtures']);
     case 'stats':
       return statsView(state, (a as AnyArgs['stats']).comp);
+    case 'cups':
+      return cupsView(state);
+    case 'cup':
+      return cupView(state, (a as AnyArgs['cup']).id);
     case 'club':
       return clubView(state, (a as AnyArgs['club']).id);
     case 'offers':

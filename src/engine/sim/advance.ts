@@ -10,6 +10,7 @@ import { developU19, playU19Round } from '../youth/u19';
 import { scoutWeek } from '../scout/scouting';
 import { completeProjects } from '../finance/facilities';
 import { BALANCE } from '../balance';
+import { fixtureIsActive } from '../comp/cup';
 import { endSeason, ensureSquad, startSeason } from '../comp/season';
 import { fromYmd, toYmd } from '../core/gameDate';
 import { deriveRng } from '../core/rng';
@@ -171,12 +172,12 @@ function runDay(state: GameState, onMatch?: (match: MatchState, fixture: Fixture
     const user = state.user.clubId;
     for (let i = from; i < to; i++) {
       const fixture = state.fixtures[i]!;
-      if (fixture.played) continue;
+      if (fixture.played || fixture.home < 0) continue;
       if (fixture.home === user || fixture.away === user) {
         state.pending = { kind: 'match', fixture: fixture.id };
         stop = 'match';
       } else {
-        if (state.world.active.includes(state.comps[fixture.comp]!.nation)) {
+        if (fixtureIsActive(state, fixture)) {
           const match = simulateFixture(state, fixture, income);
           onMatch?.(match, fixture);
         } else quickFixture(state, fixture, income);

@@ -5,6 +5,7 @@
  */
 
 import { BALANCE } from '../balance';
+import { applyCupResult } from '../comp/cup';
 import { applyResult } from '../comp/table';
 import { clamp, exp } from '../core/detMath';
 import { poisson } from '../core/dist';
@@ -116,7 +117,6 @@ function playSide(state: GameState, rng: Rng, club: Club, side: QuickSide, goals
 export function quickFixture(state: GameState, fixture: Fixture, expectedIncome: (club: Club) => number): void {
   const home = state.clubs[fixture.home]!;
   const away = state.clubs[fixture.away]!;
-  const comp = state.comps[fixture.comp]!;
   const rng = deriveRng(state.meta.seed, 'quick', state.season, fixture.id);
   const h = quickSide(state, home);
   const a = quickSide(state, away);
@@ -128,8 +128,12 @@ export function quickFixture(state: GameState, fixture: Fixture, expectedIncome:
   fixture.ag = ag;
   fixture.att = attendance(state, home, away);
   fixture.goals = [];
-  applyResult(comp.table, comp.rules, home.id, away.id, hg, ag);
+  if (fixture.cup < 0) {
+    const comp = state.comps[fixture.comp]!;
+    applyResult(comp.table, comp.rules, home.id, away.id, hg, ag);
+  }
   earn(home, L.tickets, matchdayIncome(state, home, fixture.att, expectedIncome(home)));
   playSide(state, rng, home, h, hg, ag);
   playSide(state, rng, away, a, ag, hg);
+  applyCupResult(state, fixture);
 }
