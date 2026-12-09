@@ -1,0 +1,191 @@
+import { describe, expect, it } from 'vitest';
+import { canonicalParse, canonicalStringify, hashValue } from '../core/hash';
+import type { GameState } from '../model/state';
+import { setupMatch } from '../sim/matchday';
+import { newGame } from '../testkit';
+import { cloneTactic } from '../tactics/tactic';
+import { applyMatchTactic, isFinished, playToEnd, stepMatch, substitute } from './engine';
+import { matchRatings, minutesPlayed } from './rating';
+import { CT, EV, type MatchState } from './types';
+
+function fresh(seed = 'mac', fixture = 0, verbose = false): { g: GameState; ms: MatchState } {
+  const g = newGame(seed);
+  const ms = setupMatch(g, g.fixtures[fixture]!, verbose, [true, true]);
+  return { g, ms };
+}
+
+const roundTrip = (ms: MatchState) => canonicalParse(canonicalStringify(ms)) as MatchState;
+
+describe('maç motoru — determinizm', () => {
+  it('aynı tohum ve fikstür aynı maçı üretir', () => {
+    const a = fresh().ms;
+    const b = fresh().ms;
+    playToEnd(a);
+    playToEnd(b);
+    expect(hashValue(a)).toBe(hashValue(b));
+  });
+
+  it('farklı fikstür farklı maç üretir', () => {
+    const a = fresh('mac', 0).ms;
+    const b = fresh('mac', 1).ms;
+    playToEnd(a);
+    playToEnd(b);
+    expect(hashValue(a)).not.toBe(hashValue(b));
+  });
+
+  it('duraklat → kaydet → yükle → devam, kesintisiz oynatmayla aynı sonucu verir', () => {
+    const straight = fresh('duraklat').ms;
+    playToEnd(straight);
+
+    let paused = fresh('duraklat').ms;
+    for (let guard = 0; guard < 500 && !isFinished(paused); guard++) {
+      const base = paused.period === 2 ? 2700 : paused.sec;
+      stepMatch(paused, base + 137);
+      paused = roundTrip(paused);
+    }
+    expect(isFinished(paused)).toBe(true);
+    expect(hashValue(paused)).toBe(hashValue(straight));
+  });
+
+  it('anlatım açık olması sonucu değiştirmez', () => {
+    const quiet = fresh('anlatim', 3, false).ms;
+    const verbose = fresh('anlatim', 3, true).ms;
+    playToEnd(quiet);
+    playToEnd(verbose);
+    expect(verbose.score).toEqual(quiet.score);
+    expect(verbose.teams[0].stats).toEqual(quiet.teams[0].stats);
+    expect(verbose.rng).toEqual(quiet.rng);
+    expect(verbose.events.length).toBeGreaterThan(quiet.events.length);
+  });
+});
+
+describe('maç motoru — tutarlılık', () => {
+  it('skor, gol olayları ve oyuncu sayaçları birbirini tutar', () => {
+    for (let fixture = 0; fixture < 12; fixture++) {
+      const { ms } = fresh('tutarli', fixture, true);
+      playToEnd(ms);
+      const goals = [0, 0];
+      for (const e of ms.events) if (e.t === EV.goal || e.t === EV.ownGoal) goals[e.s]!++;
+      expect(goals).toEqual(ms.score);
+      for (const side of [0, 1]) {
+        const team = ms.teams[side]!;
+        const scored = ms.players.filter((p) => p.side === side).reduce((n, p) => n + p.c[CT.goal]!, 0);
+        const own = ms.players.filter((p) => p.side !== side).reduce((n, p) => n + p.c[CT.ownGoal]!, 0);
+        expect(scored + own).toBe(ms.score[side]);
+        expect(team.stats.onTarget).toBeLessThanOrEqual(team.stats.shots);
+        expect(team.stats.passOk).toBeLessThanOrEqual(team.stats.passes);
+        expect(team.stats.shots).toBeGreaterThanOrEqual(ms.score[side]! - own);
+        const onPitch = ms.players.filter((p) => p.side === side && p.slot >= 0).length;
+        expect(onPitch).toBeLessThanOrEqual(11);
+        expect(onPitch).toBeGreaterThanOrEqual(7);
+        expect(team.subsLeft).toBeGreaterThanOrEqual(0);
+      }
+      expect(ms.teams[0].stats.poss + ms.teams[1].stats.poss).toBeGreaterThan(4500);
+      const last = ms.events[ms.events.length - 1]!;
+      expect(last.t).toBe(EV.fullTime);
+      for (const p of ms.players) {
+        expect(p.cond).toBeGreaterThanOrEqual(0);
+        expect(p.cond).toBeLessThanOrEqual(100);
+        if (p.onAt >= 0) expect(minutesPlayed(ms, p)).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('devre arasında durur ve ikinci yarı 45. dakikadan başlar', () => {
+    const { ms } = fresh('devre', 2, true);
+    stepMatch(ms, 100000);
+    expect(ms.period).toBe(2);
+    expect(ms.events[ms.events.length - 1]!.t).toBe(EV.halfTime);
+    stepMatch(ms, 2700 + 60);
+    expect(ms.period).toBe(3);
+    expect(ms.sec).toBeGreaterThanOrEqual(2700);
+    expect(ms.sec).toBeLessThan(2700 + 200);
+  });
+
+  it('maç puanları 1–10 aralığındadır ve maçın oyuncusu sahaya çıkmıştır', () => {
+    const { ms } = fresh('puan', 4);
+    playToEnd(ms);
+    const { ratings, motm } = matchRatings(ms);
+    ms.players.forEach((p, i) => {
+      if (p.onAt < 0) expect(ratings[i]).toBe(0);
+      else {
+        expect(ratings[i]!).toBeGreaterThanOrEqual(10);
+        expect(ratings[i]!).toBeLessThanOrEqual(100);
+      }
+    });
+    expect(ms.players[motm]!.onAt).toBeGreaterThanOrEqual(0);
+  });
+
+  it('güçlü takım zayıf takıma karşı çoğunlukla kazanır', () => {
+    const g = newGame('guc');
+    const byRep = [...g.clubs].sort((a, b) => b.rep - a.rep);
+    const strong = byRep[0]!;
+    const weak = byRep[byRep.length - 1]!;
+    let strongPts = 0;
+    let weakPts = 0;
+    for (let i = 0; i < 30; i++) {
+      const fixture = { ...g.fixtures[i]!, home: i % 2 === 0 ? strong.id : weak.id, away: i % 2 === 0 ? weak.id : strong.id };
+      const ms = setupMatch(g, fixture, false, [true, true]);
+      playToEnd(ms);
+      const s = i % 2 === 0 ? 0 : 1;
+      if (ms.score[s]! > ms.score[1 - s]!) strongPts += 3;
+      else if (ms.score[s]! < ms.score[1 - s]!) weakPts += 3;
+      else {
+        strongPts++;
+        weakPts++;
+      }
+    }
+    expect(strongPts).toBeGreaterThan(weakPts * 3);
+  });
+});
+
+describe('maç motoru — kullanıcı müdahaleleri', () => {
+  it('oyuncu değişikliği hakkı azaltır, çıkan oyuncu geri giremez', () => {
+    const { ms } = fresh('degisiklik', 0, true);
+    ms.auto = [false, true];
+    stepMatch(ms, 600);
+    const team = ms.teams[0];
+    const benchIndex = ms.players.findIndex((p) => p.side === 0 && p.slot === -1);
+    const outIndex = team.xi[9]!;
+    expect(substitute(ms, 0, 9, benchIndex)).toBe(true);
+    expect(team.subsLeft).toBe(ms.subsAllowed - 1);
+    expect(ms.players[outIndex]!.slot).toBe(-2);
+    expect(ms.players[benchIndex]!.slot).toBe(9);
+    expect(substitute(ms, 0, 8, outIndex)).toBe(false);
+    expect(substitute(ms, 1, 8, benchIndex)).toBe(false);
+    expect(ms.events.some((e) => e.t === EV.sub)).toBe(true);
+    playToEnd(ms);
+    expect(isFinished(ms)).toBe(true);
+  });
+
+  it('hak bitince değişiklik reddedilir', () => {
+    const { ms } = fresh('hak', 0);
+    ms.auto = [false, true];
+    stepMatch(ms, 300);
+    let done = 0;
+    for (let slot = 1; slot <= 10; slot++) {
+      const benchIndex = ms.players.findIndex((p) => p.side === 0 && p.slot === -1);
+      if (benchIndex >= 0 && substitute(ms, 0, slot, benchIndex)) done++;
+    }
+    expect(done).toBe(ms.subsAllowed);
+  });
+
+  it('maç içi taktik değişikliği uygulanır; sahada olmayan oyuncu içeren taktik reddedilir', () => {
+    const { g, ms } = fresh('taktik', 0);
+    ms.auto = [false, true];
+    stepMatch(ms, 900);
+    const next = cloneTactic(ms.teams[0].tactic);
+    next.mentality = 5;
+    next.tempo = 3;
+    const a = next.slots[9]!.player;
+    next.slots[9]!.player = next.slots[10]!.player;
+    next.slots[10]!.player = a;
+    expect(applyMatchTactic(ms, 0, next)).toBe(true);
+    expect(ms.teams[0].tactic.mentality).toBe(5);
+    const bad = cloneTactic(next);
+    bad.slots[5]!.player = g.clubs[30]!.squad[0]!;
+    expect(applyMatchTactic(ms, 0, bad)).toBe(false);
+    playToEnd(ms);
+    expect(isFinished(ms)).toBe(true);
+  });
+});
