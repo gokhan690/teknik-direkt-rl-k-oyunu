@@ -208,6 +208,8 @@ function generateNation(pack: DataPack, seed: string, nationIndex: number, start
         squad: [],
         loanedOut: [],
         projects: [],
+        regime: { intensity: 1, focus: 0 },
+        u19: [],
         tactic: createTactic(rng.int(0, FORMATION_COUNT - 1)),
         history: [],
       };
@@ -226,6 +228,7 @@ function generateNation(pack: DataPack, seed: string, nationIndex: number, start
       table: [],
       rounds: (league.clubs - 1) * 2,
       weekday: league.weekday,
+      u19: { table: [], round: 0 },
     });
   });
 

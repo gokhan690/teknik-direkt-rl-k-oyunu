@@ -3,6 +3,7 @@
  * Kullanıcının maçı da arka plandaki maçlar da buradan geçer.
  */
 
+import { watchMatch } from '../scout/scouting';
 import { BALANCE } from '../balance';
 import { applyResult } from '../comp/table';
 import { deriveRng } from '../core/rng';
@@ -93,6 +94,7 @@ export function applyMatchResult(
   // Maça çıkmayan cezalıların cezası bir maç azalır (yeni cezalar eklenmeden önce).
   const played = new Set<number>();
   for (const mp of ms.players) if (mp.onAt >= 0) played.add(mp.id);
+  if (involvesUser) watchMatch(state, played);
   for (const club of [home, away]) {
     for (const id of club.squad) {
       const p = findPlayer(state, id);

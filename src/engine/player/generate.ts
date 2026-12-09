@@ -128,6 +128,8 @@ export function createPlayer(rng: Rng, spec: PlayerSpec): Player {
     clubId: null,
     contract: null,
     joined: spec.today,
+    focus: 0,
+    known: 0,
     value: 0,
     listed: false,
     forLoan: false,

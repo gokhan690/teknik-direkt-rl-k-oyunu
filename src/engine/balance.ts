@@ -281,6 +281,54 @@ export const BALANCE = {
     caSpread: 7,
     paGain: [20, 72],
     facilityBonus: 1.6,
+    /** U19: yıllık yeni genç sayısı, başlangıç kadrosu, kadro üst sınırı, ayrılma yaşı. */
+    u19Intake: [4, 6],
+    u19Start: 12,
+    u19Max: 22,
+    u19MaxAge: 19,
+    /** U19'a 15–16 yaşında gelen gencin CA'sı: 16–18 yaş üretimine göre yaş başına bu kadar düşük başlar. */
+    u19AgeStep: 3,
+    u19Offset: -10,
+    /** A takıma çıkarılabilecek en küçük yaş; YZ en az bu yaştakileri çıkarır. */
+    promoteAge: 16,
+    aiPromoteAge: 17,
+    /** U19 ligi hızlı sonuç: takım başına ortalama gol, güç farkının etkisi, ev sahibi avantajı. */
+    u19Goals: 1.4,
+    u19Strength: 0.035,
+    u19Home: 0.12,
+  },
+  training: {
+    /** Yoğunluk [hafif, olağan, yoğun]: gelişim, antrenman sakatlığı, gece toparlanması, maç hazırlığı kaybı çarpanları. */
+    growth: [0.88, 1, 1.12],
+    injury: [0.6, 1, 1.5],
+    recovery: [1.1, 1, 0.9],
+    sharpDecay: [1.3, 1, 0.75],
+    /** Takım ve bireysel odak: gelişen özelliğin seçiminde o grubun ağırlık çarpanı. */
+    teamFocus: 1.8,
+    playerFocus: 2.5,
+  },
+  scouting: {
+    /** Başlangıç bilgisi: kendi ligi, ülkedeki diğer lig, serbest oyuncu, sonradan ortaya çıkan oyuncu. */
+    knownLeague: 55,
+    knownNation: 35,
+    knownFree: 30,
+    knownNew: 20,
+    /** Bilgi bu düzeye ulaşınca özellikler tam görünür; altında her `step` puan için ±1 belirsizlik. */
+    exact: 90,
+    step: 15,
+    /** Görev süreleri (gün): oyuncu, lig, genç yetenekler, serbest oyuncular. */
+    days: [10, 28, 35, 21],
+    /** Havuz görevlerinde haftada izlenen oyuncu sayısı ve izlemenin bilgi katkısı; raporda önerilen oyuncu sayısı. */
+    perWeek: 6,
+    gain: 40,
+    reportSize: 5,
+    reportsKept: 12,
+    /** Rakip olarak izlenen oyuncunun bilgi artışı ve üst sınırı. */
+    matchGain: 6,
+    matchCap: 85,
+    /** Gözlemci sayısı: taban + itibar bu eşiği aşınca bir fazlası. */
+    scouts: 2,
+    extraScoutRep: 6000,
   },
   transfer: {
     /** YZ kulübünün dönem içinde bir günde harekete geçme olasılığı. */

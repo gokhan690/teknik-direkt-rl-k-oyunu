@@ -3,7 +3,10 @@ import { BALANCE } from '../balance';
 import { fromYmd } from '../core/gameDate';
 import { deriveRng } from '../core/rng';
 import { A, ATTR_COUNT, ATTR_MAX, ATTR_MIN, P, POS_COUNT, POS_NATURAL } from '../model/attrs';
-import { developPlayer, retirementChance } from './develop';
+import { developPlayer, focusGroup, retirementChance } from './develop';
+import { setPlayerFocus, setTraining } from './training';
+import { runQuery } from '../sim/queries';
+import { newGame } from '../testkit';
 import { createPlayer, generateAttrs } from './generate';
 import { INJURIES, injuryDays, pickInjuryKind } from './injury';
 import { bestPosition, computeCa, familiarity, naturalPositions, positionRating, ratingAt } from './rating';
@@ -111,6 +114,55 @@ describe('gelişim', () => {
     expect(p.ca).toBeGreaterThan(95);
     expect(p.ca).toBeLessThanOrEqual(p.pa);
     expect(p.ca).toBe(computeCa(p.attrs, p.pos));
+  });
+
+  it('antrenman düzeni: ağır yoğunluk daha hızlı geliştirir, odak seçilen grubu öne çeker', () => {
+    const grow = (rate: number, own: number) => {
+      let ca = 0;
+      let physical = 0;
+      for (let n = 0; n < 12; n++) {
+        const p = make(P.MC, 18, 80, 150, `duzen${n}`);
+        const before = [...p.attrs];
+        const rng = rngOf(`duzen${n}`);
+        for (let week = 0; week < 104; week++) developPlayer(rng, p, TODAY + week * 7, 6, { rate, team: 0, own });
+        ca += p.ca;
+        for (let i = A.pace; i <= A.agility; i++) physical += p.attrs[i]! - before[i]!;
+      }
+      return { ca, physical };
+    };
+    const T = BALANCE.training;
+    const light = grow(T.growth[0]!, 0);
+    const normal = grow(T.growth[1]!, 0);
+    const heavy = grow(T.growth[2]!, 0);
+    expect(light.ca).toBeLessThan(normal.ca);
+    expect(normal.ca).toBeLessThan(heavy.ca);
+    expect(grow(1, 3).physical).toBeGreaterThan(normal.physical * 1.2);
+    expect(focusGroup(A.pace)).toBe(3);
+    expect(focusGroup(A.decisions)).toBe(2);
+    expect(focusGroup(0)).toBe(1);
+  });
+
+  it('antrenman komutları: düzen ve bireysel odak; geçersiz değer reddedilir', () => {
+    const g = newGame();
+    const club = g.clubs[g.user.clubId]!;
+    setTraining(g, 2, 3);
+    expect(club.regime).toEqual({ intensity: 2, focus: 3 });
+    expect(() => setTraining(g, 3, 0)).toThrow(/badCommand/);
+    expect(() => setTraining(g, 1, 4)).toThrow(/badCommand/);
+    const own = g.players.find((p) => p.clubId === club.id)!;
+    setPlayerFocus(g, own.id, 2);
+    expect(own.focus).toBe(2);
+    setPlayerFocus(g, club.u19[0]!.id, 1);
+    expect(club.u19[0]!.focus).toBe(1);
+    const other = g.players.find((p) => p.clubId !== club.id)!;
+    expect(() => setPlayerFocus(g, other.id, 1)).toThrow(/badCommand/);
+    expect(() => setPlayerFocus(g, own.id, 7)).toThrow(/badCommand/);
+    const view = runQuery(g, 'training');
+    expect(view).toMatchObject({ intensity: 2, focus: 3 });
+    expect(view.effects.growth).toBeGreaterThan(100);
+    expect(view.effects.injury).toBeGreaterThan(100);
+    expect(view.players.find((p) => p.id === own.id)!.focus).toBe(2);
+    expect(runQuery(g, 'youth').players.find((p) => p.id === club.u19[0]!.id)!.focus).toBe(1);
   });
 
   it('yaşlı oyuncu geriler; önce fiziksel özellikler düşer', () => {

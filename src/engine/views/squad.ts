@@ -13,9 +13,10 @@ import { askingPrice, isWindowOpen, ownerOf } from '../transfer/market';
 import { releaseCost } from '../transfer/offers';
 import { findPlayer, squadOf } from '../world/lookup';
 import {
-  clubRef, clubRefById, dateView, injuryView, playerRow, toAttr, toOverall, toStars, type ClubRef, type DateView,
+  clubRef, clubRefById, dateView, injuryView, playerRow, toAttr, toOverall, type ClubRef, type DateView,
   type InjuryView, type PlayerRow,
 } from './common';
+import { fogFor } from './fog';
 
 export interface SquadView {
   club: ClubRef;
@@ -56,15 +57,23 @@ export interface PlayerView {
   foot: number;
   club: ClubRef | null;
   own: boolean;
-  /** ATTR sırasıyla görünen özellikler 1..20. */
+  /** Kullanıcının oyuncu hakkındaki bilgisi 0..100 ve süren gözlem görevi var mı. */
+  known: number;
+  scouted: boolean;
+  /** Bireysel antrenman odağı (0 yok, 1 teknik, 2 zihinsel, 3 fiziksel). */
+  focus: number;
+  /** ATTR sırasıyla görünen özellikler 1..20; az tanınan oyuncuda `attrs`–`attrsHi` aralığı. */
   attrs: number[];
+  attrsHi: number[];
   /** POS sırasıyla mevki yatkınlığı 0..20. */
   positions: number[];
   /** POS sırasıyla o mevkideki genel güç 1..99. */
   posOvr: number[];
   bestPos: number;
   ovr: number;
+  ovrHi: number;
   pot: number;
+  potHi: number;
   cond: number;
   sharp: number;
   morale: number;
@@ -117,7 +126,17 @@ export function playerView(state: GameState, id: number): PlayerView {
   );
   const c = p.contract;
   const posOvr: number[] = [];
-  for (let pos = 0; pos < POS_COUNT; pos++) posOvr.push(toOverall(ratingAt(p.attrs, p.pos, pos)));
+  // Sisli oyuncuda mevki güçleri de genel güçle aynı kadar kaydırılır.
+  const shift = toOverall(ratingAt(p.attrs, p.pos, row.positions[0]!)) - row.ovr;
+  for (let pos = 0; pos < POS_COUNT; pos++) posOvr.push(Math.max(1, toOverall(ratingAt(p.attrs, p.pos, pos)) - shift));
+  const fog = fogFor(state, p, 'attrs');
+  const attrs: number[] = [];
+  const attrsHi: number[] = [];
+  for (const raw of p.attrs) {
+    const [lo, hi] = fog.range(toAttr(raw), fog.width, 1, 20);
+    attrs.push(lo);
+    attrsHi.push(hi);
+  }
   const offer = state.transfers.offers.find(
     (o) => o.player === id && o.from === userClub.id && o.kind !== 'renew' && (o.status === 'pending' || o.status === 'countered' || o.status === 'agreed'),
   );
@@ -133,12 +152,18 @@ export function playerView(state: GameState, id: number): PlayerView {
     foot: p.foot,
     club: row.club,
     own,
-    attrs: p.attrs.map(toAttr),
+    known: row.known,
+    scouted: state.scouting.missions.some((m) => m.kind === 0 && m.target === id),
+    focus: p.focus,
+    attrs,
+    attrsHi,
     positions: [...p.pos],
     posOvr,
     bestPos: row.positions[0]!,
     ovr: row.ovr,
-    pot: toStars(p.pa),
+    ovrHi: row.ovrHi,
+    pot: row.pot,
+    potHi: row.potHi,
     cond: p.cond,
     sharp: p.sharp,
     morale: p.morale,
@@ -218,13 +243,13 @@ export function searchView(state: GameState, args: SearchArgs): SearchView {
   }
   let rows = matches.map((p) => playerRow(state, p));
   if (args.group !== undefined) rows = rows.filter((r) => GROUP_OF_POS[r.positions[0]!] === args.group);
-  if (args.minOvr !== undefined) rows = rows.filter((r) => r.ovr >= args.minOvr!);
+  if (args.minOvr !== undefined) rows = rows.filter((r) => r.ovrHi >= args.minOvr!);
   const sort = args.sort ?? 'ovr';
   rows.sort((a, b) => {
     if (sort === 'value') return b.value - a.value || a.id - b.id;
     if (sort === 'age') return a.age - b.age || b.ovr - a.ovr || a.id - b.id;
-    if (sort === 'pot') return b.pot - a.pot || b.ovr - a.ovr || a.id - b.id;
-    return b.ovr - a.ovr || a.value - b.value || a.id - b.id;
+    if (sort === 'pot') return b.pot + b.potHi - a.pot - a.potHi || b.ovr - a.ovr || a.id - b.id;
+    return b.ovr + b.ovrHi - a.ovr - a.ovrHi || a.value - b.value || a.id - b.id;
   });
   const limit = Math.max(1, Math.min(100, args.limit ?? 50));
   return { rows: rows.slice(0, limit), total: rows.length, windowOpen: isWindowOpen(state) };

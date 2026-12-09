@@ -27,12 +27,12 @@ import { addPlayer, removePlayers, squadOf } from '../world/lookup';
 import { pickName } from '../world/names';
 import { packNation } from '../world/pack';
 import { leagueRep } from '../world/worldgen';
+import { clubLevel, u19NewSeason } from '../youth/u19';
 import { doubleRoundRobin, roundDays } from './schedule';
 import { createTable } from './table';
 
 const Y = BALANCE.youth;
 const T = BALANCE.transfer;
-const W = BALANCE.world;
 const R = BALANCE.reputation;
 
 /** Kariyer geçmişinde tutulan en fazla sezon satırı. */
@@ -257,17 +257,6 @@ function expireContracts(state: GameState, rng: Rng): void {
   }
 }
 
-const YOUTH_POSITIONS: readonly number[] = [
-  P.GK, P.DL, P.DC, P.DC, P.DR, P.DM, P.MC, P.MC, P.ML, P.MR, P.AML, P.AMC, P.AMR, P.ST, P.ST,
-];
-
-/** Kulübün yetenek düzeyi (ilk 16 oyuncunun ortalaması; kadro boşsa itibardan). */
-function clubLevel(state: GameState, club: Club): number {
-  const squad = squadOf(state, club).sort((a, b) => b.ca - a.ca || a.id - b.id).slice(0, 16);
-  if (squad.length < 11) return W.caBase + club.rep * W.caPerRep;
-  return squad.reduce((s, p) => s + p.ca, 0) / squad.length;
-}
-
 /** Altyapıdan (ya da acil durumda) kulübe oyuncu üretir. */
 export function createYouth(state: GameState, rng: Rng, club: Club, pos: number, emergency: boolean): Player {
   const nation = packNation(state, club.nation);
@@ -280,6 +269,7 @@ export function createYouth(state: GameState, rng: Rng, club: Club, pos: number,
   });
   player.clubId = club.id;
   player.sharp = 50;
+  player.known = club.id === state.user.clubId ? 100 : BALANCE.scouting.knownNew;
   player.contract = makeContract(state, {
     wage: roundMoney(wageDemand(player, state.today)), years: emergency ? 1 : 3, role: emergency ? 3 : 4, signing: 0,
     appFee: 0, goalBonus: 0, clause: 0,
@@ -291,18 +281,6 @@ export function createYouth(state: GameState, rng: Rng, club: Club, pos: number,
   return player;
 }
 
-function youthIntake(state: GameState, rng: Rng): void {
-  for (const club of state.clubs) {
-    const count = rng.int(Y.intake[0]!, Y.intake[1]!);
-    const start = rng.int(0, YOUTH_POSITIONS.length - 1);
-    for (let i = 0; i < count; i++) {
-      // Her kulüpte her yıl en az bir kaleci adayı çıkmaz; mevkiler listeden kaydırılarak seçilir.
-      const pos = YOUTH_POSITIONS[(start + i * 4) % YOUTH_POSITIONS.length]!;
-      createYouth(state, rng, club, pos, false);
-    }
-    if (club.id === state.user.clubId) addInboxItem(state, 'inbox.youthIntake', { count }, { t: 'club', id: club.id });
-  }
-}
 
 const GROUP_POSITIONS: readonly number[] = [P.GK, P.DC, P.DL, P.MC, P.AMR, P.ST];
 
@@ -401,7 +379,9 @@ export function startSeason(state: GameState): void {
   returnLoans(state);
   retirePlayers(state, rng);
   expireContracts(state, rng);
-  youthIntake(state, rng);
+  const youth = u19NewSeason(state, rng);
+  addInboxItem(state, 'inbox.youthIntake', { count: youth.joined }, { t: 'youth', id: 0 });
+  if (youth.left > 0) addInboxItem(state, 'inbox.youthReleased', { count: youth.left }, { t: 'youth', id: 0 });
   for (const club of state.clubs) {
     if (club.id !== state.user.clubId) trimSquad(state, club);
     ensureSquad(state, club, rng);

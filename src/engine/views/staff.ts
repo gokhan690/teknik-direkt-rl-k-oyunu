@@ -1,0 +1,154 @@
+/** Antrenman, altyapı ve scouting görünümleri. */
+
+import { BALANCE } from '../balance';
+import { compareRows } from '../comp/table';
+import { ageOn, fromYmd } from '../core/gameDate';
+import type { GameState, Player } from '../model/state';
+import { bestPosition, naturalPositions, ratingAt } from '../player/rating';
+import { scoutCount } from '../scout/scouting';
+import { findPlayer, squadOf } from '../world/lookup';
+import { clubRef, dateView, playerRow, toAttr, toOverall, toStars, type ClubRef, type DateView, type PlayerRow } from './common';
+
+const TR = BALANCE.training;
+const Y = BALANCE.youth;
+const pct = (x: number) => Math.round(x * 100);
+
+export interface TrainingView {
+  intensity: number;
+  focus: number;
+  /** Tesis seviyesi 1..10. */
+  facility: number;
+  /** Seçili yoğunluğun etkileri, normal düzene göre yüzde (100 = aynı). */
+  effects: { growth: number; injury: number; recovery: number; sharp: number };
+  /** Her yoğunluk düzeyinin etkileri (seçim ekranı için). */
+  levels: { growth: number; injury: number; recovery: number }[];
+  players: { id: number; first: string; last: string; age: number; pos: number; ovr: number; pot: number; focus: number }[];
+}
+
+export function trainingView(state: GameState): TrainingView {
+  const club = state.clubs[state.user.clubId]!;
+  const i = club.regime.intensity;
+  const players = squadOf(state, club).map((p) => {
+    const row = playerRow(state, p);
+    return { id: p.id, first: p.first, last: p.last, age: row.age, pos: row.positions[0]!, ovr: row.ovr, pot: row.pot, focus: p.focus };
+  });
+  players.sort((a, b) => a.pos - b.pos || b.ovr - a.ovr || a.id - b.id);
+  return {
+    intensity: i,
+    focus: club.regime.focus,
+    facility: club.training,
+    effects: {
+      growth: pct(TR.growth[i]!), injury: pct(TR.injury[i]!), recovery: pct(TR.recovery[i]!), sharp: pct(2 - TR.sharpDecay[i]!),
+    },
+    levels: TR.growth.map((g, k) => ({ growth: pct(g), injury: pct(TR.injury[k]!), recovery: pct(TR.recovery[k]!) })),
+    players,
+  };
+}
+
+export interface YouthRow {
+  id: number;
+  first: string;
+  last: string;
+  age: number;
+  positions: number[];
+  ovr: number;
+  pot: number;
+  focus: number;
+  apps: number;
+  goals: number;
+  /** ATTR sırasıyla özellikler 1..20. */
+  attrs: number[];
+  /** A takıma çıkarılabilir yaşta mı; bu sezonun sonunda yaşı doluyor mu. */
+  canPromote: boolean;
+  leaving: boolean;
+}
+
+export interface YouthView {
+  /** Altyapı tesisi seviyesi 1..10. */
+  facility: number;
+  players: YouthRow[];
+  max: number;
+  squadFull: boolean;
+  table: { club: ClubRef; own: boolean; played: number; points: number; gd: number }[];
+  round: number;
+}
+
+function youthRow(state: GameState, p: Player, nextSeason: number): YouthRow {
+  const best = bestPosition(p.attrs, p.pos);
+  const age = ageOn(p.birth, state.today);
+  return {
+    id: p.id,
+    first: p.first,
+    last: p.last,
+    age,
+    positions: [best, ...naturalPositions(p.pos).filter((x) => x !== best)],
+    ovr: toOverall(ratingAt(p.attrs, p.pos, best)),
+    pot: toStars(p.pa),
+    focus: p.focus,
+    apps: p.stats.apps,
+    goals: p.stats.goals,
+    attrs: [...p.attrs].map(toAttr),
+    canPromote: age >= Y.promoteAge,
+    leaving: ageOn(p.birth, nextSeason) >= Y.u19MaxAge,
+  };
+}
+
+export function youthView(state: GameState): YouthView {
+  const club = state.clubs[state.user.clubId]!;
+  const comp = state.comps[club.comp]!;
+  const nextSeason = fromYmd(state.season + 1, 7, 1);
+  const players = club.u19.map((p) => youthRow(state, p, nextSeason));
+  players.sort((a, b) => b.pot - a.pot || b.ovr - a.ovr || a.id - b.id);
+  const table = [...comp.u19.table].sort(compareRows).map((r) => ({
+    club: clubRef(state.clubs[r.club]!), own: r.club === club.id, played: r.p, points: r.pts, gd: r.gf - r.ga,
+  }));
+  return {
+    facility: club.youth,
+    players,
+    max: Y.u19Max,
+    squadFull: club.squad.length >= BALANCE.transfer.squadMax,
+    table,
+    round: comp.u19.round,
+  };
+}
+
+export interface ScoutingView {
+  scouts: number;
+  busy: number;
+  missions: {
+    id: number; kind: number; target: number;
+    /** Hedefin adı (oyuncu ya da lig; diğer türlerde boş). */
+    name: string;
+    until: DateView; daysLeft: number; found: number;
+  }[];
+  reports: { id: number; kind: number; name: string; date: DateView; players: PlayerRow[] }[];
+  comps: { id: number; name: string }[];
+  /** Görev türü başına süre (gün). */
+  days: number[];
+}
+
+function targetName(state: GameState, kind: number, target: number): string {
+  if (kind === 0) {
+    const p = findPlayer(state, target);
+    return p ? `${p.first} ${p.last}` : '';
+  }
+  return kind === 1 ? (state.comps[target]?.name ?? '') : '';
+}
+
+export function scoutingView(state: GameState): ScoutingView {
+  const sc = state.scouting;
+  return {
+    scouts: scoutCount(state),
+    busy: sc.missions.length,
+    missions: sc.missions.map((m) => ({
+      id: m.id, kind: m.kind, target: m.target, name: targetName(state, m.kind, m.target),
+      until: dateView(m.until), daysLeft: Math.max(0, m.until - state.today), found: m.found.length,
+    })),
+    reports: sc.reports.map((r) => ({
+      id: r.id, kind: r.kind, name: targetName(state, r.kind, r.target), date: dateView(r.day),
+      players: r.players.map((id) => findPlayer(state, id)).filter((p): p is Player => p !== undefined).map((p) => playerRow(state, p)),
+    })),
+    comps: state.comps.map((c) => ({ id: c.id, name: c.name })),
+    days: [...BALANCE.scouting.days],
+  };
+}

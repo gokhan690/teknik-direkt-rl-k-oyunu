@@ -10,13 +10,15 @@ import { canonicalParse, canonicalStringify, hashHex } from '../core/hash';
 import { fromYmd, type Day } from '../core/gameDate';
 import { DEFAULT_PACK } from '../datapack/defaultPack';
 import type { DataPack } from '../datapack/schema';
+import { createTable } from '../comp/table';
 import { annualIncome } from '../finance/income';
 import { EngineError } from '../model/errors';
 import { stateProblems } from '../model/integrity';
 import { ENGINE_VERSION, type GameState } from '../model/state';
+import { initialKnown } from '../scout/scouting';
 
 export const SAVE_FORMAT = 'tdsave';
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 /** Açılabilen en eski şema sürümü. Daha eskisi `save.tooOld` ile reddedilir (v1 = Faz 0 iskeleti). */
 export const MIN_SUPPORTED_VERSION = 2;
 
@@ -114,7 +116,27 @@ function v3to4(chunks: SaveChunks): SaveChunks {
   return { ...chunks, clubs };
 }
 
-export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4];
+/**
+ * v4 → v5 (Faz 2 antrenman, altyapı, scouting): oyuncuya bireysel odak ve bilgi düzeyi, kulübe antrenman
+ * düzeni ve U19 kadrosu, lige U19 puan durumu, duruma gözlemci görevleri. Bilgi düzeyi yeni oyundaki kuralla
+ * verilir. U19 kadroları boş başlar; ilk sezon devrinde kurulur.
+ */
+function v4to5(chunks: SaveChunks): SaveChunks {
+  const sim = chunks.sim as Raw;
+  const userClub = (sim.user as Raw).clubId as number;
+  const rawClubs = chunks.clubs as Raw[];
+  const userComp = rawClubs[userClub]!.comp as number;
+  const players = (chunks.players as Raw[]).map((p) => {
+    const clubId = p.clubId as number | null;
+    const comp = clubId === null ? null : (rawClubs[clubId]!.comp as number);
+    return { ...p, focus: 0, known: initialKnown(clubId, comp, userClub, userComp) };
+  });
+  const clubs = rawClubs.map((c) => ({ ...c, regime: { intensity: 1, focus: 0 }, u19: [] }));
+  const comps = (chunks.comps as Raw[]).map((c) => ({ ...c, u19: { table: createTable(c.clubs as number[]), round: 0 } }));
+  return { ...chunks, players, clubs, comps, scouting: { missions: [], reports: [], nextId: 1 } };
+}
+
+export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5];
 
 function deepCopy<T>(value: T): T {
   return canonicalParse(canonicalStringify(value)) as T;
@@ -158,6 +180,7 @@ export function serializeGame(state: GameState): SaveEnvelope {
       live: state.live,
       lastMatch: state.lastMatch,
       archive: state.archive,
+      scouting: state.scouting,
     },
   });
 }
@@ -263,6 +286,10 @@ export function deserializeGame(input: unknown): GameState {
   arr(transfers.shortlist, 'transfers.shortlist');
   arr(transfers.installments, 'transfers.installments');
   arr(transfers.clauses, 'transfers.clauses');
+  const scouting = rec(chunks.scouting, 'scouting');
+  arr(scouting.missions, 'scouting.missions');
+  arr(scouting.reports, 'scouting.reports');
+  num(scouting.nextId, 'scouting.nextId');
 
   const state = {
     meta: {
@@ -290,6 +317,7 @@ export function deserializeGame(input: unknown): GameState {
     live: nullableRec(chunks.live, 'live'),
     lastMatch: nullableRec(chunks.lastMatch, 'lastMatch'),
     archive: chunks.archive,
+    scouting,
   } as unknown as GameState;
 
   let problems: string[];

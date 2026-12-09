@@ -75,6 +75,14 @@ export interface Commands {
   takeLoan: { args: { amount: number }; result: null };
   repayLoan: { args: { amount: number }; result: null };
   startProject: { args: { kind: number }; result: null };
+  setTraining: { args: { intensity: number; focus: number }; result: null };
+  setPlayerFocus: { args: { playerId: number; focus: number }; result: null };
+  /** Genci A takıma çıkarır; oyuncunun yeni kimliğini döndürür. */
+  promoteYouth: { args: { playerId: number }; result: number };
+  releaseYouth: { args: { playerId: number }; result: null };
+  /** Gözlemci görevi başlatır (tür 0 oyuncu, 1 lig, 2 gençler, 3 serbestler); görev kimliğini döndürür. */
+  startScouting: { args: { kind: number; target: number }; result: number };
+  cancelScouting: { args: { id: number }; result: null };
   releasePlayer: { args: { playerId: number }; result: null };
   renewContract: { args: { playerId: number; terms: ContractTerms }; result: ContractAnswer };
   toggleShortlist: { args: { playerId: number }; result: boolean };

@@ -11,6 +11,7 @@ import type { Player } from '../model/state';
 import { bestPosition, computeCa } from './rating';
 
 const D = BALANCE.develop;
+const T = BALANCE.training;
 
 /** Düşüşte özellik grubunun ağırlığı: fiziksel hızlı, teknik yavaş, zihinsel en yavaş geriler. */
 const DECLINE_WEIGHTS: readonly number[] = (() => {
@@ -38,11 +39,36 @@ function times(rng: Rng, expected: number): number {
   return whole + (rng.float() < expected - whole ? 1 : 0);
 }
 
+/** Antrenman düzeninin gelişime etkisi: hız çarpanı ve odaklanılan özellik grupları (0 = yok, 1 teknik, 2 zihinsel, 3 fiziksel). */
+export interface TrainingPlan {
+  rate: number;
+  team: number;
+  own: number;
+}
+
+const NO_PLAN: TrainingPlan = { rate: 1, team: 0, own: 0 };
+
+/** Özelliğin antrenman grubu: 1 teknik (kalecide kalecilik), 2 zihinsel, 3 fiziksel. */
+export function focusGroup(attr: number): number {
+  if (attr >= A.reflexes) return 1;
+  if (attr >= A.pace) return 3;
+  if (attr >= A.decisions) return 2;
+  return 1;
+}
+
+function focusedWeights(weights: readonly number[], plan: TrainingPlan): readonly number[] {
+  if (plan.team === 0 && plan.own === 0) return weights;
+  return weights.map((w, i) => {
+    const group = focusGroup(i);
+    return w * (group === plan.team ? T.teamFocus : 1) * (group === plan.own ? T.playerFocus : 1);
+  });
+}
+
 /**
  * Oyuncuyu bir hafta geliştirir. `training` kulübün antrenman tesisi seviyesidir (1..10; kulüpsüzse 0).
  * CA değiştiyse true döner.
  */
-export function developPlayer(rng: Rng, p: Player, today: Day, training: number): boolean {
+export function developPlayer(rng: Rng, p: Player, today: Day, training: number, plan: TrainingPlan = NO_PLAN): boolean {
   const age = ageOn(p.birth, today);
   const pos = bestPosition(p.attrs, p.pos);
   const keeper = pos === P.GK;
@@ -53,7 +79,7 @@ export function developPlayer(rng: Rng, p: Player, today: Day, training: number)
     const professionalism = 0.75 + p.hidden[H.professionalism]! / 40;
     const playing = 0.7 + (0.6 * p.sharp) / 100;
     const facility = training > 0 ? 0.85 + 0.03 * training : 0.6;
-    growth = D.growthRate * (p.pa - p.ca) * byAge * professionalism * playing * facility;
+    growth = D.growthRate * (p.pa - p.ca) * byAge * professionalism * playing * facility * plan.rate;
   }
   const declineStart = D.declineAge + (keeper ? D.keeperAgeShift : 0);
   const decline = age >= declineStart ? (age - declineStart + 1) * D.declineRate : 0;
@@ -61,7 +87,7 @@ export function developPlayer(rng: Rng, p: Player, today: Day, training: number)
   let changed = false;
   const up = times(rng, growth / D.caPerPoint);
   if (up > 0) {
-    const weights = POS_WEIGHTS[pos]!;
+    const weights = focusedWeights(POS_WEIGHTS[pos]!, plan);
     for (let n = 0; n < up; n++) {
       const i = rng.weightedIndex(weights);
       if (p.attrs[i]! < ATTR_MAX) {

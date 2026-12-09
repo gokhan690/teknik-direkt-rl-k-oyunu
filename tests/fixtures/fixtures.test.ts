@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import {
   acknowledgeSeasonEnd, advance, createGame, decodeSaveFile, DEFAULT_PACK, deserializeGame, encodeSaveFile,
   EngineError, finishUserMatch, hashGame, makeOffer, markInboxRead, MIN_SUPPORTED_VERSION, proposeContract, runQuery,
-  SCHEMA_VERSION, serializeGame, stateProblems, toggleShortlist, type DataPack, type GameState,
+  SCHEMA_VERSION, serializeGame, setPlayerFocus, setTraining, startScouting, stateProblems, toggleShortlist, type DataPack, type GameState,
 } from '../../src/engine';
 
 const dir = path.resolve(__dirname, 'saves');
@@ -89,6 +89,13 @@ function buildSample(): GameState {
   club.fin.sponsorOffers = [{ amount: 120_000, until: game.season + 2, bonus: 10_000 }];
   club.fin.debt = 50_000;
   club.projects.push({ kind: 0, done: game.today + 90 });
+  // Şema v5: antrenman düzeni, bireysel odak, süren gözlem görevi ve yazılmış rapor.
+  setTraining(game, 2, 1);
+  setPlayerFocus(game, club.u19[0]!.id, 3);
+  startScouting(game, 0, others[4]!.id);
+  const mission = startScouting(game, 1, 0);
+  game.scouting.missions.find((m) => m.id === mission)!.found.push(others[5]!.id);
+  game.scouting.reports.push({ id: game.scouting.nextId++, day: game.today, kind: 3, target: -1, players: [others[6]!.id] });
   return game;
 }
 

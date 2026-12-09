@@ -1027,8 +1027,8 @@
       "body": "{{player, genitive}} sözleşmesi bitti; oyuncu kulüpten ayrıldı."
     },
     "youthIntake": {
-      "title": "Altyapıdan yeni oyuncular",
-      "body": "Altyapıdan {{count}} genç oyuncu A takım kadrosuna katıldı."
+      "title": "Altyapıya yeni kuşak geldi",
+      "body": "U19 takımına {{count}} genç oyuncu katıldı. Kulüp › Altyapı ekranından göz at."
     },
     "emergencyPlayers": {
       "title": "Kadro tamamlandı",
@@ -1121,6 +1121,14 @@
     "projectDone": {
       "title": "Tesis yatırımı tamamlandı",
       "body": "Başlattığın tesis yatırımı bitti; yeni düzey Kulüp › Tesisler ekranında."
+    },
+    "scoutReport": {
+      "title": "Gözlemci raporu hazır",
+      "body": "Gözlemcin görevini tamamladı; raporda {{count}} oyuncu var. Transfer › Gözlem ekranından bakabilirsin."
+    },
+    "youthReleased": {
+      "title": "Yaşı dolan gençler ayrıldı",
+      "body": "A takıma çıkarılmayan {{count}} genç, U19 yaşını doldurduğu için kulüpten ayrıldı."
     }
   },
   "error": {
@@ -1139,7 +1147,7 @@
       "noOffer": "Teklif bulunamadı.",
       "noPlayer": "Oyuncu bulunamadı.",
       "noClub": "Kulüp bulunamadı.",
-      "noComp": "Müsabaka bulunamadı.",
+      "noComp": "Böyle bir lig yok.",
       "noSeasonEnd": "Sezon henüz bitmedi.",
       "offerExists": "Bu oyuncu için zaten açık bir teklifin var.",
       "offerState": "Teklif artık bu işleme uygun değil.",
@@ -1164,7 +1172,15 @@
       "cash": "Kasadaki para buna yetmiyor.",
       "projectKind": "Tesis türü geçersiz.",
       "projectRunning": "Bu tesiste zaten süren bir yatırım var.",
-      "maxLevel": "Tesis en üst düzeyde."
+      "maxLevel": "Tesis en üst düzeyde.",
+      "noMission": "Böyle bir gözlem görevi yok.",
+      "scoutDuplicate": "Bu görev zaten sürüyor.",
+      "scoutKind": "Görev türü geçersiz.",
+      "scoutsBusy": "Bütün gözlemcilerin görevde.",
+      "squadFull": "A takım kadrosu dolu.",
+      "tooYoung": "Bu oyuncu A takım için henüz çok genç.",
+      "trainingFocus": "Antrenman odağı geçersiz.",
+      "trainingIntensity": "Antrenman yoğunluğu geçersiz."
     },
     "pack": {
       "invalid": "Veri paketi geçersiz ({{path}})."

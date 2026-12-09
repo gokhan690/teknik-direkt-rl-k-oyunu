@@ -39,6 +39,11 @@ export function stateProblems(state: GameState, limit = 20): string[] {
     if (fin.debt < 0 || fin.seasonTickets < 0 || fin.seasonTickets > club.stadium || fin.ledger.length !== fin.prev.length) add(`kulüp ${i}: finans`);
     if (fin.ticket < 0 || fin.ticket > 4 || fin.sponsor.amount < 0) add(`kulüp ${i}: bilet/sponsor`);
     if (club.training < 1 || club.training > 10 || club.youth < 1 || club.youth > 10 || club.projects.length > 3) add(`kulüp ${i}: tesis`);
+    const r = club.regime;
+    if (r.intensity < 0 || r.intensity > 2 || r.focus < 0 || r.focus > 3) add(`kulüp ${i}: antrenman`);
+    for (const y of club.u19) {
+      if (y.clubId !== i || y.contract !== null || byId.has(y.id) || y.id >= state.nextPlayerId) add(`kulüp ${i}: altyapı oyuncusu ${y.id}`);
+    }
     for (const id of club.loanedOut) {
       const p = byId.get(id);
       if (!p || !p.loan || p.loan.from !== i || p.clubId === i) add(`kulüp ${i}: kiralık oyuncu ${id}`);
@@ -59,9 +64,12 @@ export function stateProblems(state: GameState, limit = 20): string[] {
   }
   state.comps.forEach((comp, i) => {
     if (comp.id !== i) add(`müsabaka kimliği: ${comp.id}`);
-    if (comp.table.length !== comp.clubs.length) add(`müsabaka ${i}: tablo`);
+    if (comp.table.length !== comp.clubs.length || comp.u19.table.length !== comp.clubs.length) add(`müsabaka ${i}: tablo`);
     for (const id of comp.clubs) if (state.clubs[id]?.comp !== i) add(`müsabaka ${i}: kulüp ${id}`);
   });
+  for (const m of state.scouting.missions) {
+    if (m.id >= state.scouting.nextId || m.kind < 0 || m.kind > 3 || m.until < m.start) add(`gözlem görevi ${m.id}`);
+  }
   let day = 0;
   state.fixtures.forEach((f, i) => {
     if (f.id !== i) add(`fikstür kimliği: ${f.id}`);

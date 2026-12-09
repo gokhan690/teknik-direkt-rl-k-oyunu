@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import type { AdvanceResult, DebugView, FacilitiesView, FinanceView, InboxItemView, MatchView, PlayerView, ReportView, SearchView, ShellView, SquadView, TacticView } from '../engine';
+import type { AdvanceResult, DebugView, FacilitiesView, ScoutingView, TrainingView, YouthView, FinanceView, InboxItemView, MatchView, PlayerView, ReportView, SearchView, ShellView, SquadView, TacticView } from '../engine';
 import { AUTOSAVE_SLOT_ID, EngineHost } from './host';
 import { DexieSaveStore, packSaveFile } from './persistence';
 import type { CommandName, Commands, ExportedSave, Push, QueryType, Response, SlotInfo } from './protocol';
@@ -131,6 +131,21 @@ describe('EngineHost — oyun', () => {
     const facilities = await query<FacilitiesView>('facilities');
     expect(facilities.rows[0]!.running).not.toBeNull();
     expect(await errorOf('startProject', { kind: 0 })).toMatchObject({ params: { reason: 'projectRunning' } });
+
+    // Antrenman, altyapı ve scouting komutları.
+    await cmd('setTraining', { intensity: 2, focus: 1 });
+    await cmd('setPlayerFocus', { playerId: own.id, focus: 3 });
+    expect(await query<TrainingView>('training')).toMatchObject({ intensity: 2, focus: 1 });
+    const youth = await query<YouthView>('youth');
+    const ready = youth.players.find((p) => p.canPromote)!;
+    const promoted = await cmd('promoteYouth', { playerId: ready.id });
+    expect((await query<PlayerView>('player', { id: promoted as number })).own).toBe(true);
+    await cmd('releaseYouth', { playerId: youth.players.find((p) => p.id !== ready.id)!.id });
+    expect((await query<YouthView>('youth')).players).toHaveLength(youth.players.length - 2);
+    const mission = await cmd('startScouting', { kind: 0, target: target.id });
+    expect((await query<ScoutingView>('scouting')).missions.map((m) => m.id)).toEqual([mission]);
+    await cmd('cancelScouting', { id: mission as number });
+    expect(await errorOf('cancelScouting', { id: 1 })).toMatchObject({ params: { reason: 'noMission' } });
   });
 
   it('motor hatalarını kod ve parametreyle iletir', async () => {

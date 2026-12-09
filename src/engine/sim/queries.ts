@@ -14,6 +14,7 @@ import {
 import { homeView, inboxView, shellView, type HomeView, type InboxItemView, type ShellView } from '../views/home';
 import { matchView, reportView, type MatchView, type ReportView } from '../views/matchView';
 import { facilitiesView, type FacilitiesView } from '../views/facilities';
+import { scoutingView, trainingView, youthView, type ScoutingView, type TrainingView, type YouthView } from '../views/staff';
 import { financeView, offersView, type FinanceView, type OffersView } from '../views/money';
 import {
   playerView, searchView, squadView, type PlayerView, type SearchArgs, type SearchView, type SquadView,
@@ -49,6 +50,9 @@ export interface Queries {
   offers: { args: NoArgs; result: OffersView };
   finance: { args: NoArgs; result: FinanceView };
   facilities: { args: NoArgs; result: FacilitiesView };
+  training: { args: NoArgs; result: TrainingView };
+  youth: { args: NoArgs; result: YouthView };
+  scouting: { args: NoArgs; result: ScoutingView };
   match: { args: { from?: number }; result: MatchView | null };
   report: { args: NoArgs; result: ReportView | null };
   seasonSummary: { args: { season?: number }; result: SeasonSummaryView | null };
@@ -61,7 +65,7 @@ export type QueryResults = { [K in QueryType]: Queries[K]['result'] };
 
 export const QUERY_TYPES: readonly QueryType[] = [
   'shell', 'home', 'inbox', 'debug', 'catalog', 'squad', 'player', 'search', 'tactic', 'table', 'fixtures', 'stats',
-  'club', 'offers', 'finance', 'facilities', 'match', 'report', 'seasonSummary',
+  'club', 'offers', 'finance', 'facilities', 'training', 'youth', 'scouting', 'match', 'report', 'seasonSummary',
 ];
 
 export function hashGame(state: GameState): string {
@@ -112,6 +116,12 @@ export function runQuery(state: GameState, type: QueryType, rawArgs: unknown = {
       return financeView(state);
     case 'facilities':
       return facilitiesView(state);
+    case 'training':
+      return trainingView(state);
+    case 'youth':
+      return youthView(state);
+    case 'scouting':
+      return scoutingView(state);
     case 'match':
       return matchView(state, (a as AnyArgs['match']).from);
     case 'report':

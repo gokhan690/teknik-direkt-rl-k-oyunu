@@ -8,7 +8,7 @@
 import { performance } from 'node:perf_hooks';
 import {
   acknowledgeSeasonEnd, advance, autoPickUserLineup, createGame, encodeSaveFile, finishUserMatch, hashGame,
-  releaseOwnPlayer, renewContract, runQuery, serializeGame, stateProblems, type GameState, type MatchState,
+  promoteUserYouth, releaseOwnPlayer, renewContract, runQuery, serializeGame, stateProblems, type GameState, type MatchState,
   type TeamStats,
 } from '../../src/engine';
 
@@ -157,7 +157,18 @@ function clubStrength(game: GameState, clubId: number): number {
 }
 
 /** Bot menajer: sözleşmesi bu sezon biten işe yarar oyuncuları yeniler, kalabalık kadroyu toplar. */
-function manageSquad(game: GameState): void {
+function manageSquad(game: GameState, promote: boolean): void {
+  if (promote) {
+    // YZ kulüpleri gibi: sezon başında en yetenekli üç genç A takıma çıkar.
+    const ready = runQuery(game, 'youth').players.filter((p) => p.age >= 17).slice(0, 3);
+    for (const row of ready) {
+      try {
+        promoteUserYouth(game, row.id);
+      } catch {
+        break;
+      }
+    }
+  }
   const squad = runQuery(game, 'squad', {}).players.sort((a, b) => b.ovr - a.ovr);
   const keep = new Set(squad.slice(0, 24).map((p) => p.id));
   for (const row of squad) {
@@ -297,7 +308,7 @@ export function simulateSeasons(seed: string, seasons: number, clubId = 0, withH
     }
     if ((month === 4 || month === 7) && renewedIn !== game.season * 100 + month) {
       renewedIn = game.season * 100 + month;
-      manageSquad(game);
+      manageSquad(game, month === 7);
     }
   }
   return {

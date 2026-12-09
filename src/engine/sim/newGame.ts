@@ -1,5 +1,7 @@
 /** Yeni oyun: tohumdan dünyayı üretir, ilk sezonun fikstürünü ve takvim olaylarını kurar. */
 
+import { seedKnowledge } from '../scout/scouting';
+import { seedU19 } from '../youth/u19';
 import { sellSeasonTickets } from '../finance/finance';
 import { scheduleFixtures, scheduleRecurring, scheduleSeasonEvents } from '../comp/season';
 import { fromYmd } from '../core/gameDate';
@@ -97,7 +99,10 @@ export function createGame(options: NewGameOptions): GameState {
     live: null,
     lastMatch: null,
     archive: [],
+    scouting: { missions: [], reports: [], nextId: 1 },
   };
+  seedU19(state);
+  seedKnowledge(state);
   for (const c of state.clubs) {
     // İlk sponsor anlaşmaları kulüpten kulübe farklı sezonlarda biter; kombineler satılır.
     c.fin.sponsor.until = START_YEAR + (c.id % 3);

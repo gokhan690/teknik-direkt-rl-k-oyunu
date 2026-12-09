@@ -95,7 +95,9 @@ describe('sorgular', () => {
     expect(all.rows.length).toBe(50);
     expect(all.total).toBeGreaterThan(900);
     expect(all.rows.every((r) => r.club?.id !== 8)).toBe(true);
-    for (let i = 1; i < all.rows.length; i++) expect(all.rows[i]!.ovr).toBeLessThanOrEqual(all.rows[i - 1]!.ovr);
+    // Sisli oyuncular aralığın ortasıyla sıralanır.
+    const mid = (i: number) => all.rows[i]!.ovr + all.rows[i]!.ovrHi;
+    for (let i = 1; i < all.rows.length; i++) expect(mid(i)).toBeLessThanOrEqual(mid(i - 1));
 
     const free = runQuery(game, 'search', { scope: 'free', limit: 100 });
     expect(free.rows.every((r) => r.club === null)).toBe(true);

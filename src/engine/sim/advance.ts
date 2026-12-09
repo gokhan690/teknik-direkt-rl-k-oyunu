@@ -6,6 +6,8 @@
  * oynanmaz; `pending` olarak bırakılır ve ilerleme durur.
  */
 
+import { developU19, playU19Round } from '../youth/u19';
+import { scoutWeek } from '../scout/scouting';
 import { completeProjects } from '../finance/facilities';
 import { BALANCE } from '../balance';
 import { endSeason, ensureSquad, startSeason } from '../comp/season';
@@ -27,6 +29,7 @@ import { fixturesOn, simulateFixture } from './matchday';
 import { popDueEvent, PRIORITY, scheduleEvent } from './queue';
 
 const S = BALANCE.sim;
+const TR = BALANCE.training;
 
 /** Gün ilerlemesinin neden durduğu. */
 export type StopReason = 'maxDays' | 'match' | 'inbox' | 'seasonEnd';
@@ -58,7 +61,8 @@ function nightly(state: GameState): void {
       if (p.clubId === user) addInboxItem(state, 'inbox.recovered', { player: fullName(p) }, { t: 'player', id: p.id });
     }
     if (p.cond < 100) {
-      const gain = S.recovery * (0.6 + (0.4 * p.attrs[A.stamina]!) / 100) * (p.injury !== null ? 0.5 : 1);
+      const regime = p.clubId === null ? 1 : state.clubs[p.clubId]!.regime.intensity;
+      const gain = S.recovery * (0.6 + (0.4 * p.attrs[A.stamina]!) / 100) * (p.injury !== null ? 0.5 : 1) * TR.recovery[regime]!;
       p.cond = Math.min(100, Math.round(p.cond + gain));
     }
   }
@@ -70,12 +74,14 @@ function weekly(state: GameState): void {
   const user = state.user.clubId;
   for (const p of state.players) {
     const club = p.clubId === null ? null : state.clubs[p.clubId]!;
-    developPlayer(rng, p, state.today, club ? club.training : 0);
+    const level = club ? club.regime.intensity : 1;
+    const plan = club && (level !== 1 || club.regime.focus !== 0 || p.focus !== 0) ? { rate: TR.growth[level]!, team: club.regime.focus, own: p.focus } : undefined;
+    developPlayer(rng, p, state.today, club ? club.training : 0, plan);
     p.value = marketValue(p, state.today);
-    p.sharp = Math.max(S.sharpFloor, p.sharp - S.sharpDecay);
+    p.sharp = Math.max(S.sharpFloor, Math.round(p.sharp - S.sharpDecay * TR.sharpDecay[level]!));
     const drift = (60 - p.morale) * S.moraleDrift;
     p.morale = Math.max(0, Math.min(100, p.morale + (drift > 0 ? Math.ceil(drift) : Math.floor(drift))));
-    if (club && p.injury === null && rng.float() < (S.trainingInjury * p.hidden[H.injuryProne]!) / 10) {
+    if (club && p.injury === null && rng.float() < (S.trainingInjury * TR.injury[level]! * p.hidden[H.injuryProne]!) / 10) {
       const kind = pickInjuryKind(rng);
       const days = injuryDays(rng, kind);
       p.injury = { kind, until: state.today + days };
@@ -83,6 +89,11 @@ function weekly(state: GameState): void {
     }
   }
   for (const club of state.clubs) ensureSquad(state, club, rng);
+  // Altyapı: gençler gelişir, sezon içinde U19 ligi bir tur oynar. Kendi RNG akışları vardır.
+  developU19(state, deriveRng(state.meta.seed, 'u19dev', state.today));
+  const month = toYmd(state.today).month;
+  if (month !== 6 && month !== 7) playU19Round(state);
+  scoutWeek(state);
   for (const kind of completeProjects(state)) addInboxItem(state, 'inbox.projectDone', { facility: kind }, { t: 'club', id: user });
 }
 

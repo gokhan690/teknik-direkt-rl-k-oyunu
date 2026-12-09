@@ -8,7 +8,7 @@ import type { Day } from '../core/gameDate';
 import type { DataPack } from '../datapack/schema';
 import type { MatchReport, MatchState } from '../match/types';
 
-export const ENGINE_VERSION = '0.4.0';
+export const ENGINE_VERSION = '0.5.0';
 
 export const DEFAULT_PACK_ID = 'default';
 
@@ -154,6 +154,10 @@ export interface Player {
   forLoan: boolean;
   loan: Loan | null;
   pre: PreContract | null;
+  /** Bireysel antrenman odağı: 0 yok, 1 teknik, 2 zihinsel, 3 fiziksel. */
+  focus: number;
+  /** Kullanıcının bu oyuncu hakkındaki bilgisi 0..100 (bilgi sisi; 100 = özellikler tam bilinir). */
+  known: number;
   stats: PlayerStats;
   history: PlayerSeasonLine[];
 }
@@ -281,6 +285,10 @@ export interface Club {
   /** Başka kulübe kiralanmış oyuncular (sahibi bu kulüp). */
   loanedOut: PlayerId[];
   projects: Project[];
+  /** Antrenman düzeni: yoğunluk 0 hafif, 1 olağan, 2 yoğun; takım odağı 0 dengeli, 1 teknik, 2 zihinsel, 3 fiziksel. */
+  regime: { intensity: number; focus: number };
+  /** U19 kadrosu. Bu oyuncular `players` dizisinde değildir; A takıma çıkınca oraya taşınır. */
+  u19: Player[];
   tactic: Tactic;
   history: ClubSeasonLine[];
 }
@@ -330,6 +338,8 @@ export interface Competition {
   rounds: number;
   /** Maç günü: 0 pazartesi … 6 pazar. */
   weekday: number;
+  /** Bu ligin kulüplerinin U19 ligi (hızlı sonuç): puan durumu ve oynanan tur sayısı. */
+  u19: { table: TableRow[]; round: number };
 }
 
 export interface Fixture {
@@ -546,4 +556,32 @@ export interface GameState {
   /** Kullanıcının son maçının raporu. */
   lastMatch: MatchReport | null;
   archive: SeasonArchive[];
+  scouting: ScoutingState;
+}
+
+/** Gözlemci görevi: 0 oyuncu, 1 lig, 2 genç yetenekler (21 yaş altı), 3 serbest oyuncular. */
+export interface ScoutMission {
+  id: number;
+  kind: number;
+  /** Oyuncu ya da müsabaka kimliği; diğer türlerde -1. */
+  target: number;
+  start: Day;
+  until: Day;
+  /** Görev sırasında izlenen oyuncular (en çok 40). */
+  found: PlayerId[];
+}
+
+export interface ScoutReport {
+  id: number;
+  day: Day;
+  kind: number;
+  target: number;
+  /** Önerilen oyuncular, en iyisi başta. */
+  players: PlayerId[];
+}
+
+export interface ScoutingState {
+  missions: ScoutMission[];
+  reports: ScoutReport[];
+  nextId: number;
 }

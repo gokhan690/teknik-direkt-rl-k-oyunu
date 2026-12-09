@@ -7,7 +7,7 @@
 import {
   acceptCounter, acknowledgeSeasonEnd, advance, autoPickUserLineup, counterOffer, createGame, dateView, deserializeGame, EngineError,
   finishUserMatch, makeOffer, markInboxRead, previewClubs, proposeContract, releaseOwnPlayer, renewContract,
-  chooseSponsor, repayLoan, respondOffer, reviseOffer, runQuery, serializeGame, setForLoan, setListed, setTicketPrice, startUserProject, takeLoan, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
+  cancelScouting, chooseSponsor, promoteUserYouth, releaseUserYouth, repayLoan, setPlayerFocus, setTraining, startScouting, respondOffer, reviseOffer, runQuery, serializeGame, setForLoan, setListed, setTicketPrice, startUserProject, takeLoan, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
   userMatchTactic, userSubstitute, withdrawOffer, type GameState, type SaveEnvelope,
 } from '../engine';
 import { packSaveFile, unpackSaveFile, type SaveStore, type SlotRecord, type SlotTarget } from './persistence';
@@ -210,6 +210,18 @@ export class EngineHost {
         return this.mutate((g) => repayLoan(g, request.args.amount)) ?? null;
       case 'startProject':
         return this.mutate((g) => startUserProject(g, request.args.kind)) ?? null;
+      case 'setTraining':
+        return this.mutate((g) => setTraining(g, request.args.intensity, request.args.focus)) ?? null;
+      case 'setPlayerFocus':
+        return this.mutate((g) => setPlayerFocus(g, request.args.playerId, request.args.focus)) ?? null;
+      case 'promoteYouth':
+        return this.mutate((g) => promoteUserYouth(g, request.args.playerId));
+      case 'releaseYouth':
+        return this.mutate((g) => releaseUserYouth(g, request.args.playerId)) ?? null;
+      case 'startScouting':
+        return this.mutate((g) => startScouting(g, request.args.kind, request.args.target));
+      case 'cancelScouting':
+        return this.mutate((g) => cancelScouting(g, request.args.id)) ?? null;
       case 'releasePlayer':
         return this.mutate((g) => releaseOwnPlayer(g, request.args.playerId)) ?? null;
       case 'renewContract':

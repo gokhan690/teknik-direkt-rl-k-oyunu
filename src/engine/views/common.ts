@@ -3,6 +3,7 @@
 import { ageOn, toYmd, weekdayOf, type Day, type Weekday, type Ymd } from '../core/gameDate';
 import type { Club, GameState, Player } from '../model/state';
 import { bestPosition, naturalPositions, ratingAt } from '../player/rating';
+import { fogFor, knownOf } from './fog';
 
 export interface DateView extends Ymd {
   dayNumber: Day;
@@ -65,10 +66,14 @@ export interface PlayerRow {
   nation: string;
   /** Doğal mevkiler (POS indeksleri), en iyisi başta. */
   positions: number[];
-  /** En iyi mevkideki genel güç 1..99. */
+  /** Kullanıcının oyuncu hakkındaki bilgisi 0..100. */
+  known: number;
+  /** En iyi mevkideki genel güç 1..99; az tanınan oyuncuda `ovr`–`ovrHi` aralığı. */
   ovr: number;
-  /** Potansiyel, yarım yıldız 1..10. */
+  ovrHi: number;
+  /** Potansiyel, yarım yıldız 1..10; az tanınan oyuncuda `pot`–`potHi` aralığı. */
   pot: number;
+  potHi: number;
   cond: number;
   sharp: number;
   morale: number;
@@ -111,6 +116,9 @@ export function playerRow(state: GameState, p: Player): PlayerRow {
     else if (club.tactic.bench.includes(p.id)) lineup = 1;
   }
   const s = p.stats;
+  const fog = fogFor(state, p, 'row');
+  const [ovr, ovrHi] = fog.range(toOverall(ratingAt(p.attrs, p.pos, best)), fog.width * 2, 1, 99);
+  const [pot, potHi] = fog.range(toStars(p.pa), Math.ceil(fog.width / 2), 1, 10);
   return {
     id: p.id,
     first: p.first,
@@ -118,8 +126,11 @@ export function playerRow(state: GameState, p: Player): PlayerRow {
     age: ageOn(p.birth, state.today),
     nation: state.nations[p.nation]?.code ?? '',
     positions: [best, ...naturals],
-    ovr: toOverall(ratingAt(p.attrs, p.pos, best)),
-    pot: toStars(p.pa),
+    known: knownOf(state, p),
+    ovr,
+    ovrHi,
+    pot,
+    potHi,
     cond: p.cond,
     sharp: p.sharp,
     morale: p.morale,
