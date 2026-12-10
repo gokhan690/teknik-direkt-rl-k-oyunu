@@ -7,6 +7,7 @@ import { GROUP_TARGET, groupOf } from '../player/groups';
 import { newGame, play, playUntilSeason } from '../testkit';
 import { squadOf } from '../world/lookup';
 import { spendable, squadAverage, squadNeed, transferDay } from './ai';
+import { foreignCount, foreignLimit } from './market';
 
 const T = BALANCE.transfer;
 
@@ -91,6 +92,22 @@ describe('YZ pazarı', () => {
       expect(club.squad.length).toBeGreaterThanOrEqual(16);
       expect(club.squad.length).toBeLessThanOrEqual(T.squadMax + 2);
     }
+    expect(stateProblems(g)).toEqual([]);
+  }, 120000);
+});
+
+describe('yabancı sınırı ve YZ', () => {
+  it('iki sezon boyunca hiçbir YZ kulübü ülkesinin yabancı sınırını aşmaz', () => {
+    const g = newGame('yabanci-yz', 5);
+    for (const season of [2027, 2028]) {
+      playUntilSeason(g, season);
+      for (const club of g.clubs) {
+        const limit = foreignLimit(g, club);
+        if (limit > 0 && club.id !== g.user.clubId) expect(foreignCount(g, club)).toBeLessThanOrEqual(limit);
+      }
+    }
+    // Ülkeler arası hareket sürer: kadrolarda yabancı oyuncu vardır.
+    expect(g.clubs.reduce((n, c) => n + foreignCount(g, c), 0)).toBeGreaterThan(50);
     expect(stateProblems(g)).toEqual([]);
   }, 120000);
 });

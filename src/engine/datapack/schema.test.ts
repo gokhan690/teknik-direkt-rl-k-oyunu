@@ -28,6 +28,16 @@ describe('veri paketi', () => {
     expect(tr.leagues[1]!.promoted).toBe(3);
   });
 
+  it('yabancı sınırı: verilmezse 0 (sınırsız) sayılır, geçersiz değer reddedilir', () => {
+    expect(DEFAULT_PACK.nations.map((n) => n.foreignLimit)).toEqual([14, 0, 0, 10, 12, 0]);
+    const old = clone() as unknown as { nations: Record<string, unknown>[] };
+    delete old.nations[0]!.foreignLimit;
+    expect(validatePack(old).nations[0]!.foreignLimit).toBe(0);
+    const bad = clone();
+    bad.nations[0]!.foreignLimit = -1;
+    expect(pathOf(bad)).toBe('nations[0].foreignLimit');
+  });
+
   it('kulüp sözcükleri engelli gerçek kulüp adlarıyla çakışmaz', () => {
     const tr = DEFAULT_PACK.nations[0]!;
     const blocked = new Set(tr.blockedClubs.map((n) => n.toLocaleLowerCase('tr')));

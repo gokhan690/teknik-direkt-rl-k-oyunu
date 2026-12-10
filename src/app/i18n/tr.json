@@ -162,7 +162,8 @@
     "xi": "İlk 11",
     "bench": "Yedek",
     "training": "Antrenman",
-    "youth": "Altyapı"
+    "youth": "Altyapı",
+    "foreign": "yabancı {{count}}/{{limit}}"
   },
   "cols": {
     "pos": "Mvk",
@@ -443,7 +444,8 @@
     "buyOption": "Opsiyonu kullan ({{value}})",
     "preContract": "Gelecek sezon için ön anlaşma",
     "offerKind": "Teklif türü",
-    "loanHint": "Sezon sonuna kadar kiralama. Maaş payı düştükçe kulübünün kabul etmesi zorlaşır."
+    "loanHint": "Sezon sonuna kadar kiralama. Maaş payı düştükçe kulübünün kabul etmesi zorlaşır.",
+    "foreignFull": "Yabancı oyuncu sınırın dolu; bu oyuncuyu kadrona katamazsın."
   },
   "stat": {
     "apps": "Maç",
@@ -553,7 +555,13 @@
     "reviseFor": "{{name}} için yeni şartlar",
     "sendCounter": "Karşı teklifi gönder",
     "shortlist": "Takip listesi",
-    "history": "Geçmiş"
+    "history": "Geçmiş",
+    "origin": "Uyruk",
+    "origins": {
+      "all": "Hepsi",
+      "home": "Yerli",
+      "foreign": "Yabancı"
+    }
   },
   "offerStatus": {
     "in": {
@@ -1219,7 +1227,8 @@
       "tooYoung": "Bu oyuncu A takım için henüz çok genç.",
       "trainingFocus": "Antrenman odağı geçersiz.",
       "trainingIntensity": "Antrenman yoğunluğu geçersiz.",
-      "noCup": "Böyle bir kupa yok."
+      "noCup": "Böyle bir kupa yok.",
+      "foreignLimit": "Yabancı oyuncu sınırı dolu."
     },
     "pack": {
       "invalid": "Veri paketi geçersiz ({{path}})."

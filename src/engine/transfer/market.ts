@@ -12,6 +12,7 @@ import { rankInSquad } from '../player/groups';
 import { marketValue, roundMoney } from '../player/value';
 import { addInboxItem } from '../sim/inbox';
 import { squadOf } from '../world/lookup';
+import { packNation } from '../world/pack';
 import { makeContract, standardTerms } from './contract';
 import { cashDeal, dropClauses, paySellOn, settleDeal } from './deal';
 
@@ -219,7 +220,8 @@ export function completePreContract(state: GameState, player: Player): boolean {
   if (!pre) return false;
   const club = state.clubs[pre.club];
   player.pre = null;
-  if (!club) return false;
+  // Yabancı sınırı dolduysa ön anlaşma düşer (oyuncu sözleşmesi biten herkes gibi işlem görür).
+  if (!club || !hasForeignRoom(state, club, player)) return false;
   const fromId = player.clubId;
   if (fromId !== null) {
     detachFromClub(state, player);
@@ -232,3 +234,23 @@ export function completePreContract(state: GameState, player: Player): boolean {
   executeTransfer(state, player, club, cashDeal(0), pre.terms);
   return true;
 }
+
+/** Ülkenin kulüp başına yabancı oyuncu sınırı (0 = sınır yok). */
+export function foreignLimit(state: GameState, club: Club): number {
+  return packNation(state, club.nation).foreignLimit;
+}
+
+/** Kulübün kadrosundaki yabancı (kulübün ülkesinden olmayan) oyuncu sayısı; kiralık gelenler dahil. */
+export function foreignCount(state: GameState, club: Club): number {
+  let count = 0;
+  for (const p of squadOf(state, club)) if (p.nation !== club.nation) count++;
+  return count;
+}
+
+/** Oyuncu bu kulübe yabancı sınırına takılmadan katılabilir mi. */
+export function hasForeignRoom(state: GameState, club: Club, player: Player): boolean {
+  if (player.nation === club.nation || player.clubId === club.id) return true;
+  const limit = foreignLimit(state, club);
+  return limit === 0 || foreignCount(state, club) < limit;
+}
+

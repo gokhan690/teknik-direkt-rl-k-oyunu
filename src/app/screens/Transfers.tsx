@@ -19,6 +19,7 @@ type Tab = 'search' | 'scout' | 'offers' | 'lists';
 const TABS: readonly Tab[] = ['search', 'scout', 'offers', 'lists'];
 
 const SCOPES = ['all', 'listed', 'free'] as const;
+const ORIGINS = ['all', 'home', 'foreign'] as const;
 const SORTS = ['ovr', 'pot', 'value', 'age'] as const;
 const GROUPS = [-1, 0, 1, 2, 3, 4, 5] as const;
 const AGES = [0, 21, 24, 28, 32] as const;
@@ -34,8 +35,8 @@ function Search() {
   const navigate = useNavigate();
   const catalog = useQuery('catalog');
   const [text, setText] = useState('');
-  const [filters, setFilters] = useState<{ scope: string; sort: string; group: number; maxAge: number; minOvr: number; affordable: boolean }>({
-    scope: 'all', sort: 'ovr', group: -1, maxAge: 0, minOvr: 0, affordable: false,
+  const [filters, setFilters] = useState<{ scope: string; origin: string; sort: string; group: number; maxAge: number; minOvr: number; affordable: boolean }>({
+    scope: 'all', origin: 'all', sort: 'ovr', group: -1, maxAge: 0, minOvr: 0, affordable: false,
   });
   const [columns, setColumns] = useState<ColumnSet>('general');
   const [open, setOpen] = useState(false);
@@ -47,8 +48,9 @@ function Search() {
   if (filters.maxAge > 0) args.maxAge = filters.maxAge;
   if (filters.minOvr > 0) args.minOvr = filters.minOvr;
   if (filters.affordable) args.maxValue = budget;
+  if (filters.origin !== 'all') args.origin = filters.origin;
   const result = useQuery('search', args);
-  const active = filters.scope !== 'all' || filters.sort !== 'ovr' || filters.group >= 0 || filters.maxAge > 0 || filters.minOvr > 0 || filters.affordable;
+  const active = filters.scope !== 'all' || filters.origin !== 'all' || filters.sort !== 'ovr' || filters.group >= 0 || filters.maxAge > 0 || filters.minOvr > 0 || filters.affordable;
 
   return (
     <>
@@ -102,6 +104,16 @@ function Search() {
               value={filters.scope}
               onChange={(scope) => setFilters({ ...filters, scope })}
               options={SCOPES.map((value) => ({ value, label: t(`transfers.scopes.${value}`) }))}
+            />
+          </div>
+          <div>
+            <p className="mb-1.5 text-sm text-muted">{t('transfers.origin')}</p>
+            <Segment
+              label={t('transfers.origin')}
+              value={filters.origin}
+              onChange={(origin) => setFilters({ ...filters, origin })}
+              options={ORIGINS.map((value) => ({ value, label: t(`transfers.origins.${value}`) }))}
+              testId="filter-origin"
             />
           </div>
           <div>

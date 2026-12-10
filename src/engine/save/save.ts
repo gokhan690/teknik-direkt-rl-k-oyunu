@@ -18,7 +18,7 @@ import { ENGINE_VERSION, type GameState } from '../model/state';
 import { initialKnown } from '../scout/scouting';
 
 export const SAVE_FORMAT = 'tdsave';
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 /** Açılabilen en eski şema sürümü. Daha eskisi `save.tooOld` ile reddedilir (v1 = Faz 0 iskeleti). */
 export const MIN_SUPPORTED_VERSION = 2;
 
@@ -157,7 +157,14 @@ function v6to7(chunks: SaveChunks): SaveChunks {
   };
 }
 
-export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7];
+/** v7 → v8 (Faz 3 yabancı sınırı): kayıtla taşınan özel paketin ülkelerine yabancı sınırı (yok = 0). */
+function v7to8(chunks: SaveChunks): SaveChunks {
+  const pack = chunks.pack as Raw | null;
+  if (!pack) return chunks;
+  return { ...chunks, pack: { ...pack, nations: (pack.nations as Raw[]).map((n) => ({ foreignLimit: 0, ...n })) } };
+}
+
+export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8];
 
 function deepCopy<T>(value: T): T {
   return canonicalParse(canonicalStringify(value)) as T;

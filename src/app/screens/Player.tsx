@@ -387,6 +387,7 @@ function PlayerScreen() {
             <div className="flex flex-col gap-2">
               {!market.interested && <p className="text-sm text-warn">{t('player.notInterested')}</p>}
               {market.cooldown && <p className="text-sm text-warn">{t('player.cooldown')}</p>}
+              {market.foreignFull && <p className="text-sm text-warn" data-testid="foreign-full">{t('player.foreignFull')}</p>}
               {player.club && !market.windowOpen && <p className="text-sm text-warn">{t('player.windowClosed')}</p>}
               {player.offerId > 0 ? (
                 <Button variant="primary" block className="h-12" onClick={() => navigate('/game/transfers?tab=offers')} data-testid="view-offer">
@@ -398,14 +399,14 @@ function PlayerScreen() {
                     variant="primary"
                     block
                     className="h-12"
-                    disabled={market.cooldown || (player.club !== null && (!market.windowOpen || player.loan !== null))}
+                    disabled={market.cooldown || market.foreignFull || (player.club !== null && (!market.windowOpen || player.loan !== null))}
                     onClick={() => (player.club ? setSheet('offer') : void onOffer('transfer'))}
                     data-testid="make-offer"
                   >
                     {t(player.club ? 'player.makeOffer' : 'player.offerContract')}
                   </Button>
                   {player.club && market.canPre && (
-                    <Button block className="h-12" disabled={market.cooldown} onClick={() => void onOffer('pre')} data-testid="make-pre">
+                    <Button block className="h-12" disabled={market.cooldown || market.foreignFull} onClick={() => void onOffer('pre')} data-testid="make-pre">
                       {t('player.preContract')}
                     </Button>
                   )}

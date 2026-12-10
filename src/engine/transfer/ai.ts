@@ -15,7 +15,9 @@ import { addInboxItem } from '../sim/inbox';
 import { squadOf } from '../world/lookup';
 import { isInterested, standardTerms, wageDemandFor } from './contract';
 import { budgetCost, cashDeal, extrasValue } from './deal';
-import { askingPrice, executeTransfer, fullName, isWindowOpen, loansIn, releasePlayer, startLoan } from './market';
+import {
+  askingPrice, executeTransfer, fullName, hasForeignRoom, isWindowOpen, loansIn, releasePlayer, startLoan,
+} from './market';
 import { resolveOffers } from './offers';
 
 const T = BALANCE.transfer;
@@ -111,7 +113,7 @@ function aiBuy(state: GameState, rng: Rng, club: Club): boolean {
       if (state.today - p.joined < 120) continue;
       if (!canSell(state, p)) continue;
     }
-    if (!isInterested(state, p, club)) continue;
+    if (!isInterested(state, p, club) || !hasForeignRoom(state, club, p)) continue;
     const price = askingPrice(state, p);
     if (price * 0.5 > budget) continue;
     if (wageDemandFor(state, p, club) > wageRoom) continue;
@@ -175,6 +177,7 @@ function aiLoanOut(state: GameState, rng: Rng, club: Club): boolean {
     if (to.id === club.id || to.id === state.user.clubId) continue;
     if (to.rep > club.rep * 0.95 || to.rep < club.rep * 0.4) continue;
     if (to.squad.length >= T.squadMax || loansIn(state, to) >= T.loansIn || !wouldPlay(state, to, player)) continue;
+    if (!hasForeignRoom(state, to, player)) continue;
     const share = rng.int(5, 10) * 10;
     if (wageBill(state, to) + Math.round((wage * share) / 100) > to.fin.wageBudget) continue;
     startLoan(state, player, to, { ...cashDeal(0), share });
@@ -199,7 +202,7 @@ function aiPreContract(state: GameState, rng: Rng, club: Club): boolean {
     if (p.clubId === state.user.clubId && !userOpen) continue;
     if (ageOn(p.birth, state.today) > 31) continue;
     const current = state.clubs[p.clubId]!;
-    if (club.rep < current.rep * 1.05) continue;
+    if (club.rep < current.rep * 1.05 || !hasForeignRoom(state, club, p)) continue;
     const terms = standardTerms(state, p, club, rng.int(2, 3));
     if (terms.wage > room) continue;
     p.pre = { club: club.id, terms };
@@ -230,7 +233,9 @@ function aiOfferToUser(state: GameState, rng: Rng, club: Club): boolean {
   const average = squadAverage(mine);
   const budget = spendable(club);
 
-  const loanable = squad.filter((p) => p.forLoan && p.loan === null && !hasPendingOffer(state, p.id) && wouldPlay(state, club, p));
+  const loanable = squad.filter(
+    (p) => p.forLoan && p.loan === null && !hasPendingOffer(state, p.id) && wouldPlay(state, club, p) && hasForeignRoom(state, club, p),
+  );
   if (loanable.length > 0 && club.rep < userClub.rep && loansIn(state, club) < T.loansIn && userClub.loanedOut.length < T.loansOut) {
     const player = rng.pick(loanable);
     const share = rng.int(5, 10) * 10;
@@ -243,7 +248,7 @@ function aiOfferToUser(state: GameState, rng: Rng, club: Club): boolean {
 
   const candidates = squad.filter((p) => {
     if (p.loan !== null || p.pre !== null || p.ca < average - 6 || ageOn(p.birth, state.today) > 31) return false;
-    if (!isInterested(state, p, club)) return false;
+    if (!isInterested(state, p, club) || !hasForeignRoom(state, club, p)) return false;
     if (hasPendingOffer(state, p.id)) return false;
     return p.value * 0.9 <= budget;
   });

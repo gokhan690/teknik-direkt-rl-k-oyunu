@@ -10,7 +10,7 @@ import { newGame } from '../testkit';
 import { squadOf } from '../world/lookup';
 import { contractEnd, reservationFor, standardTerms } from './contract';
 import { cashDeal } from './deal';
-import { askingPrice, startLoan } from './market';
+import { askingPrice, foreignCount, foreignLimit, hasForeignRoom, startLoan } from './market';
 import {
   acceptCounter, counterOffer, makeOffer, openRenewal, proposeContract, releaseCost, releaseOwnPlayer, renewContract,
   resolveOffers, respondOffer, reviseOffer, setForLoan, setListed, simpleTerms, toggleShortlist, withdrawOffer,
@@ -335,5 +335,53 @@ describe('kullanıcının oyuncuları', () => {
     const lent = squadOf(g, g.clubs[0]!)[20]!;
     startLoan(g, lent, club, { ...cashDeal(0), share: 100 });
     expect(reasonOf(() => openRenewal(g, lent.id))).toBe('onLoan');
+  });
+});
+
+describe('yabancı oyuncu sınırı', () => {
+  /** Kullanıcının kadrosundaki yerlileri yabancı sayarak sınırı doldurur. */
+  function fillForeign(g: GameState): void {
+    const club = g.clubs[g.user.clubId]!;
+    const limit = foreignLimit(g, club);
+    for (const p of squadOf(g, club)) {
+      if (foreignCount(g, club) >= limit) break;
+      if (p.nation === club.nation) p.nation = (club.nation + 1) % g.nations.length;
+    }
+  }
+
+  it('sınır ülkenin paketinden gelir; kadrodaki yabancılar sayılır', () => {
+    const g = newGame('yabanci-sinir');
+    const club = g.clubs[g.user.clubId]!;
+    expect(foreignLimit(g, club)).toBe(14);
+    expect(foreignCount(g, club)).toBe(squadOf(g, club).filter((p) => p.nation !== club.nation).length);
+    expect(foreignCount(g, club)).toBeLessThan(14);
+  });
+
+  it('sınır doluyken yabancıya teklif reddedilir; yerli oyuncu ve kadrodaki oyuncu etkilenmez', () => {
+    const g = newGame('yabanci-dolu');
+    const club = g.clubs[g.user.clubId]!;
+    fillForeign(g);
+    expect(foreignCount(g, club)).toBe(14);
+    const free = g.players.filter((p) => p.clubId === null);
+    const foreigner = free[0]!;
+    foreigner.nation = (club.nation + 2) % g.nations.length;
+    const local = free[1]!;
+    local.nation = club.nation;
+    expect(hasForeignRoom(g, club, foreigner)).toBe(false);
+    expect(hasForeignRoom(g, club, local)).toBe(true);
+    expect(hasForeignRoom(g, club, squadOf(g, club)[0]!)).toBe(true);
+    expect(reasonOf(() => makeOffer(g, foreigner.id, 0))).toBe('foreignLimit');
+    expect(makeOffer(g, local.id, 0).status).toBe('agreed');
+    expect(stateProblems(g)).toEqual([]);
+  });
+
+  it('görüşme sürerken sınır dolarsa sözleşme aşamasında reddedilir', () => {
+    const g = newGame('yabanci-gec');
+    const club = g.clubs[g.user.clubId]!;
+    const foreigner = g.players.find((p) => p.clubId === null)!;
+    foreigner.nation = (club.nation + 2) % g.nations.length;
+    const offer = makeOffer(g, foreigner.id, 0);
+    fillForeign(g);
+    expect(reasonOf(() => proposeContract(g, offer.id, standardTerms(g, foreigner, club, 2)))).toBe('foreignLimit');
   });
 });

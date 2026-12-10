@@ -581,7 +581,7 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
 | 3.2 ✅ | Oyun başında **etkin lig seçimi**: etkin ligler tam motorla, diğerleri **hızlı sonuç modeli** (aynı güç haritası, olay zinciri yok) | haftalık süre bütçesi; hızlı sonuçta gol/puan dağılımı aralıkta |
 | 3.3 ✅ | Ulusal kupa (eleme, kura, uzatma/penaltı), süper kupa; takvim çakışma çözümü | her turda doğru sayıda eşleşme; kupa şampiyonu arşivde |
 | 3.4 ✅ | Kıta kupaları: katılım kuralları, grup + eleme, ülke katsayısı | katılımcılar lig sırasından; çakışan maç günü yok |
-| 3.5 | Ülkeler arası transfer, yabancı oyuncu sınırı, itibar ve lig gücü | sınır aşılmaz; ülkeler arası para korunumu |
+| 3.5 ✅ | Ülkeler arası transfer, yabancı oyuncu sınırı, itibar ve lig gücü | sınır aşılmaz; ülkeler arası para korunumu |
 | 3.6 | YZ menajerler: kişilik/taktik tercihi, işe alınma/kovulma, kulüp değiştirme | her kulübün menajeri var; 10 sezonda değişim aralıkta |
 | 3.7 | Yönetim: sezon beklentisi, güven, uyarı, kovulma; iş ilanları, başvuru, teklif, kulüp değiştirme, işsiz kalma | kovulma ve yeni işe geçiş uçtan uca testli |
 | 3.8 | Basın: maç önü/sonrası basın toplantısı (yanıt → moral/güven etkisi), haber akışı | yanıtın etkisi testli; metinler i18n |
@@ -615,6 +615,17 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
 - basitleştirildi: kupalarda para ödülü yok (yalnızca maç günü geliri); oyuncu istatistikleri ve kart cezaları
   müsabakaya göre ayrılmaz (lig + kupa birlikte sayılır).
 - basitleştirildi: 4'ten az ülke yüklüyse kıta kupası kurulmaz; v6 kayıtlarında kupalar bir sonraki sezon başlar.
+
+**Faz 3 sonuç notları (3.5, şema v8):**
+
+- Pakette ülke başına `foreignLimit` (TUR 14, ESP 10, ITA 12; diğerleri sınırsız). Dünya üretiminde itibarlı
+  kulüplerde yabancı oyuncular (üst liglerde kadronun ~%15–45'i; adlar kendi ülkesinin havuzundan).
+- Sınır `transfer/market.ts` (`hasForeignRoom`) üzerinden YZ alımı, kiralama, ön anlaşma, acil kadro takviyesi ve
+  kullanıcının teklif/sözleşme adımlarında uygulanır (`foreignLimit` reddi). Kadro ekranında "yabancı n/sınır",
+  transfer aramasında yerli/yabancı filtresi.
+- Ülkeler arası transfer aynı havuzdan yürür; çekim gücü kulüp itibarı ve ülke zenginliği (gelir → bütçe) ile gelir.
+- basitleştirildi: sınır maç kadrosuna değil kulüp kadrosuna uygulanır; çifte uyruk, çalışma izni ve yerli
+  yetişmiş oyuncu kuralı yok. Ayrı bir "lig gücü" katsayısı yok (itibar zaten ligi yansıtıyor).
 
 Faz 4–5 görevleri ilgili fazın başında aynı ayrıntıda çıkarılıp buraya eklenecek.
 

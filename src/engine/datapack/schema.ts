@@ -45,6 +45,8 @@ export interface PackNation {
   leagues: PackLeague[];
   /** Ekonomi ölçeği (1 = taban). */
   wealth: number;
+  /** Bir kulübün kadrosundaki en fazla yabancı oyuncu (0 = sınır yok). */
+  foreignLimit: number;
 }
 
 export interface DataPack {
@@ -149,6 +151,7 @@ function validateNation(raw: unknown, path: string): PackNation {
     }),
     leagues,
     wealth: num(raw.wealth, `${path}.wealth`, 0.05, 20),
+    foreignLimit: raw.foreignLimit === undefined ? 0 : int(raw.foreignLimit, `${path}.foreignLimit`, 0, 40),
   };
   unique(nation.firstNames, `${path}.firstNames`);
   unique(nation.lastNames, `${path}.lastNames`);

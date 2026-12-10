@@ -115,8 +115,13 @@ export function leagueRep(league: PackLeague, index: number): number {
 
 function generateSquad(
   rng: Rng, club: Club, nation: PackNation, nationId: number, today: Day, year: number, nextId: () => number,
+  pack: DataPack, foreignRng: Rng,
 ): Player[] {
   const W = BALANCE.world;
+  // Yabancılar: itibarlı kulüplerde daha çok; ülkenin yabancı sınırının altında kalınır. Kendi RNG akışı vardır.
+  const chance = pack.nations.length > 1 ? clamp((club.rep - W.foreignRepFrom) * W.foreignPerRep, 0, W.foreignMax) : 0;
+  const cap = nation.foreignLimit > 0 ? nation.foreignLimit - 2 : W.squadSize;
+  let foreigners = 0;
   const base = W.caBase + club.rep * W.caPerRep;
   const players: Player[] = [];
   for (let i = 0; i < W.squadSize; i++) {
@@ -131,8 +136,13 @@ function generateSquad(
     // Gençler henüz zirvelerinde değildir; yaşlılar zirveyi geçmiştir.
     const ca = age <= 23 ? peak - (24 - age) * rng.range(0.6, 2.2) * (tier === 2 ? 0.4 : 1) : age >= 32 ? peak - (age - 31) * 1.5 : peak;
     const growth = age <= 23 ? (24 - age) * rng.range(1.5, 6) + rng.range(0, 8) : age <= 26 ? rng.range(0, 5) : 0;
-    const name = pickName(rng, nation);
-    const player = createPlayer(rng, { id: nextId(), ...name, nation: nationId, pos, age, ca, pa: ca + growth, today });
+    let origin = nationId;
+    if (foreignRng.float() < chance && foreigners < cap) {
+      origin = (nationId + foreignRng.int(1, pack.nations.length - 1)) % pack.nations.length;
+      foreigners++;
+    }
+    const name = pickName(rng, pack.nations[origin]!);
+    const player = createPlayer(rng, { id: nextId(), ...name, nation: origin, pos, age, ca, pa: ca + growth, today });
     const role: SquadRole = tier === 2 ? 4 : tier === 1 ? (i < 15 ? 2 : 3) : i < 3 ? 0 : 1;
     const years = age >= 32 ? rng.int(1, 2) : age <= 21 ? rng.int(2, 4) : rng.int(1, 4);
     player.clubId = club.id;
@@ -248,7 +258,8 @@ function generateNation(pack: DataPack, seed: string, nationIndex: number, start
   for (const club of world.clubs) {
     if (club.nation !== nationIndex) continue;
     const squadRng = deriveRng(seed, 'world', nation.code, 'squad', club.id);
-    const squad = generateSquad(squadRng, club, nation, nationIndex, startDay, year, () => world.nextPlayerId++);
+    const foreignRng = deriveRng(seed, 'world', nation.code, 'foreign', club.id);
+    const squad = generateSquad(squadRng, club, nation, nationIndex, startDay, year, () => world.nextPlayerId++, pack, foreignRng);
     let wages = 0;
     for (const p of squad) {
       world.players.push(p);

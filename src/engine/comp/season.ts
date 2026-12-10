@@ -22,7 +22,7 @@ import { pickLineup } from '../tactics/select';
 import { GROUP_MIN, groupCounts, groupOf } from '../player/groups';
 import { makeContract, standardTerms } from '../transfer/contract';
 import { dropClauses } from '../transfer/deal';
-import { completePreContract, detachFromClub, fullName, releasePlayer, returnLoans } from '../transfer/market';
+import { completePreContract, detachFromClub, fullName, hasForeignRoom, releasePlayer, returnLoans } from '../transfer/market';
 import { addPlayer, removePlayers, squadOf } from '../world/lookup';
 import { pickName } from '../world/names';
 import { packNation } from '../world/pack';
@@ -329,7 +329,7 @@ export function ensureSquad(state: GameState, club: Club, rng: Rng): number {
       let best: Player | null = null;
       for (const p of state.players) {
         if (p.clubId !== null || groupOf(p) !== group || p.ca < level - 18) continue;
-        if (ageOn(p.birth, state.today) > 33) continue;
+        if (ageOn(p.birth, state.today) > 33 || !hasForeignRoom(state, club, p)) continue;
         if (!best || p.ca > best.ca) best = p;
       }
       if (best && wageBill(state, club) + wageDemand(best, state.today) <= club.fin.wageBudget * 1.1) {

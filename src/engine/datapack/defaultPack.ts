@@ -1110,7 +1110,8 @@ export const DEFAULT_PACK: DataPack = {
      "repBottom": 3000
     }
    ],
-   "wealth": 1
+   "wealth": 1,
+   "foreignLimit": 14
   },
   {
    "code": "ENG",
@@ -1762,7 +1763,8 @@ export const DEFAULT_PACK: DataPack = {
      "repBottom": 4500
     }
    ],
-   "wealth": 1.5
+   "wealth": 1.5,
+   "foreignLimit": 0
   },
   {
    "code": "GER",
@@ -2398,7 +2400,8 @@ export const DEFAULT_PACK: DataPack = {
      "repBottom": 4000
     }
    ],
-   "wealth": 1.25
+   "wealth": 1.25,
+   "foreignLimit": 0
   },
   {
    "code": "ESP",
@@ -3034,7 +3037,8 @@ export const DEFAULT_PACK: DataPack = {
      "repBottom": 4000
     }
    ],
-   "wealth": 1.2
+   "wealth": 1.2,
+   "foreignLimit": 10
   },
   {
    "code": "ITA",
@@ -3682,7 +3686,8 @@ export const DEFAULT_PACK: DataPack = {
      "repBottom": 4000
     }
    ],
-   "wealth": 1.2
+   "wealth": 1.2,
+   "foreignLimit": 12
   },
   {
    "code": "FRA",
@@ -4328,7 +4333,8 @@ export const DEFAULT_PACK: DataPack = {
      "repBottom": 3700
     }
    ],
-   "wealth": 1.1
+   "wealth": 1.1,
+   "foreignLimit": 0
   }
  ]
 };

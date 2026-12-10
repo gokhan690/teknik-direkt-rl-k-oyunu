@@ -94,6 +94,9 @@ export function Squad() {
                 bill: formatMoney(t, squad.wageBill),
                 budget: formatMoney(t, squad.wageBudget),
               })}
+              {squad.foreignLimit > 0 && (
+                <span data-testid="squad-foreign"> · {t('squad.foreign', { count: squad.foreign, limit: squad.foreignLimit })}</span>
+              )}
             </p>
             <Button className={`shrink-0 px-3 ${filterActive ? 'border-accent text-accent' : ''}`} onClick={() => setFilterOpen(true)} data-testid="open-filter">
               {t('common.filter')}

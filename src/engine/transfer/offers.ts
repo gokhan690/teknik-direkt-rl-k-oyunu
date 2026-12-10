@@ -20,7 +20,7 @@ import { findPlayer, playerOf, squadOf } from '../world/lookup';
 import { negotiate, standardTerms, validTerms, type ContractAnswer } from './contract';
 import { budgetCost, cashDeal, cleanDeal, dealCost, dealValue, extrasValue, validDeal } from './deal';
 import {
-  askingPrice, executeTransfer, fullName, isWindowOpen, loansIn, ownerOf, releasePlayer, signRenewal, startLoan,
+  askingPrice, executeTransfer, fullName, hasForeignRoom, isWindowOpen, loansIn, ownerOf, releasePlayer, signRenewal, startLoan,
 } from './market';
 
 const T = BALANCE.transfer;
@@ -208,6 +208,7 @@ export function makeOffer(state: GameState, playerId: number, input: number | Of
     return pushOffer(state, 'transfer', player, club.id, owner, cashDeal(player.loan.option), 'agreed');
   }
   if (owner === club.id) bad('ownPlayer');
+  if (!hasForeignRoom(state, club, player)) bad('foreignLimit');
   if (owner === null) return pushOffer(state, 'transfer', player, club.id, null, cashDeal(0), 'agreed');
   if (player.loan) bad('onLoan');
 
@@ -250,6 +251,7 @@ export function acceptCounter(state: GameState, offerId: number): void {
   if (offer.status !== 'countered' || !offer.counter) bad('offerState');
   const club = userClub(state);
   const player = playerOf(state, offer.player);
+  if (!hasForeignRoom(state, club, player)) bad('foreignLimit');
   if (offer.kind === 'loan') {
     if (ownerOf(player) !== offer.to || player.loan) bad('offerState');
     if (!canBorrow(state, club, player, offer.counter)) bad('wageBudget');
@@ -290,6 +292,7 @@ export function proposeContract(state: GameState, offerId: number, terms: Contra
   const player = playerOf(state, offer.player);
   if (ownerOf(player) !== offer.to) bad('offerState');
   const renew = offer.kind === 'renew';
+  if (!renew && offer.kind !== 'pre' && !hasForeignRoom(state, club, player)) bad('foreignLimit');
   if (offer.kind === 'transfer' && offer.to !== null && !isWindowOpen(state) && player.clubId !== club.id) bad('windowClosed');
   if (offer.kind === 'transfer' && budgetCost(offer.terms) > club.fin.transferBudget) bad('budget');
   if (offer.kind === 'pre' && player.pre) bad('preSigned');

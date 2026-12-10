@@ -9,7 +9,7 @@ import type { ContractTerms, GameState, Player, PlayerSeasonLine, PlayerStats } 
 import { GROUP_OF_POS } from '../player/groups';
 import { ratingAt } from '../player/rating';
 import { isInterested, openingAsk, reservationFor, standardTerms } from '../transfer/contract';
-import { askingPrice, isWindowOpen, ownerOf } from '../transfer/market';
+import { askingPrice, foreignCount, foreignLimit, hasForeignRoom, isWindowOpen, ownerOf } from '../transfer/market';
 import { releaseCost } from '../transfer/offers';
 import { findPlayer, squadOf } from '../world/lookup';
 import {
@@ -24,6 +24,9 @@ export interface SquadView {
   players: PlayerRow[];
   wageBill: number;
   wageBudget: number;
+  /** Yabancı oyuncu sayısı ve ülkenin sınırı (0 = sınır yok). */
+  foreign: number;
+  foreignLimit: number;
 }
 
 export function squadView(state: GameState, clubId?: number): SquadView {
@@ -38,6 +41,8 @@ export function squadView(state: GameState, clubId?: number): SquadView {
     players,
     wageBill: wageBill(state, club),
     wageBudget: club.fin.wageBudget,
+    foreign: foreignCount(state, club),
+    foreignLimit: foreignLimit(state, club),
   };
 }
 
@@ -108,6 +113,8 @@ export interface PlayerView {
     canPre: boolean;
     /** Görüşmeden kalktı; bir süre yeniden görüşmez. */
     cooldown: boolean;
+    /** Yabancı oyuncu sınırı dolu: bu oyuncu kadroya katılamaz. */
+    foreignFull: boolean;
   } | null;
   /** Kendi oyuncusu için: yenileme beklentisi ve fesih bedeli. */
   renewal: { demand: number; ask: ContractTerms; releaseCost: number; cooldown: boolean } | null;
@@ -192,6 +199,7 @@ export function playerView(state: GameState, id: number): PlayerView {
           windowOpen: isWindowOpen(state),
           canPre: c !== null && p.loan === null && p.pre === null && c.end - state.today <= BALANCE.transfer.preContractDays,
           cooldown,
+          foreignFull: !hasForeignRoom(state, userClub, p),
         },
     renewal: owned
       ? {
@@ -213,6 +221,8 @@ export interface SearchArgs {
   maxValue?: number;
   /** 'all' | 'free' | 'listed' | 'shortlist' */
   scope?: string;
+  /** Uyruk: 'home' kulübün ülkesinden, 'foreign' yabancı. */
+  origin?: string;
   /** 'ovr' | 'value' | 'age' | 'pot' */
   sort?: string;
   limit?: number;
@@ -230,12 +240,15 @@ export function searchView(state: GameState, args: SearchArgs): SearchView {
   const user = state.user.clubId;
   const text = args.text ? fold(args.text.trim()) : '';
   const shortlist = new Set(state.transfers.shortlist);
+  const home = state.clubs[user]!.nation;
   const matches: Player[] = [];
   for (const p of state.players) {
     if (p.clubId === user) continue;
     if (args.scope === 'free' && p.clubId !== null) continue;
     if (args.scope === 'listed' && !p.listed) continue;
     if (args.scope === 'shortlist' && !shortlist.has(p.id)) continue;
+    if (args.origin === 'home' && p.nation !== home) continue;
+    if (args.origin === 'foreign' && p.nation === home) continue;
     if (args.maxValue !== undefined && p.value > args.maxValue) continue;
     if (args.maxAge !== undefined && ageOn(p.birth, state.today) > args.maxAge) continue;
     if (text.length > 0 && !fold(`${p.first} ${p.last}`).includes(text)) continue;

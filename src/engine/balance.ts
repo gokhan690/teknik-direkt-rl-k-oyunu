@@ -34,6 +34,10 @@ export const BALANCE = {
     profileSpread: 52,
     attrNoise: 11,
     squadSize: 26,
+    /** Başlangıç kadrosunda yabancı oyuncu olasılığı: itibar eşiğin üstündeyse itibarla artar. */
+    foreignRepFrom: 3500,
+    foreignPerRep: 0.00008,
+    foreignMax: 0.45,
     freeAgents: 70,
     /** Stadyum kapasitesi = taban + (itibar/10000)² × ölçek. */
     stadiumBase: 4_000,

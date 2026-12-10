@@ -73,6 +73,25 @@ describe('dünya üretimi', () => {
     expect(avg(1)).toBeGreaterThan(avg(0));
   });
 
+  it('yabancı oyuncular: itibarlı kulüplerde daha çok, ülkenin yabancı sınırının altında', () => {
+    const w = wholeWorld('yabanci');
+    const foreign = (clubId: number) => w.players.filter((p) => p.clubId === clubId && p.nation !== w.clubs[clubId]!.nation).length;
+    for (const club of w.clubs) {
+      const limit = DEFAULT_PACK.nations[club.nation]!.foreignLimit;
+      if (limit > 0) expect(foreign(club.id)).toBeLessThan(limit);
+    }
+    const share = (tier: number) => {
+      const clubs = w.clubs.filter((c) => w.comps[c.comp]!.tier === tier);
+      return clubs.reduce((n, c) => n + foreign(c.id), 0) / (clubs.length * BALANCE.world.squadSize);
+    };
+    expect(share(1)).toBeGreaterThan(0.15);
+    expect(share(1)).toBeLessThan(0.45);
+    expect(share(2)).toBeLessThan(share(1));
+    // Yabancı oyuncunun adı kendi ülkesinin havuzundan gelir.
+    const sample = w.players.find((p) => p.clubId !== null && p.nation !== w.clubs[p.clubId]!.nation)!;
+    expect(DEFAULT_PACK.nations[sample.nation]!.lastNames).toContain(sample.last);
+  });
+
   it('her ülkenin ad havuzunda engelli birleşim üretilmez', () => {
     for (const nation of DEFAULT_PACK.nations) {
       const blocked = new Set(nation.blockedNames);
