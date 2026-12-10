@@ -11,7 +11,7 @@ import { deriveRng, type Rng } from '../core/rng';
 import type { Club, GameState, Manager } from '../model/state';
 import { addInboxItem } from '../sim/inbox';
 import { addNews } from '../sim/news';
-import { FORMATION_COUNT } from '../tactics/formations';
+import { pickFormation } from '../tactics/formations';
 import { pickLineup } from '../tactics/select';
 import { createTactic } from '../tactics/tactic';
 import { isAvailable, squadOf } from '../world/lookup';
@@ -98,7 +98,7 @@ function topUpPool(state: GameState, rng: Rng): void {
   if (state.clubs.length === 0) return;
   for (; free < poolSize(state); free++) {
     const club = state.clubs[rng.int(0, state.clubs.length - 1)]!;
-    createManager(state, rng, club.nation, club.rep * rng.range(0.6, 1.05), rng.int(0, FORMATION_COUNT - 1));
+    createManager(state, rng, club.nation, club.rep * rng.range(0.6, 1.05), pickFormation(rng));
   }
 }
 

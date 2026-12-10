@@ -50,6 +50,8 @@ export const BALANCE = {
     foreignMax: 0.45,
     freeAgents: 70,
     /** Dış pazar (yüklenmemiş ligler varsa): sezon başına serbest yabancı, örnek alınan büyük kulüp sayısı, düzey kayması/yayılımı. */
+    /** Dünya kurulurken bir kulübün maaş yükü beklenen gelirinin en çok bu payı olur (fazlası orantılı kırpılır). */
+    startWageShare: 0.5,
     importsPerSeason: 8,
     importClubs: 6,
     importCaShift: 7,
@@ -60,7 +62,7 @@ export const BALANCE = {
   },
   match: {
     /** İkili mücadelede yetenek farkının etkisi: p = sigmoid((A − D) / skillScale). Büyüdükçe fark önemsizleşir. */
-    skillScale: 68,
+    skillScale: 71,
     /** Ev sahibinin etkin özellik çarpanı. */
     homeAdvantage: 1.055,
     /** Moralin oyuncu gücüne etkisi: moral 0 → 1 − yarısı, moral 100 → 1 + yarısı. */
@@ -109,7 +111,7 @@ export const BALANCE = {
     offsideLine: 0.05,
     crossBase: 0.36,
     crossSpread: 0.25,
-    crossBlockedCorner: 0.3,
+    crossBlockedCorner: 0.27,
     keeperClaim: 0.12,
     aerialBase: 0.3,
     aerialSpread: 0.3,
@@ -160,6 +162,14 @@ export const BALANCE = {
     addedTime: [1, 4, 2, 9],
     /** Biriken duraklamanın uzatmaya yansıyan payı. */
     addedShare: 0.45,
+  },
+  tactics: {
+    /**
+     * YZ menajerlerinin diziliş tercihi ağırlıkları (FORMATIONS sırasıyla): 4-4-2, 4-2-3-1, 4-3-3, 4-1-4-1, 3-5-2, 5-3-2,
+     * 4-4-1-1, 3-4-3, 4-3-1-2, 4-1-2-1-2, 4-2-2-2, 4-3-2-1, 4-5-1, 4-1-2-3, 4-2-4, 4-1-3-2, 3-4-2-1, 3-4-1-2, 3-1-4-2,
+     * 5-4-1, 5-2-3, 5-2-1-2.
+     */
+    formationWeight: [10, 16, 14, 8, 7, 4, 5, 4, 3, 3, 3, 2, 3, 6, 1, 2, 5, 3, 2, 3, 2, 2],
   },
   rating: {
     base: 6.0,
@@ -212,7 +222,7 @@ export const BALANCE = {
     /** İşletme gideri: beklenen gelirin payı (aylık ödenir). */
     operationsShare: 0.28,
     /** Yayın gelirinin lig içinde eşit dağıtılan kısmı; kalanı itibara göre. */
-    tvEqual: 0.5,
+    tvEqual: 0.2,
     /** Ödül havuzunda şampiyonun payı sonuncunun bu kadar katıdır. */
     prizeTopRatio: 4,
     /** Maaş bütçesi: beklenen gelirin bu payı / 52. */

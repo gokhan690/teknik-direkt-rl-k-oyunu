@@ -335,6 +335,11 @@
     "back": "back injury"
   },
   "tactic": {
+    "back": {
+      "4": "Back four",
+      "3": "Back three",
+      "5": "Back five"
+    },
     "formation": "Formation",
     "autoPick": "Pick best XI",
     "liveNote": "Match in progress: formation, roles and instructions change once the match is over. Substitutions and mentality are handled on the match screen.",

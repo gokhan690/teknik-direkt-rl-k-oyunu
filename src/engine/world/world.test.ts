@@ -4,6 +4,7 @@ import { ageOn, fromYmd } from '../core/gameDate';
 import { hashValue } from '../core/hash';
 import { deriveRng } from '../core/rng';
 import { DEFAULT_PACK } from '../datapack/defaultPack';
+import { annualIncome } from '../finance/income';
 import { P } from '../model/attrs';
 import { newGame } from '../testkit';
 import { tacticProblems } from '../tactics/tactic';
@@ -214,6 +215,15 @@ describe('hazır kadro adları', () => {
         const bare = { ...league, teams: league.teams!.map((t) => ({ ...t, rep: undefined })) };
         expect(repTarget(bare, 0)).toBe(leagueRep(bare, 0));
       }
+    }
+  });
+
+  it('başlangıç maaş yükü kulübün taşıyabileceği payı aşmaz', () => {
+    const w = wholeWorld('maas-yuku');
+    for (const club of w.clubs) {
+      const bill = w.players.filter((p) => p.clubId === club.id).reduce((sum, p) => sum + p.contract!.wage, 0) * 52;
+      const income = annualIncome(club.rep, DEFAULT_PACK.nations[club.nation]!.wealth);
+      expect(bill, club.name).toBeLessThanOrEqual(income * BALANCE.world.startWageShare * 1.04);
     }
   });
 

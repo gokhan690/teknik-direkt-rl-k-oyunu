@@ -335,6 +335,11 @@
     "back": "bel sakatlığı"
   },
   "tactic": {
+    "back": {
+      "4": "Dörtlü savunma",
+      "3": "Üçlü savunma",
+      "5": "Beşli savunma"
+    },
     "formation": "Diziliş",
     "autoPick": "En iyi 11'i seç",
     "liveNote": "Maç sürüyor: diziliş, roller ve talimatlar maç bitince değişir. Oyuncu değişikliği ve oyun anlayışı maç ekranından yapılır.",

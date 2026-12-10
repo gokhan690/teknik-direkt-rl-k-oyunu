@@ -11,6 +11,7 @@ import {
   promoteUserYouth, releaseOwnPlayer, renewContract, runQuery, serializeGame, stateProblems, type GameState, type MatchState,
   type TeamStats,
 } from '../../src/engine';
+import { expectedIncome, wageBill } from '../../src/engine/finance/finance';
 
 export interface Metric {
   id: string;
@@ -189,10 +190,15 @@ function manageSquad(game: GameState, promote: boolean): void {
     }
   }
   const squad = runQuery(game, 'squad', {}).players.sort((a, b) => b.ovr - a.ovr);
+  // Maaş yükü gelirin %58'ini aştıysa (aklı başında bir menajer gibi) yalnızca çekirdek kadro yenilenir.
+  const club = game.clubs[game.user.clubId!]!;
+  const heavy = () => wageBill(game, club) * 52 > 0.58 * expectedIncome(game, club);
+  const core = new Set(squad.slice(0, 14).map((p) => p.id));
   const keep = new Set(squad.slice(0, 24).map((p) => p.id));
   for (const row of squad) {
     if (row.contractYear > game.season + 1) continue;
     if (!keep.has(row.id) && row.age > 22) continue;
+    if (!core.has(row.id) && heavy()) continue;
     const view = runQuery(game, 'player', { id: row.id });
     try {
       const answer = renewContract(game, row.id, { ...view.renewal!.ask, years: row.age >= 31 ? 1 : 3 });

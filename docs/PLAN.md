@@ -822,7 +822,7 @@ Görevler (her biri ayrı commit, kendi testiyle):
 - ✅ G1 Kulübe özel itibar ve gerçek gelir ölçeği
 - ✅ G2 Maaş ve piyasa değeri kalibrasyonu, yıldız eşiğinin kaldırılması
 - ✅ G3b Oyuncu uyrukları (kullanıcı bildirdi: "milliyetler yanlış")
-- ⬜ G4 Dizilişler 9 → 22
+- ✅ G4 Dizilişler 9 → 22
 - ⬜ G6 Maç puanları mevkiye göre
 - ⬜ G5 Taktik derinliği (kontra, karşı baskı, zaman geçirme, ofsayt tuzağı; genişlik etkisi) — şema v14
 - ⬜ G7 Antrenman: 8 takım odağı, mevki öğrenme, yük göstergesi (v14 migration'ına dahil)
@@ -867,6 +867,18 @@ Sonuç notları:
   yabancı çıkarıldı. Rapor gerçek adlar içerdiği için depoya konmadı.
 - basitleştirildi: "tanınmış 40 oyuncuda değer/maaş örneklem denetimi" ayrı rapor olarak yapılmadı; yerine çapa
   tablosu birim testleri (`player.test.ts`, `finance.test.ts`) eğriyi kamuya açık kabaca bilinen düzeylere bağlar.
+- G4: 13 yeni diziliş sona eklendi (4-1-2-1-2, 4-2-2-2, 4-3-2-1, 4-5-1, 4-1-2-3, 4-2-4, 4-1-3-2, 3-4-2-1, 3-4-1-2,
+  3-1-4-2, 5-4-1, 5-2-3, 5-2-1-2); ilk dokuzun sırası değişmedi (kayıt biçimi). Taktik ekranında seçim listesi
+  savunma hattına göre gruplu (dörtlü / üçlü / beşli). YZ menajerleri dizilişi ağırlıklı seçer
+  (`BALANCE.tactics.formationWeight`: yaygın dizilişler daha sık).
+- G4 ile birlikte gelen ekonomi düzeltmeleri: yayın havuzunun eşit paylaşılan kısmı %50 → %20 (`tvEqual`; devler
+  beklenen gelirlerinin %20 altında kalıp şampiyon olsalar da zarar ediyordu); dünya kurulurken maaş yükü beklenen
+  gelirin en çok yarısı olur (`startWageShare`); yetenek farkı etkisi biraz yumuşatıldı (`skillScale 71`, beraberlik
+  oranı için) ve korner kaynağı kısıldı (`crossBlockedCorner`). Denge botu (testteki pasif kullanıcı) maaş yükü
+  gelirin %58'ini aşınca yalnızca çekirdek kadroyu yeniler. `career.vacancies` üst sınırı 36 → 40 (216 kulüpte
+  sezon sonu boş koltuk; 37 ölçüldü, tohum gürültüsü).
+- basitleştirildi (G4): YZ dizilişi kadroya bakarak değil ağırlıklı kurayla seçer; seçim listesi alt sayfa yerine
+  yerel açılır listede gruplandı (telefonun kendi seçicisi).
 - basitleştirildi: Türkiye yabancı sınırı 14 → 16 (gerçek kuraldaki istisnalar — yerli statüsü, yaş kontenjanı —
   modellenmiyor; sınır adlı kadroların en kalabalığına göre seçildi). Maaşta vergi/prim ayrımı yok. Durum şekli
   değişmedi (şema v13); yeni ekonomi ve uyruklar **yeni oyunda** geçerlidir, eski kayıtlar eski dünyalarıyla açılır.

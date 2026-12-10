@@ -15,7 +15,7 @@ import type { Club, Competition, Nation, Player, SquadRole } from '../model/stat
 import { createPlayer, type PlayerSpec } from '../player/generate';
 import { groupOf } from '../player/groups';
 import { marketValue, roundMoney, splitDemand, wageDemand } from '../player/value';
-import { FORMATION_COUNT } from '../tactics/formations';
+import { pickFormation } from '../tactics/formations';
 import { pickLineup } from '../tactics/select';
 import { createTactic } from '../tactics/tactic';
 import { pickName } from './names';
@@ -327,6 +327,19 @@ function generateSquad(
     player.value = marketValue(player, today);
     players.push(player);
   }
+  // Başlangıç maaş yükü kulübün taşıyabileceği payı aşıyorsa sözleşmeler orantılı küçültülür: yıldızlarla dolu
+  // gerçek kadro, oyunun ilk gününde kulübü zarara sokmaz.
+  let bill = 0;
+  for (const player of players) bill += player.contract!.wage;
+  const room = (annualIncome(club.rep, nation.wealth) * W.startWageShare) / 52;
+  if (bill > room) {
+    for (const player of players) {
+      const c = player.contract!;
+      c.wage = Math.max(BALANCE.player.minWage, roundMoney((c.wage * room) / bill));
+      c.appFee = roundMoney((c.appFee * room) / bill);
+      c.goalBonus = roundMoney((c.goalBonus * room) / bill);
+    }
+  }
   return players;
 }
 
@@ -422,7 +435,7 @@ function generateNation(pack: DataPack, seed: string, nationIndex: number, start
         projects: [],
         regime: { intensity: 1, focus: 0 },
         u19: [],
-        tactic: createTactic(rng.int(0, FORMATION_COUNT - 1)),
+        tactic: createTactic(pickFormation(rng)),
         manager: null,
         board: { target: 0, confidence: 60, warned: false },
         staff: [],

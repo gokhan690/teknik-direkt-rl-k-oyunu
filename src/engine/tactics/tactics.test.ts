@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { P, POS_COUNT } from '../model/attrs';
 import { newGame } from '../testkit';
 import { squadOf } from '../world/lookup';
-import { FORMATIONS } from './formations';
+import { BALANCE } from '../balance';
+import { deriveRng } from '../core/rng';
+import { FORMATIONS, pickFormation } from './formations';
 import { defaultRole, roleAllowed, ROLES, ROLES_BY_POS } from './roles';
 import { pickLineup, selectionScore } from './select';
 import { changeFormation, cloneTactic, createTactic, tacticProblems } from './tactic';
@@ -19,6 +21,37 @@ describe('dizilişler ve roller', () => {
       }
     }
     expect(new Set(FORMATIONS.map((f) => f.key)).size).toBe(FORMATIONS.length);
+  });
+
+  it('22 diziliş: üçlü, dörtlü ve beşli savunmalar; ilk dokuzun sırası kayıt biçimidir', () => {
+    expect(FORMATIONS.slice(0, 9).map((f) => f.key)).toEqual(['4-4-2', '4-2-3-1', '4-3-3', '4-1-4-1', '3-5-2', '5-3-2', '4-4-1-1', '3-4-3', '4-3-1-2']);
+    expect(FORMATIONS).toHaveLength(22);
+    expect(BALANCE.tactics.formationWeight).toHaveLength(FORMATIONS.length);
+    for (const f of FORMATIONS) {
+      // Ad, sahadaki oyuncu sayılarıyla tutarlıdır: ilk rakam savunma hattı, toplam 10 saha oyuncusu.
+      const lines = f.key.split('-').map(Number);
+      expect(lines.reduce((a, b) => a + b, 0), f.key).toBe(10);
+      const backs = f.slots.filter((s) => s.pos === P.DL || s.pos === P.DC || s.pos === P.DR || ((s.pos === P.WBL || s.pos === P.WBR) && lines[0] === 5)).length;
+      expect(backs, f.key).toBe(lines[0]);
+      // Aynı mevkide iki oyuncu aynı yatay konumda durmaz.
+      expect(new Set(f.slots.map((s) => `${s.pos}:${s.x}`)).size, f.key).toBe(11);
+    }
+  });
+
+  it('YZ diziliş tercihi: her diziliş seçilebilir, yaygın olanlar daha sık gelir', () => {
+    const rng = deriveRng('dizilis', 'test');
+    const seen = new Array<number>(FORMATIONS.length).fill(0);
+    for (let i = 0; i < 6000; i++) seen[pickFormation(rng)]!++;
+    for (const n of seen) expect(n).toBeGreaterThan(0);
+    expect(seen[1]!).toBeGreaterThan(seen[14]! * 4);
+    // Seçilen her dizilişte YZ geçerli bir 11 kurabilir.
+    const g = newGame('dizilis');
+    for (let f = 0; f < FORMATIONS.length; f++) {
+      const club = g.clubs[f]!;
+      const tactic = createTactic(f);
+      pickLineup(tactic, squadOf(g, club), () => true, 9);
+      expect(tacticProblems(tactic, new Set(club.squad)), FORMATIONS[f]!.key).toEqual([]);
+    }
   });
 
   it('her mevkinin en az bir rolü vardır ve varsayılan rol o mevkide oynanabilir', () => {

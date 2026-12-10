@@ -93,10 +93,16 @@ export function Tactics() {
             onChange={(e) => void cmd('setFormation', { formation: Number(e.target.value) }, { quiet: true })}
             data-testid="formation"
           >
-            {catalog.formations.map((f, i) => (
-              <option key={f.key} value={i}>
-                {f.key}
-              </option>
+            {['4', '3', '5'].map((back) => (
+              <optgroup key={back} label={t(`tactic.back.${back}`)}>
+                {catalog.formations.map((f, i) =>
+                  f.key.startsWith(back) ? (
+                    <option key={f.key} value={i}>
+                      {f.key}
+                    </option>
+                  ) : null,
+                )}
+              </optgroup>
             ))}
           </select>
         </label>
