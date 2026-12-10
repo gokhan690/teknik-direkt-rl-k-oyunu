@@ -14,6 +14,28 @@ export interface PackCity {
   pop: number;
 }
 
+/** Oyuncunun hattı: kaleci, savunma, orta saha, hücum. */
+export type PackLine = 'G' | 'D' | 'M' | 'F';
+
+/** Hazır kadro oyuncusu: adı pakette verilir, yetenekleri kulübün gücüne göre üretilir. */
+export interface PackSquadPlayer {
+  first: string;
+  last: string;
+  pos: PackLine;
+  /** Uyruk (ülke kodu); pakette olmayan ülke ise kadronun yabancı kontenjanından biri sayılır. */
+  nat?: string;
+}
+
+/** Hazır kulüp: adı, şehri ve renkleri pakette verilir (kalıptan üretilmez). */
+export interface PackTeam {
+  name: string;
+  short: string;
+  city: string;
+  colors: [string, string];
+  /** En önemliden başlayarak; kadronun kalanı üretilir. */
+  players: PackSquadPlayer[];
+}
+
 export interface PackLeague {
   name: string;
   short: string;
@@ -25,6 +47,8 @@ export interface PackLeague {
   /** En güçlü ve en zayıf kulübün başlangıç itibarı (1..10000). */
   repTop: number;
   repBottom: number;
+  /** Hazır kulüpler, güçlüden zayıfa; `clubs` sayısından azsa kalan kulüpler kalıptan üretilir. */
+  teams?: PackTeam[];
 }
 
 export interface PackNation {
@@ -100,6 +124,26 @@ function unique(values: string[], path: string): void {
   }
 }
 
+const LINES: readonly string[] = ['G', 'D', 'M', 'F'];
+
+function validateTeam(raw: unknown, path: string): PackTeam {
+  if (!isRecord(raw)) fail(path);
+  if (!Array.isArray(raw.colors) || raw.colors.length !== 2) fail(`${path}.colors`);
+  return {
+    name: str(raw.name, `${path}.name`, 28),
+    short: str(raw.short, `${path}.short`, 12),
+    city: str(raw.city, `${path}.city`, 24),
+    colors: [color(raw.colors[0], `${path}.colors[0]`), color(raw.colors[1], `${path}.colors[1]`)],
+    players: raw.players === undefined ? [] : list(raw.players, `${path}.players`, 0, 26, (v, p): PackSquadPlayer => {
+      if (!isRecord(v)) fail(p);
+      if (typeof v.pos !== 'string' || !LINES.includes(v.pos)) fail(`${p}.pos`);
+      const player: PackSquadPlayer = { first: str(v.first, `${p}.first`, 24), last: str(v.last, `${p}.last`, 24), pos: v.pos as PackLine };
+      if (v.nat !== undefined) player.nat = str(v.nat, `${p}.nat`, 3);
+      return player;
+    }),
+  };
+}
+
 function validateNation(raw: unknown, path: string): PackNation {
   if (!isRecord(raw)) fail(path);
   const leagues = list(raw.leagues, `${path}.leagues`, 0, 6, (v, p): PackLeague => {
@@ -117,6 +161,7 @@ function validateNation(raw: unknown, path: string): PackNation {
     if (league.clubs % 2 !== 0) fail(`${p}.clubs`);
     if (league.repBottom > league.repTop) fail(`${p}.repBottom`);
     if (league.promoted + league.relegated >= league.clubs) fail(`${p}.relegated`);
+    if (v.teams !== undefined) league.teams = list(v.teams, `${p}.teams`, 0, 24, validateTeam);
     return league;
   });
   // Komşu kademelerde düşen ve çıkan sayısı eşleşmeli; en alt kademeden düşme, en üstten çıkma olmaz.
@@ -157,6 +202,10 @@ function validateNation(raw: unknown, path: string): PackNation {
   unique(nation.lastNames, `${path}.lastNames`);
   unique(nation.cities.map((c) => c.name), `${path}.cities`);
   unique(nation.clubWords, `${path}.clubWords`);
+  // Hazır kulüp adları ülke içinde tekil olmalı ve engel listesindeki (gerçek) adlarla birebir aynı olamaz.
+  const teamNames = leagues.flatMap((l) => (l.teams ?? []).map((t) => t.name));
+  unique(teamNames, `${path}.leagues.teams`);
+  if (teamNames.some((name) => nation.blockedClubs.includes(name))) fail(`${path}.leagues.teams`);
   // Yeterince farklı kulüp adı üretilebilmeli.
   if (clubCount > 0 && nation.clubPatterns.some((p) => p.includes('{word}')) && nation.clubWords.length < clubCount) {
     fail(`${path}.clubWords`);
@@ -171,6 +220,16 @@ export function validatePack(raw: unknown): DataPack {
   const nations = list(raw.nations, 'nations', 1, 300, validateNation);
   unique(nations.map((n) => n.code), 'nations');
   if (!nations.some((n) => n.leagues.length > 0)) fail('nations');
+  // Hazır oyuncu adları hiçbir ülkenin engel listesindeki (gerçek) ad-soyadla birebir aynı olamaz.
+  const blocked = new Set<string>();
+  for (const nation of nations) for (const name of nation.blockedNames) blocked.add(name);
+  for (const nation of nations) {
+    for (const league of nation.leagues) {
+      for (const team of league.teams ?? []) {
+        if (team.players.some((p) => blocked.has(`${p.first} ${p.last}`))) fail(`nations.${nation.code}.teams.${team.name}`);
+      }
+    }
+  }
   return { format: PACK_FORMAT, version, id: str(raw.id, 'id', 40), name: str(raw.name, 'name'), nations };
 }
 

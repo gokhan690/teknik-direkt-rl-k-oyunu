@@ -10,6 +10,7 @@ import { tacticProblems } from '../tactics/tactic';
 import { addPlayer, findPlayer, isAvailable, playerOf, removePlayers, squadOf } from './lookup';
 import { pickName } from './names';
 import { packNation, packOf } from './pack';
+import type { DataPack } from '../datapack/schema';
 import { generateWorld, leagueRep } from './worldgen';
 
 const START = fromYmd(2026, 7, 1);
@@ -146,6 +147,43 @@ describe('dünya üretimi', () => {
     expect(leagueRep(league, 0)).toBe(league.repTop);
     expect(leagueRep(league, 17)).toBe(league.repBottom);
     expect(leagueRep(league, 5)).toBeGreaterThan(leagueRep(league, 6));
+  });
+});
+
+describe('hazır kadro adları', () => {
+  const line = (pos: number[]) => {
+    const best = pos.indexOf(Math.max(...pos));
+    return best === P.GK ? 'G' : best <= P.WBR ? 'D' : best <= P.MR ? 'M' : 'F';
+  };
+
+  it('ilk ad hattının en yetenekli oyuncusuna gider; yetenekler değişmez; uyruk paketteyse uygulanır', () => {
+    const pack = JSON.parse(JSON.stringify(DEFAULT_PACK)) as DataPack;
+    for (const nation of pack.nations) for (const league of nation.leagues) delete league.teams;
+    const plain = generateWorld(pack, 'kadro', START, 2026, [0]);
+    pack.nations[0]!.leagues[0]!.teams = [{
+      name: 'Deneme Kulübü', short: 'Deneme', city: 'Ankara', colors: ['#112233', '#ffffff'],
+      players: [
+        { first: 'Bir', last: 'Forvet', pos: 'F', nat: 'ENG' },
+        { first: 'İki', last: 'Kaleci', pos: 'G', nat: 'TUR' },
+        { first: 'Üç', last: 'Bilinmez', pos: 'D', nat: 'BRA' },
+      ],
+    }];
+    const named = generateWorld(pack, 'kadro', START, 2026, [0]);
+    const before = plain.players.filter((p) => p.clubId === 0);
+    const after = named.players.filter((p) => p.clubId === 0);
+    expect(after.map((p) => p.ca)).toEqual(before.map((p) => p.ca));
+    expect(after.map((p) => p.attrs)).toEqual(before.map((p) => p.attrs));
+    // Diğer kulüpler etkilenmez.
+    expect(hashValue(named.players.filter((p) => p.clubId === 1))).toBe(hashValue(plain.players.filter((p) => p.clubId === 1)));
+    const forward = after.find((p) => p.last === 'Forvet')!;
+    expect(line(forward.pos)).toBe('F');
+    expect(forward.ca).toBe(Math.max(...before.filter((p) => line(p.pos) === 'F').map((p) => p.ca)));
+    expect(forward.nation).toBe(pack.nations.findIndex((n) => n.code === 'ENG'));
+    const keeper = after.find((p) => p.last === 'Kaleci')!;
+    expect(line(keeper.pos)).toBe('G');
+    expect(keeper.nation).toBe(0);
+    expect(line(after.find((p) => p.last === 'Bilinmez')!.pos)).toBe('D');
+    expect(after.filter((p) => ['Forvet', 'Kaleci', 'Bilinmez'].includes(p.last))).toHaveLength(3);
   });
 });
 

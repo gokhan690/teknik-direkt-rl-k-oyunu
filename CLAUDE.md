@@ -48,7 +48,9 @@ Bir işi bitmiş saymadan önce `npm run check` yeşil olmalı; arayüze dokunul
 
 ## Veri ve metin
 
-- Gerçek kulüp, oyuncu, lig, arma, forma kullanılmaz. Her şey kurgu ve tohumdan üretilir.
+- Kulüp ve başlangıç kadrosu adları gerçeklerine **benzetilmiş** adlardır (kullanıcı kararı): gerçek adın bir iki harfi
+  değiştirilir, birebir gerçek ad yazılmaz (`validatePack` engel listeleriyle bunu zorlar). Arma, forma ve gerçek lig adı
+  kullanılmaz; yetenekler, yaşlar ve sonradan gelen bütün oyuncular (altyapı, serbestler) tohumdan üretilir.
 - Motor kullanıcıya dönük metin üretmez: olaylar ve gelen kutusu `anahtar + parametre` taşır, çeviri
   arayüzdedir. Arayüz metinleri `src/app/i18n/tr.json` içindedir; bileşene gömülü Türkçe metin yazılmaz.
 - Türkçe ekler `app/i18n/trSuffix.ts` yardımcılarıyla, büyük/küçük harf `tr` yerel ayarıyla üretilir.

@@ -87,4 +87,31 @@ describe('veri paketi', () => {
     edited.nations[0]!.leagues[0]!.clubs = 15;
     expect(() => packStats(edited)).toThrow();
   });
+
+  it('hazır kulüpler: adı, şehri ve renkleri paketten gelir; gerçek adla birebir aynı ad reddedilir', () => {
+    const pack = JSON.parse(JSON.stringify(DEFAULT_PACK)) as DataPack;
+    const league = pack.nations[0]!.leagues[0]!;
+    league.teams = [
+      { name: 'Deneme Kulübü', short: 'Deneme', city: 'Ankara', colors: ['#112233', '#ffffff'], players: [{ first: 'Ali', last: 'Denemeci', pos: 'F' }] },
+    ];
+    const valid = validatePack(pack);
+    expect(valid.nations[0]!.leagues[0]!.teams).toHaveLength(1);
+    const clubs = previewClubs('hazir', pack);
+    expect(clubs[0]).toMatchObject({ name: 'Deneme Kulübü', city: 'Ankara', colors: ['#112233', '#ffffff'] });
+
+    const real = JSON.parse(JSON.stringify(pack)) as DataPack;
+    real.nations[0]!.leagues[0]!.teams![0]!.name = real.nations[0]!.blockedClubs[0]!;
+    expect(pathOf(real)).toContain('teams');
+    const realPlayer = JSON.parse(JSON.stringify(pack)) as DataPack;
+    const [first, ...rest] = realPlayer.nations[1]!.blockedNames[0]!.split(' ');
+    realPlayer.nations[0]!.leagues[0]!.teams![0]!.players[0] = { first: first!, last: rest.join(' '), pos: 'F' };
+    expect(pathOf(realPlayer)).toContain('teams');
+    const badPos = JSON.parse(JSON.stringify(pack)) as { nations: { leagues: { teams: { players: { pos: string }[] }[] }[] }[] };
+    badPos.nations[0]!.leagues[0]!.teams[0]!.players[0]!.pos = 'X';
+    expect(pathOf(badPos)).toContain('pos');
+    const twice = JSON.parse(JSON.stringify(pack)) as DataPack;
+    twice.nations[0]!.leagues[1]!.teams = [{ ...twice.nations[0]!.leagues[0]!.teams![0]!, players: [] }];
+    expect(pathOf(twice)).toContain('teams');
+  });
+
 });

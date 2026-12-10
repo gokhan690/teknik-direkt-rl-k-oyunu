@@ -7,7 +7,7 @@ import { BALANCE } from '../balance';
 import { clamp } from '../core/detMath';
 import { fromYmd, type Day } from '../core/gameDate';
 import { deriveRng, type Rng } from '../core/rng';
-import type { DataPack, PackLeague, PackNation } from '../datapack/schema';
+import type { DataPack, PackLeague, PackLine, PackNation, PackSquadPlayer } from '../datapack/schema';
 import { annualIncome } from '../finance/income';
 import { emptyLedger } from '../finance/ledger';
 import { P } from '../model/attrs';
@@ -113,9 +113,66 @@ export function leagueRep(league: PackLeague, index: number): number {
   return Math.round(league.repBottom + (league.repTop - league.repBottom) * t * Math.sqrt(t));
 }
 
+function primaryPos(player: Player): number {
+  let best = 0;
+  for (let i = 1; i < player.pos.length; i++) if (player.pos[i]! > player.pos[best]!) best = i;
+  return best;
+}
+
+function lineOf(pos: number): PackLine {
+  if (pos === P.GK) return 'G';
+  if (pos <= P.WBR) return 'D';
+  if (pos <= P.MR) return 'M';
+  return 'F';
+}
+
+/**
+ * Paketteki hazır oyuncu adlarını üretilmiş kadroya yerleştirir: sıradaki ad, aynı hattaki en yetenekli
+ * boş oyuncuya verilir. Yetenekler, yaşlar ve sözleşmeler üretildiği gibi kalır; yalnızca ad ve
+ * (yabancı sınırı elverdikçe) uyruk değişir.
+ */
+export function applyNamedPlayers(
+  players: Player[], named: readonly PackSquadPlayer[], pack: DataPack, home: number, foreignCap: number,
+): void {
+  const taken = new Set<number>();
+  let foreigners = players.filter((p) => p.nation !== home).length;
+  for (const entry of named) {
+    const natIndex = entry.nat === undefined ? home : pack.nations.findIndex((n) => n.code === entry.nat);
+    // Uyruğu pakette olmayan oyuncu: zaten yabancı üretilmiş birini yeğler.
+    const wantForeign = natIndex !== home;
+    let best: Player | null = null;
+    let bestScore = -1;
+    for (const p of players) {
+      if (taken.has(p.id)) continue;
+      const pos = primaryPos(p);
+      const sameLine = lineOf(pos) === entry.pos;
+      // Kaleci adı yalnızca kaleciye, saha oyuncusu adı yalnızca saha oyuncusuna verilir.
+      if ((pos === P.GK) !== (entry.pos === 'G')) continue;
+      const fits = (p.nation !== home) === wantForeign;
+      const score = (sameLine ? 2000 : 0) + p.ca * 2 + (fits ? 3 : 0);
+      if (score > bestScore) {
+        bestScore = score;
+        best = p;
+      }
+    }
+    if (!best) continue;
+    taken.add(best.id);
+    best.first = entry.first;
+    best.last = entry.last;
+    const wasForeign = best.nation !== home;
+    if (natIndex === home) {
+      best.nation = home;
+      if (wasForeign) foreigners--;
+    } else if (natIndex >= 0 && (wasForeign || foreigners < foreignCap)) {
+      best.nation = natIndex;
+      if (!wasForeign) foreigners++;
+    }
+  }
+}
+
 function generateSquad(
   rng: Rng, club: Club, nation: PackNation, nationId: number, today: Day, year: number, nextId: () => number,
-  pack: DataPack, foreignRng: Rng,
+  pack: DataPack, foreignRng: Rng, named: readonly PackSquadPlayer[],
 ): Player[] {
   const W = BALANCE.world;
   // Yabancılar: itibarlı kulüplerde daha çok; ülkenin yabancı sınırının altında kalınır. Kendi RNG akışı vardır.
@@ -154,6 +211,7 @@ function generateSquad(
     player.value = marketValue(player, today);
     players.push(player);
   }
+  if (named.length > 0) applyNamedPlayers(players, named, pack, nationId, cap);
   return players;
 }
 
@@ -172,6 +230,7 @@ function generateNation(pack: DataPack, seed: string, nationIndex: number, start
   const W = BALANCE.world;
   let seatIndex = 0;
   let wordIndex = 0;
+  const namedByClub = new Map<number, readonly PackSquadPlayer[]>();
 
   nation.leagues.forEach((league, tier) => {
     const compId = world.comps.length;
@@ -186,6 +245,8 @@ function generateNation(pack: DataPack, seed: string, nationIndex: number, start
         name = pattern.replace('{city}', seat.city).replace('{word}', word).trim();
         if (!usedNames.has(name)) break;
       }
+      const team = league.teams?.[k];
+      if (team) name = team.name;
       usedNames.add(name);
       const colorsUsed = cityColors.get(seat.city) ?? new Set<number>();
       let colorIndex = rng.int(0, nation.colors.length - 1);
@@ -202,11 +263,11 @@ function generateNation(pack: DataPack, seed: string, nationIndex: number, start
       const club: Club = {
         id,
         name,
-        short: word.length > 0 && shared ? word : seat.city,
-        code: makeCode(seat.city, word, usedCodes, nation.code === 'TUR'),
+        short: team ? team.short : word.length > 0 && shared ? word : seat.city,
+        code: team ? makeCode(team.short, team.name, usedCodes, nation.code === 'TUR') : makeCode(seat.city, word, usedCodes, nation.code === 'TUR'),
         nation: nationIndex,
-        city: seat.city,
-        colors: [...nation.colors[colorIndex]!],
+        city: team ? team.city : seat.city,
+        colors: team ? [...team.colors] : [...nation.colors[colorIndex]!],
         stadium: Math.round((W.stadiumBase + (rep / 10000) * (rep / 10000) * W.stadiumScale) / 100) * 100,
         rep,
         fin: {
@@ -240,6 +301,7 @@ function generateNation(pack: DataPack, seed: string, nationIndex: number, start
       };
       world.clubs.push(club);
       clubIds.push(id);
+      if (team) namedByClub.set(id, team.players);
     }
     world.comps.push({
       id: compId,
@@ -262,7 +324,7 @@ function generateNation(pack: DataPack, seed: string, nationIndex: number, start
     if (club.nation !== nationIndex) continue;
     const squadRng = deriveRng(seed, 'world', nation.code, 'squad', club.id);
     const foreignRng = deriveRng(seed, 'world', nation.code, 'foreign', club.id);
-    const squad = generateSquad(squadRng, club, nation, nationIndex, startDay, year, () => world.nextPlayerId++, pack, foreignRng);
+    const squad = generateSquad(squadRng, club, nation, nationIndex, startDay, year, () => world.nextPlayerId++, pack, foreignRng, namedByClub.get(club.id) ?? []);
     let wages = 0;
     for (const p of squad) {
       world.players.push(p);
