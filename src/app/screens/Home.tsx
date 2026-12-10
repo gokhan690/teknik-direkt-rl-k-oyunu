@@ -24,6 +24,7 @@ export function Home() {
   const navigate = useNavigate();
   const shell = useGame((s) => s.shell);
   const home = useQuery('home');
+  const press = useQuery('press');
   if (!shell) return null;
   if (!home) return <Loading />;
 
@@ -69,6 +70,21 @@ export function Home() {
           <p className="rounded-xl border border-line bg-surface p-3 text-center text-sm text-muted">{t('home.noMatch')}</p>
         )}
       </section>
+
+      {press && press.topics.length > 0 && !shell.live && (
+        <button
+          type="button"
+          onClick={() => navigate('/game/press')}
+          className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-line bg-surface px-3 text-left active:bg-surface-2"
+          data-testid="press-open"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-medium">{t('press.title')}</span>
+            <span className="block truncate text-[12px] text-muted">{t(`press.card.${press.phase}`)}</span>
+          </span>
+          <ChevronIcon className="size-4 shrink-0 text-muted" />
+        </button>
+      )}
 
       {alerts.length > 0 && (
         <section>

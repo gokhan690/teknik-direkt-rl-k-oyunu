@@ -11,6 +11,7 @@ import { scoutWeek } from '../scout/scouting';
 import { completeProjects } from '../finance/facilities';
 import { BALANCE } from '../balance';
 import { boardMonth, fillVacancies } from '../career/managers';
+import { expirePress, openPress } from '../career/press';
 import { fixtureIsActive } from '../comp/cup';
 import { endSeason, ensureSquad, startSeason } from '../comp/season';
 import { fromYmd, toYmd } from '../core/gameDate';
@@ -154,6 +155,7 @@ function handleEvent(state: GameState, event: ScheduledEvent): StopReason | null
 function runDay(state: GameState, onMatch?: (match: MatchState, fixture: Fixture) => void): StopReason | null {
   nightly(state);
   state.today += 1;
+  expirePress(state);
   let stop: StopReason | null = null;
   for (let event = popDueEvent(state, state.today); event; event = popDueEvent(state, state.today)) {
     const reason = handleEvent(state, event);
@@ -178,6 +180,7 @@ function runDay(state: GameState, onMatch?: (match: MatchState, fixture: Fixture
       if (fixture.played || fixture.home < 0) continue;
       if (fixture.home === user || fixture.away === user) {
         state.pending = { kind: 'match', fixture: fixture.id };
+        openPress(state, fixture, 0);
         stop = 'match';
       } else {
         if (fixtureIsActive(state, fixture)) {

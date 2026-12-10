@@ -3,6 +3,7 @@
  * da buradan). Maç durumu `state.live` içinde durur; kayıt alınırsa maçın ortasından devam edilir.
  */
 
+import { pressAfterMatch } from '../career/press';
 import { expectedIncome } from '../finance/finance';
 import { EngineError } from '../model/errors';
 import type { Fixture, GameState, Tactic } from '../model/state';
@@ -81,6 +82,7 @@ export function finishUserMatch(state: GameState): MatchReport {
     playToEnd(ms);
   }
   const report = applyMatchResult(state, fixture, ms, (club) => expectedIncome(state, club));
+  pressAfterMatch(state, fixture);
   state.live = null;
   state.pending = null;
   return report;
@@ -138,3 +140,39 @@ export function autoPickUserLineup(state: GameState): void {
   pickLineup(club.tactic, squadOf(state, club), (p) => isAvailable(p, state.today), state.comps[club.comp]!.rules.bench, false);
 }
 
+
+// ---------------------------------------------------------------------------------------------
+// Kayıtlı taktik düzenleri
+
+export const PRESET_SLOTS = 3;
+
+function presetSlot(slot: number): number {
+  if (!Number.isInteger(slot) || slot < 0 || slot >= PRESET_SLOTS) bad('preset');
+  return slot;
+}
+
+/** Şimdiki taktiği (diziliş, roller, talimatlar, ilk 11) bir yuvaya kaydeder. */
+export function savePreset(state: GameState, slot: number): void {
+  const index = presetSlot(slot);
+  while (state.user.presets.length < PRESET_SLOTS) state.user.presets.push(null);
+  state.user.presets[index] = cloneTactic(state.clubs[state.user.clubId]!.tactic);
+}
+
+/** Kayıtlı düzeni yükler; artık kadroda olmayan ya da oynayamayan oyuncuların yeri otomatik dolar. */
+export function loadPreset(state: GameState, slot: number): void {
+  if (state.live !== null) bad('matchInProgress');
+  const preset = state.user.presets[presetSlot(slot)];
+  if (!preset) bad('preset');
+  const club = state.clubs[state.user.clubId]!;
+  const next = cloneTactic(preset);
+  const inSquad = new Set(club.squad);
+  for (const s of next.slots) if (s.player !== null && !inSquad.has(s.player)) s.player = null;
+  next.bench = next.bench.filter((id) => inSquad.has(id));
+  const check = (id: number | null) => (id !== null && inSquad.has(id) ? id : null);
+  next.pens = check(next.pens);
+  next.freeKicks = check(next.freeKicks);
+  next.corners = check(next.corners);
+  next.captain = check(next.captain);
+  pickLineup(next, squadOf(state, club), (p) => isAvailable(p, state.today), state.comps[club.comp]!.rules.bench, true);
+  club.tactic = next;
+}

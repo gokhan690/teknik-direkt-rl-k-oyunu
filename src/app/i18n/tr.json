@@ -371,7 +371,29 @@
       "1": "Kısa",
       "2": "Karışık",
       "3": "Uzun"
-    }
+    },
+    "focus": {
+      "label": "Hücum yönü",
+      "0": "Dengeli",
+      "1": "Kanatlar",
+      "2": "Merkez"
+    },
+    "ins": {
+      "shoot": "Şut",
+      "dribble": "Dripling",
+      "risk": "Riskli pas"
+    },
+    "insLevel": {
+      "0": "Az",
+      "1": "Dengeli",
+      "2": "Çok"
+    },
+    "presets": "Kayıtlı düzenler",
+    "presetName": "Düzen {{n}}",
+    "presetEmpty": "Boş",
+    "presetLoad": "Yükle",
+    "presetSave": "Kaydet",
+    "presetHint": "Rakibe göre hazırladığın düzeni kaydet; maçtan önce tek dokunuşla yükle. Kadroda olmayan oyuncuların yeri otomatik dolar."
   },
   "problem": {
     "formation": "Diziliş geçersiz.",
@@ -1247,7 +1269,10 @@
       "noCup": "Böyle bir kupa yok.",
       "foreignLimit": "Yabancı oyuncu sınırı dolu.",
       "busy": "Önce bekleyen işi tamamla.",
-      "jobClosed": "Bu göreve geçemezsin."
+      "jobClosed": "Bu göreve geçemezsin.",
+      "noPress": "Yanıtlanacak basın toplantısı yok.",
+      "pressAnswer": "Yanıtlar eksik ya da geçersiz.",
+      "preset": "Bu yuvada kayıtlı düzen yok."
     },
     "pack": {
       "invalid": "Veri paketi geçersiz ({{path}})."
@@ -1463,5 +1488,64 @@
     "viewClub": "Kulübü incele",
     "takeHint": "Kabul edersen bugünden itibaren bu kulübü yönetirsin. Süren teklifler, kısa liste ve gözlemci görevleri eski kulüpte kalır.",
     "closedHint": "Bu kulüp daha itibarlı bir menajer arıyor."
+  },
+  "press": {
+    "title": "Basın toplantısı",
+    "phase": {
+      "0": "Maç önü",
+      "1": "Maç sonu"
+    },
+    "card": {
+      "0": "Maç öncesi gazeteciler seni bekliyor.",
+      "1": "Maçın ardından sorular var."
+    },
+    "topic": {
+      "0": "Bu maçtan beklentiniz nedir?",
+      "1": "Rakibinizi nasıl değerlendiriyorsunuz?",
+      "2": "Takımınızın son durumu sizi tatmin ediyor mu?",
+      "3": "Sonucu nasıl yorumluyorsunuz?",
+      "4": "Oyuncularınızın performansından memnun musunuz?",
+      "5": "Bu sonuçta sizin payınız ne?"
+    },
+    "tone": {
+      "0": {
+        "0": "Temkinli",
+        "1": "Sakin",
+        "2": "İddialı"
+      },
+      "1": {
+        "0": "Eleştir",
+        "1": "Sakin",
+        "2": "Sahiplen"
+      }
+    },
+    "toneHint": {
+      "0": {
+        "0": "Beklentiyi düşürürsün; favoriysen takım bunu güvensizlik sayar.",
+        "1": "Hiçbir şeyi değiştirmez.",
+        "2": "Takımı ateşler; maçı kazanamazsan yönetim sözünü hatırlar."
+      },
+      "1": {
+        "0": "Oyuncuların morali düşer; mağlubiyette yönetim bu tavrı olumlu bulur.",
+        "1": "Hiçbir şeyi değiştirmez.",
+        "2": "Oyuncular arkalarında durduğunu görür; mağlubiyette yönetim sorumluluğu sana yazar."
+      }
+    },
+    "answer": "Yanıtla",
+    "optional": "Toplantıya katılmak zorunlu değil; yanıtlamazsan yardımcın çıkar ve etkisi olmaz.",
+    "done": "Toplantı bitti.",
+    "morale": "Kadro morali",
+    "board": "Yönetimin güveni",
+    "promised": "İddialı konuştun: maçı kazanırsan yönetimin güveni artar, kazanamazsan azalır."
+  },
+  "news": {
+    "title": "Haberler",
+    "empty": "Henüz haber yok.",
+    "transfer": "{{player}}, {{fee}} karşılığında {{from}} kulübünden {{to}} kulübüne transfer oldu.",
+    "sacked": "{{club}}, menajer {{manager}} ile yollarını ayırdı.",
+    "appointed": "{{club}} yeni menajerini duyurdu: {{manager}}.",
+    "userJob": "{{manager}}, {{club}} kulübünün başına geçti.",
+    "champion": "{{comp}}: şampiyon {{club}}.",
+    "cupWinner": "{{cup}} şampiyonu: {{club}}."
   }
 }

@@ -21,12 +21,14 @@ const INSTRUCTIONS = [
   { key: 'passing', levels: 3 },
 ] as const;
 
+const INS = ['shoot', 'dribble', 'risk'] as const;
+
 const SET_PIECES = ['captain', 'pens', 'freeKicks', 'corners'] as const;
 
 const selectClass = 'h-11 w-full rounded-xl border border-line bg-surface-2 px-3 text-[15px] text-ink focus:border-accent focus:outline-none';
 
 function clone(tactic: Tactic): Tactic {
-  return { ...tactic, slots: tactic.slots.map((s) => ({ ...s })), bench: [...tactic.bench] };
+  return { ...tactic, slots: tactic.slots.map((s) => ({ ...s, ins: [...s.ins] })), bench: [...tactic.bench] };
 }
 
 /** Taktik ekranı: diziliş, ilk 11 (sahada), roller, yedekler, takım talimatları ve duran top görevlileri. */
@@ -188,7 +190,40 @@ export function Tactics() {
               />
             </div>
           ))}
+          <div>
+            <p className="mb-1 text-[13px] text-muted">{t('tactic.focus.label')}</p>
+            <Segment
+              label={t('tactic.focus.label')}
+              value={tactic.focus}
+              testId="instruction-focus"
+              onChange={(value) => !live && apply({ ...clone(tactic), focus: value })}
+              options={[0, 1, 2].map((value) => ({ value, label: t(`tactic.focus.${value}`) }))}
+            />
+          </div>
         </div>
+      </section>
+
+      <section>
+        <SectionTitle>{t('tactic.presets')}</SectionTitle>
+        <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+          {view.presets.map((preset, i) => (
+            <div key={i} className="flex min-h-14 items-center gap-2 px-3" data-testid="preset-row">
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px]">{t('tactic.presetName', { n: i + 1 })}</span>
+                <span className="block truncate text-[12px] text-muted" data-testid="preset-state">
+                  {preset ?? t('tactic.presetEmpty')}
+                </span>
+              </span>
+              <Button className="shrink-0" disabled={live || preset === null} onClick={() => void cmd('loadPreset', { slot: i }, { quiet: true })} data-testid="preset-load">
+                {t('tactic.presetLoad')}
+              </Button>
+              <Button className="shrink-0" onClick={() => void cmd('savePreset', { slot: i }, { quiet: true })} data-testid="preset-save">
+                {t('tactic.presetSave')}
+              </Button>
+            </div>
+          ))}
+        </div>
+        <p className="mt-2 text-[12px] leading-snug text-muted">{t('tactic.presetHint')}</p>
       </section>
 
       <section>
@@ -254,6 +289,23 @@ export function Tactics() {
                 options={[0, 1, 2].map((value) => ({ value, label: t(`duty.${value}`) }))}
               />
             </div>
+            {slotIndex > 0 &&
+              INS.map((key, k) => (
+                <div key={key}>
+                  <p className="mb-1 text-[13px] text-muted">{t(`tactic.ins.${key}`)}</p>
+                  <Segment
+                    label={t(`tactic.ins.${key}`)}
+                    value={slot.ins[k] ?? 1}
+                    testId={`ins-${key}`}
+                    onChange={(value) => {
+                      const next = clone(tactic);
+                      next.slots[slotIndex]!.ins[k] = value;
+                      apply(next);
+                    }}
+                    options={[0, 1, 2].map((value) => ({ value, label: t(`tactic.insLevel.${value}`) }))}
+                  />
+                </div>
+              ))}
             <p className="text-[13px] text-muted">{t('tactic.pickPlayer')}</p>
             <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
               {candidates.map((p) => {

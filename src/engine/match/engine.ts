@@ -800,7 +800,10 @@ function act(ms: MatchState, rng: Rng): void {
     let spread = M.passSpread;
     if (rd < forward) {
       tb = band + 1;
-      if (rng.float() < 0.3) tl = lane === 1 ? (rng.float() < 0.5 ? 0 : 2) : 1;
+      // Hücum yönü: kanat oyununda merkezden kanada, merkez oyununda kanattan içeri geçiş artar.
+      const toWide = lane === 1;
+      const sw = tt.focus === 0 ? M.laneSwitch : (tt.focus === 1) === toWide ? 2 * M.laneSwitch - M.laneFocus : M.laneFocus;
+      if (rng.float() < sw) tl = toWide ? (rng.float() < 0.5 ? 0 : 2) : 1;
       basePass = M.passBase[tb - 1]!;
     } else if (rd < forward + dir[1]!) {
       tl = lane === 1 ? (rng.float() < 0.5 ? 0 : 2) : 1;

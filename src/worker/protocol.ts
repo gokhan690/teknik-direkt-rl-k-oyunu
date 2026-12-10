@@ -4,7 +4,7 @@
  */
 
 import type {
-  AdvanceResult, ClubChoice, ContractAnswer, ContractTerms, CounterResult, DateView, DealTerms, EngineErrorCode, Queries, QueryArgs, QueryResult, QueryResults,
+  AdvanceResult, PressOutcome, ClubChoice, ContractAnswer, ContractTerms, CounterResult, DateView, DealTerms, EngineErrorCode, Queries, QueryArgs, QueryResult, QueryResults,
   QueryType, Tactic,
 } from '../engine';
 
@@ -62,6 +62,11 @@ export interface Commands {
   setTactic: { args: { tactic: Tactic }; result: null };
   setFormation: { args: { formation: number }; result: null };
   autoPick: { args: NoArgs; result: null };
+  /** Şimdiki taktiği yuvaya (0..2) kaydeder / yuvadaki düzeni yükler. */
+  savePreset: { args: { slot: number }; result: null };
+  loadPreset: { args: { slot: number }; result: null };
+  /** Basın toplantısını yanıtlar: her soru için ton (0..2). */
+  answerPress: { args: { tones: number[] }; result: PressOutcome };
 
   // Transfer ve sözleşme
   makeOffer: { args: { playerId: number; kind?: 'transfer' | 'loan' | 'pre'; terms?: Partial<DealTerms> }; result: null };

@@ -638,3 +638,51 @@ test('kupalar: müsabaka seçici ligleri ve kupaları listeler; gruplar ve eleme
   await page.getByTestId('comp-option').first().click();
   await expect(page.getByTestId('league-table').locator('li')).toHaveCount(18);
 });
+
+test('basın, haberler ve taktik derinliği: oyuncu talimatı, kayıtlı düzen, maç önü toplantısı', async ({ page }) => {
+  test.setTimeout(90_000);
+  await startGame(page, 'Basın', 'BASIN');
+  // Oyuncu talimatı ve hücum yönü.
+  await page.getByRole('link', { name: 'Kadro' }).click();
+  await page.getByTestId('tab-tactic').click();
+  await page.getByTestId('tactic-slot').nth(9).click();
+  await page.getByTestId('ins-shoot').getByRole('radio', { name: 'Çok' }).click();
+  await expect(page.getByTestId('ins-shoot').getByRole('radio', { name: 'Çok' })).toHaveAttribute('aria-checked', 'true');
+  await shot(page, '65-oyuncu-talimati');
+  await page.keyboard.press('Escape');
+  await page.getByTestId('instruction-focus').getByRole('radio', { name: 'Kanatlar' }).click();
+  await expect(page.getByTestId('instruction-focus').getByRole('radio', { name: 'Kanatlar' })).toHaveAttribute('aria-checked', 'true');
+  // Kayıtlı düzen: kaydet → talimatı değiştir → yükle.
+  const row = page.getByTestId('preset-row').first();
+  await expect(row.getByTestId('preset-state')).toHaveText('Boş');
+  await row.getByTestId('preset-save').click();
+  await expect(row.getByTestId('preset-state')).not.toHaveText('Boş');
+  await page.getByTestId('instruction-focus').getByRole('radio', { name: 'Merkez' }).click();
+  await row.getByTestId('preset-load').click();
+  await expect(page.getByTestId('instruction-focus').getByRole('radio', { name: 'Kanatlar' })).toHaveAttribute('aria-checked', 'true');
+  await expectNoHorizontalScroll(page);
+  await expectTouchTargets(page, 'Taktik · düzenler');
+  await shot(page, '66-duzenler');
+
+  // Maç günü: basın toplantısı.
+  await page.getByRole('link', { name: 'Ana Sayfa' }).click();
+  await toFirstMatch(page);
+  await page.getByRole('link', { name: 'Ana Sayfa' }).click();
+  await page.getByTestId('press-open').click();
+  await expect(page.getByTestId('press-question')).toHaveCount(2);
+  await page.getByTestId('press-tone').first().getByRole('radio', { name: 'İddialı' }).click();
+  await expectNoHorizontalScroll(page);
+  await expectTouchTargets(page, 'Basın');
+  await shot(page, '67-basin');
+  await page.getByTestId('press-answer').click();
+  await expect(page.getByTestId('press-outcome')).toBeVisible();
+  await expect(page.getByTestId('press-morale')).toHaveText(/^\+\d$/);
+  await page.getByTestId('press-close').click();
+  await expect(page.getByTestId('press-open')).toHaveCount(0);
+
+  // Haberler sekmesi.
+  await page.getByTestId('to-inbox').click();
+  await page.getByTestId('tab-news').click();
+  await expect(page.getByTestId('news-item').or(page.getByTestId('news-empty')).first()).toBeVisible();
+  await shot(page, '68-haberler');
+});

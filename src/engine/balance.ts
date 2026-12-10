@@ -60,6 +60,10 @@ export const BALANCE = {
     /** Tempo ayarının (1..3) eylem süresi çarpanı ve pas isabetine etkisi. */
     tempoTime: [1.14, 1, 0.88],
     tempoRisk: 0.014,
+    /** Oyuncu talimatı çarpanları (az, dengeli, çok) ve hücum yönünün kulvar değiştirme olasılıkları. */
+    instr: [0.65, 1, 1.4],
+    laneSwitch: 0.3,
+    laneFocus: 0.18,
     /** Dilime göre eylem ağırlıkları: [pas, uzun top, dripling, ara pası, orta, uzak şut]. */
     actions: [
       [0.8, 0.2, 0, 0, 0, 0],
@@ -255,6 +259,19 @@ export const BALANCE = {
     moraleResult: [4, 0, -4],
     moraleDrift: 0.08,
   },
+  /** Basın toplantısı: ton (0 sert/temkinli, 1 sakin, 2 iddialı/sahiplenen) → moral ve güven etkisi (soru başına). */
+  press: {
+    /** Maç önü moral etkisi: [favori, zayıf taraf]. */
+    preMorale: [[-1, 1], [0, 0], [1, 2]],
+    /** İddialı yanıt başına: maç kazanılırsa / kazanılmazsa güven değişimi. */
+    promiseKept: 1,
+    promiseBroken: -2,
+    /** Maç sonu etkiler: [mağlubiyet, beraberlik, galibiyet]. */
+    postMorale: [[-2, -1, -2], [0, 0, 0], [2, 1, 1]],
+    postBoard: [[1, 0, -1], [0, 0, 0], [-1, 0, 0]],
+  },
+  /** Haber olacak en düşük bonservis. */
+  news: { feeMin: 2_000_000 },
   /** Yönetim güveni, menajer değişimi ve iş piyasası. */
   board: {
     /** Aylık: beklenen sıradan her basamak sapma için güven değişimi ve sınırları. */

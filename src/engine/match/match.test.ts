@@ -139,6 +139,70 @@ describe('maç motoru — tutarlılık', () => {
   });
 });
 
+describe('maç motoru — oyuncu talimatları ve hücum yönü', () => {
+  /** Ev sahibinin 20 maçtaki toplamı; `tune` her maçtan önce ev sahibinin taktiğini ayarlar. */
+  function total(tune: (ms: MatchState) => void, measure: (ms: MatchState) => number): number {
+    const g = newGame('talimat');
+    let sum = 0;
+    for (let i = 0; i < 20; i++) {
+      const ms = setupMatch(g, g.fixtures[i]!, false, [true, true]);
+      tune(ms);
+      playToEnd(ms);
+      sum += measure(ms);
+    }
+    return sum;
+  }
+  const setIns = (index: number, value: number) => (ms: MatchState) => {
+    const tactic = cloneTactic(ms.teams[0].tactic);
+    for (const slot of tactic.slots) slot.ins[index] = value;
+    expect(applyMatchTactic(ms, 0, tactic)).toBe(true);
+  };
+  const counter = (ct: number) => (ms: MatchState) => {
+    let n = 0;
+    for (const index of ms.teams[0].xi) if (index >= 0) n += ms.players[index]!.c[ct]!;
+    return n;
+  };
+
+  it('şut talimatı şut sayısını tekdüze değiştirir', () => {
+    const shots = (ms: MatchState) => ms.teams[0].stats.shots;
+    const less = total(setIns(0, 0), shots);
+    const normal = total(setIns(0, 1), shots);
+    const more = total(setIns(0, 2), shots);
+    expect(less).toBeLessThan(normal);
+    expect(normal).toBeLessThan(more);
+  });
+
+  it('dripling talimatı dripling sayısını tekdüze değiştirir', () => {
+    const less = total(setIns(1, 0), counter(CT.drib));
+    const normal = total(setIns(1, 1), counter(CT.drib));
+    const more = total(setIns(1, 2), counter(CT.drib));
+    expect(less).toBeLessThan(normal);
+    expect(normal).toBeLessThan(more);
+  });
+
+  it('riskli pas talimatı ofsayt sayısını artırır (daha çok ara pası)', () => {
+    const offsides = (ms: MatchState) => ms.teams[0].stats.offsides;
+    expect(total(setIns(2, 0), offsides)).toBeLessThan(total(setIns(2, 2), offsides));
+  });
+
+  it('varsayılan talimat ve dengeli hücum yönü sonucu değiştirmez; yön değişince maç değişir', () => {
+    const base = fresh('yon', 2).ms;
+    playToEnd(base);
+    const same = fresh('yon', 2).ms;
+    setIns(0, 1)(same);
+    playToEnd(same);
+    expect(same.score).toEqual(base.score);
+    const wide = fresh('yon', 2).ms;
+    const tactic = cloneTactic(wide.teams[0].tactic);
+    tactic.focus = 1;
+    expect(applyMatchTactic(wide, 0, tactic)).toBe(true);
+    playToEnd(wide);
+    expect(hashValue(wide)).not.toBe(hashValue(base));
+    tactic.focus = 3;
+    expect(applyMatchTactic(fresh('yon', 2).ms, 0, tactic)).toBe(false);
+  });
+});
+
 describe('maç motoru — kullanıcı müdahaleleri', () => {
   it('oyuncu değişikliği hakkı azaltır, çıkan oyuncu geri giremez', () => {
     const { ms } = fresh('degisiklik', 0, true);

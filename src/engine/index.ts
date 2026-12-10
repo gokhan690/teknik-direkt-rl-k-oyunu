@@ -68,7 +68,7 @@ export {
 } from './sim/queries';
 export {
   acknowledgeSeasonEnd, autoPickUserLineup, finishUserMatch, setUserFormation, setUserTactic, startUserMatch, stepUserMatch,
-  userMatchTactic, userSubstitute,
+  loadPreset, savePreset, userMatchTactic, userSubstitute,
 } from './sim/userMatch';
 export type { TacticProblem } from './tactics/tactic';
 export type { ContractAnswer } from './transfer/contract';
@@ -95,3 +95,5 @@ export type { HistoryLineView, PlayerView, SearchArgs, SearchView, SquadView } f
 export type { CatalogView, TacticPlayerView, TacticView } from './views/tacticView';
 export { takeJob } from './career/jobs';
 export type { CareerView, JobRow } from './views/career';
+export { answerPress, type PressOutcome } from './career/press';
+export type { NewsItemView, PressView } from './views/press';

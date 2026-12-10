@@ -15,6 +15,7 @@ import type {
   Club, ClubId, Cup, CupTie, Fixture, GameState, LeagueRules, SeasonArchive, SeasonCupSummary,
 } from '../model/state';
 import { addInboxItem } from '../sim/inbox';
+import { addNews } from '../sim/news';
 import { isAvailable, squadOf } from '../world/lookup';
 import { doubleRoundRobin } from './schedule';
 import { applyResult, createTable } from './table';
@@ -323,6 +324,7 @@ function finishCup(state: GameState, cup: Cup, tie: CupTie): void {
   cup.winner = tie.winner;
   const user = state.user.clubId;
   const nation = cup.nation >= 0 ? state.nations[cup.nation]!.name : '';
+  addNews(state, 'news.cupWinner', { cup: cup.kind, nation, club: state.clubs[tie.winner]!.name }, { t: 'cup', id: cup.id });
   if (tie.winner === user) addInboxItem(state, 'inbox.cupWon', { cup: cup.kind, nation }, { t: 'cup', id: cup.id });
   else if (tie.home === user || tie.away === user) {
     addInboxItem(state, 'inbox.cupFinalLost', { cup: cup.kind, nation, opp: state.clubs[tie.winner]!.name }, { t: 'cup', id: cup.id });

@@ -18,6 +18,7 @@ import { createPlayer, emptyStats } from '../player/generate';
 import { bestPosition } from '../player/rating';
 import { marketValue, roundMoney, wageDemand } from '../player/value';
 import { addInboxItem } from '../sim/inbox';
+import { addNews } from '../sim/news';
 import { PRIORITY, scheduleEvent } from '../sim/queue';
 import { pickLineup } from '../tactics/select';
 import { GROUP_MIN, groupCounts, groupOf } from '../player/groups';
@@ -140,6 +141,7 @@ export function endSeason(state: GameState): void {
     const relegated = lower ? order.slice(order.length - Math.min(comp.rules.relegated, lower.rules.promoted)) : [];
     comps.push({ comp: comp.id, order, pts: comp.table.map((r) => r.pts), promoted, relegated });
     awards.push(...compAwards(state, comp));
+    if (order.length > 0) addNews(state, 'news.champion', { club: state.clubs[order[0]!]!.name, comp: comp.name }, { t: 'club', id: order[0]! });
     payPrizes(state, comp);
 
     const league = packNation(state, comp.nation).leagues[comp.tier - 1];

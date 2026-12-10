@@ -85,6 +85,15 @@ describe('çeviri kapsamı', () => {
     expect(missing(inbox.flatMap((key) => [`${key}.title`, `${key}.body`]))).toEqual([]);
   });
 
+  it('motorun haber anahtarlarının ve basın konularının metni var', () => {
+    const news = matches(engineCode, /addNews\(\w+, '(news\.[a-zA-Z]+)'/g);
+    expect(news.length).toBeGreaterThanOrEqual(6);
+    expect(missing(news)).toEqual([]);
+    const press = [0, 1, 2, 3, 4, 5].map((topic) => `press.topic.${topic}`);
+    for (const phase of [0, 1]) for (const tone of [0, 1, 2]) press.push(`press.tone.${phase}.${tone}`, `press.toneHint.${phase}.${tone}`);
+    expect(missing(press)).toEqual([]);
+  });
+
   it('hata kodlarının ve reddedilme nedenlerinin metni var', () => {
     const codes = matches(`${engineCode}\n${workerCode}`, /new (?:EngineError|HostError)\('([a-zA-Z.]+)'/g);
     expect(missing(codes.map((code) => `error.${code}`))).toEqual([]);

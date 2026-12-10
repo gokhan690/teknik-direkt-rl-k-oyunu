@@ -123,10 +123,10 @@ function build(ms: MatchState, side: number): TeamCache {
       cache.sk[SK.pass * SLOTS + slot] = (player.attrs[A.distribution]! * 0.6 + player.attrs[A.passing]! * 0.2 + player.attrs[A.decisions]! * 0.2) * m;
     }
 
-    cache.shoot[slot] = role.shoot;
-    cache.dribble[slot] = role.dribble;
+    cache.shoot[slot] = role.shoot * M.instr[ts.ins[0]!]!;
+    cache.dribble[slot] = role.dribble * M.instr[ts.ins[1]!]!;
     cache.cross[slot] = role.cross;
-    cache.through[slot] = role.through;
+    cache.through[slot] = role.through * M.instr[ts.ins[2]!]!;
     cache.long[slot] = role.long;
     cache.target[slot] = role.target;
 

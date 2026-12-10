@@ -11,6 +11,7 @@ import type { Club, ContractTerms, DealTerms, GameState, Player, TransferKind } 
 import { rankInSquad } from '../player/groups';
 import { marketValue, roundMoney } from '../player/value';
 import { addInboxItem } from '../sim/inbox';
+import { addNews } from '../sim/news';
 import { squadOf } from '../world/lookup';
 import { packNation } from '../world/pack';
 import { makeContract, standardTerms } from './contract';
@@ -68,6 +69,9 @@ export function detachFromClub(state: GameState, player: Player): void {
 
 function record(state: GameState, player: Player, from: number | null, to: number | null, fee: number, kind: TransferKind): void {
   state.transfers.history.push({ day: state.today, player: player.id, name: fullName(player), from, to, fee, kind });
+  if (kind === 'transfer' && fee >= BALANCE.news.feeMin && from !== null && to !== null) {
+    addNews(state, 'news.transfer', { player: fullName(player), from: state.clubs[from]!.name, to: state.clubs[to]!.name, fee }, { t: 'player', id: player.id });
+  }
 }
 
 export function closeOffersFor(state: GameState, playerId: number, except = -1): void {

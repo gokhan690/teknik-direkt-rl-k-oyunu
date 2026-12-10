@@ -12,6 +12,7 @@ import {
   type SeasonSummaryView, type StatsView, type TableView,
 } from '../views/comp';
 import { careerView, type CareerView } from '../views/career';
+import { newsView, pressView, type NewsItemView, type PressView } from '../views/press';
 import { cupsView, cupView, type CupRef, type CupView } from '../views/cup';
 import { homeView, inboxView, shellView, type HomeView, type InboxItemView, type ShellView } from '../views/home';
 import { matchView, reportView, type MatchView, type ReportView } from '../views/matchView';
@@ -52,6 +53,8 @@ export interface Queries {
   cup: { args: { id?: number }; result: CupView };
   club: { args: { id?: number }; result: ClubView };
   career: { args: NoArgs; result: CareerView };
+  press: { args: NoArgs; result: PressView | null };
+  news: { args: NoArgs; result: NewsItemView[] };
   offers: { args: NoArgs; result: OffersView };
   finance: { args: NoArgs; result: FinanceView };
   facilities: { args: NoArgs; result: FacilitiesView };
@@ -70,7 +73,7 @@ export type QueryResults = { [K in QueryType]: Queries[K]['result'] };
 
 export const QUERY_TYPES: readonly QueryType[] = [
   'shell', 'home', 'inbox', 'debug', 'catalog', 'squad', 'player', 'search', 'tactic', 'table', 'fixtures', 'stats',
-  'cups', 'cup', 'club', 'career', 'offers', 'finance', 'facilities', 'training', 'youth', 'scouting', 'match', 'report', 'seasonSummary',
+  'cups', 'cup', 'club', 'career', 'press', 'news', 'offers', 'finance', 'facilities', 'training', 'youth', 'scouting', 'match', 'report', 'seasonSummary',
 ];
 
 export function hashGame(state: GameState): string {
@@ -121,6 +124,10 @@ export function runQuery(state: GameState, type: QueryType, rawArgs: unknown = {
       return clubView(state, (a as AnyArgs['club']).id);
     case 'career':
       return careerView(state);
+    case 'press':
+      return pressView(state);
+    case 'news':
+      return newsView(state);
     case 'offers':
       return offersView(state);
     case 'finance':

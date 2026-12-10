@@ -74,6 +74,8 @@ export interface TacticView {
   players: TacticPlayerView[];
   problems: TacticProblem[];
   benchSize: number;
+  /** Kayıtlı düzen yuvaları: doluysa dizilişin adı, boşsa null. */
+  presets: (string | null)[];
 }
 
 export function tacticPlayers(state: GameState, clubId: number): TacticPlayerView[] {
@@ -103,5 +105,9 @@ export function tacticView(state: GameState): TacticView {
     players: tacticPlayers(state, club.id),
     problems,
     benchSize: state.comps[club.comp]!.rules.bench,
+    presets: [0, 1, 2].map((i) => {
+      const preset = state.user.presets[i];
+      return preset ? FORMATIONS[preset.formation]?.key ?? '' : null;
+    }),
   };
 }

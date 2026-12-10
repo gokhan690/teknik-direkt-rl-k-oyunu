@@ -10,6 +10,7 @@ import { ageOn, fromYmd } from '../core/gameDate';
 import { deriveRng, type Rng } from '../core/rng';
 import type { Club, GameState, Manager } from '../model/state';
 import { addInboxItem } from '../sim/inbox';
+import { addNews } from '../sim/news';
 import { FORMATION_COUNT } from '../tactics/formations';
 import { pickLineup } from '../tactics/select';
 import { createTactic } from '../tactics/tactic';
@@ -80,6 +81,13 @@ export function dismiss(state: GameState, club: Club, repFactor = 1): void {
   if (club.id !== state.user.clubId && !state.jobs.some((j) => j.club === club.id)) state.jobs.push({ club: club.id, day: state.today });
 }
 
+/** Yönetim menajerin görevine son verir (haber olur). */
+function sack(state: GameState, club: Club): void {
+  const manager = managerOf(state, club);
+  if (manager) addNews(state, 'news.sacked', { club: club.name, manager: `${manager.first} ${manager.last}` }, { t: 'club', id: club.id });
+  dismiss(state, club, 0.95);
+}
+
 function poolSize(state: GameState): number {
   return Math.max(4, Math.round(state.clubs.length * B.pool));
 }
@@ -140,6 +148,7 @@ function fireUser(state: GameState, club: Club): void {
   const fallback = [...others].sort((a, b) => a.rep - b.rep || a.id - b.id);
   user.offers = (within.length >= B.firedOffers ? within : fallback).slice(0, B.firedOffers).map((c) => c.id);
   addInboxItem(state, 'inbox.fired', { club: club.name }, { t: 'board', id: 0 });
+  addNews(state, 'news.sacked', { club: club.name, manager: state.meta.managerName }, { t: 'club', id: club.id });
 }
 
 /**
@@ -170,7 +179,7 @@ export function boardMonth(state: GameState): boolean {
         attention = true;
       }
     } else if (club.manager !== null && board.confidence < B.fireAt && settled) {
-      dismiss(state, club, 0.95);
+      sack(state, club);
     }
   }
   return attention;
@@ -209,7 +218,7 @@ export function boardSeasonEnd(state: GameState): boolean {
     const manager = managerOf(state, club);
     if (!manager) continue;
     manager.rep = clamp(Math.round(manager.rep + (earned - manager.rep) * B.repDrift), 1, 10000);
-    if (board.confidence < B.fireAtSeason && state.today - manager.since >= B.grace) dismiss(state, club, 0.95);
+    if (board.confidence < B.fireAtSeason && state.today - manager.since >= B.grace) sack(state, club);
   }
   return fired;
 }
@@ -245,6 +254,7 @@ export function fillVacancies(state: GameState): number {
     if (!best) continue;
     if (best.clubId !== null) dismiss(state, state.clubs[best.clubId]!);
     appoint(state, club, best, true);
+    addNews(state, 'news.appointed', { club: club.name, manager: `${best.first} ${best.last}` }, { t: 'club', id: club.id });
     filled++;
   }
   return filled;

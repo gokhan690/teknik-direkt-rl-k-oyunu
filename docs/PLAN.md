@@ -584,8 +584,8 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
 | 3.5 ✅ | Ülkeler arası transfer, yabancı oyuncu sınırı, itibar ve lig gücü | sınır aşılmaz; ülkeler arası para korunumu |
 | 3.6 ✅ | YZ menajerler: kişilik/taktik tercihi, işe alınma/kovulma, kulüp değiştirme | her kulübün menajeri var; 10 sezonda değişim aralıkta |
 | 3.7 ✅ | Yönetim: sezon beklentisi, güven, uyarı, kovulma; iş ilanları, başvuru, teklif, kulüp değiştirme, işsiz kalma | kovulma ve yeni işe geçiş uçtan uca testli |
-| 3.8 | Basın: maç önü/sonrası basın toplantısı (yanıt → moral/güven etkisi), haber akışı | yanıtın etkisi testli; metinler i18n |
-| 3.9 | Taktik derinliği: oyuncu talimatları, rakibe özel ayar, duran top düzenleri | talimat ↔ maç istatistiği tekdüzelik testi |
+| 3.8 ✅ | Basın: maç önü/sonrası basın toplantısı (yanıt → moral/güven etkisi), haber akışı | yanıtın etkisi testli; metinler i18n |
+| 3.9 ✅ | Taktik derinliği: oyuncu talimatları, rakibe özel ayar, duran top düzenleri | talimat ↔ maç istatistiği tekdüzelik testi |
 | 3.10 | Ekranlar: müsabaka seçici, kupa ağacı, kıta sıralamaları, Yönetim, İş arama, Basın, Haberler | e2e; 360 px kuralları |
 | 3.11 | Denge + performans: çok ülkeli 10 sezon; hafta başına süre ve kayıt boyutu bütçeleri CI'da | tablo yeşil; hafta < bütçe, kayıt < 20 MB |
 
@@ -642,6 +642,21 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
   yok, uygun koltuk doğrudan alınır; güven yalnızca lig sırası ve kupa şampiyonluğuna bakar (mali durum ve basın 3.8'de);
   menajer kişiliği dört taktik tercihiyle sınırlı (transfer politikası, genç oyuncu eğilimi yok); v8 kayıtlarında menajerler
   ve beklentiler bir sonraki sezon başında oluşur.
+
+**Faz 3 sonuç notları (3.8–3.9, şema v10):**
+
+- Basın (`career/press.ts`): kullanıcının her maçından önce ve sonra iki soruluk toplantı; yanıt tonu (temkinli/sakin/iddialı,
+  eleştir/sakin/sahiplen) kadro moralini ve yönetimin güvenini değiştirir. Maç önü iddialı söz maç sonunda hesaplaşır
+  (kazanılırsa güven +, kazanılamazsa −). Katılım isteğe bağlı; yanıtlanmayan toplantının etkisi yok.
+- Haber akışı (`sim/news.ts`, en çok 120 kayıt): büyük transferler (≥ 2 mn €), menajer ayrılıkları/atamaları, lig ve kupa
+  şampiyonları, kullanıcının kulüp değiştirmesi. Gelen kutusu ekranında "Haberler" sekmesi.
+- Taktik derinliği: mevki başına oyuncu talimatı (şut, dripling, riskli pas: az/dengeli/çok → maç motorunda eylem ağırlığı),
+  takım talimatı "hücum yönü" (dengeli/kanatlar/merkez → kulvar değiştirme olasılığı), 3 kayıtlı taktik düzeni (kaydet/yükle).
+  Varsayılan ayarlar maç sonuçlarını değiştirmez (denge tablosu aynı); talimat ↔ istatistik tekdüzeliği testli.
+- **Basitleştirildi:** basın soruları sabit altı konudan seçilir, etki yalnızca tona bağlıdır (konuya, oyuncuya ya da rakibe özel
+  yanıt yok; medya ilişkisi/gazeteci kişiliği yok). Rakibe özel talimat (adam markajı, rakip oyuncuya pres) yerine kayıtlı
+  düzenler + hücum yönü var. Duran toplarda yalnızca görevliler seçilir (korner/serbest vuruş düzeni yok). YZ menajerler oyuncu
+  talimatı ve hücum yönü kullanmaz. Haberler okunma durumu taşımaz, filtrelenmez.
 
 Faz 4–5 görevleri ilgili fazın başında aynı ayrıntıda çıkarılıp buraya eklenecek.
 

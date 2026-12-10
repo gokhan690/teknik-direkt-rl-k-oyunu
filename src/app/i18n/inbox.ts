@@ -4,7 +4,7 @@ import { cupName, cupStage } from './cup';
 import { formatMoney } from './format';
 
 /** Motorun gönderdiği ham parametreleri (tutar, sakatlık türü, dönem) okunur metne çevirir. */
-export function inboxParams(t: TFunction, item: InboxItemView, catalog: CatalogView | undefined): Record<string, string | number> {
+export function inboxParams(t: TFunction, item: Pick<InboxItemView, 'params'>, catalog: CatalogView | undefined): Record<string, string | number> {
   const out: Record<string, string | number> = { ...item.params };
   for (const key of ['fee', 'balance', 'amount'] as const) {
     const value = out[key];
@@ -19,7 +19,7 @@ export function inboxParams(t: TFunction, item: InboxItemView, catalog: CatalogV
 }
 
 /** Gelen kutusu kaydının götürdüğü ekran (yoksa null). */
-export function inboxTarget(item: InboxItemView): string | null {
+export function inboxTarget(item: Pick<InboxItemView, 'ref'>): string | null {
   const ref = item.ref;
   if (!ref) return null;
   switch (ref.t) {

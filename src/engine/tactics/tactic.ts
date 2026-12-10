@@ -12,6 +12,7 @@ export function slotsFor(formation: number): TacticSlot[] {
     role: defaultRole(slot.pos),
     duty: defaultDuty(slot.pos),
     player: null,
+    ins: [1, 1, 1],
   }));
 }
 
@@ -26,6 +27,7 @@ export function createTactic(formation: number): Tactic {
     pressing: 2,
     defLine: 2,
     passing: 2,
+    focus: 0,
     pens: null,
     freeKicks: null,
     corners: null,
@@ -55,6 +57,7 @@ export function tacticProblems(
   tactic.slots.forEach((slot, i) => {
     if (slot.pos !== formation.slots[i]!.pos) problems.add('slots');
     if (!roleAllowed(slot.role, slot.pos) || !inRange(slot.duty, 0, 2)) problems.add('role');
+    if (!Array.isArray(slot.ins) || slot.ins.length !== 3 || slot.ins.some((v) => !inRange(v, 0, 2))) problems.add('instruction');
     if (slot.player === null) {
       problems.add('empty');
       return;
@@ -72,7 +75,7 @@ export function tacticProblems(
   }
   if (
     !inRange(tactic.mentality, 1, 5) || !inRange(tactic.tempo, 1, 3) || !inRange(tactic.width, 1, 3) ||
-    !inRange(tactic.pressing, 1, 3) || !inRange(tactic.defLine, 1, 3) || !inRange(tactic.passing, 1, 3)
+    !inRange(tactic.pressing, 1, 3) || !inRange(tactic.defLine, 1, 3) || !inRange(tactic.passing, 1, 3) || !inRange(tactic.focus, 0, 2)
   ) {
     problems.add('instruction');
   }
@@ -80,7 +83,7 @@ export function tacticProblems(
 }
 
 export function cloneTactic(tactic: Tactic): Tactic {
-  return { ...tactic, slots: tactic.slots.map((s) => ({ ...s })), bench: [...tactic.bench] };
+  return { ...tactic, slots: tactic.slots.map((s) => ({ ...s, ins: [...s.ins] })), bench: [...tactic.bench] };
 }
 
 export function setDuty(slot: TacticSlot, duty: Duty): void {
@@ -95,6 +98,6 @@ export function changeFormation(tactic: Tactic, formation: number): void {
   tactic.slots = slotsFor(formation).map((slot, i) => {
     const prev = old[i];
     const keep = prev !== undefined && prev.pos === slot.pos;
-    return { ...slot, role: keep ? prev.role : slot.role, duty: keep ? prev.duty : slot.duty, player: players[i] ?? null };
+    return { ...slot, role: keep ? prev.role : slot.role, duty: keep ? prev.duty : slot.duty, ins: keep ? [...prev.ins] : slot.ins, player: players[i] ?? null };
   });
 }

@@ -103,6 +103,11 @@ function buildSample(): GameState {
   seat.manager = null;
   if (!game.jobs.some((j) => j.club === 2)) game.jobs.push({ club: 2, day: game.today });
   game.user.offers = [2];
+  // Şema v10: bir haber, yanıtlanmamış maç önü toplantısı ve kayıtlı bir taktik düzeni.
+  if (game.news.length === 0) game.news.push({ id: game.nextNewsId++, day: game.today, key: 'news.champion', params: { club: 'A', comp: 'B' }, ref: { t: 'club', id: 0 } });
+  const upcoming = game.fixtures.find((f) => !f.played && (f.home === 1 || f.away === 1))!;
+  game.press = { fixture: upcoming.id, phase: 0, topics: [0, 2], promised: 1 };
+  game.user.presets[0] = JSON.parse(JSON.stringify(club.tactic)) as typeof club.tactic;
   return game;
 }
 

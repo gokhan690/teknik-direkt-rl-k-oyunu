@@ -10,11 +10,11 @@ import { advance, MAX_ADVANCE_DAYS } from './advance';
 import { addInboxItem, INBOX_LIMIT, markInboxRead, unreadCount } from './inbox';
 import { applyMatchResult, fixturesOn, prepareLineup, setupMatch, simulateFixture } from './matchday';
 import { createGame, MAX_NAME_LENGTH, MAX_SEED_LENGTH, previewClubs } from './newGame';
-import { hashGame } from './queries';
+import { FORMATIONS } from '../tactics/formations';
+import { hashGame, runQuery } from './queries';
 import { popDueEvent, PRIORITY, scheduleEvent } from './queue';
 import {
-  acknowledgeSeasonEnd, autoPickUserLineup, finishUserMatch, setUserTactic, startUserMatch, stepUserMatch,
-  userMatchTactic, userSubstitute,
+  acknowledgeSeasonEnd, autoPickUserLineup, finishUserMatch, loadPreset, savePreset, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, userMatchTactic, userSubstitute,
 } from './userMatch';
 
 const codeOf = (fn: () => unknown): string => {
@@ -87,7 +87,7 @@ describe('yeni oyun', () => {
     expect(hashGame(a)).toBe(hashGame(b));
     expect(hashGame(newGame('altin', 1))).not.toBe(hashGame(a));
     // Dondurulmuş altın değer: dünya üretimi değişirse kırılır (bilerek).
-    expect(hashGame(a)).toMatchInlineSnapshot(`"5b655dba22a8a0ec88f6163f46c34c95"`);
+    expect(hashGame(a)).toMatchInlineSnapshot(`"d44bc75b4fccc6c7baf225b1e59a7b3a"`);
   });
 });
 
@@ -123,7 +123,7 @@ describe('gün ilerletme', () => {
     };
     const first = run();
     expect(run()).toBe(first);
-    expect(first).toMatchInlineSnapshot(`"95e1fc9e26d15ec383a0edc83e5e091e"`);
+    expect(first).toMatchInlineSnapshot(`"9fb12e094b05490c5ca8836435ecb483"`);
   });
 
   it('adım büyüklüğü sonucu değiştirmez', () => {
@@ -368,5 +368,39 @@ describe('gelen kutusu ve kuyruk', () => {
     expect(order).toEqual(['seasonEnd', 'windowOpen', 'windowClose', 'month']);
     expect(g.queue).toHaveLength(1);
     expect(popDueEvent(g, 25)).toMatchObject({ type: 'week', arg: 0 });
+  });
+});
+
+describe('kayıtlı taktik düzenleri', () => {
+  it('kaydedilen düzen yüklenir; kadrodan ayrılan oyuncunun yeri dolar', () => {
+    const state = newGame('duzen', 0);
+    const club = state.clubs[0]!;
+    expect(() => loadPreset(state, 0)).toThrow();
+    expect(() => savePreset(state, 3)).toThrow();
+    const tactic = cloneTactic(club.tactic);
+    tactic.mentality = 5;
+    tactic.focus = 1;
+    tactic.slots[5]!.ins = [2, 0, 2];
+    setUserTactic(state, tactic);
+    savePreset(state, 1);
+    expect(runQuery(state, 'tactic').presets).toEqual([null, FORMATIONS[tactic.formation]!.key, null]);
+
+    setUserFormation(state, (tactic.formation + 1) % FORMATIONS.length);
+    const gone = tactic.slots[3]!.player!;
+    club.squad = club.squad.filter((id) => id !== gone);
+    state.players.find((p) => p.id === gone)!.clubId = null;
+    for (const slot of club.tactic.slots) if (slot.player === gone) slot.player = null;
+    club.tactic.bench = club.tactic.bench.filter((id) => id !== gone);
+
+    loadPreset(state, 1);
+    expect(club.tactic).toMatchObject({ formation: tactic.formation, mentality: 5, focus: 1 });
+    expect(club.tactic.slots[5]!.ins).toEqual([2, 0, 2]);
+    const eleven = club.tactic.slots.map((s) => s.player);
+    expect(eleven).not.toContain(gone);
+    expect(eleven.every((id) => id !== null && club.squad.includes(id))).toBe(true);
+    expect(new Set(eleven).size).toBe(11);
+    // Yuvadaki kopya bağımsızdır: yüklenen taktik değişince düzen değişmez.
+    club.tactic.mentality = 1;
+    expect(state.user.presets[1]!.mentality).toBe(5);
   });
 });

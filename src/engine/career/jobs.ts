@@ -7,6 +7,7 @@ import { BALANCE } from '../balance';
 import { EngineError } from '../model/errors';
 import type { Club, GameState } from '../model/state';
 import { addInboxItem } from '../sim/inbox';
+import { addNews } from '../sim/news';
 import { dismiss, isVacant } from './managers';
 
 const B = BALANCE.board;
@@ -61,6 +62,8 @@ export function takeJob(state: GameState, clubId: number): void {
   state.live = null;
   state.lastMatch = null;
   state.pending = null;
+  state.press = null;
+  addNews(state, 'news.userJob', { club: club.name, manager: state.meta.managerName }, { t: 'club', id: club.id });
   if (!state.world.active.includes(club.nation)) {
     state.world.active.push(club.nation);
     state.world.active.sort((a, b) => a - b);

@@ -8,7 +8,7 @@ import type { Day } from '../core/gameDate';
 import type { DataPack } from '../datapack/schema';
 import type { MatchReport, MatchState } from '../match/types';
 
-export const ENGINE_VERSION = '0.9.0';
+export const ENGINE_VERSION = '0.10.0';
 
 export const DEFAULT_PACK_ID = 'default';
 
@@ -174,6 +174,8 @@ export interface TacticSlot {
   role: number;
   duty: Duty;
   player: PlayerId | null;
+  /** Oyuncu talimatları [şut, dripling, riskli pas]: 0 az, 1 dengeli, 2 çok. */
+  ins: number[];
 }
 
 export interface Tactic {
@@ -194,6 +196,8 @@ export interface Tactic {
   defLine: number;
   /** 1 kısa … 3 uzun/direkt. */
   passing: number;
+  /** Hücum yönü: 0 dengeli, 1 kanatlar, 2 merkez. */
+  focus: number;
   pens: PlayerId | null;
   freeKicks: PlayerId | null;
   corners: PlayerId | null;
@@ -618,6 +622,26 @@ export interface InboxItem {
   ref: InboxRef | null;
 }
 
+/** Haber akışı kaydı: gelen kutusu gibi anahtar + parametre taşır, okunma durumu yoktur. */
+export interface NewsItem {
+  id: number;
+  day: Day;
+  key: string;
+  params: InboxParams;
+  ref: InboxRef | null;
+}
+
+/** Kullanıcının maçına bağlı basın toplantısı. */
+export interface Press {
+  fixture: number;
+  /** 0 maç önü, 1 maç sonu. */
+  phase: 0 | 1;
+  /** Sorulacak konular; yanıtlanınca boşalır. */
+  topics: number[];
+  /** Maç önünde verilen iddialı yanıt sayısı (maç sonunda hesaplaşır). */
+  promised: number;
+}
+
 /** Kullanıcıdan beklenen iş; varken gün ilerlemez. */
 export type Pending = { kind: 'match'; fixture: number } | { kind: 'seasonEnd'; season: number } | { kind: 'fired' };
 
@@ -631,6 +655,8 @@ export interface UserState {
   fired: boolean;
   /** Kovulduktan sonra kapısı açık kulüpler. */
   offers: ClubId[];
+  /** Kayıtlı taktik düzenleri (en çok 3; boş yuva null). */
+  presets: (Tactic | null)[];
 }
 
 export interface GameState {
@@ -667,6 +693,9 @@ export interface GameState {
   managers: Manager[];
   nextManagerId: number;
   jobs: Vacancy[];
+  news: NewsItem[];
+  nextNewsId: number;
+  press: Press | null;
 }
 
 /** Dünyanın kuruluşu: maçları tam motorla oynanan ülkeler (ötekilerin ligleri hızlı sonuçla ilerler). */

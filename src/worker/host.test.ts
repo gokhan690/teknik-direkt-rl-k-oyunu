@@ -150,6 +150,13 @@ describe('EngineHost — oyun', () => {
     // Kariyer: menajeri olan kulübe geçilemez; sorgu yönetimin beklentisini verir.
     expect(await errorOf('takeJob', { clubId: 5 })).toMatchObject({ params: { reason: 'jobClosed' } });
     expect((await query<CareerView>('career')).board.target).toBeGreaterThan(0);
+    // Taktik düzeni ve basın komutları.
+    await cmd('savePreset', { slot: 2 });
+    expect((await query<TacticView>('tactic')).presets[2]).not.toBeNull();
+    await cmd('loadPreset', { slot: 2 });
+    expect(await errorOf('loadPreset', { slot: 0 })).toMatchObject({ params: { reason: 'preset' } });
+    expect(await errorOf('answerPress', { tones: [1, 1] })).toMatchObject({ params: { reason: 'noPress' } });
+    expect(await query('news')).toEqual([]);
   });
 
   it('motor hatalarını kod ve parametreyle iletir', async () => {
