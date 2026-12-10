@@ -5,6 +5,7 @@ import { Competition } from './screens/Competition';
 import { GameLayout } from './screens/GameLayout';
 import { Home } from './screens/Home';
 import { Inbox } from './screens/Inbox';
+import { Staff } from './screens/Staff';
 import { Press } from './screens/Press';
 import { MainMenu } from './screens/MainMenu';
 import { Match } from './screens/Match';
@@ -44,6 +45,7 @@ export const router = createHashRouter([
           { path: 'home', element: <Home /> },
           { path: 'inbox', element: <Inbox /> },
           { path: 'press', element: <Press /> },
+          { path: 'staff', element: <Staff /> },
           { path: 'squad', element: <Squad /> },
           { path: 'player/:id', element: <Player /> },
           { path: 'competition', element: <Competition /> },

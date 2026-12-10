@@ -114,7 +114,7 @@ function build(ms: MatchState, side: number): TeamCache {
     const pos = ts.pos;
     const home = side === 0 ? M.homeAdvantage : 1;
     const cond = M.condFloor + (1 - M.condFloor) * (player.cond / 100);
-    const morale = 0.97 + 0.06 * (player.morale / 100);
+    const morale = 1 - M.moraleEffect / 2 + M.moraleEffect * (player.morale / 100);
     const m = familiarity(player.fam[pos]!) * cond * morale * player.form * home;
 
     for (let k = 0; k < SK_COUNT; k++) cache.sk[k * SLOTS + slot] = mix(player.attrs, k === SK.aggr ? 1 : m, MIX[k]!);

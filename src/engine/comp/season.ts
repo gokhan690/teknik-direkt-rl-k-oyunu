@@ -5,6 +5,7 @@
 
 import { BALANCE } from '../balance';
 import { boardSeasonEnd, managersNewSeason } from '../career/managers';
+import { staffNewSeason } from '../staff/staff';
 import { clamp } from '../core/detMath';
 import { ageOn, fromYmd, nextWeekday } from '../core/gameDate';
 import { deriveRng, type Rng } from '../core/rng';
@@ -405,6 +406,7 @@ export function startSeason(state: GameState): void {
   }
   if (notes.wageRule > 0) addInboxItem(state, 'inbox.wageRule', { ratio: notes.wageRule, limit: Math.round(BALANCE.finance.wageRule * 100) }, { t: 'finance', id: 0 });
   managersNewSeason(state);
+  staffNewSeason(state);
   for (const club of state.clubs) {
     if (club.id === state.user.clubId) continue;
     pickLineup(club.tactic, squadOf(state, club), () => true, state.comps[club.comp]!.rules.bench);

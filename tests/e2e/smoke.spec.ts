@@ -740,4 +740,23 @@ test('basın, haberler ve taktik derinliği: oyuncu talimatı, kayıtlı düzen,
   await page.getByTestId('dyn-row').first().click();
   await expect(page.getByTestId('dyn-sheet')).toBeVisible();
   await expect(page.getByTestId('talk-topic-0')).toHaveCount(0);
+
+  // Personel: etkiler görünür, antrenör işe alınır ve işine son verilir.
+  await page.goto('/#/game/club?tab=facilities');
+  await page.getByTestId('staff-open').click();
+  await expect(page.getByTestId('staff')).toBeVisible();
+  await expect(page.getByTestId('staff-effect-growth')).toContainText('%');
+  const staffCount = await page.getByTestId('staff-row').count();
+  expect(staffCount).toBeGreaterThanOrEqual(6);
+  await expectNoHorizontalScroll(page);
+  await shot(page, '74-personel');
+  await page.getByTestId('staff-find-1').click();
+  await expect(page.getByTestId('staff-candidate').first()).toBeVisible();
+  await shot(page, '75-personel-adaylar');
+  await page.getByTestId('staff-hire').first().click();
+  await expect(page.getByTestId('staff-row')).toHaveCount(staffCount + 1);
+  await page.keyboard.press('Escape');
+  await page.getByTestId('staff-role-1').getByTestId('staff-row').first().click();
+  await page.getByTestId('staff-fire').click();
+  await expect(page.getByTestId('staff-row')).toHaveCount(staffCount);
 });

@@ -18,7 +18,7 @@ import { ENGINE_VERSION, type GameState } from '../model/state';
 import { initialKnown } from '../scout/scouting';
 
 export const SAVE_FORMAT = 'tdsave';
-export const SCHEMA_VERSION = 11;
+export const SCHEMA_VERSION = 12;
 /** Açılabilen en eski şema sürümü. Daha eskisi `save.tooOld` ile reddedilir (v1 = Faz 0 iskeleti). */
 export const MIN_SUPPORTED_VERSION = 2;
 
@@ -208,7 +208,16 @@ function v10to11(chunks: SaveChunks): SaveChunks {
   };
 }
 
-export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11];
+/** v11 → v12 (Faz 4 personel): kulüplerde personel listesi ve boştakiler havuzu. Kadrolar ilk haftada oluşur. */
+function v11to12(chunks: SaveChunks): SaveChunks {
+  return {
+    ...chunks,
+    clubs: (chunks.clubs as Raw[]).map((c) => ({ ...c, staff: [] })),
+    sim: { ...(chunks.sim as Raw), staffPool: [], nextStaffId: 1 },
+  };
+}
+
+export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12];
 
 function deepCopy<T>(value: T): T {
   return canonicalParse(canonicalStringify(value)) as T;
@@ -242,6 +251,7 @@ export function serializeGame(state: GameState): SaveEnvelope {
         today: state.today, season: state.season, nextSeq: state.nextSeq, nextInboxId: state.nextInboxId,
         nextPlayerId: state.nextPlayerId, queue: state.queue, pending: state.pending, user: state.user,
         nextManagerId: state.nextManagerId, jobs: state.jobs, nextNewsId: state.nextNewsId, press: state.press, talk: state.talk,
+        staffPool: state.staffPool, nextStaffId: state.nextStaffId,
       },
       inbox: state.inbox,
       nations: state.nations,
@@ -406,6 +416,8 @@ export function deserializeGame(input: unknown): GameState {
     nextNewsId: num(sim.nextNewsId, 'sim.nextNewsId'),
     press: nullableRec(sim.press, 'sim.press'),
     talk: rec(sim.talk, 'sim.talk'),
+    staffPool: arr(sim.staffPool, 'sim.staffPool'),
+    nextStaffId: num(sim.nextStaffId, 'sim.nextStaffId'),
     pending: nullableRec(sim.pending, 'sim.pending'),
     live: nullableRec(chunks.live, 'live'),
     lastMatch: nullableRec(chunks.lastMatch, 'lastMatch'),

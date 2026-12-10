@@ -8,7 +8,7 @@ import type { Day } from '../core/gameDate';
 import type { DataPack } from '../datapack/schema';
 import type { MatchReport, MatchState } from '../match/types';
 
-export const ENGINE_VERSION = '0.11.0';
+export const ENGINE_VERSION = '0.12.0';
 
 export const DEFAULT_PACK_ID = 'default';
 
@@ -313,6 +313,8 @@ export interface Club {
   /** Menajerin kimliği (`managers`); koltuk boşsa ya da kulübü kullanıcı yönetiyorsa null. */
   manager: number | null;
   board: Board;
+  /** Kulübün personeli. */
+  staff: Staff[];
 }
 
 /** Yönetimin sezon beklentisi ve menajere güveni. */
@@ -326,6 +328,20 @@ export interface Board {
 }
 
 /** YZ menajer: taktik tercihleri kulübünün oyununu belirler; başarıya göre işini kaybeder ya da büyük kulübe geçer. */
+/** Personel üyesi. `role`: 0 yardımcı antrenör, 1 antrenör, 2 gözlemci, 3 sağlıkçı. */
+export interface Staff {
+  id: number;
+  first: string;
+  last: string;
+  nation: NationId;
+  birth: Day;
+  role: number;
+  /** Nitelik 1..20. */
+  skill: number;
+  /** Haftalık maaş. */
+  wage: Money;
+}
+
 export interface Manager {
   id: number;
   first: string;
@@ -622,7 +638,7 @@ export interface ScheduledEvent {
 export type InboxParams = Record<string, string | number>;
 
 export interface InboxRef {
-  /** 'player' | 'club' | 'match' | 'offer' | 'season' | 'finance' | 'youth' | 'scout' | 'cup' | 'board' */
+  /** 'player' | 'club' | 'match' | 'offer' | 'season' | 'finance' | 'youth' | 'scout' | 'cup' | 'board' | 'staff' */
   t: string;
   id: number;
 }
@@ -718,6 +734,9 @@ export interface GameState {
   nextNewsId: number;
   press: Press | null;
   talk: TeamTalkState;
+  /** Boştaki personel (kulüptekiler `Club.staff` içinde). */
+  staffPool: Staff[];
+  nextStaffId: number;
 }
 
 /** Dünyanın kuruluşu: maçları tam motorla oynanan ülkeler (ötekilerin ligleri hızlı sonuçla ilerler). */

@@ -91,8 +91,8 @@ describe('scouting', () => {
     const g = newGame();
     const user = g.clubs[g.user.clubId]!;
     const otherComp = g.comps.find((c) => c.id !== user.comp)!;
-    g.clubs[user.id]!.rep = S.extraScoutRep;
-    expect(scoutCount(g)).toBe(S.scouts + 1);
+    while (scoutCount(g) < 3) user.staff.push({ ...user.staff.find((s) => s.role === 2)!, id: g.nextStaffId++ });
+    expect(scoutCount(g)).toBe(3);
     startScouting(g, SCOUT.comp, otherComp.id);
     startScouting(g, SCOUT.young, -1);
     startScouting(g, SCOUT.free, 0);

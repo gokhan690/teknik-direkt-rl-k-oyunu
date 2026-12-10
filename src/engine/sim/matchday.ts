@@ -18,6 +18,7 @@ import { CT, EV, SHOT, type MatchReport, type MatchState, type ReportPlayer } fr
 import { injuryDays } from '../player/injury';
 import { pickLineup } from '../tactics/select';
 import { tacticProblems } from '../tactics/tactic';
+import { physioFactor } from '../staff/staff';
 import { noteAppearance } from '../transfer/deal';
 import { findPlayer, isAvailable, squadOf } from '../world/lookup';
 import { addInboxItem } from './inbox';
@@ -161,7 +162,7 @@ export function applyMatchResult(
         }
       }
       if (mp.injury >= 0) {
-        const days = injuryDays(injuryRng, mp.injury);
+        const days = Math.max(1, Math.round(injuryDays(injuryRng, mp.injury) * (p.clubId === null ? 1 : physioFactor(state.clubs[p.clubId]!))));
         const until = state.today + days;
         if (!p.injury || p.injury.until < until) p.injury = { kind: mp.injury, until };
         if (p.clubId === userClub) {

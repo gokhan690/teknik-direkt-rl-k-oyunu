@@ -10,6 +10,7 @@ import { developU19, playU19Round } from '../youth/u19';
 import { scoutWeek } from '../scout/scouting';
 import { completeProjects } from '../finance/facilities';
 import { dynamicsWeek } from '../dynamics/dynamics';
+import { coachFactor, ensureStaff, physioFactor } from '../staff/staff';
 import { BALANCE } from '../balance';
 import { boardMonth, fillVacancies } from '../career/managers';
 import { expirePress, openPress } from '../career/press';
@@ -77,16 +78,20 @@ function nightly(state: GameState): void {
 function weekly(state: GameState): void {
   const rng = deriveRng(state.meta.seed, 'week', state.today);
   const user = state.user.clubId;
+  // Eski kayıtta personel yoksa ilk haftada oluşur.
+  if (state.nextStaffId === 1) ensureStaff(state, deriveRng(state.meta.seed, 'staff', 0));
+  const coach = state.clubs.map((c) => coachFactor(c));
+  const physio = state.clubs.map((c) => physioFactor(c));
   for (const p of state.players) {
     const club = p.clubId === null ? null : state.clubs[p.clubId]!;
     const level = club ? club.regime.intensity : 1;
-    const plan = club && (level !== 1 || club.regime.focus !== 0 || p.focus !== 0) ? { rate: TR.growth[level]!, team: club.regime.focus, own: p.focus } : undefined;
+    const plan = club ? { rate: TR.growth[level]! * coach[club.id]!, team: club.regime.focus, own: p.focus } : undefined;
     developPlayer(rng, p, state.today, club ? club.training : 0, plan);
     p.value = marketValue(p, state.today);
     p.sharp = Math.max(S.sharpFloor, Math.round(p.sharp - S.sharpDecay * TR.sharpDecay[level]!));
     if (club && p.injury === null && rng.float() < (S.trainingInjury * TR.injury[level]! * p.hidden[H.injuryProne]!) / 10) {
       const kind = pickInjuryKind(rng);
-      const days = injuryDays(rng, kind);
+      const days = Math.max(1, Math.round(injuryDays(rng, kind) * physio[club.id]!));
       p.injury = { kind, until: state.today + days };
       if (p.clubId === user) addInboxItem(state, 'inbox.trainingInjury', { player: fullName(p), kind, days }, { t: 'player', id: p.id });
     }

@@ -1,3 +1,4 @@
+import { staffWages } from '../staff/staff';
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../balance';
 import { newGame } from '../testkit';
@@ -51,7 +52,7 @@ describe('kulüp finansı', () => {
     expect(bill).toBeGreaterThan(0);
     monthlyFinance(g);
     const ledger = club.fin.ledger;
-    expect(ledger[L.wages]).toBe(Math.round((bill * 52) / 12));
+    expect(ledger[L.wages]).toBe(Math.round(((bill + staffWages(club)) * 52) / 12));
     expect(ledger[L.sponsor]).toBe(Math.round(club.fin.sponsor.amount / 12));
     expect(ledger[L.facilities]!).toBeGreaterThan(0);
     expect(ledger[L.interest]).toBe(0);

@@ -110,6 +110,16 @@ export function stateProblems(state: GameState, limit = 20): string[] {
     if (club.manager !== null && !seats.has(club.id)) add(`kulüp ${club.id}: menajer`);
     if (club.id === state.user.clubId && club.manager !== null) add('kullanıcı kulübünde menajer');
   }
+  const staffIds = new Set<number>();
+  const checkStaff = (list: readonly { id: number; role: number; skill: number }[], where: string) => {
+    for (const st of list) {
+      if (st.id >= state.nextStaffId || staffIds.has(st.id)) add(`personel kimliği: ${st.id} (${where})`);
+      if (st.role < 0 || st.role > 3 || st.skill < 1 || st.skill > 20) add(`personel ${st.id}: görev/nitelik`);
+      staffIds.add(st.id);
+    }
+  };
+  for (const club of state.clubs) checkStaff(club.staff, `kulüp ${club.id}`);
+  checkStaff(state.staffPool, 'havuz');
   for (const job of state.jobs) if (!state.clubs[job.club] || state.clubs[job.club]!.manager !== null) add(`iş ilanı: ${job.club}`);
   for (const id of state.user.offers) if (!state.clubs[id]) add(`iş teklifi: ${id}`);
   if (!state.clubs[state.user.clubId]) add('kullanıcı kulübü');

@@ -5,7 +5,7 @@
  */
 
 import {
-  acceptCounter, acknowledgeSeasonEnd, answerPress, talkToPlayer, teamTalk, loadPreset, savePreset, takeJob, advance, autoPickUserLineup, counterOffer, createGame, dateView, deserializeGame, EngineError,
+  acceptCounter, acknowledgeSeasonEnd, answerPress, talkToPlayer, teamTalk, hireStaff, fireStaff, loadPreset, savePreset, takeJob, advance, autoPickUserLineup, counterOffer, createGame, dateView, deserializeGame, EngineError,
   finishUserMatch, makeOffer, markInboxRead, previewClubs, proposeContract, releaseOwnPlayer, renewContract,
   cancelScouting, chooseSponsor, promoteUserYouth, releaseUserYouth, repayLoan, setPlayerFocus, setTraining, startScouting, respondOffer, reviseOffer, runQuery, serializeGame, setForLoan, setListed, setTicketPrice, startUserProject, takeLoan, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
   userMatchTactic, userSubstitute, withdrawOffer, type GameState, type SaveEnvelope,
@@ -186,6 +186,10 @@ export class EngineHost {
         return this.mutate((g) => talkToPlayer(g, request.args.playerId, request.args.topic));
       case 'teamTalk':
         return this.mutate((g) => teamTalk(g, request.args.tone));
+      case 'hireStaff':
+        return this.mutate((g) => hireStaff(g, request.args.staffId)) ?? null;
+      case 'fireStaff':
+        return this.mutate((g) => fireStaff(g, request.args.staffId)) ?? null;
       case 'takeJob':
         return this.mutate((g) => takeJob(g, request.args.clubId)) ?? null;
       case 'setTactic':

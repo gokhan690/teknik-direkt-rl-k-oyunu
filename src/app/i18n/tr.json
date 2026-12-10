@@ -1031,7 +1031,8 @@
       "youth": "Altyapıya git",
       "scout": "Raporlara git",
       "cup": "Kupaya git",
-      "board": "Yönetime git"
+      "board": "Yönetime git",
+      "staff": "Personele git"
     },
     "welcome": {
       "title": "{{club}} kulübüne hoş geldin",
@@ -1232,6 +1233,10 @@
     "promiseBroken": {
       "title": "Söz tutulmadı",
       "body": "{{player}} verdiğin sözün ({{promise}}) tutulmadığını düşünüyor ve ayrılmak istiyor."
+    },
+    "staffRetired": {
+      "title": "Personel emekli oldu",
+      "body": "{{name}} ({{role}}) emekli oldu. Yerine birini almak için personel ekranına bak."
     }
   },
   "error": {
@@ -1294,7 +1299,9 @@
       "talkTooSoon": "Bu oyuncuyla kısa süre önce görüştün.",
       "talkTopic": "Bu konu şu an açılamaz.",
       "noTalk": "Şu an takım konuşması yapılamaz.",
-      "notYourPlayer": "Bu oyuncu senin kulübünde değil."
+      "notYourPlayer": "Bu oyuncu senin kulübünde değil.",
+      "noStaff": "Bu kişi bulunamadı.",
+      "staffFull": "Bu görevin kadrosu dolu."
     },
     "pack": {
       "invalid": "Veri paketi geçersiz ({{path}})."
@@ -1689,6 +1696,43 @@
       "flat": "Konuşma soyunma odasında pek bir şey değiştirmedi.",
       "bad": "Konuşma oyuncuların moralini bozdu."
     },
-    "halfNote": "Devre arası konuşması yalnızca bu maçın ikinci yarısını etkiler."
+    "halfNote": "Devre arası konuşması yalnızca bu maçın ikinci yarısını etkiler.",
+    "suggested": "Yardımcının önerisi"
+  },
+  "staff": {
+    "title": "Personel",
+    "cardHint": "Antrenörler, gözlemciler, sağlık ekibi",
+    "wages": "Haftalık maaş: {{wage}}",
+    "role": {
+      "0": "Yardımcı antrenör",
+      "1": "Antrenör",
+      "2": "Gözlemci",
+      "3": "Sağlık ekibi"
+    },
+    "roleHint": {
+      "0": "Takım konuşmalarında hangi tonun işe yarayacağını önerir; nitelikli yardımcı daha isabetli konuşur.",
+      "1": "Antrenörlerin niteliği oyuncuların antrenmandaki gelişimini hızlandırır.",
+      "2": "Her gözlemci bir görev yürütür; nitelikli gözlemci oyuncuları daha çabuk tanır.",
+      "3": "Sağlık ekibinin niteliği sakatlıkların süresini kısaltır."
+    },
+    "empty": {
+      "0": "Yardımcı antrenör yok; takım konuşmalarında öneri alamazsın.",
+      "1": "Antrenör yok; gelişim yavaşlar.",
+      "2": "Gözlemci yok; gözlem görevi başlatamazsın.",
+      "3": "Sağlıkçı yok; sakatlıklar uzun sürer."
+    },
+    "effect": {
+      "growth": "Antrenman gelişimi",
+      "injury": "Sakatlık süresi",
+      "scouting": "Gözlem hızı"
+    },
+    "line": "{{age}} yaş · {{wage}} / hafta",
+    "find": "Aday bul",
+    "hire": "İşe al",
+    "fire": "İşine son ver",
+    "candidates": "Adaylar: {{role}}",
+    "full": "Bu görevin kadrosu dolu; önce birinin işine son vermelisin.",
+    "noCandidates": "Şu an boşta aday yok.",
+    "severance": "İşine son verirsen {{amount}} tazminat ödenir."
   }
 }

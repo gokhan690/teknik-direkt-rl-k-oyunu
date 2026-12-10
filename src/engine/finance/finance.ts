@@ -8,6 +8,7 @@ import { BALANCE } from '../balance';
 import { deriveRng } from '../core/rng';
 import type { Club, Competition, GameState } from '../model/state';
 import { roundMoney } from '../player/value';
+import { staffWages } from '../staff/staff';
 import { findPlayer } from '../world/lookup';
 import { packNation } from '../world/pack';
 import { aiInvest, upkeep } from './facilities';
@@ -85,7 +86,7 @@ export function monthlyFinance(state: GameState): void {
       earn(club, L.sponsor, Math.round(club.fin.sponsor.amount / 12));
       spend(club, L.operations, Math.round((e * F.operationsShare) / 12));
       spend(club, L.facilities, Math.round(upkeep(club, e) / 12));
-      spend(club, L.wages, Math.round((wageBill(state, club) * 52) / 12));
+      spend(club, L.wages, Math.round(((wageBill(state, club) + staffWages(club)) * 52) / 12));
       const due = debtPayment(state, club);
       if (due.interest > 0) spend(club, L.interest, due.interest);
       club.fin.debt -= due.principal;

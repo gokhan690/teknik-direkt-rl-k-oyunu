@@ -235,6 +235,7 @@ function generateNation(pack: DataPack, seed: string, nationIndex: number, start
         tactic: createTactic(rng.int(0, FORMATION_COUNT - 1)),
         manager: null,
         board: { target: 0, confidence: 60, warned: false },
+        staff: [],
         history: [],
       };
       world.clubs.push(club);

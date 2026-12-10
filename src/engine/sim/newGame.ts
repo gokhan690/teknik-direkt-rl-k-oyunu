@@ -1,6 +1,7 @@
 /** Yeni oyun: tohumdan dünyayı üretir, ilk sezonun fikstürünü ve takvim olaylarını kurar. */
 
 import { ensureManagers, setTargets } from '../career/managers';
+import { ensureStaff } from '../staff/staff';
 import { deriveRng } from '../core/rng';
 import { seedKnowledge } from '../scout/scouting';
 import { seedU19 } from '../youth/u19';
@@ -132,6 +133,8 @@ export function createGame(options: NewGameOptions): GameState {
     nextNewsId: 1,
     press: null,
     talk: { fixture: -1, used: 0 },
+    staffPool: [],
+    nextStaffId: 1,
     pending: null,
     live: null,
     lastMatch: null,
@@ -141,6 +144,7 @@ export function createGame(options: NewGameOptions): GameState {
     cups: [],
   };
   ensureManagers(state, deriveRng(seed, 'managers', 0));
+  ensureStaff(state, deriveRng(seed, 'staff', 0));
   setTargets(state);
   seedU19(state);
   seedKnowledge(state);

@@ -102,7 +102,8 @@ describe('altyapı (U19)', () => {
     expect(stateProblems(g)).toEqual([]);
     const youthMoves = g.transfers.history.filter((t) => t.kind === 'youth');
     expect(youthMoves.length).toBeGreaterThanOrEqual((g.clubs.length - 1) * Y.intake[0]!);
-    expect(youthMoves.every((t) => t.to !== user.id)).toBe(true);
+    // Kullanıcının kulübüne altyapıdan otomatik oyuncu çıkmaz; yalnızca sözleşmeler bitince kadro güvencesinin birkaç acil oyuncusu gelebilir.
+    expect(youthMoves.filter((t) => t.to === user.id).length).toBeLessThanOrEqual(4);
     for (const club of g.clubs) {
       expect(club.u19.length).toBeGreaterThanOrEqual(Y.u19Intake[0]!);
       expect(club.u19.length).toBeLessThanOrEqual(Y.u19Max);

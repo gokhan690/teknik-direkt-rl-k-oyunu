@@ -16,6 +16,7 @@ import { P, POS_LINE } from '../model/attrs';
 import type { Club, Fixture, GameState, Player } from '../model/state';
 import { injuryDays, pickInjuryKind } from '../player/injury';
 import { bestPosition } from '../player/rating';
+import { physioFactor } from '../staff/staff';
 import { noteAppearance } from '../transfer/deal';
 import { isAvailable, squadOf } from '../world/lookup';
 import { bump } from './matchday';
@@ -103,7 +104,7 @@ function playSide(state: GameState, rng: Rng, club: Club, side: QuickSide, goals
     p.morale = clamp(p.morale + delta + (rating >= 75 ? 1 : rating < 60 ? -1 : 0), 0, 100);
     if (rng.float() < Q.injury) {
       const kind = pickInjuryKind(rng);
-      const until = state.today + injuryDays(rng, kind);
+      const until = state.today + Math.max(1, Math.round(injuryDays(rng, kind) * (p.clubId === null ? 1 : physioFactor(state.clubs[p.clubId]!))));
       if (!p.injury || p.injury.until < until) p.injury = { kind, until };
     }
   }

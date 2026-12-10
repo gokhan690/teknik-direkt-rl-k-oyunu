@@ -87,6 +87,7 @@ function Game() {
 /** Kulüp sekmesi: kulüp özeti, finans, tesisler ve oyun (kayıt, menü, tanılama). */
 export function Club() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const raw = params.get('tab') as Tab | null;
   const tab: Tab = raw && TABS.includes(raw) ? raw : 'overview';
@@ -104,7 +105,16 @@ export function Club() {
       {tab === 'overview' && (view && catalog ? <ClubOverview view={view} catalog={catalog} userClub={userClub} /> : <Loading />)}
       {tab === 'career' && <Career />}
       {tab === 'finance' && <Finance />}
-      {tab === 'facilities' && <Facilities />}
+      {tab === 'facilities' && (
+        <>
+          <div className="px-3 pt-3">
+            <ListCard>
+              <ListRow title={t('staff.title')} subtitle={t('staff.cardHint')} onClick={() => navigate('/game/staff')} chevron testId="staff-open" />
+            </ListCard>
+          </div>
+          <Facilities />
+        </>
+      )}
       {tab === 'game' && <Game />}
     </div>
   );

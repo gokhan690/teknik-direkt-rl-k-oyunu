@@ -48,6 +48,8 @@ export const BALANCE = {
     skillScale: 68,
     /** Ev sahibinin etkin özellik çarpanı. */
     homeAdvantage: 1.055,
+    /** Moralin oyuncu gücüne etkisi: moral 0 → 1 − yarısı, moral 100 → 1 + yarısı. */
+    moraleEffect: 0.04,
     /** Kondisyonun etkin özelliğe etkisi: çarpan = condFloor + (1 − condFloor) × kondisyon/100. */
     condFloor: 0.72,
     /** Günlük form yayılımı (istikrarsız oyuncuda en fazla ± bu kadar). */
@@ -272,6 +274,33 @@ export const BALANCE = {
   },
   /** Haber olacak en düşük bonservis. */
   news: { feeMin: 2_000_000 },
+  /** Personel. Görev sırası: yardımcı, antrenör, gözlemci, sağlıkçı. */
+  staff: {
+    /** Kulüp başına en çok ve dünya kurulurken verilen kişi sayısı. */
+    slots: [1, 3, 3, 2],
+    initial: [1, 2, 2, 1],
+    extraScoutRep: 6000,
+    /** Kulüp personelinin niteliği: taban + itibar payı, sapma. */
+    skillBase: 5,
+    skillRep: 10,
+    skillSd: 2.2,
+    /** Havuz: görev başına boşta kişi, ortalama nitelik ve sapma. */
+    pool: 10,
+    poolSkill: 9,
+    poolSd: 3.6,
+    /** Haftalık maaş = taban × nitelik² / 100 × görev katsayısı (adıma yuvarlanır). */
+    wageBase: 1500,
+    roleWage: [1.5, 1, 0.8, 0.9],
+    wageStep: 50,
+    severanceWeeks: 8,
+    retireAge: 66,
+    /** Antrenörlerin gelişime, sağlık ekibinin sakatlık süresine en çok etkisi (±). */
+    coachGrowth: 0.15,
+    physioDays: 0.2,
+    /** Yardımcı: bu niteliğin altında öneri vermez; bu niteliğin üstünde en iyi tonu bilir. */
+    adviceMin: 7,
+    adviceSharp: 13,
+  },
   /** Kadro dinamikleri: moralin haftalık yöneldiği hedef = taban + etkenler; sözler ve konuşmalar. */
   dynamics: {
     base: 60,
@@ -479,9 +508,6 @@ export const BALANCE = {
     /** Rakip olarak izlenen oyuncunun bilgi artışı ve üst sınırı. */
     matchGain: 6,
     matchCap: 85,
-    /** Gözlemci sayısı: taban + itibar bu eşiği aşınca bir fazlası. */
-    scouts: 2,
-    extraScoutRep: 6000,
   },
   transfer: {
     /** YZ kulübünün dönem içinde bir günde harekete geçme olasılığı. */

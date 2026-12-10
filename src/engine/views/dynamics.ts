@@ -3,7 +3,7 @@
 import { BALANCE } from '../balance';
 import { ageOn } from '../core/gameDate';
 import { clubMood, mainConcern, moodFactors, moodTarget, type MoodFactor } from '../dynamics/dynamics';
-import { talkTopics, teamTalkContext, teamTalkPhase, TEAM_TONES } from '../dynamics/talks';
+import { suggestTone, talkTopics, teamTalkContext, teamTalkPhase, TEAM_TONES } from '../dynamics/talks';
 import type { GameState } from '../model/state';
 import { bestPosition } from '../player/rating';
 
@@ -45,8 +45,8 @@ export interface DynamicsView {
   groups: DynamicsGroup[];
   unhappy: number;
   promises: number;
-  /** Takım konuşması: şu an yapılabilecek an (0 yok, 1 maç önü, 2 devre, 4 maç sonu), bağlam ve ton sayısı. */
-  talk: { phase: number; context: number; tones: number };
+  /** Takım konuşması: şu an yapılabilecek an (0 yok, 1 maç önü, 2 devre, 4 maç sonu), bağlam, ton sayısı, yardımcının önerdiği ton (-1 yok). */
+  talk: { phase: number; context: number; tones: number; suggest: number };
 }
 
 export function dynamicsView(state: GameState): DynamicsView {
@@ -98,6 +98,6 @@ export function dynamicsView(state: GameState): DynamicsView {
       .map((key) => ({ key, count: groups.get(key)!.count, morale: Math.round(groups.get(key)!.sum / groups.get(key)!.count) })),
     unhappy,
     promises,
-    talk: { phase: teamTalkPhase(state), context: teamTalkContext(state), tones: TEAM_TONES },
+    talk: { phase: teamTalkPhase(state), context: teamTalkContext(state), tones: TEAM_TONES, suggest: suggestTone(state) },
   };
 }

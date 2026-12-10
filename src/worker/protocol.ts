@@ -69,6 +69,8 @@ export interface Commands {
   answerPress: { args: { tones: number[] }; result: PressOutcome };
   talkToPlayer: { args: { playerId: number; topic: number }; result: TalkOutcome };
   teamTalk: { args: { tone: number }; result: TeamTalkOutcome };
+  hireStaff: { args: { staffId: number }; result: null };
+  fireStaff: { args: { staffId: number }; result: null };
 
   // Transfer ve sözleşme
   makeOffer: { args: { playerId: number; kind?: 'transfer' | 'loan' | 'pre'; terms?: Partial<DealTerms> }; result: null };

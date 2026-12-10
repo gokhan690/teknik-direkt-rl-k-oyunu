@@ -18,7 +18,7 @@ export function TeamTalk() {
   const busy = useGame((s) => s.busy);
   const [open, setOpen] = useState(false);
   const [outcome, setOutcome] = useState<TeamTalkOutcome | null>(null);
-  const [asked, setAsked] = useState({ phase: 0, context: 1 });
+  const [asked, setAsked] = useState({ phase: 0, context: 1, suggest: -1 });
 
   const phase = view?.talk.phase ?? 0;
   if (phase === 0 && !open) return null;
@@ -40,7 +40,7 @@ export function TeamTalk() {
         block
         className="h-12"
         onClick={() => {
-          setAsked({ phase, context: view?.talk.context ?? 1 });
+          setAsked({ phase, context: view?.talk.context ?? 1, suggest: view?.talk.suggest ?? -1 });
           setOpen(true);
         }}
         data-testid="team-talk-open"
@@ -60,7 +60,14 @@ export function TeamTalk() {
                 className="flex min-h-14 w-full flex-col justify-center rounded-xl border border-line bg-surface px-3 py-2 text-left active:bg-surface-2 disabled:opacity-50"
                 data-testid="team-talk-tone"
               >
-                <span className="text-[15px] font-medium">{t(`teamTalk.tone.${tone}`)}</span>
+                <span className="flex items-center gap-2 text-[15px] font-medium">
+                  {t(`teamTalk.tone.${tone}`)}
+                  {asked.suggest === tone && (
+                    <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[11px] font-medium text-accent" data-testid="team-talk-suggest">
+                      {t('teamTalk.suggested')}
+                    </span>
+                  )}
+                </span>
                 <span className="text-[12px] text-muted">{t(`teamTalk.line.${tone}`)}</span>
               </button>
             ))}

@@ -681,7 +681,7 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
 | 4.1 ✅ | 2D maç görünümü: olay akışındaki bölge/oyuncu bilgisinden üstten saha (Canvas), top ve 22 nokta, önemli pozisyon oynatımı; anlatımla birlikte, hız ayarlı | motor sonucu değişmez (görünüm salt okunur); e2e'de saha çizilir |
 | 4.2 ✅ | Kadro dinamikleri: moral etkenleri, hiyerarşi (liderler/gruplar), mutsuzluk nedenleri, vaatler ve takibi | etkenler testli; 10 sezonda moral dağılımı aralıkta |
 | 4.3 ✅ | Birebir görüşme ve takım konuşması (maç önü/devre/maç sonu) | konuşmanın etkisi testli; metinler i18n |
-| 4.4 | Personel: yardımcı, antrenörler, gözlemciler, sağlık ekibi; nitelikleri antrenman, scouting doğruluğu, sakatlık süresine etki eder; işe alma/çıkarma | etkiler tekdüze; maaşlar finansa yansır |
+| 4.4 ✅ | Personel: yardımcı, antrenörler, gözlemciler, sağlık ekibi; nitelikleri antrenman, scouting doğruluğu, sakatlık süresine etki eder; işe alma/çıkarma | etkiler tekdüze; maaşlar finansa yansır |
 | 4.5 | Milli takımlar: aday kadro, milli aralar, eleme + turnuva (hızlı motor), çağrılan oyuncuların yorgunluğu | turnuva arşivde; kulüp takvimiyle çakışma yok |
 | 4.6 | Kariyer: geçmiş, rekorlar, ödüller (sezon/ay), menajer itibarı | kayıtlar sezon devrinde yazılır |
 | 4.7 | Ekranlar: Dinamikler, Personel, Milli takım, Kariyer/Rekorlar, oyuncu karşılaştırma | e2e; 360 px kuralları |
@@ -707,6 +707,16 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
 - basitleştirildi: ayrılmak isteyen oyuncu transfer görüşmelerinde ayrıca kolaylık göstermez (yalnızca morali düşer ve
   gelen kutusuna yazılır); YZ kulüplerinde söz/görüşme yok, yalnızca moral etkenleri işler; gruplar uyruk/arkadaşlık
   kliklerine değil kıdem ve yaşa göre (çekirdek, tecrübeli, genç, yeni).
+- 4.4 (şema v12): `staff/staff.ts`. Görevler: yardımcı (1), antrenör (≤3), gözlemci (≤3), sağlıkçı (≤2); nitelik 1–20,
+  maaş nitelikle karesel artar ve aylık maaş giderine eklenir. Etkiler: antrenörler gelişimi ±%15, sağlık ekibi sakatlık
+  süresini ±%20, gözlemciler bilgi artış hızını (×0,5–1,5) ve görev sayısını (gözlemci başına bir görev) belirler; yardımcı
+  takım konuşmasında ton önerir (nitelik ≥13 en iyi tonu, 7–12 güvenli tonu, altı susar). Boştakiler havuzda; sezon başında
+  66 yaşını dolduran emekli olur, YZ kulüpleri boşlukları itibar sırasıyla doldurur. Ekran: Kulüp → Tesisler → Personel.
+  Eski kayıtlarda personel ilk hafta işleminde oluşur.
+- Denge ayarı: moralin maç gücüne etkisi `match.moraleEffect` olarak `balance.ts`'e taşındı ve 0,06 → 0,04 yapıldı (dinamikler
+  moral farkını açınca beraberlik oranı alt sınıra dayanmıştı); çok ülkeli testte sezon sonu boş koltuk üst sınırı 30 → 36.
+- basitleştirildi: personelin tek niteliği var (alt nitelik yok), sözleşme süresi yok (tazminat 8 haftalık maaş); YZ kulüpleri
+  sezon içinde personel değiştirmez; yardımcının önerisi yalnızca takım konuşmasında (kadro/taktik önerisi yok).
 
 Faz 5 görevleri fazın başında aynı ayrıntıda çıkarılıp buraya eklenecek.
 

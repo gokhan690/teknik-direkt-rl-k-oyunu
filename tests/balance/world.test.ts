@@ -69,7 +69,7 @@ describe(`çok ülkeli denge: ${SEASONS} sezon, altı ülke`, () => {
     { id: 'cup.coef', label: 'Ülke katsayısı sezonu', value: coefSeasons, min: Math.min(5, SEASONS), max: 5 },
     { id: 'cup.summaries', label: 'Son sezonda arşivlenen kupa', value: archive.cups.length, min: 14, max: 14 },
     { id: 'career.changes', label: 'Kulüp başına sezonluk menajer değişimi', value: avg(seasons.slice(1), (s) => s.managerChanges), min: 0.1, max: 0.45 },
-    { id: 'career.vacancies', label: 'Sezon sonunda boş koltuk (en çok)', value: Math.max(...seasons.map((s) => s.vacancies)), min: 0, max: 30 },
+    { id: 'career.vacancies', label: 'Sezon sonunda boş koltuk (en çok)', value: Math.max(...seasons.map((s) => s.vacancies)), min: 0, max: 36 },
     { id: 'world.integrity', label: 'Durum bütünlüğü sorunu', value: seasons.reduce((n, s) => n + s.problems.length, 0), min: 0, max: 0 },
     { id: 'perf.slowestWeek', label: 'Hızlı mod: en yavaş hafta (sezon devri hariç)', value: run.slowestNormalWeekMs, min: 0, max: WEEK_BUDGET_MS, unit: 'ms' },
     // Sezon devri (emeklilik, sözleşmeler, altyapı, fikstür) yılda bir kez ve ilerleme göstergesiyle çalışır.

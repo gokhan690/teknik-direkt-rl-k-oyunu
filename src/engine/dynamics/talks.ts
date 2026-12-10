@@ -9,6 +9,7 @@ import { invalidateCache } from '../match/prepare';
 import { H } from '../model/attrs';
 import { EngineError } from '../model/errors';
 import type { Fixture, GameState, Player } from '../model/state';
+import { assistantSkill } from '../staff/staff';
 import { findPlayer } from '../world/lookup';
 import { clubMood, moodFactors } from './dynamics';
 
@@ -176,6 +177,23 @@ function personal(p: { pro: number; morale: number }, tone: number): number {
   if (tone === 1) return p.morale < 45 ? 1 : 0;
   if (tone === 3) return p.pro <= 7 ? -1 : 0;
   return 0;
+}
+
+/**
+ * Yardımcı antrenörün ton önerisi (yoksa -1). İyi yardımcı tablodaki en iyi tonu bilir; vasat yardımcı
+ * zarar vermeyen ama en iyi olmayabilen güvenli tonu (yüreklendir ya da sakin) önerir.
+ */
+export function suggestTone(state: GameState): number {
+  const phase = teamTalkPhase(state);
+  const skill = assistantSkill(state.clubs[state.user.clubId]!);
+  if (phase === 0 || skill < BALANCE.staff.adviceMin) return -1;
+  const row = D.team[phase === TALK_PHASE.pre ? 0 : phase === TALK_PHASE.half ? 1 : 2]![teamTalkContext(state)]!;
+  if (skill >= BALANCE.staff.adviceSharp) {
+    let best = 0;
+    for (let tone = 1; tone < TEAM_TONES; tone++) if (row[tone]! > row[best]!) best = tone;
+    return best;
+  }
+  return row[1]! >= row[0]! ? 1 : 0;
 }
 
 export function teamTalk(state: GameState, tone: number): TeamTalkOutcome {

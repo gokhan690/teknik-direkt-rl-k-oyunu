@@ -10,6 +10,7 @@ import { deriveRng } from '../core/rng';
 import { EngineError } from '../model/errors';
 import type { GameState, Player, ScoutMission } from '../model/state';
 import { addInboxItem } from '../sim/inbox';
+import { ROLE, scoutFactor, staffOf } from '../staff/staff';
 import { findPlayer } from '../world/lookup';
 
 const S = BALANCE.scouting;
@@ -25,7 +26,7 @@ function bad(reason: string): never {
 
 /** Kullanıcının aynı anda yürütebileceği görev sayısı (gözlemci sayısı). */
 export function scoutCount(state: GameState): number {
-  return S.scouts + (state.clubs[state.user.clubId]!.rep >= S.extraScoutRep ? 1 : 0);
+  return staffOf(state.clubs[state.user.clubId]!, ROLE.scout).length;
 }
 
 /** Yeni oyunda (ve eski kayıt taşınırken) başlangıç bilgisi: kendi oyuncusu tam, ligdeki rakipler iyi, ötekiler az bilinir. */
@@ -42,6 +43,11 @@ export function seedKnowledge(state: GameState): void {
     p.known = initialKnown(club ? club.id : null, club ? club.comp : null, user.id, user.comp);
   }
   for (const club of state.clubs) for (const p of club.u19) p.known = club.id === user.id ? 100 : 0;
+}
+
+/** Görev başına haftalık bilgi artışı: gözlemcilerin niteliğiyle ölçeklenir. */
+function gainOf(state: GameState): number {
+  return Math.max(1, Math.round(S.gain * scoutFactor(state.clubs[state.user.clubId]!)));
 }
 
 function learn(p: Player, gain: number, cap: number): void {
@@ -74,7 +80,7 @@ function score(p: Player): number {
 function progress(state: GameState, mission: ScoutMission): void {
   if (mission.kind === SCOUT.player) {
     const p = findPlayer(state, mission.target);
-    if (p) learn(p, S.gain, 100);
+    if (p) learn(p, gainOf(state), 100);
     return;
   }
   const rng = deriveRng(state.meta.seed, 'scout', mission.id, state.today);
@@ -84,7 +90,7 @@ function progress(state: GameState, mission: ScoutMission): void {
   for (let i = 0; i < S.perWeek && pool.length > 0; i++) {
     const index = rng.weightedIndex(weights);
     const p = pool[index]!;
-    learn(p, S.gain, 100);
+    learn(p, gainOf(state), 100);
     if (mission.found.length < FOUND_MAX) mission.found.push(p.id);
     pool.splice(index, 1);
     weights.splice(index, 1);
