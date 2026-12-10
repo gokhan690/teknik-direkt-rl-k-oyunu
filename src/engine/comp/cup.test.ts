@@ -109,6 +109,10 @@ describe('kıta kupaları', () => {
     // İlk dört ülke üçer, son iki ülke ikişer kulüp gönderir.
     const count = (list: number[], nation: number) => list.filter((id) => g.clubs[id]!.nation === nation).length;
     expect(ranking.map((n) => count(upper, n))).toEqual([3, 3, 3, 3, 2, 2]);
+    // Görünüm: ülke sıralaması yalnızca kıta kupalarında gelir.
+    const cont = g.cups.find((c) => c.kind === CUP.contA)!;
+    expect(runQuery(g, 'cup', { id: cont.id }).ranking.map((r) => r.nation)).toEqual(ranking);
+    expect(runQuery(g, 'cup', { id: g.cups.find((c) => c.kind === CUP.national)!.id }).ranking).toEqual([]);
     for (const kind of [CUP.contA, CUP.contB]) {
       const cup = g.cups.find((c) => c.kind === kind)!;
       expect(cup.groups).toHaveLength(4);

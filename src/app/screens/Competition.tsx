@@ -179,6 +179,27 @@ function CupScreen({ id, onComp }: { id: number; onComp: (id: number) => void })
           )}
         </section>
       ))}
+      {view.ranking.length > 0 && (
+        <section className="mt-3" data-testid="nation-ranking">
+          <div className="flex h-8 items-center gap-2 border-y border-line bg-bg px-3 text-[11px] text-muted">
+            <span className="w-6 shrink-0 text-center">#</span>
+            <span className="min-w-0 flex-1 font-semibold">{t('cup.ranking')}</span>
+            <span className="w-14 shrink-0 text-right">{t('cup.rankLast')}</span>
+            <span className="w-14 shrink-0 text-right">{t('cup.rankTotal')}</span>
+          </div>
+          <ul className="divide-y divide-line">
+            {view.ranking.map((row, i) => (
+              <li key={row.nation} className="flex min-h-11 items-center gap-2 px-3" data-testid="nation-rank-row">
+                <span className="w-6 shrink-0 text-center text-[13px] text-muted tabular-nums">{i + 1}</span>
+                <span className="min-w-0 flex-1 truncate text-[15px]">{row.name}</span>
+                <span className="w-14 shrink-0 text-right text-[13px] tabular-nums">{(row.last / 100).toLocaleString('tr', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                <span className="w-14 shrink-0 text-right text-[15px] font-bold tabular-nums">{(row.total / 100).toLocaleString('tr', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="px-3 pt-2 text-[12px] leading-snug text-muted">{t('cup.rankingHint')}</p>
+        </section>
+      )}
       <div className="h-4" />
     </div>
   );

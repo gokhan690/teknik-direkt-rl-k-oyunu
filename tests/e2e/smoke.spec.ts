@@ -624,12 +624,14 @@ test('kupalar: müsabaka seçici ligleri ve kupaları listeler; gruplar ve eleme
   await expect(page.getByTestId('cup-round').first()).toContainText('Çeyrek final');
   await expect(page.getByTestId('cup-round').first()).toContainText('Kura henüz çekilmedi');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expect(page.getByTestId('nation-rank-row')).toHaveCount(6);
   await shot(page, '62-kita-kupasi');
 
   await page.getByTestId('comp-picker').click();
   await page.getByTestId('cup-option').filter({ hasText: /^Türkiye Kupası$/ }).click();
   await expect(page.getByTestId('cup-round')).toHaveCount(6);
   await expect(page.getByTestId('cup-round').first()).toContainText('Ön eleme');
+  await expect(page.getByTestId('nation-ranking')).toHaveCount(0);
   await expect(page.getByTestId('cup-tie')).toHaveCount(4);
   await shot(page, '63-ulusal-kupa');
 

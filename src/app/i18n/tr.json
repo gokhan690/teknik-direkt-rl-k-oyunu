@@ -1456,7 +1456,11 @@
     "pens": "pen. {{home}}–{{away}}",
     "winner": "Şampiyon: {{club}}",
     "leagues": "Ligler",
-    "cups": "Kupalar"
+    "cups": "Kupalar",
+    "ranking": "Ülke sıralaması",
+    "rankLast": "Son sezon",
+    "rankTotal": "Toplam",
+    "rankingHint": "Son beş sezonun kıta kupası puanları. Üst sıradaki ülkeler kıta kupalarına daha çok kulüp gönderir."
   },
   "career": {
     "board": "Yönetim kurulu",

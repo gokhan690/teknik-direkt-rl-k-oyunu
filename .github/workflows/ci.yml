@@ -33,6 +33,9 @@ jobs:
 
       - name: Denge testi
         run: npm run balance
+        env:
+          # Koşucu geliştirme makinesinden ~1,6 kat yavaş; çok ülkeli süre eşikleri buna göre ölçeklenir.
+          PERF_SCALE: '1.6'
 
       - name: Derleme
         run: npm run build

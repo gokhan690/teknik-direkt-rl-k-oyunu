@@ -78,6 +78,9 @@ export interface SeasonSnapshot {
   vacancies: number;
   /** Kullanıcı (bot) bu sezon kovuldu mu. */
   userFired: number;
+  /** Hızlı sonuçla oynanan (etkin olmayan ülke) lig maçları: maç başına gol ve ev sahibi galibiyeti oranı; yoksa 0. */
+  quickGoals: number;
+  quickHome: number;
   problems: string[];
 }
 
@@ -92,6 +95,9 @@ export interface SimulationRun {
   elapsedMs: number;
   /** En yavaş haftanın süresi (ms). */
   slowestWeekMs: number;
+  /** Sezon devrini (1 Temmuz) içermeyen en yavaş hafta ve devri içeren en yavaş hafta (ms). */
+  slowestNormalWeekMs: number;
+  rolloverWeekMs: number;
 }
 
 function emptyTotals(): MatchTotals {
@@ -235,6 +241,7 @@ function snapshot(game: GameState, startBalance: number, injuries: number, hash:
     if (club.fin.balance < -0.5 * yearly) bankrupt++;
   }
   void startBalance;
+  const quick = game.fixtures.filter((f) => f.played && f.cup < 0 && !game.world.active.includes(game.comps[f.comp]!.nation));
   return {
     season: game.season,
     hash,
@@ -263,13 +270,17 @@ function snapshot(game: GameState, startBalance: number, injuries: number, hash:
     managerChanges: game.managers.filter((m) => m.clubId !== null && m.since > seasonStart).length / game.clubs.length,
     vacancies: game.jobs.length,
     userFired: 0,
+    quickGoals: quick.length === 0 ? 0 : quick.reduce((s, f) => s + f.hg + f.ag, 0) / quick.length,
+    quickHome: quick.length === 0 ? 0 : quick.filter((f) => f.hg > f.ag).length / quick.length,
     problems: stateProblems(game, 3),
   };
 }
 
 /** Verilen tohumla `seasons` sezonu gün gün simüle eder. */
-export function simulateSeasons(seed: string, seasons: number, clubId = 0, withHash = true): SimulationRun {
-  const game = createGame({ seed, managerName: 'Denge Testi', clubId });
+export function simulateSeasons(
+  seed: string, seasons: number, clubId = 0, withHash = true, world?: { nations: number[]; active?: number[] },
+): SimulationRun {
+  const game = createGame({ seed, managerName: 'Denge Testi', clubId, ...world });
   const start = worldStats(game);
   const totals = emptyTotals();
   const snapshots: SeasonSnapshot[] = [];
@@ -278,6 +289,9 @@ export function simulateSeasons(seed: string, seasons: number, clubId = 0, withH
   let injuries = 0;
   let slowestWeekMs = 0;
   let weekMs = 0;
+  let slowestNormalWeekMs = 0;
+  let rolloverWeekMs = 0;
+  let weekHasRollover = false;
   let days = 0;
   let renewedIn = -1;
   let firedCount = 0;
@@ -290,7 +304,9 @@ export function simulateSeasons(seed: string, seasons: number, clubId = 0, withH
 
   while (game.season < finalSeason) {
     const dayStart = performance.now();
+    const seasonBefore = game.season;
     const result = advance(game, { maxDays: 1, onMatch });
+    if (game.season !== seasonBefore) weekHasRollover = true;
     if (result.stop === 'match') {
       autoPickUserLineup(game);
       const report = finishUserMatch(game);
@@ -301,6 +317,9 @@ export function simulateSeasons(seed: string, seasons: number, clubId = 0, withH
       days++;
       if (days % 7 === 0) {
         slowestWeekMs = Math.max(slowestWeekMs, weekMs);
+        if (weekHasRollover) rolloverWeekMs = Math.max(rolloverWeekMs, weekMs);
+        else slowestNormalWeekMs = Math.max(slowestNormalWeekMs, weekMs);
+        weekHasRollover = false;
         weekMs = 0;
       }
     }
@@ -338,6 +357,7 @@ export function simulateSeasons(seed: string, seasons: number, clubId = 0, withH
   }
   return {
     game, seasons: snapshots, start, totals, weeks: Math.floor(days / 7), elapsedMs: performance.now() - t0, slowestWeekMs,
+    slowestNormalWeekMs, rolloverWeekMs,
   };
 }
 

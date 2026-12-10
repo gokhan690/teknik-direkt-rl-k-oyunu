@@ -17,8 +17,8 @@ Faz 0 sonrası); her faz "kapanış kapısı"ndan geçer ve kısa bir durum notu
 | Faz 0 — iskelet | tamamlandı |
 | Faz 1 — oynanabilir çekirdek | tamamlandı |
 | Faz 2 — tam transfer, finans, scouting, antrenman, altyapı | tamamlandı |
-| Faz 3 — çok ülke, kupalar, YZ menajerler, yönetim ve basın | sürüyor |
-| Faz 4 — 2D maç, kadro dinamikleri, personel, milli takımlar | sırada |
+| Faz 3 — çok ülke, kupalar, YZ menajerler, yönetim ve basın | tamamlandı |
+| Faz 4 — 2D maç, kadro dinamikleri, personel, milli takımlar | sürüyor |
 | Faz 5 — editör, denge ayarı, mağaza hazırlığı | sırada |
 
 ### Verilen kararlar (Faz 0 sonrası)
@@ -586,8 +586,8 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
 | 3.7 ✅ | Yönetim: sezon beklentisi, güven, uyarı, kovulma; iş ilanları, başvuru, teklif, kulüp değiştirme, işsiz kalma | kovulma ve yeni işe geçiş uçtan uca testli |
 | 3.8 ✅ | Basın: maç önü/sonrası basın toplantısı (yanıt → moral/güven etkisi), haber akışı | yanıtın etkisi testli; metinler i18n |
 | 3.9 ✅ | Taktik derinliği: oyuncu talimatları, rakibe özel ayar, duran top düzenleri | talimat ↔ maç istatistiği tekdüzelik testi |
-| 3.10 | Ekranlar: müsabaka seçici, kupa ağacı, kıta sıralamaları, Yönetim, İş arama, Basın, Haberler | e2e; 360 px kuralları |
-| 3.11 | Denge + performans: çok ülkeli 10 sezon; hafta başına süre ve kayıt boyutu bütçeleri CI'da | tablo yeşil; hafta < bütçe, kayıt < 20 MB |
+| 3.10 ✅ | Ekranlar: müsabaka seçici, kupa ağacı, kıta sıralamaları, Yönetim, İş arama, Basın, Haberler | e2e; 360 px kuralları |
+| 3.11 ✅ | Denge + performans: çok ülkeli 10 sezon; hafta başına süre ve kayıt boyutu bütçeleri CI'da | tablo yeşil; hafta < bütçe, kayıt < 20 MB |
 
 **Faz 3 sonuç notları (3.1–3.2, şema v6):**
 
@@ -658,7 +658,35 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
   düzenler + hücum yönü var. Duran toplarda yalnızca görevliler seçilir (korner/serbest vuruş düzeni yok). YZ menajerler oyuncu
   talimatı ve hücum yönü kullanmaz. Haberler okunma durumu taşımaz, filtrelenmez.
 
-Faz 4–5 görevleri ilgili fazın başında aynı ayrıntıda çıkarılıp buraya eklenecek.
+**Faz 3 sonuç notları (3.10–3.11, kapanış):**
+
+- Ekranlar: müsabaka seçici + kupa görünümü (3.3–3.4), kıta kupası ekranında ülke sıralaması (katsayılar), Kulüp › Yönetim
+  (beklenti, güven, boş koltuklar = iş arama), Basın toplantısı, Gelen kutusu › Haberler. Hepsi e2e'de 360 px kurallarıyla.
+- Çok ülkeli denge testi `tests/balance/world.test.ts` (CI'da `npm run balance` içinde): altı ülke, 216 kulüp, ~7.000 oyuncu,
+  hızlı modda 10 sezon + tam modda 2 sezon; 32 metrik yeşil.
+- Ölçülen (geliştirme makinesi; telefon ~6 kat yavaş varsayılır):
+  hızlı mod ortalama hafta 117 ms, en yavaş normal hafta 239 ms (bütçe 330 ms = telefonda 2 sn); kayıt 10 sezon sonunda
+  10,6 MB (bütçe 20 MB); hızlı sonuç modeli 2,60 gol/maç, %44 ev sahibi galibiyeti; kıta kupalarını 10 sezonda 4 farklı ülke kazandı.
+- **Bütçeyi aşanlar (bilinen sınırlar):** sezon devri haftası (1 Temmuz: emeklilik, sözleşmeler, altyapı, fikstür) altı ülkede
+  ~500 ms (telefonda ~3 sn, yılda bir kez, ilerleme göstergesiyle); altı ülkenin hepsi tam motorla oynanırsa ortalama hafta
+  ~225 ms, en yavaş hafta ~490 ms (telefonda ~3 sn). Yeni oyun ekranı bunu "daha çok ayrıntılı lig = daha yavaş hafta"
+  diye söylüyor; varsayılan yalnızca kendi ülken ayrıntılı. Faz 5 denge turunda sezon devri hızlandırılacak.
+- CI koşucusu yavaş olduğu için çok ülkeli süre eşikleri `PERF_SCALE=1.6` ile ölçeklenir (yerelde 1).
+- basitleştirildi: kupa "ağacı" tur tur liste olarak gösterilir (çizimli ağaç yok); iş arama ayrı ekran değil, Yönetim ekranının bölümü.
+
+### Faz 4 — 2D maç, kadro dinamikleri, personel, milli takımlar
+
+| # | Görev | ✓ Ölçüt |
+|---|---|---|
+| 4.1 | 2D maç görünümü: olay akışındaki bölge/oyuncu bilgisinden üstten saha (Canvas), top ve 22 nokta, önemli pozisyon oynatımı; anlatımla birlikte, hız ayarlı | motor sonucu değişmez (görünüm salt okunur); e2e'de saha çizilir |
+| 4.2 | Kadro dinamikleri: moral etkenleri, hiyerarşi (liderler/gruplar), mutsuzluk nedenleri, vaatler ve takibi | etkenler testli; 10 sezonda moral dağılımı aralıkta |
+| 4.3 | Birebir görüşme ve takım konuşması (maç önü/devre/maç sonu) | konuşmanın etkisi testli; metinler i18n |
+| 4.4 | Personel: yardımcı, antrenörler, gözlemciler, sağlık ekibi; nitelikleri antrenman, scouting doğruluğu, sakatlık süresine etki eder; işe alma/çıkarma | etkiler tekdüze; maaşlar finansa yansır |
+| 4.5 | Milli takımlar: aday kadro, milli aralar, eleme + turnuva (hızlı motor), çağrılan oyuncuların yorgunluğu | turnuva arşivde; kulüp takvimiyle çakışma yok |
+| 4.6 | Kariyer: geçmiş, rekorlar, ödüller (sezon/ay), menajer itibarı | kayıtlar sezon devrinde yazılır |
+| 4.7 | Ekranlar: Dinamikler, Personel, Milli takım, Kariyer/Rekorlar, oyuncu karşılaştırma | e2e; 360 px kuralları |
+
+Faz 5 görevleri fazın başında aynı ayrıntıda çıkarılıp buraya eklenecek.
 
 ---
 

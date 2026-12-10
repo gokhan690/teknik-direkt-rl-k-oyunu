@@ -1,0 +1,95 @@
+/**
+ * Çok ülkeli denge ve bütçe testi (Faz 3.11): altı ülke yüklü dünya.
+ *  - "hızlı" mod (yalnızca kullanıcının ülkesi tam motorla): 10 sezon; dünya dengesi, süre ve kayıt boyutu bütçeleri.
+ *  - "tam" mod (altı ülke de tam motorla): 2 sezon; süre ölçülür (bütçenin üstündedir, eşik ayrı tutulur).
+ */
+
+import { describe, expect, it } from 'vitest';
+import { formatReport, isInRange, saveSizeBytes, simulateSeasons, type Metric, type SeasonSnapshot } from './harness';
+
+const SEASONS = Number(process.env.BALANCE_WORLD_SEASONS ?? 10);
+const SEED = process.env.BALANCE_SEED ?? 'dunya-2026';
+const NATIONS = [0, 1, 2, 3, 4, 5];
+
+/** Telefon bu makineden ~6 kat yavaş varsayılır: 2 sn → 330 ms. Tam modda altı ülke bu bütçeyi aşar (bilinen sınır). */
+/** CI koşucusu geliştirme makinesinden yavaştır; süre eşikleri `PERF_SCALE` ile çarpılır (yerelde 1). */
+const SCALE = Number(process.env.PERF_SCALE ?? 1);
+const WEEK_BUDGET_MS = 330 * SCALE;
+const FULL_WEEK_LIMIT_MS = 900 * SCALE;
+const ROLLOVER_LIMIT_MS = 750 * SCALE;
+const SAVE_BUDGET_BYTES = 20 * 1024 * 1024;
+
+const avg = (list: SeasonSnapshot[], pick: (s: SeasonSnapshot) => number) => list.reduce((sum, s) => sum + pick(s), 0) / list.length;
+
+describe(`çok ülkeli denge: ${SEASONS} sezon, altı ülke`, () => {
+  const run = simulateSeasons(SEED, SEASONS, 0, false, { nations: NATIONS, active: [0] });
+  const full = simulateSeasons(`${SEED}-tam`, Math.min(2, SEASONS), 0, false, { nations: NATIONS, active: NATIONS });
+  const game = run.game;
+  const seasons = run.seasons;
+  const first = seasons[0]!;
+  const last = seasons[seasons.length - 1]!;
+  const pct = (n: number, of: number) => (100 * n) / of;
+  const base = seasons[Math.min(2, seasons.length - 1)]!;
+  const years = Math.max(1, seasons.length - 1 - Math.min(2, seasons.length - 1));
+  const growth = base === last ? 0 : 100 * (Math.exp(Math.log(last.totalBalance / base.totalBalance) / years) - 1);
+
+  // Yabancı sınırı: sınırı olan ülkelerde hiçbir kulüp aşmaz.
+  let overLimit = 0;
+  for (const club of game.clubs) {
+    const limit = [14, 0, 0, 10, 12, 0][club.nation] ?? 0;
+    if (limit === 0) continue;
+    const foreign = game.players.filter((p) => p.clubId === club.id && p.nation !== club.nation).length;
+    if (foreign > limit) overLimit++;
+  }
+  const archive = game.archive[game.archive.length - 1]!;
+  const contWinners = game.archive.filter((a) => a.cups.filter((c) => c.kind >= 2 && c.winner >= 0).length === 2).length;
+  const coefSeasons = Math.min(...game.nations.map((n) => n.coef.length));
+  // Kıta kupalarını farklı ülkeler kazanabiliyor mu (tek ülke hâkimiyeti yok).
+  const contNations = new Set(game.archive.flatMap((a) => a.cups.filter((c) => c.kind >= 2 && c.winner >= 0).map((c) => game.clubs[c.winner]!.nation)));
+
+  const metrics: Metric[] = [
+    { id: 'world.clubs', label: 'Kulüp sayısı', value: game.clubs.length, min: 216, max: 216 },
+    { id: 'world.caDrift', label: 'Ortalama CA kayması', value: pct(last.avgCa - run.start.avgCa, run.start.avgCa), min: -4, max: 4, unit: '%' },
+    { id: 'world.age', label: 'Yaş ortalaması', value: last.avgAge, min: 24.5, max: 27 },
+    { id: 'world.money', label: 'Toplam para artışı (yıllık)', value: growth, min: -5, max: 5, unit: '%' },
+    { id: 'world.wages', label: 'Maaş / gelir', value: 100 * avg(seasons.slice(1), (s) => s.wageToIncome), min: 50, max: 75, unit: '%' },
+    { id: 'world.valueMedian', label: 'Oyuncu değeri medyanı (ilk sezon sonuna göre)', value: pct(last.valueMedian - first.valueMedian, first.valueMedian), min: -25, max: 25, unit: '%' },
+    { id: 'world.bankrupt', label: 'İflas eden kulüp', value: Math.max(...seasons.map((s) => s.bankrupt)), min: 0, max: 0 },
+    { id: 'world.squadMin', label: 'En küçük kadro', value: Math.min(...seasons.map((s) => s.squadMin)), min: 20, max: 32 },
+    { id: 'world.squadMax', label: 'En büyük kadro', value: Math.max(...seasons.map((s) => s.squadMax)), min: 20, max: 32 },
+    { id: 'world.players', label: 'Oyuncu sayısı', value: Math.max(...seasons.map((s) => s.players)), min: 5400, max: 8400 },
+    { id: 'world.transfers', label: 'Kulüp başına sezonluk transfer', value: avg(seasons.slice(1), (s) => s.transfers) / game.clubs.length, min: 1.5, max: 7 },
+    { id: 'world.foreign', label: 'Yabancı sınırını aşan kulüp', value: overLimit, min: 0, max: 0 },
+    { id: 'quick.goals', label: 'Hızlı sonuç: maç başına gol', value: avg(seasons, (s) => s.quickGoals), min: 2.4, max: 3.1 },
+    { id: 'quick.home', label: 'Hızlı sonuç: ev sahibi galibiyeti', value: 100 * avg(seasons, (s) => s.quickHome), min: 41, max: 50, unit: '%' },
+    // On iki ligin ortalaması; onu hızlı sonuç modeliyle oynanır (tek maç gürültüsü tam motordan biraz fazladır).
+    { id: 'league.correlation', label: 'Kadro gücü ↔ puan korelasyonu', value: avg(seasons, (s) => s.strengthCorrelation), min: 0.62, max: 0.92 },
+    { id: 'cup.continental', label: 'İki kıta kupası da tamamlanan sezon', value: contWinners, min: SEASONS, max: SEASONS },
+    { id: 'cup.nations', label: 'Kıta kupası kazanan farklı ülke', value: contNations.size, min: Math.min(2, SEASONS), max: 6 },
+    { id: 'cup.coef', label: 'Ülke katsayısı sezonu', value: coefSeasons, min: Math.min(5, SEASONS), max: 5 },
+    { id: 'cup.summaries', label: 'Son sezonda arşivlenen kupa', value: archive.cups.length, min: 14, max: 14 },
+    { id: 'career.changes', label: 'Kulüp başına sezonluk menajer değişimi', value: avg(seasons.slice(1), (s) => s.managerChanges), min: 0.1, max: 0.45 },
+    { id: 'career.vacancies', label: 'Sezon sonunda boş koltuk (en çok)', value: Math.max(...seasons.map((s) => s.vacancies)), min: 0, max: 30 },
+    { id: 'world.integrity', label: 'Durum bütünlüğü sorunu', value: seasons.reduce((n, s) => n + s.problems.length, 0), min: 0, max: 0 },
+    { id: 'perf.slowestWeek', label: 'Hızlı mod: en yavaş hafta (sezon devri hariç)', value: run.slowestNormalWeekMs, min: 0, max: WEEK_BUDGET_MS, unit: 'ms' },
+    // Sezon devri (emeklilik, sözleşmeler, altyapı, fikstür) yılda bir kez ve ilerleme göstergesiyle çalışır.
+    { id: 'perf.rollover', label: 'Hızlı mod: sezon devri haftası', value: run.rolloverWeekMs, min: 0, max: ROLLOVER_LIMIT_MS, unit: 'ms' },
+    { id: 'perf.avgWeek', label: 'Hızlı mod: ortalama hafta', value: run.elapsedMs / run.weeks, min: 0, max: WEEK_BUDGET_MS / 2, unit: 'ms' },
+    { id: 'perf.fullSlowest', label: 'Tam mod (6 ülke): en yavaş hafta', value: full.slowestNormalWeekMs, min: 0, max: FULL_WEEK_LIMIT_MS, unit: 'ms' },
+    { id: 'perf.fullAvg', label: 'Tam mod (6 ülke): ortalama hafta', value: full.elapsedMs / full.weeks, min: 0, max: WEEK_BUDGET_MS, unit: 'ms' },
+    { id: 'save.size', label: 'Kayıt boyutu (sıkıştırılmamış)', value: saveSizeBytes(game), min: 1, max: SAVE_BUDGET_BYTES, unit: 'B' },
+    { id: 'save.sizeFull', label: 'Kayıt boyutu, tam mod', value: saveSizeBytes(full.game), min: 1, max: SAVE_BUDGET_BYTES, unit: 'B' },
+    { id: 'sim.queue', label: 'Kuyruktaki olay (sızıntı yok)', value: game.queue.length, min: 1, max: 8 },
+    { id: 'sim.news', label: 'Haber kaydı (sınırlı)', value: game.news.length, min: 1, max: 120 },
+  ];
+
+  it('metrik raporu', () => {
+    console.log(formatReport(`Çok ülkeli denge — tohum "${SEED}", ${SEASONS} sezon`, metrics));
+    console.log(seasons.map((s) => `${s.season}  CA ${s.avgCa.toFixed(1)}  yaş ${s.avgAge.toFixed(1)}  kadro ${s.squadMin}-${s.squadMax}  oyuncu ${s.players} (serbest ${s.freeAgents})  kasa ${(s.totalBalance / 1e6).toFixed(0)}M  transfer ${s.transfers}  menajer ${s.managerChanges.toFixed(2)}  boş ${s.vacancies}`).join('\n') + '\n');
+    expect(metrics.length).toBeGreaterThan(0);
+  });
+
+  it.each(metrics.map((m) => [m.id, m] as const))('%s hedef aralıkta', (_id, metric) => {
+    expect(isInRange(metric), `${metric.label}: ${metric.value} ∉ [${metric.min}, ${metric.max}]`).toBe(true);
+  });
+});

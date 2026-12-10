@@ -2,7 +2,7 @@
 
 import { EngineError } from '../model/errors';
 import type { Cup, Fixture, GameState } from '../model/state';
-import { roundSize } from '../comp/cup';
+import { nationRanking, roundSize } from '../comp/cup';
 import { clubRef, clubRefById, dateView, type ClubRef, type DateView } from './common';
 
 export interface CupRef {
@@ -74,6 +74,14 @@ export interface CupRoundView {
   ties: CupTieView[];
 }
 
+/** Ülke sıralaması satırı: son beş sezonun katsayı toplamı (yüzde bir puan) ve son sezonun katsayısı. */
+export interface NationRankRow {
+  nation: number;
+  name: string;
+  total: number;
+  last: number;
+}
+
 export interface CupView {
   cup: CupRef;
   cups: CupRef[];
@@ -83,6 +91,8 @@ export interface CupView {
   rounds: CupRoundView[];
   winner: ClubRef | null;
   userClub: number;
+  /** Kıta kupalarında ülke sıralaması (katılım kontenjanını belirler); ulusal kupalarda boş. */
+  ranking: NationRankRow[];
 }
 
 export function cupView(state: GameState, id = 0): CupView {
@@ -108,5 +118,9 @@ export function cupView(state: GameState, id = 0): CupView {
     })),
     winner: clubRefById(state, cup.winner >= 0 ? cup.winner : null),
     userClub: state.user.clubId,
+    ranking: cup.nation >= 0 ? [] : nationRanking(state).map((n) => {
+      const coef = state.nations[n]!.coef;
+      return { nation: n, name: state.nations[n]!.name, total: coef.reduce((a, b) => a + b, 0), last: coef[coef.length - 1] ?? 0 };
+    }),
   };
 }
