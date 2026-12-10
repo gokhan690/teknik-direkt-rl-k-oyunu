@@ -10,6 +10,8 @@ import { developU19, playU19Round } from '../youth/u19';
 import { scoutWeek } from '../scout/scouting';
 import { completeProjects } from '../finance/facilities';
 import { dynamicsWeek } from '../dynamics/dynamics';
+import { monthAward } from '../career/records';
+import { intlDay } from '../intl/intl';
 import { coachFactor, ensureStaff, physioFactor } from '../staff/staff';
 import { BALANCE } from '../balance';
 import { boardMonth, fillVacancies } from '../career/managers';
@@ -135,6 +137,7 @@ function handleEvent(state: GameState, event: ScheduledEvent): StopReason | null
       scheduleEvent(state, month === 12 ? fromYmd(year + 1, 1, 1) : fromYmd(year, month + 1, 1), 'month', PRIORITY.monthly);
       const club = state.clubs[state.user.clubId]!;
       if (club.fin.balance < 0) addInboxItem(state, 'inbox.inDebt', { balance: club.fin.balance }, { t: 'finance', id: 0 });
+      monthAward(state, month);
       const board = boardMonth(state);
       if ((month === 1 || month === 4) && contractWarnings(state)) return 'inbox';
       return board ? 'inbox' : null;
@@ -195,6 +198,7 @@ function runDay(state: GameState, onMatch?: (match: MatchState, fixture: Fixture
       }
     }
   }
+  intlDay(state);
   return stop;
 }
 

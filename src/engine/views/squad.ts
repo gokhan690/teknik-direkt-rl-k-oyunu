@@ -75,6 +75,8 @@ export interface PlayerView {
   /** POS sırasıyla o mevkideki genel güç 1..99. */
   posOvr: number[];
   bestPos: number;
+  caps: number;
+  intGoals: number;
   ovr: number;
   ovrHi: number;
   pot: number;
@@ -91,7 +93,7 @@ export interface PlayerView {
   forLoan: boolean;
   contract: {
     wage: number; end: DateView; role: number; clause: number; signing: number; appFee: number; goalBonus: number;
-  } | null;
+} | null;
   /** Kiralıksa: sahibi kulüp, bitiş, kiralayanın maaş payı (%) ve satın alma opsiyonu (0 = yok). */
   loan: { from: ClubRef | null; until: DateView; share: number; option: number } | null;
   /** Gelecek sezon için ön anlaşma imzaladığı kulüp. */
@@ -167,6 +169,8 @@ export function playerView(state: GameState, id: number): PlayerView {
     positions: [...p.pos],
     posOvr,
     bestPos: row.positions[0]!,
+    caps: p.caps,
+    intGoals: p.intGoals,
     ovr: row.ovr,
     ovrHi: row.ovrHi,
     pot: row.pot,

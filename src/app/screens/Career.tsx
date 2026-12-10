@@ -6,6 +6,7 @@ import { formatDate } from '../i18n/format';
 import { useGame, useQuery } from '../store';
 import { Button } from '../ui/Button';
 import { ClubBadge, Stars } from '../ui/badges';
+import { ListCard, ListRow } from '../ui/ListRow';
 import { Sheet } from '../ui/Sheet';
 import { Loading, SectionTitle } from '../ui/SubHeader';
 
@@ -36,6 +37,9 @@ export function Career() {
           {t('career.firedNote', { club: view.club.name })}
         </p>
       )}
+      <ListCard>
+        <ListRow title={t('records.title')} subtitle={t('records.cardHint')} onClick={() => navigate('/game/records')} chevron testId="records-open" />
+      </ListCard>
       <section>
         <SectionTitle>{t('career.board')}</SectionTitle>
         <div className="rounded-xl border border-line bg-surface px-3 py-2">

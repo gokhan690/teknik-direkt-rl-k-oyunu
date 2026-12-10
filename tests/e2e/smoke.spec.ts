@@ -262,6 +262,7 @@ test('telefon arayüzü kuralları: yatay kaydırma yok, Devam et sabit, dokunma
   await expect(page.getByTestId('compare-bar')).toContainText('ile karşılaştırılıyor');
   await expect(page.getByTestId('player-attrs').locator('section').first().locator('span.tabular-nums')).toHaveCount(attrCount * 2);
   await check('Oyuncu · karşılaştırma');
+  await expect(page.getByTestId('compare-summary')).toBeVisible();
   await shot(page, '08b-karsilastirma');
   await page.getByTestId('compare-clear').click();
   await expect(page.getByTestId('compare-open')).toBeVisible();
@@ -611,6 +612,18 @@ test('tam sezon: 34 hafta oynanır, sezon özeti gelir, yeni sezon başlar', asy
   await page.getByRole('link', { name: 'Müsabaka' }).click();
   await expect(page.getByTestId('league-table').locator('li')).toHaveCount(18);
   await advance(page);
+
+  // Biten sezon kariyer geçmişine yazılmıştır; rekorlar ve ayın oyuncuları dolmuştur.
+  await page.goto('/#/game/records');
+  await expect(page.getByTestId('records-line')).toHaveCount(1);
+  expect(await page.getByTestId('records-record').count()).toBeGreaterThanOrEqual(4);
+  expect(await page.getByTestId('records-award').count()).toBeGreaterThanOrEqual(6);
+  await expectNoHorizontalScroll(page);
+  await shot(page, '79-kariyer-rekorlar');
+  // Uluslar Ligi'nin ilk şampiyonu belli olmuştur.
+  await page.goto('/#/game/competition?tab=intl');
+  await expect(page.getByTestId('intl-champion')).toHaveCount(1);
+  await shot(page, '80-milli-sampiyon');
 });
 
 test('çevrimdışı açılır ve oynanır (PWA)', async ({ page, context }) => {
@@ -759,4 +772,29 @@ test('basın, haberler ve taktik derinliği: oyuncu talimatı, kayıtlı düzen,
   await page.getByTestId('staff-role-1').getByTestId('staff-row').first().click();
   await page.getByTestId('staff-fire').click();
   await expect(page.getByTestId('staff-row')).toHaveCount(staffCount);
+
+  // Milli takımlar: tablo, fikstür ve ülke seçerek aday kadro.
+  await page.goto('/#/game/competition');
+  await page.getByTestId('tab-intl').click();
+  await expect(page.getByTestId('intl')).toBeVisible();
+  await expect(page.getByTestId('intl-row')).toHaveCount(6);
+  await expectNoHorizontalScroll(page);
+  await shot(page, '76-milli-tablo');
+  await page.getByTestId('intl-part-fixtures').click();
+  await expect(page.getByTestId('intl-fixture')).toHaveCount(18);
+  await shot(page, '77-milli-maclar');
+  await page.getByTestId('intl-part-squad').click();
+  await expect(page.getByTestId('intl-player')).toHaveCount(23);
+  await page.getByTestId('intl-nation').nth(3).click();
+  await expect(page.getByTestId('intl-nation').nth(3)).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.getByTestId('intl-player').count()).toBeGreaterThanOrEqual(18);
+  await expectNoHorizontalScroll(page);
+  await shot(page, '78-milli-kadro');
+
+  // Kariyer ve rekorlar: ilk sezonda geçmiş boştur, ekran açılır.
+  await page.goto('/#/game/club?tab=career');
+  await page.getByTestId('records-open').click();
+  await expect(page.getByTestId('records')).toBeVisible();
+  await expect(page.getByTestId('records-no-history')).toBeVisible();
+  await expectNoHorizontalScroll(page);
 });

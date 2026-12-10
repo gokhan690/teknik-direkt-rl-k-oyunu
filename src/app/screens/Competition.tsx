@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { CompRef, CupRef, CupTieView, StatLine, TableRowView } from '../../engine';
 import { cupName, cupStage } from '../i18n/cup';
 import { formatRating, formatShortDate } from '../i18n/format';
+import { Intl } from './Intl';
 import { useQuery } from '../store';
 import { ClubBadge } from '../ui/badges';
 import { Button } from '../ui/Button';
@@ -12,7 +13,7 @@ import { Sheet } from '../ui/Sheet';
 import { Loading } from '../ui/SubHeader';
 import { Segment, Tabs } from '../ui/Tabs';
 
-type Tab = 'table' | 'fixtures' | 'stats';
+type Tab = 'table' | 'fixtures' | 'stats' | 'intl';
 const STAT_KINDS = ['goals', 'assists', 'ratings', 'cleanSheets', 'cards'] as const;
 type StatKind = (typeof STAT_KINDS)[number];
 
@@ -399,9 +400,9 @@ function Stats({ comp, onComp }: { comp: number | undefined; onComp: (id: number
 /** Müsabaka sekmesi: puan durumu, fikstür ve istatistikler. */
 export function Competition() {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<Tab>('table');
-  const [comp, setComp] = useState<number | undefined>(undefined);
   const [params] = useSearchParams();
+  const [tab, setTab] = useState<Tab>(params.get('tab') === 'intl' ? 'intl' : 'table');
+  const [comp, setComp] = useState<number | undefined>(undefined);
   const cup = params.get('cup');
   if (cup !== null && /^\d+$/.test(cup)) {
     return (
@@ -420,11 +421,13 @@ export function Competition() {
           { value: 'table', label: t('competition.tab.table') },
           { value: 'fixtures', label: t('competition.tab.fixtures') },
           { value: 'stats', label: t('competition.tab.stats') },
+          { value: 'intl', label: t('competition.tab.intl') },
         ]}
       />
       {tab === 'table' && <Table comp={comp} onComp={setComp} />}
       {tab === 'fixtures' && <Fixtures comp={comp} onComp={setComp} />}
       {tab === 'stats' && <Stats comp={comp} onComp={setComp} />}
+      {tab === 'intl' && <Intl />}
     </div>
   );
 }

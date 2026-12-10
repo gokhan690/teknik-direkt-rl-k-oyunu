@@ -469,7 +469,17 @@
     "preContract": "Gelecek sezon için ön anlaşma",
     "offerKind": "Teklif türü",
     "loanHint": "Sezon sonuna kadar kiralama. Maaş payı düştükçe kulübünün kabul etmesi zorlaşır.",
-    "foreignFull": "Yabancı oyuncu sınırın dolu; bu oyuncuyu kadrona katamazsın."
+    "foreignFull": "Yabancı oyuncu sınırın dolu; bu oyuncuyu kadrona katamazsın.",
+    "caps": "{{caps}} milli maç, {{goals}} gol",
+    "compareSummary": "Özet karşılaştırma",
+    "cmp": {
+      "age": "Yaş",
+      "value": "Değer",
+      "apps": "Maç",
+      "goals": "Gol",
+      "assists": "Asist",
+      "caps": "Milli maç"
+    }
   },
   "stat": {
     "apps": "Maç",
@@ -618,7 +628,8 @@
     "tab": {
       "table": "Puan durumu",
       "fixtures": "Fikstür",
-      "stats": "İstatistik"
+      "stats": "İstatistik",
+      "intl": "Milli"
     },
     "pick": "Müsabaka",
     "progress": "{{played}} / {{rounds}} hafta oynandı",
@@ -826,7 +837,8 @@
     "award": {
       "topScorer": "Gol kralı",
       "topAssist": "Asist kralı",
-      "bestPlayer": "Yılın oyuncusu"
+      "bestPlayer": "Yılın oyuncusu",
+      "bestManager": "Yılın menajeri"
     },
     "next": "Yeni sezona geç"
   },
@@ -1032,7 +1044,8 @@
       "scout": "Raporlara git",
       "cup": "Kupaya git",
       "board": "Yönetime git",
-      "staff": "Personele git"
+      "staff": "Personele git",
+      "intl": "Milli takımlara git"
     },
     "welcome": {
       "title": "{{club}} kulübüne hoş geldin",
@@ -1237,6 +1250,18 @@
     "staffRetired": {
       "title": "Personel emekli oldu",
       "body": "{{name}} ({{role}}) emekli oldu. Yerine birini almak için personel ekranına bak."
+    },
+    "callUps": {
+      "title": "Milli takım davetleri",
+      "body": "Kadrondan {{count}} oyuncu milli takıma çağrıldı. Milli maçlar oyuncuları yorar; dönüşte kondisyonlarına bak."
+    },
+    "intlInjury": {
+      "title": "{{player}} milli maçta sakatlandı",
+      "body": "{{player}} milli takımda sakatlandı: {{kind}}. Yaklaşık {{days}} gün yok."
+    },
+    "playerOfMonth": {
+      "title": "Ayın oyuncusu: {{player}}",
+      "body": "Oyuncun {{player}} ligde ayın oyuncusu seçildi."
     }
   },
   "error": {
@@ -1579,7 +1604,9 @@
     "appointed": "{{club}} yeni menajerini duyurdu: {{manager}}.",
     "userJob": "{{manager}}, {{club}} kulübünün başına geçti.",
     "champion": "{{comp}}: şampiyon {{club}}.",
-    "cupWinner": "{{cup}} şampiyonu: {{club}}."
+    "cupWinner": "{{cup}} şampiyonu: {{club}}.",
+    "intlChampion": "Uluslar Ligi: şampiyon {{nation}}.",
+    "playerOfMonth": "{{comp}}: ayın oyuncusu {{player}} ({{club}})."
   },
   "dynamics": {
     "atmosphere": "Atmosfer",
@@ -1734,5 +1761,55 @@
     "full": "Bu görevin kadrosu dolu; önce birinin işine son vermelisin.",
     "noCandidates": "Şu an boşta aday yok.",
     "severance": "İşine son verirsen {{amount}} tazminat ödenir."
+  },
+  "intl": {
+    "title": "Milli takımlar",
+    "part": {
+      "table": "Tablo",
+      "fixtures": "Maçlar",
+      "squad": "Kadro"
+    },
+    "league": "Uluslar Ligi {{season}}",
+    "nation": "Ülke",
+    "col": {
+      "p": "O",
+      "gd": "Av",
+      "pts": "P"
+    },
+    "format": "Herkes birbiriyle bir kez oynar. İlk dört, sezon sonunda yarı final ve final oynar.",
+    "history": "Şampiyonlar",
+    "noHistory": "Henüz tamamlanan turnuva yok.",
+    "runnerUp": "Finalist: {{nation}}",
+    "stage": {
+      "0": "Grup",
+      "1": "Yarı final",
+      "2": "Final"
+    },
+    "tbd": "Belli değil",
+    "pens": "pen.",
+    "squadOf": "{{nation}} aday kadrosu",
+    "playerLine": "{{club}} · {{caps}} maç, {{goals}} gol",
+    "called": "Kadrondan {{count}} oyuncu milli takım aday kadrosunda."
+  },
+  "records": {
+    "title": "Kariyer ve rekorlar",
+    "cardHint": "Geçmiş sezonların, rekorlar ve ayın oyuncuları",
+    "summary": "{{seasons}} sezon · {{titles}} kupa",
+    "history": "Kariyer geçmişi",
+    "noHistory": "İlk sezonun bitince burada görünür.",
+    "line": "{{comp}} · {{pts}} puan · hedef {{target}}.",
+    "records": "Rekorlar",
+    "noRecords": "Henüz kırılan rekor yok.",
+    "key": {
+      "seasonGoals": "Bir sezonda en çok gol",
+      "seasonAssists": "Bir sezonda en çok asist",
+      "seasonPoints": "Bir sezonda en çok puan",
+      "fee": "En yüksek bonservis",
+      "caps": "En çok milli maç",
+      "intGoals": "En çok milli gol"
+    },
+    "monthAwards": "Ayın oyuncuları",
+    "noAwards": "Henüz ödül verilmedi.",
+    "titles": "{{count}} kupa"
   }
 }

@@ -116,6 +116,7 @@ function PlayerScreen() {
           </div>
           <p className="mt-1 text-[13px] leading-snug text-muted">
             {t('player.bio', { age: player.age, nation: player.nationName, height: player.height, foot: t(`foot.${player.foot}`) })}
+            {player.caps > 0 && <span data-testid="player-caps"> · {t('player.caps', { caps: player.caps, goals: player.intGoals })}</span>}
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
@@ -240,6 +241,29 @@ function PlayerScreen() {
               </div>
             </section>
           ))}
+          {compareId !== null && other && (
+            <section data-testid="compare-summary">
+              <SectionTitle>{t('player.compareSummary')}</SectionTitle>
+              <div className="overflow-hidden rounded-xl border border-line bg-surface">
+                {(
+                  [
+                    ['age', player.age, other.age, false],
+                    ['value', player.value, other.value, true],
+                    ['apps', player.stats.apps, other.stats.apps, false],
+                    ['goals', player.stats.goals, other.stats.goals, false],
+                    ['assists', player.stats.assists, other.stats.assists, false],
+                    ['caps', player.caps, other.caps, false],
+                  ] as const
+                ).map(([key, mine, theirs, money]) => (
+                  <div key={key} className="flex min-h-9 items-center gap-2 border-b border-line px-3 last:border-b-0">
+                    <span className={`w-24 text-[13px] tabular-nums ${key !== 'age' && mine > theirs ? 'font-semibold text-tier-3' : ''}`}>{money ? formatMoney(t, mine) : mine}</span>
+                    <span className="min-w-0 flex-1 truncate text-center text-[12px] text-muted">{t(`player.cmp.${key}`)}</span>
+                    <span className={`w-24 text-right text-[13px] tabular-nums ${key !== 'age' && theirs > mine ? 'font-semibold text-tier-3' : ''}`}>{money ? formatMoney(t, theirs) : theirs}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
           <section>
             <SectionTitle>{t('player.positions')}</SectionTitle>
             <div className="flex flex-col gap-1.5">

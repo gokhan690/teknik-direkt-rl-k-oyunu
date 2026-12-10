@@ -18,8 +18,8 @@ Faz 0 sonrası); her faz "kapanış kapısı"ndan geçer ve kısa bir durum notu
 | Faz 1 — oynanabilir çekirdek | tamamlandı |
 | Faz 2 — tam transfer, finans, scouting, antrenman, altyapı | tamamlandı |
 | Faz 3 — çok ülke, kupalar, YZ menajerler, yönetim ve basın | tamamlandı |
-| Faz 4 — 2D maç, kadro dinamikleri, personel, milli takımlar | sürüyor |
-| Faz 5 — editör, denge ayarı, mağaza hazırlığı | sırada |
+| Faz 4 — 2D maç, kadro dinamikleri, personel, milli takımlar | tamamlandı |
+| Faz 5 — editör, denge ayarı, mağaza hazırlığı | sürüyor |
 
 ### Verilen kararlar (Faz 0 sonrası)
 
@@ -682,9 +682,9 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
 | 4.2 ✅ | Kadro dinamikleri: moral etkenleri, hiyerarşi (liderler/gruplar), mutsuzluk nedenleri, vaatler ve takibi | etkenler testli; 10 sezonda moral dağılımı aralıkta |
 | 4.3 ✅ | Birebir görüşme ve takım konuşması (maç önü/devre/maç sonu) | konuşmanın etkisi testli; metinler i18n |
 | 4.4 ✅ | Personel: yardımcı, antrenörler, gözlemciler, sağlık ekibi; nitelikleri antrenman, scouting doğruluğu, sakatlık süresine etki eder; işe alma/çıkarma | etkiler tekdüze; maaşlar finansa yansır |
-| 4.5 | Milli takımlar: aday kadro, milli aralar, eleme + turnuva (hızlı motor), çağrılan oyuncuların yorgunluğu | turnuva arşivde; kulüp takvimiyle çakışma yok |
-| 4.6 | Kariyer: geçmiş, rekorlar, ödüller (sezon/ay), menajer itibarı | kayıtlar sezon devrinde yazılır |
-| 4.7 | Ekranlar: Dinamikler, Personel, Milli takım, Kariyer/Rekorlar, oyuncu karşılaştırma | e2e; 360 px kuralları |
+| 4.5 ✅ | Milli takımlar: aday kadro, milli aralar, eleme + turnuva (hızlı motor), çağrılan oyuncuların yorgunluğu | turnuva arşivde; kulüp takvimiyle çakışma yok |
+| 4.6 ✅ | Kariyer: geçmiş, rekorlar, ödüller (sezon/ay), menajer itibarı | kayıtlar sezon devrinde yazılır |
+| 4.7 ✅ | Ekranlar: Dinamikler, Personel, Milli takım, Kariyer/Rekorlar, oyuncu karşılaştırma | e2e; 360 px kuralları |
 
 **Faz 4 sonuç notları**
 
@@ -717,6 +717,22 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
   moral farkını açınca beraberlik oranı alt sınıra dayanmıştı); çok ülkeli testte sezon sonu boş koltuk üst sınırı 30 → 36.
 - basitleştirildi: personelin tek niteliği var (alt nitelik yok), sözleşme süresi yok (tazminat 8 haftalık maaş); YZ kulüpleri
   sezon içinde personel değiştirmez; yardımcının önerisi yalnızca takım konuşmasında (kadro/taktik önerisi yok).
+- 4.5 (şema v13): `intl/intl.ts`. Veri paketindeki her ülkenin milli takımı var (lig modu ne olursa olsun). Sezonluk
+  **Uluslar Ligi**: tek devreli lig (6 ülke → 5 maç günü), ilk dört sezon sonunda yarı final + final (beraberlikte
+  penaltı). İki maç günü sezon içi milli arada (Ekim ve Mart, kulüp maçı olmayan ilk gün), kalanı kulüp sezonu bitince.
+  Aday kadro her maç günü yeniden seçilir (3 kaleci + 20 saha oyuncusu, CA sırası; sakat ve kulüpsüzler çağrılmaz).
+  Maçlar hızlı sonuç modeliyle oynanır; ilk 11'e milli maç/gol yazılır, kondisyon düşer, seyrek sakatlık olur (kullanıcıya
+  gelen kutusu). Şampiyon geçmişe ve haberlere yazılır. Ekran: Müsabaka → Milli (tablo, maçlar, ülke seçerek kadro).
+- 4.6 (şema v13): `career/records.ts`. Sezon devrinde kariyer satırı (kulüp, lig, sıra, puan, hedef, kupa; sezon içinde
+  kulüp değişince eski kulübün satırı da yazılır), rekorlar (sezonluk gol/asist/puan, en yüksek bonservis, milli maç/gol),
+  lig başına **sezonun menajeri** ödülü (beklenen sıranın en çok üstüne çıkan), kullanıcının liginde **ayın oyuncusu**
+  (haber + kendi oyuncunsa gelen kutusu). Ekran: Kulüp → Yönetim → Kariyer ve rekorlar.
+- 4.7: Oyuncu ekranında milli maç/gol; karşılaştırmada özet tablo (yaş, değer, maç, gol, asist, milli maç).
+- basitleştirildi: milli takım menajerliği (milli takım işi) yok; ayrı eleme grupları + iki yılda bir turnuva yerine her
+  sezon tek bir Uluslar Ligi; milli maçlar yalnızca hızlı modelle (tam motor ve izlenebilir maç yok); milli takımın
+  dizilişi/taktiği yok (en formda 11). Kapalı liglerin ülkelerinde kadro, dünyada var olan o uyruklu oyunculardan kurulur,
+  bu yüzden tek ligli oyunda diğer milli takımlar zayıftır. Ayın oyuncusu aylık istatistikten değil son beş maçın puan
+  ortalamasından türetilir. Lisans kademeleri yapılmadı (menajer itibarı Faz 3'teki gibi tek ölçüdür).
 
 Faz 5 görevleri fazın başında aynı ayrıntıda çıkarılıp buraya eklenecek.
 

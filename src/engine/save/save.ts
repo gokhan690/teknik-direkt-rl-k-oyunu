@@ -18,7 +18,7 @@ import { ENGINE_VERSION, type GameState } from '../model/state';
 import { initialKnown } from '../scout/scouting';
 
 export const SAVE_FORMAT = 'tdsave';
-export const SCHEMA_VERSION = 12;
+export const SCHEMA_VERSION = 13;
 /** Açılabilen en eski şema sürümü. Daha eskisi `save.tooOld` ile reddedilir (v1 = Faz 0 iskeleti). */
 export const MIN_SUPPORTED_VERSION = 2;
 
@@ -217,7 +217,21 @@ function v11to12(chunks: SaveChunks): SaveChunks {
   };
 }
 
-export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12];
+/**
+ * v12 → v13 (Faz 4 milli takımlar ve kariyer kayıtları): oyuncuda milli maç/gol; milli takım durumu (fikstür bir
+ * sonraki sezon başında çıkar), rekorlar, ayın oyuncusu ödülleri, kullanıcının kariyer geçmişi.
+ */
+function v12to13(chunks: SaveChunks): SaveChunks {
+  const sim = chunks.sim as Raw;
+  return {
+    ...chunks,
+    players: (chunks.players as Raw[]).map((p) => ({ ...p, caps: 0, intGoals: 0 })),
+    intl: { season: 0, table: [], fixtures: [], squads: [], history: [], called: false },
+    sim: { ...sim, records: [], monthAwards: [], user: { ...(sim.user as Raw), history: [] } },
+  };
+}
+
+export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13];
 
 function deepCopy<T>(value: T): T {
   return canonicalParse(canonicalStringify(value)) as T;
@@ -251,7 +265,7 @@ export function serializeGame(state: GameState): SaveEnvelope {
         today: state.today, season: state.season, nextSeq: state.nextSeq, nextInboxId: state.nextInboxId,
         nextPlayerId: state.nextPlayerId, queue: state.queue, pending: state.pending, user: state.user,
         nextManagerId: state.nextManagerId, jobs: state.jobs, nextNewsId: state.nextNewsId, press: state.press, talk: state.talk,
-        staffPool: state.staffPool, nextStaffId: state.nextStaffId,
+        staffPool: state.staffPool, nextStaffId: state.nextStaffId, records: state.records, monthAwards: state.monthAwards,
       },
       inbox: state.inbox,
       nations: state.nations,
@@ -267,6 +281,7 @@ export function serializeGame(state: GameState): SaveEnvelope {
       world: state.world,
       cups: state.cups,
       managers: state.managers,
+      intl: state.intl,
       news: state.news,
     },
   });
@@ -408,6 +423,7 @@ export function deserializeGame(input: unknown): GameState {
       fired: user.fired === true,
       offers: arr(user.offers, 'sim.user.offers'),
       presets: arr(user.presets, 'sim.user.presets'),
+      history: arr(user.history, 'sim.user.history'),
     },
     managers: chunks.managers,
     nextManagerId: num(sim.nextManagerId, 'sim.nextManagerId'),
@@ -418,6 +434,9 @@ export function deserializeGame(input: unknown): GameState {
     talk: rec(sim.talk, 'sim.talk'),
     staffPool: arr(sim.staffPool, 'sim.staffPool'),
     nextStaffId: num(sim.nextStaffId, 'sim.nextStaffId'),
+    intl: rec(chunks.intl, 'intl'),
+    records: arr(sim.records, 'sim.records'),
+    monthAwards: arr(sim.monthAwards, 'sim.monthAwards'),
     pending: nullableRec(sim.pending, 'sim.pending'),
     live: nullableRec(chunks.live, 'live'),
     lastMatch: nullableRec(chunks.lastMatch, 'lastMatch'),

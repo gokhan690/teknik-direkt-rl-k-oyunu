@@ -6,6 +6,8 @@
 import { BALANCE } from '../balance';
 import { boardSeasonEnd, managersNewSeason } from '../career/managers';
 import { staffNewSeason } from '../staff/staff';
+import { managerAward, updateRecords, writeCareerLine } from '../career/records';
+import { intlNewSeason } from '../intl/intl';
 import { clamp } from '../core/detMath';
 import { ageOn, fromYmd, nextWeekday } from '../core/gameDate';
 import { deriveRng, type Rng } from '../core/rng';
@@ -81,6 +83,7 @@ export function scheduleSeasonEvents(state: GameState): void {
   scheduleEvent(state, fromYmd(year + 1, 2, 1), 'windowClose', PRIORITY.calendar);
   scheduleEvent(state, last + 1, 'seasonEnd', PRIORITY.season);
   scheduleEvent(state, fromYmd(year + 1, 7, 1), 'newSeason', PRIORITY.season);
+  intlNewSeason(state);
 }
 
 /** Oyunun başında bir kez: haftalık ve aylık işlerin ilk olayları (kendilerini yeniden kurarlar). */
@@ -142,6 +145,8 @@ export function endSeason(state: GameState): void {
     const relegated = lower ? order.slice(order.length - Math.min(comp.rules.relegated, lower.rules.promoted)) : [];
     comps.push({ comp: comp.id, order, pts: comp.table.map((r) => r.pts), promoted, relegated });
     awards.push(...compAwards(state, comp));
+    const manager = managerAward(state, comp);
+    if (manager) awards.push(manager);
     if (order.length > 0) addNews(state, 'news.champion', { club: state.clubs[order[0]!]!.name, comp: comp.name }, { t: 'club', id: order[0]! });
     payPrizes(state, comp);
 
@@ -163,6 +168,8 @@ export function endSeason(state: GameState): void {
   const userComp = userClub.comp;
   const userPos = state.comps[userComp]!.table.findIndex((r) => r.club === userClub.id) + 1;
   updateCoefficients(state);
+  updateRecords(state);
+  writeCareerLine(state);
   boardSeasonEnd(state);
   const archive: SeasonArchive = { season: state.season, comps, awards, cups: cupSummaries(state), userClub: userClub.id, userPos, userComp };
   state.archive.push(archive);

@@ -44,6 +44,8 @@ export function inboxTarget(item: Pick<InboxItemView, 'ref'>): string | null {
       return '/game/transfers?tab=scout';
     case 'staff':
       return '/game/staff';
+    case 'intl':
+      return '/game/competition?tab=intl';
     case 'board':
       return '/game/club?tab=career';
     case 'cup':

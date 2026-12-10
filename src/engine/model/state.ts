@@ -8,7 +8,7 @@ import type { Day } from '../core/gameDate';
 import type { DataPack } from '../datapack/schema';
 import type { MatchReport, MatchState } from '../match/types';
 
-export const ENGINE_VERSION = '0.12.0';
+export const ENGINE_VERSION = '0.13.0';
 
 export const DEFAULT_PACK_ID = 'default';
 
@@ -173,6 +173,9 @@ export interface Player {
   talked: Day;
   /** Ayrılmak istiyor mu (mutsuzluk ya da tutulmayan söz sonucu). */
   wantAway: boolean;
+  /** Milli maç ve milli gol sayısı. */
+  caps: number;
+  intGoals: number;
   stats: PlayerStats;
   history: PlayerSeasonLine[];
 }
@@ -638,7 +641,7 @@ export interface ScheduledEvent {
 export type InboxParams = Record<string, string | number>;
 
 export interface InboxRef {
-  /** 'player' | 'club' | 'match' | 'offer' | 'season' | 'finance' | 'youth' | 'scout' | 'cup' | 'board' | 'staff' */
+  /** 'player' | 'club' | 'match' | 'offer' | 'season' | 'finance' | 'youth' | 'scout' | 'cup' | 'board' | 'staff' | 'intl' */
   t: string;
   id: number;
 }
@@ -694,6 +697,77 @@ export interface UserState {
   offers: ClubId[];
   /** Kayıtlı taktik düzenleri (en çok 3; boş yuva null). */
   presets: (Tactic | null)[];
+  /** Kariyer geçmişi: sezon sonunda (ya da sezon içinde kulüp değişince) bir satır. */
+  history: CareerLine[];
+}
+
+export interface CareerLine {
+  season: number;
+  club: ClubId;
+  clubName: string;
+  compName: string;
+  pos: number;
+  pts: number;
+  /** Yönetimin beklediği sıra. */
+  target: number;
+  /** O sezon kazanılan kupa sayısı (lig şampiyonluğu dahil). */
+  titles: number;
+}
+
+/** Dünya rekoru. `key`: 'seasonGoals' | 'seasonAssists' | 'seasonPoints' | 'fee' | 'caps' | 'intGoals'. */
+export interface RecordEntry {
+  key: string;
+  value: number;
+  name: string;
+  club: string;
+  season: number;
+}
+
+/** Ayın oyuncusu (kullanıcının liginde). */
+export interface MonthAward {
+  season: number;
+  month: number;
+  comp: CompId;
+  player: PlayerId;
+  name: string;
+  club: ClubId;
+  /** Son maçların puan ortalaması ×10. */
+  value: number;
+}
+
+export interface IntlRow {
+  nation: NationId;
+  p: number;
+  w: number;
+  d: number;
+  l: number;
+  gf: number;
+  ga: number;
+  pts: number;
+}
+
+/** Milli maç. `stage`: 0 grup, 1 yarı final, 2 final. Takımlar belli değilken -1. `pens`: penaltıları kazanan taraf (0/1), yoksa -1. */
+export interface IntlFixture {
+  id: number;
+  day: Day;
+  stage: number;
+  home: NationId;
+  away: NationId;
+  hg: number;
+  ag: number;
+  pens: number;
+  played: boolean;
+}
+
+export interface IntlState {
+  season: number;
+  table: IntlRow[];
+  fixtures: IntlFixture[];
+  /** Ülke başına son aday kadro (oyuncu kimlikleri). */
+  squads: PlayerId[][];
+  history: { season: number; winner: NationId; runnerUp: NationId }[];
+  /** Bu sezon çağrı bildirimi gönderildi mi. */
+  called: boolean;
 }
 
 export interface GameState {
@@ -737,6 +811,9 @@ export interface GameState {
   /** Boştaki personel (kulüptekiler `Club.staff` içinde). */
   staffPool: Staff[];
   nextStaffId: number;
+  intl: IntlState;
+  records: RecordEntry[];
+  monthAwards: MonthAward[];
 }
 
 /** Dünyanın kuruluşu: maçları tam motorla oynanan ülkeler (ötekilerin ligleri hızlı sonuçla ilerler). */

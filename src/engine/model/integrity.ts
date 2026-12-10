@@ -120,6 +120,13 @@ export function stateProblems(state: GameState, limit = 20): string[] {
   };
   for (const club of state.clubs) checkStaff(club.staff, `kulüp ${club.id}`);
   checkStaff(state.staffPool, 'havuz');
+  for (const f of state.intl.fixtures) {
+    if (f.stage === 0 && (!state.nations[f.home] || !state.nations[f.away] || f.home === f.away)) add(`milli maç: ${f.id}`);
+    if (f.played && (f.home < 0 || f.away < 0)) add(`milli maç oynandı ama takımı yok: ${f.id}`);
+  }
+  if (state.intl.fixtures.length > 0 && state.intl.table.length !== state.nations.length) add('milli tablo');
+  for (const p of state.players) if (p.caps < 0 || p.intGoals < 0) add(`oyuncu ${p.id}: milli sayaç`);
+  for (const r of state.records) if (r.value <= 0) add(`rekor: ${r.key}`);
   for (const job of state.jobs) if (!state.clubs[job.club] || state.clubs[job.club]!.manager !== null) add(`iş ilanı: ${job.club}`);
   for (const id of state.user.offers) if (!state.clubs[id]) add(`iş teklifi: ${id}`);
   if (!state.clubs[state.user.clubId]) add('kullanıcı kulübü');

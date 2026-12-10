@@ -1,0 +1,273 @@
+/**
+ * Milli takımlar: her sezon dünyadaki ülkeler tek devreli bir grup oynar (iki maç günü sezon içindeki milli
+ * aralarda, kalanı sezon bitince), ardından en iyi dördü yarı final ve finale çıkar. Maçlar hızlı sonuç modeliyle
+ * oynanır; çağrılan oyuncular yorulur, seyrek olarak sakatlanır, milli maç ve gol sayıları işlenir.
+ */
+
+import { BALANCE } from '../balance';
+import { exp } from '../core/detMath';
+import { poisson } from '../core/dist';
+import { fromYmd } from '../core/gameDate';
+import { deriveRng, type Rng } from '../core/rng';
+import { P, POS_LINE } from '../model/attrs';
+import type { GameState, IntlFixture, IntlRow, Player } from '../model/state';
+import { injuryDays, pickInjuryKind } from '../player/injury';
+import { bestPosition } from '../player/rating';
+import { updateIntlRecords } from '../career/records';
+import { addInboxItem } from '../sim/inbox';
+import { fixturesOn } from '../sim/matchday';
+import { addNews } from '../sim/news';
+
+const I = BALANCE.intl;
+const Q = BALANCE.quick;
+
+/** Aşamalar. */
+export const STAGE = { group: 0, semi: 1, final: 2 } as const;
+
+export function emptyIntl(): GameState['intl'] {
+  return { season: 0, table: [], fixtures: [], squads: [], history: [], called: false };
+}
+
+function compareRows(a: IntlRow, b: IntlRow): number {
+  return b.pts - a.pts || b.gf - b.ga - (a.gf - a.ga) || b.gf - a.gf || a.nation - b.nation;
+}
+
+/** Tek devreli lig eşleşmeleri (çember yöntemi); tek sayıda takımda her turda biri boş geçer. */
+export function roundRobin(n: number): [number, number][][] {
+  const teams: number[] = [];
+  for (let i = 0; i < n; i++) teams.push(i);
+  if (n % 2 === 1) teams.push(-1);
+  const size = teams.length;
+  const rounds: [number, number][][] = [];
+  for (let r = 0; r < size - 1; r++) {
+    const round: [number, number][] = [];
+    for (let i = 0; i < size / 2; i++) {
+      const a = teams[i]!;
+      const b = teams[size - 1 - i]!;
+      if (a < 0 || b < 0) continue;
+      round.push((r + i) % 2 === 0 ? [a, b] : [b, a]);
+    }
+    rounds.push(round);
+    teams.splice(1, 0, teams.pop()!);
+  }
+  return rounds;
+}
+
+/**
+ * `from` gününden sonraki iki hafta içinde milli maça en uygun gün: kulüp maçı yoktur ve sonrasında oyuncuların
+ * dinlenebileceği en çok boş gün vardır (eşitlikte önceki günü de boş olan, sonra en erken gün).
+ */
+function freeDay(state: GameState, from: number, taken: ReadonlySet<number>): number {
+  const busy = (day: number) => {
+    const [lo, hi] = fixturesOn(state, day);
+    return hi !== lo;
+  };
+  let best = from;
+  let bestScore = -1;
+  for (let day = from; day < from + 14; day++) {
+    if (busy(day) || taken.has(day)) continue;
+    let after = 0;
+    while (after < I.restAfter && !busy(day + 1 + after)) after++;
+    const score = after * 2 + (busy(day - 1) ? 0 : 1);
+    if (score > bestScore) {
+      bestScore = score;
+      best = day;
+    }
+  }
+  return best;
+}
+
+/** Sezon başı (kulüp fikstürü çıktıktan sonra): grup fikstürü ve final maçlarının yer tutucuları. */
+export function intlNewSeason(state: GameState): void {
+  const n = state.nations.length;
+  const intl = state.intl;
+  intl.season = state.season;
+  intl.table = [];
+  intl.fixtures = [];
+  intl.squads = state.nations.map(() => []);
+  intl.called = false;
+  if (n < 2) return;
+  for (let i = 0; i < n; i++) intl.table.push({ nation: i, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 });
+  const year = state.season;
+  let lastClub = 0;
+  for (const f of state.fixtures) if (f.day > lastClub) lastClub = f.day;
+  const rounds = roundRobin(n);
+  const finals = n >= 4 ? 2 : 1;
+  const summerRounds = Math.max(0, rounds.length - I.breaks.length) + finals;
+  const base = Math.max(lastClub + 3, fromYmd(year + 1, 5, 25));
+  const limit = fromYmd(year + 1, 6, 28);
+  const gap = Math.max(1, Math.min(I.summerGap, Math.floor((limit - base) / Math.max(1, summerRounds - 1))));
+  const taken = new Set<number>();
+  const days: number[] = [];
+  let summer = 0;
+  for (let r = 0; r < rounds.length + finals; r++) {
+    const inSeason = r < rounds.length && r < I.breaks.length;
+    const day = inSeason
+      ? freeDay(state, fromYmd(I.breaks[r]![0]! >= 7 ? year : year + 1, I.breaks[r]![0]!, I.breaks[r]![1]!), taken)
+      : base + summer++ * gap;
+    taken.add(day);
+    days.push(day);
+  }
+  let id = 0;
+  rounds.forEach((round, r) => {
+    for (const [home, away] of round) intl.fixtures.push({ id: id++, day: days[r]!, stage: STAGE.group, home, away, hg: 0, ag: 0, pens: -1, played: false });
+  });
+  if (n >= 4) {
+    for (let k = 0; k < 2; k++) intl.fixtures.push({ id: id++, day: days[rounds.length]!, stage: STAGE.semi, home: -1, away: -1, hg: 0, ag: 0, pens: -1, played: false });
+  }
+  intl.fixtures.push({ id: id++, day: days[days.length - 1]!, stage: STAGE.final, home: -1, away: -1, hg: 0, ag: 0, pens: -1, played: false });
+}
+
+/** Aday kadro: ülkenin kulüplü, sağlam oyuncuları; üç kaleci ve en iyi saha oyuncuları. */
+export function callUp(state: GameState, nation: number): Player[] {
+  const keepers: Player[] = [];
+  const outfield: Player[] = [];
+  for (const p of state.players) {
+    if (p.nation !== nation || p.clubId === null || p.injury !== null) continue;
+    (p.pos[P.GK]! >= 15 ? keepers : outfield).push(p);
+  }
+  const byCa = (a: Player, b: Player) => b.ca - a.ca || a.id - b.id;
+  keepers.sort(byCa);
+  outfield.sort(byCa);
+  return [...keepers.slice(0, I.keepers), ...outfield.slice(0, I.squad - I.keepers)];
+}
+
+function eleven(squad: readonly Player[]): Player[] {
+  const score = (p: Player) => p.ca * (1 - Q.condWeight + (Q.condWeight * p.cond) / 100);
+  const keeper = squad.filter((p) => p.pos[P.GK]! >= 15).sort((a, b) => score(b) - score(a) || a.id - b.id)[0];
+  const rest = squad.filter((p) => p.pos[P.GK]! < 15).sort((a, b) => score(b) - score(a) || a.id - b.id);
+  return keeper ? [keeper, ...rest.slice(0, 10)] : rest.slice(0, 11);
+}
+
+function strength(xi: readonly Player[]): number {
+  let sum = 0;
+  for (let i = 0; i < 11; i++) sum += xi[i]?.ca ?? I.missingCa;
+  return sum / 11;
+}
+
+function scorerWeight(p: Player): number {
+  const line = POS_LINE[bestPosition(p.attrs, p.pos)]!;
+  return line === 3 ? 10 : line === 2 ? 4 : line === 1 ? 1 : 0.02;
+}
+
+/** Maçın oyunculara etkisi: milli maç ve gol sayısı, yorgunluk, seyrek sakatlık. */
+function playSide(state: GameState, rng: Rng, xi: readonly Player[], goals: number): void {
+  if (xi.length === 0) return;
+  const weights = xi.map(scorerWeight);
+  for (let g = 0; g < goals; g++) xi[rng.weightedIndex(weights)]!.intGoals++;
+  for (const p of xi) {
+    p.caps++;
+    p.cond = Math.max(1, p.cond - rng.int(Q.cond[0]!, Q.cond[1]!));
+    if (rng.float() < I.injury) {
+      const kind = pickInjuryKind(rng);
+      const days = injuryDays(rng, kind);
+      const until = state.today + days;
+      if (!p.injury || p.injury.until < until) p.injury = { kind, until };
+      if (p.clubId === state.user.clubId) {
+        addInboxItem(state, 'inbox.intlInjury', { player: `${p.first} ${p.last}`, kind, days }, { t: 'player', id: p.id });
+      }
+    }
+  }
+}
+
+function playFixture(state: GameState, f: IntlFixture): void {
+  const intl = state.intl;
+  const rng = deriveRng(state.meta.seed, 'intl', state.season, f.id);
+  const squads = [callUp(state, f.home), callUp(state, f.away)];
+  intl.squads[f.home] = squads[0]!.map((p) => p.id);
+  intl.squads[f.away] = squads[1]!.map((p) => p.id);
+  const xi = [eleven(squads[0]!), eleven(squads[1]!)];
+  const diff = ((strength(xi[0]!) - strength(xi[1]!)) * Q.strength) / 2;
+  // Final ve yarı finaller tarafsız sahada oynanır.
+  const home = f.stage === STAGE.group ? Q.home / 2 : 0;
+  f.hg = poisson(rng, Q.goals * exp(diff + home));
+  f.ag = poisson(rng, Q.goals * exp(-diff - home));
+  f.played = true;
+  if (f.stage !== STAGE.group && f.hg === f.ag) f.pens = rng.float() < 0.5 + diff / 4 ? 0 : 1;
+  playSide(state, rng, xi[0]!, f.hg);
+  playSide(state, rng, xi[1]!, f.ag);
+  if (f.stage === STAGE.group) {
+    const h = intl.table.find((r) => r.nation === f.home)!;
+    const a = intl.table.find((r) => r.nation === f.away)!;
+    h.p++;
+    a.p++;
+    h.gf += f.hg;
+    h.ga += f.ag;
+    a.gf += f.ag;
+    a.ga += f.hg;
+    if (f.hg > f.ag) {
+      h.w++;
+      a.l++;
+      h.pts += 3;
+    } else if (f.hg < f.ag) {
+      a.w++;
+      h.l++;
+      a.pts += 3;
+    } else {
+      h.d++;
+      a.d++;
+      h.pts++;
+      a.pts++;
+    }
+  }
+}
+
+export function intlWinner(f: IntlFixture): number {
+  if (!f.played) return -1;
+  if (f.hg !== f.ag) return f.hg > f.ag ? f.home : f.away;
+  return f.pens === 1 ? f.away : f.home;
+}
+
+/** Biten aşamadan sonra sıradaki maçların takımlarını belirler; final bittiyse şampiyonu yazar. */
+function progress(state: GameState): void {
+  const intl = state.intl;
+  const group = intl.fixtures.filter((f) => f.stage === STAGE.group);
+  if (group.some((f) => !f.played)) return;
+  const order = [...intl.table].sort(compareRows).map((r) => r.nation);
+  const semis = intl.fixtures.filter((f) => f.stage === STAGE.semi);
+  const final = intl.fixtures.find((f) => f.stage === STAGE.final)!;
+  if (semis.length === 2) {
+    if (semis[0]!.home < 0) {
+      semis[0]!.home = order[0]!;
+      semis[0]!.away = order[3]!;
+      semis[1]!.home = order[1]!;
+      semis[1]!.away = order[2]!;
+      return;
+    }
+    if (semis.some((f) => !f.played)) return;
+    if (final.home < 0) {
+      final.home = intlWinner(semis[0]!);
+      final.away = intlWinner(semis[1]!);
+      return;
+    }
+  } else if (final.home < 0) {
+    final.home = order[0]!;
+    final.away = order[1]!;
+    return;
+  }
+  if (!final.played || intl.history.some((h) => h.season === intl.season)) return;
+  const winner = intlWinner(final);
+  intl.history.push({ season: intl.season, winner, runnerUp: winner === final.home ? final.away : final.home });
+  if (intl.history.length > I.historyKept) intl.history.shift();
+  updateIntlRecords(state);
+  addNews(state, 'news.intlChampion', { nation: state.nations[winner]!.name }, null);
+}
+
+/** Günün milli maçlarını oynatır. Sezonun ilk milli arasında kullanıcıya çağrılan oyuncuları bildirilir. */
+export function intlDay(state: GameState): void {
+  const intl = state.intl;
+  let played = false;
+  for (const f of intl.fixtures) {
+    if (f.played || f.day !== state.today || f.home < 0) continue;
+    if (!intl.called) {
+      intl.called = true;
+      const user = state.user.clubId;
+      let count = 0;
+      for (let n = 0; n < state.nations.length; n++) for (const p of callUp(state, n)) if (p.clubId === user) count++;
+      if (count > 0) addInboxItem(state, 'inbox.callUps', { count }, { t: 'intl', id: 0 });
+    }
+    playFixture(state, f);
+    played = true;
+  }
+  if (played) progress(state);
+}

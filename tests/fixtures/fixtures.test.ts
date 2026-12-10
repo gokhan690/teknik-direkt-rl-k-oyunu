@@ -114,6 +114,23 @@ function buildSample(): GameState {
   mine[0]!.talked = game.today;
   mine[1]!.wantAway = true;
   game.talk = { fixture: upcoming.id, used: 1 };
+  // Şema v13: milli maç sayaçları, oynanmış bir milli maç, şampiyonluk geçmişi, rekor, ayın oyuncusu ve kariyer satırı.
+  mine[2]!.caps = 3;
+  mine[2]!.intGoals = 1;
+  const intlFirst = game.intl.fixtures[0];
+  if (intlFirst && !intlFirst.played) {
+    intlFirst.played = true;
+    intlFirst.hg = 2;
+    intlFirst.ag = 1;
+    game.intl.squads[intlFirst.home] = [mine[2]!.id];
+    game.intl.called = true;
+  }
+  if (game.intl.history.length === 0) game.intl.history.push({ season: game.season - 1, winner: 0, runnerUp: 1 });
+  if (game.records.length === 0) game.records.push({ key: 'seasonGoals', value: 21, name: 'A B', club: 'C', season: game.season - 1 });
+  if (game.monthAwards.length === 0) game.monthAwards.push({ season: game.season, month: 9, comp: 0, player: mine[2]!.id, name: 'A B', club: club.id, value: 78 });
+  if (game.user.history.length === 0) {
+    game.user.history.push({ season: game.season - 1, club: club.id, clubName: club.name, compName: 'L', pos: 4, pts: 60, target: 6, titles: 0 });
+  }
   return game;
 }
 

@@ -101,4 +101,5 @@ export { talkToPlayer, teamTalk, type TalkOutcome, type TeamTalkOutcome } from '
 export type { MoodFactor } from './dynamics/dynamics';
 export { fireStaff, hireStaff } from './staff/staff';
 export type { PersonnelView, StaffRow } from './views/personnel';
+export type { IntlFixtureView, IntlSquadRow, IntlView, NationRef, RecordsView } from './views/intl';
 export type { DynamicsGroup, DynamicsRow, DynamicsView } from './views/dynamics';

@@ -2,6 +2,7 @@
 
 import { ensureManagers, setTargets } from '../career/managers';
 import { ensureStaff } from '../staff/staff';
+import { emptyIntl } from '../intl/intl';
 import { deriveRng } from '../core/rng';
 import { seedKnowledge } from '../scout/scouting';
 import { seedU19 } from '../youth/u19';
@@ -125,7 +126,7 @@ export function createGame(options: NewGameOptions): GameState {
     comps: world.comps,
     fixtures: [],
     transfers: { window: 1, offers: [], nextOfferId: 1, history: [], shortlist: [], installments: [], clauses: [] },
-    user: { clubId, rep: world.clubs[clubId]!.rep, since: startDay, fired: false, offers: [], presets: [null, null, null] },
+    user: { clubId, rep: world.clubs[clubId]!.rep, since: startDay, fired: false, offers: [], presets: [null, null, null], history: [] },
     managers: [],
     nextManagerId: 1,
     jobs: [],
@@ -135,6 +136,9 @@ export function createGame(options: NewGameOptions): GameState {
     talk: { fixture: -1, used: 0 },
     staffPool: [],
     nextStaffId: 1,
+    intl: emptyIntl(),
+    records: [],
+    monthAwards: [],
     pending: null,
     live: null,
     lastMatch: null,

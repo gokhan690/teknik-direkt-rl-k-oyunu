@@ -274,6 +274,27 @@ export const BALANCE = {
   },
   /** Haber olacak en düşük bonservis. */
   news: { feeMin: 2_000_000 },
+  /** Milli takımlar. */
+  intl: {
+    squad: 23,
+    keepers: 3,
+    /** Sezon içindeki milli aralar: [ay, gün]; kalan maç günleri sezon bitince oynanır. */
+    breaks: [[10, 13], [3, 24]],
+    /** Sezon sonu maç günleri arası en çok gün. */
+    summerGap: 5,
+    /** Milli aradaki maç gününden sonra aranan en çok boş gün. */
+    restAfter: 3,
+    injury: 0.006,
+    missingCa: 40,
+    historyKept: 30,
+  },
+  /** Ödüller ve kariyer kayıtları. */
+  records: {
+    /** Ayın oyuncusu için gereken en az puanlı maç (son 5 içinde). */
+    monthMinGames: 3,
+    monthKept: 24,
+    careerKept: 40,
+  },
   /** Personel. Görev sırası: yardımcı, antrenör, gözlemci, sağlıkçı. */
   staff: {
     /** Kulüp başına en çok ve dünya kurulurken verilen kişi sayısı. */

@@ -133,6 +133,8 @@ export function createPlayer(rng: Rng, spec: PlayerSpec): Player {
     promise: null,
     talked: 0,
     wantAway: false,
+    caps: 0,
+    intGoals: 0,
     value: 0,
     listed: false,
     forLoan: false,
