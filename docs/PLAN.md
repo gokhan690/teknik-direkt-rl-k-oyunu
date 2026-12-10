@@ -823,7 +823,7 @@ Görevler (her biri ayrı commit, kendi testiyle):
 - ✅ G2 Maaş ve piyasa değeri kalibrasyonu, yıldız eşiğinin kaldırılması
 - ✅ G3b Oyuncu uyrukları (kullanıcı bildirdi: "milliyetler yanlış")
 - ✅ G4 Dizilişler 9 → 22
-- ⬜ G6 Maç puanları mevkiye göre
+- ✅ G6 Maç puanları mevkiye göre
 - ⬜ G5 Taktik derinliği (kontra, karşı baskı, zaman geçirme, ofsayt tuzağı; genişlik etkisi) — şema v14
 - ⬜ G7 Antrenman: 8 takım odağı, mevki öğrenme, yük göstergesi (v14 migration'ına dahil)
 - ✅ G3 Veri doğrulama (Wikipedia)
@@ -877,6 +877,14 @@ Sonuç notları:
   oranı için) ve korner kaynağı kısıldı (`crossBlockedCorner`). Denge botu (testteki pasif kullanıcı) maaş yükü
   gelirin %58'ini aşınca yalnızca çekirdek kadroyu yeniler. `career.vacancies` üst sınırı 36 → 40 (216 kulüpte
   sezon sonu boş koltuk; 37 ölçüldü, tohum gürültüsü).
+- G6: maç puanı katsayıları hat bazında tablolara ayrıldı (`BALANCE.rating`: kaleci, savunma, orta saha, hücum).
+  Savunmacı top kapma/araya girme/hava topundan, orta saha pastan, kaleci kurtarıştan daha çok kazanır; gol
+  savunmacıya daha çok yazar; kaleci rakibin beklenen golüne göre değerlendirilir (`keeperXg`). Dağılım `spread`
+  ile daraltıldı. Ölçüm (önce → sonra): hat ortalamaları 6,49/6,70/6,82/6,84 → 6,71/6,74/6,81/6,80; 8,0+ oranı
+  %8,5 → %6,5; maçın adamı kaleci %6 → %12, hücum %41 → %31. Yeni denge metrikleri: `rating.mean`, `rating.high`,
+  `rating.lineGap`, `rating.motmAttack`, `rating.motmKeeper`.
+- basitleştirildi (G6): hücumcunun şut kalitesi (oyuncu başına xG) izlenmiyor — sayaç eklemek maç durumunun şeklini
+  değiştirirdi; hızlı sonuç modeli (`sim/quick.ts`) zaten aynı ortalamada olduğu için değiştirilmedi.
 - basitleştirildi (G4): YZ dizilişi kadroya bakarak değil ağırlıklı kurayla seçer; seçim listesi alt sayfa yerine
   yerel açılır listede gruplandı (telefonun kendi seçicisi).
 - basitleştirildi: Türkiye yabancı sınırı 14 → 16 (gerçek kuraldaki istisnalar — yerli statüsü, yaş kontenjanı —

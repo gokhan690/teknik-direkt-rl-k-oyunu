@@ -1,6 +1,7 @@
 /** Oyuncu maç puanı: olay sayaçlarından 1–10 ölçeğinde (×10 tam sayı). */
 
 import { BALANCE } from '../balance';
+import { clamp } from '../core/detMath';
 import { POS_LINE } from '../model/attrs';
 import { CT, type MatchPlayer, type MatchState } from './types';
 
@@ -33,23 +34,27 @@ export function ratingOf(ms: MatchState, index: number): number {
   const line = pos < 0 ? 2 : POS_LINE[pos]!;
   const mine = ms.score[p.side]!;
   const theirs = ms.score[1 - p.side]!;
+  // Hat: 0 kaleci, 1 savunma, 2 orta saha, 3 hücum. Katsayı tabloları hatta göre seçilir.
+  const L = pos < 0 ? 2 : line;
   let r = 0;
-  r += c[CT.passOk]! * R.passOk - (c[CT.pass]! - c[CT.passOk]!) * R.passFail;
-  r += c[CT.key]! * R.key;
-  r += c[CT.dribOk]! * R.dribOk - (c[CT.drib]! - c[CT.dribOk]!) * R.dribFail;
-  r += c[CT.tackle]! * R.tackle + c[CT.intercept]! * R.intercept + c[CT.aerialWon]! * R.aerialWon;
-  r += c[CT.onTarget]! * R.onTarget - (c[CT.shot]! - c[CT.onTarget]!) * R.shotOff;
-  r += c[CT.goal]! * R.goal + c[CT.assist]! * R.assist + c[CT.save]! * R.save;
-  r -= c[CT.foul]! * R.foul + c[CT.lost]! * R.lost;
+  r += c[CT.passOk]! * R.passOk[L]! - (c[CT.pass]! - c[CT.passOk]!) * R.passFail[L]!;
+  r += c[CT.key]! * R.key[L]!;
+  r += c[CT.dribOk]! * R.dribOk[L]! - (c[CT.drib]! - c[CT.dribOk]!) * R.dribFail[L]!;
+  r += c[CT.tackle]! * R.tackle[L]! + c[CT.intercept]! * R.intercept[L]! + c[CT.aerialWon]! * R.aerialWon[L]!;
+  r += c[CT.onTarget]! * R.onTarget[L]! - (c[CT.shot]! - c[CT.onTarget]!) * R.shotOff[L]!;
+  r += c[CT.goal]! * R.goal[L]! + c[CT.assist]! * R.assist[L]! + c[CT.save]! * R.save[L]!;
+  r -= c[CT.foul]! * R.foul + c[CT.lost]! * R.lost[L]!;
   r -= p.yellow > 0 ? R.yellow : 0;
   r -= p.red ? R.red : 0;
-  r -= c[CT.conceded]! * R.conceded[line === 0 ? 0 : line === 1 ? 1 : 2]!;
+  r -= c[CT.conceded]! * R.conceded[L]!;
   const minutes = minutesPlayed(ms, p);
-  if (c[CT.conceded] === 0 && minutes >= 60 && line <= 1) r += R.cleanSheet[line]!;
+  if (c[CT.conceded] === 0 && minutes >= 60) r += R.cleanSheet[L]!;
+  // Kaleci, karşılaştığı pozisyonların kalitesine göre değerlendirilir: beklenenden az gol yediyse artı.
+  if (L === 0 && minutes >= 60) r += clamp(ms.teams[1 - p.side]!.stats.xg - c[CT.conceded]!, -2, 2) * R.keeperXg;
   if (mine > theirs) r += R.win;
   else if (mine < theirs) r -= R.loss;
   const weight = Math.min(1, minutes / R.fullMinutes);
-  const rating = R.base + r * (0.5 + 0.5 * weight);
+  const rating = R.base + r * R.spread * (0.5 + 0.5 * weight);
   return Math.max(10, Math.min(100, Math.round(rating * 10)));
 }
 

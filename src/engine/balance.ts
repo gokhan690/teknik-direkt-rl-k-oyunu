@@ -64,7 +64,7 @@ export const BALANCE = {
     /** İkili mücadelede yetenek farkının etkisi: p = sigmoid((A − D) / skillScale). Büyüdükçe fark önemsizleşir. */
     skillScale: 71,
     /** Ev sahibinin etkin özellik çarpanı. */
-    homeAdvantage: 1.055,
+    homeAdvantage: 1.062,
     /** Moralin oyuncu gücüne etkisi: moral 0 → 1 − yarısı, moral 100 → 1 + yarısı. */
     moraleEffect: 0.04,
     /** Kondisyonun etkin özelliğe etkisi: çarpan = condFloor + (1 − condFloor) × kondisyon/100. */
@@ -172,28 +172,36 @@ export const BALANCE = {
     formationWeight: [10, 16, 14, 8, 7, 4, 5, 4, 3, 3, 3, 2, 3, 6, 1, 2, 5, 3, 2, 3, 2, 2],
   },
   rating: {
-    base: 6.0,
-    passOk: 0.009,
-    passFail: 0.035,
-    key: 0.22,
-    dribOk: 0.1,
-    dribFail: 0.05,
-    tackle: 0.1,
-    intercept: 0.05,
-    aerialWon: 0.05,
-    onTarget: 0.12,
-    shotOff: 0.03,
-    goal: 0.95,
-    assist: 0.55,
-    save: 0.2,
+    base: 6.12,
+    /** Olay puanlarının tabana eklenmeden önceki çarpanı (dağılımın genişliği). */
+    spread: 0.85,
+    /**
+     * Hatta göre katsayılar: [kaleci, savunma, orta saha, hücum]. Her hat kendi işinden puan alır: savunmacı top
+     * kapma, araya girme ve hava topundan; orta saha pas ve kilit pastan; hücumcu şut ve golden; kaleci kurtarıştan.
+     */
+    passOk: [0.004, 0.007, 0.009, 0.008],
+    passFail: [0.03, 0.035, 0.04, 0.03],
+    key: [0.2, 0.22, 0.22, 0.2],
+    dribOk: [0.1, 0.1, 0.1, 0.1],
+    dribFail: [0.05, 0.05, 0.05, 0.05],
+    tackle: [0.1, 0.1, 0.1, 0.08],
+    intercept: [0.05, 0.06, 0.05, 0.04],
+    aerialWon: [0.05, 0.06, 0.05, 0.05],
+    onTarget: [0.12, 0.12, 0.12, 0.12],
+    shotOff: [0.03, 0.03, 0.03, 0.04],
+    goal: [1.2, 1.1, 1.0, 0.9],
+    assist: [0.6, 0.6, 0.55, 0.5],
+    save: [0.24, 0.2, 0.2, 0.2],
     foul: 0.05,
-    lost: 0.03,
+    lost: [0.03, 0.03, 0.03, 0.025],
     yellow: 0.2,
     red: 1.3,
-    /** Yenen gol başına: kaleci, savunma, diğer. */
-    conceded: [0.3, 0.16, 0.06],
-    /** Gol yememe primi: kaleci, savunma. */
-    cleanSheet: [0.7, 0.45],
+    /** Yenen gol başına. */
+    conceded: [0.2, 0.16, 0.06, 0.03],
+    /** Gol yememe primi (en az 60 dakika oynayana). */
+    cleanSheet: [0.6, 0.45, 0.1, 0],
+    /** Kaleci: rakibin beklenen golü ile yenen gol farkı başına (beklenenden az yediyse artı). */
+    keeperXg: 0.3,
     win: 0.25,
     loss: 0.15,
     /** Bu dakikadan az oynayanın puanı tabana doğru çekilir. */

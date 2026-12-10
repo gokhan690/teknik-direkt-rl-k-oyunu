@@ -5,7 +5,8 @@ import { setupMatch } from '../sim/matchday';
 import { newGame } from '../testkit';
 import { cloneTactic } from '../tactics/tactic';
 import { applyMatchTactic, isFinished, playToEnd, stepMatch, substitute } from './engine';
-import { matchRatings, minutesPlayed } from './rating';
+import { POS_LINE } from '../model/attrs';
+import { matchRatings, minutesPlayed, positionPlayed, ratingOf } from './rating';
 import { CT, EV, type MatchState } from './types';
 
 function fresh(seed = 'mac', fixture = 0, verbose = false): { g: GameState; ms: MatchState } {
@@ -114,6 +115,34 @@ describe('maç motoru — tutarlılık', () => {
       }
     });
     expect(ms.players[motm]!.onAt).toBeGreaterThanOrEqual(0);
+  });
+
+  it('maç puanı mevkiye göredir: savunmacı top kapmadan, orta saha pastan, kaleci kurtarıştan daha çok kazanır', () => {
+    const { ms } = fresh('puan-hat', 4);
+    playToEnd(ms);
+    const starter = (line: number) =>
+      ms.players.findIndex((p, i) => p.onAt === 0 && p.offAt < 0 && !p.red && POS_LINE[positionPlayed(ms, i)]! === line && ratingOf(ms, i) < 85);
+    const gain = (index: number, counter: number, amount: number): number => {
+      const before = ratingOf(ms, index);
+      ms.players[index]!.c[counter]! += amount;
+      const after = ratingOf(ms, index);
+      ms.players[index]!.c[counter]! -= amount;
+      return after - before;
+    };
+    const [gk, def, mid, att] = [starter(0), starter(1), starter(2), starter(3)];
+    for (const i of [gk, def, mid, att]) expect(i).toBeGreaterThanOrEqual(0);
+    expect(gain(def, CT.tackle, 6)).toBeGreaterThan(gain(att, CT.tackle, 6));
+    expect(gain(def, CT.intercept, 6)).toBeGreaterThan(gain(att, CT.intercept, 6));
+    expect(gain(mid, CT.passOk, 60)).toBeGreaterThan(gain(gk, CT.passOk, 60));
+    expect(gain(gk, CT.save, 5)).toBeGreaterThan(gain(def, CT.save, 5));
+    expect(gain(def, CT.goal, 1)).toBeGreaterThan(gain(att, CT.goal, 1));
+    expect(gain(gk, CT.conceded, 2)).toBeLessThan(gain(att, CT.conceded, 2));
+    // Kaleci, rakibin beklenen golüne göre değerlendirilir: aynı skor, daha tehlikeli rakip → daha yüksek puan.
+    const rival = ms.teams[1 - ms.players[gk]!.side]!.stats;
+    const before = ratingOf(ms, gk);
+    rival.xg += 1;
+    expect(ratingOf(ms, gk)).toBeGreaterThan(before);
+    rival.xg -= 1;
   });
 
   it('güçlü takım zayıf takıma karşı çoğunlukla kazanır', () => {

@@ -12,6 +12,8 @@ import {
   type TeamStats,
 } from '../../src/engine';
 import { expectedIncome, wageBill } from '../../src/engine/finance/finance';
+import { matchRatings, minutesPlayed, positionPlayed } from '../../src/engine/match/rating';
+import { POS_LINE } from '../../src/engine/model/attrs';
 
 export interface Metric {
   id: string;
@@ -44,6 +46,12 @@ export interface MatchTotals {
   passes: number;
   passOk: number;
   possExtreme: number;
+  /** Hatta göre (kaleci, savunma, orta saha, hücum) maç puanı toplamı ve sayısı; 8,0+ ve 6,0 altı sayısı; maçın adamının hattı. */
+  lineRating: number[];
+  lineRated: number[];
+  ratedHigh: number;
+  ratedLow: number;
+  motmLine: number[];
 }
 
 export interface SeasonSnapshot {
@@ -108,7 +116,23 @@ function emptyTotals(): MatchTotals {
   return {
     matches: 0, goals: 0, home: 0, draw: 0, away: 0, nilNil: 0, bigMargin: 0, shots: 0, onTarget: 0, xg: 0, yellows: 0,
     reds: 0, pens: 0, corners: 0, fouls: 0, offsides: 0, passes: 0, passOk: 0, possExtreme: 0,
+    lineRating: [0, 0, 0, 0], lineRated: [0, 0, 0, 0], ratedHigh: 0, ratedLow: 0, motmLine: [0, 0, 0, 0],
   };
+}
+
+/** Maç puanı dağılımı: en az 45 dakika oynayanlar, oynadıkları hatta göre (kaleci, savunma, orta saha, hücum). */
+function addRatings(t: MatchTotals, ms: MatchState): void {
+  const { ratings, motm } = matchRatings(ms);
+  const lineOf = (i: number) => POS_LINE[Math.max(0, positionPlayed(ms, i))]!;
+  for (let i = 0; i < ratings.length; i++) {
+    if (ratings[i]! <= 0 || minutesPlayed(ms, ms.players[i]!) < 45) continue;
+    const line = lineOf(i);
+    t.lineRating[line]! += ratings[i]! / 10;
+    t.lineRated[line]!++;
+    if (ratings[i]! >= 80) t.ratedHigh++;
+    if (ratings[i]! < 60) t.ratedLow++;
+  }
+  if (motm >= 0) t.motmLine[lineOf(motm)]!++;
 }
 
 function addMatch(t: MatchTotals, score: readonly number[], stats: readonly TeamStats[]): void {
@@ -296,7 +320,10 @@ export function simulateSeasons(
   const start = worldStats(game);
   const totals = emptyTotals();
   const snapshots: SeasonSnapshot[] = [];
-  const onMatch = (ms: MatchState) => addMatch(totals, ms.score, [ms.teams[0].stats, ms.teams[1].stats]);
+  const onMatch = (ms: MatchState) => {
+    addMatch(totals, ms.score, [ms.teams[0].stats, ms.teams[1].stats]);
+    addRatings(totals, ms);
+  };
   const injuredUntil = new Map<number, number>();
   let injuries = 0;
   let slowestWeekMs = 0;

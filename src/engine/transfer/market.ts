@@ -12,7 +12,7 @@ import { rankInSquad } from '../player/groups';
 import { marketValue, roundMoney } from '../player/value';
 import { addInboxItem } from '../sim/inbox';
 import { addNews } from '../sim/news';
-import { squadOf } from '../world/lookup';
+import { playerOf, squadOf } from '../world/lookup';
 import { packNation } from '../world/pack';
 import { makeContract, standardTerms } from './contract';
 import { cashDeal, dropClauses, paySellOn, settleDeal } from './deal';
@@ -261,6 +261,10 @@ export function foreignCount(state: GameState, club: Club): number {
 export function hasForeignRoom(state: GameState, club: Club, player: Player): boolean {
   if (player.nation === club.nation || player.clubId === club.id) return true;
   const limit = foreignLimit(state, club);
-  return limit === 0 || foreignCount(state, club) < limit;
+  if (limit === 0) return true;
+  // Kiradaki kendi yabancıları da yer tutar: döndüklerinde sınır aşılmasın.
+  let away = 0;
+  for (const id of club.loanedOut) if (playerOf(state, id).nation !== club.nation) away++;
+  return foreignCount(state, club) + away < limit;
 }
 

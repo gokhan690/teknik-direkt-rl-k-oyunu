@@ -123,7 +123,7 @@ describe('gün ilerletme', () => {
     };
     const first = run();
     expect(run()).toBe(first);
-    expect(first).toMatchInlineSnapshot(`"40abd9e47c078a2aa72add2c4f288a62"`);
+    expect(first).toMatchInlineSnapshot(`"e25272dee4419bdf00d6ff96a81b213b"`);
   });
 
   it('adım büyüklüğü sonucu değiştirmez', () => {
