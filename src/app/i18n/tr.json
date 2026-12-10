@@ -689,7 +689,7 @@
     "city": "Şehir",
     "league": "Lig",
     "leaguePos": "{{comp}} · {{pos}}. sıra",
-    "stadium": "Stadyum",
+    "stadium": "Kapasite",
     "capacity": "{{formatted}} kişilik",
     "formation": "Diziliş",
     "squad": "Kadro",
@@ -701,7 +701,9 @@
     "history": "Geçmiş sezonlar",
     "historyLine": "{{pos}}. sıra · {{pts}} puan",
     "manager": "Menajer",
-    "noManager": "Koltuk boş"
+    "noManager": "Koltuk boş",
+    "ground": "Stadyum",
+    "president": "Başkan"
   },
   "club": {
     "tab": {

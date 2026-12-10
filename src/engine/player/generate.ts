@@ -26,6 +26,14 @@ export interface PlayerSpec {
   /** Hedef potansiyel (ca'dan küçükse ca'ya çekilir). */
   pa: number;
   today: Day;
+  /** İsteğe bağlı gerçekçilik bilgileri (paketteki adlı oyuncular): verilmezse üretilir. */
+  foot?: 0 | 1 | 2;
+  height?: number;
+  /** Oynayabildiği başka mevkiler (POS indeksleri). */
+  alt?: readonly number[];
+  /** Güçlü ve zayıf özellikler (ATTR indeksleri): profil bu özelliklerde yukarı/aşağı kayar. */
+  plus?: readonly number[];
+  minus?: readonly number[];
 }
 
 export function emptyStats(): PlayerStats {
@@ -43,7 +51,9 @@ const HEIGHT: readonly [number, number][] = [
 const LEFT_SIDED = new Set<number>([P.DL, P.WBL, P.ML, P.AML]);
 
 /** Hedef CA'yı tutacak özellik dizisi üretir. */
-export function generateAttrs(rng: Rng, pos: number, targetCa: number): number[] {
+export function generateAttrs(
+  rng: Rng, pos: number, targetCa: number, plus: readonly number[] = [], minus: readonly number[] = [],
+): number[] {
   const W = BALANCE.world;
   const weights = POS_WEIGHTS[pos]!;
   const keeper = pos === P.GK;
@@ -59,6 +69,8 @@ export function generateAttrs(rng: Rng, pos: number, targetCa: number): number[]
     }
     attrs[i] = v;
   }
+  for (const i of plus) attrs[i] = attrs[i]! + W.traitBoost;
+  for (const i of minus) attrs[i] = attrs[i]! - W.traitBoost;
   // Ağırlıklı ortalamayı hedefe oturt: farkı ağırlıklı özelliklere ekle (birkaç tur; uçlarda kırpılır).
   for (let pass = 0; pass < 6; pass++) {
     for (let i = 0; i < ATTR_COUNT; i++) attrs[i] = clamp(Math.round(attrs[i]!), ATTR_MIN, ATTR_MAX);
@@ -93,8 +105,9 @@ export function generatePositions(rng: Rng, natural: number, versatility: number
 export function createPlayer(rng: Rng, spec: PlayerSpec): Player {
   const hidden = new Array<number>(HIDDEN_COUNT);
   for (let i = 0; i < HIDDEN_COUNT; i++) hidden[i] = clamp(Math.round(rng.normal(11, 3.6)), 1, 20);
-  const attrs = generateAttrs(rng, spec.pos, clamp(spec.ca, 15, 195));
+  const attrs = generateAttrs(rng, spec.pos, clamp(spec.ca, 15, 195), spec.plus, spec.minus);
   const pos = generatePositions(rng, spec.pos, hidden[7]!);
+  for (const alt of spec.alt ?? []) if (alt !== spec.pos) pos[alt] = Math.max(pos[alt]!, POS_NATURAL);
   const ca = computeCa(attrs, pos);
   const today = toYmd(spec.today);
   // Doğum günü yıl içine yayılır; yaş bugün itibarıyla `spec.age` olur.
@@ -104,6 +117,8 @@ export function createPlayer(rng: Rng, spec: PlayerSpec): Player {
   const birth = fromYmd(today.year - spec.age - (hadBirthday ? 0 : 1), birthMonth, birthDom);
   const [hMin, hMax] = HEIGHT[spec.pos]!;
   const footRoll = rng.float();
+  const rolledHeight = rng.int(hMin, hMax);
+  const generatedHeight = spec.height ?? rolledHeight;
   const leftChance = LEFT_SIDED.has(spec.pos) ? 0.62 : 0.14;
   return {
     id: spec.id,
@@ -111,8 +126,8 @@ export function createPlayer(rng: Rng, spec: PlayerSpec): Player {
     last: spec.last,
     nation: spec.nation,
     birth,
-    foot: footRoll < 0.07 ? 2 : footRoll < 0.07 + leftChance ? 1 : 0,
-    height: rng.int(hMin, hMax),
+    foot: spec.foot ?? (footRoll < 0.07 ? 2 : footRoll < 0.07 + leftChance ? 1 : 0),
+    height: generatedHeight,
     attrs,
     pos,
     hidden,

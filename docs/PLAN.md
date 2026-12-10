@@ -797,6 +797,21 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
 - Tohuma bağlı testler sağlamlaştırıldı (kovulma, erken kupa, boş dizi şekli); e2e tam sezon testi orta sıra kulüple oynar.
 - basitleştirildi: tek ülkeli oyunda diğer milli takımların havuzu küçüldü (e2e eşiği 18 → 11).
 - Mağaza riski: harf oynatmalı adlar gerçek markalara çok yakındır; mağazaya çıkmadan önce yeniden değerlendirilmeli.
+- ✅ 2026-27 kadroları ve künye (kullanıcı isteği): 12 ligin 216 kulübü 2026-27 sezonuna göre yenilendi (yükselen/düşen
+  kulüpler doğru ligde; ~4.460 adlı oyuncu). Oyuncuda yeni paket alanları: yan mevkiler (`alt`), boy (`h`), ayak (`foot`),
+  güçlü/zayıf yön (`plus`/`minus`, 20 kelimelik sözlük → özellik eğilimi, `traitBoost`). Kulüpte stad adı (`ground`),
+  kapasite (`cap`, kulübün stadyumu doğrudan bundan doğar) ve başkan (`president`); kulüp künyesinde gösterilir.
+- Yetenek artık doğrudan paket gücünden gelir (`ovrBase + ovr × ovrSlope`), potansiyel `pot` farkından; kadronun üretilen
+  kalanı en iyi 11 adın düzeyine göre doldurulur. Adlı yabancılar ülke sınırının tamamını kullanabilir; İspanya ve İtalya
+  sınırsız (gerçekte toplam yabancı sınırı yok), Türkiye 14. Durum şekli değişmedi (şema v13); eski kayıtlar eski
+  kadrolarıyla açılır.
+- Kaynak: yalnızca internet araması özetleri (Wikipedia/Transfermarkt sayfaları bu ortamdan açılamadı). Kadrolar =
+  2025-26 kadrosu + doğrulanabilen 2026 yaz transferleri; üst liglerin büyük kulüpleri iyi, alt ligler ve küçük kulüpler
+  kısmen doğrulandı (bazı 2. lig kadroları 11–16 adlı oyuncu, kalanı üretilir). Boy, ayak, başkan ve kapasitelerin çoğu
+  bellekten; hata olabilir. 20 takımlı gerçek liglerden 18'i alındı (en zayıf yükselenler dışarıda).
+- basitleştirildi: FM veritabanı kullanılmadı (telifli); güç/potansiyel kendi tahminimizdir. Maaş ve piyasa değeri gerçek
+  rakamlardan kopyalanmaz, oyunun formülüyle yetenek, yaş ve itibardan hesaplanır. Başkan yalnızca künyede görünen addır
+  (yönetim kurulu davranışına etkisi yok).
 
 
 ---

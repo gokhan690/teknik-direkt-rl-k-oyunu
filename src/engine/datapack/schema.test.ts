@@ -30,7 +30,7 @@ describe('veri paketi', () => {
   });
 
   it('yabancı sınırı: verilmezse 0 (sınırsız) sayılır, geçersiz değer reddedilir', () => {
-    expect(DEFAULT_PACK.nations.slice(0, 6).map((n) => n.foreignLimit)).toEqual([14, 0, 0, 10, 12, 0]);
+    expect(DEFAULT_PACK.nations.slice(0, 6).map((n) => n.foreignLimit)).toEqual([14, 0, 0, 0, 0, 0]);
     const old = clone() as unknown as { nations: Record<string, unknown>[] };
     delete old.nations[0]!.foreignLimit;
     expect(validatePack(old).nations[0]!.foreignLimit).toBe(0);

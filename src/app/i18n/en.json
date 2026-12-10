@@ -689,7 +689,7 @@
     "city": "City",
     "league": "League",
     "leaguePos": "{{comp}} · Pos. {{pos}}",
-    "stadium": "Stadium",
+    "stadium": "Capacity",
     "capacity": "Capacity {{formatted}}",
     "formation": "Formation",
     "squad": "Squad",
@@ -701,7 +701,9 @@
     "history": "Past seasons",
     "historyLine": "Pos. {{pos}} · {{pts}} pts",
     "manager": "Manager",
-    "noManager": "Vacant"
+    "noManager": "Vacant",
+    "ground": "Stadium",
+    "president": "Chairman"
   },
   "club": {
     "tab": {

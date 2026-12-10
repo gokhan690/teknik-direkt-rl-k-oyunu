@@ -76,6 +76,33 @@ describe('oyuncu üretimi', () => {
   });
 });
 
+describe('gerçekçilik bilgileri (paketteki adlı oyuncular)', () => {
+  const spec = { id: 1, first: 'A', last: 'B', nation: 0, pos: P.ST, age: 27, ca: 130, pa: 130, today: TODAY };
+
+  it('ayak, boy ve yan mevki verilirse üretilen değerlerin yerini alır; verilmezse üretim değişmez', () => {
+    const plain = createPlayer(rngOf('g'), spec);
+    const real = createPlayer(rngOf('g'), { ...spec, foot: 1, height: 191, alt: [P.AMR, P.ST] });
+    expect(real.foot).toBe(1);
+    expect(real.height).toBe(191);
+    expect(real.pos[P.AMR]!).toBeGreaterThanOrEqual(POS_NATURAL);
+    expect(real.pos[P.ST]).toBe(plain.pos[P.ST]);
+    // Aynı RNG tüketimi: özellikler ve gizli değerler aynıdır.
+    expect(real.attrs).toEqual(plain.attrs);
+    expect(real.hidden).toEqual(plain.hidden);
+    expect(createPlayer(rngOf('g'), { ...spec })).toEqual(plain);
+  });
+
+  it('güçlü yön özelliği yükseltir, zayıf yön düşürür; mevki puanı hedefte kalır', () => {
+    const plain = createPlayer(rngOf('t'), spec);
+    const shaped = createPlayer(rngOf('t'), { ...spec, plus: [A.pace, A.acceleration], minus: [A.passing] });
+    expect(shaped.attrs[A.pace]!).toBeGreaterThan(plain.attrs[A.pace]! + 8);
+    expect(shaped.attrs[A.acceleration]!).toBeGreaterThan(plain.attrs[A.acceleration]! + 8);
+    expect(shaped.attrs[A.passing]!).toBeLessThan(plain.attrs[A.passing]! - 8);
+    expect(Math.abs(positionRating(shaped.attrs, P.ST) - 130)).toBeLessThan(4);
+    expect(Math.abs(shaped.ca - plain.ca)).toBeLessThan(6);
+  });
+});
+
 describe('değer ve maaş', () => {
   it('roundMoney iki anlamlı basamağa yuvarlar', () => {
     expect(roundMoney(0)).toBe(0);

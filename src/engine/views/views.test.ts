@@ -170,6 +170,7 @@ describe('sorgular', () => {
     const g = newGame('gorunum-teklif', 8);
     const target = g.players.find((p) => p.clubId === 3)!;
     g.clubs[8]!.fin.transferBudget = 100_000_000;
+    target.nation = g.clubs[8]!.nation; // yabancı kontenjanı teklifi engellemesin
     makeOffer(g, target.id, 1000);
     toggleShortlist(g, target.id);
     const offers = runQuery(g, 'offers');
@@ -248,6 +249,7 @@ describe('sorgular', () => {
     expect(runQuery(game, 'seasonSummary', {})).toBeNull();
     const g = newGame('gorunum-sezon', 8);
     while (g.pending?.kind !== 'seasonEnd') {
+      g.clubs[g.user.clubId!]!.board.confidence = 100; // kovulma sezon döngüsünü kilitlemesin
       const r = advance(g, { maxDays: 30 });
       if (r.stop === 'match') finishUserMatch(g);
     }

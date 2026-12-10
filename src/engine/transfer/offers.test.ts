@@ -29,6 +29,12 @@ const reasonOf = (fn: () => unknown): string => {
 };
 
 /** Kullanıcı en itibarlı kulüpte: bütçesi var, oyuncular gelmek ister. */
+/** Kullanıcının kadrosunda yabancı kontenjanı açar (gerçek kadrolar sınırda başlayabilir). */
+function makeForeignRoom(g: GameState): void {
+  const club = g.clubs[g.user.clubId]!;
+  for (const p of squadOf(g, club)) p.nation = club.nation;
+}
+
 function richGame(seed = 'pazar'): { g: GameState; target: Player } {
   const probe = newGame(seed);
   const top = [...probe.clubs].sort((a, b) => b.rep - a.rep)[0]!;
@@ -37,6 +43,7 @@ function richGame(seed = 'pazar'): { g: GameState; target: Player } {
   club.fin.transferBudget = 50_000_000;
   club.fin.balance = 80_000_000;
   club.fin.wageBudget = wageBill(g, club) + 500_000;
+  makeForeignRoom(g);
   const seller = g.clubs.find((c) => c.id !== top.id && c.comp === club.comp)!;
   const target = squadOf(g, seller).sort((a, b) => a.ca - b.ca)[8]!;
   return { g, target };
@@ -354,7 +361,7 @@ describe('yabancı oyuncu sınırı', () => {
     const club = g.clubs[g.user.clubId]!;
     expect(foreignLimit(g, club)).toBe(14);
     expect(foreignCount(g, club)).toBe(squadOf(g, club).filter((p) => p.nation !== club.nation).length);
-    expect(foreignCount(g, club)).toBeLessThan(14);
+    expect(foreignCount(g, club)).toBeLessThanOrEqual(14);
   });
 
   it('sınır doluyken yabancıya teklif reddedilir; yerli oyuncu ve kadrodaki oyuncu etkilenmez', () => {
@@ -378,6 +385,7 @@ describe('yabancı oyuncu sınırı', () => {
   it('görüşme sürerken sınır dolarsa sözleşme aşamasında reddedilir', () => {
     const g = newGame('yabanci-gec');
     const club = g.clubs[g.user.clubId]!;
+    makeForeignRoom(g);
     const foreigner = g.players.find((p) => p.clubId === null)!;
     foreigner.nation = (club.nation + 2) % g.nations.length;
     const offer = makeOffer(g, foreigner.id, 0);

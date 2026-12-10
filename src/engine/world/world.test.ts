@@ -9,7 +9,7 @@ import { newGame } from '../testkit';
 import { tacticProblems } from '../tactics/tactic';
 import { addPlayer, findPlayer, isAvailable, playerOf, removePlayers, squadOf } from './lookup';
 import { pickName } from './names';
-import { packNation, packOf } from './pack';
+import { packNation, packOf, packTeam } from './pack';
 import type { DataPack } from '../datapack/schema';
 import { generateWorld, leagueRep, planSquad } from './worldgen';
 
@@ -79,7 +79,7 @@ describe('dünya üretimi', () => {
     const foreign = (clubId: number) => w.players.filter((p) => p.clubId === clubId && p.nation !== w.clubs[clubId]!.nation).length;
     for (const club of w.clubs) {
       const limit = DEFAULT_PACK.nations[club.nation]!.foreignLimit;
-      if (limit > 0) expect(foreign(club.id)).toBeLessThan(limit);
+      if (limit > 0) expect(foreign(club.id)).toBeLessThanOrEqual(limit);
     }
     const share = (tier: number) => {
       const clubs = w.clubs.filter((c) => w.comps[c.comp]!.tier === tier);
@@ -152,6 +152,21 @@ describe('dünya üretimi', () => {
 });
 
 describe('hazır kadro adları', () => {
+  it('kulüp künyesi paketten gelir: stad kapasitesi, stad adı ve başkan', () => {
+    const g = newGame('kunye');
+    let checked = 0;
+    for (const club of g.clubs) {
+      const team = packTeam(g, club);
+      if (!team) continue;
+      checked++;
+      if (team.cap !== undefined) expect(club.stadium, club.name).toBe(team.cap);
+      expect(team.ground ?? '', club.name).not.toBe('');
+      expect(team.president ?? '', club.name).not.toBe('');
+    }
+    expect(checked).toBe(g.clubs.length);
+    expect(packTeam(g, { ...g.clubs[0]!, name: 'Olmayan Kulüp' })).toBeNull();
+  });
+
   it('yerleşik paket: kulüpler paketteki sırayla ve adla gelir; adlı oyuncular kadrodadır', () => {
     const w = wholeWorld('adlar');
     let clubId = 0;
@@ -169,7 +184,7 @@ describe('hazır kadro adları', () => {
           for (const p of expected) expect(full.has(`${p.first} ${p.last}`), `${team.name}: ${p.first} ${p.last}`).toBe(true);
           expect(keepers).toBeLessThanOrEqual(3);
           const limit = nation.foreignLimit;
-          if (limit > 0) expect(squad.filter((p) => p.nation !== ni).length, team.name).toBeLessThanOrEqual(limit - 2);
+          if (limit > 0) expect(squad.filter((p) => p.nation !== ni).length, team.name).toBeLessThanOrEqual(limit);
         }
       }
     });

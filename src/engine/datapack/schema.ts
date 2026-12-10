@@ -31,7 +31,20 @@ export interface PackSquadPlayer {
   /** Kadro içi sıralama için güç (1..99) ve potansiyel; yetenek kulübün gücüne göre ölçeklenir. */
   ovr?: number;
   pot?: number;
+  /** Oynayabildiği başka mevkiler (en çok 2). */
+  alt?: string[];
+  /** Boy (cm) ve ayak: R sağ, L sol, B iki ayak. */
+  h?: number;
+  foot?: string;
+  /** Öne çıkan güçlü ve zayıf yönler (`PACK_TRAITS` sözcükleri). */
+  plus?: string[];
+  minus?: string[];
 }
+
+export const PACK_TRAITS: readonly string[] = [
+  'pace', 'finishing', 'longshots', 'passing', 'crossing', 'dribbling', 'technique', 'tackling', 'heading', 'setpieces',
+  'vision', 'workrate', 'strength', 'positioning', 'aggression', 'reflexes', 'handling', 'oneonones', 'aerial', 'distribution',
+];
 
 export const PACK_POSITIONS: readonly string[] = ['GK', 'DL', 'DC', 'DR', 'WBL', 'WBR', 'DM', 'ML', 'MC', 'MR', 'AML', 'AMC', 'AMR', 'ST'];
 
@@ -43,6 +56,10 @@ export interface PackTeam {
   colors: [string, string];
   /** En önemliden başlayarak; kadronun kalanı üretilir. */
   players: PackSquadPlayer[];
+  /** Stadyum adı, kapasitesi ve kulüp başkanı (isteğe bağlı). */
+  ground?: string;
+  cap?: number;
+  president?: string;
 }
 
 export interface PackLeague {
@@ -138,7 +155,7 @@ const LINES: readonly string[] = ['G', 'D', 'M', 'F'];
 function validateTeam(raw: unknown, path: string): PackTeam {
   if (!isRecord(raw)) fail(path);
   if (!Array.isArray(raw.colors) || raw.colors.length !== 2) fail(`${path}.colors`);
-  return {
+  const team: PackTeam = {
     name: str(raw.name, `${path}.name`, 28),
     short: str(raw.short, `${path}.short`, 12),
     city: str(raw.city, `${path}.city`, 24),
@@ -156,9 +173,31 @@ function validateTeam(raw: unknown, path: string): PackTeam {
       if (v.born !== undefined) player.born = int(v.born, `${p}.born`, 1900, 2100);
       if (v.ovr !== undefined) player.ovr = int(v.ovr, `${p}.ovr`, 1, 99);
       if (v.pot !== undefined) player.pot = int(v.pot, `${p}.pot`, 1, 99);
+      if (v.alt !== undefined) {
+        player.alt = list(v.alt, `${p}.alt`, 0, 2, (x, xp) => {
+          if (typeof x !== 'string' || !PACK_POSITIONS.includes(x) || (x === 'GK') !== (player.pos === 'G')) fail(xp);
+          return x;
+        });
+      }
+      if (v.h !== undefined) player.h = int(v.h, `${p}.h`, 140, 220);
+      if (v.foot !== undefined) {
+        if (v.foot !== 'R' && v.foot !== 'L' && v.foot !== 'B') fail(`${p}.foot`);
+        player.foot = v.foot;
+      }
+      const traits = (value: unknown, tp: string) => list(value, tp, 0, 3, (x, xp) => {
+        if (typeof x !== 'string' || !PACK_TRAITS.includes(x)) fail(xp);
+        return x;
+      });
+      if (v.plus !== undefined) player.plus = traits(v.plus, `${p}.plus`);
+      if (v.minus !== undefined) player.minus = traits(v.minus, `${p}.minus`);
       return player;
     }),
   };
+  if (raw.ground !== undefined) team.ground = str(raw.ground, `${path}.ground`, 28);
+  if (raw.cap !== undefined) team.cap = int(raw.cap, `${path}.cap`, 500, 150000);
+  if (raw.president !== undefined) team.president = str(raw.president, `${path}.president`, 40);
+  return team;
+
 }
 
 function validateNation(raw: unknown, path: string): PackNation {

@@ -1,5 +1,6 @@
 /** Müsabaka görünümleri: puan durumu, fikstür, istatistikler, kulüp detayı, sezon özeti. */
 
+import { packTeam } from '../world/pack';
 import { ageOn } from '../core/gameDate';
 import { managerOf } from '../career/managers';
 import { expectedIncome, wageBill } from '../finance/finance';
@@ -198,6 +199,9 @@ export interface ClubView {
   city: string;
   nation: string;
   stadium: number;
+  /** Stadyum adı ve kulüp başkanı; pakette yoksa boş. */
+  ground: string;
+  president: string;
   /** İtibar, yarım yıldız 1..10. */
   rep: number;
   comp: CompRef;
@@ -223,6 +227,7 @@ export function clubView(state: GameState, clubId?: number): ClubView {
   const club = state.clubs[clubId ?? state.user.clubId];
   if (!club) throw new EngineError('game.badCommand', { reason: 'noClub' });
   const own = club.id === state.user.clubId;
+  const team = packTeam(state, club);
   const manager = managerOf(state, club);
   const squad = squadOf(state, club);
   const comp = state.comps[club.comp]!;
@@ -233,6 +238,8 @@ export function clubView(state: GameState, clubId?: number): ClubView {
     city: club.city,
     nation: state.nations[club.nation]?.name ?? '',
     stadium: club.stadium,
+    ground: team?.ground ?? '',
+    president: team?.president ?? '',
     rep: repStars(club.rep),
     comp: compRef(state, comp.id),
     pos: comp.table.findIndex((r) => r.club === club.id) + 1,
