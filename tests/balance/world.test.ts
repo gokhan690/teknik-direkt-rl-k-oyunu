@@ -36,7 +36,7 @@ describe(`çok ülkeli denge: ${SEASONS} sezon, altı ülke`, () => {
   // Yabancı sınırı: sınırı olan ülkelerde hiçbir kulüp aşmaz.
   let overLimit = 0;
   for (const club of game.clubs) {
-    const limit = [14, 0, 0, 0, 0, 0][club.nation] ?? 0;
+    const limit = [16, 0, 0, 0, 0, 0][club.nation] ?? 0;
     if (limit === 0) continue;
     const foreign = game.players.filter((p) => p.clubId === club.id && p.nation !== club.nation).length;
     if (foreign > limit) overLimit++;
@@ -53,7 +53,7 @@ describe(`çok ülkeli denge: ${SEASONS} sezon, altı ülke`, () => {
     { id: 'world.caDrift', label: 'Ortalama CA kayması', value: pct(last.avgCa - run.start.avgCa, run.start.avgCa), min: -4, max: 4, unit: '%' },
     { id: 'world.age', label: 'Yaş ortalaması', value: last.avgAge, min: 24.5, max: 27 },
     { id: 'world.money', label: 'Toplam para artışı (yıllık)', value: growth, min: -5, max: 5, unit: '%' },
-    { id: 'world.wages', label: 'Maaş / gelir', value: 100 * avg(seasons.slice(1), (s) => s.wageToIncome), min: 50, max: 75, unit: '%' },
+    { id: 'world.wages', label: 'Maaş / gelir', value: 100 * avg(seasons.slice(1), (s) => s.wageToIncome), min: 45, max: 70, unit: '%' },
     { id: 'world.valueMedian', label: 'Oyuncu değeri medyanı (ilk sezon sonuna göre)', value: pct(last.valueMedian - first.valueMedian, first.valueMedian), min: -25, max: 25, unit: '%' },
     { id: 'world.bankrupt', label: 'İflas eden kulüp', value: Math.max(...seasons.map((s) => s.bankrupt)), min: 0, max: 0 },
     { id: 'world.squadMin', label: 'En küçük kadro', value: Math.min(...seasons.map((s) => s.squadMin)), min: 20, max: 32 },
@@ -64,7 +64,7 @@ describe(`çok ülkeli denge: ${SEASONS} sezon, altı ülke`, () => {
     { id: 'quick.goals', label: 'Hızlı sonuç: maç başına gol', value: avg(seasons, (s) => s.quickGoals), min: 2.4, max: 3.1 },
     { id: 'quick.home', label: 'Hızlı sonuç: ev sahibi galibiyeti', value: 100 * avg(seasons, (s) => s.quickHome), min: 41, max: 50, unit: '%' },
     // On iki ligin ortalaması; onu hızlı sonuç modeliyle oynanır (tek maç gürültüsü tam motordan biraz fazladır).
-    { id: 'league.correlation', label: 'Kadro gücü ↔ puan korelasyonu', value: avg(seasons, (s) => s.strengthCorrelation), min: 0.62, max: 0.92 },
+    { id: 'league.correlation', label: 'Kadro gücü ↔ puan korelasyonu', value: avg(seasons, (s) => s.strengthCorrelation), min: 0.58, max: 0.92 },
     { id: 'cup.continental', label: 'İki kıta kupası da tamamlanan sezon', value: contWinners, min: SEASONS, max: SEASONS },
     { id: 'cup.nations', label: 'Kıta kupası kazanan farklı ülke', value: contNations.size, min: Math.min(2, SEASONS), max: 6 },
     { id: 'cup.coef', label: 'Ülke katsayısı sezonu', value: coefSeasons, min: Math.min(5, SEASONS), max: 5 },

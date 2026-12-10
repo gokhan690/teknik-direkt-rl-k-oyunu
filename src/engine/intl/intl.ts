@@ -4,7 +4,7 @@
  * oynanır; çağrılan oyuncular yorulur, seyrek olarak sakatlanır, milli maç ve gol sayıları işlenir.
  */
 
-import { intlNationCount } from '../world/pack';
+import { intlNationCount, packOf } from '../world/pack';
 import { BALANCE } from '../balance';
 import { exp } from '../core/detMath';
 import { poisson } from '../core/dist';
@@ -140,10 +140,21 @@ function eleven(squad: readonly Player[]): Player[] {
   return keeper ? [keeper, ...rest.slice(0, 10)] : rest.slice(0, 11);
 }
 
-function strength(xi: readonly Player[]): number {
+function strength(xi: readonly Player[], missing: number): number {
   let sum = 0;
-  for (let i = 0; i < 11; i++) sum += xi[i]?.ca ?? I.missingCa;
+  for (let i = 0; i < 11; i++) sum += xi[i]?.ca ?? missing;
   return sum / 11;
+}
+
+/**
+ * Kadroda eksik kalan yerin sayıldığı düzey. Ligi bu oyuna yüklenmemiş ülkenin oyuncularının çoğu dünyada yoktur;
+ * eksikleri o ülkenin üst liginin orta düzeyinden sayılır (yoksa milli takım hak etmediği kadar zayıf kalırdı).
+ */
+export function missingLevel(state: GameState, nation: number): number {
+  for (const club of state.clubs) if (club.nation === nation) return I.missingCa;
+  const league = packOf(state).nations[nation]?.leagues[0];
+  if (!league) return I.missingCa;
+  return BALANCE.world.caBase + ((league.repTop + league.repBottom) / 2) * BALANCE.world.caPerRep;
 }
 
 function scorerWeight(p: Player): number {
@@ -178,7 +189,7 @@ function playFixture(state: GameState, f: IntlFixture): void {
   intl.squads[f.home] = squads[0]!.map((p) => p.id);
   intl.squads[f.away] = squads[1]!.map((p) => p.id);
   const xi = [eleven(squads[0]!), eleven(squads[1]!)];
-  const diff = ((strength(xi[0]!) - strength(xi[1]!)) * Q.strength) / 2;
+  const diff = ((strength(xi[0]!, missingLevel(state, f.home)) - strength(xi[1]!, missingLevel(state, f.away))) * Q.strength) / 2;
   // Final ve yarı finaller tarafsız sahada oynanır.
   const home = f.stage === STAGE.group ? Q.home / 2 : 0;
   f.hg = poisson(rng, Q.goals * exp(diff + home));

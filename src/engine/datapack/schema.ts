@@ -60,6 +60,8 @@ export interface PackTeam {
   ground?: string;
   cap?: number;
   president?: string;
+  /** Kulübün itibarı (1..10000). Verilmezse lig sırasından türetilir. Gelir ve bütçeler bundan doğar. */
+  rep?: number;
 }
 
 export interface PackLeague {
@@ -196,6 +198,7 @@ function validateTeam(raw: unknown, path: string): PackTeam {
   if (raw.ground !== undefined) team.ground = str(raw.ground, `${path}.ground`, 28);
   if (raw.cap !== undefined) team.cap = int(raw.cap, `${path}.cap`, 500, 150000);
   if (raw.president !== undefined) team.president = str(raw.president, `${path}.president`, 40);
+  if (raw.rep !== undefined) team.rep = int(raw.rep, `${path}.rep`, 1, 10000);
   return team;
 
 }
@@ -282,11 +285,14 @@ export function validatePack(raw: unknown): DataPack {
   }
   // Hazır oyuncu adları hiçbir ülkenin engel listesindeki (gerçek) ad-soyadla birebir aynı olamaz.
   const blocked = new Set<string>();
+  const codes = new Set<string>(nations.map((n) => n.code));
   for (const nation of nations) for (const name of nation.blockedNames) blocked.add(name);
   for (const nation of nations) {
     for (const league of nation.leagues) {
       for (const team of league.teams ?? []) {
         if (team.players.some((p) => blocked.has(`${p.first} ${p.last}`))) fail(`nations.${nation.code}.teams.${team.name}`);
+        // Uyruk kodu paketteki bir ülkeyi göstermeli: bilinmeyen kod sessizce başka ülkeye çevrilmez.
+        if (team.players.some((p) => p.nat !== undefined && !codes.has(p.nat))) fail(`nations.${nation.code}.teams.${team.name}.nat`);
       }
     }
   }

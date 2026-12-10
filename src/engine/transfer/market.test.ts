@@ -4,6 +4,7 @@ import { L } from '../finance/ledger';
 import { stateProblems } from '../model/integrity';
 import { newGame, playUntilSeason } from '../testkit';
 import { playerOf, squadOf } from '../world/lookup';
+import { clubPay } from './contract';
 import { cashDeal } from './deal';
 import {
   askingPrice, contractEnd, endLoan, executeTransfer, groupCounts, groupOf, isInterested, loansIn, ownerOf, releasePlayer,
@@ -25,7 +26,7 @@ describe('bedel ve istek', () => {
     expect(askingPrice(g, free)).toBe(0);
   });
 
-  it('oyuncu çok daha itibarsız kulübe gitmek istemez, giderse daha çok maaş ister', () => {
+  it('oyuncu çok daha itibarsız kulübe gitmek istemez, giderse kulübün ödeme gücüne oranla daha çok ister', () => {
     const g = newGame('istek');
     const byRep = [...g.clubs].sort((a, b) => b.rep - a.rep);
     const big = byRep[0]!;
@@ -33,7 +34,8 @@ describe('bedel ve istek', () => {
     const star = squadOf(g, big)[0]!;
     expect(isInterested(g, star, small)).toBe(false);
     expect(isInterested(g, squadOf(g, small)[0]!, big)).toBe(true);
-    expect(wageDemandFor(g, star, small)).toBeGreaterThan(wageDemandFor(g, star, big));
+    // Küçük kulübün ödeme gücü düşüktür; isteksizlik primi, ödeme gücüne oranla daha çok maaş istemesidir.
+    expect(wageDemandFor(g, star, small) / clubPay(g, small)).toBeGreaterThan(wageDemandFor(g, star, big) / clubPay(g, big));
     expect(isInterested(g, g.players.find((p) => p.clubId === null)!, small)).toBe(true);
   });
 

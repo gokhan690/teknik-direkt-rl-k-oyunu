@@ -11,7 +11,7 @@ import { addPlayer, findPlayer, isAvailable, playerOf, removePlayers, squadOf } 
 import { pickName } from './names';
 import { packNation, packOf, packTeam } from './pack';
 import type { DataPack } from '../datapack/schema';
-import { generateWorld, leagueRep, planSquad } from './worldgen';
+import { generateWorld, leagueRep, planSquad, repTarget } from './worldgen';
 
 const START = fromYmd(2026, 7, 1);
 const world = (seed: string) => generateWorld(DEFAULT_PACK, seed, START, 2026, [0]);
@@ -182,6 +182,12 @@ describe('hazır kadro adları', () => {
           const keepers = team.players.filter((p) => p.pos === 'G').length;
           const expected = team.players.filter((p, i) => p.pos !== 'G' || team.players.slice(0, i).filter((q) => q.pos === 'G').length < 3);
           for (const p of expected) expect(full.has(`${p.first} ${p.last}`), `${team.name}: ${p.first} ${p.last}`).toBe(true);
+          // Adlı oyuncu kendi uyruğuyla doğar: sınır dolsa da uyruk değişmez, bilinmeyen kod yoktur.
+          const byName = new Map(squad.map((p) => [`${p.first} ${p.last}`, p]));
+          for (const p of expected) {
+            const born = DEFAULT_PACK.nations[byName.get(`${p.first} ${p.last}`)!.nation]!.code;
+            expect(born, `${team.name}: ${p.first} ${p.last}`).toBe(p.nat ?? nation.code);
+          }
           expect(keepers).toBeLessThanOrEqual(3);
           const limit = nation.foreignLimit;
           if (limit > 0) expect(squad.filter((p) => p.nation !== ni).length, team.name).toBeLessThanOrEqual(limit);
@@ -189,6 +195,26 @@ describe('hazır kadro adları', () => {
       }
     });
     expect(clubId).toBe(216);
+  });
+
+  it('kulüp itibarı paketten gelir (±60); itibar merdiveni lig sırasına göre azalır', () => {
+    const w = wholeWorld('itibar');
+    let clubId = 0;
+    for (const nation of DEFAULT_PACK.nations) {
+      for (const league of nation.leagues) {
+        for (const team of league.teams ?? []) {
+          const club = w.clubs[clubId++]!;
+          expect(team.rep, team.name).toBeDefined();
+          expect(Math.abs(club.rep - team.rep!), team.name).toBeLessThanOrEqual(60);
+        }
+        expect(repTarget(league, 0)).toBe(Math.max(...league.teams!.map((t) => t.rep!)));
+        expect(repTarget(league, league.clubs - 1)).toBe(Math.min(...league.teams!.map((t) => t.rep!)));
+        for (let i = 1; i < league.clubs; i++) expect(repTarget(league, i)).toBeLessThanOrEqual(repTarget(league, i - 1));
+        // Kulüp itibarı verilmemiş ligde merdiven lig eğrisine düşer.
+        const bare = { ...league, teams: league.teams!.map((t) => ({ ...t, rep: undefined })) };
+        expect(repTarget(bare, 0)).toBe(leagueRep(bare, 0));
+      }
+    }
   });
 
   it('kadro planı: adlılar güce göre baştan yerleşir, kaleci kaleci yuvasına; boş yuvalar eksik mevkileri kapatır', () => {
@@ -245,7 +271,8 @@ describe('hazır kadro adları', () => {
     expect(ageOn(kid.birth, START)).toBe(18);
     expect(kid.pa - kid.ca).toBeGreaterThan(30);
     expect(kid.nation).toBe(pack.nations.findIndex((n) => n.code === 'ENG'));
-    expect(by('Bilinmez').nation).not.toBe(0);
+    // Bilinmeyen kod doğrulamada reddedilir; doğrulanmamış pakette oyuncu rastgele ülkeye değil ev ülkesine yazılır.
+    expect(by('Bilinmez').nation).toBe(0);
     expect(tacticProblems(w.clubs[0]!.tactic, new Set(w.clubs[0]!.squad))).toEqual([]);
     // Adı verilmeyen kulüpler yalnızca ligi olan ülkelerden yabancı üretir.
     const others = w.players.filter((p) => p.clubId !== null && p.clubId !== 0);

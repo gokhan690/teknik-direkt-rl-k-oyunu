@@ -7,11 +7,11 @@ export const BALANCE = {
     /** Mevki yatkınlığı 0 olan oyuncunun o mevkideki verimi (20'de 1). */
     familiarityFloor: 0.55,
     /** CA 100 oyuncunun taban piyasa değeri ve CA başına üstel artış. */
-    valueBase: 1_200_000,
-    valueGrowth: 0.068,
+    valueBase: 1_500_000,
+    valueGrowth: 0.076,
     /** CA 100 oyuncunun haftalık maaşı ve CA başına üstel artış. */
-    wageBase: 6_200,
-    wageGrowth: 0.058,
+    wageBase: 8_500,
+    wageGrowth: 0.042,
     minWage: 250,
     minValue: 5_000,
     /** Genç oyuncuda potansiyelin değere katkısı: bu yaşta tam, `potentialEndAge` yaşında sıfır. */
@@ -43,12 +43,17 @@ export const BALANCE = {
     ovrBase: -62,
     ovrSlope: 2.5,
     /** Lig ortalamasının (en iyi 11) bu kadar üstünde eğim `ovrTopSlope` olur (yıldızlar sıkıştırılır). */
-    ovrKneeGap: 5,
+    ovrKneeGap: 40,
     ovrTopSlope: 1.25,
     /** Paketteki güçlü/zayıf yönün özellik profiline etkisi (10..200 ölçeğinde). */
     traitBoost: 22,
     foreignMax: 0.45,
     freeAgents: 70,
+    /** Dış pazar (yüklenmemiş ligler varsa): sezon başına serbest yabancı, örnek alınan büyük kulüp sayısı, düzey kayması/yayılımı. */
+    importsPerSeason: 8,
+    importClubs: 6,
+    importCaShift: 7,
+    importCaSpread: 7,
     /** Stadyum kapasitesi = taban + (itibar/10000)² × ölçek. */
     stadiumBase: 4_000,
     stadiumScale: 70_000,
@@ -186,10 +191,18 @@ export const BALANCE = {
   },
   finance: {
     /** Yıllık gelir ölçeği: taban × exp(büyüme × itibar/10000) × ülke zenginliği. */
-    incomeBase: 1_300_000,
-    incomeGrowth: 5.2,
+    incomeBase: 390_000,
+    incomeGrowth: 7.75,
+    /** Ödeme gücü çarpanı (bkz. `payFactor`). */
+    payRefIncome: 30_000_000,
+    payExp: 0.55,
+    payMin: 0.4,
+    payMax: 7,
     startBalanceShare: 0.45,
-    transferBudgetShare: 0.12,
+    transferBudgetShare: 0.15,
+    /** Sezon devrinde transfer bütçesi: kasanın bu payı, en çok beklenen gelirin `transferBudgetIncome` payı. */
+    transferBudgetCash: 0.6,
+    transferBudgetIncome: 0.25,
     wageBudgetSlack: 1.12,
     /** Beklenen yıllık gelirin kalemlere dağılımı. */
     ticketShare: 0.2,
@@ -197,7 +210,7 @@ export const BALANCE = {
     sponsorShare: 0.3,
     prizeShare: 0.16,
     /** İşletme gideri: beklenen gelirin payı (aylık ödenir). */
-    operationsShare: 0.32,
+    operationsShare: 0.28,
     /** Yayın gelirinin lig içinde eşit dağıtılan kısmı; kalanı itibara göre. */
     tvEqual: 0.5,
     /** Ödül havuzunda şampiyonun payı sonuncunun bu kadar katıdır. */

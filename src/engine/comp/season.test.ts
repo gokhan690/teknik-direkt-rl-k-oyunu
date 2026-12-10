@@ -7,7 +7,9 @@ import { advance } from '../sim/advance';
 import { finishUserMatch } from '../sim/userMatch';
 import { newGame, playUntilSeason } from '../testkit';
 import { squadOf } from '../world/lookup';
-import { createYouth, endSeason, ensureSquad, scheduleFixtures, startSeason } from './season';
+import { DEFAULT_PACK } from '../datapack/defaultPack';
+import { newWorldGame } from '../testkit';
+import { createYouth, endSeason, ensureSquad, importPlayers, scheduleFixtures, startSeason } from './season';
 
 describe('fikstür', () => {
   it('her kulüp 34 maç oynar: her hafta bir maç, 17 iç saha 17 deplasman', () => {
@@ -154,5 +156,29 @@ describe('kadro güvencesi ve altyapı', () => {
     const user = g.clubs[0]!;
     expect(ensureSquad(g, user, deriveRng('g'))).toBe(0);
     expect(stateProblems(g)).toEqual([]);
+  });
+});
+
+describe('dış pazar', () => {
+  it('yüklenmeyen ligli ülke varsa her sezon yabancı serbest oyuncu gelir; hepsi yüklüyse gelmez', () => {
+    const g = newGame('dis-pazar');
+    const before = g.players.length;
+    const count = importPlayers(g);
+    expect(count).toBeGreaterThan(0);
+    const fresh = g.players.slice(before);
+    expect(fresh.length).toBe(count);
+    for (const p of fresh) {
+      expect(p.clubId).toBeNull();
+      expect(p.nation).not.toBe(0);
+      expect(ageOn(p.birth, g.today)).toBeGreaterThanOrEqual(22);
+      expect(ageOn(p.birth, g.today)).toBeLessThanOrEqual(29);
+    }
+    // Aynı tohum ve sezon aynı oyuncuları verir (kendi RNG akışı).
+    const again = newGame('dis-pazar');
+    importPlayers(again);
+    expect(again.players.slice(before).map((p) => `${p.first} ${p.last} ${p.ca}`)).toEqual(fresh.map((p) => `${p.first} ${p.last} ${p.ca}`));
+    expect(stateProblems(g)).toEqual([]);
+    const playable = DEFAULT_PACK.nations.map((n, i) => (n.leagues.length > 0 ? i : -1)).filter((i) => i >= 0);
+    expect(importPlayers(newWorldGame('dis-pazar', 0, playable))).toBe(0);
   });
 });

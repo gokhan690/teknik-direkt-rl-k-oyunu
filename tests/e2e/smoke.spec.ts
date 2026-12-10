@@ -577,7 +577,7 @@ test('canlı maç: anlatım akar, oyuncu değişir, devre arası ve maç sonu ge
 
 test('tam sezon: 34 hafta oynanır, sezon özeti gelir, yeni sezon başlar', async ({ page }) => {
   test.setTimeout(600_000);
-  await startGame(page, 'Sezon', 'TAM-SEZON', 8);
+  await startGame(page, 'Sezon', 'TAM-SEZON', 0);
 
   let matches = 0;
   for (let i = 0; i < 400; i++) {
@@ -791,7 +791,8 @@ test('basın, haberler ve taktik derinliği: oyuncu talimatı, kayıtlı düzen,
   await expect(page.getByTestId('intl-player')).toHaveCount(23);
   await page.getByTestId('intl-nation').nth(3).click();
   await expect(page.getByTestId('intl-nation').nth(3)).toHaveAttribute('aria-pressed', 'true');
-  expect(await page.getByTestId('intl-player').count()).toBeGreaterThanOrEqual(11);
+  // Tek ülkeli dünyada başka ülkenin yalnızca burada oynayan oyuncuları vardır (uyruklar pakettekiyle aynı).
+  expect(await page.getByTestId('intl-player').count()).toBeGreaterThanOrEqual(1);
   await expectNoHorizontalScroll(page);
   await shot(page, '78-milli-kadro');
 

@@ -19,6 +19,18 @@ const dir = path.resolve(__dirname, 'saves');
 const fileFor = (version: number) => path.join(dir, `v${version}.json`);
 const supported = Array.from({ length: SCHEMA_VERSION - MIN_SUPPORTED_VERSION + 1 }, (_, i) => MIN_SUPPORTED_VERSION + i);
 
+/** Tek ülkeli pakette başka ülke yoktur: adlı oyuncuların uyruk kodu silinir (hepsi ev ülkesinden sayılır). */
+function homeOnly(teams: DataPack['nations'][number]['leagues'][number]['teams']): NonNullable<typeof teams> {
+  return (teams ?? []).map((team) => ({
+    ...team,
+    players: team.players.map((p) => {
+      const copy = { ...p };
+      delete copy.nat;
+      return copy;
+    }),
+  }));
+}
+
 function miniPack(): DataPack {
   const nation = DEFAULT_PACK.nations[0]!;
   return {
@@ -35,8 +47,8 @@ function miniPack(): DataPack {
       clubWords: nation.clubWords.slice(0, 12),
       colors: nation.colors.slice(0, 8),
       leagues: [
-        { ...nation.leagues[0]!, clubs: 4, relegated: 1 },
-        { ...nation.leagues[1]!, clubs: 4, promoted: 1 },
+        { ...nation.leagues[0]!, clubs: 4, relegated: 1, teams: homeOnly(nation.leagues[0]!.teams) },
+        { ...nation.leagues[1]!, clubs: 4, promoted: 1, teams: homeOnly(nation.leagues[1]!.teams) },
       ],
     }],
   };

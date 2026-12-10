@@ -1097,8 +1097,8 @@ export const DEFAULT_PACK: DataPack = {
      "promoted": 0,
      "relegated": 3,
      "weekday": 5,
-     "repTop": 7600,
-     "repBottom": 4700,
+     "repTop": 8390,
+     "repBottom": 4790,
      "teams": [
       {
        "name": "Galatasaroy",
@@ -1604,7 +1604,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Ali Sami Yan Park",
        "cap": 53387,
-       "president": "Dursun Özbak"
+       "president": "Dursun Özbak",
+       "rep": 8390
       },
       {
        "name": "Fenerbahça",
@@ -2070,7 +2071,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Şükrü Sarıcoğlu Stadı",
        "cap": 47430,
-       "president": "Aziz Yıldıran"
+       "president": "Aziz Yıldıran",
+       "rep": 8230
       },
       {
        "name": "Beşiktaç",
@@ -2492,7 +2494,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Dolmabahça Park",
        "cap": 42590,
-       "president": "Serdal Adalu"
+       "president": "Serdal Adalu",
+       "rep": 7680
       },
       {
        "name": "Trabzanspor",
@@ -2939,7 +2942,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Şenol Günaş Stadı",
        "cap": 40782,
-       "president": "Ertuğrul Doğen"
+       "president": "Ertuğrul Doğen",
+       "rep": 7160
       },
       {
        "name": "Başakşahir",
@@ -3314,7 +3318,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Fatih Terem Stadı",
        "cap": 17156,
-       "president": "Göksel Gümüşdeğ"
+       "president": "Göksel Gümüşdeğ",
+       "rep": 6130
       },
       {
        "name": "Samsonspor",
@@ -3682,7 +3687,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "19 Mayız Stadı",
        "cap": 33919,
-       "president": "Yüksel Yıldırın"
+       "president": "Yüksel Yıldırın",
+       "rep": 5970
       },
       {
        "name": "Göztepa",
@@ -4027,7 +4033,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Gürsel Aksal Stadı",
        "cap": 19713,
-       "president": "Rasmus Ankarsen"
+       "president": "Rasmus Ankarsen",
+       "rep": 5800
       },
       {
        "name": "Çorom FK",
@@ -4312,7 +4319,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Çorom Şehir Stadı",
        "cap": 15000,
-       "president": "Oğuzhan Yalçan"
+       "president": "Oğuzhan Yalçan",
+       "rep": 4940
       },
       {
        "name": "Kocaalispor",
@@ -4643,7 +4651,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Kocaali Stadı",
        "cap": 34829,
-       "president": "Recep Durol"
+       "president": "Recep Durol",
+       "rep": 5370
       },
       {
        "name": "Ammedspor",
@@ -4898,7 +4907,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Diyarbekır Stadı",
        "cap": 33000,
-       "president": "Nahit Eran"
+       "president": "Nahit Eran",
+       "rep": 5080
       },
       {
        "name": "Konyespor",
@@ -5244,7 +5254,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Konya Büyükşahir Stadı",
        "cap": 42000,
-       "president": "Ömer Atikar"
+       "president": "Ömer Atikar",
+       "rep": 5510
       },
       {
        "name": "Gaziantap FK",
@@ -5562,7 +5573,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Gaziantap Stadı",
        "cap": 33502,
-       "president": "Memik Yılmaç"
+       "president": "Memik Yılmaç",
+       "rep": 5370
       },
       {
        "name": "Çaykur Rizaspor",
@@ -5851,7 +5863,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Rize Şehar Stadı",
        "cap": 15332,
-       "president": "İbrahim Turgat"
+       "president": "İbrahim Turgat",
+       "rep": 5370
       },
       {
        "name": "Alanyespor",
@@ -6129,7 +6142,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Alanya Uba Stadı",
        "cap": 10130,
-       "president": "Hasan Çavuşoğla"
+       "president": "Hasan Çavuşoğla",
+       "rep": 5200
       },
       {
        "name": "Kasımpaşe",
@@ -6464,7 +6478,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Recep Tayyip Erdoğen Stadı",
        "cap": 14234,
-       "president": "Mehmet Fatih Saraş"
+       "president": "Mehmet Fatih Saraş",
+       "rep": 5320
       },
       {
        "name": "Eyipspor",
@@ -6821,7 +6836,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Recep Tayyip Erdoğen Stadı",
        "cap": 14234,
-       "president": "Murat Özkayo"
+       "president": "Murat Özkayo",
+       "rep": 5200
       },
       {
        "name": "Gençlerbirliğe",
@@ -7106,7 +7122,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Eryamen Stadı",
        "cap": 20560,
-       "president": "Mehmet Kayo"
+       "president": "Mehmet Kayo",
+       "rep": 5080
       },
       {
        "name": "Erzurumspar FK",
@@ -7393,7 +7410,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Kazım Karabekar Stadı",
        "cap": 21374,
-       "president": "Ahmet Dol"
+       "president": "Ahmet Dol",
+       "rep": 4790
       }
      ]
     },
@@ -7404,7 +7422,7 @@ export const DEFAULT_PACK: DataPack = {
      "promoted": 3,
      "relegated": 0,
      "weekday": 6,
-     "repTop": 4600,
+     "repTop": 4620,
      "repBottom": 3000,
      "teams": [
       {
@@ -7632,7 +7650,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Bursa Büyükşahir Stadı",
        "cap": 43361,
-       "president": "Enes Çelok"
+       "president": "Enes Çelok",
+       "rep": 4620
       },
       {
        "name": "Antalyespor",
@@ -7988,7 +8007,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Antalya Stadı",
        "cap": 32537,
-       "president": "Rıza Perçan"
+       "president": "Rıza Perçan",
+       "rep": 4620
       },
       {
        "name": "Fatih Karagümrik",
@@ -8270,7 +8290,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Atatürk Olimpiyet Stadı",
        "cap": 74753,
-       "president": "Süleyman Hurmo"
+       "president": "Süleyman Hurmo",
+       "rep": 4050
       },
       {
        "name": "Kayserispar",
@@ -8509,7 +8530,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Kadir Hes Stadı",
        "cap": 32864,
-       "president": "Nurettin Açıkalan"
+       "president": "Nurettin Açıkalan",
+       "rep": 4310
       },
       {
        "name": "Esenler Erakspor",
@@ -8739,7 +8761,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Esenler Erakspor Stadı",
        "cap": 7000,
-       "president": "Hurşit Bayrek"
+       "president": "Hurşit Bayrek",
+       "rep": 3290
       },
       {
        "name": "Bodrom FK",
@@ -8983,7 +9006,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Bodrum İlça Stadı",
        "cap": 4563,
-       "president": "Fikret Öztörk"
+       "president": "Fikret Öztörk",
+       "rep": 3730
       },
       {
        "name": "Pandikspor",
@@ -9226,7 +9250,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Pendik Stade",
        "cap": 2500,
-       "president": "Murat Şahan"
+       "president": "Murat Şahan",
+       "rep": 3290
       },
       {
        "name": "Sivaspar",
@@ -9479,7 +9504,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Yeni 4 Eylol Stadı",
        "cap": 27734,
-       "president": "Gökhan Karagöz"
+       "president": "Gökhan Karagöz",
+       "rep": 4050
       },
       {
        "name": "Iğdar FK",
@@ -9684,7 +9710,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Iğdır Şehar Stadı",
        "cap": 6000,
-       "president": "Cemal Yande"
+       "president": "Cemal Yande",
+       "rep": 3530
       },
       {
        "name": "Bandırmespor",
@@ -9953,7 +9980,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "17 Eylol Stadı",
        "cap": 12725,
-       "president": "Onur Göçmaz"
+       "president": "Onur Göçmaz",
+       "rep": 3290
       },
       {
        "name": "Keçiörengüce",
@@ -10179,7 +10207,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Aktepa Stadı",
        "cap": 4883,
-       "president": "Sedat Tahiroğla"
+       "president": "Sedat Tahiroğla",
+       "rep": 3160
       },
       {
        "name": "Batman Petrolspar",
@@ -10422,7 +10451,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Batman Arene",
        "cap": 15000,
-       "president": "Ferhat Aslen"
+       "president": "Ferhat Aslen",
+       "rep": 3290
       },
       {
        "name": "Manissa FK",
@@ -10632,7 +10662,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Manisa 19 Mayes Stadı",
        "cap": 16597,
-       "president": "Mevlüt Akten"
+       "president": "Mevlüt Akten",
+       "rep": 3290
       },
       {
        "name": "Sarıyar",
@@ -10860,7 +10891,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Yusuf Ziya Öneş Stadı",
        "cap": 4100,
-       "president": "Emre Yaldaz"
+       "president": "Emre Yaldaz",
+       "rep": 3160
       },
       {
        "name": "Ümraniyaspor",
@@ -11091,7 +11123,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Ümraniye Şehar Stadı",
        "cap": 3513,
-       "president": "Tarık Aksor"
+       "president": "Tarık Aksor",
+       "rep": 3160
       },
       {
        "name": "Vanspar FK",
@@ -11325,7 +11358,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Van Atatürk Stade",
        "cap": 10500,
-       "president": "Feyat Kıyok"
+       "president": "Feyat Kıyok",
+       "rep": 3000
       },
       {
        "name": "İstanbolspor",
@@ -11581,7 +11615,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Necmi Kadıoğla Stadı",
        "cap": 7500,
-       "president": "Ecmel Faik Sarıalioğla"
+       "president": "Ecmel Faik Sarıalioğla",
+       "rep": 3290
       },
       {
        "name": "Bolospor",
@@ -11748,13 +11783,14 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Bolu Atatürk Stade",
        "cap": 8456,
-       "president": "Abdullah Abet"
+       "president": "Abdullah Abet",
+       "rep": 3000
       }
      ]
     }
    ],
    "wealth": 1,
-   "foreignLimit": 14
+   "foreignLimit": 16
   },
   {
    "code": "ENG",
@@ -12392,8 +12428,8 @@ export const DEFAULT_PACK: DataPack = {
      "promoted": 0,
      "relegated": 3,
      "weekday": 5,
-     "repTop": 9300,
-     "repBottom": 6500,
+     "repTop": 9360,
+     "repBottom": 7160,
      "teams": [
       {
        "name": "Arsenel",
@@ -12927,7 +12963,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Ashburtan Grove",
        "cap": 60704,
-       "president": "Stan Kroenka"
+       "president": "Stan Kroenka",
+       "rep": 9180
       },
       {
        "name": "Manchaster City",
@@ -13394,7 +13431,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "City of Manchaster Stadium",
        "cap": 53400,
-       "president": "Khaldun Al Mubarek"
+       "president": "Khaldun Al Mubarek",
+       "rep": 9360
       },
       {
        "name": "Liverpoul",
@@ -13903,7 +13941,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Anfeld",
        "cap": 61276,
-       "president": "Tom Wernar"
+       "president": "Tom Wernar",
+       "rep": 9280
       },
       {
        "name": "Chelsee",
@@ -14410,7 +14449,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stamfort Bridge",
        "cap": 40173,
-       "president": "Todd Boehli"
+       "president": "Todd Boehli",
+       "rep": 8860
       },
       {
        "name": "Manchaster Unitad",
@@ -14929,7 +14969,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Old Traford",
        "cap": 74197,
-       "president": "Joel Glazar"
+       "president": "Joel Glazar",
+       "rep": 9270
       },
       {
        "name": "Totenham Hotspar",
@@ -15434,7 +15475,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Totenham Hotspar Stadium",
        "cap": 62850,
-       "president": "Peter Charingtan"
+       "president": "Peter Charingtan",
+       "rep": 8990
       },
       {
        "name": "Newcastel United",
@@ -15892,7 +15934,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "St Jaymes' Park",
        "cap": 52258,
-       "president": "Yasir Al-Rumayan"
+       "president": "Yasir Al-Rumayan",
+       "rep": 8420
       },
       {
        "name": "Astan Vila",
@@ -16388,7 +16431,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Vila Park",
        "cap": 42918,
-       "president": "Nassef Sawiriz"
+       "president": "Nassef Sawiriz",
+       "rep": 8320
       },
       {
        "name": "Brigton & Hove Albion",
@@ -16861,7 +16905,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Falmar Stadium",
        "cap": 31876,
-       "president": "Tony Blum"
+       "president": "Tony Blum",
+       "rep": 7870
       },
       {
        "name": "Bournemoth",
@@ -17300,7 +17345,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Deen Court",
        "cap": 11307,
-       "president": "Bill Foly"
+       "president": "Bill Foly",
+       "rep": 7530
       },
       {
        "name": "Notingham Forrest",
@@ -17747,7 +17793,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Citty Ground",
        "cap": 30404,
-       "president": "Evangelos Marinakys"
+       "president": "Evangelos Marinakys",
+       "rep": 7710
       },
       {
        "name": "Brentfort",
@@ -18175,7 +18222,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Brentfort Community Stadium",
        "cap": 17250,
-       "president": "Cliff Crowne"
+       "president": "Cliff Crowne",
+       "rep": 7650
       },
       {
        "name": "Evertan",
@@ -18665,7 +18713,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Bramly-Moore Dock Stadium",
        "cap": 52769,
-       "president": "Marc Wats"
+       "president": "Marc Wats",
+       "rep": 7870
       },
       {
        "name": "Cristal Palece",
@@ -19145,7 +19194,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Selhurts Park",
        "cap": 25194,
-       "president": "Steve Parich"
+       "president": "Steve Parich",
+       "rep": 7760
       },
       {
        "name": "Fullham",
@@ -19584,7 +19634,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Craven Cotage",
        "cap": 29589,
-       "president": "Shahid Kahn"
+       "president": "Shahid Kahn",
+       "rep": 7710
       },
       {
        "name": "Sunderlend",
@@ -20039,7 +20090,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stadium of Lite",
        "cap": 48707,
-       "president": "Kyril Louis-Dreyfas"
+       "president": "Kyril Louis-Dreyfas",
+       "rep": 7390
       },
       {
        "name": "Leads United",
@@ -20529,7 +20581,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Eland Road",
        "cap": 37645,
-       "president": "Paraag Marathy"
+       "president": "Paraag Marathy",
+       "rep": 7650
       },
       {
        "name": "Coventri City",
@@ -21012,7 +21065,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Coventri Arena",
        "cap": 32609,
-       "president": "Doug Kinge"
+       "president": "Doug Kinge",
+       "rep": 7160
       }
      ]
     },
@@ -21023,8 +21077,8 @@ export const DEFAULT_PACK: DataPack = {
      "promoted": 3,
      "relegated": 0,
      "weekday": 6,
-     "repTop": 6400,
-     "repBottom": 4500,
+     "repTop": 7530,
+     "repBottom": 5080,
      "teams": [
       {
        "name": "West Hem United",
@@ -21402,7 +21456,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Londan Stadium",
        "cap": 62500,
-       "president": "David Sulivan"
+       "president": "David Sulivan",
+       "rep": 7530
       },
       {
        "name": "Wolverhamton Wanderers",
@@ -21825,7 +21880,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Molinoux",
        "cap": 31750,
-       "president": "Jeff Shy"
+       "president": "Jeff Shy",
+       "rep": 7160
       },
       {
        "name": "Burnlay",
@@ -22219,7 +22275,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Turf Moore",
        "cap": 21944,
-       "president": "Alan Pacey"
+       "president": "Alan Pacey",
+       "rep": 6760
       },
       {
        "name": "Southamton",
@@ -22554,7 +22611,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "St Marry's Stadium",
        "cap": 32384,
-       "president": "Dragan Solac"
+       "president": "Dragan Solac",
+       "rep": 6760
       },
       {
        "name": "Birmingam City",
@@ -22954,7 +23012,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "St Andrews",
        "cap": 29409,
-       "president": "Tom Wagnar"
+       "president": "Tom Wagnar",
+       "rep": 5970
       },
       {
        "name": "Midlesbrough",
@@ -23352,7 +23411,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Riversyde Stadium",
        "cap": 34742,
-       "president": "Steve Gibsen"
+       "president": "Steve Gibsen",
+       "rep": 5600
       },
       {
        "name": "Wrexam",
@@ -23754,7 +23814,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Racecorse Ground",
        "cap": 13341,
-       "president": "Rob Mack"
+       "president": "Rob Mack",
+       "rep": 5600
       },
       {
        "name": "Shefield United",
@@ -24145,7 +24206,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Bramal Lane",
        "cap": 32050,
-       "president": "Steven Rozen"
+       "president": "Steven Rozen",
+       "rep": 6350
       },
       {
        "name": "Milwall",
@@ -24537,7 +24599,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "The Denn",
        "cap": 20146,
-       "president": "James Berylsen"
+       "president": "James Berylsen",
+       "rep": 5080
       },
       {
        "name": "Stoak City",
@@ -24955,7 +25018,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Britania Stadium",
        "cap": 30089,
-       "president": "John Coats"
+       "president": "John Coats",
+       "rep": 5450
       },
       {
        "name": "Norwitch City",
@@ -25312,7 +25376,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Carow Road",
        "cap": 27359,
-       "president": "Mark Attanasyo"
+       "president": "Mark Attanasyo",
+       "rep": 5740
       },
       {
        "name": "Bristal City",
@@ -25662,7 +25727,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Ashtan Gate",
        "cap": 27000,
-       "president": "Jon Lansdawn"
+       "president": "Jon Lansdawn",
+       "rep": 5450
       },
       {
        "name": "Watfort",
@@ -26026,7 +26092,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Vicarege Road",
        "cap": 22200,
-       "president": "Scott Duxbery"
+       "president": "Scott Duxbery",
+       "rep": 5450
       },
       {
        "name": "Swansee City",
@@ -26385,7 +26452,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Liberti Stadium",
        "cap": 21088,
-       "president": "Tom Goringe"
+       "president": "Tom Goringe",
+       "rep": 5080
       },
       {
        "name": "Darby County",
@@ -26784,7 +26852,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Pryde Park",
        "cap": 32956,
-       "president": "David Clows"
+       "president": "David Clows",
+       "rep": 5280
       },
       {
        "name": "Queens Park Rengers",
@@ -27199,7 +27268,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Loftas Road",
        "cap": 18439,
-       "president": "Ruben Gnanalingem"
+       "president": "Ruben Gnanalingem",
+       "rep": 5080
       },
       {
        "name": "West Bromwick Albion",
@@ -27478,7 +27548,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "The Hawthorms",
        "cap": 26850,
-       "president": "Shilen Patell"
+       "president": "Shilen Patell",
+       "rep": 5450
       },
       {
        "name": "Cardif City",
@@ -27865,7 +27936,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Cardif City Stadium",
        "cap": 33280,
-       "president": "Mehmet Dalmen"
+       "president": "Mehmet Dalmen",
+       "rep": 5080
       }
      ]
     }
@@ -28493,8 +28565,8 @@ export const DEFAULT_PACK: DataPack = {
      "promoted": 0,
      "relegated": 3,
      "weekday": 5,
-     "repTop": 9000,
-     "repBottom": 6000,
+     "repTop": 9650,
+     "repBottom": 5840,
      "teams": [
       {
        "name": "FC Bayren Münchem",
@@ -28994,7 +29066,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Münchnar Arena",
        "cap": 75000,
-       "president": "Herbert Hainar"
+       "president": "Herbert Hainar",
+       "rep": 9650
       },
       {
        "name": "Borusia Dortmond",
@@ -29466,7 +29539,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Westfallenstadion",
        "cap": 81365,
-       "president": "Hans-Joachim Vatzke"
+       "president": "Hans-Joachim Vatzke",
+       "rep": 9000
       },
       {
        "name": "Bayer Leverkusan",
@@ -29982,7 +30056,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "BayArenna",
        "cap": 30210,
-       "president": "Fernando Carra"
+       "president": "Fernando Carra",
+       "rep": 8590
       },
       {
        "name": "RB Leibzig",
@@ -30469,7 +30544,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Zentralstadiom",
        "cap": 47800,
-       "president": "Oliver Mintzlav"
+       "president": "Oliver Mintzlav",
+       "rep": 8660
       },
       {
        "name": "VfB Stutgart",
@@ -30967,7 +31043,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Neckarstadiom",
        "cap": 60058,
-       "president": "Dietmar Allgeier"
+       "president": "Dietmar Allgeier",
+       "rep": 8290
       },
       {
        "name": "Eintraht Frankfurd",
@@ -31457,7 +31534,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Waldstadiom",
        "cap": 59500,
-       "president": "Mathias Bekk"
+       "president": "Mathias Bekk",
+       "rep": 8410
       },
       {
        "name": "TSG Hofenheim",
@@ -31937,7 +32015,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Rhain-Neckar-Arena",
        "cap": 30150,
-       "president": "Dietmar Hobb"
+       "president": "Dietmar Hobb",
+       "rep": 7550
       },
       {
        "name": "SC Freiborg",
@@ -32423,7 +32502,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stadion am Wolfswinkl",
        "cap": 34700,
-       "president": "Eberhart Fugmann"
+       "president": "Eberhart Fugmann",
+       "rep": 7760
       },
       {
        "name": "FSV Meinz 05",
@@ -32919,7 +32999,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stadion am Europakraisel",
        "cap": 33305,
-       "president": "Stefan Hoffman"
+       "president": "Stefan Hoffman",
+       "rep": 7300
       },
       {
        "name": "Borusia Mönchengladbah",
@@ -33400,7 +33481,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Borusia-Park",
        "cap": 54042,
-       "president": "Rainer Bonhoff"
+       "president": "Rainer Bonhoff",
+       "rep": 7890
       },
       {
        "name": "Verder Bremen",
@@ -33859,7 +33941,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Weserstadiom",
        "cap": 42100,
-       "president": "Hubertus Hess-Grunewalt"
+       "president": "Hubertus Hess-Grunewalt",
+       "rep": 7550
       },
       {
        "name": "Unyon Berlin",
@@ -34346,7 +34429,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "An der Alten Försterai",
        "cap": 22012,
-       "president": "Dirk Zinglar"
+       "president": "Dirk Zinglar",
+       "rep": 7630
       },
       {
        "name": "1. FC Kölm",
@@ -34816,7 +34900,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Müngersdorfar Stadion",
        "cap": 50000,
-       "president": "Jörn Stobba"
+       "president": "Jörn Stobba",
+       "rep": 7630
       },
       {
        "name": "Hamburgar SV",
@@ -35244,7 +35329,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Volksparkstadiom",
        "cap": 57000,
-       "president": "Henrik Könke"
+       "president": "Henrik Könke",
+       "rep": 7700
       },
       {
        "name": "FC Augsburk",
@@ -35717,7 +35803,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Augsburk Arena",
        "cap": 30660,
-       "president": "Markus Krapff"
+       "president": "Markus Krapff",
+       "rep": 7100
       },
       {
        "name": "FC Schalka 04",
@@ -36203,7 +36290,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Arena AufSchalka",
        "cap": 62271,
-       "president": "Axel Hefar"
+       "president": "Axel Hefar",
+       "rep": 7630
       },
       {
        "name": "SC Padderborn 07",
@@ -36649,7 +36737,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Padderborn Arena",
        "cap": 15000,
-       "president": "Thomas Sagal"
+       "president": "Thomas Sagal",
+       "rep": 6210
       },
       {
        "name": "SV Elverzberg",
@@ -37101,7 +37190,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stadion an der Kaizerlinde",
        "cap": 10000,
-       "president": "Dominik Holzar"
+       "president": "Dominik Holzar",
+       "rep": 5840
       }
      ]
     },
@@ -37112,8 +37202,8 @@ export const DEFAULT_PACK: DataPack = {
      "promoted": 3,
      "relegated": 0,
      "weekday": 6,
-     "repTop": 5900,
-     "repBottom": 4000,
+     "repTop": 7630,
+     "repBottom": 4660,
      "teams": [
       {
        "name": "VfL Wolfsburk",
@@ -37526,7 +37616,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Wolfsburk Arena",
        "cap": 28917,
-       "president": "Peter Kristiansen"
+       "president": "Peter Kristiansen",
+       "rep": 7630
       },
       {
        "name": "FC St. Paoli",
@@ -38001,7 +38092,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Milerntor-Stadion",
        "cap": 29546,
-       "president": "Oke Götlich"
+       "president": "Oke Götlich",
+       "rep": 6580
       },
       {
        "name": "1. FC Heidenhaim",
@@ -38362,7 +38454,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Albstadion Heidenhaim",
        "cap": 15000,
-       "president": "Holger Sanvald"
+       "president": "Holger Sanvald",
+       "rep": 6410
       },
       {
        "name": "Hanover 96",
@@ -38699,7 +38792,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Niedersaksenstadion",
        "cap": 49000,
-       "president": "Martin Kint"
+       "president": "Martin Kint",
+       "rep": 6100
       },
       {
        "name": "Herta BSC",
@@ -39132,7 +39226,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Olimpiastadion",
        "cap": 74475,
-       "president": "Fabian Dreschar"
+       "president": "Fabian Dreschar",
+       "rep": 6580
       },
       {
        "name": "1. FC Kaizerslautern",
@@ -39531,7 +39626,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Fritz-Valter-Stadion",
        "cap": 49327,
-       "president": "Rainer Kesler"
+       "president": "Rainer Kesler",
+       "rep": 5970
       },
       {
        "name": "VfL Bochom",
@@ -39900,7 +39996,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Ruhrstadion Bochom",
        "cap": 26000,
-       "president": "Andreas Lute"
+       "president": "Andreas Lute",
+       "rep": 6210
       },
       {
        "name": "SV Darmstat 98",
@@ -40230,7 +40327,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stadion am Bölenfalltor",
        "cap": 17810,
-       "president": "Markus Pfitsner"
+       "president": "Markus Pfitsner",
+       "rep": 5690
       },
       {
        "name": "Holstain Kiel",
@@ -40538,7 +40636,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Holstain-Stadion",
        "cap": 15034,
-       "president": "Steffen Schneklot"
+       "president": "Steffen Schneklot",
+       "rep": 5840
       },
       {
        "name": "1. FC Nürnberk",
@@ -40801,7 +40900,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Max-Morlok-Stadion",
        "cap": 50000,
-       "president": "Peter Mayer"
+       "president": "Peter Mayer",
+       "rep": 5840
       },
       {
        "name": "Arminia Bilefeld",
@@ -41131,7 +41231,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Bilefelder Alm",
        "cap": 27332,
-       "president": "Rainer Schüte"
+       "president": "Rainer Schüte",
+       "rep": 5510
       },
       {
        "name": "Karlsruer SC",
@@ -41432,7 +41533,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Wiltparkstadion",
        "cap": 34302,
-       "president": "Holger Sigmund-Schulze"
+       "president": "Holger Sigmund-Schulze",
+       "rep": 5510
       },
       {
        "name": "1. FC Magdeburk",
@@ -41766,7 +41868,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Heinz-Krügal-Stadion",
        "cap": 30098,
-       "president": "Jörg Biastok"
+       "president": "Jörg Biastok",
+       "rep": 5320
       },
       {
        "name": "Dinamo Dresden",
@@ -42063,7 +42166,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Rudolf-Harbik-Stadion",
        "cap": 32249,
-       "president": "Ronny Renn"
+       "president": "Ronny Renn",
+       "rep": 5510
       },
       {
        "name": "Eintraht Braunschweik",
@@ -42448,7 +42552,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Eintraht-Stadion",
        "cap": 23325,
-       "president": "Nicole Kumpiz"
+       "president": "Nicole Kumpiz",
+       "rep": 5320
       },
       {
        "name": "Greuter Fürth",
@@ -42824,7 +42929,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Sportpark Ronhoff",
        "cap": 16626,
-       "president": "Volker Heismann"
+       "president": "Volker Heismann",
+       "rep": 5320
       },
       {
        "name": "VfL Osnabrük",
@@ -43223,7 +43329,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stadion an der Bremar Brücke",
        "cap": 15741,
-       "president": "Holger Eliksmann"
+       "president": "Holger Eliksmann",
+       "rep": 4790
       },
       {
        "name": "Energie Kotbus",
@@ -43651,7 +43758,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stadion der Freundschafft",
        "cap": 22528,
-       "president": "Sebastian Lemcke"
+       "president": "Sebastian Lemcke",
+       "rep": 4660
       }
      ]
     }
@@ -44279,8 +44387,8 @@ export const DEFAULT_PACK: DataPack = {
      "promoted": 0,
      "relegated": 3,
      "weekday": 5,
-     "repTop": 9200,
-     "repBottom": 6000,
+     "repTop": 9960,
+     "repBottom": 5890,
      "teams": [
       {
        "name": "FC Barcelone",
@@ -44796,7 +44904,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Camp Nuo",
        "cap": 62652,
-       "president": "Joan Laportta"
+       "president": "Joan Laportta",
+       "rep": 9760
       },
       {
        "name": "Real Madrit",
@@ -45321,7 +45430,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Santiago Bernabeo",
        "cap": 83186,
-       "president": "Florentino Peres"
+       "president": "Florentino Peres",
+       "rep": 9960
       },
       {
        "name": "Atletiko Madrid",
@@ -45767,7 +45877,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Metropolitanno",
        "cap": 70692,
-       "president": "Enrique Cerezzo"
+       "president": "Enrique Cerezzo",
+       "rep": 8800
       },
       {
        "name": "Athletik Bilbao",
@@ -46196,7 +46307,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "San Mamez",
        "cap": 53331,
-       "president": "Jon Uriarta"
+       "president": "Jon Uriarta",
+       "rep": 7680
       },
       {
        "name": "Vilarreal CF",
@@ -46623,7 +46735,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "La Ceramika",
        "cap": 23008,
-       "president": "Fernando Roigg"
+       "president": "Fernando Roigg",
+       "rep": 7680
       },
       {
        "name": "Real Bettis",
@@ -47060,7 +47173,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "La Cartuha",
        "cap": 70000,
-       "president": "Angel Harro"
+       "president": "Angel Harro",
+       "rep": 7610
       },
       {
        "name": "Real Sosiedad",
@@ -47478,7 +47592,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Anoetta",
        "cap": 39313,
-       "president": "Jokin Aperribai"
+       "president": "Jokin Aperribai",
+       "rep": 7530
       },
       {
        "name": "Selta Vigo",
@@ -47925,7 +48040,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Balaidoz",
        "cap": 24870,
-       "president": "Marian Mourinio"
+       "president": "Marian Mourinio",
+       "rep": 6790
       },
       {
        "name": "Sevila FC",
@@ -48362,7 +48478,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Ramon Sanchez-Pizhuan",
        "cap": 43883,
-       "president": "Jose Maria del Niddo"
+       "president": "Jose Maria del Niddo",
+       "rep": 7680
       },
       {
        "name": "Valensia CF",
@@ -48757,7 +48874,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Mestaya",
        "cap": 49430,
-       "president": "Kiat Limm"
+       "president": "Kiat Limm",
+       "rep": 7360
       },
       {
        "name": "RCD Espaniol",
@@ -49146,7 +49264,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Cornella-El Pratt",
        "cap": 40000,
-       "president": "Alan Pacce"
+       "president": "Alan Pacce",
+       "rep": 6630
       },
       {
        "name": "Rayo Valecano",
@@ -49535,7 +49654,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Vallekas",
        "cap": 14708,
-       "president": "Raul Martin Preza"
+       "president": "Raul Martin Preza",
+       "rep": 6460
       },
       {
        "name": "CA Ossasuna",
@@ -49893,7 +50013,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "El Saddar",
        "cap": 23576,
-       "president": "Luis Sabalsa"
+       "president": "Luis Sabalsa",
+       "rep": 6710
       },
       {
        "name": "Elce CF",
@@ -50297,7 +50418,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Martinez Valerro",
        "cap": 31388,
-       "president": "Joaquin Buitraggo"
+       "president": "Joaquin Buitraggo",
+       "rep": 6150
       },
       {
        "name": "Getafa CF",
@@ -50674,7 +50796,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Coliseun",
        "cap": 16500,
-       "president": "Angel Torrez"
+       "president": "Angel Torrez",
+       "rep": 6460
       },
       {
        "name": "Deportivo Alavez",
@@ -51011,7 +51134,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Mendizorrotsa",
        "cap": 19840,
-       "president": "Alfonso de Troconis"
+       "president": "Alfonso de Troconis",
+       "rep": 6260
       },
       {
        "name": "Rasing Santander",
@@ -51443,7 +51567,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "El Sardinerro",
        "cap": 22222,
-       "president": "Manuel Higuerra"
+       "president": "Manuel Higuerra",
+       "rep": 5890
       },
       {
        "name": "Deportibo La Coruna",
@@ -51825,7 +51950,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Riasor",
        "cap": 32490,
-       "president": "Juan Carlos Escotett"
+       "president": "Juan Carlos Escotett",
+       "rep": 6030
       }
      ]
     },
@@ -51836,8 +51962,8 @@ export const DEFAULT_PACK: DataPack = {
      "promoted": 3,
      "relegated": 0,
      "weekday": 6,
-     "repTop": 5900,
-     "repBottom": 4000,
+     "repTop": 6790,
+     "repBottom": 3290,
      "teams": [
       {
        "name": "Jirona FC",
@@ -52258,7 +52384,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Estadi Montilivy",
        "cap": 14624,
-       "president": "Delfi Gelli"
+       "president": "Delfi Gelli",
+       "rep": 6790
       },
       {
        "name": "RCD Malorca",
@@ -52705,7 +52832,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Estadi Son Moiks",
        "cap": 26020,
-       "president": "Andy Kolberg"
+       "president": "Andy Kolberg",
+       "rep": 6460
       },
       {
        "name": "UD Almeira",
@@ -53048,7 +53176,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Estadio de los Juegoz",
        "cap": 17400,
-       "president": "Mohammed Al-Khereyji"
+       "president": "Mohammed Al-Khereyji",
+       "rep": 5740
       },
       {
        "name": "Real Obiedo",
@@ -53439,7 +53568,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Estadio Karlos Tartiere",
        "cap": 30500,
-       "president": "Martin Pelaes"
+       "president": "Martin Pelaes",
+       "rep": 5570
       },
       {
        "name": "UD Las Parmas",
@@ -53848,7 +53978,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Estadio Gran Kanaria",
        "cap": 32400,
-       "president": "Miguel Angel Ramires"
+       "president": "Miguel Angel Ramires",
+       "rep": 5740
       },
       {
        "name": "Granadda CF",
@@ -54164,7 +54295,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Nuevo Los Karmenes",
        "cap": 19336,
-       "president": "Sofia Yeng"
+       "president": "Sofia Yeng",
+       "rep": 5370
       },
       {
        "name": "CD Casteljon",
@@ -54432,7 +54564,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Estadi Kastalia",
        "cap": 15500,
-       "president": "Haralabos Vulgaris"
+       "president": "Haralabos Vulgaris",
+       "rep": 4470
       },
       {
        "name": "CD Leganez",
@@ -54773,7 +54906,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Estadio de Butarke",
        "cap": 12454,
-       "president": "Jeff Lunow"
+       "president": "Jeff Lunow",
+       "rep": 5370
       },
       {
        "name": "Sportin Gijon",
@@ -55127,7 +55261,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Estadio El Molinonn",
        "cap": 29371,
-       "president": "Jose Riesttra"
+       "president": "Jose Riesttra",
+       "rep": 4850
       },
       {
        "name": "Real Valladolit",
@@ -55530,7 +55665,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Estadio Jose Zorilla",
        "cap": 27618,
-       "president": "Gabriel Solarez"
+       "president": "Gabriel Solarez",
+       "rep": 5370
       },
       {
        "name": "SD Eybar",
@@ -55884,7 +56020,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Estadio Ipuruya",
        "cap": 8164,
-       "president": "Amaia Gorostisa"
+       "president": "Amaia Gorostisa",
+       "rep": 4710
       },
       {
        "name": "Cadis CF",
@@ -56154,7 +56291,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Nuevo Mirandila",
        "cap": 20724,
-       "president": "Manuel Viskaino"
+       "president": "Manuel Viskaino",
+       "rep": 5130
       },
       {
        "name": "Burgoz CF",
@@ -56422,7 +56560,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Estadio El Plantyo",
        "cap": 12194,
-       "president": "Marselo Figoli"
+       "president": "Marselo Figoli",
+       "rep": 3950
       },
       {
        "name": "Albasete BP",
@@ -56784,7 +56923,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Estadio Karlos Belmonte",
        "cap": 17524,
-       "president": "Georges Kabshi"
+       "president": "Georges Kabshi",
+       "rep": 3950
       },
       {
        "name": "Cordova CF",
@@ -57063,7 +57203,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Estadio Nuevo Arkangel",
        "cap": 21822,
-       "president": "Antonio Fernandez Monterubio"
+       "president": "Antonio Fernandez Monterubio",
+       "rep": 4190
       },
       {
        "name": "CD Tenerifa",
@@ -57382,7 +57523,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Heliodoro Rodrigues Lopes",
        "cap": 22824,
-       "president": "Rayko Garsia"
+       "president": "Rayko Garsia",
+       "rep": 4380
       },
       {
        "name": "FC Andora",
@@ -57643,7 +57785,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Nou Estadi de la FAFF",
        "cap": 5000,
-       "president": "Ferran Vilaseka"
+       "president": "Ferran Vilaseka",
+       "rep": 3660
       },
       {
        "name": "AD Seuta",
@@ -57916,7 +58059,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Estadio Alfonso Murubbe",
        "cap": 6500,
-       "president": "Luhay Hamiddo"
+       "president": "Luhay Hamiddo",
+       "rep": 3290
       }
      ]
     }
@@ -58556,8 +58700,8 @@ export const DEFAULT_PACK: DataPack = {
      "promoted": 0,
      "relegated": 3,
      "weekday": 5,
-     "repTop": 8900,
-     "repBottom": 6000,
+     "repTop": 9000,
+     "repBottom": 6150,
      "teams": [
       {
        "name": "Intar Milano",
@@ -59042,7 +59186,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Giuseppe Meazzo",
        "cap": 75817,
-       "president": "Giuseppe Marotte"
+       "president": "Giuseppe Marotte",
+       "rep": 8950
       },
       {
        "name": "SSC Napolli",
@@ -59554,7 +59699,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Diego Armando Maradone",
        "cap": 54726,
-       "president": "Aurelio De Laurentis"
+       "president": "Aurelio De Laurentis",
+       "rep": 8420
       },
       {
        "name": "Juventos",
@@ -60101,7 +60247,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Juventos Stadion",
        "cap": 41507,
-       "president": "Gianluca Ferrera"
+       "president": "Gianluca Ferrera",
+       "rep": 9000
       },
       {
        "name": "AS Rona",
@@ -60548,7 +60695,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stadio Olimpiko",
        "cap": 70634,
-       "president": "Dan Friedkan"
+       "president": "Dan Friedkan",
+       "rep": 8340
       },
       {
        "name": "AC Milen",
@@ -60990,7 +61138,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "San Sira",
        "cap": 75817,
-       "president": "Paolo Scarone"
+       "president": "Paolo Scarone",
+       "rep": 8770
       },
       {
        "name": "Atalenta",
@@ -61480,7 +61629,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stadio di Bergamu",
        "cap": 24950,
-       "president": "Antonio Percasso"
+       "president": "Antonio Percasso",
+       "rep": 8100
       },
       {
        "name": "Comu 1907",
@@ -61996,7 +62146,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Giuseppe Sinigaglio",
        "cap": 13602,
-       "president": "Mirwan Suwarto"
+       "president": "Mirwan Suwarto",
+       "rep": 6790
       },
       {
        "name": "Fiorentino",
@@ -62482,7 +62633,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Artemio Franci",
        "cap": 43147,
-       "president": "Giuseppe Commisto"
+       "president": "Giuseppe Commisto",
+       "rep": 7530
       },
       {
        "name": "SS Lazzio",
@@ -62989,7 +63141,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Olimpiko di Roma",
        "cap": 70634,
-       "president": "Claudio Lotiti"
+       "president": "Claudio Lotiti",
+       "rep": 7680
       },
       {
        "name": "Bologno FC",
@@ -63475,7 +63628,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Renato Dall'Aro",
        "cap": 36462,
-       "president": "Joey Saputi"
+       "president": "Joey Saputi",
+       "rep": 7450
       },
       {
        "name": "Torimo FC",
@@ -63957,7 +64111,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Olimpico Grande Torimo",
        "cap": 27958,
-       "president": "Urbano Cairu"
+       "president": "Urbano Cairu",
+       "rep": 7040
       },
       {
        "name": "Sassuola",
@@ -64393,7 +64548,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Citta del Tricolora",
        "cap": 21525,
-       "president": "Carlo Rosso"
+       "president": "Carlo Rosso",
+       "rep": 6710
       },
       {
        "name": "Udinesa",
@@ -64823,7 +64979,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stadio Friuly",
        "cap": 25144,
-       "president": "Franco Soldato"
+       "president": "Franco Soldato",
+       "rep": 6790
       },
       {
        "name": "Genoe CFC",
@@ -65260,7 +65417,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Luigi Ferraras",
        "cap": 33205,
-       "president": "Dan Suco"
+       "president": "Dan Suco",
+       "rep": 6790
       },
       {
        "name": "Parna Calcio",
@@ -65671,7 +65829,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Ennio Tardino",
        "cap": 22352,
-       "president": "Kyle Krauze"
+       "president": "Kyle Krauze",
+       "rep": 6550
       },
       {
        "name": "Cagliaro",
@@ -66132,7 +66291,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Domos Arena",
        "cap": 16416,
-       "president": "Tommaso Giulino"
+       "president": "Tommaso Giulino",
+       "rep": 6550
       },
       {
        "name": "US Lecca",
@@ -66540,7 +66700,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Via del Maro",
        "cap": 31533,
-       "president": "Saverio Sticchi Damiano"
+       "president": "Saverio Sticchi Damiano",
+       "rep": 6370
       },
       {
        "name": "Venezio FC",
@@ -67013,7 +67174,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Pier Luigi Penza",
        "cap": 11150,
-       "president": "Francesca Bodia"
+       "president": "Francesca Bodia",
+       "rep": 6150
       }
      ]
     },
@@ -67024,8 +67186,8 @@ export const DEFAULT_PACK: DataPack = {
      "promoted": 3,
      "relegated": 0,
      "weekday": 6,
-     "repTop": 5900,
-     "repBottom": 4000,
+     "repTop": 6030,
+     "repBottom": 3490,
      "teams": [
       {
        "name": "Hellas Verone",
@@ -67411,7 +67573,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Marcantonio Bentegoda",
        "cap": 39211,
-       "president": "Italo Zanzo"
+       "president": "Italo Zanzo",
+       "rep": 6030
       },
       {
        "name": "Palerno FC",
@@ -67858,7 +68021,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Renzo Barbero",
        "cap": 36365,
-       "president": "Dario Mirro"
+       "president": "Dario Mirro",
+       "rep": 5740
       },
       {
        "name": "Piza SC",
@@ -68258,7 +68422,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Arena Garibalda",
        "cap": 12508,
-       "president": "Giuseppe Corrada"
+       "president": "Giuseppe Corrada",
+       "rep": 5740
       },
       {
        "name": "Cremonesa",
@@ -68641,7 +68806,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Giovanni Zino",
        "cap": 16003,
-       "president": "Francesco Dino"
+       "president": "Francesco Dino",
+       "rep": 5890
       },
       {
        "name": "Modeno FC",
@@ -68963,7 +69129,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Alberto Braglio",
        "cap": 21151,
-       "president": "Carlo Rivetto"
+       "president": "Carlo Rivetto",
+       "rep": 4850
       },
       {
        "name": "Empolo FC",
@@ -69271,7 +69438,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Carlo Castellano",
        "cap": 16284,
-       "president": "Fabrizio Corso"
+       "president": "Fabrizio Corso",
+       "rep": 5570
       },
       {
        "name": "Cesene FC",
@@ -69595,7 +69763,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Dino Manuzzo",
        "cap": 23860,
-       "president": "John Aiella"
+       "president": "John Aiella",
+       "rep": 4470
       },
       {
        "name": "Sampdorio",
@@ -69939,7 +70108,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Luigi Ferrario",
        "cap": 33205,
-       "president": "Matteo Manfreda"
+       "president": "Matteo Manfreda",
+       "rep": 5570
       },
       {
        "name": "US Avellina",
@@ -70293,7 +70463,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Partenio-Lombarda",
        "cap": 11688,
-       "president": "Angelo D'Agostina"
+       "president": "Angelo D'Agostina",
+       "rep": 4190
       },
       {
        "name": "Catanzara",
@@ -70587,7 +70758,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Nicola Ceravola",
        "cap": 14650,
-       "president": "Floriano Nota"
+       "president": "Floriano Nota",
+       "rep": 4190
       },
       {
        "name": "Calcio Padove",
@@ -70984,7 +71156,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stadio Euganio",
        "cap": 18060,
-       "president": "Francesco Peghim"
+       "president": "Francesco Peghim",
+       "rep": 3950
       },
       {
        "name": "LR Vicenzo",
@@ -71361,7 +71534,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Romeo Menta",
        "cap": 12000,
-       "president": "Stefano Rosse"
+       "president": "Stefano Rosse",
+       "rep": 3950
       },
       {
        "name": "Mantove 1911",
@@ -71667,7 +71841,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Danilo Martello",
        "cap": 14844,
-       "president": "Filippo Piccolo"
+       "president": "Filippo Piccolo",
+       "rep": 3810
       },
       {
        "name": "FC Sudtyrol",
@@ -71974,7 +72149,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stadio Drusa",
        "cap": 5539,
-       "president": "Gerhard Compar"
+       "president": "Gerhard Compar",
+       "rep": 3810
       },
       {
        "name": "Juve Stabio",
@@ -72263,7 +72439,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Romeo Mento",
        "cap": 7642,
-       "president": "Andrea Langello"
+       "president": "Andrea Langello",
+       "rep": 3660
       },
       {
        "name": "Beneventa",
@@ -72601,7 +72778,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Ciro Vigorita",
        "cap": 16867,
-       "president": "Oreste Vigorito"
+       "president": "Oreste Vigorito",
+       "rep": 4190
       },
       {
        "name": "Ascolo Calcio",
@@ -72989,7 +73167,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Cino e Lillo Del Duco",
        "cap": 11326,
-       "president": "Bernardino Passero"
+       "president": "Bernardino Passero",
+       "rep": 3810
       },
       {
        "name": "SS Arezza",
@@ -73349,7 +73528,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Citta di Arezza",
        "cap": 13128,
-       "president": "Guglielmo Manza"
+       "president": "Guglielmo Manza",
+       "rep": 3490
       }
      ]
     }
@@ -73987,8 +74167,8 @@ export const DEFAULT_PACK: DataPack = {
      "promoted": 0,
      "relegated": 3,
      "weekday": 5,
-     "repTop": 8700,
-     "repBottom": 5600,
+     "repTop": 9800,
+     "repBottom": 5250,
      "teams": [
       {
        "name": "Paris Saint-Germein",
@@ -74424,7 +74604,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Parc des Princez",
        "cap": 47929,
-       "president": "Nasser Al-Khelaify"
+       "president": "Nasser Al-Khelaify",
+       "rep": 9800
       },
       {
        "name": "Olympique Lyonn",
@@ -74883,7 +75064,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Parc Olympique Lyonnes",
        "cap": 59186,
-       "president": "Michele Keng"
+       "president": "Michele Keng",
+       "rep": 8270
       },
       {
        "name": "AS Monako",
@@ -75338,7 +75520,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade Luis II",
        "cap": 16360,
-       "president": "Dmitri Rybolovlov"
+       "president": "Dmitri Rybolovlov",
+       "rep": 8050
       },
       {
        "name": "Olympique Marseile",
@@ -75767,7 +75950,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade Velodrame",
        "cap": 67394,
-       "president": "Stephane Richart"
+       "president": "Stephane Richart",
+       "rep": 8450
       },
       {
        "name": "LOSC Lile",
@@ -76159,7 +76343,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade Pierre-Mauroi",
        "cap": 50186,
-       "president": "Olivier Letand"
+       "president": "Olivier Letand",
+       "rep": 7720
       },
       {
        "name": "RC Lenz",
@@ -76587,7 +76772,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade Bollaert-Delelys",
        "cap": 38223,
-       "president": "Joseph Oughourlien"
+       "president": "Joseph Oughourlien",
+       "rep": 7270
       },
       {
        "name": "Stade Rennas",
@@ -76958,7 +77144,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Roazhan Park",
        "cap": 29778,
-       "president": "Arnaud Pouile"
+       "president": "Arnaud Pouile",
+       "rep": 7370
       },
       {
        "name": "Parris FC",
@@ -77377,7 +77564,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade Jean-Bouen",
        "cap": 19904,
-       "president": "Pierre Ferracchi"
+       "president": "Pierre Ferracchi",
+       "rep": 6750
       },
       {
        "name": "RC Strasbourgh",
@@ -77746,7 +77934,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade de la Meinou",
        "cap": 32000,
-       "president": "Marc Kellar"
+       "president": "Marc Kellar",
+       "rep": 7160
       },
       {
        "name": "OGC Nise",
@@ -78161,7 +78350,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade de Nise",
        "cap": 36178,
-       "president": "Jean-Pierre Rivare"
+       "president": "Jean-Pierre Rivare",
+       "rep": 7270
       },
       {
        "name": "Toulouze FC",
@@ -78489,7 +78679,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stadium de Toulouze",
        "cap": 33150,
-       "president": "Olivier Cloarek"
+       "president": "Olivier Cloarek",
+       "rep": 6570
       },
       {
        "name": "Stade Brast",
@@ -78870,7 +79061,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade Francis-Le Bley",
        "cap": 15931,
-       "president": "Denis Le Saimt"
+       "president": "Denis Le Saimt",
+       "rep": 6480
       },
       {
        "name": "FC Loriant",
@@ -79186,7 +79378,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade du Moustoar",
        "cap": 18890,
-       "president": "Loic Ferri"
+       "president": "Loic Ferri",
+       "rep": 6140
       },
       {
        "name": "AJ Auxere",
@@ -79541,7 +79734,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade Abbe-Deschamp",
        "cap": 18541,
-       "president": "Baptiste Malherbo"
+       "president": "Baptiste Malherbo",
+       "rep": 6000
       },
       {
        "name": "Le Havra AC",
@@ -79898,7 +80092,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade Oceana",
        "cap": 25178,
-       "president": "Jean-Michel Roussiar"
+       "president": "Jean-Michel Roussiar",
+       "rep": 5850
       },
       {
        "name": "Angiers SCO",
@@ -80223,7 +80418,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade Raymond-Kopo",
        "cap": 19800,
-       "president": "Romain Chabame"
+       "president": "Romain Chabame",
+       "rep": 5850
       },
       {
        "name": "Le Manz FC",
@@ -80537,7 +80733,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade Marie-Marvingh",
        "cap": 25064,
-       "president": "Thierry Gomes"
+       "president": "Thierry Gomes",
+       "rep": 5250
       },
       {
        "name": "ES Troyas",
@@ -80785,7 +80982,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade de l'Aubo",
        "cap": 20400,
-       "president": "Edwin Pindy"
+       "president": "Edwin Pindy",
+       "rep": 5480
       }
      ]
     },
@@ -80796,8 +80994,8 @@ export const DEFAULT_PACK: DataPack = {
      "promoted": 3,
      "relegated": 0,
      "weekday": 6,
-     "repTop": 5500,
-     "repBottom": 3700,
+     "repTop": 6380,
+     "repBottom": 3600,
      "teams": [
       {
        "name": "AS Saint-Etienn",
@@ -81147,7 +81345,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade Geoffroy-Guichart",
        "cap": 41965,
-       "president": "Ivan Gazidas"
+       "president": "Ivan Gazidas",
+       "rep": 6380
       },
       {
        "name": "FC Nantez",
@@ -81530,7 +81729,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade de la Beaujoine",
        "cap": 35322,
-       "president": "Waldemar Kito"
+       "president": "Waldemar Kito",
+       "rep": 6380
       },
       {
        "name": "Stade de Reins",
@@ -81813,7 +82013,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade Auguste-Delaume",
        "cap": 21029,
-       "president": "Jean-Pierre Caillet"
+       "president": "Jean-Pierre Caillet",
+       "rep": 6140
       },
       {
        "name": "FC Mets",
@@ -82143,7 +82344,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade Saint-Symphorian",
        "cap": 28786,
-       "president": "Bernard Serrin"
+       "president": "Bernard Serrin",
+       "rep": 5850
       },
       {
        "name": "Montpelier HSC",
@@ -82407,7 +82609,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade de la Mossan",
        "cap": 32900,
-       "president": "Laurent Nicolin"
+       "president": "Laurent Nicolin",
+       "rep": 5850
       },
       {
        "name": "EA Guingamb",
@@ -82644,7 +82847,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade de Roudouroux",
        "cap": 18462,
-       "president": "Fred Legrant"
+       "president": "Fred Legrant",
+       "rep": 4670
       },
       {
        "name": "Red Ster FC",
@@ -82870,7 +83074,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade Bauar",
        "cap": 10000,
-       "president": "Patrice Hadad"
+       "president": "Patrice Hadad",
+       "rep": 4300
       },
       {
        "name": "Pao FC",
@@ -83142,7 +83347,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Nouste Canp",
        "cap": 4031,
-       "president": "Bernard Laporte-Fraye"
+       "president": "Bernard Laporte-Fraye",
+       "rep": 4060
       },
       {
        "name": "Clermond Foot",
@@ -83376,7 +83582,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade Gabriel-Montpiet",
        "cap": 11980,
-       "president": "Ahmet Schaeffer"
+       "president": "Ahmet Schaeffer",
+       "rep": 4590
       },
       {
        "name": "FC Annecie",
@@ -83651,7 +83858,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Parc des Sports d'Annecie",
        "cap": 15660,
-       "president": "Sébastien Faraglio"
+       "president": "Sébastien Faraglio",
+       "rep": 3930
       },
       {
        "name": "Grenobla Foot 38",
@@ -83852,7 +84060,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade des Alpas",
        "cap": 20068,
-       "president": "Max Marti"
+       "president": "Max Marti",
+       "rep": 4190
       },
       {
        "name": "USL Dunkerke",
@@ -84058,7 +84267,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade Marcel-Tribot",
        "cap": 4933,
-       "president": "Edwin Pindy"
+       "president": "Edwin Pindy",
+       "rep": 3930
       },
       {
        "name": "Rodes AF",
@@ -84288,7 +84498,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade Paul-Lignan",
        "cap": 5955,
-       "president": "Pierre-Olivier Murot"
+       "president": "Pierre-Olivier Murot",
+       "rep": 3930
       },
       {
        "name": "AS Nancie",
@@ -84517,7 +84728,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade Marcel-Picaut",
        "cap": 20087,
-       "president": "Krishen Sudd"
+       "president": "Krishen Sudd",
+       "rep": 4300
       },
       {
        "name": "Stade Lavel",
@@ -84828,7 +85040,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade Francis-Le Bassar",
        "cap": 18607,
-       "president": "Laurent Lairi"
+       "president": "Laurent Lairi",
+       "rep": 3930
       },
       {
        "name": "Dijonn FCO",
@@ -85083,7 +85296,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade Gaston-Gérart",
        "cap": 15995,
-       "president": "Pierre-Henri Debalon"
+       "president": "Pierre-Henri Debalon",
+       "rep": 4060
       },
       {
        "name": "FC Sochau",
@@ -85346,7 +85560,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade Auguste-Bonel",
        "cap": 20005,
-       "president": "Jean-Claude Plessie"
+       "president": "Jean-Claude Plessie",
+       "rep": 4300
       },
       {
        "name": "US Boulonge",
@@ -85563,7 +85778,8 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "ground": "Stade de la Libératian",
        "cap": 8700,
-       "president": "Reinold Delatre"
+       "president": "Reinold Delatre",
+       "rep": 3600
       }
      ]
     }
@@ -90651,6 +90867,5934 @@ export const DEFAULT_PACK: DataPack = {
     "Basilashvili",
     "Gurgenidze",
     "Mamardashvili"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "ROU",
+   "name": "Romanya",
+   "firstNames": [
+    "Andrei",
+    "Ion",
+    "Mihai",
+    "Alexandru",
+    "Marian",
+    "Vasile",
+    "Florin",
+    "Gheorghe",
+    "Cristian",
+    "Daniel",
+    "Bogdan",
+    "Stefan",
+    "Radu",
+    "Adrian",
+    "Sorin",
+    "Catalin",
+    "Nicolae",
+    "Dumitru",
+    "Razvan",
+    "Lucian",
+    "Costel",
+    "Viorel",
+    "Octavian",
+    "Ciprian"
+   ],
+   "lastNames": [
+    "Popescu",
+    "Ionescu",
+    "Popa",
+    "Stan",
+    "Dumitru",
+    "Gheorghe",
+    "Constantin",
+    "Marin",
+    "Serban",
+    "Matei",
+    "Dinu",
+    "Radu",
+    "Mocanu",
+    "Ilie",
+    "Tudor",
+    "Barbu",
+    "Preda",
+    "Nistor",
+    "Ciobanu",
+    "Stoica",
+    "Munteanu",
+    "Lazar",
+    "Voicu",
+    "Dragomir",
+    "Moldovan",
+    "Cristea",
+    "Enache",
+    "Toma"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "CAN",
+   "name": "Kanada",
+   "firstNames": [
+    "Liam",
+    "Noah",
+    "Ethan",
+    "Lucas",
+    "Jacob",
+    "Nathan",
+    "Ryan",
+    "Connor",
+    "Tyler",
+    "Brandon",
+    "Dylan",
+    "Mason",
+    "Owen",
+    "Logan",
+    "Jordan",
+    "Cole",
+    "Evan",
+    "Trevor",
+    "Kyle",
+    "Derek",
+    "Scott",
+    "Graham",
+    "Justin",
+    "Cameron"
+   ],
+   "lastNames": [
+    "Smith",
+    "Brown",
+    "Tremblay",
+    "Martin",
+    "Roy",
+    "Wilson",
+    "MacDonald",
+    "Gagnon",
+    "Johnson",
+    "Taylor",
+    "Campbell",
+    "Anderson",
+    "Leblanc",
+    "Lee",
+    "Clarke",
+    "Bouchard",
+    "Gauthier",
+    "Morin",
+    "Fraser",
+    "Murray",
+    "Stewart",
+    "Thompson",
+    "Cote",
+    "Fortin",
+    "Wong",
+    "Singh",
+    "Robertson",
+    "Mitchell"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "GAM",
+   "name": "Gambiya",
+   "firstNames": [
+    "Lamin",
+    "Modou",
+    "Ousman",
+    "Omar",
+    "Ebrima",
+    "Alieu",
+    "Bakary",
+    "Sheriff",
+    "Musa",
+    "Pa Modou",
+    "Abdoulie",
+    "Foday",
+    "Saikou",
+    "Sulayman",
+    "Buba",
+    "Yankuba",
+    "Mamadou",
+    "Kebba",
+    "Malick",
+    "Njie",
+    "Babucarr",
+    "Dawda",
+    "Ismaila",
+    "Sainey"
+   ],
+   "lastNames": [
+    "Jallow",
+    "Ceesay",
+    "Sanneh",
+    "Touray",
+    "Darboe",
+    "Jammeh",
+    "Bojang",
+    "Sowe",
+    "Camara",
+    "Njie",
+    "Jobe",
+    "Sillah",
+    "Conteh",
+    "Manneh",
+    "Drammeh",
+    "Colley",
+    "Barrow",
+    "Janneh",
+    "Faye",
+    "Jatta",
+    "Badjie",
+    "Kinteh",
+    "Fatty",
+    "Sisay",
+    "Gaye",
+    "Trawally",
+    "Marong",
+    "Saidy"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "GUI",
+   "name": "Gine",
+   "firstNames": [
+    "Mamadou",
+    "Ibrahima",
+    "Sekou",
+    "Mohamed",
+    "Alpha",
+    "Aboubacar",
+    "Moussa",
+    "Ousmane",
+    "Thierno",
+    "Amadou",
+    "Souleymane",
+    "Lansana",
+    "Fode",
+    "Karamoko",
+    "Boubacar",
+    "Naby",
+    "Sory",
+    "Mamady",
+    "Abdoulaye",
+    "Elhadj",
+    "Facinet",
+    "Saliou",
+    "Kemoko",
+    "Bangaly"
+   ],
+   "lastNames": [
+    "Camara",
+    "Diallo",
+    "Bah",
+    "Soumah",
+    "Keita",
+    "Barry",
+    "Sylla",
+    "Conde",
+    "Toure",
+    "Sow",
+    "Bangoura",
+    "Traore",
+    "Kourouma",
+    "Fofana",
+    "Doumbouya",
+    "Cisse",
+    "Kaba",
+    "Sidibe",
+    "Sano",
+    "Balde",
+    "Konate",
+    "Oularé",
+    "Yansane",
+    "Sangare",
+    "Diakite",
+    "Magassouba",
+    "Touré",
+    "Haidara"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "SVN",
+   "name": "Slovenya",
+   "firstNames": [
+    "Luka",
+    "Jan",
+    "Matej",
+    "Matic",
+    "Anže",
+    "Nejc",
+    "Žiga",
+    "Tilen",
+    "Rok",
+    "Blaž",
+    "Gregor",
+    "Primož",
+    "Miha",
+    "Aleš",
+    "Domen",
+    "Urban",
+    "Jure",
+    "Simon",
+    "Klemen",
+    "Andraž",
+    "Tadej",
+    "Marko",
+    "Boštjan",
+    "Dejan"
+   ],
+   "lastNames": [
+    "Novak",
+    "Horvat",
+    "Kovačič",
+    "Krajnc",
+    "Zupančič",
+    "Potočnik",
+    "Kos",
+    "Vidmar",
+    "Golob",
+    "Turk",
+    "Kralj",
+    "Mlakar",
+    "Bizjak",
+    "Žagar",
+    "Hribar",
+    "Korošec",
+    "Kovač",
+    "Pavlin",
+    "Oblak",
+    "Zupan",
+    "Božič",
+    "Kotnik",
+    "Petek",
+    "Mohorič",
+    "Rozman",
+    "Lah",
+    "Jerman",
+    "Debeljak"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "FIN",
+   "name": "Finlandiya",
+   "firstNames": [
+    "Mikko",
+    "Jari",
+    "Antti",
+    "Juha",
+    "Timo",
+    "Matti",
+    "Jukka",
+    "Ville",
+    "Tuomas",
+    "Eero",
+    "Teemu",
+    "Lauri",
+    "Janne",
+    "Petri",
+    "Sami",
+    "Olli",
+    "Joonas",
+    "Aleksi",
+    "Henri",
+    "Markus",
+    "Kalle",
+    "Risto",
+    "Pekka",
+    "Eetu"
+   ],
+   "lastNames": [
+    "Korhonen",
+    "Virtanen",
+    "Mäkinen",
+    "Nieminen",
+    "Mäkelä",
+    "Hämäläinen",
+    "Laine",
+    "Heikkinen",
+    "Koskinen",
+    "Järvinen",
+    "Lehtonen",
+    "Lehtinen",
+    "Saarinen",
+    "Salminen",
+    "Heinonen",
+    "Niemi",
+    "Heiskanen",
+    "Kinnunen",
+    "Salonen",
+    "Turunen",
+    "Salo",
+    "Laitinen",
+    "Tuominen",
+    "Rantanen",
+    "Karjalainen",
+    "Jokinen",
+    "Mattila",
+    "Savolainen"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "ISL",
+   "name": "İzlanda",
+   "firstNames": [
+    "Jón",
+    "Gunnar",
+    "Sigurður",
+    "Guðmundur",
+    "Ólafur",
+    "Magnús",
+    "Einar",
+    "Kristján",
+    "Stefán",
+    "Björn",
+    "Árni",
+    "Haraldur",
+    "Þorsteinn",
+    "Helgi",
+    "Birkir",
+    "Arnar",
+    "Hjalti",
+    "Viktor",
+    "Aron",
+    "Kári",
+    "Ragnar",
+    "Sveinn",
+    "Eiríkur",
+    "Bjarni"
+   ],
+   "lastNames": [
+    "Jónsson",
+    "Sigurðsson",
+    "Guðmundsson",
+    "Gunnarsson",
+    "Ólafsson",
+    "Einarsson",
+    "Magnússon",
+    "Kristjánsson",
+    "Stefánsson",
+    "Björnsson",
+    "Árnason",
+    "Haraldsson",
+    "Þorsteinsson",
+    "Helgason",
+    "Pálsson",
+    "Arnarson",
+    "Jóhannsson",
+    "Karlsson",
+    "Hallgrímsson",
+    "Þórðarson",
+    "Ragnarsson",
+    "Sveinsson",
+    "Eiríksson",
+    "Bjarnason",
+    "Halldórsson",
+    "Finnbogason",
+    "Hermannsson",
+    "Baldursson"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "GNB",
+   "name": "Gine-Bissau",
+   "firstNames": [
+    "Joao",
+    "Mamadu",
+    "Carlos",
+    "Fernando",
+    "Domingos",
+    "Jorge",
+    "Alberto",
+    "Pedro",
+    "Manuel",
+    "Armando",
+    "Cipriano",
+    "Braima",
+    "Sori",
+    "Luis",
+    "Mario",
+    "Eduardo",
+    "Jose",
+    "Antonio",
+    "Abdu",
+    "Ladji",
+    "Aliu",
+    "Tomas",
+    "Sambu",
+    "Quintino"
+   ],
+   "lastNames": [
+    "Embalo",
+    "Cande",
+    "Mendes",
+    "Sanha",
+    "Vieira",
+    "Gomes",
+    "Correia",
+    "Djalo",
+    "Fernandes",
+    "Pereira",
+    "Sa",
+    "Nanque",
+    "Indi",
+    "Mane",
+    "Camara",
+    "Sambu",
+    "Barbosa",
+    "Biai",
+    "Bull",
+    "Te",
+    "Dias",
+    "Lopes",
+    "Cassama",
+    "Sanca",
+    "Handem",
+    "Baldé",
+    "Pinto",
+    "Silva"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "TUN",
+   "name": "Tunus",
+   "firstNames": [
+    "Mohamed",
+    "Ahmed",
+    "Ali",
+    "Youssef",
+    "Karim",
+    "Hamza",
+    "Mehdi",
+    "Walid",
+    "Anis",
+    "Slim",
+    "Sami",
+    "Nizar",
+    "Houssem",
+    "Oussama",
+    "Fares",
+    "Amine",
+    "Bilel",
+    "Wassim",
+    "Skander",
+    "Khalil",
+    "Aymen",
+    "Marouane",
+    "Ghassen",
+    "Riadh"
+   ],
+   "lastNames": [
+    "Ben Salah",
+    "Trabelsi",
+    "Jebali",
+    "Bouazizi",
+    "Gharbi",
+    "Mejri",
+    "Chaabane",
+    "Hammami",
+    "Ben Ali",
+    "Mansour",
+    "Sassi",
+    "Khelifi",
+    "Ben Youssef",
+    "Zouari",
+    "Dridi",
+    "Amri",
+    "Bouzid",
+    "Maaloul",
+    "Jlassi",
+    "Hamdi",
+    "Ayari",
+    "Ferchichi",
+    "Belhaj",
+    "Karoui",
+    "Nasri",
+    "Rezgui",
+    "Saidi",
+    "Haddad"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "ANG",
+   "name": "Angola",
+   "firstNames": [
+    "Joao",
+    "Manuel",
+    "Antonio",
+    "Jose",
+    "Domingos",
+    "Paulo",
+    "Pedro",
+    "Carlos",
+    "Fernando",
+    "Miguel",
+    "Luis",
+    "Alberto",
+    "Mateus",
+    "Eduardo",
+    "Mario",
+    "Afonso",
+    "Bento",
+    "Isaias",
+    "Nelson",
+    "Hélder",
+    "Garcia",
+    "Ricardo",
+    "Abel",
+    "Tomas"
+   ],
+   "lastNames": [
+    "Silva",
+    "Santos",
+    "Fernandes",
+    "Pereira",
+    "Gomes",
+    "Neto",
+    "Dos Santos",
+    "Costa",
+    "Lopes",
+    "Mendes",
+    "Cardoso",
+    "Baptista",
+    "Sebastiao",
+    "Domingos",
+    "Carvalho",
+    "Ferreira",
+    "Miguel",
+    "Antonio",
+    "Francisco",
+    "Joao",
+    "Manuel",
+    "Pinto",
+    "Rodrigues",
+    "Vieira",
+    "Ribeiro",
+    "Teixeira",
+    "Lourenco",
+    "Bento"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "GAB",
+   "name": "Gabon",
+   "firstNames": [
+    "Jean",
+    "Pierre",
+    "Serge",
+    "Brice",
+    "Guy",
+    "Alain",
+    "Hervé",
+    "Patrick",
+    "Christian",
+    "Eric",
+    "Landry",
+    "Rodrigue",
+    "Franck",
+    "Didier",
+    "Thierry",
+    "Cedric",
+    "Steeve",
+    "Junior",
+    "Aubin",
+    "Jean-Claude",
+    "Noël",
+    "Fabrice",
+    "Arnaud",
+    "Médard"
+   ],
+   "lastNames": [
+    "Mbouma",
+    "Nzamba",
+    "Obiang",
+    "Ndong",
+    "Moussavou",
+    "Mintsa",
+    "Nguema",
+    "Ondo",
+    "Mba",
+    "Essono",
+    "Moukagni",
+    "Bongo",
+    "Ngoua",
+    "Mouity",
+    "Nzigou",
+    "Boussougou",
+    "Mabicka",
+    "Mouloungui",
+    "Ekomi",
+    "Nang",
+    "Ovono",
+    "Mboumba",
+    "Ntoutoume",
+    "Engonga",
+    "Ayo",
+    "Koumba",
+    "Biyoghe",
+    "Oyane"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "ISR",
+   "name": "İsrail",
+   "firstNames": [
+    "David",
+    "Yossi",
+    "Avi",
+    "Moshe",
+    "Yaakov",
+    "Eitan",
+    "Ori",
+    "Noam",
+    "Itay",
+    "Amir",
+    "Guy",
+    "Omer",
+    "Tal",
+    "Eran",
+    "Ronen",
+    "Shlomi",
+    "Dror",
+    "Nir",
+    "Lior",
+    "Yoav",
+    "Doron",
+    "Gal",
+    "Rami",
+    "Uri"
+   ],
+   "lastNames": [
+    "Cohen",
+    "Levi",
+    "Mizrahi",
+    "Peretz",
+    "Biton",
+    "Dahan",
+    "Avraham",
+    "Friedman",
+    "Malka",
+    "Azulay",
+    "Katz",
+    "Yosef",
+    "Amar",
+    "Ohayon",
+    "Hadad",
+    "Gabay",
+    "Ben David",
+    "Shapira",
+    "Goldberg",
+    "Weiss",
+    "Barak",
+    "Segal",
+    "Sasson",
+    "Baruch",
+    "Elkayam",
+    "Nahum",
+    "Ashkenazi",
+    "Tzur"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "ECU",
+   "name": "Ekvador",
+   "firstNames": [
+    "Luis",
+    "Carlos",
+    "Jose",
+    "Juan",
+    "Diego",
+    "Jorge",
+    "Byron",
+    "Wilson",
+    "Edison",
+    "Washington",
+    "Fernando",
+    "Segundo",
+    "Marco",
+    "Cristian",
+    "Kevin",
+    "Alex",
+    "Henry",
+    "Galo",
+    "Ángel",
+    "Patricio",
+    "Fabricio",
+    "Danny",
+    "Jefferson",
+    "Bryan"
+   ],
+   "lastNames": [
+    "Quispe",
+    "Castillo",
+    "Cevallos",
+    "Vera",
+    "Mendoza",
+    "Zambrano",
+    "Villacis",
+    "Ortiz",
+    "Cedeno",
+    "Alvarado",
+    "Ponce",
+    "Chavez",
+    "Torres",
+    "Macias",
+    "Moreira",
+    "Arroyo",
+    "Intriago",
+    "Paredes",
+    "Guerrero",
+    "Espinoza",
+    "Cuenca",
+    "Velasco",
+    "Loor",
+    "Montenegro",
+    "Cabezas",
+    "Rivera",
+    "Salazar",
+    "Narvaez"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "NIR",
+   "name": "Kuzey İrlanda",
+   "firstNames": [
+    "Declan",
+    "Conor",
+    "Ciaran",
+    "Padraig",
+    "Sean",
+    "Liam",
+    "Aidan",
+    "Rory",
+    "Darren",
+    "Gareth",
+    "Stuart",
+    "Jonathan",
+    "Craig",
+    "Neil",
+    "Gerard",
+    "Kieran",
+    "Brendan",
+    "Colm",
+    "Ryan",
+    "Jamie",
+    "Mark",
+    "Paul",
+    "Stephen",
+    "Ross"
+   ],
+   "lastNames": [
+    "McCormick",
+    "Murphy",
+    "Kelly",
+    "O'Neill",
+    "McAllister",
+    "Gallagher",
+    "Doherty",
+    "Kennedy",
+    "Lynch",
+    "Murray",
+    "Quinn",
+    "Moore",
+    "McLaughlin",
+    "Carr",
+    "Connolly",
+    "Campbell",
+    "Johnston",
+    "Hamilton",
+    "Graham",
+    "Wilson",
+    "Boyle",
+    "Magee",
+    "Hughes",
+    "McKenna",
+    "Robinson",
+    "Patterson",
+    "Donnelly",
+    "Bell"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "BFA",
+   "name": "Burkina Faso",
+   "firstNames": [
+    "Ousmane",
+    "Issouf",
+    "Abdoul",
+    "Adama",
+    "Moussa",
+    "Salif",
+    "Boureima",
+    "Souleymane",
+    "Seydou",
+    "Ibrahim",
+    "Hamidou",
+    "Lassina",
+    "Yacouba",
+    "Idrissa",
+    "Mamadou",
+    "Karim",
+    "Dramane",
+    "Zakaria",
+    "Harouna",
+    "Ismael",
+    "Aboubacar",
+    "Sidiki",
+    "Noufou",
+    "Alassane"
+   ],
+   "lastNames": [
+    "Ouedraogo",
+    "Sawadogo",
+    "Traore",
+    "Kabore",
+    "Zongo",
+    "Compaore",
+    "Sankara",
+    "Nikiema",
+    "Ilboudo",
+    "Sanou",
+    "Diallo",
+    "Tapsoba",
+    "Konate",
+    "Some",
+    "Bambara",
+    "Coulibaly",
+    "Sore",
+    "Ouattara",
+    "Bationo",
+    "Kone",
+    "Yameogo",
+    "Zoungrana",
+    "Dabire",
+    "Belem",
+    "Kafando",
+    "Sana",
+    "Guira",
+    "Tiendrebeogo"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "CHI",
+   "name": "Şili",
+   "firstNames": [
+    "Matias",
+    "Benjamin",
+    "Vicente",
+    "Martin",
+    "Sebastian",
+    "Nicolas",
+    "Cristobal",
+    "Felipe",
+    "Rodrigo",
+    "Claudio",
+    "Patricio",
+    "Francisco",
+    "Gonzalo",
+    "Pablo",
+    "Mauricio",
+    "Ignacio",
+    "Esteban",
+    "Jaime",
+    "Marcelo",
+    "Hector",
+    "Cesar",
+    "Ricardo",
+    "Eduardo",
+    "Alejandro"
+   ],
+   "lastNames": [
+    "Gonzalez",
+    "Munoz",
+    "Rojas",
+    "Diaz",
+    "Perez",
+    "Soto",
+    "Contreras",
+    "Silva",
+    "Martinez",
+    "Sepulveda",
+    "Morales",
+    "Rodriguez",
+    "Lopez",
+    "Araya",
+    "Fuentes",
+    "Hernandez",
+    "Torres",
+    "Espinoza",
+    "Valenzuela",
+    "Castillo",
+    "Tapia",
+    "Reyes",
+    "Gutierrez",
+    "Castro",
+    "Pizarro",
+    "Alvarez",
+    "Vasquez",
+    "Fernandez"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "AUS",
+   "name": "Avustralya",
+   "firstNames": [
+    "Jack",
+    "Oliver",
+    "William",
+    "Thomas",
+    "Lachlan",
+    "Mitchell",
+    "Josh",
+    "Harrison",
+    "Liam",
+    "Callum",
+    "Riley",
+    "Blake",
+    "Hayden",
+    "Brodie",
+    "Jarrod",
+    "Aaron",
+    "Nathan",
+    "Travis",
+    "Troy",
+    "Brett",
+    "Shane",
+    "Luke",
+    "Cooper",
+    "Bradley"
+   ],
+   "lastNames": [
+    "Smith",
+    "Jones",
+    "Williams",
+    "Brown",
+    "Wilson",
+    "Taylor",
+    "Johnson",
+    "White",
+    "Martin",
+    "Anderson",
+    "Thompson",
+    "Nguyen",
+    "Thomas",
+    "Walker",
+    "Harris",
+    "Lee",
+    "Ryan",
+    "Robinson",
+    "Kelly",
+    "King",
+    "Davis",
+    "Hughes",
+    "Campbell",
+    "Murphy",
+    "Stewart",
+    "Clarke",
+    "Fraser",
+    "Morgan"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "CPV",
+   "name": "Yeşil Burun Adaları",
+   "firstNames": [
+    "Carlos",
+    "Jose",
+    "Manuel",
+    "Antonio",
+    "Pedro",
+    "Joao",
+    "Luis",
+    "Daniel",
+    "Eduardo",
+    "Jorge",
+    "Nelson",
+    "Ivan",
+    "Ricardo",
+    "Helder",
+    "Edson",
+    "Gilson",
+    "Marcio",
+    "Wilson",
+    "Eder",
+    "Sidney",
+    "Valdemar",
+    "Bruno",
+    "Danilson",
+    "Elvis"
+   ],
+   "lastNames": [
+    "Monteiro",
+    "Fernandes",
+    "Lopes",
+    "Tavares",
+    "Pereira",
+    "Gomes",
+    "Barros",
+    "Cardoso",
+    "Rodrigues",
+    "Santos",
+    "Duarte",
+    "Silva",
+    "Correia",
+    "Nascimento",
+    "Andrade",
+    "Moreira",
+    "Ramos",
+    "Mendes",
+    "Semedo",
+    "Varela",
+    "Furtado",
+    "Soares",
+    "Brito",
+    "Lima",
+    "Delgado",
+    "Ferreira",
+    "Evora",
+    "Spencer"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "VEN",
+   "name": "Venezuela",
+   "firstNames": [
+    "Jose",
+    "Luis",
+    "Carlos",
+    "Jesus",
+    "Jhon",
+    "Angel",
+    "Miguel",
+    "Gabriel",
+    "Daniel",
+    "Alexander",
+    "Rafael",
+    "Oswaldo",
+    "Wilmer",
+    "Yohan",
+    "Darwin",
+    "Edgar",
+    "Ender",
+    "Ronald",
+    "Franklin",
+    "Ricardo",
+    "Johan",
+    "Andres",
+    "Freddy",
+    "Leonel"
+   ],
+   "lastNames": [
+    "Gonzalez",
+    "Rodriguez",
+    "Hernandez",
+    "Perez",
+    "Garcia",
+    "Martinez",
+    "Lopez",
+    "Ramirez",
+    "Diaz",
+    "Sanchez",
+    "Rivas",
+    "Romero",
+    "Mendoza",
+    "Torres",
+    "Colmenares",
+    "Blanco",
+    "Medina",
+    "Suarez",
+    "Castillo",
+    "Salazar",
+    "Escalona",
+    "Aponte",
+    "Villegas",
+    "Marquez",
+    "Parra",
+    "Carrasquel",
+    "Rincon",
+    "Bravo"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "SUR",
+   "name": "Surinam",
+   "firstNames": [
+    "Ricardo",
+    "Dennis",
+    "Roy",
+    "Kevin",
+    "Raymond",
+    "Steven",
+    "Glenn",
+    "Wilfred",
+    "Sunil",
+    "Rajesh",
+    "Ramon",
+    "Sheldon",
+    "Marvin",
+    "Clifton",
+    "Armand",
+    "Giovanni",
+    "Orlando",
+    "Rudy",
+    "Gregory",
+    "Michel",
+    "Jerry",
+    "Vishal",
+    "Randy",
+    "Dwayne"
+   ],
+   "lastNames": [
+    "Ramdin",
+    "Sewdien",
+    "Bhagwandin",
+    "Lachman",
+    "Sookhlall",
+    "Tjon",
+    "Wijngaarde",
+    "Pinas",
+    "Linger",
+    "Doelwijt",
+    "Kasanmoentalib",
+    "Lie A Fo",
+    "Admiraal",
+    "Hasselbaink",
+    "Djoeroe",
+    "Wong",
+    "Mohan",
+    "Karijodikromo",
+    "Bissessar",
+    "Nurmohamed",
+    "Fraser",
+    "Zeegelaar",
+    "Gummels",
+    "Sital",
+    "Karsodimedjo",
+    "Amatstam",
+    "Ramsaran",
+    "Soeroredjo"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "MNE",
+   "name": "Karadağ",
+   "firstNames": [
+    "Nikola",
+    "Marko",
+    "Stefan",
+    "Milos",
+    "Luka",
+    "Vladimir",
+    "Aleksandar",
+    "Dusan",
+    "Nemanja",
+    "Ivan",
+    "Petar",
+    "Dragan",
+    "Zoran",
+    "Milan",
+    "Predrag",
+    "Branko",
+    "Darko",
+    "Vuk",
+    "Mirko",
+    "Rade",
+    "Goran",
+    "Sasa",
+    "Bojan",
+    "Filip"
+   ],
+   "lastNames": [
+    "Jovanovic",
+    "Vukovic",
+    "Radulovic",
+    "Popovic",
+    "Markovic",
+    "Boskovic",
+    "Perovic",
+    "Knezevic",
+    "Djurovic",
+    "Mijatovic",
+    "Raicevic",
+    "Pavlovic",
+    "Vujovic",
+    "Ivanovic",
+    "Lakovic",
+    "Ljumovic",
+    "Scepanovic",
+    "Savic",
+    "Vucinic",
+    "Radonjic",
+    "Martinovic",
+    "Todorovic",
+    "Kalezic",
+    "Tomasevic",
+    "Rakocevic",
+    "Rondovic",
+    "Stanisic",
+    "Bulatovic"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "MKD",
+   "name": "Kuzey Makedonya",
+   "firstNames": [
+    "Aleksandar",
+    "Marko",
+    "Stefan",
+    "Nikola",
+    "Dejan",
+    "Goran",
+    "Zoran",
+    "Igor",
+    "Vladimir",
+    "Darko",
+    "Ivan",
+    "Bojan",
+    "Boban",
+    "Dragan",
+    "Vasil",
+    "Blagoja",
+    "Trajce",
+    "Filip",
+    "Tome",
+    "Kire",
+    "Ilija",
+    "Sasko",
+    "Jovan",
+    "Risto"
+   ],
+   "lastNames": [
+    "Petrovski",
+    "Stojanovski",
+    "Jovanovski",
+    "Nikolovski",
+    "Trajkovski",
+    "Dimitrovski",
+    "Ilievski",
+    "Georgievski",
+    "Angelovski",
+    "Markovski",
+    "Atanasovski",
+    "Stefanovski",
+    "Ristovski",
+    "Todorovski",
+    "Popovski",
+    "Kostovski",
+    "Spasovski",
+    "Velkovski",
+    "Naumovski",
+    "Mitrevski",
+    "Andonovski",
+    "Arsovski",
+    "Pavlovski",
+    "Lazarevski",
+    "Cvetkovski",
+    "Janevski",
+    "Zdravkovski",
+    "Trpkovski"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "CGO",
+   "name": "Kongo",
+   "firstNames": [
+    "Jean",
+    "Pierre",
+    "Christ",
+    "Prince",
+    "Fabrice",
+    "Merveil",
+    "Dieudonne",
+    "Gael",
+    "Hardy",
+    "Francky",
+    "Cedric",
+    "Thierry",
+    "Rolf",
+    "Delvin",
+    "Varel",
+    "Chancel",
+    "Junior",
+    "Alain",
+    "Herve",
+    "Brice",
+    "Guy",
+    "Patrick",
+    "Cyrille",
+    "Gilbert"
+   ],
+   "lastNames": [
+    "Mbemba",
+    "Makoumbou",
+    "Ndinga",
+    "Moukoko",
+    "Nsimba",
+    "Loubaki",
+    "Mavoungou",
+    "Itoua",
+    "Bakala",
+    "Massamba",
+    "Mouanga",
+    "Ngoma",
+    "Mabiala",
+    "Mvouama",
+    "Kimbembe",
+    "Ondongo",
+    "Mouyoungui",
+    "Bouanga",
+    "Batchi",
+    "Moukila",
+    "Okombi",
+    "Ossete",
+    "Tchicaya",
+    "Mpassi",
+    "Samba",
+    "Lelo",
+    "Nkounkou",
+    "Ganga"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "NZL",
+   "name": "Yeni Zelanda",
+   "firstNames": [
+    "Jack",
+    "Liam",
+    "Ben",
+    "Callum",
+    "Sam",
+    "Joel",
+    "Ryan",
+    "Tim",
+    "Dylan",
+    "Matthew",
+    "Josh",
+    "Hamish",
+    "Jordan",
+    "Nathan",
+    "Luke",
+    "Cameron",
+    "Aaron",
+    "Mitchell",
+    "Bailey",
+    "Connor",
+    "Reuben",
+    "Finn",
+    "Marcus",
+    "Chris"
+   ],
+   "lastNames": [
+    "Smith",
+    "Wilson",
+    "Taylor",
+    "Brown",
+    "Williams",
+    "Walker",
+    "Anderson",
+    "Thompson",
+    "Campbell",
+    "Stewart",
+    "Mitchell",
+    "Scott",
+    "Robertson",
+    "Henderson",
+    "Ross",
+    "Reid",
+    "Cooper",
+    "Hill",
+    "Kelly",
+    "Patel",
+    "Tuhiwai",
+    "Parata",
+    "Ngata",
+    "Moana",
+    "Hohaia",
+    "Rangi",
+    "Wiremu",
+    "Te Kani"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "MEX",
+   "name": "Meksika",
+   "firstNames": [
+    "Jose",
+    "Juan",
+    "Luis",
+    "Carlos",
+    "Miguel",
+    "Jesus",
+    "Francisco",
+    "Alejandro",
+    "Javier",
+    "Fernando",
+    "Ricardo",
+    "Eduardo",
+    "Oscar",
+    "Raul",
+    "Roberto",
+    "Arturo",
+    "Sergio",
+    "Hector",
+    "Rodrigo",
+    "Diego",
+    "Gerardo",
+    "Ivan",
+    "Omar",
+    "Adrian"
+   ],
+   "lastNames": [
+    "Hernandez",
+    "Garcia",
+    "Martinez",
+    "Lopez",
+    "Gonzalez",
+    "Perez",
+    "Rodriguez",
+    "Sanchez",
+    "Ramirez",
+    "Flores",
+    "Gomez",
+    "Diaz",
+    "Cruz",
+    "Morales",
+    "Reyes",
+    "Jimenez",
+    "Torres",
+    "Vargas",
+    "Ruiz",
+    "Mendoza",
+    "Castillo",
+    "Ortiz",
+    "Aguilar",
+    "Medina",
+    "Herrera",
+    "Guzman",
+    "Navarro",
+    "Rios"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "RUS",
+   "name": "Rusya",
+   "firstNames": [
+    "Aleksandr",
+    "Dmitriy",
+    "Sergey",
+    "Andrey",
+    "Aleksey",
+    "Maksim",
+    "Ivan",
+    "Nikolay",
+    "Pavel",
+    "Vladimir",
+    "Igor",
+    "Artem",
+    "Denis",
+    "Evgeniy",
+    "Mikhail",
+    "Roman",
+    "Oleg",
+    "Viktor",
+    "Anton",
+    "Kirill",
+    "Vasiliy",
+    "Konstantin",
+    "Yuriy",
+    "Stanislav"
+   ],
+   "lastNames": [
+    "Ivanov",
+    "Smirnov",
+    "Kuznetsov",
+    "Popov",
+    "Vasilyev",
+    "Petrov",
+    "Sokolov",
+    "Mikhaylov",
+    "Novikov",
+    "Fedorov",
+    "Morozov",
+    "Volkov",
+    "Alekseyev",
+    "Lebedev",
+    "Semyonov",
+    "Yegorov",
+    "Pavlov",
+    "Kozlov",
+    "Stepanov",
+    "Nikolayev",
+    "Orlov",
+    "Andreyev",
+    "Makarov",
+    "Zaytsev",
+    "Belov",
+    "Gusev",
+    "Titov",
+    "Komarov"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "BEN",
+   "name": "Benin",
+   "firstNames": [
+    "Jean",
+    "Pierre",
+    "Serge",
+    "Rodrigue",
+    "Cedric",
+    "Fabrice",
+    "Olivier",
+    "Romaric",
+    "Mickael",
+    "Steve",
+    "Jordan",
+    "Yannick",
+    "Hervé",
+    "Alain",
+    "Charbel",
+    "Dodo",
+    "Marcel",
+    "Gildas",
+    "Emmanuel",
+    "Francois",
+    "Sessi",
+    "Kossi",
+    "Arnaud",
+    "Abdoul"
+   ],
+   "lastNames": [
+    "Adjovi",
+    "Agbodjan",
+    "Dossou",
+    "Houngbedji",
+    "Akpovi",
+    "Gbaguidi",
+    "Hounkpatin",
+    "Koukpaki",
+    "Sossou",
+    "Adande",
+    "Zinsou",
+    "Ahouansou",
+    "Tossou",
+    "Dansou",
+    "Soglo",
+    "Kpadonou",
+    "Hounsou",
+    "Ahomadegbe",
+    "Agossou",
+    "Aguemon",
+    "Lokossou",
+    "Alladaye",
+    "Biaou",
+    "Glele",
+    "Houessou",
+    "Amoussou",
+    "Ganmavo",
+    "Yayi"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "JAM",
+   "name": "Jamaika",
+   "firstNames": [
+    "Marlon",
+    "Andre",
+    "Devon",
+    "Kemar",
+    "Jermaine",
+    "Omar",
+    "Damion",
+    "Dwayne",
+    "Garfield",
+    "Winston",
+    "Everton",
+    "Leroy",
+    "Rohan",
+    "Courtney",
+    "Trevor",
+    "Delroy",
+    "Lloyd",
+    "Orville",
+    "Junior",
+    "Tyrone",
+    "Shaun",
+    "Nathan",
+    "Ricardo",
+    "Jevon"
+   ],
+   "lastNames": [
+    "Brown",
+    "Williams",
+    "Campbell",
+    "Thompson",
+    "Reid",
+    "Clarke",
+    "Johnson",
+    "Henry",
+    "Gordon",
+    "Blake",
+    "Walker",
+    "Francis",
+    "Morgan",
+    "Grant",
+    "Bailey",
+    "Mitchell",
+    "Wright",
+    "Edwards",
+    "Lewis",
+    "Palmer",
+    "Barrett",
+    "Hall",
+    "Dixon",
+    "McKenzie",
+    "Powell",
+    "Ricketts",
+    "Samuels",
+    "Bennett"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "TOG",
+   "name": "Togo",
+   "firstNames": [
+    "Kodjo",
+    "Komla",
+    "Kossi",
+    "Koffi",
+    "Yao",
+    "Kwami",
+    "Edem",
+    "Mawuli",
+    "Sena",
+    "Ayite",
+    "Dodji",
+    "Seyram",
+    "Mensah",
+    "Sodji",
+    "Messan",
+    "Atsu",
+    "Selom",
+    "Gilbert",
+    "Jonathan",
+    "Floyd",
+    "Prince",
+    "Roger",
+    "Emmanuel",
+    "Franck"
+   ],
+   "lastNames": [
+    "Agbodjan",
+    "Mensah",
+    "Amegnran",
+    "Adjei",
+    "Kpodar",
+    "Gnassingbe",
+    "Dogbe",
+    "Akakpo",
+    "Agbeko",
+    "Ayivi",
+    "Tchalla",
+    "Lawson",
+    "Ametepe",
+    "Aziadome",
+    "Kokou",
+    "Lamboni",
+    "Sodji",
+    "Baba",
+    "Ahadji",
+    "Wilson",
+    "Gbedemah",
+    "Atakpa",
+    "Hounkanrin",
+    "Djagni",
+    "Koudjo",
+    "Assogba",
+    "Dovi",
+    "Amouzou"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "UZB",
+   "name": "Özbekistan",
+   "firstNames": [
+    "Aziz",
+    "Bobur",
+    "Dilshod",
+    "Farrukh",
+    "Jasur",
+    "Rustam",
+    "Sardor",
+    "Timur",
+    "Ulugbek",
+    "Otabek",
+    "Javlon",
+    "Sherzod",
+    "Alisher",
+    "Bekzod",
+    "Jamshid",
+    "Shokhrukh",
+    "Akmal",
+    "Nodir",
+    "Sanjar",
+    "Eldor",
+    "Murod",
+    "Anvar",
+    "Husan",
+    "Islom"
+   ],
+   "lastNames": [
+    "Karimov",
+    "Rahimov",
+    "Yusupov",
+    "Abdullayev",
+    "Ismoilov",
+    "Tursunov",
+    "Nazarov",
+    "Aliyev",
+    "Saidov",
+    "Hasanov",
+    "Mirzayev",
+    "Rashidov",
+    "Ergashev",
+    "Umarov",
+    "Sobirov",
+    "Khamidov",
+    "Normatov",
+    "Ganiyev",
+    "Azimov",
+    "Ibragimov",
+    "Sultanov",
+    "Kurbanov",
+    "Mahmudov",
+    "Davronov",
+    "Yuldashev",
+    "Qodirov",
+    "Boboyev",
+    "Tojiyev"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "PAR",
+   "name": "Paraguay",
+   "firstNames": [
+    "Carlos",
+    "Juan",
+    "Jose",
+    "Luis",
+    "Miguel",
+    "Derlis",
+    "Fabio",
+    "Oscar",
+    "Roque",
+    "Nestor",
+    "Victor",
+    "Cristian",
+    "Gustavo",
+    "Hugo",
+    "Diego",
+    "Alcides",
+    "Blas",
+    "Celso",
+    "Dario",
+    "Ever",
+    "Gaspar",
+    "Nelson",
+    "Osvaldo",
+    "Silvio"
+   ],
+   "lastNames": [
+    "Gonzalez",
+    "Benitez",
+    "Martinez",
+    "Lopez",
+    "Gimenez",
+    "Villalba",
+    "Ortiz",
+    "Duarte",
+    "Rojas",
+    "Aquino",
+    "Acosta",
+    "Bogado",
+    "Ayala",
+    "Cabrera",
+    "Caballero",
+    "Fernandez",
+    "Riveros",
+    "Sosa",
+    "Torres",
+    "Vera",
+    "Britez",
+    "Romero",
+    "Careaga",
+    "Ferreira",
+    "Mendoza",
+    "Aguero",
+    "Franco",
+    "Samudio"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "AZE",
+   "name": "Azerbaycan",
+   "firstNames": [
+    "Elvin",
+    "Rashad",
+    "Elnur",
+    "Ramil",
+    "Tural",
+    "Farid",
+    "Vusal",
+    "Emin",
+    "Orkhan",
+    "Kamran",
+    "Rauf",
+    "Anar",
+    "Nijat",
+    "Murad",
+    "Samir",
+    "Fuad",
+    "Tofig",
+    "Javid",
+    "Elshan",
+    "Ruslan",
+    "Zaur",
+    "Eldar",
+    "Ilkin",
+    "Cavid"
+   ],
+   "lastNames": [
+    "Aliyev",
+    "Mammadov",
+    "Huseynov",
+    "Hasanov",
+    "Guliyev",
+    "Ismayilov",
+    "Abdullayev",
+    "Rzayev",
+    "Ahmadov",
+    "Mirzayev",
+    "Jafarov",
+    "Nasirov",
+    "Aslanov",
+    "Safarov",
+    "Sultanov",
+    "Babayev",
+    "Karimov",
+    "Valiyev",
+    "Mustafayev",
+    "Gasimov",
+    "Novruzov",
+    "Isgandarov",
+    "Bagirov",
+    "Rahimov",
+    "Hajiyev",
+    "Ibrahimov",
+    "Kazimov",
+    "Tagiyev"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "HAI",
+   "name": "Haiti",
+   "firstNames": [
+    "Jean",
+    "Pierre",
+    "Wilfrid",
+    "Jackson",
+    "Fabrice",
+    "Nazon",
+    "Carlens",
+    "Duckens",
+    "Derrick",
+    "Mackenson",
+    "Wilner",
+    "Steeven",
+    "Ricardo",
+    "Bryan",
+    "Johny",
+    "Wendy",
+    "Frantz",
+    "Evens",
+    "Kervens",
+    "Patrick",
+    "Rodney",
+    "Peterson",
+    "Richelord",
+    "Stanley"
+   ],
+   "lastNames": [
+    "Joseph",
+    "Jean-Baptiste",
+    "Pierre",
+    "Louis",
+    "Jean-Louis",
+    "Charles",
+    "Saint-Fleur",
+    "Desir",
+    "Dorvil",
+    "Jeudy",
+    "Etienne",
+    "Augustin",
+    "Francois",
+    "Michel",
+    "Exil",
+    "Toussaint",
+    "Casimir",
+    "Noel",
+    "Cadet",
+    "Delva",
+    "Lafortune",
+    "Previl",
+    "Paul",
+    "Belizaire",
+    "Altidor",
+    "Merceron",
+    "Clervil",
+    "Dumas"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "IDN",
+   "name": "Endonezya",
+   "firstNames": [
+    "Budi",
+    "Agus",
+    "Andi",
+    "Dedi",
+    "Eko",
+    "Fajar",
+    "Hendra",
+    "Irfan",
+    "Joko",
+    "Rizki",
+    "Bayu",
+    "Dimas",
+    "Rudi",
+    "Wahyu",
+    "Yoga",
+    "Ahmad",
+    "Muhammad",
+    "Arif",
+    "Teguh",
+    "Bambang",
+    "Slamet",
+    "Hadi",
+    "Yusuf",
+    "Ilham"
+   ],
+   "lastNames": [
+    "Santoso",
+    "Wijaya",
+    "Saputra",
+    "Pratama",
+    "Kurniawan",
+    "Hidayat",
+    "Setiawan",
+    "Nugroho",
+    "Susanto",
+    "Firmansyah",
+    "Ramadhan",
+    "Siregar",
+    "Nasution",
+    "Harahap",
+    "Lubis",
+    "Hutapea",
+    "Simanjuntak",
+    "Sitompul",
+    "Wibowo",
+    "Purnomo",
+    "Utomo",
+    "Lestari",
+    "Gunawan",
+    "Hakim",
+    "Maulana",
+    "Permana",
+    "Syahputra",
+    "Prasetyo"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "ZAM",
+   "name": "Zambiya",
+   "firstNames": [
+    "Chanda",
+    "Mwansa",
+    "Kelvin",
+    "Patrick",
+    "Moses",
+    "Joseph",
+    "Evans",
+    "Lameck",
+    "Francis",
+    "Isaac",
+    "Brian",
+    "Collins",
+    "Clement",
+    "Emmanuel",
+    "Fredrick",
+    "Kennedy",
+    "Nelson",
+    "Obby",
+    "Stoppila",
+    "Chisamba",
+    "Davies",
+    "Justin",
+    "Spencer",
+    "Tapson"
+   ],
+   "lastNames": [
+    "Banda",
+    "Phiri",
+    "Mwale",
+    "Zulu",
+    "Tembo",
+    "Lungu",
+    "Mulenga",
+    "Chanda",
+    "Mumba",
+    "Sakala",
+    "Daka",
+    "Musonda",
+    "Kunda",
+    "Bwalya",
+    "Chola",
+    "Mwila",
+    "Kapambwe",
+    "Siame",
+    "Chilufya",
+    "Mutale",
+    "Mukuka",
+    "Simukonda",
+    "Nkandu",
+    "Ng'andu",
+    "Chileshe",
+    "Kangwa",
+    "Katongo",
+    "Himoonde"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "PAN",
+   "name": "Panama",
+   "firstNames": [
+    "Jose",
+    "Luis",
+    "Carlos",
+    "Roberto",
+    "Miguel",
+    "Eduardo",
+    "Alberto",
+    "Ricardo",
+    "Armando",
+    "Rolando",
+    "Anibal",
+    "Cesar",
+    "Jaime",
+    "Gabriel",
+    "Adolfo",
+    "Fidel",
+    "Ismael",
+    "Michael",
+    "Abdiel",
+    "Edgar",
+    "Harold",
+    "Eric",
+    "Omar",
+    "Valentin"
+   ],
+   "lastNames": [
+    "Gonzalez",
+    "Rodriguez",
+    "Gomez",
+    "Perez",
+    "Martinez",
+    "Hernandez",
+    "Castillo",
+    "Diaz",
+    "Rios",
+    "Mendoza",
+    "Torres",
+    "Batista",
+    "Quintero",
+    "Sanchez",
+    "Ortega",
+    "Cedeno",
+    "Samudio",
+    "Gutierrez",
+    "Barria",
+    "Vergara",
+    "Jaen",
+    "Murillo",
+    "Arosemena",
+    "Caballero",
+    "Pinzon",
+    "Escobar",
+    "Ramos",
+    "Avila"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "EGY",
+   "name": "Mısır",
+   "firstNames": [
+    "Mohamed",
+    "Ahmed",
+    "Mahmoud",
+    "Mostafa",
+    "Ali",
+    "Hassan",
+    "Omar",
+    "Karim",
+    "Hossam",
+    "Amr",
+    "Tarek",
+    "Khaled",
+    "Sherif",
+    "Ibrahim",
+    "Yasser",
+    "Walid",
+    "Ayman",
+    "Hany",
+    "Samir",
+    "Essam",
+    "Adel",
+    "Wael",
+    "Ramy",
+    "Ashraf"
+   ],
+   "lastNames": [
+    "Hassan",
+    "Ibrahim",
+    "Mohamed",
+    "Abdelrahman",
+    "Salah",
+    "Said",
+    "Farouk",
+    "Mansour",
+    "Youssef",
+    "Fathy",
+    "Gamal",
+    "Nasser",
+    "Khalil",
+    "Shehata",
+    "Soliman",
+    "Mahrous",
+    "Hegazy",
+    "Zaki",
+    "Fawzy",
+    "Sabry",
+    "Othman",
+    "Ramadan",
+    "Badawi",
+    "Aziz",
+    "Abbas",
+    "Hamdy",
+    "Tawfik",
+    "Nabil"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "BUL",
+   "name": "Bulgaristan",
+   "firstNames": [
+    "Georgi",
+    "Ivan",
+    "Dimitar",
+    "Nikolay",
+    "Petar",
+    "Stefan",
+    "Hristo",
+    "Aleksandar",
+    "Plamen",
+    "Todor",
+    "Krasimir",
+    "Stoyan",
+    "Vasil",
+    "Martin",
+    "Yordan",
+    "Kiril",
+    "Boris",
+    "Valentin",
+    "Svetoslav",
+    "Radoslav",
+    "Emil",
+    "Angel",
+    "Iliyan",
+    "Lyubomir"
+   ],
+   "lastNames": [
+    "Ivanov",
+    "Georgiev",
+    "Dimitrov",
+    "Petrov",
+    "Nikolov",
+    "Stoyanov",
+    "Todorov",
+    "Hristov",
+    "Angelov",
+    "Atanasov",
+    "Kolev",
+    "Marinov",
+    "Vasilev",
+    "Popov",
+    "Iliev",
+    "Yordanov",
+    "Stefanov",
+    "Kostov",
+    "Mitev",
+    "Pavlov",
+    "Danev",
+    "Tsonev",
+    "Borisov",
+    "Radev",
+    "Bonev",
+    "Genov",
+    "Slavov",
+    "Zhelev"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "PER",
+   "name": "Peru",
+   "firstNames": [
+    "Luis",
+    "Jose",
+    "Carlos",
+    "Juan",
+    "Jorge",
+    "Miguel",
+    "Victor",
+    "Cesar",
+    "Julio",
+    "Oscar",
+    "Alberto",
+    "Hugo",
+    "Edison",
+    "Christian",
+    "Renato",
+    "Andre",
+    "Yoshimar",
+    "Alexis",
+    "Wilder",
+    "Jair",
+    "Anderson",
+    "Edgar",
+    "Raul",
+    "Percy"
+   ],
+   "lastNames": [
+    "Quispe",
+    "Huaman",
+    "Flores",
+    "Garcia",
+    "Mamani",
+    "Rodriguez",
+    "Rojas",
+    "Gonzales",
+    "Chavez",
+    "Torres",
+    "Ramos",
+    "Castillo",
+    "Vasquez",
+    "Sanchez",
+    "Condori",
+    "Gutierrez",
+    "Ramirez",
+    "Cruz",
+    "Sosa",
+    "Diaz",
+    "Mendoza",
+    "Vargas",
+    "Ccori",
+    "Paredes",
+    "Salazar",
+    "Zegarra",
+    "Callo",
+    "Valdivia"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "EST",
+   "name": "Estonya",
+   "firstNames": [
+    "Martin",
+    "Rasmus",
+    "Karl",
+    "Mihkel",
+    "Taavi",
+    "Siim",
+    "Kaarel",
+    "Andres",
+    "Toomas",
+    "Priit",
+    "Jaan",
+    "Margus",
+    "Tanel",
+    "Kristjan",
+    "Madis",
+    "Ragnar",
+    "Kristo",
+    "Henri",
+    "Marek",
+    "Indrek",
+    "Oliver",
+    "Sander",
+    "Mart",
+    "Erik"
+   ],
+   "lastNames": [
+    "Tamm",
+    "Saar",
+    "Sepp",
+    "Mägi",
+    "Kask",
+    "Kukk",
+    "Rebane",
+    "Ilves",
+    "Pärn",
+    "Koppel",
+    "Lepik",
+    "Oja",
+    "Raud",
+    "Kuusk",
+    "Karu",
+    "Org",
+    "Mets",
+    "Vaher",
+    "Kallas",
+    "Lill",
+    "Pukk",
+    "Teder",
+    "Luik",
+    "Ots",
+    "Laas",
+    "Part",
+    "Soo",
+    "Toom"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "EQG",
+   "name": "Ekvator Ginesi",
+   "firstNames": [
+    "Jose",
+    "Juan",
+    "Carlos",
+    "Santiago",
+    "Pedro",
+    "Miguel",
+    "Antonio",
+    "Francisco",
+    "Emilio",
+    "Salvador",
+    "Rodolfo",
+    "Esteban",
+    "Federico",
+    "Basilio",
+    "Anatolio",
+    "Narciso",
+    "Jesus",
+    "Luis",
+    "Marcelino",
+    "Ruben",
+    "Ivan",
+    "Iban",
+    "Randy",
+    "Josete"
+   ],
+   "lastNames": [
+    "Obiang",
+    "Nguema",
+    "Mba",
+    "Ondo",
+    "Esono",
+    "Ela",
+    "Nsue",
+    "Micha",
+    "Ndong",
+    "Bokung",
+    "Eyama",
+    "Mangue",
+    "Bindang",
+    "Ebang",
+    "Abaga",
+    "Edjang",
+    "Nchama",
+    "Ngomo",
+    "Nzang",
+    "Biyogo",
+    "Mokuy",
+    "Eneme",
+    "Owono",
+    "Mbomio",
+    "Oyono",
+    "Ayingono",
+    "Ekua",
+    "Sima"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "CAF",
+   "name": "Orta Afrika Cumhuriyeti",
+   "firstNames": [
+    "Jean",
+    "Pierre",
+    "Cedric",
+    "Fabrice",
+    "Eloge",
+    "Hilaire",
+    "Bienvenu",
+    "Habib",
+    "Felix",
+    "Franck",
+    "Gaston",
+    "Michel",
+    "Joseph",
+    "Alfred",
+    "Louis",
+    "Thierry",
+    "Brice",
+    "Rodrigue",
+    "Parfait",
+    "Martin",
+    "Prince",
+    "Alain",
+    "Sylvain",
+    "Bertrand"
+   ],
+   "lastNames": [
+    "Zokoue",
+    "Bangui",
+    "Gbadjia",
+    "Ngaissona",
+    "Kolingba",
+    "Touadera",
+    "Dologuele",
+    "Yangouvonda",
+    "Gouandjika",
+    "Boziza",
+    "Mbaikoua",
+    "Ndakala",
+    "Kette",
+    "Ngakoutou",
+    "Nzapa",
+    "Bokassa",
+    "Sende",
+    "Mamadou",
+    "Yetina",
+    "Kongo",
+    "Doungous",
+    "Bemba",
+    "Ndiaye",
+    "Zingas",
+    "Ngoumbango",
+    "Wakanga",
+    "Passy",
+    "Samba"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "TAN",
+   "name": "Tanzanya",
+   "firstNames": [
+    "Juma",
+    "Hamisi",
+    "Said",
+    "Rashid",
+    "Salum",
+    "Ramadhani",
+    "Athumani",
+    "Baraka",
+    "Emmanuel",
+    "Joseph",
+    "John",
+    "Peter",
+    "Elias",
+    "Abdallah",
+    "Hassan",
+    "Omari",
+    "Frank",
+    "Godfrey",
+    "Mussa",
+    "Shabani",
+    "Issa",
+    "Mwinyi",
+    "Kassim",
+    "Daudi"
+   ],
+   "lastNames": [
+    "Mwakyusa",
+    "Msuya",
+    "Mushi",
+    "Kimaro",
+    "Massawe",
+    "Mrema",
+    "Mollel",
+    "Lyimo",
+    "Shirima",
+    "Mwanga",
+    "Mwakalebela",
+    "Kessy",
+    "Nyerere",
+    "Magesa",
+    "Mkude",
+    "Ngowi",
+    "Swai",
+    "Mbwambo",
+    "Kilewo",
+    "Mwita",
+    "Mtui",
+    "Mfinanga",
+    "Sanga",
+    "Kisanga",
+    "Bakari",
+    "Chacha",
+    "Mapunda",
+    "Haule"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "JOR",
+   "name": "Ürdün",
+   "firstNames": [
+    "Mohammad",
+    "Ahmad",
+    "Mahmoud",
+    "Khaled",
+    "Omar",
+    "Ali",
+    "Yousef",
+    "Ibrahim",
+    "Hamza",
+    "Saleh",
+    "Anas",
+    "Baha",
+    "Odai",
+    "Mousa",
+    "Yazan",
+    "Amer",
+    "Nizar",
+    "Rami",
+    "Faisal",
+    "Zaid",
+    "Hussein",
+    "Tareq",
+    "Bashar",
+    "Ayman"
+   ],
+   "lastNames": [
+    "Al-Tamari",
+    "Al-Masri",
+    "Haddad",
+    "Khalil",
+    "Hassan",
+    "Abdullah",
+    "Nasser",
+    "Qasem",
+    "Salem",
+    "Ibrahim",
+    "Al-Ahmad",
+    "Zureiqat",
+    "Al-Khatib",
+    "Shaheen",
+    "Odeh",
+    "Al-Rawashdeh",
+    "Bani Hani",
+    "Al-Qudah",
+    "Al-Majali",
+    "Abu Hassan",
+    "Haddadin",
+    "Obeidat",
+    "Al-Zoubi",
+    "Tarawneh",
+    "Saleh",
+    "Daradkeh",
+    "Al-Hiyari",
+    "Barakat"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "MAD",
+   "name": "Madagaskar",
+   "firstNames": [
+    "Andry",
+    "Hery",
+    "Jean",
+    "Rija",
+    "Tojo",
+    "Fanilo",
+    "Faneva",
+    "Mamy",
+    "Njaka",
+    "Tahina",
+    "Lalaina",
+    "Rivo",
+    "Nirina",
+    "Toky",
+    "Mahefa",
+    "Haja",
+    "Solo",
+    "Fidy",
+    "Joel",
+    "Hasina",
+    "Zo",
+    "Rado",
+    "Tsiory",
+    "Mihaja"
+   ],
+   "lastNames": [
+    "Rakotoarisoa",
+    "Randrianasolo",
+    "Rasolofonirina",
+    "Andriamanantena",
+    "Ravelojaona",
+    "Rakotomalala",
+    "Razafindrakoto",
+    "Rabemananjara",
+    "Ramanantsoa",
+    "Raharimalala",
+    "Rajaonarison",
+    "Rakotondrabe",
+    "Ratsimbazafy",
+    "Andrianarivo",
+    "Rasoanaivo",
+    "Randriamampionona",
+    "Rakotonirina",
+    "Razanamahefa",
+    "Rajoelina",
+    "Rasolomanana",
+    "Ramarosaona",
+    "Andriambololona",
+    "Rafanomezantsoa",
+    "Ravelomanana",
+    "Rakotovao",
+    "Ranaivoson",
+    "Razafy",
+    "Rabary"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "CUW",
+   "name": "Curaçao",
+   "firstNames": [
+    "Kenji",
+    "Jurien",
+    "Cuco",
+    "Shermar",
+    "Rangelo",
+    "Brandley",
+    "Elson",
+    "Gervane",
+    "Darryl",
+    "Jarchinio",
+    "Leandro",
+    "Roshon",
+    "Sontje",
+    "Tahith",
+    "Juninho",
+    "Armando",
+    "Eloy",
+    "Jeremy",
+    "Riechedly",
+    "Ayrton",
+    "Jonathan",
+    "Quenten",
+    "Rhuendly",
+    "Kemy"
+   ],
+   "lastNames": [
+    "Martina",
+    "Room",
+    "Bacuna",
+    "Janga",
+    "Obispo",
+    "Hansen",
+    "Locadia",
+    "Antonia",
+    "Marlon",
+    "Pieters",
+    "Comenencia",
+    "Statia",
+    "Winklaar",
+    "Cicilia",
+    "Leito",
+    "Kuwas",
+    "Josepha",
+    "Constancia",
+    "Maria",
+    "Sambo",
+    "Isenia",
+    "Rosalia",
+    "Marchena",
+    "Willems",
+    "Goilo",
+    "Florentina",
+    "Pinas",
+    "Ricardo"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "MTQ",
+   "name": "Martinik",
+   "firstNames": [
+    "Jean",
+    "Pierre",
+    "Kevin",
+    "Steeve",
+    "Jordy",
+    "Mickael",
+    "Yannick",
+    "Dimitri",
+    "Stephane",
+    "Sebastien",
+    "Jonathan",
+    "Wilfried",
+    "Cedric",
+    "Gael",
+    "Thierry",
+    "Fabrice",
+    "Ludovic",
+    "Anthony",
+    "Johan",
+    "Thomas",
+    "Daniel",
+    "Raphael",
+    "Michel",
+    "Samuel"
+   ],
+   "lastNames": [
+    "Joseph",
+    "Francois",
+    "Marie-Louise",
+    "Duval",
+    "Ursulet",
+    "Cesaire",
+    "Fanon",
+    "Lordinot",
+    "Pierre-Louis",
+    "Jean-Baptiste",
+    "Dorival",
+    "Edmond",
+    "Laguerre",
+    "Bellony",
+    "Eustache",
+    "Lacroix",
+    "Rosette",
+    "Nelson",
+    "Jean-Marie",
+    "Bertrand",
+    "Alexis",
+    "Mondesir",
+    "Saint-Aude",
+    "Camille",
+    "Ravin",
+    "Clerc",
+    "Hilaire",
+    "Dufort"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "ZIM",
+   "name": "Zimbabve",
+   "firstNames": [
+    "Tendai",
+    "Tafadzwa",
+    "Farai",
+    "Tinashe",
+    "Blessing",
+    "Kudakwashe",
+    "Takudzwa",
+    "Munashe",
+    "Simba",
+    "Nyasha",
+    "Brighton",
+    "Knowledge",
+    "Tatenda",
+    "Panashe",
+    "Rufaro",
+    "Prince",
+    "Lovemore",
+    "Admire",
+    "Kuda",
+    "Tapiwa",
+    "Obert",
+    "Wellington",
+    "Last",
+    "Learnmore"
+   ],
+   "lastNames": [
+    "Moyo",
+    "Ncube",
+    "Ndlovu",
+    "Sibanda",
+    "Dube",
+    "Mpofu",
+    "Nkomo",
+    "Mugabe",
+    "Chikwanha",
+    "Chinhoyi",
+    "Mutasa",
+    "Chigumba",
+    "Mapfumo",
+    "Gumbo",
+    "Chinamasa",
+    "Zhou",
+    "Mhlanga",
+    "Makoni",
+    "Mukamba",
+    "Tshuma",
+    "Banda",
+    "Mazvita",
+    "Nyoni",
+    "Mudzingwa",
+    "Mavhunga",
+    "Chiwenga",
+    "Marufu",
+    "Hove"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "COM",
+   "name": "Komorlar",
+   "firstNames": [
+    "Ahmed",
+    "Mohamed",
+    "Ali",
+    "Said",
+    "Abdallah",
+    "Ibrahim",
+    "Youssouf",
+    "Nadjim",
+    "Faiz",
+    "Rafid",
+    "Zaidou",
+    "Kassim",
+    "Salim",
+    "Mahamoud",
+    "Soilihi",
+    "Elarif",
+    "Bendjaloud",
+    "Chaker",
+    "Abdou",
+    "Hassani",
+    "Fouad",
+    "Ismael",
+    "Moussa",
+    "Nasser"
+   ],
+   "lastNames": [
+    "Abdallah",
+    "Said",
+    "Mohamed",
+    "Ali",
+    "Ahmed",
+    "Ibrahim",
+    "Hamadi",
+    "Soilihi",
+    "Attoumani",
+    "Msa",
+    "Madi",
+    "Abdou",
+    "Youssouf",
+    "Salim",
+    "Boina",
+    "Mchangama",
+    "Msaidie",
+    "Ahamada",
+    "Houmadi",
+    "Mdahoma",
+    "Bacar",
+    "Combo",
+    "Djae",
+    "Elamine",
+    "Halidi",
+    "Mze",
+    "Nassor",
+    "Toihir"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "CYP",
+   "name": "Kıbrıs",
+   "firstNames": [
+    "Andreas",
+    "Giorgos",
+    "Nikos",
+    "Kostas",
+    "Michalis",
+    "Christos",
+    "Panayiotis",
+    "Marios",
+    "Stelios",
+    "Costas",
+    "Savvas",
+    "Loukas",
+    "Demetris",
+    "Charalambos",
+    "Antonis",
+    "Sotiris",
+    "Pavlos",
+    "Petros",
+    "Yiannis",
+    "Theodoros",
+    "Alexandros",
+    "Constantinos",
+    "Stavros",
+    "Vasilis"
+   ],
+   "lastNames": [
+    "Georgiou",
+    "Constantinou",
+    "Charalambous",
+    "Ioannou",
+    "Christodoulou",
+    "Michael",
+    "Andreou",
+    "Antoniou",
+    "Savva",
+    "Nicolaou",
+    "Papadopoulos",
+    "Panayiotou",
+    "Demetriou",
+    "Stylianou",
+    "Kyriakou",
+    "Hadjipanayi",
+    "Papageorgiou",
+    "Ioannides",
+    "Loizou",
+    "Pavlou",
+    "Neophytou",
+    "Theodorou",
+    "Evripidou",
+    "Aristidou",
+    "Petrou",
+    "Eleftheriou",
+    "Kyprianou",
+    "Zacharia"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "SLE",
+   "name": "Sierra Leone",
+   "firstNames": [
+    "Mohamed",
+    "Abdul",
+    "Alhaji",
+    "Ibrahim",
+    "Sorie",
+    "Foday",
+    "Mustapha",
+    "Samuel",
+    "Joseph",
+    "Sahr",
+    "Alpha",
+    "Musa",
+    "Ishmael",
+    "Kei",
+    "Santigie",
+    "Brima",
+    "Osman",
+    "Issa",
+    "Idrissa",
+    "Ansu",
+    "Augustine",
+    "Lansana",
+    "Komba",
+    "Saidu"
+   ],
+   "lastNames": [
+    "Kamara",
+    "Bangura",
+    "Sesay",
+    "Conteh",
+    "Koroma",
+    "Turay",
+    "Sankoh",
+    "Mansaray",
+    "Jalloh",
+    "Kanu",
+    "Bah",
+    "Barrie",
+    "Fofanah",
+    "Sillah",
+    "Samura",
+    "Kargbo",
+    "Tarawalli",
+    "Mansary",
+    "Dumbuya",
+    "Massaquoi",
+    "Bockarie",
+    "Sheriff",
+    "Wurie",
+    "Lahai",
+    "Gbla",
+    "Kallon",
+    "Jusu",
+    "Mattia"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "DOM",
+   "name": "Dominik Cumhuriyeti",
+   "firstNames": [
+    "Juan",
+    "Jose",
+    "Luis",
+    "Carlos",
+    "Miguel",
+    "Pedro",
+    "Rafael",
+    "Manuel",
+    "Francisco",
+    "Ramon",
+    "Wilson",
+    "Julio",
+    "Domingo",
+    "Victor",
+    "Starlin",
+    "Franklin",
+    "Yeison",
+    "Robinson",
+    "Ariel",
+    "Angel",
+    "Edwin",
+    "Felix",
+    "Rolando",
+    "Johnny"
+   ],
+   "lastNames": [
+    "Rodriguez",
+    "Martinez",
+    "Perez",
+    "Garcia",
+    "Sanchez",
+    "Gomez",
+    "Fernandez",
+    "Ramirez",
+    "Diaz",
+    "Santos",
+    "Jimenez",
+    "Reyes",
+    "De la Cruz",
+    "Mejia",
+    "Peralta",
+    "Batista",
+    "Pena",
+    "Mateo",
+    "Valdez",
+    "Cabrera",
+    "Rosario",
+    "Almonte",
+    "Polanco",
+    "Guzman",
+    "Tavarez",
+    "Taveras",
+    "Ventura",
+    "Baez"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "ARM",
+   "name": "Ermenistan",
+   "firstNames": [
+    "Armen",
+    "Artur",
+    "Gevorg",
+    "Hakob",
+    "Aram",
+    "Narek",
+    "Davit",
+    "Karen",
+    "Levon",
+    "Hovhannes",
+    "Vahe",
+    "Tigran",
+    "Samvel",
+    "Arsen",
+    "Vardan",
+    "Garik",
+    "Ashot",
+    "Edgar",
+    "Gor",
+    "Mher",
+    "Raffi",
+    "Sargis",
+    "Vahan",
+    "Yervand"
+   ],
+   "lastNames": [
+    "Petrosyan",
+    "Hakobyan",
+    "Grigoryan",
+    "Sargsyan",
+    "Harutyunyan",
+    "Avetisyan",
+    "Mkrtchyan",
+    "Karapetyan",
+    "Hovhannisyan",
+    "Vardanyan",
+    "Gevorgyan",
+    "Abrahamyan",
+    "Poghosyan",
+    "Manukyan",
+    "Stepanyan",
+    "Khachatryan",
+    "Danielyan",
+    "Simonyan",
+    "Margaryan",
+    "Melkonyan",
+    "Arakelyan",
+    "Barseghyan",
+    "Ghazaryan",
+    "Martirosyan",
+    "Galstyan",
+    "Mirzoyan",
+    "Sahakyan",
+    "Asatryan"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "LTU",
+   "name": "Litvanya",
+   "firstNames": [
+    "Tomas",
+    "Mantas",
+    "Darius",
+    "Andrius",
+    "Marius",
+    "Paulius",
+    "Rokas",
+    "Lukas",
+    "Justas",
+    "Vytautas",
+    "Gintaras",
+    "Saulius",
+    "Arturas",
+    "Dainius",
+    "Edgaras",
+    "Giedrius",
+    "Kestutis",
+    "Mindaugas",
+    "Ramunas",
+    "Rimas",
+    "Algirdas",
+    "Egidijus",
+    "Linas",
+    "Valdas"
+   ],
+   "lastNames": [
+    "Kazlauskas",
+    "Petrauskas",
+    "Jankauskas",
+    "Stankevicius",
+    "Vasiliauskas",
+    "Butkus",
+    "Paulauskas",
+    "Urbonas",
+    "Navickas",
+    "Zukauskas",
+    "Simkus",
+    "Balciunas",
+    "Grigas",
+    "Lukosevicius",
+    "Mikalauskas",
+    "Rimkus",
+    "Kavaliauskas",
+    "Gudaitis",
+    "Jonaitis",
+    "Norkus",
+    "Pocius",
+    "Baltrunas",
+    "Ramanauskas",
+    "Adomaitis",
+    "Kairys",
+    "Daukantas",
+    "Sirvydas",
+    "Bagdonas"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "HON",
+   "name": "Honduras",
+   "firstNames": [
+    "Jose",
+    "Carlos",
+    "Luis",
+    "Juan",
+    "Marvin",
+    "Wilmer",
+    "Mario",
+    "Oscar",
+    "Walter",
+    "Jorge",
+    "Edwin",
+    "Elmer",
+    "Allan",
+    "Denil",
+    "Jerry",
+    "Alberth",
+    "Brayan",
+    "Kevin",
+    "Romell",
+    "Emilio",
+    "Roger",
+    "Noel",
+    "Amado",
+    "Johnny"
+   ],
+   "lastNames": [
+    "Hernandez",
+    "Martinez",
+    "Lopez",
+    "Rodriguez",
+    "Gonzalez",
+    "Perez",
+    "Sanchez",
+    "Ramirez",
+    "Flores",
+    "Reyes",
+    "Mejia",
+    "Castillo",
+    "Alvarez",
+    "Cruz",
+    "Zelaya",
+    "Fuentes",
+    "Banegas",
+    "Cardona",
+    "Mendoza",
+    "Aguilar",
+    "Euceda",
+    "Pineda",
+    "Maradiaga",
+    "Murillo",
+    "Ordonez",
+    "Bonilla",
+    "Cabrera",
+    "Espinal"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "MOZ",
+   "name": "Mozambik",
+   "firstNames": [
+    "Armando",
+    "Carlos",
+    "Fernando",
+    "Jose",
+    "Manuel",
+    "Antonio",
+    "Domingos",
+    "Luis",
+    "Mario",
+    "Pedro",
+    "Paulo",
+    "Alberto",
+    "Eduardo",
+    "Celso",
+    "Hilario",
+    "Isaac",
+    "Abel",
+    "Bruno",
+    "Daniel",
+    "Eugenio",
+    "Gilberto",
+    "Helder",
+    "Samuel",
+    "Zeca"
+   ],
+   "lastNames": [
+    "Macuacua",
+    "Machava",
+    "Mabunda",
+    "Chissano",
+    "Tembe",
+    "Cossa",
+    "Sitoe",
+    "Nhaca",
+    "Matsinhe",
+    "Mondlane",
+    "Langa",
+    "Mucavele",
+    "Mavie",
+    "Mandlate",
+    "Nhantumbo",
+    "Chongo",
+    "Mahumane",
+    "Bila",
+    "Mazive",
+    "Nhamuave",
+    "Cumbe",
+    "Massingue",
+    "Uamusse",
+    "Guambe",
+    "Zandamela",
+    "Muianga",
+    "Come",
+    "Chiziane"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "KAZ",
+   "name": "Kazakistan",
+   "firstNames": [
+    "Nurlan",
+    "Askar",
+    "Daulet",
+    "Yerlan",
+    "Bauyrzhan",
+    "Aibek",
+    "Marat",
+    "Ruslan",
+    "Aidos",
+    "Timur",
+    "Dias",
+    "Nurbol",
+    "Arman",
+    "Zhanibek",
+    "Berik",
+    "Yerzhan",
+    "Murat",
+    "Serik",
+    "Talgat",
+    "Kairat",
+    "Azamat",
+    "Dastan",
+    "Sultan",
+    "Olzhas"
+   ],
+   "lastNames": [
+    "Nurgaliyev",
+    "Smagulov",
+    "Kassymov",
+    "Abenov",
+    "Zhaksylykov",
+    "Omarov",
+    "Seitov",
+    "Bekov",
+    "Tleuov",
+    "Sarsenov",
+    "Baimukhanov",
+    "Dauletov",
+    "Kenzhebayev",
+    "Mukhametov",
+    "Akhmetov",
+    "Yessenov",
+    "Alimov",
+    "Zhunussov",
+    "Kuanyshev",
+    "Rakhimov",
+    "Satybaldy",
+    "Tulegenov",
+    "Amirov",
+    "Baigozhin",
+    "Mamytov",
+    "Orazov",
+    "Bazarov",
+    "Syzdykov"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "BAN",
+   "name": "Bangladeş",
+   "firstNames": [
+    "Mohammad",
+    "Abdul",
+    "Rahim",
+    "Karim",
+    "Hasan",
+    "Rafiq",
+    "Jamal",
+    "Kamal",
+    "Sabbir",
+    "Tanvir",
+    "Mahmud",
+    "Imran",
+    "Rakib",
+    "Shakib",
+    "Faisal",
+    "Nasir",
+    "Habib",
+    "Masud",
+    "Sohel",
+    "Zahid",
+    "Anwar",
+    "Shahin",
+    "Monir",
+    "Ariful"
+   ],
+   "lastNames": [
+    "Rahman",
+    "Islam",
+    "Hossain",
+    "Ahmed",
+    "Khan",
+    "Chowdhury",
+    "Uddin",
+    "Alam",
+    "Miah",
+    "Sarker",
+    "Siddique",
+    "Hasan",
+    "Mondal",
+    "Akter",
+    "Karim",
+    "Begum",
+    "Sheikh",
+    "Talukder",
+    "Bhuiyan",
+    "Majumder",
+    "Haque",
+    "Biswas",
+    "Das",
+    "Roy",
+    "Ali",
+    "Mia",
+    "Molla",
+    "Sikder"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "TRI",
+   "name": "Trinidad ve Tobago",
+   "firstNames": [
+    "Kevin",
+    "Marcus",
+    "Andre",
+    "Darren",
+    "Dexter",
+    "Kern",
+    "Shane",
+    "Curtis",
+    "Wayne",
+    "Anthony",
+    "Marlon",
+    "Neil",
+    "Brent",
+    "Keron",
+    "Joevin",
+    "Sheldon",
+    "Aubrey",
+    "Ryan",
+    "Jason",
+    "Dwight",
+    "Clayton",
+    "Gary",
+    "Russell",
+    "Rondell"
+   ],
+   "lastNames": [
+    "Ramsaran",
+    "Mohammed",
+    "Singh",
+    "Ramnarine",
+    "Persad",
+    "Maharaj",
+    "Baptiste",
+    "Charles",
+    "Williams",
+    "Joseph",
+    "Joefield",
+    "Phillip",
+    "Thomas",
+    "Alexander",
+    "Gonzales",
+    "Ali",
+    "Lewis",
+    "Marcano",
+    "Superville",
+    "Boodoo",
+    "Sookdeo",
+    "Mitchell",
+    "Henry",
+    "Edwards",
+    "Ramdhanie",
+    "Rampersad",
+    "Sealy",
+    "Gomez"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "RSA",
+   "name": "Güney Afrika",
+   "firstNames": [
+    "Thabo",
+    "Sipho",
+    "Themba",
+    "Bongani",
+    "Siyabonga",
+    "Lungelo",
+    "Mandla",
+    "Thulani",
+    "Lucky",
+    "Sibusiso",
+    "Mpho",
+    "Tshepo",
+    "Kagiso",
+    "Johan",
+    "Pieter",
+    "Willem",
+    "Gerhard",
+    "Francois",
+    "Riaan",
+    "Dewald",
+    "Jacques",
+    "Hendrik",
+    "Ruan",
+    "Cobus"
+   ],
+   "lastNames": [
+    "Nkosi",
+    "Dlamini",
+    "Khumalo",
+    "Mokoena",
+    "Zulu",
+    "Ndlovu",
+    "Mahlangu",
+    "Molefe",
+    "Sithole",
+    "Botha",
+    "Van der Merwe",
+    "Pretorius",
+    "Naidoo",
+    "Van Wyk",
+    "Venter",
+    "Mthembu",
+    "Radebe",
+    "Ngcobo",
+    "Maseko",
+    "Khoza",
+    "Mabaso",
+    "Jacobs",
+    "Du Plessis",
+    "Smit",
+    "Mazibuko",
+    "Ndaba",
+    "Moloi",
+    "Coetzee"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "AND",
+   "name": "Andorra",
+   "firstNames": [
+    "Marc",
+    "Jordi",
+    "Joan",
+    "Albert",
+    "Xavier",
+    "Sergi",
+    "Pau",
+    "Àlex",
+    "Eric",
+    "Oriol",
+    "Ferran",
+    "Gerard",
+    "Roger",
+    "Aleix",
+    "Arnau",
+    "Cristian",
+    "David",
+    "Víctor",
+    "Iván",
+    "Josep",
+    "Lluís",
+    "Moisès",
+    "Ricard",
+    "Emili"
+   ],
+   "lastNames": [
+    "Vieira",
+    "Rebés",
+    "Llovera",
+    "Vales",
+    "Pujol",
+    "Moreno",
+    "Sánchez",
+    "García",
+    "Martínez",
+    "Rubio",
+    "Clemente",
+    "San Nicolás",
+    "Cervós",
+    "Babot",
+    "Riera",
+    "Jiménez",
+    "Fernández",
+    "Lima",
+    "Ayala",
+    "Gómes",
+    "Rodríguez",
+    "Font",
+    "Bernat",
+    "Maneiro",
+    "Aláez",
+    "Pires",
+    "Rosas",
+    "Garcia"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "BLR",
+   "name": "Belarus",
+   "firstNames": [
+    "Aliaksandr",
+    "Siarhei",
+    "Dzmitry",
+    "Andrei",
+    "Mikalai",
+    "Uladzimir",
+    "Viktar",
+    "Ihar",
+    "Pavel",
+    "Yauhen",
+    "Maksim",
+    "Aleh",
+    "Vital",
+    "Raman",
+    "Artsiom",
+    "Dzianis",
+    "Mikita",
+    "Kiryl",
+    "Ilya",
+    "Yahor",
+    "Anton",
+    "Vadzim",
+    "Stanislau",
+    "Hleb"
+   ],
+   "lastNames": [
+    "Ivanou",
+    "Kavaliou",
+    "Kazlou",
+    "Novik",
+    "Marozau",
+    "Zhuk",
+    "Kananovich",
+    "Petrou",
+    "Karpovich",
+    "Baranau",
+    "Savitski",
+    "Hancharou",
+    "Astapenka",
+    "Sakalou",
+    "Paulau",
+    "Vasilevich",
+    "Bandarenka",
+    "Lukashevich",
+    "Klimovich",
+    "Zaitsau",
+    "Malinouski",
+    "Shauchenka",
+    "Mikhailau",
+    "Stasevich",
+    "Dubovik",
+    "Yablonski",
+    "Khvashchynski",
+    "Palyakou"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "CHN",
+   "name": "Çin",
+   "firstNames": [
+    "Wei",
+    "Lei",
+    "Jun",
+    "Hao",
+    "Peng",
+    "Tao",
+    "Bin",
+    "Chao",
+    "Yang",
+    "Ming",
+    "Jian",
+    "Bo",
+    "Kai",
+    "Xin",
+    "Long",
+    "Feng",
+    "Gang",
+    "Yu",
+    "Zhen",
+    "Liang",
+    "Cheng",
+    "Dong",
+    "Hui",
+    "Qiang"
+   ],
+   "lastNames": [
+    "Wang",
+    "Li",
+    "Zhang",
+    "Liu",
+    "Chen",
+    "Yang",
+    "Huang",
+    "Zhao",
+    "Wu",
+    "Zhou",
+    "Xu",
+    "Sun",
+    "Ma",
+    "Zhu",
+    "Hu",
+    "Guo",
+    "He",
+    "Gao",
+    "Lin",
+    "Luo",
+    "Zheng",
+    "Liang",
+    "Xie",
+    "Tang",
+    "Han",
+    "Feng",
+    "Deng",
+    "Cao"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "CRC",
+   "name": "Kosta Rika",
+   "firstNames": [
+    "José",
+    "Luis",
+    "Carlos",
+    "Juan",
+    "Daniel",
+    "Andrés",
+    "Diego",
+    "Kevin",
+    "Bryan",
+    "Esteban",
+    "Randall",
+    "Allan",
+    "Jefferson",
+    "Josué",
+    "Ariel",
+    "Gerson",
+    "Cristian",
+    "Marco",
+    "Óscar",
+    "Rónald",
+    "Francisco",
+    "Jeikel",
+    "Orlando",
+    "Yeltsin"
+   ],
+   "lastNames": [
+    "Rodríguez",
+    "Vargas",
+    "Jiménez",
+    "Mora",
+    "Rojas",
+    "González",
+    "Sánchez",
+    "Hernández",
+    "Ramírez",
+    "Castro",
+    "Solís",
+    "Chaves",
+    "Quesada",
+    "Alvarado",
+    "Araya",
+    "Salazar",
+    "Campos",
+    "Arias",
+    "Villalobos",
+    "Calderón",
+    "Fallas",
+    "Ureña",
+    "Brenes",
+    "Céspedes",
+    "Madrigal",
+    "Montero",
+    "Segura",
+    "Zamora"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "FRO",
+   "name": "Faroe Adaları",
+   "firstNames": [
+    "Jákup",
+    "Hans",
+    "Jóhan",
+    "Rógvi",
+    "Bárður",
+    "Sølvi",
+    "Hallur",
+    "Gunnar",
+    "Brandur",
+    "Meinhard",
+    "Ári",
+    "Odmar",
+    "Heini",
+    "Viljormur",
+    "René",
+    "Teitur",
+    "Petur",
+    "Andrias",
+    "Jóannes",
+    "Magnus",
+    "Tróndur",
+    "Høgni",
+    "Símun",
+    "Kaj"
+   ],
+   "lastNames": [
+    "Joensen",
+    "Hansen",
+    "Jacobsen",
+    "Olsen",
+    "Poulsen",
+    "Petersen",
+    "Johannesen",
+    "Thomsen",
+    "Nielsen",
+    "Rasmussen",
+    "Djurhuus",
+    "Danielsen",
+    "Mortensen",
+    "Jensen",
+    "Davidsen",
+    "Vatnhamar",
+    "Baldvinsson",
+    "Hendriksson",
+    "Færø",
+    "Sørensen",
+    "Benjaminsen",
+    "Samuelsen",
+    "Nattestad",
+    "Gregersen",
+    "Edmundsson",
+    "Justinussen",
+    "Bjartalíð",
+    "Mikkelsen"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "GLP",
+   "name": "Guadeloupe",
+   "firstNames": [
+    "Jean",
+    "Kévin",
+    "Ludovic",
+    "Mickaël",
+    "Steeve",
+    "Thierry",
+    "Loïc",
+    "Yohann",
+    "Cédric",
+    "Dimitri",
+    "Stéphane",
+    "Grégory",
+    "Livio",
+    "Ronald",
+    "Claudio",
+    "Mathias",
+    "Andreaw",
+    "Nathanaël",
+    "Anthony",
+    "Jordan",
+    "Marcus",
+    "Thomas",
+    "Raphaël",
+    "Méddy"
+   ],
+   "lastNames": [
+    "Angloma",
+    "Baltimore",
+    "Lina",
+    "Phaëton",
+    "Gendrey",
+    "Plumain",
+    "Nabab",
+    "Ambrose",
+    "Gravillon",
+    "Zami",
+    "Saint-Louis",
+    "Bernard",
+    "Gamiette",
+    "Mirval",
+    "Solvet",
+    "Tacalfred",
+    "Clavier",
+    "Auvray",
+    "Loval",
+    "Vainqueur",
+    "Moutoussamy",
+    "Durimel",
+    "Racon",
+    "Bulver",
+    "Céleste",
+    "Jernidier",
+    "Dorville",
+    "Félicité"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "KEN",
+   "name": "Kenya",
+   "firstNames": [
+    "Brian",
+    "Kevin",
+    "Dennis",
+    "Collins",
+    "Victor",
+    "Eric",
+    "Michael",
+    "Joseph",
+    "David",
+    "Peter",
+    "John",
+    "Daniel",
+    "Samuel",
+    "Francis",
+    "George",
+    "Paul",
+    "Clifton",
+    "Duncan",
+    "Erick",
+    "Kenneth",
+    "Johanna",
+    "Abud",
+    "Timothy",
+    "Ayub"
+   ],
+   "lastNames": [
+    "Otieno",
+    "Odhiambo",
+    "Ochieng",
+    "Omondi",
+    "Onyango",
+    "Wanyama",
+    "Mwangi",
+    "Kamau",
+    "Njoroge",
+    "Kiplagat",
+    "Kiprop",
+    "Mutua",
+    "Musyoka",
+    "Owino",
+    "Okumu",
+    "Oliech",
+    "Mariga",
+    "Akumu",
+    "Juma",
+    "Kahata",
+    "Olunga",
+    "Mugabi",
+    "Omollo",
+    "Were",
+    "Ouma",
+    "Masika",
+    "Onyango Odera",
+    "Timbe"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "KSA",
+   "name": "Suudi Arabistan",
+   "firstNames": [
+    "Salem",
+    "Fahad",
+    "Mohammed",
+    "Abdullah",
+    "Saud",
+    "Yasser",
+    "Sultan",
+    "Nawaf",
+    "Firas",
+    "Hassan",
+    "Ali",
+    "Khalid",
+    "Abdulrahman",
+    "Turki",
+    "Saleh",
+    "Nasser",
+    "Ayman",
+    "Hattan",
+    "Ziyad",
+    "Faisal",
+    "Majed",
+    "Mansour",
+    "Osama",
+    "Saad"
+   ],
+   "lastNames": [
+    "Al-Dawsari",
+    "Al-Shehri",
+    "Al-Ghamdi",
+    "Al-Qahtani",
+    "Al-Harbi",
+    "Al-Otaibi",
+    "Al-Mutairi",
+    "Al-Zahrani",
+    "Al-Shahrani",
+    "Al-Malki",
+    "Al-Faraj",
+    "Al-Buraikan",
+    "Al-Amri",
+    "Al-Najei",
+    "Al-Khaibari",
+    "Al-Tambakti",
+    "Al-Breik",
+    "Al-Hamdan",
+    "Kanno",
+    "Al-Muwallad",
+    "Al-Yami",
+    "Al-Aqidi",
+    "Al-Rubaie",
+    "Bahebri",
+    "Asiri",
+    "Sharahili",
+    "Madu",
+    "Al-Hassan"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "LIB",
+   "name": "Lübnan",
+   "firstNames": [
+    "Hassan",
+    "Ali",
+    "Mohamad",
+    "Hussein",
+    "Bassel",
+    "Rabih",
+    "Nader",
+    "Kassem",
+    "Walid",
+    "Hilal",
+    "Mahdi",
+    "Karim",
+    "Omar",
+    "Felix",
+    "Soony",
+    "Majed",
+    "Jihad",
+    "Khalil",
+    "Zein",
+    "Nour",
+    "Maher",
+    "Youssef",
+    "George",
+    "Alexander"
+   ],
+   "lastNames": [
+    "Maatouk",
+    "Haidar",
+    "Zein",
+    "Jradi",
+    "Ataya",
+    "Mansour",
+    "Oumari",
+    "Saad",
+    "Melki",
+    "Khalil",
+    "Kdouh",
+    "Matar",
+    "El Helwe",
+    "Shour",
+    "Tneich",
+    "Srour",
+    "Ayoub",
+    "Farran",
+    "Darwich",
+    "Fadel",
+    "Sabra",
+    "Nassar",
+    "Michel",
+    "Hamdan",
+    "Bader",
+    "Kouyoumjian",
+    "Al Zein",
+    "Chaito"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "LUX",
+   "name": "Lüksemburg",
+   "firstNames": [
+    "Laurent",
+    "Christopher",
+    "Maxime",
+    "Danel",
+    "Gerson",
+    "Leandro",
+    "Vincent",
+    "Olivier",
+    "Mathias",
+    "Enes",
+    "Lars",
+    "Dirk",
+    "Marvin",
+    "Sébastien",
+    "Yvandro",
+    "Aldin",
+    "Florian",
+    "Tim",
+    "Kevin",
+    "Eldin",
+    "Anthony",
+    "Ralph",
+    "Mica",
+    "Edvin"
+   ],
+   "lastNames": [
+    "Jans",
+    "Martins",
+    "Chanot",
+    "Sinani",
+    "Rodrigues",
+    "Barreiro",
+    "Thill",
+    "Olesen",
+    "Mahmutović",
+    "Gerson",
+    "Carlson",
+    "Moris",
+    "Schon",
+    "Borges",
+    "Skenderović",
+    "Bohnert",
+    "Hall",
+    "Malget",
+    "Dzogović",
+    "Pinto",
+    "Curci",
+    "Schmit",
+    "Muratović",
+    "Philipps",
+    "Turpel",
+    "Deville",
+    "Mutsch",
+    "Strasser"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "LVA",
+   "name": "Letonya",
+   "firstNames": [
+    "Jānis",
+    "Andris",
+    "Mārtiņš",
+    "Kristers",
+    "Roberts",
+    "Raimonds",
+    "Vladislavs",
+    "Antonijs",
+    "Dāvis",
+    "Eduards",
+    "Kaspars",
+    "Artūrs",
+    "Igors",
+    "Roberts Emīls",
+    "Renārs",
+    "Alvis",
+    "Krišjānis",
+    "Rihards",
+    "Marcis",
+    "Daniels",
+    "Ēriks",
+    "Oskars",
+    "Pāvels",
+    "Emīls"
+   ],
+   "lastNames": [
+    "Bērziņš",
+    "Kalniņš",
+    "Ozoliņš",
+    "Jansons",
+    "Liepiņš",
+    "Krūmiņš",
+    "Balodis",
+    "Eglītis",
+    "Zariņš",
+    "Pētersons",
+    "Vītoliņš",
+    "Kļaviņš",
+    "Ikaunieks",
+    "Gutkovskis",
+    "Uldriķis",
+    "Černomordijs",
+    "Savaļnieks",
+    "Jurkovskis",
+    "Dubra",
+    "Ciganiks",
+    "Zjuzins",
+    "Tobers",
+    "Šteinbors",
+    "Oss",
+    "Jaunzems",
+    "Saveļjevs",
+    "Tarasovs",
+    "Emsis"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "MDA",
+   "name": "Moldova",
+   "firstNames": [
+    "Ion",
+    "Vadim",
+    "Artur",
+    "Oleg",
+    "Sergiu",
+    "Igor",
+    "Alexandru",
+    "Victor",
+    "Nichita",
+    "Maxim",
+    "Cristian",
+    "Daniel",
+    "Mihail",
+    "Vitalie",
+    "Dumitru",
+    "Andrei",
+    "Ștefan",
+    "Virgiliu",
+    "Radu",
+    "Eugeniu",
+    "Veaceslav",
+    "Denis",
+    "Petru",
+    "Dan"
+   ],
+   "lastNames": [
+    "Nicolaescu",
+    "Rață",
+    "Ioniță",
+    "Reabciuk",
+    "Armaș",
+    "Posmac",
+    "Platică",
+    "Damașcan",
+    "Motpan",
+    "Revenco",
+    "Postolachi",
+    "Caimacov",
+    "Bogaciuc",
+    "Craciun",
+    "Mudrac",
+    "Dumbravanu",
+    "Baboglo",
+    "Cojocaru",
+    "Ginsari",
+    "Spătaru",
+    "Perciun",
+    "Bodișteanu",
+    "Marandici",
+    "Avram",
+    "Railean",
+    "Cebotaru",
+    "Stînă",
+    "Clescenco"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "MTN",
+   "name": "Moritanya",
+   "firstNames": [
+    "Mohamed",
+    "Aboubakar",
+    "Ismaël",
+    "Abdoul",
+    "Aly",
+    "Bakary",
+    "Hemeya",
+    "Moctar",
+    "Mamadou",
+    "Souleymane",
+    "Khassa",
+    "Babacar",
+    "Oumar",
+    "Ibrahima",
+    "Yali",
+    "Guessouma",
+    "Harouna",
+    "El Hacen",
+    "Adama",
+    "Idrissa",
+    "Sidi",
+    "Cheikh",
+    "Demba",
+    "Amadou"
+   ],
+   "lastNames": [
+    "Diakité",
+    "Kamara",
+    "Ba",
+    "Niass",
+    "Dellahi",
+    "Tanjy",
+    "Abeid",
+    "Fofana",
+    "Thiam",
+    "Koïta",
+    "Camara",
+    "Yacoub",
+    "El Id",
+    "Soudani",
+    "Doukouré",
+    "Anne",
+    "Mahmoud",
+    "N'Diaye",
+    "Gassama",
+    "Bessam",
+    "Sy",
+    "Coulibaly",
+    "Keïta",
+    "Diallo",
+    "Houbeibi",
+    "Sarr",
+    "Lefort",
+    "Bagili"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "NIG",
+   "name": "Nijer",
+   "firstNames": [
+    "Moussa",
+    "Amadou",
+    "Ousmane",
+    "Issa",
+    "Boubacar",
+    "Youssouf",
+    "Mahamane",
+    "Daniel",
+    "Abdoul",
+    "Victorien",
+    "Ali",
+    "Hervé",
+    "Ibrahim",
+    "Kassaly",
+    "Souleymane",
+    "Rahim",
+    "Mohamed",
+    "Karim",
+    "Zakari",
+    "Idrissa",
+    "Adebayor",
+    "Yacine",
+    "Abdoulaye",
+    "Seydou"
+   ],
+   "lastNames": [
+    "Maazou",
+    "Sosah",
+    "Oumarou",
+    "Katkoré",
+    "Lyoubi",
+    "Adamou",
+    "Garba",
+    "Wonkoye",
+    "Amadou",
+    "Djibo",
+    "Boubacar",
+    "Sacko",
+    "Alhassane",
+    "Moutari",
+    "Koudizé",
+    "Tinni",
+    "Souleymane",
+    "Issoufou",
+    "Dankwa",
+    "Abdoulaye",
+    "Moussa",
+    "Halidou",
+    "Chikoto",
+    "Daouda",
+    "Seyni",
+    "Hainikoye",
+    "Diori",
+    "Mahamadou"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "PHI",
+   "name": "Filipinler",
+   "firstNames": [
+    "Jesse",
+    "Neil",
+    "Mike",
+    "Patrick",
+    "Stephan",
+    "Kevin",
+    "Manny",
+    "Daisuke",
+    "Amani",
+    "Carli",
+    "Martin",
+    "Jefferson",
+    "Javier",
+    "OJ",
+    "Luke",
+    "Dennis",
+    "Iain",
+    "Mark",
+    "Angel",
+    "Oliver",
+    "Santiago",
+    "Pocholo",
+    "Jarvey",
+    "Simone"
+   ],
+   "lastNames": [
+    "Santos",
+    "Reyes",
+    "Cruz",
+    "Bautista",
+    "Garcia",
+    "Mendoza",
+    "Torres",
+    "Flores",
+    "Ramos",
+    "Aquino",
+    "Villanueva",
+    "Castillo",
+    "Rivera",
+    "Navarro",
+    "Aguilar",
+    "De Leon",
+    "Domingo",
+    "Mercado",
+    "Salazar",
+    "Pascual",
+    "Ocampo",
+    "Dizon",
+    "Manalo",
+    "Soriano",
+    "Tolentino",
+    "Valdez",
+    "Gayoso",
+    "Bugas"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "QAT",
+   "name": "Katar",
+   "firstNames": [
+    "Hassan",
+    "Akram",
+    "Almoez",
+    "Abdulaziz",
+    "Karim",
+    "Boualem",
+    "Pedro",
+    "Tarek",
+    "Bassam",
+    "Ahmed",
+    "Mohammed",
+    "Yusuf",
+    "Homam",
+    "Saad",
+    "Meshaal",
+    "Assim",
+    "Khalid",
+    "Ismaeel",
+    "Musab",
+    "Jassem",
+    "Sultan",
+    "Abdelkarim",
+    "Ali",
+    "Salem"
+   ],
+   "lastNames": [
+    "Al-Haydos",
+    "Afif",
+    "Ali",
+    "Hatem",
+    "Boudiaf",
+    "Khoukhi",
+    "Miguel",
+    "Salman",
+    "Al-Rawi",
+    "Alaaeldin",
+    "Muntari",
+    "Abdurisag",
+    "Al-Amin",
+    "Al-Sheeb",
+    "Barsham",
+    "Madibo",
+    "Muneer",
+    "Mohammad",
+    "Kheder",
+    "Gaber",
+    "Al-Brake",
+    "Fadlalla",
+    "Asad",
+    "Al-Hajri",
+    "Al-Ahrak",
+    "Waad",
+    "Al-Rashidi",
+    "Al-Mannai"
    ],
    "blockedNames": [],
    "cities": [],

@@ -8,7 +8,7 @@ import { clamp } from '../core/detMath';
 import { fromYmd, type Day } from '../core/gameDate';
 import { deriveRng, type Rng } from '../core/rng';
 import { PACK_POSITIONS, type DataPack, type PackLeague, type PackLine, type PackNation, type PackSquadPlayer } from '../datapack/schema';
-import { annualIncome } from '../finance/income';
+import { annualIncome, payFactor } from '../finance/income';
 import { emptyLedger } from '../finance/ledger';
 import { A, P } from '../model/attrs';
 import type { Club, Competition, Nation, Player, SquadRole } from '../model/state';
@@ -133,6 +133,18 @@ export function leagueRep(league: PackLeague, index: number): number {
   return Math.round(league.repBottom + (league.repTop - league.repBottom) * t * Math.sqrt(t));
 }
 
+/**
+ * Ligde `index`. sıranın itibar hedefi (0 = şampiyon). Paket kulüplere itibar veriyorsa ligin kendi itibar
+ * merdiveni kullanılır (büyük kulüplerin gerçek büyüklüğü korunur); yoksa `leagueRep` eğrisi.
+ */
+export function repTarget(league: PackLeague, index: number): number {
+  const ladder: number[] = [];
+  for (const team of league.teams ?? []) if (team.rep !== undefined) ladder.push(team.rep);
+  if (ladder.length < league.clubs) return leagueRep(league, index);
+  ladder.sort((a, b) => b - a);
+  return ladder[Math.min(index, ladder.length - 1)]!;
+}
+
 /** Paketteki güçlü/zayıf yön sözcüklerinin karşılık geldiği özellikler. */
 const TRAIT_ATTRS: Readonly<Record<string, readonly number[]>> = {
   pace: [A.pace, A.acceleration], finishing: [A.finishing, A.composure], longshots: [A.longShots], passing: [A.passing],
@@ -240,9 +252,8 @@ function generateSquad(
   // Yabancı uyruk ligi olan ülkelerden üretilir; ligsiz ülkeler yalnızca paketteki adlı oyuncularla gelir.
   let playable = 0;
   for (const n of pack.nations) if (n.leagues.length > 0) playable++;
-  // Adlı oyuncular ülke sınırının tamamını kullanabilir; üretilenler iki yer boş bırakır.
-  const namedCap = nation.foreignLimit > 0 ? nation.foreignLimit : W.squadSize;
   let foreigners = 0;
+  const pay = payFactor(annualIncome(club.rep, nation.wealth));
   const slots = planSquad(named, W.squadSize);
   // Kadro düzeyi: paket gücü verilmiş en az 11 ad varsa onların en iyi 11'inden, yoksa kulüp itibarından.
   const rated: number[] = [];
@@ -285,8 +296,8 @@ function generateSquad(
       if (entry.ovr !== undefined) ca = ovrToCa(entry.ovr, knee);
       if (entry.ovr !== undefined && entry.pot !== undefined) growth = Math.max(0, ovrToCa(entry.pot, knee) - ovrToCa(entry.ovr, knee));
       const natIndex = entry.nat === undefined ? nationId : pack.nations.findIndex((n) => n.code === entry.nat);
-      if (natIndex >= 0 && natIndex !== nationId && foreigners < namedCap) origin = natIndex;
-      else if (natIndex < 0 && foreigners < namedCap) origin = foreignPick;
+      // Adlı oyuncunun uyruğu hiçbir koşulda değiştirilmez; yabancı sınırı yalnızca üretilenlere uygulanır.
+      if (natIndex >= 0) origin = natIndex;
       if (origin !== nationId) foreigners++;
       name = { first: entry.first, last: entry.last };
     } else {
@@ -308,7 +319,7 @@ function generateSquad(
     const role: SquadRole = tier === 2 ? 4 : tier === 1 ? (i < 15 ? 2 : 3) : i < 3 ? 0 : 1;
     const years = age >= 32 ? rng.int(1, 2) : age <= 21 ? rng.int(2, 4) : rng.int(1, 4);
     player.clubId = club.id;
-    const split = splitDemand(wageDemand(player, today) * rng.range(0.9, 1.15), role, groupOf(player));
+    const split = splitDemand(wageDemand(player, today) * pay * rng.range(0.9, 1.15), role, groupOf(player));
     player.contract = {
       wage: split.wage, start: today, end: fromYmd(year + years, 6, 30), role, clause: null, signing: 0,
       appFee: split.appFee, goalBonus: split.goalBonus,
@@ -372,7 +383,9 @@ function generateNation(pack: DataPack, seed: string, nationIndex: number, start
       colorsUsed.add(colorIndex);
       cityColors.set(seat.city, colorsUsed);
 
-      const rep = clamp(leagueRep(league, k) + rng.int(-60, 60), 1, 10000);
+      // Paketteki kulübün itibarı gerçek büyüklüğünden gelir; yoksa lig sırasından türetilir.
+      const jitter = rng.int(-60, 60);
+      const rep = clamp((league.teams?.[k]?.rep ?? leagueRep(league, k)) + jitter, 1, 10000);
       const income = annualIncome(rep, nation.wealth);
       const id = world.clubs.length;
       const shared = (cityCount.get(seat.city) ?? 1) > 1;

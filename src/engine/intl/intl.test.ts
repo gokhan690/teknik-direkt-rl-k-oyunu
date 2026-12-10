@@ -5,7 +5,7 @@ import { deserializeGame, serializeGame } from '../save/save';
 import { advance } from '../sim/advance';
 import { runQuery } from '../sim/queries';
 import { newGame, newWorldGame, play, playUntilSeason, resolveStop } from '../testkit';
-import { callUp, roundRobin, STAGE } from './intl';
+import { callUp, missingLevel, roundRobin, STAGE } from './intl';
 
 const I = BALANCE.intl;
 
@@ -33,6 +33,17 @@ describe('milli takımlar', () => {
     expect(state.intl.table).toHaveLength(6);
     expect(runQuery(state, 'intl', {}).table).toHaveLength(6);
     expect(runQuery(state, 'intl', {}).nations).toHaveLength(6);
+  });
+
+  it('ligi yüklenmemiş ülkenin eksik oyuncuları kendi üst liginin düzeyinden sayılır', () => {
+    const g = newGame('milli-eksik');
+    expect(missingLevel(g, 0)).toBe(BALANCE.intl.missingCa);
+    for (let n = 1; n < 6; n++) {
+      expect(missingLevel(g, n)).toBeGreaterThan(110);
+      expect(missingLevel(g, n)).toBeLessThan(160);
+    }
+    const all = newWorldGame('milli-eksik', 0, [0, 1, 2, 3, 4, 5]);
+    for (let n = 0; n < 6; n++) expect(missingLevel(all, n)).toBe(BALANCE.intl.missingCa);
   });
 
   it('altı ülke: fikstür kulüp maçlarıyla çakışmaz, aday kadro 23 kişidir', () => {

@@ -13,6 +13,8 @@ import { H } from '../model/attrs';
 import type { Club, Contract, ContractTerms, GameState, Offer, Player, SquadRole } from '../model/state';
 import { groupOf, rankInSquad } from '../player/groups';
 import { roundMoney, splitDemand, wageDemand } from '../player/value';
+import { annualIncome, payFactor } from '../finance/income';
+import { packNation } from '../world/pack';
 
 export { splitDemand };
 import { squadOf } from '../world/lookup';
@@ -50,18 +52,26 @@ export function isInterested(state: GameState, player: Player, club: Club): bool
 
 /** Oyuncunun bu kulüpten isteyeceği haftalık karşılık: daha küçük kulüp daha fazla öder. */
 export function wageDemandFor(state: GameState, player: Player, club: Club): number {
-  let demand = wageDemand(player, state.today);
+  const pay = clubPay(state, club);
+  let demand = wageDemand(player, state.today) * pay;
   const owner = player.loan ? player.loan.from : player.clubId;
   if (player.contract) {
     const veteran = ageOn(player.birth, state.today) >= 31;
     const floor = veteran ? C.veteranFloor : owner === club.id ? C.renewFloor : C.moveRaise;
-    demand = Math.max(demand, Math.round(player.contract.wage * floor));
+    // Daha az ödeyebilen kulübe giden oyuncu eski maaşında diretmez: taban ödeme gücü oranında iner.
+    const scale = owner !== null && owner !== club.id ? Math.min(1, pay / clubPay(state, state.clubs[owner]!)) : 1;
+    demand = Math.max(demand, Math.round(player.contract.wage * floor * scale));
   }
   if (owner !== null && owner !== club.id) {
     const current = state.clubs[owner]!;
     if (club.rep < current.rep) demand *= 1 + ((current.rep - club.rep) / current.rep) * 1.5;
   }
   return roundMoney(demand);
+}
+
+/** Kulübün ödeme gücü çarpanı (beklenen gelirden). */
+export function clubPay(state: GameState, club: Club): number {
+  return payFactor(annualIncome(club.rep, packNation(state, club.nation).wealth));
 }
 
 /** YZ kulüplerinin önerdiği standart sözleşme. */

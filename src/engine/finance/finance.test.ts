@@ -44,6 +44,39 @@ describe('gelir modeli', () => {
   });
 });
 
+describe('gelir ölçeği (gerçeğe kalibrasyon)', () => {
+  it('Avrupa devi ≈ 700–1000 mn, Türkiye\'nin en büyüğü ≈ 200–300 mn, lig ortası ≈ 25–60 mn, 2. lig ≈ 3–12 mn', () => {
+    const g = newGame('gelir');
+    const income = g.clubs.map((c) => expectedIncome(g, c));
+    const top = g.comps[0]!.clubs.map((id) => income[id]!).sort((a, b) => b - a);
+    const second = g.comps[1]!.clubs.map((id) => income[id]!).sort((a, b) => b - a);
+    expect(top[0]).toBeGreaterThan(200e6);
+    expect(top[0]).toBeLessThan(300e6);
+    expect(top[9]).toBeGreaterThan(25e6);
+    expect(top[9]).toBeLessThan(60e6);
+    expect(second[9]).toBeGreaterThan(3e6);
+    expect(second[9]).toBeLessThan(12e6);
+    // En zengin paket kulübü (itibar 9960, ülke ölçeği 1,2).
+    expect(annualIncome(9960, 1.2)).toBeGreaterThan(700e6);
+    expect(annualIncome(9960, 1.2)).toBeLessThan(1100e6);
+  });
+
+  it('transfer bütçesi: kasanın ve gelirin payıyla sınırlı; büyük kulüpte gelirin %8–26\'sı', () => {
+    const g = newGame('gelir');
+    const F = BALANCE.finance;
+    for (const club of g.clubs) {
+      const e = expectedIncome(g, club);
+      setBudgets(g, club);
+      expect(club.fin.transferBudget).toBeLessThanOrEqual(e * F.transferBudgetIncome * 1.05);
+      expect(club.fin.transferBudget).toBeLessThanOrEqual(Math.max(0, club.fin.balance) * F.transferBudgetCash * 1.05);
+    }
+    const big = g.clubs[g.comps[0]!.clubs[0]!]!;
+    const share = big.fin.transferBudget / expectedIncome(g, big);
+    expect(share).toBeGreaterThan(0.08);
+    expect(share).toBeLessThan(0.26);
+  });
+});
+
 describe('kulüp finansı', () => {
   it('aylık işlem: maaş gerçek sözleşmelerden, gelirler beklenen gelirden', () => {
     const g = newGame('finans');

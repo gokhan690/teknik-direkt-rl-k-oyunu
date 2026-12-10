@@ -10,6 +10,7 @@ import { newGame } from '../testkit';
 import { createPlayer, generateAttrs } from './generate';
 import { INJURIES, injuryDays, pickInjuryKind } from './injury';
 import { bestPosition, computeCa, familiarity, naturalPositions, positionRating, ratingAt } from './rating';
+import { payFactor } from '../finance/income';
 import { marketValue, roundMoney, wageDemand } from './value';
 
 const TODAY = fromYmd(2026, 7, 1);
@@ -130,6 +131,45 @@ describe('değer ve maaş', () => {
     const flat = make(P.ST, 19, 100, 100, 'genc');
     const talent = { ...flat, pa: 150 };
     expect(marketValue(talent, TODAY)).toBeGreaterThan(marketValue(flat, TODAY));
+  });
+});
+
+describe('değer ve maaş çapaları (gerçeğe kalibrasyon)', () => {
+  // Paket gücü → yetenek eşlemesi (`world.ovrBase/ovrSlope`) ile 26 yaşında orta saha.
+  const ofOvr = (ovr: number, age = 26, pos: number = P.MC) =>
+    make(pos, age, Math.round(BALANCE.world.ovrBase + ovr * BALANCE.world.ovrSlope), undefined, `capa-${ovr}`);
+  const within = (value: number, target: number) => value >= target * 0.65 && value <= target * 1.35;
+
+  it('piyasa değeri: güç 60 → ≈0,5 mn, 70 → ≈5 mn, 80 → ≈35 mn, 90 → ≈150 mn (±%35)', () => {
+    const anchors: [number, number][] = [[60, 500_000], [65, 1_500_000], [70, 5_000_000], [75, 15_000_000], [80, 35_000_000], [85, 70_000_000], [90, 150_000_000]];
+    for (const [ovr, target] of anchors) {
+      const value = marketValue({ ...ofOvr(ovr), contract: null }, TODAY);
+      expect(within(value, target), `güç ${ovr}: ${value}`).toBe(true);
+    }
+  });
+
+  it('maaş: kulübün ödeme gücüyle çarpılır; dev kulüpte yıldız, küçük kulüpte sıradan oyuncu gerçek düzeyde', () => {
+    // [güç, kulübün yıllık geliri, haftalık maaş alt, üst]
+    const anchors: [number, number, number, number][] = [
+      [90, 800_000_000, 350_000, 900_000],
+      [80, 250_000_000, 70_000, 160_000],
+      [70, 30_000_000, 8_000, 25_000],
+      [60, 5_000_000, 1_000, 4_000],
+    ];
+    for (const [ovr, income, lo, hi] of anchors) {
+      const wage = wageDemand(ofOvr(ovr), TODAY) * payFactor(income);
+      expect(wage, `güç ${ovr}`).toBeGreaterThanOrEqual(lo);
+      expect(wage, `güç ${ovr}`).toBeLessThanOrEqual(hi);
+    }
+    expect(payFactor(BALANCE.finance.payRefIncome)).toBeCloseTo(1, 6);
+    expect(payFactor(1)).toBe(BALANCE.finance.payMin);
+    expect(payFactor(1e12)).toBe(BALANCE.finance.payMax);
+  });
+
+  it('32 yaş üstü hızla ucuzlar, kaleci indirimlidir', () => {
+    const prime = marketValue({ ...ofOvr(80), contract: null }, TODAY);
+    expect(marketValue({ ...ofOvr(80, 33), contract: null }, TODAY)).toBeLessThan(prime * 0.5);
+    expect(marketValue({ ...ofOvr(80, 26, P.GK), contract: null }, TODAY)).toBeLessThan(prime * 0.85);
   });
 });
 

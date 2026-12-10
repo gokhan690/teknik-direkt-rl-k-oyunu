@@ -179,7 +179,7 @@ export function setBudgets(state: GameState, club: Club): void {
   const e = expectedIncome(state, club);
   const bill = wageBill(state, club);
   const cut = club.fin.warned ? F.wageRulePenalty : 1;
-  club.fin.transferBudget = Math.max(0, roundMoney(Math.min(club.fin.balance * 0.6, e * 0.25) * cut));
+  club.fin.transferBudget = Math.max(0, roundMoney(Math.min(club.fin.balance * F.transferBudgetCash, e * F.transferBudgetIncome) * cut));
   // Kasasında birikmiş parası olan kulüp bunun bir kısmını maaşa ayırır: alt sıradaki kulüpler parayı
   // biriktirmek yerine kadroya yatırır, lig içi güç farkı açılmaz.
   const reserve = Math.max(0, club.fin.balance) * F.reserveWageShare;

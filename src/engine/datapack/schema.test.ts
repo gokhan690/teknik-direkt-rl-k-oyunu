@@ -30,13 +30,28 @@ describe('veri paketi', () => {
   });
 
   it('yabancı sınırı: verilmezse 0 (sınırsız) sayılır, geçersiz değer reddedilir', () => {
-    expect(DEFAULT_PACK.nations.slice(0, 6).map((n) => n.foreignLimit)).toEqual([14, 0, 0, 0, 0, 0]);
+    expect(DEFAULT_PACK.nations.slice(0, 6).map((n) => n.foreignLimit)).toEqual([16, 0, 0, 0, 0, 0]);
     const old = clone() as unknown as { nations: Record<string, unknown>[] };
     delete old.nations[0]!.foreignLimit;
     expect(validatePack(old).nations[0]!.foreignLimit).toBe(0);
     const bad = clone();
     bad.nations[0]!.foreignLimit = -1;
     expect(pathOf(bad)).toBe('nations[0].foreignLimit');
+  });
+
+  it('adlı oyuncunun uyruk kodu pakette tanımlı olmalıdır', () => {
+    const codes = new Set(DEFAULT_PACK.nations.map((n) => n.code));
+    for (const nation of DEFAULT_PACK.nations) {
+      for (const league of nation.leagues) {
+        for (const team of league.teams ?? []) {
+          for (const p of team.players) if (p.nat !== undefined) expect(codes.has(p.nat), `${team.name}: ${p.nat}`).toBe(true);
+        }
+      }
+    }
+    const bad = clone();
+    const team = bad.nations[0]!.leagues[0]!.teams![0]!;
+    team.players[0]!.nat = 'XXX';
+    expect(pathOf(bad)).toBe(`nations.TUR.teams.${team.name}.nat`);
   });
 
   it('kulüp sözcükleri engelli gerçek kulüp adlarıyla çakışmaz', () => {

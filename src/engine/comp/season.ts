@@ -30,8 +30,8 @@ import { dropClauses } from '../transfer/deal';
 import { completePreContract, detachFromClub, fullName, hasForeignRoom, releasePlayer, returnLoans } from '../transfer/market';
 import { addPlayer, removePlayers, squadOf } from '../world/lookup';
 import { pickName } from '../world/names';
-import { packNation } from '../world/pack';
-import { leagueRep } from '../world/worldgen';
+import { packNation, packOf } from '../world/pack';
+import { repTarget } from '../world/worldgen';
 import { clubLevel, u19NewSeason } from '../youth/u19';
 import { bindCupFixtures, buildCups, cupSummaries, updateCoefficients } from './cup';
 import { doubleRoundRobin, roundDays } from './schedule';
@@ -156,7 +156,7 @@ export function endSeason(state: GameState): void {
       club.history.push({ season: state.season, comp: comp.id, pos: index + 1, pts: row.pts });
       if (club.history.length > HISTORY_LIMIT) club.history.shift();
       if (league) {
-        const target = leagueRep(league, index);
+        const target = repTarget(league, index);
         club.rep = clamp(Math.round(club.rep + (target - club.rep) * R.drift), 1, 10000);
       }
     });
@@ -384,6 +384,42 @@ function trimSquad(state: GameState, club: Club): void {
   }
 }
 
+const IMPORT_POSITIONS: readonly number[] = [P.ST, P.MC, P.DC, P.AML, P.DM, P.AMR, P.DL, P.AMC, P.DR, P.GK, P.ST, P.MC, P.DC];
+
+/**
+ * Dış pazar: dünyada yüklenmemiş ligler varsa (tek ülkeli oyun gibi) her sezon o liglerden gelen birkaç
+ * yabancı serbest oyuncu belirir. Düzeyleri ülkenin en büyük kulüplerine göredir; böylece büyük kulüplerin
+ * yıldız kadrosu, yüklenmemiş dünyadan beslenir ve zamanla erimez. Kendi RNG akışı vardır.
+ */
+export function importPlayers(state: GameState): number {
+  const W = BALANCE.world;
+  const pack = packOf(state).nations;
+  const loaded = new Set<number>();
+  for (const club of state.clubs) loaded.add(club.nation);
+  const abroad: number[] = [];
+  for (let index = 0; index < pack.length; index++) if (!loaded.has(index)) abroad.push(index);
+  let missingLeagues = 0;
+  for (const index of abroad) if (pack[index]!.leagues.length > 0) missingLeagues++;
+  if (missingLeagues === 0) return 0;
+  const rng = deriveRng(state.meta.seed, 'imports', state.season);
+  const top = [...state.clubs].sort((a, b) => b.rep - a.rep || a.id - b.id).slice(0, W.importClubs);
+  const count = Math.round((W.importsPerSeason * missingLeagues * loaded.size) / Math.max(1, missingLeagues + loaded.size - 1));
+  for (let i = 0; i < count; i++) {
+    const origin = rng.pick(abroad);
+    const club = rng.pick(top);
+    const age = rng.int(22, 29);
+    const ca = clubLevel(state, club) + rng.normal(W.importCaShift, W.importCaSpread);
+    const player = createPlayer(rng, {
+      id: state.nextPlayerId++, ...pickName(rng, pack[origin]!), nation: origin, pos: IMPORT_POSITIONS[i % IMPORT_POSITIONS.length]!,
+      age, ca, pa: ca + (age <= 24 ? rng.range(0, 10) : 0), today: state.today,
+    });
+    player.sharp = 60;
+    player.known = BALANCE.scouting.knownNew;
+    addPlayer(state, player);
+  }
+  return count;
+}
+
 /** 1 Temmuz: yeni sezona geçiş. */
 export function startSeason(state: GameState): void {
   const ended = state.season;
@@ -405,6 +441,7 @@ export function startSeason(state: GameState): void {
     if (club.id !== state.user.clubId) trimSquad(state, club);
     ensureSquad(state, club, rng);
   }
+  importPlayers(state);
   for (const p of state.players) p.value = marketValue(p, state.today);
   const notes = rolloverFinance(state);
   if (notes.sponsorAuto) {

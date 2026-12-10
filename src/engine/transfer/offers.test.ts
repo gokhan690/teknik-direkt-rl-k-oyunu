@@ -359,16 +359,16 @@ describe('yabancı oyuncu sınırı', () => {
   it('sınır ülkenin paketinden gelir; kadrodaki yabancılar sayılır', () => {
     const g = newGame('yabanci-sinir');
     const club = g.clubs[g.user.clubId]!;
-    expect(foreignLimit(g, club)).toBe(14);
+    expect(foreignLimit(g, club)).toBe(16);
     expect(foreignCount(g, club)).toBe(squadOf(g, club).filter((p) => p.nation !== club.nation).length);
-    expect(foreignCount(g, club)).toBeLessThanOrEqual(14);
+    expect(foreignCount(g, club)).toBeLessThanOrEqual(16);
   });
 
   it('sınır doluyken yabancıya teklif reddedilir; yerli oyuncu ve kadrodaki oyuncu etkilenmez', () => {
     const g = newGame('yabanci-dolu');
     const club = g.clubs[g.user.clubId]!;
     fillForeign(g);
-    expect(foreignCount(g, club)).toBe(14);
+    expect(foreignCount(g, club)).toBe(16);
     const free = g.players.filter((p) => p.clubId === null);
     const foreigner = free[0]!;
     foreigner.nation = (club.nation + 2) % g.nations.length;

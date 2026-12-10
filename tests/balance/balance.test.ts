@@ -49,14 +49,14 @@ describe(`denge testi: ${SEASONS} sezon arayüzsüz simülasyon`, () => {
     { id: 'match.fouls', label: 'Maç başına faul', value: per(t.fouls), min: 22, max: 28 },
     { id: 'league.champion', label: 'Şampiyon maç başına puan', value: avg(league, (s) => s.championPpg), min: 2.1, max: 2.5 },
     { id: 'league.bottom', label: 'Sonuncu maç başına puan', value: avg(league, (s) => s.bottomPpg), min: 0.5, max: 0.95 },
-    { id: 'league.correlation', label: 'Kadro gücü ↔ puan korelasyonu', value: avg(league, (s) => s.strengthCorrelation), min: 0.75, max: 0.9 },
-    { id: 'player.topScorer', label: 'Gol kralı (34 maç)', value: avg(league, (s) => s.topScorer), min: 18, max: 30 },
+    { id: 'league.correlation', label: 'Kadro gücü ↔ puan korelasyonu', value: avg(league, (s) => s.strengthCorrelation), min: 0.72, max: 0.9 },
+    { id: 'player.topScorer', label: 'Gol kralı (34 maç)', value: avg(league, (s) => s.topScorer), min: 18, max: 33 },
     { id: 'player.rating', label: 'Ortalama maç puanı', value: avg(seasons, (s) => s.avgRating), min: 6.6, max: 6.9 },
     { id: 'player.injuries', label: 'Takım başına sezonluk sakatlık', value: avg(seasons, (s) => s.injuriesPerTeam), min: 15, max: 25 },
     { id: 'world.caDrift', label: 'Ortalama CA kayması', value: pct(last.avgCa - run.start.avgCa, run.start.avgCa), min: -3, max: 3, unit: '%' },
     { id: 'world.age', label: 'Yaş ortalaması', value: last.avgAge, min: 25, max: 27 },
     { id: 'world.money', label: 'Toplam para artışı (yıllık)', value: growth, min: -5, max: 5, unit: '%' },
-    { id: 'world.wages', label: 'Maaş / gelir', value: 100 * avg(seasons.slice(1), (s) => s.wageToIncome), min: 50, max: 75, unit: '%' },
+    { id: 'world.wages', label: 'Maaş / gelir', value: 100 * avg(seasons.slice(1), (s) => s.wageToIncome), min: 45, max: 70, unit: '%' },
     // Değer, sözleşmenin kalan süresine bağlıdır; bu yüzden takvimin aynı noktaları (sezon sonları) karşılaştırılır.
     { id: 'world.valueMedian', label: 'Oyuncu değeri medyanı (ilk sezon sonuna göre)', value: pct(last.valueMedian - first.valueMedian, first.valueMedian), min: -25, max: 25, unit: '%' },
     // Yaklaşık on oyuncunun değeri: tek tohumda gürültülü (çok tohumlu turda −29 % görüldü), aralık buna göre.

@@ -7,7 +7,7 @@ import { newGame, play } from '../testkit';
 import { squadOf } from '../world/lookup';
 import {
   checkRolePromises, contractEnd, deservedRole, makeContract, negotiate, openingAsk, reservationFor, splitDemand,
-  standardTerms, validTerms, weeklyEquivalent,
+  clubPay, standardTerms, validTerms, wageDemandFor, weeklyEquivalent,
 } from './contract';
 import { cashDeal } from './deal';
 import { simpleTerms } from './offers';
@@ -60,6 +60,16 @@ describe('paketin haftalık karşılığı', () => {
 });
 
 describe('oyuncunun beklentisi', () => {
+  it('zengin kulüp aynı oyuncuya daha çok öder (ödeme gücü çarpanı)', () => {
+    const g = newGame('odeme');
+    const byRep = [...g.clubs].sort((x, y) => y.rep - x.rep);
+    const rich = byRep[0]!;
+    const poor = byRep[byRep.length - 1]!;
+    expect(clubPay(g, rich)).toBeGreaterThan(clubPay(g, poor) * 2);
+    const free = g.players.find((p) => p.clubId === null)!;
+    expect(wageDemandFor(g, free, rich)).toBeGreaterThan(wageDemandFor(g, free, poor));
+  });
+
   it('kötü rol pahalıya, iyi rol ve düşük serbest kalma bedeli ucuza gelir', () => {
     const { g, player } = setup();
     const club = g.clubs[g.user.clubId]!;

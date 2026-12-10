@@ -815,6 +815,49 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
   rakamlardan kopyalanmaz, oyunun formülüyle yetenek, yaş ve itibardan hesaplanır. Başkan yalnızca künyede görünen addır
   (yönetim kurulu davranışına etkisi yok).
 
+### Gerçekçilik paketi (Faz 5 sonrası, kullanıcı isteği)
+
+Görevler (her biri ayrı commit, kendi testiyle):
+
+- ✅ G1 Kulübe özel itibar ve gerçek gelir ölçeği
+- ✅ G2 Maaş ve piyasa değeri kalibrasyonu, yıldız eşiğinin kaldırılması
+- ✅ G3b Oyuncu uyrukları (kullanıcı bildirdi: "milliyetler yanlış")
+- ⬜ G4 Dizilişler 9 → 22
+- ⬜ G6 Maç puanları mevkiye göre
+- ⬜ G5 Taktik derinliği (kontra, karşı baskı, zaman geçirme, ofsayt tuzağı; genişlik etkisi) — şema v14
+- ⬜ G7 Antrenman: 8 takım odağı, mevki öğrenme, yük göstergesi (v14 migration'ına dahil)
+- ⬜ G3 Veri doğrulama (Wikipedia) + değer/maaş örneklem denetimi
+- ⬜ G8 Kapanış kapısı
+
+Sonuç notları:
+
+- G1: `PackTeam.rep` (1..10000) eklendi; 216 kulübün itibarı kamuya açık gelir büyüklüklerine bakılarak **tahmin
+  edildi** (rakam kopyalanmadı, itibar = gelir ölçeğinin tersi). Gelir eğrisi yeniden ölçeklendi (`incomeBase 390 bin`,
+  `incomeGrowth 7,75`): Avrupa devi ≈ 0,8–1 mr €, Türkiye'nin en büyüğü ≈ 250 mn €, Süper Lig ortası ≈ 30–50 mn €,
+  2. lig ≈ 3–10 mn €. Sezonluk itibar kayması artık lig eğrisine değil kulüp itibarlarının sıralı merdivenine
+  (`repTarget`) çeker; büyük kulüpler zamanla küçülmez. Transfer bütçesi katsayıları `balance.ts`'e taşındı
+  (`transferBudgetCash`, `transferBudgetIncome`).
+- G2: yıldız eşiği kapatıldı (`ovrKneeGap 40`): yıldızlar gerçek güçleriyle doğar. Maaş = oyuncu eğrisi × kulübün
+  **ödeme gücü** (`payFactor`: gelirin `payExp` kuvveti, `payMin..payMax`); aynı oyuncu zengin kulüpte daha çok kazanır,
+  başka kulübe geçerken mevcut maaş tabanı ödeme gücü oranıyla ölçeklenir. Değer eğrisi `valueBase 1,5 mn`,
+  `valueGrowth 0,076` (güç 60 → ≈ 0,6 mn, 70 → ≈ 4 mn, 80 → ≈ 27 mn, 90 → ≈ 180 mn €). Tek ülkeyle oynanırken yıldız
+  düzeyi sönmesin diye **dış pazar** (`importPlayers`): yüklenmeyen ligli ülke varsa her sezon başında birkaç yabancı
+  serbest oyuncu üretilir (kendi RNG akışı `imports`).
+- G2 denge aralıkları (bilerek değişti): `league.correlation` alt sınırı 0,75 → 0,72 (tek ülke) ve 0,62 → 0,58 (altı
+  ülke) — gerçek kulüp büyüklükleri lig ortasında kümelendiği için sıra korelasyonu doğal olarak biraz düşük;
+  `player.topScorer` üst sınırı 30 → 33 (gerçek güçteki yıldız forvetler zayıf ligde daha çok atıyor);
+  `world.wages` 50–75 → 45–70 (gelir ölçeği gerçeğe çekildi, maaş/gelir ≈ %45–60).
+- G3b: iki hata vardı — (1) 4.464 adlı oyuncunun ≈ 380'inin uyruk kodu pakette yoktu, motor bunlara ligi olan rastgele
+  bir ülke veriyordu; (2) Türkiye'de 9 kulüpte adlı yabancı sayısı sınırı aşıyordu, fazlası yerli yapılıyordu.
+  Düzeltme: 76 ülke ligsiz ülke olarak sona eklendi (toplam 121; eski kayıtların ülke indeksleri kaymaz); adlı
+  oyuncunun uyruğu hiçbir koşulda değiştirilmez; `validatePack` tanımsız uyruk kodunu reddeder.
+- G3b yan etki: tek ülkeli dünyada başka ülkelerin milli takımı artık yalnızca o ligde oynayan gerçek vatandaşlarından
+  kurulur (kadro ince kalır); eksik yerler ülkenin kendi üst liginin orta düzeyinden sayılır (`missingLevel`), milli
+  takım hak etmediği kadar zayıflamaz.
+- basitleştirildi: Türkiye yabancı sınırı 14 → 16 (gerçek kuraldaki istisnalar — yerli statüsü, yaş kontenjanı —
+  modellenmiyor; sınır adlı kadroların en kalabalığına göre seçildi). Maaşta vergi/prim ayrımı yok. Durum şekli
+  değişmedi (şema v13); yeni ekonomi ve uyruklar **yeni oyunda** geçerlidir, eski kayıtlar eski dünyalarıyla açılır.
+
 
 ---
 
