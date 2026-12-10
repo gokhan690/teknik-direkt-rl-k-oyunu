@@ -95,6 +95,18 @@ describe('taktik doğrulama', () => {
     expect(tacticProblems({ ...club.tactic, formation: 99 })).toEqual(['formation']);
   });
 
+  it('yeni takım talimatları varsayılanla doğar ve aralık dışı değerleri reddedilir', () => {
+    const base = createTactic(0);
+    expect(base).toMatchObject({ counter: 0, counterPress: 0, timeWasting: 1, offsideTrap: 0 });
+    const only = (patch: Partial<typeof base>) => tacticProblems({ ...createTactic(0), ...patch }).includes('instruction');
+    expect(only({})).toBe(false);
+    expect(only({ counter: 1, counterPress: 1, timeWasting: 3, offsideTrap: 1 })).toBe(false);
+    expect(only({ counter: 2 })).toBe(true);
+    expect(only({ counterPress: -1 })).toBe(true);
+    expect(only({ timeWasting: 0 })).toBe(true);
+    expect(only({ offsideTrap: 0.5 })).toBe(true);
+  });
+
   it('diziliş değişince oyuncular yerinde kalır, roller yeni mevkiye uyar', () => {
     const g = newGame();
     const tactic = cloneTactic(g.clubs[0]!.tactic);

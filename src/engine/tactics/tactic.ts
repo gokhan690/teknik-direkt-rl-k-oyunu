@@ -28,6 +28,10 @@ export function createTactic(formation: number): Tactic {
     defLine: 2,
     passing: 2,
     focus: 0,
+    counter: 0,
+    counterPress: 0,
+    timeWasting: 1,
+    offsideTrap: 0,
     pens: null,
     freeKicks: null,
     corners: null,
@@ -75,7 +79,9 @@ export function tacticProblems(
   }
   if (
     !inRange(tactic.mentality, 1, 5) || !inRange(tactic.tempo, 1, 3) || !inRange(tactic.width, 1, 3) ||
-    !inRange(tactic.pressing, 1, 3) || !inRange(tactic.defLine, 1, 3) || !inRange(tactic.passing, 1, 3) || !inRange(tactic.focus, 0, 2)
+    !inRange(tactic.pressing, 1, 3) || !inRange(tactic.defLine, 1, 3) || !inRange(tactic.passing, 1, 3) || !inRange(tactic.focus, 0, 2) ||
+    !inRange(tactic.counter, 0, 1) || !inRange(tactic.counterPress, 0, 1) || !inRange(tactic.timeWasting, 1, 3) ||
+    !inRange(tactic.offsideTrap, 0, 1)
   ) {
     problems.add('instruction');
   }

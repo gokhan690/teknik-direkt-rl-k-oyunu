@@ -2,7 +2,7 @@
 
 import { LEDGER_INCOME_COUNT, LEDGER_KEYS } from '../finance/ledger';
 import { EV, SHOT } from '../match/types';
-import { ATTR_GROUPS, ATTR_KEYS, POS_COUNT, POS_KEYS, POS_LINE } from '../model/attrs';
+import { ATTR_GROUPS, ATTR_KEYS, POS_COUNT, POS_KEYS, POS_LINE, POS_NATURAL } from '../model/attrs';
 import type { GameState, Tactic } from '../model/state';
 import { INJURIES } from '../player/injury';
 import { ratingAt } from '../player/rating';
@@ -11,6 +11,9 @@ import { ROLES, ROLES_BY_POS } from '../tactics/roles';
 import { cloneTactic, tacticProblems, type TacticProblem } from '../tactics/tactic';
 import { findPlayer, isAvailable, squadOf } from '../world/lookup';
 import { injuryView, toOverall, type InjuryView } from './common';
+
+/** Bu yatkınlığın altındaki oyuncu mevkiye yabancı sayılır (taktik ekranı uyarır). */
+const POS_PLAYABLE = 12;
 
 /** Oyun boyunca değişmeyen tablolar; arayüz bir kez ister. */
 export interface CatalogView {
@@ -74,6 +77,8 @@ export interface TacticView {
   players: TacticPlayerView[];
   problems: TacticProblem[];
   benchSize: number;
+  /** Yuva başına uyum: rolün anahtar özelliklerinin ortalaması (1..99; boş yuvada 0) ve mevki yatkınlığı (0 yabancı, 1 idare eder, 2 doğal). */
+  fits: { role: number; fam: number }[];
   /** Kayıtlı düzen yuvaları: doluysa dizilişin adı, boşsa null. */
   presets: (string | null)[];
 }
@@ -105,6 +110,15 @@ export function tacticView(state: GameState): TacticView {
     players: tacticPlayers(state, club.id),
     problems,
     benchSize: state.comps[club.comp]!.rules.bench,
+    fits: club.tactic.slots.map((slot) => {
+      const p = slot.player === null ? undefined : findPlayer(state, slot.player);
+      const keys = ROLES[slot.role]?.keyAttrs ?? [];
+      if (!p || keys.length === 0) return { role: 0, fam: 2 };
+      let sum = 0;
+      for (const k of keys) sum += p.attrs[k]!;
+      const fam = p.pos[slot.pos]!;
+      return { role: toOverall(sum / keys.length), fam: fam >= POS_NATURAL ? 2 : fam >= POS_PLAYABLE ? 1 : 0 };
+    }),
     presets: [0, 1, 2].map((i) => {
       const preset = state.user.presets[i];
       return preset ? FORMATIONS[preset.formation]?.key ?? '' : null;

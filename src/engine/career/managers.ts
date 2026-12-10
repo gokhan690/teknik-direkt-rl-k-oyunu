@@ -57,6 +57,11 @@ export function applyStyle(state: GameState, club: Club, manager: Manager, rebui
   club.tactic.tempo = manager.tempo;
   club.tactic.pressing = manager.pressing;
   club.tactic.passing = manager.passing;
+  // Tarzdan türeyen talimatlar: kapalı oynayan kontraya çıkar, yoğun pres yapan kaybedince de basar.
+  club.tactic.counter = manager.mentality <= 2 || (manager.passing === 3 && manager.tempo === 3) ? 1 : 0;
+  club.tactic.counterPress = manager.pressing === 3 ? 1 : 0;
+  club.tactic.offsideTrap = manager.pressing === 3 && manager.mentality >= 4 ? 1 : 0;
+  club.tactic.width = manager.passing === 3 ? 3 : manager.passing === 1 && manager.mentality <= 2 ? 1 : 2;
 }
 
 function appoint(state: GameState, club: Club, manager: Manager, rebuild: boolean): void {

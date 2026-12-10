@@ -21,6 +21,9 @@ const INSTRUCTIONS = [
   { key: 'passing', levels: 3 },
 ] as const;
 
+/** Aç/kapa talimatlar. */
+const TOGGLES = ['counter', 'counterPress', 'offsideTrap'] as const;
+
 const INS = ['shoot', 'dribble', 'risk'] as const;
 
 const SET_PIECES = ['captain', 'pens', 'freeKicks', 'corners'] as const;
@@ -66,6 +69,7 @@ export function Tactics() {
   };
 
   const slot = slotIndex === null ? null : tactic.slots[slotIndex]!;
+  const slotFit = slotIndex === null ? undefined : view.fits[slotIndex];
   const candidates = slot ? [...players].sort((a, b) => b.posOvr[slot.pos]! - a.posOvr[slot.pos]! || a.id - b.id) : [];
   const inEleven = new Set(tactic.slots.map((s) => s.player));
   const onBench = new Set(tactic.bench);
@@ -115,6 +119,7 @@ export function Tactics() {
         spots={tactic.slots.map((s, i) => {
           const p = s.player === null ? undefined : byId.get(s.player);
           const ovr = p ? p.posOvr[s.pos]! : 0;
+          const misfit = p ? (view.fits[i]?.fam ?? 2) : 2;
           return {
             key: i,
             pos: s.pos,
@@ -134,7 +139,13 @@ export function Tactics() {
                   {p ? ovr : '?'}
                 </span>
                 <span className="max-w-full truncate rounded bg-bg/70 px-1 text-[11px] leading-4">{p ? p.last : t('tactic.emptySlot')}</span>
-                <span className="text-[9px] leading-3 text-white/60">{t(`pos.${catalog.positions[s.pos]!}`)}</span>
+                <span
+                  className={`text-[9px] leading-3 ${misfit === 0 ? 'font-bold text-danger' : misfit === 1 ? 'text-warn' : 'text-white/60'}`}
+                  data-testid={misfit < 2 ? 'slot-misfit' : undefined}
+                >
+                  {t(`pos.${catalog.positions[s.pos]!}`)}
+                  {misfit < 2 ? ' !' : ''}
+                </span>
               </button>
             ),
           };
@@ -196,6 +207,29 @@ export function Tactics() {
               />
             </div>
           ))}
+          {TOGGLES.map((key) => (
+            <div key={key}>
+              <p className="mb-1 text-[13px] text-muted">{t(`tactic.${key}.label`)}</p>
+              <Segment
+                label={t(`tactic.${key}.label`)}
+                value={tactic[key]}
+                testId={`instruction-${key}`}
+                onChange={(value) => !live && apply({ ...clone(tactic), [key]: value })}
+                options={[0, 1].map((value) => ({ value, label: t(`tactic.toggle.${value}`) }))}
+              />
+              <p className="mt-1 text-[12px] leading-snug text-muted">{t(`tactic.${key}.hint`)}</p>
+            </div>
+          ))}
+          <div>
+            <p className="mb-1 text-[13px] text-muted">{t('tactic.timeWasting.label')}</p>
+            <Segment
+              label={t('tactic.timeWasting.label')}
+              value={tactic.timeWasting}
+              testId="instruction-timeWasting"
+              onChange={(value) => !live && apply({ ...clone(tactic), timeWasting: value })}
+              options={[1, 2, 3].map((value) => ({ value, label: t(`tactic.timeWasting.${value}`) }))}
+            />
+          </div>
           <div>
             <p className="mb-1 text-[13px] text-muted">{t('tactic.focus.label')}</p>
             <Segment
@@ -282,6 +316,15 @@ export function Tactics() {
                 ))}
               </select>
             </label>
+            {slot.player !== null && slotFit && (
+              <div className="flex items-center justify-between rounded-xl border border-line bg-surface px-3 py-2 text-[14px]" data-testid="role-fit">
+                <span className="text-muted">{t('tactic.roleFit')}</span>
+                <span className="flex items-center gap-2">
+                  {slotFit.fam < 2 && <span className={slotFit.fam === 0 ? 'text-danger' : 'text-warn'}>{t(`tactic.famLevel.${slotFit.fam}`)}</span>}
+                  <OvrBadge value={slotFit.role} />
+                </span>
+              </div>
+            )}
             <div>
               <p className="mb-1 text-[13px] text-muted">{t('tactic.duty')}</p>
               <Segment

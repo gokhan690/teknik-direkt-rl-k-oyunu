@@ -7,6 +7,9 @@ import { Loading, SectionTitle } from '../ui/SubHeader';
 import { Segment } from '../ui/Tabs';
 
 const FOCUS = [0, 1, 2, 3] as const;
+const TEAM_FOCUS = [0, 1, 2, 3, 4, 5, 6, 7] as const;
+const LOAD_TONE = ['text-muted', 'text-warn', 'text-danger'] as const;
+const selectClass = 'h-11 w-full rounded-xl border border-line bg-surface-2 px-3 text-[15px] text-ink focus:border-accent focus:outline-none';
 
 /** Antrenman: takımın yoğunluğu ve odağı, oyuncuların bireysel odağı; seçimin etkileri yüzdeyle gösterilir. */
 export function Training() {
@@ -49,17 +52,47 @@ export function Training() {
       </section>
       <section>
         <SectionTitle>{t('training.teamFocus')}</SectionTitle>
-        <Segment
-          label={t('training.teamFocus')}
-          value={view.focus}
-          onChange={(focus) => void cmd('setTraining', { intensity: view.intensity, focus })}
-          testId="training-focus"
-          options={FOCUS.map((value) => ({ value, label: t(`training.focus.${value}`) }))}
-        />
+        <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label={t('training.teamFocus')}>
+          {TEAM_FOCUS.map((value) => (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={view.focus === value}
+              onClick={() => void cmd('setTraining', { intensity: view.intensity, focus: value })}
+              className={`min-h-11 rounded-xl border px-1 text-[13px] leading-tight ${view.focus === value ? 'border-accent bg-accent/15 font-semibold text-accent' : 'border-line bg-surface text-ink active:bg-surface-2'}`}
+              data-testid={`training-focus-${value}`}
+            >
+              {t(`training.focus.${value}`)}
+            </button>
+          ))}
+        </div>
         <p className="mt-2 text-[12px] leading-snug text-muted">{t('training.focusHint')}</p>
       </section>
       <section>
+        <SectionTitle>{t('training.summary')}</SectionTitle>
+        {view.summary.length === 0 ? (
+          <p className="rounded-xl border border-line bg-surface px-3 py-2 text-[13px] text-muted" data-testid="training-summary-empty">
+            {t('training.summaryEmpty')}
+          </p>
+        ) : (
+          <ul className="divide-y divide-line rounded-xl border border-line bg-surface" data-testid="training-summary">
+            {view.summary.map((row) => (
+              <li key={row.id} className="flex min-h-11 items-center justify-between gap-2 px-3 text-[14px]">
+                <span className="min-w-0 truncate">
+                  <span className="text-muted">{row.first.charAt(0)}.</span> {row.last}
+                </span>
+                <span className={`shrink-0 tabular-nums ${row.delta > 0 ? 'text-tier-3' : 'text-danger'}`}>
+                  {t(row.delta > 0 ? 'training.summaryUp' : 'training.summaryDown', { count: Math.abs(row.delta) })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section>
         <SectionTitle>{t('training.ownFocus')}</SectionTitle>
+        <p className="mb-2 text-[12px] leading-snug text-muted">{t('training.loadHint')}</p>
         <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
           {view.players.map((p) => (
             <li key={p.id}>
@@ -73,7 +106,14 @@ export function Training() {
                 <span className="min-w-0 flex-1 truncate text-[15px]">
                   <span className="text-muted">{p.first.charAt(0)}.</span> {p.last}
                 </span>
-                <span className={`shrink-0 text-[13px] ${p.focus === 0 ? 'text-muted' : 'text-accent'}`}>{t(`training.focus.${p.focus}`)}</span>
+                <span className="flex shrink-0 flex-col items-end text-[12px] leading-tight">
+                  <span className={p.focus === 0 && p.retrain < 0 ? 'text-muted' : 'text-accent'}>
+                    {p.retrain >= 0 ? `→ ${t(`pos.${catalog.positions[p.retrain]!}`)} ${p.retrainFam}/20` : t(`training.focus.${p.focus}`)}
+                  </span>
+                  <span className={LOAD_TONE[p.load]} data-testid="training-load">
+                    {t('training.load.label')}: {t(`training.load.${p.load}`)}
+                  </span>
+                </span>
                 <OvrBadge value={p.ovr} />
               </button>
             </li>
@@ -87,13 +127,34 @@ export function Training() {
             <Segment
               label={t('training.ownFocus')}
               value={player.focus}
-              onChange={(focus) => {
-                void cmd('setPlayerFocus', { playerId: player.id, focus });
-                setEditing(null);
-              }}
+              onChange={(focus) => void cmd('setPlayerFocus', { playerId: player.id, focus })}
               testId="training-player-focus"
               options={FOCUS.map((value) => ({ value, label: t(`training.focus.${value}`) }))}
             />
+            {player.canLearn.length > 0 && (
+              <label>
+                <span className="mb-1 block text-[13px] text-muted">{t('training.retrain')}</span>
+                <select
+                  className={selectClass}
+                  value={player.retrain}
+                  data-testid="training-retrain"
+                  onChange={(e) => void cmd('setPlayerRetrain', { playerId: player.id, pos: Number(e.target.value) })}
+                >
+                  <option value={-1}>{t('training.retrainNone')}</option>
+                  {player.canLearn.map((pos) => (
+                    <option key={pos} value={pos}>
+                      {t(`posName.${catalog.positions[pos]!}`)}
+                    </option>
+                  ))}
+                </select>
+                {player.retrain >= 0 && (
+                  <span className="mt-1 block text-[12px] text-accent">
+                    {t('training.retrainProgress', { pos: t(`posName.${catalog.positions[player.retrain]!}`), value: player.retrainFam })}
+                  </span>
+                )}
+                <span className="mt-1 block text-[12px] leading-snug text-muted">{t('training.retrainHint')}</span>
+              </label>
+            )}
           </div>
         )}
       </Sheet>

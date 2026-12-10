@@ -144,6 +144,7 @@ export function createPlayer(rng: Rng, spec: PlayerSpec): Player {
     contract: null,
     joined: spec.today,
     focus: 0,
+    retrain: -1,
     known: 0,
     promise: null,
     talked: 0,

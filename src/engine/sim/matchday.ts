@@ -63,6 +63,7 @@ export function setupMatch(state: GameState, fixture: Fixture, verbose: boolean,
     subsAllowed: fixtureRules(state, fixture).subs,
     verbose,
     auto,
+    drills: [home.regime.focus, away.regime.focus],
   });
 }
 

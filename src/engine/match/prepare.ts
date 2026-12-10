@@ -112,7 +112,7 @@ function build(ms: MatchState, side: number): TeamCache {
     const ts = t.slots[slot]!;
     const role = ROLES[ts.role]!;
     const pos = ts.pos;
-    const home = side === 0 ? M.homeAdvantage : 1;
+    const home = (side === 0 ? M.homeAdvantage : 1) * (team.drill === 7 ? M.drillTactical : 1);
     const cond = M.condFloor + (1 - M.condFloor) * (player.cond / 100);
     const morale = 1 - M.moraleEffect / 2 + M.moraleEffect * (player.morale / 100);
     const m = familiarity(player.fam[pos]!) * cond * morale * player.form * home;

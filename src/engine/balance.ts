@@ -62,7 +62,7 @@ export const BALANCE = {
   },
   match: {
     /** İkili mücadelede yetenek farkının etkisi: p = sigmoid((A − D) / skillScale). Büyüdükçe fark önemsizleşir. */
-    skillScale: 71,
+    skillScale: 73,
     /** Ev sahibinin etkin özellik çarpanı. */
     homeAdvantage: 1.062,
     /** Moralin oyuncu gücüne etkisi: moral 0 → 1 − yarısı, moral 100 → 1 + yarısı. */
@@ -109,6 +109,33 @@ export const BALANCE = {
     throughSpread: 0.3,
     offsideBase: 0.16,
     offsideLine: 0.05,
+    /** Ofsayt tuzağı: ofsayt olasılığına ek; tuzak aşılırsa ara pasının başarısına ek. */
+    trapOffside: 0.09,
+    trapBeaten: 0.02,
+    /** Kontra atak: top kazanıldıktan sonraki eylem penceresi; uzun top, ara pası ve ileri pas ağırlık çarpanları. */
+    counterWindow: 3,
+    counterLong: 1.4,
+    counterThrough: 1.25,
+    counterForward: 1.25,
+    /** Kontrada ileri pas/ara pası başarısına ek ve rakibin savunma hattı/oyun anlayışı basamağı başına ek. */
+    counterPass: 0.01,
+    counterLine: 0.02,
+    /** Karşı baskı: penceresi, rakibin pas isabetinden düşen pay, rakibi uzun topa itme çarpanı, 5 dk'lık ek yorgunluk. */
+    counterPressWindow: 2,
+    counterPressPass: 0.05,
+    counterPressLong: 1.4,
+    fatigueCounterPress: 0.1,
+    /** Zaman geçirme (öndeyken, basamak başına): eylem süresi artışı ve ileri pas isteğindeki düşüş. */
+    wasteTime: 0.07,
+    wasteForward: 0.12,
+    /** YZ öndeyken zaman geçirmeye başladığı dakikalar [biraz, çok]. */
+    aiWasteFrom: [80, 88],
+    /** Antrenman odağının maça katkısı: duran top çalışan takımın korner etkinliği, taktik çalışan takımın genel verimi. */
+    drillSetPiece: 1.12,
+    drillTactical: 1.006,
+    /** Genişlik: orta ağırlığına etkisi; savunan takımın genişliğinin merkez/kanat pas isabetine etkisi. */
+    widthCross: 0.15,
+    widthDefence: 0.015,
     crossBase: 0.36,
     crossSpread: 0.25,
     crossBlockedCorner: 0.27,
@@ -120,7 +147,7 @@ export const BALANCE = {
     longBase: 0.42,
     longSpread: 0.3,
     /** Şut türüne göre: beklenen gol, blok olasılığı, isabet tabanı. Sıra SHOT sabitleriyle aynı. */
-    shotXg: [0.108, 0.03, 0.09, 0.24, 0.055, 0.76],
+    shotXg: [0.099, 0.03, 0.09, 0.24, 0.055, 0.76],
     shotBlock: [0.22, 0.3, 0.06, 0.03, 0.2, 0],
     shotOnTarget: [0.46, 0.33, 0.39, 0.62, 0.37, 0.84],
     shotAimSpread: 0.2,
@@ -550,6 +577,14 @@ export const BALANCE = {
     /** Takım ve bireysel odak: gelişen özelliğin seçiminde o grubun ağırlık çarpanı. */
     teamFocus: 1.8,
     playerFocus: 2.5,
+    /** Konu odağında (hücum, savunma, duran top, taktik) mevkinin ağırlık vermediği özelliğin taban ağırlığı. */
+    topicFloor: 2,
+    /** Mevki öğrenme: haftalık bir basamak kazanma olasılığı; yaş (≤23, ≤28, üstü), aynı hat ve çok yönlülük çarpanları. */
+    retrainChance: 0.3,
+    retrainAge: [1.3, 1, 0.6],
+    retrainSameLine: 1.5,
+    /** Antrenman yükü göstergesi: (100 − kondisyon) × yoğunluğun sakatlık çarpanı; [orta, yüksek] eşikleri. */
+    loadLevels: [12, 26],
   },
   scouting: {
     /** Başlangıç bilgisi: kendi ligi, ülkedeki diğer lig, serbest oyuncu, sonradan ortaya çıkan oyuncu. */

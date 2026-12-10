@@ -419,7 +419,34 @@
     "presetEmpty": "Empty",
     "presetLoad": "Load",
     "presetSave": "Save",
-    "presetHint": "Save a set-up prepared for a particular opponent and load it with one tap before the match. Places of players no longer in the squad are filled automatically."
+    "presetHint": "Save a set-up prepared for a particular opponent and load it with one tap before the match. Places of players no longer in the squad are filled automatically.",
+    "toggle": {
+      "0": "Off",
+      "1": "On"
+    },
+    "counter": {
+      "label": "Counter-attack",
+      "hint": "After winning the ball the first moves go straight forward; the space behind a high opponent pays off more."
+    },
+    "counterPress": {
+      "label": "Counter-press",
+      "hint": "The team hunts the ball right after losing it; the opponent struggles to play out, but your players tire faster."
+    },
+    "offsideTrap": {
+      "label": "Offside trap",
+      "hint": "Opponents are caught offside more often; a run that beats the trap is through on goal."
+    },
+    "timeWasting": {
+      "label": "Time wasting when ahead",
+      "1": "None",
+      "2": "Some",
+      "3": "A lot"
+    },
+    "roleFit": "Role fit",
+    "famLevel": {
+      "0": "Unfamiliar position",
+      "1": "Not used to the position"
+    }
   },
   "problem": {
     "formation": "Invalid formation.",
@@ -934,8 +961,14 @@
       "The second half is under way.",
       "The teams are back out; the second half has begun."
     ],
-    "halfTime": ["That's the end of the first half.", "The referee brings the first half to a close."],
-    "fullTime": ["It's all over.", "The referee blows the final whistle."],
+    "halfTime": [
+      "That's the end of the first half.",
+      "The referee brings the first half to a close."
+    ],
+    "fullTime": [
+      "It's all over.",
+      "The referee blows the final whistle."
+    ],
     "attack": [
       "{{club}} break forward; {{p}} has the ball.",
       "{{p}} carries the ball into the opposition half.",
@@ -1289,6 +1322,10 @@
     "playerOfMonth": {
       "title": "Player of the month: {{player}}",
       "body": "Your player {{player}} has been named the league's player of the month."
+    },
+    "retrained": {
+      "title": "{{player}} learned a new position",
+      "body": "{{player}} now plays {{learned}} naturally."
     }
   },
   "error": {
@@ -1353,7 +1390,8 @@
       "noTalk": "A team talk cannot be given right now.",
       "notYourPlayer": "This player is not at your club.",
       "noStaff": "This person was not found.",
-      "staffFull": "There are no vacancies for this role."
+      "staffFull": "There are no vacancies for this role.",
+      "retrainPosition": "This position cannot be learned."
     },
     "pack": {
       "invalid": "Invalid data pack ({{path}})."
@@ -1455,11 +1493,30 @@
       "0": "Balanced",
       "1": "Technical",
       "2": "Mental",
-      "3": "Physical"
+      "3": "Physical",
+      "4": "Attacking",
+      "5": "Defending",
+      "6": "Set pieces",
+      "7": "Tactical"
     },
-    "focusHint": "Attributes in the chosen area develop faster; the other areas fall slightly behind.",
+    "focusHint": "Attributes in the chosen area develop faster; the others fall slightly behind. Set-piece work also sharpens corners a little, tactical work the team's cohesion in matches.",
     "ownFocus": "Individual focus",
-    "ownFocusHint": "The player devotes his extra work to this area. Choosing the same area as the team focus multiplies the effect."
+    "ownFocusHint": "The player devotes his extra work to this area. Choosing the same area as the team focus multiplies the effect.",
+    "load": {
+      "label": "Load",
+      "0": "Low",
+      "1": "Medium",
+      "2": "High"
+    },
+    "loadHint": "Load is based on condition and training intensity. A player on high load is closer to injury: rest him or lower the intensity.",
+    "summary": "Last week's summary",
+    "summaryEmpty": "No player changed attributes last week.",
+    "summaryUp": "+{{count}} attribute points",
+    "summaryDown": "−{{count}} attribute points",
+    "retrain": "Position retraining",
+    "retrainNone": "None",
+    "retrainHint": "The player gets a little more used to the chosen position every week; young, versatile players and positions in the same line are learned faster.",
+    "retrainProgress": "Learning {{pos}} · {{value}}/20"
   },
   "youth": {
     "summary": "U19 squad {{count}} / {{max}} · youth academy level {{level}}",

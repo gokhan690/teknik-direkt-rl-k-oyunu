@@ -232,6 +232,95 @@ describe('maç motoru — oyuncu talimatları ve hücum yönü', () => {
   });
 });
 
+describe('maç motoru — takım talimatları (kontra, karşı baskı, ofsayt tuzağı, zaman geçirme, genişlik)', () => {
+  /** Ev sahibinin 30 maçtaki toplamı; `tune` her iki takımın taktiğini ayarlar. */
+  function total(tune: (ms: MatchState) => void, measure: (ms: MatchState) => number): number {
+    const g = newGame('takim-talimati');
+    let sum = 0;
+    for (let i = 0; i < 30; i++) {
+      const ms = setupMatch(g, g.fixtures[i]!, false, [false, false]);
+      for (const team of ms.teams) Object.assign(team.tactic, { counter: 0, counterPress: 0, offsideTrap: 0, timeWasting: 1, width: 2 });
+      tune(ms);
+      playToEnd(ms);
+      sum += measure(ms);
+    }
+    return sum;
+  }
+  const none = () => undefined;
+
+  it('ofsayt tuzağı rakibi daha çok ofsayta düşürür', () => {
+    const offsides = (ms: MatchState) => ms.teams[1].stats.offsides;
+    expect(total((ms) => void (ms.teams[0].tactic.offsideTrap = 1), offsides)).toBeGreaterThan(total(none, offsides) * 1.15);
+  });
+
+  it('karşı baskı rakibin pas isabetini düşürür, takımı daha çok yorar', () => {
+    const accuracy = (ms: MatchState) => ms.teams[1].stats.passOk / ms.teams[1].stats.passes;
+    const cond = (ms: MatchState) => ms.players.filter((p) => p.side === 0 && p.slot >= 0).reduce((sum, p) => sum + p.cond, 0);
+    const press = (ms: MatchState) => void (ms.teams[0].tactic.counterPress = 1);
+    expect(total(press, accuracy)).toBeLessThan(total(none, accuracy));
+    expect(total(press, cond)).toBeLessThan(total(none, cond));
+  });
+
+  it('kontra atak takımı daha dikine oynatır: daha çok ara pası (ofsayt) ve daha az pas', () => {
+    const counter = (ms: MatchState) => void (ms.teams[0].tactic.counter = 1);
+    expect(total(counter, (ms) => ms.teams[0].stats.offsides)).toBeGreaterThan(total(none, (ms) => ms.teams[0].stats.offsides));
+    expect(total(counter, (ms) => ms.teams[0].stats.passes)).toBeLessThan(total(none, (ms) => ms.teams[0].stats.passes));
+  });
+
+  it('geniş oyun orta sayısını artırır; zaman geçirme yalnızca öndeyken oyunu yavaşlatır', () => {
+    // Orta = ceza sahasında hava topu: geniş oynayan takımın hava mücadelesi sayısı artar.
+    const aerials = (ms: MatchState) => ms.players.filter((p) => p.side === 0).reduce((sum, p) => sum + p.c[CT.aerial]!, 0);
+    expect(total((ms) => void (ms.teams[0].tactic.width = 3), aerials)).toBeGreaterThan(total((ms) => void (ms.teams[0].tactic.width = 1), aerials));
+    const actions = (ms: MatchState) => ms.steps;
+    const waste = (ms: MatchState) => {
+      ms.teams[0].tactic.timeWasting = 3;
+      ms.teams[1].tactic.timeWasting = 3;
+    };
+    expect(total(waste, actions)).toBeLessThan(total(none, actions));
+    // Skor eşitken zaman geçirme etkisizdir: ilk gole kadar iki maç aynıdır.
+    const a = fresh('zaman', 1).ms;
+    const b = fresh('zaman', 1).ms;
+    waste(b);
+    const firstGoal = (ms: MatchState) => {
+      while (!isFinished(ms) && ms.score[0] + ms.score[1] === 0) stepMatch(ms, ms.sec + 60);
+      return ms.sec;
+    };
+    expect(firstGoal(b)).toBe(firstGoal(a));
+  });
+
+  it('eski kayıttaki maç durumu gibi alanlar varsayılandayken talimatlar sonucu değiştirmez; geçersiz değer reddedilir', () => {
+    const ms = fresh('talimat-sinir', 3).ms;
+    const tactic = cloneTactic(ms.teams[0].tactic);
+    tactic.timeWasting = 4;
+    expect(applyMatchTactic(ms, 0, tactic)).toBe(false);
+    tactic.timeWasting = 1;
+    tactic.counter = 2;
+    expect(applyMatchTactic(ms, 0, tactic)).toBe(false);
+  });
+
+  it('antrenman odağı maça taşınır: duran top ve taktik uyum çalışması maçı değiştirir, öteki odaklar değiştirmez', () => {
+    const play = (focus: number) => {
+      const g = newGame('odak-mac');
+      const scores: number[] = [];
+      for (let i = 0; i < 8; i++) {
+        const fixture = g.fixtures[i]!;
+        g.clubs[fixture.home]!.regime.focus = focus;
+        const ms = setupMatch(g, fixture, false, [true, true]);
+        g.clubs[fixture.home]!.regime.focus = 0;
+        expect(ms.teams[0].drill).toBe(focus);
+        expect(ms.teams[1].drill).toBe(0);
+        playToEnd(ms);
+        scores.push(ms.teams[0].stats.shots, ms.teams[0].stats.passes, ms.score[0], ms.score[1]);
+      }
+      return scores.join(',');
+    };
+    const base = play(0);
+    expect(play(3)).toBe(base);
+    expect(play(6)).not.toBe(base);
+    expect(play(7)).not.toBe(base);
+  });
+});
+
 describe('maç motoru — kullanıcı müdahaleleri', () => {
   it('oyuncu değişikliği hakkı azaltır, çıkan oyuncu geri giremez', () => {
     const { ms } = fresh('degisiklik', 0, true);

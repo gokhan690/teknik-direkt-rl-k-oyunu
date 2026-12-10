@@ -7,7 +7,7 @@
 import {
   acceptCounter, acknowledgeSeasonEnd, answerPress, talkToPlayer, teamTalk, hireStaff, fireStaff, loadPreset, savePreset, takeJob, advance, autoPickUserLineup, counterOffer, createGame, dateView, deserializeGame, EngineError,
   finishUserMatch, makeOffer, DEFAULT_PACK, packStats, markInboxRead, previewClubs, proposeContract, releaseOwnPlayer, renewContract,
-  cancelScouting, chooseSponsor, promoteUserYouth, releaseUserYouth, repayLoan, setPlayerFocus, setTraining, startScouting, respondOffer, reviseOffer, runQuery, serializeGame, setForLoan, setListed, setTicketPrice, startUserProject, takeLoan, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
+  cancelScouting, chooseSponsor, promoteUserYouth, releaseUserYouth, repayLoan, setPlayerFocus, setPlayerRetrain, setTraining, startScouting, respondOffer, reviseOffer, runQuery, serializeGame, setForLoan, setListed, setTicketPrice, startUserProject, takeLoan, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
   userMatchTactic, userSubstitute, withdrawOffer, type GameState, type SaveEnvelope,
 } from '../engine';
 import { packSaveFile, unpackSaveFile, type SaveStore, type SlotRecord, type SlotTarget } from './persistence';
@@ -234,6 +234,8 @@ export class EngineHost {
         return this.mutate((g) => setTraining(g, request.args.intensity, request.args.focus)) ?? null;
       case 'setPlayerFocus':
         return this.mutate((g) => setPlayerFocus(g, request.args.playerId, request.args.focus)) ?? null;
+      case 'setPlayerRetrain':
+        return this.mutate((g) => setPlayerRetrain(g, request.args.playerId, request.args.pos)) ?? null;
       case 'promoteYouth':
         return this.mutate((g) => promoteUserYouth(g, request.args.playerId));
       case 'releaseYouth':

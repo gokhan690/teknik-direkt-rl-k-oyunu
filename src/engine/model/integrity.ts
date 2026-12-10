@@ -41,7 +41,7 @@ export function stateProblems(state: GameState, limit = 20): string[] {
     if (fin.ticket < 0 || fin.ticket > 4 || fin.sponsor.amount < 0) add(`kulüp ${i}: bilet/sponsor`);
     if (club.training < 1 || club.training > 10 || club.youth < 1 || club.youth > 10 || club.projects.length > 3) add(`kulüp ${i}: tesis`);
     const r = club.regime;
-    if (r.intensity < 0 || r.intensity > 2 || r.focus < 0 || r.focus > 3) add(`kulüp ${i}: antrenman`);
+    if (r.intensity < 0 || r.intensity > 2 || r.focus < 0 || r.focus > 7) add(`kulüp ${i}: antrenman`);
     for (const y of club.u19) {
       if (y.clubId !== i || y.contract !== null || byId.has(y.id) || y.id >= state.nextPlayerId) add(`kulüp ${i}: altyapı oyuncusu ${y.id}`);
     }

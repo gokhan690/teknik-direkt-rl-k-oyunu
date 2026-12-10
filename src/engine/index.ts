@@ -86,7 +86,7 @@ export type { MatchPlayerView, MatchView, ReportView } from './views/matchView';
 export type { FacilitiesView, FacilityRow } from './views/facilities';
 export type { ScoutingView, TrainingView, YouthRow, YouthView } from './views/staff';
 export type { CupRef, CupRoundView, CupRowView, CupTag, CupTieView, CupView, NationRankRow } from './views/cup';
-export { setPlayerFocus, setTraining } from './player/training';
+export { TEAM_FOCUS_COUNT, setPlayerFocus, setPlayerRetrain, setTraining } from './player/training';
 export { cancelScouting, startScouting } from './scout/scouting';
 export { promoteUserYouth, releaseUserYouth } from './youth/u19';
 export type { FinanceView, OffersView, OfferView, TransferRecordView } from './views/money';

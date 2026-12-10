@@ -165,6 +165,8 @@ export interface Player {
   pre: PreContract | null;
   /** Bireysel antrenman odağı: 0 yok, 1 teknik, 2 zihinsel, 3 fiziksel. */
   focus: number;
+  /** Öğrenmeye çalıştığı mevki (POS indeksi); yoksa -1. */
+  retrain: number;
   /** Kullanıcının bu oyuncu hakkındaki bilgisi 0..100 (bilgi sisi; 100 = özellikler tam bilinir). */
   known: number;
   /** Menajerin verdiği ve henüz sonuçlanmamış söz (yalnızca kullanıcının oyuncularında). */
@@ -216,6 +218,14 @@ export interface Tactic {
   passing: number;
   /** Hücum yönü: 0 dengeli, 1 kanatlar, 2 merkez. */
   focus: number;
+  /** Kontra atak: top kazanınca ilk hamlelerde dikine oyun (0 kapalı, 1 açık). */
+  counter: number;
+  /** Karşı baskı: top kaybından hemen sonra yoğun baskı (0 kapalı, 1 açık). */
+  counterPress: number;
+  /** Öndeyken zaman geçirme: 1 yok, 2 biraz, 3 çok. */
+  timeWasting: number;
+  /** Ofsayt tuzağı (0 kapalı, 1 açık). */
+  offsideTrap: number;
   pens: PlayerId | null;
   freeKicks: PlayerId | null;
   corners: PlayerId | null;
@@ -308,6 +318,7 @@ export interface Club {
   loanedOut: PlayerId[];
   projects: Project[];
   /** Antrenman düzeni: yoğunluk 0 hafif, 1 olağan, 2 yoğun; takım odağı 0 dengeli, 1 teknik, 2 zihinsel, 3 fiziksel. */
+  /** Yoğunluk 0..2; odak 0 dengeli, 1 teknik, 2 zihinsel, 3 fiziksel, 4 hücum, 5 savunma, 6 duran top, 7 taktik uyum. */
   regime: { intensity: number; focus: number };
   /** U19 kadrosu. Bu oyuncular `players` dizisinde değildir; A takıma çıkınca oraya taşınır. */
   u19: Player[];
@@ -699,6 +710,8 @@ export interface UserState {
   presets: (Tactic | null)[];
   /** Kariyer geçmişi: sezon sonunda (ya da sezon içinde kulüp değişince) bir satır. */
   history: CareerLine[];
+  /** Son haftanın antrenman özeti: özellik puanı değişen oyuncular (kullanıcının kulübü). */
+  trainLog: { id: PlayerId; d: number }[];
 }
 
 export interface CareerLine {

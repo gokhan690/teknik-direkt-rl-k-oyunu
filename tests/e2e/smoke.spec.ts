@@ -423,10 +423,15 @@ test('antrenman, altyapı ve gözlem: düzen değişir, genç A takıma çıkar,
   await page.getByTestId('training-intensity').getByRole('radio', { name: 'Ağır' }).click();
   await expect(page.getByTestId('training-intensity').getByRole('radio', { name: 'Ağır' })).toBeChecked();
   await expect(page.getByTestId('training-effects')).toContainText('%112');
-  await page.getByTestId('training-focus').getByRole('radio', { name: 'Fiziksel' }).click();
-  await page.getByTestId('training-player').first().click();
+  await page.getByTestId('training-focus-6').click();
+  await expect(page.getByTestId('training-focus-6')).toBeChecked();
+  await expect(page.getByTestId('training-load').first()).toContainText('Yük');
+  // Bireysel odak ve mevki öğrenme: saha oyuncusu (listenin sonu) yeni bir mevki çalışır.
+  await page.getByTestId('training-player').last().click();
   await page.getByTestId('training-player-focus').getByRole('radio', { name: 'Teknik' }).click();
-  await expect(page.getByTestId('training-player').first()).toContainText('Teknik');
+  await page.getByTestId('training-retrain').selectOption({ index: 1 });
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('training-player').last()).toContainText('/20');
   await shot(page, '21-antrenman');
 
   // Altyapı: U19 kadrosu, lig tablosu; bir genç A takıma çıkarılır.
@@ -702,6 +707,9 @@ test('basın, haberler ve taktik derinliği: oyuncu talimatı, kayıtlı düzen,
   await expect(page.getByTestId('ins-shoot').getByRole('radio', { name: 'Çok' })).toHaveAttribute('aria-checked', 'true');
   await shot(page, '65-oyuncu-talimati');
   await page.keyboard.press('Escape');
+  await page.getByTestId('instruction-counter').getByRole('radio', { name: 'Açık' }).click();
+  await expect(page.getByTestId('instruction-counter').getByRole('radio', { name: 'Açık' })).toHaveAttribute('aria-checked', 'true');
+  await page.getByTestId('instruction-timeWasting').getByRole('radio', { name: 'Biraz' }).click();
   await page.getByTestId('instruction-focus').getByRole('radio', { name: 'Kanatlar' }).click();
   await expect(page.getByTestId('instruction-focus').getByRole('radio', { name: 'Kanatlar' })).toHaveAttribute('aria-checked', 'true');
   // Kayıtlı düzen: kaydet → talimatı değiştir → yükle.

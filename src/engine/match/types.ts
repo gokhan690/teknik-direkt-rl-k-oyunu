@@ -119,6 +119,8 @@ export interface MatchTeam {
   vacant: number;
   /** YZ'nin skora göre oynattığı mentalitenin tabanı. */
   baseMentality: number;
+  /** Kulübün haftalık antrenman odağı (6 duran top, 7 taktik uyum maça küçük katkı verir). */
+  drill: number;
   stats: TeamStats;
 }
 
@@ -161,6 +163,8 @@ export interface MatchState {
   auto: [boolean, boolean];
   /** İşlenen eylem sayısı (anlatım seyreltmesi için). */
   steps: number;
+  /** Topun son el değiştirmesinden beri oynanan eylem sayısı (kontra atak ve karşı baskı penceresi için). */
+  since: number;
   subsAllowed: number;
 }
 

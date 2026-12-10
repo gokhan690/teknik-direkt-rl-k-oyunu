@@ -5,6 +5,7 @@ import { compareRows } from '../comp/table';
 import { ageOn, fromYmd } from '../core/gameDate';
 import type { GameState, Player } from '../model/state';
 import { bestPosition, naturalPositions, ratingAt } from '../player/rating';
+import { retrainable } from '../player/training';
 import { scoutCount } from '../scout/scouting';
 import { findPlayer, squadOf } from '../world/lookup';
 import { clubRef, dateView, playerRow, toAttr, toOverall, toStars, type ClubRef, type DateView, type PlayerRow } from './common';
@@ -22,7 +23,27 @@ export interface TrainingView {
   effects: { growth: number; injury: number; recovery: number; sharp: number };
   /** Her yoğunluk düzeyinin etkileri (seçim ekranı için). */
   levels: { growth: number; injury: number; recovery: number }[];
-  players: { id: number; first: string; last: string; age: number; pos: number; ovr: number; pot: number; focus: number }[];
+  players: TrainingRow[];
+  /** Son haftada özellik puanı değişenler (artış önce). */
+  summary: { id: number; first: string; last: string; delta: number }[];
+}
+
+export interface TrainingRow {
+  id: number;
+  first: string;
+  last: string;
+  age: number;
+  pos: number;
+  ovr: number;
+  pot: number;
+  focus: number;
+  /** Antrenman yükü: 0 düşük, 1 orta, 2 yüksek (yorgun oyuncu ağır antrenmanda sakatlığa yakındır). */
+  load: number;
+  /** Öğrendiği mevki (-1 = yok) ve o mevkideki yatkınlığı 0..20. */
+  retrain: number;
+  retrainFam: number;
+  /** Öğrenebileceği mevkiler. */
+  canLearn: number[];
 }
 
 export function trainingView(state: GameState): TrainingView {
@@ -30,8 +51,18 @@ export function trainingView(state: GameState): TrainingView {
   const i = club.regime.intensity;
   const players = squadOf(state, club).map((p) => {
     const row = playerRow(state, p);
-    return { id: p.id, first: p.first, last: p.last, age: row.age, pos: row.positions[0]!, ovr: row.ovr, pot: row.pot, focus: p.focus };
+    const strain = (100 - p.cond) * TR.injury[i]!;
+    const load = p.injury !== null || strain >= TR.loadLevels[1]! ? 2 : strain >= TR.loadLevels[0]! ? 1 : 0;
+    return {
+      id: p.id, first: p.first, last: p.last, age: row.age, pos: row.positions[0]!, ovr: row.ovr, pot: row.pot, focus: p.focus,
+      load, retrain: p.retrain, retrainFam: p.retrain >= 0 ? p.pos[p.retrain]! : 0, canLearn: retrainable(p),
+    };
   });
+  const summary = state.user.trainLog
+    .map((entry) => ({ entry, p: findPlayer(state, entry.id) }))
+    .filter((x) => x.p !== undefined && x.p.clubId === club.id)
+    .map(({ entry, p }) => ({ id: entry.id, first: p!.first, last: p!.last, delta: entry.d }))
+    .sort((a, b) => b.delta - a.delta || a.id - b.id);
   players.sort((a, b) => a.pos - b.pos || b.ovr - a.ovr || a.id - b.id);
   return {
     intensity: i,
@@ -42,6 +73,7 @@ export function trainingView(state: GameState): TrainingView {
     },
     levels: TR.growth.map((g, k) => ({ growth: pct(g), injury: pct(TR.injury[k]!), recovery: pct(TR.recovery[k]!) })),
     players,
+    summary,
   };
 }
 

@@ -3,8 +3,8 @@ import { BALANCE } from '../balance';
 import { fromYmd } from '../core/gameDate';
 import { deriveRng } from '../core/rng';
 import { A, ATTR_COUNT, ATTR_MAX, ATTR_MIN, P, POS_COUNT, POS_NATURAL } from '../model/attrs';
-import { developPlayer, focusGroup, retirementChance } from './develop';
-import { setPlayerFocus, setTraining } from './training';
+import { developPlayer, focusGroup, retirementChance, retrainPlayer, teamFocusHits } from './develop';
+import { retrainable, setPlayerFocus, setPlayerRetrain, setTraining, TEAM_FOCUS_COUNT } from './training';
 import { runQuery } from '../sim/queries';
 import { newGame } from '../testkit';
 import { createPlayer, generateAttrs } from './generate';
@@ -215,7 +215,10 @@ describe('gelişim', () => {
     setTraining(g, 2, 3);
     expect(club.regime).toEqual({ intensity: 2, focus: 3 });
     expect(() => setTraining(g, 3, 0)).toThrow(/badCommand/);
-    expect(() => setTraining(g, 1, 4)).toThrow(/badCommand/);
+    setTraining(g, 1, TEAM_FOCUS_COUNT - 1);
+    expect(club.regime.focus).toBe(7);
+    expect(() => setTraining(g, 1, TEAM_FOCUS_COUNT)).toThrow(/badCommand/);
+    setTraining(g, 2, 3);
     const own = g.players.find((p) => p.clubId === club.id)!;
     setPlayerFocus(g, own.id, 2);
     expect(own.focus).toBe(2);
@@ -230,6 +233,82 @@ describe('gelişim', () => {
     expect(view.effects.injury).toBeGreaterThan(100);
     expect(view.players.find((p) => p.id === own.id)!.focus).toBe(2);
     expect(runQuery(g, 'youth').players.find((p) => p.id === club.u19[0]!.id)!.focus).toBe(1);
+  });
+
+  it('konu odakları: hücum bitiriciliği, savunma top kapmayı, duran top duran topu öne çeker', () => {
+    const gain = (team: number, attr: number) => {
+      let sum = 0;
+      for (let n = 0; n < 16; n++) {
+        const p = make(P.MC, 18, 80, 150, `konu${n}`);
+        const before = p.attrs[attr]!;
+        const rng = rngOf(`konu${n}`);
+        for (let week = 0; week < 104; week++) developPlayer(rng, p, TODAY + week * 7, 6, { rate: 1, team, own: 0 });
+        sum += p.attrs[attr]! - before;
+      }
+      return sum;
+    };
+    expect(gain(4, A.finishing)).toBeGreaterThan(gain(0, A.finishing));
+    expect(gain(5, A.tackling)).toBeGreaterThan(gain(0, A.tackling));
+    expect(gain(6, A.setPieces)).toBeGreaterThan(gain(0, A.setPieces));
+    expect(gain(7, A.teamwork)).toBeGreaterThan(gain(0, A.teamwork));
+    expect(teamFocusHits(4, A.finishing)).toBe(true);
+    expect(teamFocusHits(4, A.tackling)).toBe(false);
+    expect(teamFocusHits(3, A.pace)).toBe(true);
+    expect(teamFocusHits(0, A.pace)).toBe(false);
+  });
+
+  it('mevki öğrenme: yatkınlık haftalar içinde doğal düzeye çıkar; genç ve aynı hat daha hızlıdır', () => {
+    const weeks = (age: number, target: number) => {
+      let sum = 0;
+      for (let n = 0; n < 20; n++) {
+        const p = make(P.MC, age, 110, 110, `mevki${n}`);
+        p.pos[target] = 8;
+        p.retrain = target;
+        const rng = rngOf(`mevki${n}-${age}-${target}`);
+        let week = 0;
+        while (p.retrain >= 0 && week < 400) {
+          retrainPlayer(rng, p, TODAY + week * 7);
+          week++;
+        }
+        expect(p.pos[target]).toBe(POS_NATURAL);
+        expect(naturalPositions(p.pos)).toContain(target);
+        sum += week;
+      }
+      return sum / 20;
+    };
+    const young = weeks(20, P.DM);
+    expect(young).toBeGreaterThan(8);
+    expect(young).toBeLessThan(40);
+    expect(weeks(31, P.DM)).toBeGreaterThan(young);
+    expect(weeks(20, P.ST)).toBeGreaterThan(young);
+    const idle = make(P.MC, 20, 110);
+    expect(retrainPlayer(rngOf('bos'), idle, TODAY)).toBe(false);
+  });
+
+  it('mevki öğrenme komutu: kaleci öğrenemez, doğal mevki seçilemez, başkasının oyuncusu reddedilir; özet görünümde', () => {
+    const g = newGame();
+    const club = g.clubs[g.user.clubId]!;
+    const squad = g.players.filter((p) => p.clubId === club.id);
+    const keeper = squad.find((p) => p.pos[P.GK]! >= POS_NATURAL)!;
+    const outfield = squad.find((p) => p.pos[P.GK]! < POS_NATURAL)!;
+    expect(retrainable(keeper)).toEqual([]);
+    const options = retrainable(outfield);
+    expect(options).not.toContain(P.GK);
+    for (const pos of naturalPositions(outfield.pos)) expect(options).not.toContain(pos);
+    expect(() => setPlayerRetrain(g, keeper.id, P.DC)).toThrow(/badCommand/);
+    expect(() => setPlayerRetrain(g, outfield.id, naturalPositions(outfield.pos)[0]!)).toThrow(/badCommand/);
+    expect(() => setPlayerRetrain(g, g.players.find((p) => p.clubId !== club.id)!.id, P.DC)).toThrow(/badCommand/);
+    setPlayerRetrain(g, outfield.id, options[0]!);
+    g.user.trainLog = [{ id: outfield.id, d: 3 }, { id: keeper.id, d: -1 }];
+    const view = runQuery(g, 'training');
+    const row = view.players.find((p) => p.id === outfield.id)!;
+    expect(row).toMatchObject({ retrain: options[0], retrainFam: outfield.pos[options[0]!], canLearn: options });
+    expect([0, 1, 2]).toContain(row.load);
+    expect(view.summary.map((s) => s.delta)).toEqual([3, -1]);
+    outfield.cond = 40;
+    expect(runQuery(g, 'training').players.find((p) => p.id === outfield.id)!.load).toBe(2);
+    setPlayerRetrain(g, outfield.id, -1);
+    expect(outfield.retrain).toBe(-1);
   });
 
   it('yaşlı oyuncu geriler; önce fiziksel özellikler düşer', () => {

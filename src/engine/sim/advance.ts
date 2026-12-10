@@ -24,7 +24,7 @@ import { expectedIncome, monthlyFinance } from '../finance/finance';
 import { A, H } from '../model/attrs';
 import type { MatchState } from '../match/types';
 import type { Club, Fixture, GameState, ScheduledEvent } from '../model/state';
-import { developPlayer } from '../player/develop';
+import { developPlayer, retrainPlayer } from '../player/develop';
 import { injuryDays, pickInjuryKind } from '../player/injury';
 import { marketValue } from '../player/value';
 import { transferDay } from '../transfer/ai';
@@ -76,6 +76,12 @@ function nightly(state: GameState): void {
   }
 }
 
+function attrTotal(attrs: readonly number[]): number {
+  let sum = 0;
+  for (const v of attrs) sum += v;
+  return sum;
+}
+
 /** Pazartesi: gelişim, değer, maç hazırlığı, moral, antrenman sakatlıkları, kadro güvencesi. */
 function weekly(state: GameState): void {
   const rng = deriveRng(state.meta.seed, 'week', state.today);
@@ -84,11 +90,22 @@ function weekly(state: GameState): void {
   if (state.nextStaffId === 1) ensureStaff(state, deriveRng(state.meta.seed, 'staff', 0));
   const coach = state.clubs.map((c) => coachFactor(c));
   const physio = state.clubs.map((c) => physioFactor(c));
+  const retrainRng = deriveRng(state.meta.seed, 'retrain', state.today);
+  const log: { id: number; d: number }[] = [];
   for (const p of state.players) {
+    const before = p.clubId === user ? attrTotal(p.attrs) : 0;
+    const learning = p.retrain;
+    if (learning >= 0 && retrainPlayer(retrainRng, p, state.today) && p.clubId === user) {
+      addInboxItem(state, 'inbox.retrained', { player: fullName(p), learned: learning }, { t: 'player', id: p.id });
+    }
     const club = p.clubId === null ? null : state.clubs[p.clubId]!;
     const level = club ? club.regime.intensity : 1;
     const plan = club ? { rate: TR.growth[level]! * coach[club.id]!, team: club.regime.focus, own: p.focus } : undefined;
     developPlayer(rng, p, state.today, club ? club.training : 0, plan);
+    if (p.clubId === user) {
+      const d = attrTotal(p.attrs) - before;
+      if (d !== 0) log.push({ id: p.id, d });
+    }
     p.value = marketValue(p, state.today);
     p.sharp = Math.max(S.sharpFloor, Math.round(p.sharp - S.sharpDecay * TR.sharpDecay[level]!));
     if (club && p.injury === null && rng.float() < (S.trainingInjury * TR.injury[level]! * p.hidden[H.injuryProne]!) / 10) {
@@ -98,6 +115,7 @@ function weekly(state: GameState): void {
       if (p.clubId === user) addInboxItem(state, 'inbox.trainingInjury', { player: fullName(p), kind, days }, { t: 'player', id: p.id });
     }
   }
+  state.user.trainLog = log;
   dynamicsWeek(state);
   for (const club of state.clubs) ensureSquad(state, club, rng);
   // Altyapı: gençler gelişir, sezon içinde U19 ligi bir tur oynar. Kendi RNG akışları vardır.

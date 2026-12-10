@@ -143,6 +143,14 @@ function buildSample(): GameState {
   if (game.user.history.length === 0) {
     game.user.history.push({ season: game.season - 1, club: club.id, clubName: club.name, compName: 'L', pos: 4, pts: 60, target: 6, titles: 0 });
   }
+  // Şema v14: yeni takım talimatları (kulüpte ve kayıtlı düzende), mevki öğrenen oyuncu, haftalık antrenman özeti.
+  club.tactic.counter = 1;
+  club.tactic.timeWasting = 2;
+  const preset = game.user.presets[0];
+  if (preset) preset.offsideTrap = 1;
+  const learner = mine.find((p) => p.pos[0]! < 18)!;
+  learner.retrain = learner.pos.findIndex((fam, pos) => pos > 0 && fam < 18);
+  if (game.user.trainLog.length === 0) game.user.trainLog.push({ id: learner.id, d: 2 });
   return game;
 }
 

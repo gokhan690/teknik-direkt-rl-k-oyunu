@@ -824,10 +824,10 @@ Görevler (her biri ayrı commit, kendi testiyle):
 - ✅ G3b Oyuncu uyrukları (kullanıcı bildirdi: "milliyetler yanlış")
 - ✅ G4 Dizilişler 9 → 22
 - ✅ G6 Maç puanları mevkiye göre
-- ⬜ G5 Taktik derinliği (kontra, karşı baskı, zaman geçirme, ofsayt tuzağı; genişlik etkisi) — şema v14
-- ⬜ G7 Antrenman: 8 takım odağı, mevki öğrenme, yük göstergesi (v14 migration'ına dahil)
+- ✅ G5 Taktik derinliği (kontra, karşı baskı, zaman geçirme, ofsayt tuzağı; genişlik etkisi) — şema v14
+- ✅ G7 Antrenman: 8 takım odağı, mevki öğrenme, yük göstergesi, haftalık özet (v14 migration'ına dahil)
 - ✅ G3 Veri doğrulama (Wikipedia)
-- ⬜ G8 Kapanış kapısı
+- ✅ G8 Kapanış kapısı
 
 Sonuç notları:
 
@@ -890,6 +890,32 @@ Sonuç notları:
 - basitleştirildi: Türkiye yabancı sınırı 14 → 16 (gerçek kuraldaki istisnalar — yerli statüsü, yaş kontenjanı —
   modellenmiyor; sınır adlı kadroların en kalabalığına göre seçildi). Maaşta vergi/prim ayrımı yok. Durum şekli
   değişmedi (şema v13); yeni ekonomi ve uyruklar **yeni oyunda** geçerlidir, eski kayıtlar eski dünyalarıyla açılır.
+- G5 (şema v14): `Tactic`'e `counter`, `counterPress`, `offsideTrap` (0/1) ve `timeWasting` (1..3). Maç motoru topun el
+  değiştirmesinden beri geçen eylemi sayar (`MatchState.since`): kontra, top kazanıldıktan sonraki ilk 3 eylemde uzun
+  top / ara pası / ileri pas ağırlığını ve (rakibin savunma hattı ile oyun anlayışı ne kadar öndeyse o kadar) ileri pas
+  isabetini artırır; karşı baskı, kayıptan sonraki ilk 2 eylemde rakibin pas isabetini düşürür, rakibi uzun topa iter ve
+  5 dakikalık yorgunluğu artırır; ofsayt tuzağı ofsayt olasılığını artırır, tuzağı aşan ara pası daha çok tutar; zaman
+  geçirme yalnızca öndeyken eylem süresini uzatır ve ileri pas isteğini azaltır. Genişlik artık orta sıklığını da
+  değiştirir; savunan takımın genişliği merkez/kanat pas isabetini kaydırır. YZ teknik direktörleri talimatları
+  tarzlarından türetir (kapalı oynayan kontraya çıkar, yoğun pres yapan kaybedince de basar, uzun oynayan geniş açar) ve
+  öndeyken 80. dakikadan sonra zaman geçirir. Taktik ekranı: yeni talimatlar, yuva sayfasında **rol uyumu** (rolün
+  anahtar özelliklerinin ortalaması) ve mevkiye yabancı oyuncu uyarısı (sahada `!` işareti). Katsayılar `BALANCE.match`.
+- G7 (şema v14): takım odağı 4 → 8 (hücum, savunma, duran top, taktik uyum eklendi; konu odağı mevkinin ağırlık
+  vermediği özelliği de taban ağırlıkla çalıştırır). Duran top odağı korner etkinliğini (×1,12), taktik uyum odağı
+  takımın maçtaki genel verimini (×1,006) artırır (`MatchTeam.drill`). **Mevki öğrenme**: `player.retrain`; haftada en
+  çok bir basamak yatkınlık (kendi RNG akışı `'retrain'`), genç / çok yönlü oyuncu ve aynı hat daha hızlı; 18'e ulaşınca
+  gelen kutusu bildirimi. Antrenman ekranı: 8 odak, oyuncu başına **yük** göstergesi (kondisyon × yoğunluk), geçen
+  haftanın gelişim özeti (`user.trainLog`), oyuncu sayfasında mevki öğrenme seçimi.
+- Denge (G5 + G7 sonrası): `skillScale` 71 → 73, yakın şut xG 0,108 → 0,099 (yeni talimatlar pozisyon sayısını
+  artırdı). Tek ülke 57/57, altı ülke 32/32 metrik aralıkta.
+- Kayıt: v13 → v14 migration (taktikler: kulüp, kayıtlı düzen, süren maç; `since`, `drill`, `retrain`, `trainLog`) +
+  `tests/fixtures/saves/v14.json`. Eski kayıtlar açılır; yeni ekonomi, uyruklar ve kadrolar **yeni oyunda** geçerlidir.
+- basitleştirildi (G5): YZ maç içinde yalnızca oyun anlayışını ve zaman geçirmeyi skora göre değiştirir; öteki
+  talimatlar maç boyunca sabittir. Kullanıcı maç içinde yeni talimatları değiştiremez (maç ekranında yalnızca oyun
+  anlayışı var); zaman geçirme ayarı zaten yalnızca öndeyken devreye girer.
+- basitleştirildi (G7): YZ kulüpleri takım odağı seçmez (dengeli kalır) ve oyuncularına mevki öğretmez; yük göstergesi
+  maç yoğunluğunu ayrıca saymaz (kondisyon üzerinden dolaylı yansır); haftalık özet özellik puanı toplamındaki
+  değişimi gösterir, özellik özellik döküm vermez; bireysel odak 4 seçenekte kaldı.
 
 
 ---

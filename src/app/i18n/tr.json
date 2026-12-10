@@ -419,7 +419,34 @@
     "presetEmpty": "Boş",
     "presetLoad": "Yükle",
     "presetSave": "Kaydet",
-    "presetHint": "Rakibe göre hazırladığın düzeni kaydet; maçtan önce tek dokunuşla yükle. Kadroda olmayan oyuncuların yeri otomatik dolar."
+    "presetHint": "Rakibe göre hazırladığın düzeni kaydet; maçtan önce tek dokunuşla yükle. Kadroda olmayan oyuncuların yeri otomatik dolar.",
+    "toggle": {
+      "0": "Kapalı",
+      "1": "Açık"
+    },
+    "counter": {
+      "label": "Kontra atak",
+      "hint": "Top kazanılınca ilk hamlelerde dikine oynanır; önde oynayan rakibin arkasındaki boşluk daha çok işe yarar."
+    },
+    "counterPress": {
+      "label": "Kaybedince baskı",
+      "hint": "Top kaybından hemen sonra rakibin üstüne gidilir; rakip rahat çıkamaz ama takım daha çabuk yorulur."
+    },
+    "offsideTrap": {
+      "label": "Ofsayt tuzağı",
+      "hint": "Rakip daha sık ofsayta düşer; tuzağı aşan koşu ise kaleciyle karşı karşıya kalır."
+    },
+    "timeWasting": {
+      "label": "Öndeyken zaman geçirme",
+      "1": "Yok",
+      "2": "Biraz",
+      "3": "Çok"
+    },
+    "roleFit": "Rol uyumu",
+    "famLevel": {
+      "0": "Mevkiye yabancı",
+      "1": "Mevkiye alışkın değil"
+    }
   },
   "problem": {
     "formation": "Diziliş geçersiz.",
@@ -934,8 +961,14 @@
       "İkinci yarı başladı.",
       "Takımlar yeniden sahada; ikinci yarı başladı."
     ],
-    "halfTime": ["İlk yarı sona erdi.", "Hakem ilk yarıyı bitirdi."],
-    "fullTime": ["Maç sona erdi.", "Hakem son düdüğü çaldı."],
+    "halfTime": [
+      "İlk yarı sona erdi.",
+      "Hakem ilk yarıyı bitirdi."
+    ],
+    "fullTime": [
+      "Maç sona erdi.",
+      "Hakem son düdüğü çaldı."
+    ],
     "attack": [
       "{{club}} atağa kalktı; top {{p, locative}}.",
       "{{p}} topu rakip yarı sahaya taşıyor.",
@@ -1289,6 +1322,10 @@
     "playerOfMonth": {
       "title": "Ayın oyuncusu: {{player}}",
       "body": "Oyuncun {{player}} ligde ayın oyuncusu seçildi."
+    },
+    "retrained": {
+      "title": "{{player}} yeni mevkisini öğrendi",
+      "body": "{{player}} artık {{learned}} mevkisinde doğal oynuyor."
     }
   },
   "error": {
@@ -1353,7 +1390,8 @@
       "noTalk": "Şu an takım konuşması yapılamaz.",
       "notYourPlayer": "Bu oyuncu senin kulübünde değil.",
       "noStaff": "Bu kişi bulunamadı.",
-      "staffFull": "Bu görevin kadrosu dolu."
+      "staffFull": "Bu görevin kadrosu dolu.",
+      "retrainPosition": "Bu mevki öğrenilemez."
     },
     "pack": {
       "invalid": "Veri paketi geçersiz ({{path}})."
@@ -1455,11 +1493,30 @@
       "0": "Dengeli",
       "1": "Teknik",
       "2": "Zihinsel",
-      "3": "Fiziksel"
+      "3": "Fiziksel",
+      "4": "Hücum",
+      "5": "Savunma",
+      "6": "Duran top",
+      "7": "Taktik uyum"
     },
-    "focusHint": "Seçilen alandaki özellikler daha hızlı gelişir; öteki alanlar biraz geride kalır.",
+    "focusHint": "Seçilen alandaki özellikler daha hızlı gelişir; öteki alanlar biraz geride kalır. Duran top çalışması kornerleri, taktik uyum çalışması takımın maçtaki uyumunu da biraz güçlendirir.",
     "ownFocus": "Bireysel odak",
-    "ownFocusHint": "Oyuncu ek çalışmasını bu alana ayırır. Takım odağıyla aynı alan seçilirse etki katlanır."
+    "ownFocusHint": "Oyuncu ek çalışmasını bu alana ayırır. Takım odağıyla aynı alan seçilirse etki katlanır.",
+    "load": {
+      "label": "Yük",
+      "0": "Düşük",
+      "1": "Orta",
+      "2": "Yüksek"
+    },
+    "loadHint": "Yük, kondisyona ve antrenman yoğunluğuna göre hesaplanır. Yükü yüksek oyuncu sakatlığa daha yakındır: dinlendir ya da yoğunluğu düşür.",
+    "summary": "Geçen haftanın özeti",
+    "summaryEmpty": "Geçen hafta özelliği değişen oyuncu olmadı.",
+    "summaryUp": "+{{count}} özellik puanı",
+    "summaryDown": "−{{count}} özellik puanı",
+    "retrain": "Mevki öğrenme",
+    "retrainNone": "Yok",
+    "retrainHint": "Oyuncu seçilen mevkiye her hafta biraz daha alışır; genç ve çok yönlü oyuncular ile aynı hattaki mevkiler daha çabuk öğrenilir.",
+    "retrainProgress": "{{pos}} öğreniyor · {{value}}/20"
   },
   "youth": {
     "summary": "U19 kadrosu {{count}} / {{max}} · altyapı tesisi düzey {{level}}",

@@ -94,6 +94,7 @@ export interface Commands {
   startProject: { args: { kind: number }; result: null };
   setTraining: { args: { intensity: number; focus: number }; result: null };
   setPlayerFocus: { args: { playerId: number; focus: number }; result: null };
+  setPlayerRetrain: { args: { playerId: number; pos: number }; result: null };
   /** Genci A takıma çıkarır; oyuncunun yeni kimliğini döndürür. */
   promoteYouth: { args: { playerId: number }; result: number };
   releaseYouth: { args: { playerId: number }; result: null };

@@ -18,7 +18,7 @@ import { ENGINE_VERSION, type GameState } from '../model/state';
 import { initialKnown } from '../scout/scouting';
 
 export const SAVE_FORMAT = 'tdsave';
-export const SCHEMA_VERSION = 13;
+export const SCHEMA_VERSION = 14;
 /** Açılabilen en eski şema sürümü. Daha eskisi `save.tooOld` ile reddedilir (v1 = Faz 0 iskeleti). */
 export const MIN_SUPPORTED_VERSION = 2;
 
@@ -231,7 +231,35 @@ function v12to13(chunks: SaveChunks): SaveChunks {
   };
 }
 
-export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13];
+/**
+ * v13 → v14 (gerçekçilik paketi): taktiklere kontra, karşı baskı, zaman geçirme ve ofsayt tuzağı (kulüpler, kayıtlı
+ * düzenler, süren maç); süren maçta el değiştirme sayacı ve antrenman odağı; oyuncuda öğrenilen mevki; haftalık
+ * antrenman özeti.
+ */
+function v13to14(chunks: SaveChunks): SaveChunks {
+  const sim = chunks.sim as Raw;
+  const user = sim.user as Raw;
+  const tactic = (t: Raw): Raw => ({ ...t, counter: 0, counterPress: 0, timeWasting: 1, offsideTrap: 0 });
+  const live = chunks.live as Raw | null;
+  return {
+    ...chunks,
+    clubs: (chunks.clubs as Raw[]).map((c) => ({
+      ...c,
+      tactic: tactic(c.tactic as Raw),
+      u19: (c.u19 as Raw[]).map((p) => ({ ...p, retrain: -1 })),
+    })),
+    players: (chunks.players as Raw[]).map((p) => ({ ...p, retrain: -1 })),
+    live: live
+      ? { ...live, since: 0, teams: (live.teams as Raw[]).map((t) => ({ ...t, drill: 0, tactic: tactic(t.tactic as Raw) })) }
+      : live,
+    sim: {
+      ...sim,
+      user: { ...user, trainLog: [], presets: (user.presets as (Raw | null)[]).map((t) => (t ? tactic(t) : null)) },
+    },
+  };
+}
+
+export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14];
 
 function deepCopy<T>(value: T): T {
   return canonicalParse(canonicalStringify(value)) as T;
@@ -424,6 +452,7 @@ export function deserializeGame(input: unknown): GameState {
       offers: arr(user.offers, 'sim.user.offers'),
       presets: arr(user.presets, 'sim.user.presets'),
       history: arr(user.history, 'sim.user.history'),
+      trainLog: arr(user.trainLog, 'sim.user.trainLog'),
     },
     managers: chunks.managers,
     nextManagerId: num(sim.nextManagerId, 'sim.nextManagerId'),
