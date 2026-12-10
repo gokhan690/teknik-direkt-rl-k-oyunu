@@ -119,6 +119,7 @@ describe('sezon sonu ve yeni sezon', () => {
 
 /** testkit.play sezon sonunu da onaylar; burada onaydan önce durmak isteniyor. */
 function playUntilSeasonEndStep(g: GameState): void {
+  g.clubs[g.user.clubId!]!.board.confidence = 100; // kovulma sezon döngüsünü kilitlemesin
   const result = advance(g, { maxDays: 30 });
   if (result.stop === 'match') finishUserMatch(g);
 }

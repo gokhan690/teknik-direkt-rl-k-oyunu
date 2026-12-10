@@ -10,7 +10,7 @@ export const BALANCE = {
     valueBase: 1_200_000,
     valueGrowth: 0.068,
     /** CA 100 oyuncunun haftalık maaşı ve CA başına üstel artış. */
-    wageBase: 5_600,
+    wageBase: 6_200,
     wageGrowth: 0.058,
     minWage: 250,
     minValue: 5_000,
@@ -40,8 +40,11 @@ export const BALANCE = {
     /** Adlı oyuncunun paket potansiyel farkının (pot − ovr) yetenek puanına çevrimi. */
     namedGrowth: 2.2,
     /** Adlı oyuncunun paket gücünden (ovr 1..99) yetenek: taban + ovr × eğim. */
-    ovrBase: -105,
-    ovrSlope: 3,
+    ovrBase: -62,
+    ovrSlope: 2.5,
+    /** Lig ortalamasının (en iyi 11) bu kadar üstünde eğim `ovrTopSlope` olur (yıldızlar sıkıştırılır). */
+    ovrKneeGap: 5,
+    ovrTopSlope: 1.25,
     /** Paketteki güçlü/zayıf yönün özellik profiline etkisi (10..200 ölçeğinde). */
     traitBoost: 22,
     foreignMax: 0.45,
@@ -185,7 +188,7 @@ export const BALANCE = {
     /** Yıllık gelir ölçeği: taban × exp(büyüme × itibar/10000) × ülke zenginliği. */
     incomeBase: 1_300_000,
     incomeGrowth: 5.2,
-    startBalanceShare: 0.25,
+    startBalanceShare: 0.45,
     transferBudgetShare: 0.12,
     wageBudgetSlack: 1.12,
     /** Beklenen yıllık gelirin kalemlere dağılımı. */
@@ -194,7 +197,7 @@ export const BALANCE = {
     sponsorShare: 0.3,
     prizeShare: 0.16,
     /** İşletme gideri: beklenen gelirin payı (aylık ödenir). */
-    operationsShare: 0.29,
+    operationsShare: 0.32,
     /** Yayın gelirinin lig içinde eşit dağıtılan kısmı; kalanı itibara göre. */
     tvEqual: 0.5,
     /** Ödül havuzunda şampiyonun payı sonuncunun bu kadar katıdır. */

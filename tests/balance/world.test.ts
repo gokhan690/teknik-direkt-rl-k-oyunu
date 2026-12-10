@@ -36,7 +36,7 @@ describe(`çok ülkeli denge: ${SEASONS} sezon, altı ülke`, () => {
   // Yabancı sınırı: sınırı olan ülkelerde hiçbir kulüp aşmaz.
   let overLimit = 0;
   for (const club of game.clubs) {
-    const limit = [14, 0, 0, 10, 12, 0][club.nation] ?? 0;
+    const limit = [14, 0, 0, 0, 0, 0][club.nation] ?? 0;
     if (limit === 0) continue;
     const foreign = game.players.filter((p) => p.clubId === club.id && p.nation !== club.nation).length;
     if (foreign > limit) overLimit++;

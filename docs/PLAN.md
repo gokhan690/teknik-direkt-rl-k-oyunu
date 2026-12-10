@@ -801,7 +801,9 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
   kulüpler doğru ligde; ~4.460 adlı oyuncu). Oyuncuda yeni paket alanları: yan mevkiler (`alt`), boy (`h`), ayak (`foot`),
   güçlü/zayıf yön (`plus`/`minus`, 20 kelimelik sözlük → özellik eğilimi, `traitBoost`). Kulüpte stad adı (`ground`),
   kapasite (`cap`, kulübün stadyumu doğrudan bundan doğar) ve başkan (`president`); kulüp künyesinde gösterilir.
-- Yetenek artık doğrudan paket gücünden gelir (`ovrBase + ovr × ovrSlope`), potansiyel `pot` farkından; kadronun üretilen
+- Yetenek artık doğrudan paket gücünden gelir (`ovrBase + ovr × ovrSlope`; ligin en iyi 11 ortalamasının `ovrKneeGap`
+  üstünde eğim `ovrTopSlope`'a düşer — lig ekonomisinin taşıyamadığı yıldız maaşları en büyük kulübü batırıyordu),
+  potansiyel `pot` farkından; ekonomi yeni düzeye göre ayarlandı (`wageBase`, `operationsShare`, `startBalanceShare`); kadronun üretilen
   kalanı en iyi 11 adın düzeyine göre doldurulur. Adlı yabancılar ülke sınırının tamamını kullanabilir; İspanya ve İtalya
   sınırsız (gerçekte toplam yabancı sınırı yok), Türkiye 14. Durum şekli değişmedi (şema v13); eski kayıtlar eski
   kadrolarıyla açılır.

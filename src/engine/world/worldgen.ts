@@ -167,6 +167,33 @@ interface Slot {
  * (kaleciler kaleci yuvalarına) baştan yerleşir ve kendi mevkilerini getirir; boş kalan yuvalar şablonun
  * adlı oyuncularca karşılanmayan mevkileriyle doldurulur. Böylece kadronun mevki dengesi korunur.
  */
+/**
+ * Paketteki güç puanını (yaklaşık 45–95) iç yetenek ölçeğine çevirir. `knee` üstünde eğim düşer:
+ * lig ekonomisinin taşıyamayacağı yıldız uçurumu oluşmaz.
+ */
+function ovrToCa(ovr: number, knee: number): number {
+  const W = BALANCE.world;
+  const over = Math.max(0, ovr - knee);
+  return Math.round(W.ovrBase + (ovr - over) * W.ovrSlope + over * W.ovrTopSlope);
+}
+
+/** Ligin yıldız eşiği: kulüplerin en iyi 11 adının ortalama gücü + `ovrKneeGap`. Adlı kadro yoksa eşik yoktur. */
+function leagueKnee(league: PackLeague): number {
+  let sum = 0;
+  let count = 0;
+  for (const team of league.teams ?? []) {
+    const rated: number[] = [];
+    for (const p of team.players) if (p.ovr !== undefined) rated.push(p.ovr);
+    if (rated.length < 11) continue;
+    rated.sort((a, b) => b - a);
+    let top = 0;
+    for (let k = 0; k < 11; k++) top += rated[k]!;
+    sum += top / 11;
+    count++;
+  }
+  return count > 0 ? sum / count + BALANCE.world.ovrKneeGap : 1000;
+}
+
 export function planSquad(named: readonly PackSquadPlayer[], size: number): Slot[] {
   const slots: Slot[] = [];
   for (let i = 0; i < size; i++) slots.push({ pos: SQUAD_TEMPLATE[i % SQUAD_TEMPLATE.length]!, named: null });
@@ -204,7 +231,7 @@ export function planSquad(named: readonly PackSquadPlayer[], size: number): Slot
 
 function generateSquad(
   rng: Rng, club: Club, nation: PackNation, nationId: number, today: Day, year: number, nextId: () => number,
-  pack: DataPack, foreignRng: Rng, named: readonly PackSquadPlayer[],
+  pack: DataPack, foreignRng: Rng, named: readonly PackSquadPlayer[], knee: number,
 ): Player[] {
   const W = BALANCE.world;
   // Yabancılar: itibarlı kulüplerde daha çok; ülkenin yabancı sınırının altında kalınır. Kendi RNG akışı vardır.
@@ -219,7 +246,7 @@ function generateSquad(
   const slots = planSquad(named, W.squadSize);
   // Kadro düzeyi: paket gücü verilmiş en az 11 ad varsa onların en iyi 11'inden, yoksa kulüp itibarından.
   const rated: number[] = [];
-  for (const entry of named) if (entry.ovr !== undefined) rated.push(W.ovrBase + entry.ovr * W.ovrSlope);
+  for (const entry of named) if (entry.ovr !== undefined) rated.push(ovrToCa(entry.ovr, knee));
   rated.sort((a, b) => b - a);
   let base = W.caBase + club.rep * W.caPerRep;
   if (rated.length >= 11) {
@@ -255,8 +282,8 @@ function generateSquad(
         growth = age <= 26 ? rng.range(0, 3) : 0;
       }
       // Paket gücü verilmişse yetenek doğrudan ondan gelir (kulüpler arası gerçek fark korunur).
-      if (entry.ovr !== undefined) ca = W.ovrBase + entry.ovr * W.ovrSlope;
-      if (entry.ovr !== undefined && entry.pot !== undefined) growth = Math.max(0, entry.pot - entry.ovr) * W.ovrSlope;
+      if (entry.ovr !== undefined) ca = ovrToCa(entry.ovr, knee);
+      if (entry.ovr !== undefined && entry.pot !== undefined) growth = Math.max(0, ovrToCa(entry.pot, knee) - ovrToCa(entry.ovr, knee));
       const natIndex = entry.nat === undefined ? nationId : pack.nations.findIndex((n) => n.code === entry.nat);
       if (natIndex >= 0 && natIndex !== nationId && foreigners < namedCap) origin = natIndex;
       else if (natIndex < 0 && foreigners < namedCap) origin = foreignPick;
@@ -318,10 +345,12 @@ function generateNation(pack: DataPack, seed: string, nationIndex: number, start
   let seatIndex = 0;
   let wordIndex = 0;
   const namedByClub = new Map<number, readonly PackSquadPlayer[]>();
+  const kneeByClub = new Map<number, number>();
 
   nation.leagues.forEach((league, tier) => {
     const compId = world.comps.length;
     const clubIds: number[] = [];
+    const knee = leagueKnee(league);
     for (let k = 0; k < league.clubs; k++) {
       const seat = seats[seatIndex++]!;
       let name = '';
@@ -389,6 +418,7 @@ function generateNation(pack: DataPack, seed: string, nationIndex: number, start
       world.clubs.push(club);
       clubIds.push(id);
       if (team) namedByClub.set(id, team.players);
+      kneeByClub.set(id, knee);
     }
     world.comps.push({
       id: compId,
@@ -411,7 +441,7 @@ function generateNation(pack: DataPack, seed: string, nationIndex: number, start
     if (club.nation !== nationIndex) continue;
     const squadRng = deriveRng(seed, 'world', nation.code, 'squad', club.id);
     const foreignRng = deriveRng(seed, 'world', nation.code, 'foreign', club.id);
-    const squad = generateSquad(squadRng, club, nation, nationIndex, startDay, year, () => world.nextPlayerId++, pack, foreignRng, namedByClub.get(club.id) ?? []);
+    const squad = generateSquad(squadRng, club, nation, nationIndex, startDay, year, () => world.nextPlayerId++, pack, foreignRng, namedByClub.get(club.id) ?? [], kneeByClub.get(club.id) ?? 1000);
     let wages = 0;
     for (const p of squad) {
       world.players.push(p);
