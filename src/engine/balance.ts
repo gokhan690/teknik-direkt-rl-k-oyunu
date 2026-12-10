@@ -37,6 +37,8 @@ export const BALANCE = {
     /** Başlangıç kadrosunda yabancı oyuncu olasılığı: itibar eşiğin üstündeyse itibarla artar. */
     foreignRepFrom: 3500,
     foreignPerRep: 0.00008,
+    /** Adlı oyuncunun paket potansiyel farkının (pot − ovr) yetenek puanına çevrimi. */
+    namedGrowth: 2.2,
     foreignMax: 0.45,
     freeAgents: 70,
     /** Stadyum kapasitesi = taban + (itibar/10000)² × ölçek. */

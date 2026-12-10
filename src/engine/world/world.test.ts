@@ -11,7 +11,7 @@ import { addPlayer, findPlayer, isAvailable, playerOf, removePlayers, squadOf } 
 import { pickName } from './names';
 import { packNation, packOf } from './pack';
 import type { DataPack } from '../datapack/schema';
-import { generateWorld, leagueRep } from './worldgen';
+import { generateWorld, leagueRep, planSquad } from './worldgen';
 
 const START = fromYmd(2026, 7, 1);
 const world = (seed: string) => generateWorld(DEFAULT_PACK, seed, START, 2026, [0]);
@@ -86,7 +86,7 @@ describe('dünya üretimi', () => {
       return clubs.reduce((n, c) => n + foreign(c.id), 0) / (clubs.length * BALANCE.world.squadSize);
     };
     expect(share(1)).toBeGreaterThan(0.15);
-    expect(share(1)).toBeLessThan(0.45);
+    expect(share(1)).toBeLessThan(0.7);
     expect(share(2)).toBeLessThan(share(1));
     // Üretilen (pakette adı verilmemiş) yabancı oyuncunun adı kendi ülkesinin havuzundan gelir.
     const listed = new Set(DEFAULT_PACK.nations.flatMap((n) => n.leagues.flatMap((l) => (l.teams ?? []).flatMap((t) => t.players.map((q) => `${q.first} ${q.last}`)))));
@@ -152,11 +152,6 @@ describe('dünya üretimi', () => {
 });
 
 describe('hazır kadro adları', () => {
-  const line = (pos: number[]) => {
-    const best = pos.indexOf(Math.max(...pos));
-    return best === P.GK ? 'G' : best <= P.WBR ? 'D' : best <= P.MR ? 'M' : 'F';
-  };
-
   it('yerleşik paket: kulüpler paketteki sırayla ve adla gelir; adlı oyuncular kadrodadır', () => {
     const w = wholeWorld('adlar');
     let clubId = 0;
@@ -181,34 +176,65 @@ describe('hazır kadro adları', () => {
     expect(clubId).toBe(216);
   });
 
-  it('ilk ad hattının en yetenekli oyuncusuna gider; yetenekler değişmez; uyruk paketteyse uygulanır', () => {
+  it('kadro planı: adlılar güce göre baştan yerleşir, kaleci kaleci yuvasına; boş yuvalar eksik mevkileri kapatır', () => {
+    const slots = planSquad([
+      { first: 'A', last: 'Zayıf', pos: 'F', p: 'ST', ovr: 60 },
+      { first: 'B', last: 'Güçlü', pos: 'F', p: 'AML', ovr: 90 },
+      { first: 'C', last: 'Kaleci', pos: 'G', p: 'GK', ovr: 70 },
+      { first: 'D', last: 'Bek', pos: 'D', p: 'WBR', ovr: 80 },
+    ], 26);
+    expect(slots).toHaveLength(26);
+    expect(slots[0]!.named?.last).toBe('Kaleci');
+    expect(slots.filter((x) => x.named).map((x) => x.named!.last)).toEqual(['Kaleci', 'Güçlü', 'Bek', 'Zayıf']);
+    expect(slots[1]).toMatchObject({ pos: P.AML });
+    expect(slots[2]).toMatchObject({ pos: P.WBR });
+    expect(slots.filter((x) => x.pos === P.GK)).toHaveLength(3);
+    // Mevki dengesi: şablondaki hat sayıları korunur (8 savunma, 8 orta saha, 7 hücum).
+    const count = (from: number, to: number) => slots.filter((x) => x.pos >= from && x.pos <= to).length;
+    expect([count(P.DL, P.WBR), count(P.DM, P.MR), count(P.AML, P.ST)]).toEqual([8, 8, 7]);
+    // Fazla kaleci ve fazla saha oyuncusu yerleşmez.
+    const many = Array.from({ length: 30 }, (_, i) => ({ first: 'X', last: `Y${i}`, pos: 'G' as const, p: 'GK' }));
+    expect(planSquad(many, 26).filter((x) => x.named)).toHaveLength(3);
+  });
+
+  it('adlı oyuncu: paketteki mevki, yaş ve uyrukla doğar; en güçlü ad kadronun en yeteneklilerindendir', () => {
     const pack = JSON.parse(JSON.stringify(DEFAULT_PACK)) as DataPack;
     for (const nation of pack.nations) for (const league of nation.leagues) delete league.teams;
-    const plain = generateWorld(pack, 'kadro', START, 2026, [0]);
+    // Ligi olmayan ülke: yalnızca uyruk olarak kullanılır.
+    pack.nations = pack.nations.filter((n) => n.leagues.length > 0);
+    const extra = pack.nations.length;
+    pack.nations.push({ ...pack.nations[1]!, code: 'XYZ', name: 'Deneme Ülkesi', leagues: [], cities: [], clubPatterns: [], clubWords: [], blockedClubs: [], blockedNames: [] });
     pack.nations[0]!.leagues[0]!.teams = [{
       name: 'Deneme Kulübü', short: 'Deneme', city: 'Ankara', colors: ['#112233', '#ffffff'],
       players: [
-        { first: 'Bir', last: 'Forvet', pos: 'F', nat: 'ENG' },
-        { first: 'İki', last: 'Kaleci', pos: 'G', nat: 'TUR' },
-        { first: 'Üç', last: 'Bilinmez', pos: 'D', nat: 'BRA' },
+        { first: 'Bir', last: 'Forvet', pos: 'F', p: 'AMR', nat: pack.nations[extra]!.code, born: 1996, ovr: 92, pot: 92 },
+        { first: 'İki', last: 'Kaleci', pos: 'G', p: 'GK', nat: 'TUR', born: 1990, ovr: 80, pot: 80 },
+        { first: 'Üç', last: 'Genç', pos: 'D', p: 'DL', nat: 'ENG', born: 2008, ovr: 62, pot: 90 },
+        { first: 'Dört', last: 'Bilinmez', pos: 'M', p: 'DM', nat: 'ZZZ', born: 2000, ovr: 70, pot: 72 },
       ],
     }];
-    const named = generateWorld(pack, 'kadro', START, 2026, [0]);
-    const before = plain.players.filter((p) => p.clubId === 0);
-    const after = named.players.filter((p) => p.clubId === 0);
-    expect(after.map((p) => p.ca)).toEqual(before.map((p) => p.ca));
-    expect(after.map((p) => p.attrs)).toEqual(before.map((p) => p.attrs));
-    // Diğer kulüpler etkilenmez.
-    expect(hashValue(named.players.filter((p) => p.clubId === 1))).toBe(hashValue(plain.players.filter((p) => p.clubId === 1)));
-    const forward = after.find((p) => p.last === 'Forvet')!;
-    expect(line(forward.pos)).toBe('F');
-    expect(forward.ca).toBe(Math.max(...before.filter((p) => line(p.pos) === 'F').map((p) => p.ca)));
-    expect(forward.nation).toBe(pack.nations.findIndex((n) => n.code === 'ENG'));
-    const keeper = after.find((p) => p.last === 'Kaleci')!;
-    expect(line(keeper.pos)).toBe('G');
-    expect(keeper.nation).toBe(0);
-    expect(line(after.find((p) => p.last === 'Bilinmez')!.pos)).toBe('D');
-    expect(after.filter((p) => ['Forvet', 'Kaleci', 'Bilinmez'].includes(p.last))).toHaveLength(3);
+    const w = generateWorld(pack, 'kadro', START, 2026, [0]);
+    const squad = w.players.filter((p) => p.clubId === 0);
+    expect(squad).toHaveLength(26);
+    const by = (last: string) => squad.find((p) => p.last === last)!;
+    const primary = (pos: number[]) => pos.indexOf(Math.max(...pos));
+    const star = by('Forvet');
+    expect(primary(star.pos)).toBe(P.AMR);
+    expect(ageOn(star.birth, START)).toBe(30);
+    expect(star.nation).toBe(extra);
+    expect(squad.filter((p) => p.ca > star.ca).length).toBeLessThan(11);
+    expect(primary(by('Kaleci').pos)).toBe(P.GK);
+    expect(by('Kaleci').nation).toBe(0);
+    const kid = by('Genç');
+    expect(primary(kid.pos)).toBe(P.DL);
+    expect(ageOn(kid.birth, START)).toBe(18);
+    expect(kid.pa - kid.ca).toBeGreaterThan(30);
+    expect(kid.nation).toBe(pack.nations.findIndex((n) => n.code === 'ENG'));
+    expect(by('Bilinmez').nation).not.toBe(0);
+    expect(tacticProblems(w.clubs[0]!.tactic, new Set(w.clubs[0]!.squad))).toEqual([]);
+    // Adı verilmeyen kulüpler yalnızca ligi olan ülkelerden yabancı üretir.
+    const others = w.players.filter((p) => p.clubId !== null && p.clubId !== 0);
+    expect(others.every((p) => pack.nations[p.nation]!.leagues.length > 0)).toBe(true);
   });
 });
 

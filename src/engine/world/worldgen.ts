@@ -7,7 +7,7 @@ import { BALANCE } from '../balance';
 import { clamp } from '../core/detMath';
 import { fromYmd, type Day } from '../core/gameDate';
 import { deriveRng, type Rng } from '../core/rng';
-import type { DataPack, PackLeague, PackLine, PackNation, PackSquadPlayer } from '../datapack/schema';
+import { PACK_POSITIONS, type DataPack, type PackLeague, type PackLine, type PackNation, type PackSquadPlayer } from '../datapack/schema';
 import { annualIncome } from '../finance/income';
 import { emptyLedger } from '../finance/ledger';
 import { P } from '../model/attrs';
@@ -133,11 +133,7 @@ export function leagueRep(league: PackLeague, index: number): number {
   return Math.round(league.repBottom + (league.repTop - league.repBottom) * t * Math.sqrt(t));
 }
 
-function primaryPos(player: Player): number {
-  let best = 0;
-  for (let i = 1; i < player.pos.length; i++) if (player.pos[i]! > player.pos[best]!) best = i;
-  return best;
-}
+const LINE_DEFAULT: Readonly<Record<PackLine, number>> = { G: P.GK, D: P.DC, M: P.MC, F: P.ST };
 
 function lineOf(pos: number): PackLine {
   if (pos === P.GK) return 'G';
@@ -146,48 +142,49 @@ function lineOf(pos: number): PackLine {
   return 'F';
 }
 
+interface Slot {
+  pos: number;
+  named: PackSquadPlayer | null;
+}
+
 /**
- * Paketteki hazır oyuncu adlarını üretilmiş kadroya yerleştirir: sıradaki ad, aynı hattaki en yetenekli
- * boş oyuncuya verilir. Yetenekler, yaşlar ve sözleşmeler üretildiği gibi kalır; yalnızca ad ve
- * (yabancı sınırı elverdikçe) uyruk değişir.
+ * Kadro yuvaları: şablonun 26 yuvası güçlüden zayıfa sıralıdır. Paketteki adlı oyuncular güçlerine göre
+ * (kaleciler kaleci yuvalarına) baştan yerleşir ve kendi mevkilerini getirir; boş kalan yuvalar şablonun
+ * adlı oyuncularca karşılanmayan mevkileriyle doldurulur. Böylece kadronun mevki dengesi korunur.
  */
-export function applyNamedPlayers(
-  players: Player[], named: readonly PackSquadPlayer[], pack: DataPack, home: number, foreignCap: number,
-): void {
-  const taken = new Set<number>();
-  let foreigners = players.filter((p) => p.nation !== home).length;
-  for (const entry of named) {
-    const natIndex = entry.nat === undefined ? home : pack.nations.findIndex((n) => n.code === entry.nat);
-    // Uyruğu pakette olmayan oyuncu: zaten yabancı üretilmiş birini yeğler.
-    const wantForeign = natIndex !== home;
-    let best: Player | null = null;
-    let bestScore = -1;
-    for (const p of players) {
-      if (taken.has(p.id)) continue;
-      const pos = primaryPos(p);
-      const sameLine = lineOf(pos) === entry.pos;
-      // Kaleci adı yalnızca kaleciye, saha oyuncusu adı yalnızca saha oyuncusuna verilir.
-      if ((pos === P.GK) !== (entry.pos === 'G')) continue;
-      const fits = (p.nation !== home) === wantForeign;
-      const score = (sameLine ? 2000 : 0) + p.ca * 2 + (fits ? 3 : 0);
-      if (score > bestScore) {
-        bestScore = score;
-        best = p;
-      }
+export function planSquad(named: readonly PackSquadPlayer[], size: number): Slot[] {
+  const slots: Slot[] = [];
+  for (let i = 0; i < size; i++) slots.push({ pos: SQUAD_TEMPLATE[i % SQUAD_TEMPLATE.length]!, named: null });
+  const order = named.map((entry, index) => ({ entry, index })).sort((a, b) => (b.entry.ovr ?? 50) - (a.entry.ovr ?? 50) || a.index - b.index);
+  const keeperSlots = slots.filter((s) => s.pos === P.GK);
+  const outfieldSlots = slots.filter((s) => s.pos !== P.GK);
+  // Adlı oyuncuların karşılamadığı şablon mevkileri (saha oyuncuları).
+  const spare = outfieldSlots.map((s) => s.pos);
+  const take = (match: (pos: number) => boolean): boolean => {
+    const at = spare.findIndex(match);
+    if (at < 0) return false;
+    spare.splice(at, 1);
+    return true;
+  };
+  let k = 0;
+  let o = 0;
+  for (const { entry } of order) {
+    // Mevkisi verilmemiş ad: şablonda o hattan boşta kalan ilk mevkiyi alır.
+    const pos = entry.p === undefined ? (spare.find((x) => lineOf(x) === entry.pos) ?? LINE_DEFAULT[entry.pos]) : PACK_POSITIONS.indexOf(entry.p);
+    if (entry.pos === 'G') {
+      const slot = keeperSlots[k++];
+      if (slot) slot.named = entry;
+      continue;
     }
-    if (!best) continue;
-    taken.add(best.id);
-    best.first = entry.first;
-    best.last = entry.last;
-    const wasForeign = best.nation !== home;
-    if (natIndex === home) {
-      best.nation = home;
-      if (wasForeign) foreigners--;
-    } else if (natIndex >= 0 && (wasForeign || foreigners < foreignCap)) {
-      best.nation = natIndex;
-      if (!wasForeign) foreigners++;
-    }
+    const slot = outfieldSlots[o++];
+    if (!slot) continue;
+    slot.named = entry;
+    slot.pos = pos;
+    if (!take((x) => x === pos) && !take((x) => lineOf(x) === lineOf(pos))) take(() => true);
   }
+  let s = 0;
+  for (const slot of outfieldSlots) if (!slot.named) slot.pos = spare[s++]!;
+  return slots;
 }
 
 function generateSquad(
@@ -198,12 +195,18 @@ function generateSquad(
   // Yabancılar: itibarlı kulüplerde daha çok; ülkenin yabancı sınırının altında kalınır. Kendi RNG akışı vardır.
   const chance = pack.nations.length > 1 ? clamp((club.rep - W.foreignRepFrom) * W.foreignPerRep, 0, W.foreignMax) : 0;
   const cap = nation.foreignLimit > 0 ? nation.foreignLimit - 2 : W.squadSize;
+  // Yabancı uyruk ligi olan ülkelerden üretilir; ligsiz ülkeler yalnızca paketteki adlı oyuncularla gelir.
+  let playable = 0;
+  for (const n of pack.nations) if (n.leagues.length > 0) playable++;
   let foreigners = 0;
   const base = W.caBase + club.rep * W.caPerRep;
+  const slots = planSquad(named, W.squadSize);
   const players: Player[] = [];
   for (let i = 0; i < W.squadSize; i++) {
     const tier = i < 11 ? 0 : i < 20 ? 1 : 2;
-    const pos = SQUAD_TEMPLATE[i % SQUAD_TEMPLATE.length]!;
+    const slot = slots[i]!;
+    const pos = slot.pos;
+    const entry = slot.named;
     let age: number;
     if (tier === 2) age = rng.int(17, 21);
     else if (tier === 1) age = clamp(Math.round(rng.normal(25, 4.5)), 18, 35);
@@ -211,14 +214,32 @@ function generateSquad(
     if (pos === P.GK && tier < 2) age = Math.min(36, age + rng.int(0, 3));
     const peak = base + W.tierOffset[tier]! + rng.normal(0, W.tierSpread[tier]!);
     // Gençler henüz zirvelerinde değildir; yaşlılar zirveyi geçmiştir.
-    const ca = age <= 23 ? peak - (24 - age) * rng.range(0.6, 2.2) * (tier === 2 ? 0.4 : 1) : age >= 32 ? peak - (age - 31) * 1.5 : peak;
-    const growth = age <= 23 ? (24 - age) * rng.range(1.5, 6) + rng.range(0, 8) : age <= 26 ? rng.range(0, 5) : 0;
+    let ca = age <= 23 ? peak - (24 - age) * rng.range(0.6, 2.2) * (tier === 2 ? 0.4 : 1) : age >= 32 ? peak - (age - 31) * 1.5 : peak;
+    let growth = age <= 23 ? (24 - age) * rng.range(1.5, 6) + rng.range(0, 8) : age <= 26 ? rng.range(0, 5) : 0;
     let origin = nationId;
-    if (foreignRng.float() < chance && foreigners < cap) {
-      origin = (nationId + foreignRng.int(1, pack.nations.length - 1)) % pack.nations.length;
-      foreigners++;
+    const foreignRoll = foreignRng.float();
+    const foreignPick = playable > 1 ? (nationId + foreignRng.int(1, playable - 1)) % playable : nationId;
+    let name: { first: string; last: string };
+    if (entry) {
+      // Adlı oyuncu: yuvası kadro içi sırasını (gücünü) belirler; yaşı ve potansiyeli paketten gelir.
+      if (entry.born !== undefined) {
+        age = clamp(year - entry.born, 15, 42);
+        ca = peak;
+        growth = age <= 26 ? rng.range(0, 3) : 0;
+      }
+      if (entry.ovr !== undefined && entry.pot !== undefined) growth = Math.max(0, entry.pot - entry.ovr) * W.namedGrowth;
+      const natIndex = entry.nat === undefined ? nationId : pack.nations.findIndex((n) => n.code === entry.nat);
+      if (natIndex >= 0 && natIndex !== nationId && foreigners < cap) origin = natIndex;
+      else if (natIndex < 0 && foreigners < cap) origin = foreignPick;
+      if (origin !== nationId) foreigners++;
+      name = { first: entry.first, last: entry.last };
+    } else {
+      if (foreignRoll < chance && foreigners + namedForeign(slots, i, pack, nationId) < cap && foreignPick !== nationId) {
+        origin = foreignPick;
+        foreigners++;
+      }
+      name = pickName(rng, pack.nations[origin]!);
     }
-    const name = pickName(rng, pack.nations[origin]!);
     const player = createPlayer(rng, { id: nextId(), ...name, nation: origin, pos, age, ca, pa: ca + growth, today });
     const role: SquadRole = tier === 2 ? 4 : tier === 1 ? (i < 15 ? 2 : 3) : i < 3 ? 0 : 1;
     const years = age >= 32 ? rng.int(1, 2) : age <= 21 ? rng.int(2, 4) : rng.int(1, 4);
@@ -231,8 +252,17 @@ function generateSquad(
     player.value = marketValue(player, today);
     players.push(player);
   }
-  if (named.length > 0) applyNamedPlayers(players, named, pack, nationId, cap);
   return players;
+}
+
+/** Sıradaki yuvalarda bekleyen yabancı adlı oyuncular: üretilen yabancılar onların kontenjanını yemez. */
+function namedForeign(slots: readonly Slot[], from: number, pack: DataPack, home: number): number {
+  let count = 0;
+  for (let i = from + 1; i < slots.length; i++) {
+    const entry = slots[i]!.named;
+    if (entry && entry.nat !== undefined && entry.nat !== pack.nations[home]!.code) count++;
+  }
+  return count;
 }
 
 function generateNation(pack: DataPack, seed: string, nationIndex: number, startDay: Day, year: number, world: World): void {

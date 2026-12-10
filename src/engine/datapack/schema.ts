@@ -24,7 +24,16 @@ export interface PackSquadPlayer {
   pos: PackLine;
   /** Uyruk (ülke kodu); pakette olmayan ülke ise kadronun yabancı kontenjanından biri sayılır. */
   nat?: string;
+  /** Asıl mevki (GK, DL, DC, DR, WBL, WBR, DM, ML, MC, MR, AML, AMC, AMR, ST); verilmezse hattan seçilir. */
+  p?: string;
+  /** Doğum yılı; verilmezse yaş üretilir. */
+  born?: number;
+  /** Kadro içi sıralama için güç (1..99) ve potansiyel; yetenek kulübün gücüne göre ölçeklenir. */
+  ovr?: number;
+  pot?: number;
 }
+
+export const PACK_POSITIONS: readonly string[] = ['GK', 'DL', 'DC', 'DR', 'WBL', 'WBR', 'DM', 'ML', 'MC', 'MR', 'AML', 'AMC', 'AMR', 'ST'];
 
 /** Hazır kulüp: adı, şehri ve renkleri pakette verilir (kalıptan üretilmez). */
 export interface PackTeam {
@@ -139,6 +148,14 @@ function validateTeam(raw: unknown, path: string): PackTeam {
       if (typeof v.pos !== 'string' || !LINES.includes(v.pos)) fail(`${p}.pos`);
       const player: PackSquadPlayer = { first: str(v.first, `${p}.first`, 24), last: str(v.last, `${p}.last`, 24), pos: v.pos as PackLine };
       if (v.nat !== undefined) player.nat = str(v.nat, `${p}.nat`, 3);
+      if (v.p !== undefined) {
+        if (typeof v.p !== 'string' || !PACK_POSITIONS.includes(v.p)) fail(`${p}.p`);
+        if ((v.p === 'GK') !== (player.pos === 'G')) fail(`${p}.p`);
+        player.p = v.p;
+      }
+      if (v.born !== undefined) player.born = int(v.born, `${p}.born`, 1900, 2100);
+      if (v.ovr !== undefined) player.ovr = int(v.ovr, `${p}.ovr`, 1, 99);
+      if (v.pot !== undefined) player.pot = int(v.pot, `${p}.pot`, 1, 99);
       return player;
     }),
   };
@@ -190,7 +207,7 @@ function validateNation(raw: unknown, path: string): PackNation {
     }),
     clubWords: list(raw.clubWords, `${path}.clubWords`, 0, 500, (v, p) => str(v, p, 20)),
     blockedClubs: list(raw.blockedClubs, `${path}.blockedClubs`, 0, 2000, (v, p) => str(v, p)),
-    colors: list(raw.colors, `${path}.colors`, 2, 200, (v, p): [string, string] => {
+    colors: list(raw.colors, `${path}.colors`, leagues.length > 0 ? 2 : 0, 200, (v, p): [string, string] => {
       if (!Array.isArray(v) || v.length !== 2) fail(p);
       return [color(v[0], `${p}[0]`), color(v[1], `${p}[1]`)];
     }),
@@ -220,6 +237,10 @@ export function validatePack(raw: unknown): DataPack {
   const nations = list(raw.nations, 'nations', 1, 300, validateNation);
   unique(nations.map((n) => n.code), 'nations');
   if (!nations.some((n) => n.leagues.length > 0)) fail('nations');
+  // Ligi olan ülkeler başta durur (milli turnuvaya yalnızca onlar katılır); ligsizler yalnızca uyruktur.
+  for (let i = 1; i < nations.length; i++) {
+    if (nations[i]!.leagues.length > 0 && nations[i - 1]!.leagues.length === 0) fail(`nations[${i}]`);
+  }
   // Hazır oyuncu adları hiçbir ülkenin engel listesindeki (gerçek) ad-soyadla birebir aynı olamaz.
   const blocked = new Set<string>();
   for (const nation of nations) for (const name of nation.blockedNames) blocked.add(name);

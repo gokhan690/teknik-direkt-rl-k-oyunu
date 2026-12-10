@@ -3,6 +3,7 @@
  * dosyayı yakalamak ve testlerde simülasyonun durumu tutarlı bıraktığını doğrulamak için kullanılır.
  */
 
+import { intlNationCount } from '../world/pack';
 import type { GameState, Player } from './state';
 
 /** Bulunan sorunların listesi (boş = tutarlı). En fazla `limit` sorun döner. */
@@ -124,7 +125,7 @@ export function stateProblems(state: GameState, limit = 20): string[] {
     if (f.stage === 0 && (!state.nations[f.home] || !state.nations[f.away] || f.home === f.away)) add(`milli maç: ${f.id}`);
     if (f.played && (f.home < 0 || f.away < 0)) add(`milli maç oynandı ama takımı yok: ${f.id}`);
   }
-  if (state.intl.fixtures.length > 0 && state.intl.table.length !== state.nations.length) add('milli tablo');
+  if (state.intl.fixtures.length > 0 && state.intl.table.length !== intlNationCount(state)) add('milli tablo');
   for (const p of state.players) if (p.caps < 0 || p.intGoals < 0) add(`oyuncu ${p.id}: milli sayaç`);
   for (const r of state.records) if (r.value <= 0) add(`rekor: ${r.key}`);
   for (const job of state.jobs) if (!state.clubs[job.club] || state.clubs[job.club]!.manager !== null) add(`iş ilanı: ${job.club}`);

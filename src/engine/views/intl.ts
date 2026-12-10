@@ -1,5 +1,6 @@
 /** Milli takımlar ve kariyer kayıtları görünümleri. */
 
+import { intlNationCount } from '../world/pack';
 import { callUp, intlWinner } from '../intl/intl';
 import type { GameState } from '../model/state';
 import { clubRef, dateView, playerRow, type ClubRef, type DateView } from './common';
@@ -52,7 +53,7 @@ export function intlView(state: GameState, nationArg?: number): IntlView {
   const ref = (id: number): NationRef => ({ id, code: state.nations[id]?.code ?? '', name: state.nations[id]?.name ?? '' });
   const opt = (id: number) => (id >= 0 && state.nations[id] ? ref(id) : null);
   const userNation = state.clubs[state.user.clubId]!.nation;
-  const nation = nationArg !== undefined && state.nations[nationArg] ? nationArg : userNation;
+  const nation = nationArg !== undefined && nationArg >= 0 && nationArg < intlNationCount(state) ? nationArg : userNation;
   const user = state.user.clubId;
   const squad = callUp(state, nation).map((p) => {
     const row = playerRow(state, p);
@@ -64,12 +65,12 @@ export function intlView(state: GameState, nationArg?: number): IntlView {
   squad.sort((a, b) => a.pos - b.pos || b.ovr - a.ovr || a.id - b.id);
   let called = 0;
   if (intl.fixtures.length > 0) {
-    for (let n = 0; n < state.nations.length; n++) for (const p of callUp(state, n)) if (p.clubId === user) called++;
+    for (let n = 0; n < intlNationCount(state); n++) for (const p of callUp(state, n)) if (p.clubId === user) called++;
   }
   const rows = [...intl.table].sort((a, b) => b.pts - a.pts || b.gf - b.ga - (a.gf - a.ga) || b.gf - a.gf || a.nation - b.nation);
   return {
     season: intl.season,
-    nations: state.nations.map((n) => ref(n.id)),
+    nations: state.nations.slice(0, intlNationCount(state)).map((n) => ref(n.id)),
     table: rows.map((r) => ({ nation: ref(r.nation), p: r.p, w: r.w, d: r.d, l: r.l, gf: r.gf, ga: r.ga, pts: r.pts })),
     fixtures: intl.fixtures.map((f) => ({
       id: f.id, date: dateView(f.day), stage: f.stage, home: opt(f.home), away: opt(f.away), played: f.played, score: [f.hg, f.ag],

@@ -4,6 +4,7 @@
  * oynanır; çağrılan oyuncular yorulur, seyrek olarak sakatlanır, milli maç ve gol sayıları işlenir.
  */
 
+import { intlNationCount } from '../world/pack';
 import { BALANCE } from '../balance';
 import { exp } from '../core/detMath';
 import { poisson } from '../core/dist';
@@ -79,7 +80,7 @@ function freeDay(state: GameState, from: number, taken: ReadonlySet<number>): nu
 
 /** Sezon başı (kulüp fikstürü çıktıktan sonra): grup fikstürü ve final maçlarının yer tutucuları. */
 export function intlNewSeason(state: GameState): void {
-  const n = state.nations.length;
+  const n = intlNationCount(state);
   const intl = state.intl;
   intl.season = state.season;
   intl.table = [];
@@ -263,7 +264,7 @@ export function intlDay(state: GameState): void {
       intl.called = true;
       const user = state.user.clubId;
       let count = 0;
-      for (let n = 0; n < state.nations.length; n++) for (const p of callUp(state, n)) if (p.clubId === user) count++;
+      for (let n = 0; n < intlNationCount(state); n++) for (const p of callUp(state, n)) if (p.clubId === user) count++;
       if (count > 0) addInboxItem(state, 'inbox.callUps', { count }, { t: 'intl', id: 0 });
     }
     playFixture(state, f);

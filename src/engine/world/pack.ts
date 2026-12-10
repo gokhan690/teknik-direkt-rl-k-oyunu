@@ -13,3 +13,10 @@ export function packNation(state: GameState, nation: number): PackNation {
   if (!found) throw new Error(`pakette ülke yok: ${nation}`);
   return found;
 }
+
+/** Milli turnuvaya katılan ülke sayısı: pakette ligi olan ülkeler (paketin başında dururlar). */
+export function intlNationCount(state: GameState): number {
+  let n = 0;
+  for (const nation of packOf(state).nations) if (nation.leagues.length > 0) n++;
+  return Math.min(n, state.nations.length);
+}

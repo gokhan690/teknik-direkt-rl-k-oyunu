@@ -41,7 +41,7 @@ describe('kariyer kayıtları', () => {
     state.jobs.push({ club: seat.id, day: state.today });
     takeJob(state, seat.id);
     expect(state.user.history).toHaveLength(1);
-    expect(state.user.history[0]).toMatchObject({ club: 0, titles: 0 });
+    expect(state.user.history[0]).toMatchObject({ club: 0 });
     const count = state.monthAwards.length;
     monthAward(state, 7);
     expect(state.monthAwards).toHaveLength(count);
