@@ -678,13 +678,22 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
 
 | # | Görev | ✓ Ölçüt |
 |---|---|---|
-| 4.1 | 2D maç görünümü: olay akışındaki bölge/oyuncu bilgisinden üstten saha (Canvas), top ve 22 nokta, önemli pozisyon oynatımı; anlatımla birlikte, hız ayarlı | motor sonucu değişmez (görünüm salt okunur); e2e'de saha çizilir |
+| 4.1 ✅ | 2D maç görünümü: olay akışındaki bölge/oyuncu bilgisinden üstten saha (Canvas), top ve 22 nokta, önemli pozisyon oynatımı; anlatımla birlikte, hız ayarlı | motor sonucu değişmez (görünüm salt okunur); e2e'de saha çizilir |
 | 4.2 | Kadro dinamikleri: moral etkenleri, hiyerarşi (liderler/gruplar), mutsuzluk nedenleri, vaatler ve takibi | etkenler testli; 10 sezonda moral dağılımı aralıkta |
 | 4.3 | Birebir görüşme ve takım konuşması (maç önü/devre/maç sonu) | konuşmanın etkisi testli; metinler i18n |
 | 4.4 | Personel: yardımcı, antrenörler, gözlemciler, sağlık ekibi; nitelikleri antrenman, scouting doğruluğu, sakatlık süresine etki eder; işe alma/çıkarma | etkiler tekdüze; maaşlar finansa yansır |
 | 4.5 | Milli takımlar: aday kadro, milli aralar, eleme + turnuva (hızlı motor), çağrılan oyuncuların yorgunluğu | turnuva arşivde; kulüp takvimiyle çakışma yok |
 | 4.6 | Kariyer: geçmiş, rekorlar, ödüller (sezon/ay), menajer itibarı | kayıtlar sezon devrinde yazılır |
 | 4.7 | Ekranlar: Dinamikler, Personel, Milli takım, Kariyer/Rekorlar, oyuncu karşılaştırma | e2e; 360 px kuralları |
+
+**Faz 4 sonuç notları**
+
+- 4.1: `ui/MatchCanvas.tsx` + `ui/pitchLayout.ts` (saf yerleşim, birim testli). Motor koordinat üretmez; `MatchView`'a yalnızca
+  oyuncunun dizilişteki yatay konumu (`x`) eklendi, kayıt şekli değişmedi. Her adımda gelen olaylar (en çok 6 kare) sırayla
+  oynatılır: top olayın bölgesine gider, şutta kaleye uzanır, golde kale halkası yanar; topla oynayan oyuncu sarı çerçeveli.
+  Hız, maçın var olan 1×/2×/4× ayarını izler; "hareketi azalt" tercihi açıksa noktalar kaymadan yer değiştirir.
+- basitleştirildi: 22 noktanın yeri gerçek oyuncu koordinatı değil, diziliş + topun bölgesinden türetilen canlandırmadır
+  (maç motoru bölge tabanlı); ayrı "önemli an tekrar" düğmesi yok, pozisyonlar adım içinde canlı oynatılır.
 
 Faz 5 görevleri fazın başında aynı ayrıntıda çıkarılıp buraya eklenecek.
 

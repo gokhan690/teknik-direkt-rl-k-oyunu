@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 /** Mevkinin sahadaki satırı: kaleci en altta, forvet en üstte. */
-const POS_ROW = [0, 1, 1, 1, 1.7, 1.7, 2.1, 3, 3, 3, 4, 4, 4, 5];
+export const POS_ROW = [0, 1, 1, 1, 1.7, 1.7, 2.1, 3, 3, 3, 4, 4, 4, 5];
 
 export interface PitchSpot {
   key: string | number;

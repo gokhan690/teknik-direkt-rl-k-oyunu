@@ -220,6 +220,10 @@ describe('sorgular', () => {
     expect(before.period).toBe(0);
     expect(before.minute).toBe(0);
     expect(before.players.filter((p) => p.slot >= 0)).toHaveLength(22);
+    // 2D saha için yatay konum: kaleci ortada, herkes saha içinde, yedekler 0,5.
+    expect(before.players.filter((p) => p.slot === 0).map((p) => p.x)).toEqual([0.5, 0.5]);
+    expect(before.players.every((p) => p.x >= 0 && p.x <= 1)).toBe(true);
+    expect(before.players.filter((p) => p.slot >= 0).some((p) => p.x < 0.2)).toBe(true);
     expect(before.clubs[before.userSide]!.id).toBe(8);
     stepUserMatch(g, 1500);
     const mid = runQuery(g, 'match', { from: 5 })!;

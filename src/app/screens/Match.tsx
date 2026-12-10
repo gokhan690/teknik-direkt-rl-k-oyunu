@@ -2,14 +2,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { matchMeta } from '../i18n/cup';
 import { Navigate, useNavigate } from 'react-router-dom';
-import type { MatchPlayerView } from '../../engine';
+import type { ClubRef, MatchPlayerView } from '../../engine';
 import { describeEvent } from '../i18n/commentary';
 import { formatRating } from '../i18n/format';
 import { gameStore, useGame, useQuery } from '../store';
 import { usePrimaryAction } from '../store/ui';
 import { Chip, pctClass, PosTag } from '../ui/badges';
 import { Button } from '../ui/Button';
+import { MatchCanvas } from '../ui/MatchCanvas';
 import { Scoreboard, StatCompare } from '../ui/MatchParts';
+import { POS_ROW } from '../ui/Pitch';
+import { frameKind, type Frame } from '../ui/pitchLayout';
 import { Sheet } from '../ui/Sheet';
 import { Loading, SectionTitle } from '../ui/SubHeader';
 import { Segment, Tabs } from '../ui/Tabs';
@@ -24,6 +27,18 @@ const TICK_MS = 450;
 const SHOWN_EVENTS = 60;
 
 type Tab = 'feed' | 'stats' | 'lineup';
+
+function rgb(hex: string): [number, number, number] {
+  const n = Number.parseInt(hex.replace('#', ''), 16);
+  return Number.isNaN(n) ? [128, 128, 128] : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/** Sahadaki nokta renkleri: iki takımın ana rengi birbirine yakınsa deplasman ikinci rengini giyer. */
+function kitColors(clubs: readonly [ClubRef, ClubRef]): [string, string] {
+  const [a, b] = [rgb(clubs[0].colors[0]), rgb(clubs[1].colors[0])];
+  const far = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) > 150;
+  return [clubs[0].colors[0], far ? clubs[1].colors[0] : clubs[1].colors[1]];
+}
 
 function PreMatch() {
   const { t } = useTranslation();
@@ -133,7 +148,22 @@ function LiveMatch() {
   );
 
   const names = useMemo(() => new Map((match?.players ?? []).map((p) => [p.id, p.name])), [match]);
-  if (!match || !catalog) return <Loading />;
+  const pitch = useMemo(() => {
+    if (!match || !catalog) return null;
+    const dots = match.players
+      .filter((p) => p.slot >= 0)
+      .map((p) => ({ id: p.id, side: p.side, row: POS_ROW[p.pos] ?? 3, lateral: p.x }));
+    const events: (Frame & { index: number })[] = [];
+    match.events.forEach((event, index) => {
+      const kind = frameKind(catalog.events[event.t] ?? '');
+      // Kendi kalesine gol: top, olayın tarafının kendi kalesine gider.
+      const own = catalog.events[event.t] === 'ownGoal';
+      if (kind !== null) events.push({ index, zone: event.z, side: own ? 1 - event.s : event.s, carrier: event.p, kind });
+    });
+    const now: Frame = { zone: match.ball.zone, side: match.ball.side, carrier: -1, kind: '' };
+    return { dots, events, now, colors: kitColors(match.clubs) };
+  }, [match, catalog]);
+  if (!match || !catalog || !pitch) return <Loading />;
 
   const status =
     period === 4
@@ -186,6 +216,19 @@ function LiveMatch() {
         />
       </div>
 
+      {tab === 'feed' && (
+        <div className="px-2 pt-2">
+          <MatchCanvas
+            dots={pitch.dots}
+            events={pitch.events}
+            count={match.eventCount}
+            now={pitch.now}
+            stepMs={TICK_MS}
+            colors={pitch.colors}
+            label={t('match.pitchLabel', { home: match.clubs[0].short, away: match.clubs[1].short })}
+          />
+        </div>
+      )}
       {tab === 'feed' && (
         <ol className="divide-y divide-line" data-testid="commentary" aria-live="polite">
           {feed.map((line, i) => (

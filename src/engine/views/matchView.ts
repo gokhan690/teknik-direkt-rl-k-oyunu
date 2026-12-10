@@ -3,6 +3,7 @@
 import type { GameState, Tactic } from '../model/state';
 import { ratingOf } from '../match/rating';
 import type { MatchEvent, MatchReport, MatchState, ReportPlayer, TeamStats } from '../match/types';
+import { FORMATIONS } from '../tactics/formations';
 import { cloneTactic } from '../tactics/tactic';
 import { findPlayer } from '../world/lookup';
 import { clubRef, dateView, type ClubRef, type DateView } from './common';
@@ -16,6 +17,8 @@ export interface MatchPlayerView {
   slot: number;
   /** Sahadaki mevkisi (POS indeksi; sahada değilse en yatkın olduğu). */
   pos: number;
+  /** Dizilişteki yatay konum (0 sol … 1 sağ); sahada değilse 0,5. */
+  x: number;
   cond: number;
   /** Anlık maç puanı ×10 (oynamadıysa 0). */
   rating: number;
@@ -94,6 +97,7 @@ export function matchView(state: GameState, from = 0): MatchView | null {
       side: mp.side,
       slot: mp.slot,
       pos: mp.slot >= 0 ? ms.teams[mp.side]!.tactic.slots[mp.slot]!.pos : bestFam(mp.fam),
+      x: mp.slot >= 0 ? (FORMATIONS[ms.teams[mp.side]!.tactic.formation]?.slots[mp.slot]?.x ?? 0.5) : 0.5,
       cond: Math.round(mp.cond),
       rating: ratingOf(ms, index),
       yellow: mp.yellow,

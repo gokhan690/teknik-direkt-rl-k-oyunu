@@ -495,6 +495,19 @@ test('canlı maç: anlatım akar, oyuncu değişir, devre arası ve maç sonu ge
   await expect(page.getByTestId('live-match')).toBeVisible();
   await page.getByTestId('match-speed').getByRole('radio', { name: '4×' }).click();
   await expect(page.getByTestId('commentary').locator('li')).not.toHaveCount(0);
+  // 2D saha: 22 nokta çizilir ve tuval boş değildir.
+  const pitch = page.getByTestId('match-pitch');
+  await expect(pitch).toBeVisible();
+  await expect(pitch).toHaveAttribute('data-dots', '22');
+  const painted = await pitch.evaluate((node) => {
+    const canvas = node as HTMLCanvasElement;
+    const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
+    const colors = new Set<number>();
+    for (let i = 0; i < data.length; i += 4 * 37) colors.add((data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!);
+    return colors.size;
+  });
+  expect(painted).toBeGreaterThan(4);
+  await shot(page, '70-2d-saha');
   await expect(page.getByTestId('commentary').locator('li').nth(3)).toBeVisible({ timeout: 20_000 });
   await shot(page, '16-canli-mac');
 
