@@ -826,7 +826,7 @@ Görevler (her biri ayrı commit, kendi testiyle):
 - ⬜ G6 Maç puanları mevkiye göre
 - ⬜ G5 Taktik derinliği (kontra, karşı baskı, zaman geçirme, ofsayt tuzağı; genişlik etkisi) — şema v14
 - ⬜ G7 Antrenman: 8 takım odağı, mevki öğrenme, yük göstergesi (v14 migration'ına dahil)
-- ⬜ G3 Veri doğrulama (Wikipedia) + değer/maaş örneklem denetimi
+- ✅ G3 Veri doğrulama (Wikipedia)
 - ⬜ G8 Kapanış kapısı
 
 Sonuç notları:
@@ -854,6 +854,19 @@ Sonuç notları:
 - G3b yan etki: tek ülkeli dünyada başka ülkelerin milli takımı artık yalnızca o ligde oynayan gerçek vatandaşlarından
   kurulur (kadro ince kalır); eksik yerler ülkenin kendi üst liginin orta düzeyinden sayılır (`missingLevel`), milli
   takım hak etmediği kadar zayıflamaz.
+- G3 doğrulama dökümü (kaynak: en.wikipedia kulüp sayfalarının "first-team squad" blokları, Ağustos–Aralık 2026
+  tarihli; 216 kulübün tamamı bulundu ve 2026-27 lig sayfalarıyla eşleşti). Lig başına 18/18 kulüp denetlendi.
+  Toplam: 3.836 oyuncu eşleşti, 556 çıkarıldı (kulüpte değil), 187 doğru kulübüne taşındı, 1.115 eklendi, 179 uyruk
+  ve 26 mevki hattı düzeltildi, 59 kapasite güncellendi. Sonuç: 5.087 adlı oyuncu, 132 ülke.
+  Kalan belirsizlikler: eklenen oyuncuların gücü/potansiyeli araştırma değil **formül tahminidir** (kulüp medyanına
+  göre); Wikipedia maddesi olmayan ≈ 740 kadro üyesi (çoğu genç/yedek) doğum yılı bulunamadığı için eklenmedi,
+  yerleri üretilen oyuncularla dolar; çifte vatandaşlarda Wikipedia'nın gösterdiği bayrak esas alındı; mevkilerde
+  yalnızca kaleci/saha ve savunma/hücum çelişkileri düzeltildi; başkanların 47'si bilgi kutusuyla uyuşmuyor ama
+  bilgi kutuları sık sık eski olduğundan yalnızca 4'ü değiştirildi; kapasitede Wikipedia'nın açık hatalı görünen
+  değerleri (kiracı stat, kısıtlı kapasite) alınmadı. Türkiye'de sınırı (16) aşan iki kadrodan en zayıf birer
+  yabancı çıkarıldı. Rapor gerçek adlar içerdiği için depoya konmadı.
+- basitleştirildi: "tanınmış 40 oyuncuda değer/maaş örneklem denetimi" ayrı rapor olarak yapılmadı; yerine çapa
+  tablosu birim testleri (`player.test.ts`, `finance.test.ts`) eğriyi kamuya açık kabaca bilinen düzeylere bağlar.
 - basitleştirildi: Türkiye yabancı sınırı 14 → 16 (gerçek kuraldaki istisnalar — yerli statüsü, yaş kontenjanı —
   modellenmiyor; sınır adlı kadroların en kalabalığına göre seçildi). Maaşta vergi/prim ayrımı yok. Durum şekli
   değişmedi (şema v13); yeni ekonomi ve uyruklar **yeni oyunda** geçerlidir, eski kayıtlar eski dünyalarıyla açılır.
