@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
-import { formatDate, formatMoney, formatRating } from '../i18n/format';
+import { formatDate, formatMoney, formatNumber, formatRating } from '../i18n/format';
 import { useGame, useQuery } from '../store';
 import { AttrBadge, Chip, ClubBadge, OvrBadge, pctClass, PosTag, Stars } from '../ui/badges';
 import { Button } from '../ui/Button';
@@ -124,7 +124,7 @@ function PlayerScreen() {
           <span className="flex items-center gap-1">
             <Stars half={player.pot} />
             {player.potHi > player.pot && (
-              <span className="text-[11px] text-warn tabular-nums">–{(player.potHi / 2).toLocaleString('tr')}</span>
+              <span className="text-[11px] text-warn tabular-nums">–{formatNumber((player.potHi / 2))}</span>
             )}
           </span>
         </div>

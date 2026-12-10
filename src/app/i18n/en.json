@@ -30,7 +30,8 @@
     "continueHint": "{{name}} · {{date}}",
     "newGame": "New game",
     "saves": "Saves",
-    "settings": "Settings"
+    "settings": "Settings",
+    "editor": "Data pack editor"
   },
   "newGame": {
     "title": "New game",
@@ -56,7 +57,8 @@
       "quick": "Quick",
       "full": "Detailed"
     },
-    "worldSolo": "My nation only"
+    "worldSolo": "My nation only",
+    "pack": "Using edited pack: {{name}}"
   },
   "saves": {
     "title": "Saves",
@@ -75,7 +77,6 @@
   "settings": {
     "title": "Settings",
     "language": "Language",
-    "languageValue": "English",
     "storage": "Persistent storage",
     "storageOn": "On: the browser will not delete your saves on its own.",
     "storageOff": "Off: the browser may delete saves to free up space. Adding the app to your home screen and exporting regularly is recommended.",
@@ -83,7 +84,26 @@
     "storageRequest": "Request persistent storage",
     "storageUsed": "Space used: {{used}}",
     "about": "About",
-    "aboutText": "All clubs, players and leagues are fictional and generated from the seed."
+    "aboutText": "All clubs, players and leagues are fictional and generated from the seed.",
+    "languageName": {
+      "tr": "Türkçe",
+      "en": "English"
+    },
+    "display": "Display",
+    "textSize": "Text size",
+    "textSizeName": {
+      "0": "Normal",
+      "1": "Large",
+      "2": "Larger"
+    },
+    "palette": "Colour palette",
+    "paletteName": {
+      "default": "Standard",
+      "cb": "Colour-blind safe"
+    },
+    "guide": "Getting-started guide",
+    "guideHint": "Shows the short guide on the home screen again.",
+    "guideOn": "On"
   },
   "tabs": {
     "home": "Home",
@@ -1811,5 +1831,44 @@
     "monthAwards": "Players of the month",
     "noAwards": "No awards given yet.",
     "titles": "Trophies: {{count}}"
+  },
+  "guide": {
+    "title": "Welcome, boss",
+    "steps": [
+      "The green button at the bottom right moves the game on; on matchday it takes you to the match.",
+      "Pick your starting eleven, tactics and training in the Squad tab.",
+      "Search for players, make offers and send scouts in the Transfers tab.",
+      "The Club tab has the board's expectations, your finances and your saves."
+    ],
+    "close": "Got it"
+  },
+  "editor": {
+    "title": "Data pack editor",
+    "defaultName": "My pack",
+    "intro": "Edit nations, leagues and name pools. A saved pack is used for new games; existing saves are not affected.",
+    "packName": "Pack name",
+    "use": "Use this pack for new games",
+    "nationLine": "Leagues: {{leagues}} · clubs: {{clubs}}",
+    "save": "Validate and save",
+    "valid": "Pack is valid: nations {{nations}}, leagues {{leagues}}, clubs {{clubs}}.",
+    "export": "Export",
+    "import": "Import",
+    "reset": "Back to default pack",
+    "resetDone": "Reverted to the default pack.",
+    "nationName": "Nation name",
+    "code": "Code",
+    "wealth": "Economy scale",
+    "foreignLimit": "Foreign limit (0 = none)",
+    "tier": "Tier {{tier}}",
+    "leagueName": "League name",
+    "leagueShort": "Short",
+    "clubs": "Clubs",
+    "repTop": "Top reputation",
+    "repBottom": "Bottom reputation",
+    "clubWords": "Club name words ({{count}})",
+    "cities": "Cities: name; population (k) ({{count}})",
+    "firstNames": "First names ({{count}})",
+    "lastNames": "Surnames ({{count}})",
+    "fictionNote": "Do not use real club, player or league names; club names are built from a city + word pattern."
   }
 }

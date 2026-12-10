@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FinanceView } from '../../engine';
-import { formatMoney } from '../i18n/format';
+import { formatMoney, formatNumber } from '../i18n/format';
 import { useGame, useQuery } from '../store';
 import { Button } from '../ui/Button';
 import { MoneyInput, niceStep } from '../ui/MoneyInput';
@@ -141,7 +141,7 @@ function Decisions({ view }: { view: FinanceView }) {
           options={view.ticketPrices.map((price, level) => ({ value: level, label: formatMoney(t, price) }))}
           testId="ticket-price"
         />
-        <p className="mt-2 text-[12px] text-muted">{t('finance.ticketHint', { season: view.seasonTickets.toLocaleString('tr'), stadium: view.stadium.toLocaleString('tr') })}</p>
+        <p className="mt-2 text-[12px] text-muted">{t('finance.ticketHint', { season: formatNumber(view.seasonTickets), stadium: formatNumber(view.stadium) })}</p>
       </section>
       <section>
         <SectionTitle>{t('finance.sponsor')}</SectionTitle>

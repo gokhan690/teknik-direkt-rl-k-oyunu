@@ -30,7 +30,8 @@
     "continueHint": "{{name}} · {{date}}",
     "newGame": "Yeni oyun",
     "saves": "Kayıtlar",
-    "settings": "Ayarlar"
+    "settings": "Ayarlar",
+    "editor": "Veri paketi editörü"
   },
   "newGame": {
     "title": "Yeni oyun",
@@ -56,7 +57,8 @@
       "quick": "Hızlı",
       "full": "Ayrıntılı"
     },
-    "worldSolo": "Yalnızca kendi ülkem"
+    "worldSolo": "Yalnızca kendi ülkem",
+    "pack": "Düzenlenmiş paket kullanılıyor: {{name}}"
   },
   "saves": {
     "title": "Kayıtlar",
@@ -75,7 +77,6 @@
   "settings": {
     "title": "Ayarlar",
     "language": "Dil",
-    "languageValue": "Türkçe",
     "storage": "Kalıcı depolama",
     "storageOn": "Açık: tarayıcı kayıtlarını kendiliğinden silmez.",
     "storageOff": "Kapalı: tarayıcı, yer açmak için kayıtları silebilir. Uygulamayı ana ekrana eklemek ve düzenli dışa aktarmak önerilir.",
@@ -83,7 +84,26 @@
     "storageRequest": "Kalıcı depolama iste",
     "storageUsed": "Kullanılan alan: {{used}}",
     "about": "Hakkında",
-    "aboutText": "Bütün kulüpler, oyuncular ve ligler kurgudur; tohumdan üretilir."
+    "aboutText": "Bütün kulüpler, oyuncular ve ligler kurgudur; tohumdan üretilir.",
+    "languageName": {
+      "tr": "Türkçe",
+      "en": "English"
+    },
+    "display": "Görünüm",
+    "textSize": "Yazı boyutu",
+    "textSizeName": {
+      "0": "Normal",
+      "1": "Büyük",
+      "2": "Çok büyük"
+    },
+    "palette": "Renk paleti",
+    "paletteName": {
+      "default": "Standart",
+      "cb": "Renk körü dostu"
+    },
+    "guide": "Başlangıç rehberi",
+    "guideHint": "Ana sayfadaki kısa rehberi yeniden gösterir.",
+    "guideOn": "Açık"
   },
   "tabs": {
     "home": "Ana Sayfa",
@@ -1811,5 +1831,44 @@
     "monthAwards": "Ayın oyuncuları",
     "noAwards": "Henüz ödül verilmedi.",
     "titles": "{{count}} kupa"
+  },
+  "guide": {
+    "title": "Hoş geldin, hocam",
+    "steps": [
+      "Sağ alttaki yeşil düğme oyunu ilerletir; maç günü seni maça götürür.",
+      "Kadro sekmesinden ilk 11'i, taktiği ve antrenmanı ayarla.",
+      "Transfer sekmesinde oyuncu ara, teklif ver, gözlemci gönder.",
+      "Kulüp sekmesinde yönetimin beklentisini, mali durumu ve kayıtları bul."
+    ],
+    "close": "Anladım"
+  },
+  "editor": {
+    "title": "Veri paketi editörü",
+    "defaultName": "Benim paketim",
+    "intro": "Ülkeleri, ligleri ve ad havuzlarını düzenle. Kaydedilen paket yeni oyunlarda kullanılır; açık kayıtlar etkilenmez.",
+    "packName": "Paket adı",
+    "use": "Yeni oyunda bu paketi kullan",
+    "nationLine": "{{leagues}} lig · {{clubs}} kulüp",
+    "save": "Doğrula ve kaydet",
+    "valid": "Paket geçerli: {{nations}} ülke, {{leagues}} lig, {{clubs}} kulüp.",
+    "export": "Dışa aktar",
+    "import": "İçe aktar",
+    "reset": "Varsayılan pakete dön",
+    "resetDone": "Varsayılan pakete dönüldü.",
+    "nationName": "Ülke adı",
+    "code": "Kod",
+    "wealth": "Ekonomi ölçeği",
+    "foreignLimit": "Yabancı sınırı (0 = yok)",
+    "tier": "{{tier}}. kademe",
+    "leagueName": "Lig adı",
+    "leagueShort": "Kısaltma",
+    "clubs": "Kulüp",
+    "repTop": "En yüksek itibar",
+    "repBottom": "En düşük itibar",
+    "clubWords": "Kulüp adı sözcükleri ({{count}})",
+    "cities": "Şehirler: ad; nüfus (bin) ({{count}})",
+    "firstNames": "Adlar ({{count}})",
+    "lastNames": "Soyadlar ({{count}})",
+    "fictionNote": "Gerçek kulüp, oyuncu ve lig adları kullanma; kulüp adları şehir + sözcük kalıbından üretilir."
   }
 }

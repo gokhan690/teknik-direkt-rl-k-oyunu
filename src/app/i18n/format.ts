@@ -1,7 +1,17 @@
-import type { TFunction } from 'i18next';
+import i18n, { type TFunction } from 'i18next';
 import type { DateView } from '../../engine';
 
 export type DateStyle = 'long' | 'medium';
+
+/** Etkin dilin sayı biçimi için yerel ayar. */
+export function currentLocale(): string {
+  return i18n.language || 'tr';
+}
+
+/** Sayı: 25000 → "25.000" (tr) / "25,000" (en). */
+export function formatNumber(value: number, minDigits = 0): string {
+  return value.toLocaleString(currentLocale(), { minimumFractionDigits: minDigits });
+}
 
 /** Oyun tarihini çeviri anahtarlarındaki ay/gün adlarıyla biçimlendirir. */
 export function formatDate(t: TFunction, date: DateView, style: DateStyle = 'medium'): string {
@@ -32,7 +42,7 @@ export function formatTimestamp(ms: number, locale: string): string {
 }
 
 /** Para: 1 250 000 → "€1,3 Mn", 350 000 → "€350 B", 800 → "€800". Kısaltmalar çeviriden gelir. */
-export function formatMoney(t: TFunction, amount: number, locale = 'tr'): string {
+export function formatMoney(t: TFunction, amount: number, locale = currentLocale()): string {
   const abs = Math.abs(amount);
   const sign = amount < 0 ? '−' : '';
   const num = (value: number, digits: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(value);
@@ -43,7 +53,7 @@ export function formatMoney(t: TFunction, amount: number, locale = 'tr'): string
 }
 
 /** Maç puanı ×10 → "7,2" (oynamadıysa "–"). */
-export function formatRating(value: number, locale = 'tr'): string {
+export function formatRating(value: number, locale = currentLocale()): string {
   if (value <= 0) return '–';
   return new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value / 10);
 }

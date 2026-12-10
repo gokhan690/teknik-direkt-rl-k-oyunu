@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CatalogView, PlayerRow } from '../../engine';
-import { formatMoney, formatRating } from '../i18n/format';
+import { formatMoney, formatNumber, formatRating } from '../i18n/format';
 import { Chip, OvrBadge, pctClass, PosTag } from './badges';
 
 /** Seçilebilir sütun setleri: her biri addan sonra en çok üç sütun gösterir (yatay kaydırma yok). */
@@ -28,8 +28,8 @@ function usePlayerColumns(set: ColumnSet): Column[] {
           cell: (r) => (
             <span className="text-warn tabular-nums">
               {r.potHi > r.pot
-                ? `${(r.pot / 2).toLocaleString('tr')}–${(r.potHi / 2).toLocaleString('tr')}`
-                : (r.pot / 2).toLocaleString('tr', { minimumFractionDigits: 1 })}
+                ? `${formatNumber((r.pot / 2))}–${formatNumber((r.potHi / 2))}`
+                : formatNumber(r.pot / 2, 1)}
             </span>
           ),
         },

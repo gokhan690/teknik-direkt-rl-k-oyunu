@@ -6,6 +6,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import en from '../../src/app/i18n/en.json';
 import tr from '../../src/app/i18n/tr.json';
 import { catalogView } from '../../src/engine/views/tacticView';
 
@@ -112,4 +113,19 @@ describe('çeviri kapsamı', () => {
     expect(problems.length).toBeGreaterThan(5);
     expect(missing(problems.map((p) => `problem.${p}`))).toEqual([]);
   });
+
+  it('İngilizce çeviri: aynı anahtar kümesi, aynı yer tutucular, boş metin yok', () => {
+    const enKeys = new Map<string, Json>();
+    flatten(en as Json, '', enKeys);
+    expect([...enKeys.keys()].sort()).toEqual([...keys.keys()].sort());
+    const holes = (text: string) => [...text.matchAll(/\{\{\s*([\w.]+)/g)].map((m) => m[1]!).sort().join(',');
+    const bad: string[] = [];
+    for (const [key, value] of keys) {
+      const other = enKeys.get(key);
+      if (typeof value !== 'string') continue;
+      if (typeof other !== 'string' || other.trim() === '' || holes(other) !== holes(value)) bad.push(key);
+    }
+    expect(bad).toEqual([]);
+  });
 });
+

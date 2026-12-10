@@ -5,6 +5,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { initI18n } from './app/i18n';
 import { initNative, isNative } from './app/native';
 import { router } from './app/routes';
+import { applyPrefs, prefsStore } from './app/store/prefs';
 import './app/styles.css';
 
 // Servis çalışanı uygulamanın tamamını önbelleğe alır; ilk açılıştan sonra ağ gerekmez.
@@ -12,7 +13,14 @@ import './app/styles.css';
 if (!isNative()) registerSW({ immediate: true });
 void initNative();
 
-void initI18n().then(() => {
+// Cihaz tercihleri (dil, yazı boyutu, palet) açılışta ve her değişiklikte uygulanır.
+applyPrefs(prefsStore.getState());
+
+void initI18n(prefsStore.getState().language).then((i18n) => {
+  prefsStore.subscribe((prefs) => {
+    applyPrefs(prefs);
+    if (i18n.language !== prefs.language) void i18n.changeLanguage(prefs.language);
+  });
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <RouterProvider router={router} />

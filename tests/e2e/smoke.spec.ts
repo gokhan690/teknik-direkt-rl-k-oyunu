@@ -798,3 +798,70 @@ test('basın, haberler ve taktik derinliği: oyuncu talimatı, kayıtlı düzen,
   await expect(page.getByTestId('records-no-history')).toBeVisible();
   await expectNoHorizontalScroll(page);
 });
+
+test('ayarlar ve editör: İngilizce, yazı boyutu, renk paleti, rehber; düzenlenen paketle yeni oyun', async ({ page }) => {
+  await page.goto('./');
+  await page.getByTestId('menu-settings').click();
+  await page.getByTestId('settings-language').getByRole('radio', { name: 'English' }).click();
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await page.getByTestId('settings-zoom').getByRole('radio').nth(2).click();
+  await page.getByTestId('settings-palette').getByRole('radio').nth(1).click();
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'cb');
+  await expectNoHorizontalScroll(page);
+  await shot(page, '81-ayarlar-ingilizce');
+
+  // Tercihler kalıcıdır: sayfa yenilenince dil, ölçek ve palet korunur.
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'cb');
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ui-zoom').trim())).toBe('1.2');
+
+  // Editör: lig adı değiştirilir, paket doğrulanıp kaydedilir.
+  await page.goto('./#/editor');
+  await expect(page.getByTestId('editor')).toBeVisible();
+  await page.getByTestId('editor-pack-name').fill('Deneme paketi');
+  await page.getByTestId('editor-nation-row').first().click();
+  await page.getByTestId('editor-league-name').first().fill('Deneme Ligi');
+  await expectNoHorizontalScroll(page);
+  await shot(page, '82-editor-ulke');
+  // Tek sayıda kulüp geçersizdir: paket reddedilir, kaydedilmez.
+  await page.getByTestId('editor-league-clubs').first().fill('17');
+  await page.getByTestId('editor-save').click();
+  await expect(page.getByRole('alert')).toContainText('nations[0].leagues[0].clubs');
+  await page.getByTestId('editor-league-clubs').first().fill('18');
+  await page.getByTestId('editor-save').click();
+  await expect(page.getByTestId('editor-notice')).toContainText('216');
+  await page.getByTestId('editor-back').click();
+  await expect(page.getByTestId('editor-use')).toBeChecked();
+  await shot(page, '83-editor');
+
+  // Yeni oyun düzenlenen paketten kurulur; arayüz İngilizce ve büyük yazıyla taşmaz.
+  await page.goto('./#/new');
+  await expect(page.getByTestId('new-pack')).toContainText('Deneme paketi');
+  await page.getByTestId('manager-name').fill('Alex');
+  await page.getByTestId('seed').fill('editor');
+  await page.getByTestId('to-clubs').click();
+  await expect(page.getByText('Deneme Ligi').first()).toBeVisible();
+  await page.getByTestId('club-choice').nth(2).click();
+  await page.getByTestId('world-open').click();
+  await page.getByTestId('world-solo').click();
+  await page.getByTestId('world-done').click();
+  await page.getByTestId('start-game').click();
+  await expect(page.getByTestId('manager')).toHaveText('Alex');
+  await expect(page.getByTestId('guide')).toContainText('Welcome');
+  await expect(page.getByTestId('continue')).toHaveText('Continue');
+  await expectNoHorizontalScroll(page);
+  // Büyük yazıda da alt sekme çubuğu ekranın dibindedir (arayüz yüksekliği dolduruyor).
+  const gap = await page.evaluate(() => window.innerHeight - document.querySelector('nav')!.getBoundingClientRect().bottom);
+  expect(Math.abs(gap)).toBeLessThanOrEqual(2);
+  await shot(page, '84-ingilizce-ana-sayfa');
+  await page.getByTestId('guide-close').click();
+  await expect(page.getByTestId('guide')).toHaveCount(0);
+  for (const tab of ['Squad', 'Comps', 'Transfers', 'Club']) {
+    await page.getByRole('link', { name: tab }).click();
+    await expectNoHorizontalScroll(page);
+  }
+  await page.getByRole('link', { name: 'Squad' }).click();
+  await shot(page, '85-ingilizce-kadro');
+});

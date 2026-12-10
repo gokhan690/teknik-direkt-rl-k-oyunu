@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { matchMeta } from '../i18n/cup';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { eventMinute } from '../i18n/commentary';
-import { formatDate, formatRating } from '../i18n/format';
+import { formatDate, formatNumber, formatRating } from '../i18n/format';
 import { useQuery } from '../store';
 import { Chip, PosTag } from '../ui/badges';
 import { Scoreboard, StatCompare } from '../ui/MatchParts';
@@ -87,7 +87,7 @@ export function Report() {
             )}
             <div className="flex min-h-10 items-center justify-between gap-3">
               <span className="text-[13px] text-muted">{t('report.attendance')}</span>
-              <span className="text-[14px] tabular-nums">{report.att.toLocaleString('tr')}</span>
+              <span className="text-[14px] tabular-nums">{formatNumber(report.att)}</span>
             </div>
           </div>
         </div>

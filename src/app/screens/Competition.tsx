@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { CompRef, CupRef, CupTieView, StatLine, TableRowView } from '../../engine';
 import { cupName, cupStage } from '../i18n/cup';
-import { formatRating, formatShortDate } from '../i18n/format';
+import { currentLocale, formatRating, formatShortDate } from '../i18n/format';
 import { Intl } from './Intl';
 import { useQuery } from '../store';
 import { ClubBadge } from '../ui/badges';
@@ -193,8 +193,8 @@ function CupScreen({ id, onComp }: { id: number; onComp: (id: number) => void })
               <li key={row.nation} className="flex min-h-11 items-center gap-2 px-3" data-testid="nation-rank-row">
                 <span className="w-6 shrink-0 text-center text-[13px] text-muted tabular-nums">{i + 1}</span>
                 <span className="min-w-0 flex-1 truncate text-[15px]">{row.name}</span>
-                <span className="w-14 shrink-0 text-right text-[13px] tabular-nums">{(row.last / 100).toLocaleString('tr', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                <span className="w-14 shrink-0 text-right text-[15px] font-bold tabular-nums">{(row.total / 100).toLocaleString('tr', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                <span className="w-14 shrink-0 text-right text-[13px] tabular-nums">{(row.last / 100).toLocaleString(currentLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                <span className="w-14 shrink-0 text-right text-[15px] font-bold tabular-nums">{(row.total / 100).toLocaleString(currentLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
               </li>
             ))}
           </ul>

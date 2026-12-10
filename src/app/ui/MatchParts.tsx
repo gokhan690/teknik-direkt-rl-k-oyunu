@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { currentLocale } from '../i18n/format';
 import type { ClubRef, TeamStats } from '../../engine';
 import { ClubBadge } from './badges';
 
@@ -35,7 +36,7 @@ export function StatCompare({ stats }: { stats: readonly [TeamStats, TeamStats] 
   const possTotal = Math.max(1, h.poss + a.poss);
   const possHome = Math.round((h.poss / possTotal) * 100);
   const pct = (ok: number, all: number) => (all > 0 ? `%${Math.round((ok / all) * 100)}` : '–');
-  const xg = (value: number) => value.toLocaleString('tr', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const xg = (value: number) => value.toLocaleString(currentLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const rows: [string, string | number, string | number, number][] = [
     ['possession', `%${possHome}`, `%${100 - possHome}`, possHome / 100],
     ['shots', h.shots, a.shots, h.shots / Math.max(1, h.shots + a.shots)],

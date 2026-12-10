@@ -51,6 +51,23 @@ body {
   max-width: 480px;
   margin: 0 auto;
   position: relative;
+  /* Yazı boyutu ayarı: arayüzün tamamı ölçeklenir (yüzde yükseklikler ölçekten etkilenmez). */
+  zoom: var(--ui-zoom, 1);
+}
+
+/* Renk körü paleti (Okabe–Ito): kırmızı–yeşil ayrımına dayanmaz; sayı her zaman renkle birlikte gösterilir. */
+html[data-palette='cb'] {
+  --color-accent: #56b4e9;
+  --color-accent-strong: #3d9bd1;
+  --color-on-accent: #04121c;
+  --color-danger: #e8743b;
+  --color-warn: #f0e442;
+  --color-sky: #cc79a7;
+  --color-tier-0: #d55e00;
+  --color-tier-1: #e69f00;
+  --color-tier-2: #f0e442;
+  --color-tier-3: #56b4e9;
+  --color-tier-4: #b9a6ff;
 }
 
 button,

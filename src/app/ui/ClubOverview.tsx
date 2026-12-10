@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { CatalogView, ClubView } from '../../engine';
-import { formatMoney } from '../i18n/format';
+import { formatMoney, formatNumber } from '../i18n/format';
 import { ClubBadge, Stars } from './badges';
 import { FixtureRow } from './FixtureRow';
 import { PlayerList } from './PlayerList';
@@ -14,10 +14,10 @@ export function ClubOverview({ view, catalog, userClub }: { view: ClubView; cata
   const facts: [string, React.ReactNode][] = [
     ['city', view.city],
     ['league', t('clubInfo.leaguePos', { comp: view.comp.name, pos: view.pos })],
-    ['stadium', t('clubInfo.capacity', { count: view.stadium, formatted: view.stadium.toLocaleString('tr') })],
+    ['stadium', t('clubInfo.capacity', { count: view.stadium, formatted: formatNumber(view.stadium) })],
     ...(view.own ? [] : ([['manager', view.manager ? view.manager.name : t('clubInfo.noManager')]] as [string, React.ReactNode][])),
     ['formation', view.formation],
-    ['squad', t('clubInfo.squadLine', { count: view.squadSize, age: view.avgAge.toLocaleString('tr') })],
+    ['squad', t('clubInfo.squadLine', { count: view.squadSize, age: formatNumber(view.avgAge) })],
     ['squadValue', formatMoney(t, view.squadValue)],
   ];
   return (

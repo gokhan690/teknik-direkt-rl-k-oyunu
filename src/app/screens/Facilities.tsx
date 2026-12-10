@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { formatDate, formatMoney } from '../i18n/format';
+import { formatDate, formatMoney, formatNumber } from '../i18n/format';
 import { useGame, useQuery } from '../store';
 import { Button } from '../ui/Button';
 import { Loading } from '../ui/SubHeader';
@@ -33,7 +33,7 @@ export function Facilities() {
             <div className="flex items-baseline justify-between gap-2">
               <h3 className="text-[15px] font-semibold">{t(`facility.${key}`)}</h3>
               <span className="text-[14px] tabular-nums">
-                {stadium ? t('facility.seats', { count: row.level.toLocaleString('tr') }) : t('facility.level', { level: row.level, max: row.maxLevel })}
+                {stadium ? t('facility.seats', { count: formatNumber(row.level) }) : t('facility.level', { level: row.level, max: row.maxLevel })}
               </span>
             </div>
             {!stadium && (
@@ -45,7 +45,7 @@ export function Facilities() {
             )}
             <p className="mt-2 text-[13px] text-muted">
               {t(`facility.${key}Hint`)}
-              {stadium && view.avgAttendance > 0 ? ` ${t('facility.attendance', { count: view.avgAttendance.toLocaleString('tr') })}` : ''}
+              {stadium && view.avgAttendance > 0 ? ` ${t('facility.attendance', { count: formatNumber(view.avgAttendance) })}` : ''}
             </p>
             {row.running ? (
               <p className="mt-2 text-[14px] text-warn" data-testid="facility-running">
@@ -57,7 +57,7 @@ export function Facilities() {
               <>
                 <p className="mt-2 text-[14px]">
                   {stadium
-                    ? t('facility.offerSeats', { gain: row.gain.toLocaleString('tr'), cost: formatMoney(t, row.cost), days: row.days })
+                    ? t('facility.offerSeats', { gain: formatNumber(row.gain), cost: formatMoney(t, row.cost), days: row.days })
                     : t('facility.offerLevel', { cost: formatMoney(t, row.cost), days: row.days })}
                 </p>
                 <Button

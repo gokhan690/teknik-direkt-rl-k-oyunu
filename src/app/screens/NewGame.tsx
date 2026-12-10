@@ -2,7 +2,8 @@ import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { ClubChoice } from '../../engine';
-import { formatMoney } from '../i18n/format';
+import { formatMoney, formatNumber } from '../i18n/format';
+import { usePrefs } from '../store/prefs';
 import { useGame } from '../store';
 import { ClubBadge, Stars } from '../ui/badges';
 import { Button } from '../ui/Button';
@@ -35,6 +36,8 @@ export function NewGame() {
   const newGame = useGame((s) => s.newGame);
   const cmd = useGame((s) => s.cmd);
   const busy = useGame((s) => s.busy);
+  const customPack = usePrefs((p) => (p.usePack ? p.pack : null));
+  const pack = customPack ?? undefined;
   const [name, setName] = useState('');
   const [seed, setSeed] = useState(randomSeed);
   const [problem, setProblem] = useState<'name' | 'seed' | null>(null);
@@ -52,7 +55,7 @@ export function NewGame() {
     if (name.trim() === '') return setProblem('name');
     if (seed.trim() === '') return setProblem('seed');
     setProblem(null);
-    const list = await cmd('previewClubs', { seed });
+    const list = await cmd('previewClubs', { seed, pack });
     if (list) {
       setClubs(list);
       setClubId(null);
@@ -67,7 +70,7 @@ export function NewGame() {
     const all = [...new Set(clubs.map((c) => c.nation))];
     const loaded = all.filter((n) => n === own || (modes[n] ?? 'quick') !== 'off');
     const active = all.filter((n) => n === own || modes[n] === 'full');
-    if (await newGame(seed, name, clubId, loaded, active)) {
+    if (await newGame(seed, name, clubId, loaded, active, pack)) {
       // Kayıtların tarayıcı tarafından kendiliğinden silinmemesi için kalıcı depolama istenir.
       void navigator.storage?.persist?.();
       navigate('/game', { replace: true });
@@ -174,7 +177,7 @@ export function NewGame() {
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[15px] font-medium" data-testid="club-choice-name">{club.name}</span>
                         <span className="block truncate text-[12px] text-muted">
-                          {t('newGame.clubMeta', { city: club.city, stadium: club.stadium.toLocaleString('tr'), balance: formatMoney(t, club.balance) })}
+                          {t('newGame.clubMeta', { city: club.city, stadium: formatNumber(club.stadium), balance: formatMoney(t, club.balance) })}
                         </span>
                       </span>
                       <Stars half={Math.max(1, Math.min(10, Math.round(club.rep / 1000)))} />
@@ -200,6 +203,11 @@ export function NewGame() {
       }
     >
       <form id={formId} onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-5" noValidate>
+        {customPack && (
+          <p className="rounded-xl bg-accent/15 px-3 py-2 text-[13px] text-accent" data-testid="new-pack">
+            {t('newGame.pack', { name: customPack.name })}
+          </p>
+        )}
         <div>
           <label htmlFor={nameId} className="mb-1.5 block text-sm text-muted">
             {t('newGame.managerName')}

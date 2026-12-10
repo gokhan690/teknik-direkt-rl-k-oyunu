@@ -738,16 +738,28 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
 
 | # | Görev | Bitti sayılır |
 |---|---|---|
-| 5.1 | Veri paketi editörü (uygulama içi): ülke/lig/kulüp düzenleme, doğrulama, paket içe/dışa aktarma, paketten yeni oyun | düzenlenen paketle oyun kurulur; geçersiz paket reddedilir |
+| 5.1 ✅ | Veri paketi editörü (uygulama içi): ülke/lig/kulüp düzenleme, doğrulama, paket içe/dışa aktarma, paketten yeni oyun | düzenlenen paketle oyun kurulur; geçersiz paket reddedilir |
 | 5.2 | Denge turu: çok tohumlu koşu, uç durum taraması, sezon devrinin hızlandırılması | metrikler birden çok tohumda aralıkta; devir süresi ölçülür |
-| 5.3 | İngilizce çeviri (`en.json`) ve dil seçimi | anahtar kümeleri eşit; dil ayarı kalıcı |
-| 5.4 | Erişilebilirlik ve cilâ: yazı boyutu, renk körü paleti, ilk açılış rehberi | ayarlar kalıcı; e2e |
+| 5.3 ✅ | İngilizce çeviri (`en.json`) ve dil seçimi | anahtar kümeleri eşit; dil ayarı kalıcı |
+| 5.4 ✅ | Erişilebilirlik ve cilâ: yazı boyutu, renk körü paleti, ilk açılış rehberi | ayarlar kalıcı; e2e |
 | 5.5 ✅ | Capacitor: yapılandırma, Android projesi, simge/açılış ekranı, geri tuşu | `npx cap sync` çalışır |
 | 5.6 ✅ | CI'da Android debug APK derlemesi (yapıt) | iş akışı APK yükler |
 | 5.7 ✅ | `docs/RELEASE.md`: imzalı sürüm, Play Store ve App Store adımları | belge |
 
 **Faz 5 sonuç notları**
 
+- 5.1: Editör ana menüden açılır (`/editor`). Yerleşik paketin kopyası düzenlenir: paket adı; ülke adı/kodu, ekonomi ölçeği,
+  yabancı sınırı; kademe başına lig adı, kısaltma, kulüp sayısı, itibar aralığı; kulüp adı sözcükleri, şehirler, ad/soyad
+  havuzları. "Doğrula ve kaydet" paketi motorun `validatePack` denetiminden geçirir (hata, bozuk alanın yoluyla gösterilir);
+  JSON dışa/içe aktarma; "yeni oyunda bu paketi kullan" seçiliyken kulüp önizlemesi ve yeni oyun bu paketten kurulur
+  (paket kayıt dosyasına gömülür). Paket cihazda `localStorage` içinde durur.
+- basitleştirildi (5.1): kulüpler ve oyuncular tohumdan üretildiği için tek tek kulüp/oyuncu düzenleme yok (kulüp adları
+  şehir + sözcük kalıbından gelir); ülke/kademe ekleme-silme, kalıp, renk ve engel listeleri yalnızca JSON içe aktarmayla.
+- 5.3: `en.json` (Türkçe ile aynı anahtar kümesi ve yer tutucular; kapsam testi bunu zorlar), Ayarlar → Dil. Sayı ve para
+  biçimi etkin dile göre. basitleştirildi: İngilizcede çoğul eki ayrımı yok ("1 days" görülebilir), sıra sayıları "Pos. 3"
+  biçiminde; veri paketindeki ülke ve lig adları çevrilmez.
+- 5.4: Ayarlar → Görünüm: yazı boyutu (%100/%110/%120, arayüzün tamamı ölçeklenir), renk körü dostu palet (Okabe–Ito),
+  ana sayfada kapatılabilir başlangıç rehberi (Ayarlar'dan yeniden açılır). Tercihler cihazda kalıcıdır (`store/prefs.ts`).
 - 5.5: Capacitor 8 (Node 22 ile uyumlu son ana sürüm; 9 Node 24 ister). `capacitor.config.ts`, `android/` projesi depoda
   (dikey yön kilidi, koyu arka plan), simge + açılış ekranı `scripts/gen-android-assets.mjs` ile `public/icon.svg`'den.
   `src/app/native.ts`: Android geri tuşu (açık alt sayfayı kapatır → önceki ekran → ana menüde çıkış), kayıt dışa aktarma

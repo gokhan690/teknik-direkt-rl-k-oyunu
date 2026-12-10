@@ -1,14 +1,18 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatBytes } from '../i18n/format';
+import { LANGUAGES, usePrefs, ZOOMS } from '../store/prefs';
+import { AttrBadge } from '../ui/badges';
 import { Button } from '../ui/Button';
 import { ListCard, ListRow } from '../ui/ListRow';
 import { Screen } from '../ui/Screen';
+import { Segment } from '../ui/Tabs';
 
 type Persistence = 'on' | 'off' | 'unknown';
 
 export function Settings() {
   const { t, i18n } = useTranslation();
+  const prefs = usePrefs((p) => p);
   const [persistence, setPersistence] = useState<Persistence>('unknown');
   const [used, setUsed] = useState<number | null>(null);
 
@@ -39,8 +43,50 @@ export function Settings() {
   return (
     <Screen title={t('settings.title')} backTo="/">
       <div className="flex flex-col gap-5">
+        <section>
+          <h2 className="mb-2 text-sm font-semibold text-muted">{t('settings.language')}</h2>
+          <Segment
+            label={t('settings.language')}
+            value={prefs.language}
+            onChange={(language) => prefs.set({ language })}
+            options={LANGUAGES.map((value) => ({ value, label: t(`settings.languageName.${value}`) }))}
+            testId="settings-language"
+          />
+        </section>
+
+        <section>
+          <h2 className="mb-2 text-sm font-semibold text-muted">{t('settings.display')}</h2>
+          <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-3">
+            <div>
+              <p className="mb-1 text-sm">{t('settings.textSize')}</p>
+              <Segment
+                label={t('settings.textSize')}
+                value={prefs.zoom}
+                onChange={(zoom) => prefs.set({ zoom })}
+                options={ZOOMS.map((pct, value) => ({ value, label: t(`settings.textSizeName.${value}`, { pct }) }))}
+                testId="settings-zoom"
+              />
+            </div>
+            <div>
+              <p className="mb-1 text-sm">{t('settings.palette')}</p>
+              <Segment
+                label={t('settings.palette')}
+                value={prefs.palette}
+                onChange={(palette) => prefs.set({ palette })}
+                options={(['default', 'cb'] as const).map((value) => ({ value, label: t(`settings.paletteName.${value}`) }))}
+                testId="settings-palette"
+              />
+              <div className="mt-2 flex items-center gap-2" aria-hidden="true">
+                {[3, 7, 11, 15, 19].map((v) => (
+                  <AttrBadge key={v} value={v} />
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
         <ListCard>
-          <ListRow title={t('settings.language')} trailing={t('settings.languageValue')} />
+          <ListRow title={t('settings.guide')} subtitle={t('settings.guideHint')} onClick={() => prefs.set({ guideSeen: false })} trailing={prefs.guideSeen ? undefined : t('settings.guideOn')} testId="settings-guide" />
         </ListCard>
 
         <section>

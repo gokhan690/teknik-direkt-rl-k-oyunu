@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { matchMeta } from '../i18n/cup';
 import { useNavigate } from 'react-router-dom';
 import { formatDate, formatMoney } from '../i18n/format';
+import { usePrefs } from '../store/prefs';
+import { Button } from '../ui/Button';
 import { useGame, useQuery } from '../store';
 import { ClubBadge } from '../ui/badges';
 import { FixtureRow } from '../ui/FixtureRow';
@@ -25,6 +27,8 @@ export function Home() {
   const shell = useGame((s) => s.shell);
   const home = useQuery('home');
   const press = useQuery('press');
+  const guideSeen = usePrefs((p) => p.guideSeen);
+  const setPrefs = usePrefs((p) => p.set);
   if (!shell) return null;
   if (!home) return <Loading />;
 
@@ -41,6 +45,19 @@ export function Home() {
 
   return (
     <div className="flex flex-col gap-5 p-3" data-testid="home">
+      {!guideSeen && (
+        <section className="rounded-xl border border-accent bg-surface p-3" data-testid="guide">
+          <h2 className="text-[15px] font-semibold">{t('guide.title')}</h2>
+          <ol className="mt-2 flex list-decimal flex-col gap-1.5 pl-5 text-[13px] leading-snug text-muted">
+            {[0, 1, 2, 3].map((i) => (
+              <li key={i}>{t(`guide.steps.${i}`)}</li>
+            ))}
+          </ol>
+          <Button block className="mt-3 h-11" onClick={() => setPrefs({ guideSeen: true })} data-testid="guide-close">
+            {t('guide.close')}
+          </Button>
+        </section>
+      )}
       <section>
         <SectionTitle>{t(matchDay ? 'home.matchDay' : 'home.nextMatch')}</SectionTitle>
         {home.next ? (

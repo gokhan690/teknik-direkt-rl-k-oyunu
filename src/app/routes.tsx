@@ -2,6 +2,7 @@ import { createHashRouter, Navigate, Outlet } from 'react-router-dom';
 import { Club } from './screens/Club';
 import { ClubInfo } from './screens/ClubInfo';
 import { Competition } from './screens/Competition';
+import { Editor } from './screens/Editor';
 import { GameLayout } from './screens/GameLayout';
 import { Home } from './screens/Home';
 import { Inbox } from './screens/Inbox';
@@ -38,6 +39,7 @@ export const router = createHashRouter([
       { path: '/new', element: <NewGame /> },
       { path: '/saves', element: <Saves /> },
       { path: '/settings', element: <Settings /> },
+      { path: '/editor', element: <Editor /> },
       {
         path: '/game',
         element: <GameLayout />,
