@@ -767,6 +767,8 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
   biçiminde; veri paketindeki ülke ve lig adları çevrilmez.
 - 5.4: Ayarlar → Görünüm: yazı boyutu (%100/%110/%120, arayüzün tamamı ölçeklenir), renk körü dostu palet (Okabe–Ito),
   ana sayfada kapatılabilir başlangıç rehberi (Ayarlar'dan yeniden açılır). Tercihler cihazda kalıcıdır (`store/prefs.ts`).
+- iPhone denemesi: ana ekrana ekleme için Apple meta etiketleri, giriş alanlarında en az 16 px yazı (iOS odak yakınlaştırması).
+  WebKit ile otomatik test yok (bu ortamda yalnızca Chromium var); iOS'a özgü hatalar gerçek cihaz denemesinden gelecek.
 - 5.5: Capacitor 8 (Node 22 ile uyumlu son ana sürüm; 9 Node 24 ister). `capacitor.config.ts`, `android/` projesi depoda
   (dikey yön kilidi, koyu arka plan), simge + açılış ekranı `scripts/gen-android-assets.mjs` ile `public/icon.svg`'den.
   `src/app/native.ts`: Android geri tuşu (açık alt sayfayı kapatır → önceki ekran → ana menüde çıkış), kayıt dışa aktarma

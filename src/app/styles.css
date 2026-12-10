@@ -77,6 +77,13 @@ label {
   touch-action: manipulation;
 }
 
+/* iOS Safari, 16 px'ten küçük yazılı giriş alanına odaklanınca sayfayı yakınlaştırır. */
+input,
+textarea,
+select {
+  font-size: max(16px, 1em);
+}
+
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;

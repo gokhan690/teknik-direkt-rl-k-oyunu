@@ -19,6 +19,10 @@ sahibine aittir**; depoda hiçbir imza anahtarı veya parola tutulmaz.
 2. `.github/workflows/pages.yml` her itmede `dist/` klasörünü yayımlar.
 3. Özel depoda Pages ücretli plan ister ve yayımlanan site herkese açıktır.
 
+**iPhone'da oynamak (mağaza olmadan):** yayımlanan adresi Safari'de aç → Paylaş → **Ana Ekrana Ekle**. Simgeden açınca
+tam ekran çalışır; ilk açılıştan sonra internet gerekmez. Kayıtlar cihazdadır: Safari verileri silinirse gider, bu yüzden
+Kayıtlar → Dışa aktar ile arada yedek al.
+
 Yerelde denemek için:
 
 ```bash
