@@ -27,10 +27,12 @@ describe('milli takımlar', () => {
     }
   });
 
-  it('tek etkin ligli oyunda da bütün ülkelerin milli takımı vardır', () => {
+  it('tek etkin ligli oyunda da ligi olan bütün ülkelerin milli takımı vardır; ligsiz ülkeler katılmaz', () => {
     const state = newGame('tek', 0);
-    expect(state.intl.table).toHaveLength(state.nations.length);
-    expect(runQuery(state, 'intl', {}).table).toHaveLength(state.nations.length);
+    expect(state.nations.length).toBeGreaterThan(6);
+    expect(state.intl.table).toHaveLength(6);
+    expect(runQuery(state, 'intl', {}).table).toHaveLength(6);
+    expect(runQuery(state, 'intl', {}).nations).toHaveLength(6);
   });
 
   it('altı ülke: fikstür kulüp maçlarıyla çakışmaz, aday kadro 23 kişidir', () => {

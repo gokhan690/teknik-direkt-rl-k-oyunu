@@ -203,6 +203,13 @@ describe('kayıt örnekleri', () => {
     // Bu test kırılırsa durum şekli değişmiş demektir: SCHEMA_VERSION artırılmalı, migration yazılmalı
     // ve yeni sürümün örneği üretilmelidir. (Denge ayarı gibi davranış değişiklikleri şekli değiştirmez.)
     const stored = deserializeGame(decodeSaveFile(readFileSync(fileFor(SCHEMA_VERSION), 'utf8')));
-    expect(shape(buildSample())).toEqual(shape(stored));
+    // Bir dizi iki örnekten birinde boşsa (ör. o tohumda hiç penaltı atışı olmadıysa) öğe yolları karşılaştırılmaz.
+    const now = shape(buildSample());
+    const then = shape(stored);
+    const emptyIn = (list: string[], other: string[]) =>
+      other.filter((path) => path.endsWith(':array')).map((path) => `${path.slice(0, -6)}[]`).filter((prefix) => !list.some((x) => x.startsWith(prefix)));
+    const skip = [...emptyIn(now, then), ...emptyIn(then, now)];
+    const comparable = (list: string[]) => list.filter((path) => !skip.some((prefix) => path.startsWith(prefix)));
+    expect(comparable(now)).toEqual(comparable(then));
   });
 });

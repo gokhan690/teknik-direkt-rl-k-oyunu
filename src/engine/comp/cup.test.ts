@@ -137,7 +137,8 @@ describe('kıta kupaları', () => {
       expect(summary.winner).toBeGreaterThanOrEqual(0);
     }
     expect(archive.cups.filter((c) => c.kind === CUP.national)).toHaveLength(6);
-    g.nations.forEach((n, i) => expect(n.coef.length).toBe(before[i]! + 1));
+    // Katsayı yalnızca kulübü olan (ligi bulunan) ülkelerde güncellenir.
+    g.nations.forEach((n, i) => expect(n.coef.length).toBe(before[i]! + (i < 6 ? 1 : 0)));
     expect(stateProblems(g)).toEqual([]);
     // Yeni sezonda ulusal kupayı kazanan kıta kupalarından birindedir.
     const entrants = new Set(g.cups.filter((c) => c.nation < 0).flatMap((c) => c.clubs));

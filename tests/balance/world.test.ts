@@ -43,7 +43,8 @@ describe(`çok ülkeli denge: ${SEASONS} sezon, altı ülke`, () => {
   }
   const archive = game.archive[game.archive.length - 1]!;
   const contWinners = game.archive.filter((a) => a.cups.filter((c) => c.kind >= 2 && c.winner >= 0).length === 2).length;
-  const coefSeasons = Math.min(...game.nations.map((n) => n.coef.length));
+  // Yalnızca kulübü olan ülkeler katsayı toplar (ligsiz ülkeler yalnızca uyruktur).
+  const coefSeasons = Math.min(...game.nations.filter((n) => game.clubs.some((c) => c.nation === n.id)).map((n) => n.coef.length));
   // Kıta kupalarını farklı ülkeler kazanabiliyor mu (tek ülke hâkimiyeti yok).
   const contNations = new Set(game.archive.flatMap((a) => a.cups.filter((c) => c.kind >= 2 && c.winner >= 0).map((c) => game.clubs[c.winner]!.nation)));
 

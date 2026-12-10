@@ -43,7 +43,11 @@ describe('hızlı sonuç modeli', () => {
     const strength = new Map(g.clubs.map((c) => [c.id, quickSide(g, c).strength]));
     const season = g.season;
     // Sezon devrinden hemen önce dur: fikstür ve tablo o sezona aittir.
-    while (g.season === season && g.pending?.kind !== 'seasonEnd') playUntilPending(g);
+    while (g.season === season && g.pending?.kind !== 'seasonEnd') {
+      // Kullanıcının kovulması sezonu yarıda keser; bu test lig oranlarını ölçer, yönetim güveni sabit tutulur.
+      g.clubs[g.user.clubId!]!.board.confidence = 100;
+      playUntilPending(g);
+    }
     const english = new Set(g.comps.filter((c) => c.nation === 1).map((c) => c.id));
     const matches = g.fixtures.filter((f) => english.has(f.comp) && f.played);
     expect(matches).toHaveLength(2 * 18 * 17);

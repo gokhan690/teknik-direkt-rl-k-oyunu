@@ -787,8 +787,14 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
   Altyapı, serbest oyuncular ve yeni gelenler ad havuzundan üretilmeye devam eder.
 - Veri bellekten (2025-26 sezonu) derlendi, çevrimiçi doğrulanmadı: alt liglerde ve kış transferlerinde hata olabilir;
   bazı 2. lig kulüplerinin adlı oyuncusu yok (kadro tamamen üretilir).
-- basitleştirildi: pakette 6 ülke olduğundan, uyruğu bu ülkelerin dışında olan oyuncular (Brezilyalı, Nijeryalı…)
-  oyunda bu 6 ülkeden birinin uyruğuyla görünür. Yaşlar ve mevkiler gerçek oyuncuyla eşleşmez (yalnızca hat eşleşir).
+- ✅ FM benzeri kadrolar (kullanıcı isteği): adlı oyuncular paketteki asıl mevki (14 mevki), doğum yılı, potansiyel ve
+  uyrukla doğar; kadro ~3.500 ada genişledi (üst liglerde kulüp başına 18–25). Güç (`ovr`) yalnızca kadro içi sırayı
+  belirler: en güçlü ad kulübün en yetenekli yuvasını alır; kulübün toplam gücü yine lig sırasından gelir (denge korunur).
+- ✅ Pakete ligi olmayan 39 ülke eklendi (ad havuzlarıyla; yalnızca uyruk). Milli turnuvaya ligi olan 6 ülke katılır.
+- basitleştirildi: özellik dağılımı (hız, şut…) gerçek oyuncuya göre değil, mevkiye göre üretilir; ayak ve boy da üretilir.
+  Kış transferlerinde oyuncu sezon başındaki kulübünde bırakıldı. Uyruğu pakette olmayan birkaç oyuncu (≈%4) ligi olan
+  bir ülkenin uyruğunu alır; yabancı sınırını aşan adlı oyuncular yerli sayılır (Türkiye 12, İspanya 8, İtalya 10).
+- Tohuma bağlı testler sağlamlaştırıldı (kovulma, erken kupa, boş dizi şekli); e2e tam sezon testi orta sıra kulüple oynar.
 - basitleştirildi: tek ülkeli oyunda diğer milli takımların havuzu küçüldü (e2e eşiği 18 → 11).
 - Mağaza riski: harf oynatmalı adlar gerçek markalara çok yakındır; mağazaya çıkmadan önce yeniden değerlendirilmeli.
 

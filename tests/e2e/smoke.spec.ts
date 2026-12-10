@@ -573,7 +573,7 @@ test('canlı maç: anlatım akar, oyuncu değişir, devre arası ve maç sonu ge
 
 test('tam sezon: 34 hafta oynanır, sezon özeti gelir, yeni sezon başlar', async ({ page }) => {
   test.setTimeout(600_000);
-  await startGame(page, 'Sezon', 'TAM-SEZON');
+  await startGame(page, 'Sezon', 'TAM-SEZON', 12);
 
   let matches = 0;
   for (let i = 0; i < 400; i++) {

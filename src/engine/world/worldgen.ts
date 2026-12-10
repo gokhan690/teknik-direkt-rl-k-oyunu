@@ -224,7 +224,8 @@ function generateSquad(
       // Adlı oyuncu: yuvası kadro içi sırasını (gücünü) belirler; yaşı ve potansiyeli paketten gelir.
       if (entry.born !== undefined) {
         age = clamp(year - entry.born, 15, 42);
-        ca = peak;
+        // Sıra paketten gelir; yaşlılar yine zirvenin altındadır, çok gençler de henüz zirvede değildir.
+        ca = age >= 32 ? peak - (age - 31) * 1.5 : age <= 20 ? peak - (21 - age) * 1.5 : peak;
         growth = age <= 26 ? rng.range(0, 3) : 0;
       }
       if (entry.ovr !== undefined && entry.pot !== undefined) growth = Math.max(0, entry.pot - entry.ovr) * W.namedGrowth;

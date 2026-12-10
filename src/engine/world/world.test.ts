@@ -129,7 +129,7 @@ describe('dünya üretimi', () => {
         expect(p.contract!.end).toBeGreaterThan(START);
         const age = ageOn(p.birth, START);
         expect(age).toBeGreaterThanOrEqual(16);
-        expect(age).toBeLessThanOrEqual(38);
+        expect(age).toBeLessThanOrEqual(42);
       }
       expect(club.fin.wageBudget).toBeGreaterThan(0);
       expect(club.fin.balance).toBeGreaterThan(0);
@@ -279,6 +279,6 @@ describe('oyuncu dizini', () => {
     expect(packOf(g)).toBe(DEFAULT_PACK);
     expect(packNation(g, 0).code).toBe('TUR');
     expect(packNation(g, 5).code).toBe('FRA');
-    expect(() => packNation(g, 6)).toThrow();
+    expect(() => packNation(g, 999)).toThrow();
   });
 });
