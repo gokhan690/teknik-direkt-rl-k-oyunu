@@ -9,6 +9,7 @@
 import { developU19, playU19Round } from '../youth/u19';
 import { scoutWeek } from '../scout/scouting';
 import { completeProjects } from '../finance/facilities';
+import { dynamicsWeek } from '../dynamics/dynamics';
 import { BALANCE } from '../balance';
 import { boardMonth, fillVacancies } from '../career/managers';
 import { expirePress, openPress } from '../career/press';
@@ -83,8 +84,6 @@ function weekly(state: GameState): void {
     developPlayer(rng, p, state.today, club ? club.training : 0, plan);
     p.value = marketValue(p, state.today);
     p.sharp = Math.max(S.sharpFloor, Math.round(p.sharp - S.sharpDecay * TR.sharpDecay[level]!));
-    const drift = (60 - p.morale) * S.moraleDrift;
-    p.morale = Math.max(0, Math.min(100, p.morale + (drift > 0 ? Math.ceil(drift) : Math.floor(drift))));
     if (club && p.injury === null && rng.float() < (S.trainingInjury * TR.injury[level]! * p.hidden[H.injuryProne]!) / 10) {
       const kind = pickInjuryKind(rng);
       const days = injuryDays(rng, kind);
@@ -92,6 +91,7 @@ function weekly(state: GameState): void {
       if (p.clubId === user) addInboxItem(state, 'inbox.trainingInjury', { player: fullName(p), kind, days }, { t: 'player', id: p.id });
     }
   }
+  dynamicsWeek(state);
   for (const club of state.clubs) ensureSquad(state, club, rng);
   // Altyapı: gençler gelişir, sezon içinde U19 ligi bir tur oynar. Kendi RNG akışları vardır.
   developU19(state, deriveRng(state.meta.seed, 'u19dev', state.today));

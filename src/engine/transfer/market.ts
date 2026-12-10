@@ -65,6 +65,9 @@ export function detachFromClub(state: GameState, player: Player): void {
     player.loan = null;
   }
   player.clubId = null;
+  player.promise = null;
+  player.wantAway = false;
+  player.talked = 0;
 }
 
 function record(state: GameState, player: Player, from: number | null, to: number | null, fee: number, kind: TransferKind): void {
@@ -105,6 +108,9 @@ export function executeTransfer(state: GameState, player: Player, to: Club, deal
   player.listed = false;
   player.forLoan = false;
   player.pre = null;
+  player.promise = null;
+  player.wantAway = false;
+  player.talked = 0;
   player.morale = Math.max(player.morale, 65);
   player.value = marketValue(player, state.today);
   record(state, player, fromId, to.id, total, fromId === null ? 'free' : 'transfer');

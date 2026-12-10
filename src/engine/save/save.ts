@@ -18,7 +18,7 @@ import { ENGINE_VERSION, type GameState } from '../model/state';
 import { initialKnown } from '../scout/scouting';
 
 export const SAVE_FORMAT = 'tdsave';
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 11;
 /** Açılabilen en eski şema sürümü. Daha eskisi `save.tooOld` ile reddedilir (v1 = Faz 0 iskeleti). */
 export const MIN_SUPPORTED_VERSION = 2;
 
@@ -199,7 +199,16 @@ function v9to10(chunks: SaveChunks): SaveChunks {
   };
 }
 
-export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10];
+/** v10 → v11 (Faz 4 kadro dinamikleri): oyuncuda söz, son görüşme ve ayrılma isteği; takım konuşması durumu. */
+function v10to11(chunks: SaveChunks): SaveChunks {
+  return {
+    ...chunks,
+    players: (chunks.players as Raw[]).map((p) => ({ ...p, promise: null, talked: 0, wantAway: false })),
+    sim: { ...(chunks.sim as Raw), talk: { fixture: -1, used: 0 } },
+  };
+}
+
+export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11];
 
 function deepCopy<T>(value: T): T {
   return canonicalParse(canonicalStringify(value)) as T;
@@ -232,7 +241,7 @@ export function serializeGame(state: GameState): SaveEnvelope {
       sim: {
         today: state.today, season: state.season, nextSeq: state.nextSeq, nextInboxId: state.nextInboxId,
         nextPlayerId: state.nextPlayerId, queue: state.queue, pending: state.pending, user: state.user,
-        nextManagerId: state.nextManagerId, jobs: state.jobs, nextNewsId: state.nextNewsId, press: state.press,
+        nextManagerId: state.nextManagerId, jobs: state.jobs, nextNewsId: state.nextNewsId, press: state.press, talk: state.talk,
       },
       inbox: state.inbox,
       nations: state.nations,
@@ -396,6 +405,7 @@ export function deserializeGame(input: unknown): GameState {
     news: chunks.news,
     nextNewsId: num(sim.nextNewsId, 'sim.nextNewsId'),
     press: nullableRec(sim.press, 'sim.press'),
+    talk: rec(sim.talk, 'sim.talk'),
     pending: nullableRec(sim.pending, 'sim.pending'),
     live: nullableRec(chunks.live, 'live'),
     lastMatch: nullableRec(chunks.lastMatch, 'lastMatch'),

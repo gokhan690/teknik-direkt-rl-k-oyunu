@@ -9,6 +9,7 @@ import { Chip, PosTag } from '../ui/badges';
 import { Scoreboard, StatCompare } from '../ui/MatchParts';
 import { Loading, SubHeader } from '../ui/SubHeader';
 import { Segment, Tabs } from '../ui/Tabs';
+import { TeamTalk } from '../ui/TeamTalk';
 
 /** Maç raporu: skor, goller, istatistikler ve oyuncu puanları. */
 export function Report() {
@@ -53,6 +54,7 @@ export function Report() {
       />
       {tab === 'summary' && (
         <div className="flex flex-col gap-3 p-3">
+          <TeamTalk />
           {keyEvents.length === 0 ? (
             <p className="py-4 text-center text-muted">{t('report.noGoals')}</p>
           ) : (

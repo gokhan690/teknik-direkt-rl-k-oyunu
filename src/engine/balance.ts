@@ -272,6 +272,79 @@ export const BALANCE = {
   },
   /** Haber olacak en düşük bonservis. */
   news: { feeMin: 2_000_000 },
+  /** Kadro dinamikleri: moralin haftalık yöneldiği hedef = taban + etkenler; sözler ve konuşmalar. */
+  dynamics: {
+    base: 60,
+    targetMin: 8,
+    targetMax: 95,
+    /** Forma süresi: etkenin sayılması için kulübün oynamış olması gereken maç ve kulüpteki en az gün. */
+    minPlayed: 6,
+    minDays: 45,
+    /** (oynadığı oran − rolün beklediği oran) × ölçek; alt ve üst sınır. */
+    playingScale: 30,
+    playingMin: -12,
+    playingMax: 6,
+    /** Son 5 lig maçının puanı (0..15) − orta × ölçek. */
+    resultsMid: 7,
+    resultsScale: 0.4,
+    /** Maaş sırası yetenek sırasından bu kadar gerideyse / ilerideyse. */
+    wageGap: 5,
+    wageLow: -4,
+    wageHigh: 2,
+    /** Liderlerin ortalama morali − taban, bu oranla takıma yansır. */
+    leaderShare: 0.15,
+    leaderMax: 5,
+    /** Uyum (0..100) − 50, bu oranla. */
+    cohesionShare: 0.08,
+    hope: 3,
+    wantAway: -10,
+    listed: -5,
+    /** Sözleşmesi bu kadar gün içinde biten (genç/yedek olmayan) oyuncunun belirsizliği. */
+    contractDays: 180,
+    contract: -3,
+    /** Ayrılma isteği: moral ve hedef bu değerlerin altındaysa doğar; ikisi de üstündeyse söner. */
+    awayMorale: 32,
+    awayTarget: 48,
+    settleMorale: 60,
+    settleTarget: 55,
+    /** Lider sayısı ve etkili oyuncu sayısı. */
+    leaders: 3,
+    influential: 5,
+    /** Sözler: süre (gün) [forma, sözleşme, ayrılma], forma sözü için gereken maç, tutulunca / tutulmayınca moral. */
+    promiseDays: [60, 45, 120],
+    promiseApps: 4,
+    promiseKept: 8,
+    promiseBroken: -15,
+    /** Birebir görüşme: aynı oyuncuyla iki görüşme arası en az gün. */
+    talkCooldown: 21,
+    /** Övgü: form ortalaması (×10) eşikleri ve etkileri. */
+    praiseForm: [70, 64],
+    praise: [4, 2, 0],
+    /** Eleştiri: kötü formda profesyonel oyuncu / diğerleri / haksız eleştiri. */
+    criticiseForm: 64,
+    criticisePro: 12,
+    criticise: [3, -3, -5],
+    /** Söz verince anlık moral [forma, sözleşme, ayrılma]. */
+    promiseNow: [6, 5, 6],
+    /** İkna: sadakat + profesyonellik + zar(0..10) bu eşiği geçerse kalır. */
+    persuadeNeed: 26,
+    persuade: [8, -3],
+    /** Sözleşme sözü yalnızca bitişine bu kadar gün kalmışsa verilebilir. */
+    contractTalkDays: 550,
+    /**
+     * Takım konuşması: [an][bağlam][ton] → moral. An: maç önü, devre, maç sonu. Bağlam: maç önü favori/denk/zayıf;
+     * devre ve maç sonu geride/berabere/önde. Ton: 0 sakin, 1 yüreklendir, 2 sert, 3 öv.
+     */
+    team: [
+      [[1, 0, 2, -1], [1, 2, 0, 0], [2, 3, -2, 0]],
+      [[0, 2, 3, -3], [1, 2, 1, -1], [2, 1, -2, 2]],
+      [[0, 1, 2, -3], [1, 1, 0, 0], [1, 1, -3, 3]],
+    ],
+    /** Devre arası etkisi yalnızca o maçta geçerlidir ve bu katsayıyla büyür. */
+    halfScale: 2,
+    /** Maç önünde favori sayılmak için itibar farkı. */
+    favGap: 300,
+  },
   /** Yönetim güveni, menajer değişimi ve iş piyasası. */
   board: {
     /** Aylık: beklenen sıradan her basamak sapma için güven değişimi ve sınırları. */

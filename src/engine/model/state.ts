@@ -8,7 +8,7 @@ import type { Day } from '../core/gameDate';
 import type { DataPack } from '../datapack/schema';
 import type { MatchReport, MatchState } from '../match/types';
 
-export const ENGINE_VERSION = '0.10.0';
+export const ENGINE_VERSION = '0.11.0';
 
 export const DEFAULT_PACK_ID = 'default';
 
@@ -106,6 +106,15 @@ export interface PlayerSeasonLine {
   avg: number;
 }
 
+/** Oyuncuya verilen söz. `kind`: 0 forma şansı, 1 yeni sözleşme, 2 ayrılmasına izin. */
+export interface PlayerPromise {
+  kind: number;
+  /** Sözün tutulmuş olması gereken gün. */
+  due: Day;
+  /** Söz verildiği andaki ölçü: maç sayısı (0) ya da sözleşme bitişi (1); 2'de uzatma sayısı. */
+  base: number;
+}
+
 export interface Injury {
   kind: number;
   /** İyileşeceği gün (o gün oynayabilir). */
@@ -158,6 +167,12 @@ export interface Player {
   focus: number;
   /** Kullanıcının bu oyuncu hakkındaki bilgisi 0..100 (bilgi sisi; 100 = özellikler tam bilinir). */
   known: number;
+  /** Menajerin verdiği ve henüz sonuçlanmamış söz (yalnızca kullanıcının oyuncularında). */
+  promise: PlayerPromise | null;
+  /** Son birebir görüşmenin günü (0 = hiç). */
+  talked: Day;
+  /** Ayrılmak istiyor mu (mutsuzluk ya da tutulmayan söz sonucu). */
+  wantAway: boolean;
   stats: PlayerStats;
   history: PlayerSeasonLine[];
 }
@@ -642,6 +657,12 @@ export interface Press {
   promised: number;
 }
 
+/** Takım konuşması: hangi maç için hangi anlarda konuşuldu (bit: 1 maç önü, 2 devre arası, 4 maç sonu). */
+export interface TeamTalkState {
+  fixture: number;
+  used: number;
+}
+
 /** Kullanıcıdan beklenen iş; varken gün ilerlemez. */
 export type Pending = { kind: 'match'; fixture: number } | { kind: 'seasonEnd'; season: number } | { kind: 'fired' };
 
@@ -696,6 +717,7 @@ export interface GameState {
   news: NewsItem[];
   nextNewsId: number;
   press: Press | null;
+  talk: TeamTalkState;
 }
 
 /** Dünyanın kuruluşu: maçları tam motorla oynanan ülkeler (ötekilerin ligleri hızlı sonuçla ilerler). */

@@ -679,8 +679,8 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
 | # | Görev | ✓ Ölçüt |
 |---|---|---|
 | 4.1 ✅ | 2D maç görünümü: olay akışındaki bölge/oyuncu bilgisinden üstten saha (Canvas), top ve 22 nokta, önemli pozisyon oynatımı; anlatımla birlikte, hız ayarlı | motor sonucu değişmez (görünüm salt okunur); e2e'de saha çizilir |
-| 4.2 | Kadro dinamikleri: moral etkenleri, hiyerarşi (liderler/gruplar), mutsuzluk nedenleri, vaatler ve takibi | etkenler testli; 10 sezonda moral dağılımı aralıkta |
-| 4.3 | Birebir görüşme ve takım konuşması (maç önü/devre/maç sonu) | konuşmanın etkisi testli; metinler i18n |
+| 4.2 ✅ | Kadro dinamikleri: moral etkenleri, hiyerarşi (liderler/gruplar), mutsuzluk nedenleri, vaatler ve takibi | etkenler testli; 10 sezonda moral dağılımı aralıkta |
+| 4.3 ✅ | Birebir görüşme ve takım konuşması (maç önü/devre/maç sonu) | konuşmanın etkisi testli; metinler i18n |
 | 4.4 | Personel: yardımcı, antrenörler, gözlemciler, sağlık ekibi; nitelikleri antrenman, scouting doğruluğu, sakatlık süresine etki eder; işe alma/çıkarma | etkiler tekdüze; maaşlar finansa yansır |
 | 4.5 | Milli takımlar: aday kadro, milli aralar, eleme + turnuva (hızlı motor), çağrılan oyuncuların yorgunluğu | turnuva arşivde; kulüp takvimiyle çakışma yok |
 | 4.6 | Kariyer: geçmiş, rekorlar, ödüller (sezon/ay), menajer itibarı | kayıtlar sezon devrinde yazılır |
@@ -694,6 +694,19 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
   Hız, maçın var olan 1×/2×/4× ayarını izler; "hareketi azalt" tercihi açıksa noktalar kaymadan yer değiştirir.
 - basitleştirildi: 22 noktanın yeri gerçek oyuncu koordinatı değil, diziliş + topun bölgesinden türetilen canlandırmadır
   (maç motoru bölge tabanlı); ayrı "önemli an tekrar" düğmesi yok, pozisyonlar adım içinde canlı oynatılır.
+- 4.2 (şema v11): `dynamics/dynamics.ts`. Moral artık sabit 60'a değil, etkenlerin toplamından çıkan hedefe kayar: forma
+  süresi (rolün beklediği orana göre), takımın son 5 maçı, maaş sırası ↔ yetenek sırası, liderlerin havası, takım uyumu,
+  verilen söz, ayrılma isteği, satış listesi, sözleşme belirsizliği. Hiyerarşi (3 lider, 5 etkili oyuncu), gruplar ve uyum
+  kadrodan türetilir (durumda tutulmaz). Oyuncuda `promise`, `talked`, `wantAway`; sözler haftalık izlenir (tutulursa +8,
+  tutulmazsa −15 ve ayrılma isteği). Denge: sezon sonu ortalama moral 56, morali 35 altında olan oyuncu %5.
+  Takım sonuçları etkeni beraberlik oranını aralığın dışına ittiği için `resultsScale` 0,8 → 0,4 yapıldı.
+- 4.3: `dynamics/talks.ts`. Birebir görüşme (öv, eleştir, forma / sözleşme / ayrılma sözü, kalmaya ikna; oyuncu başına 21
+  günde bir) ve takım konuşması (maç önü, devre arası, maç sonu; 4 ton × bağlam tablosu, kişiliğe göre küçük düzeltme).
+  Devre arası konuşması yalnızca o maçtaki morali değiştirir. Ekran: Kadro → Dinamik sekmesi; konuşma düğmesi maç önü,
+  devre arası ve maç raporunda.
+- basitleştirildi: ayrılmak isteyen oyuncu transfer görüşmelerinde ayrıca kolaylık göstermez (yalnızca morali düşer ve
+  gelen kutusuna yazılır); YZ kulüplerinde söz/görüşme yok, yalnızca moral etkenleri işler; gruplar uyruk/arkadaşlık
+  kliklerine değil kıdem ve yaşa göre (çekirdek, tecrübeli, genç, yeni).
 
 Faz 5 görevleri fazın başında aynı ayrıntıda çıkarılıp buraya eklenecek.
 

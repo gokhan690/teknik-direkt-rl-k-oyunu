@@ -11,6 +11,8 @@ export function inboxParams(t: TFunction, item: Pick<InboxItemView, 'params'>, c
     if (typeof value === 'number') out[key] = formatMoney(t, value);
   }
   if (typeof out.kind === 'number') out.kind = catalog ? t(`injury.${catalog.injuries[out.kind] ?? 'knock'}`) : '';
+  if (typeof out.promise === 'number') out.promise = t(`dynamics.promise.${out.promise}`);
+  if (typeof out.mood === 'string') out.mood = t(`mood.${out.mood}`);
   if (typeof out.window === 'number') out.window = t(`windowName.${out.window}`);
   if (typeof out.cup === 'number') out.cup = cupName(t, { kind: out.cup, nationName: String(out.nation ?? '') });
   if (typeof out.left === 'number') out.stage = cupStage(t, out.left);

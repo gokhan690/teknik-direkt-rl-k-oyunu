@@ -4,7 +4,7 @@
  */
 
 import type {
-  AdvanceResult, PressOutcome, ClubChoice, ContractAnswer, ContractTerms, CounterResult, DateView, DealTerms, EngineErrorCode, Queries, QueryArgs, QueryResult, QueryResults,
+  AdvanceResult, PressOutcome, TalkOutcome, TeamTalkOutcome, ClubChoice, ContractAnswer, ContractTerms, CounterResult, DateView, DealTerms, EngineErrorCode, Queries, QueryArgs, QueryResult, QueryResults,
   QueryType, Tactic,
 } from '../engine';
 
@@ -67,6 +67,8 @@ export interface Commands {
   loadPreset: { args: { slot: number }; result: null };
   /** Basın toplantısını yanıtlar: her soru için ton (0..2). */
   answerPress: { args: { tones: number[] }; result: PressOutcome };
+  talkToPlayer: { args: { playerId: number; topic: number }; result: TalkOutcome };
+  teamTalk: { args: { tone: number }; result: TeamTalkOutcome };
 
   // Transfer ve sözleşme
   makeOffer: { args: { playerId: number; kind?: 'transfer' | 'loan' | 'pre'; terms?: Partial<DealTerms> }; result: null };

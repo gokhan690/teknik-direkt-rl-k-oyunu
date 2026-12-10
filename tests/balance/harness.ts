@@ -76,6 +76,9 @@ export interface SeasonSnapshot {
   /** Sezon içinde göreve başlayan menajer sayısı (kulüp başına) ve boş koltuk sayısı. */
   managerChanges: number;
   vacancies: number;
+  /** Kulüplü oyuncuların ortalama morali ve morali 35'in altında olanların oranı. */
+  moraleAvg: number;
+  moraleLow: number;
   /** Kullanıcı (bot) bu sezon kovuldu mu. */
   userFired: number;
   /** Hızlı sonuçla oynanan (etkin olmayan ülke) lig maçları: maç başına gol ve ev sahibi galibiyeti oranı; yoksa 0. */
@@ -241,6 +244,7 @@ function snapshot(game: GameState, startBalance: number, injuries: number, hash:
     if (club.fin.balance < -0.5 * yearly) bankrupt++;
   }
   void startBalance;
+  const signed = game.players.filter((p) => p.clubId !== null);
   const quick = game.fixtures.filter((f) => f.played && f.cup < 0 && !game.world.active.includes(game.comps[f.comp]!.nation));
   return {
     season: game.season,
@@ -269,6 +273,8 @@ function snapshot(game: GameState, startBalance: number, injuries: number, hash:
     u19Ca: game.clubs.reduce((s, c) => s + c.u19.reduce((x, p) => x + p.ca, 0), 0) / Math.max(1, game.clubs.reduce((s, c) => s + c.u19.length, 0)),
     managerChanges: game.managers.filter((m) => m.clubId !== null && m.since > seasonStart).length / game.clubs.length,
     vacancies: game.jobs.length,
+    moraleAvg: signed.reduce((n, p) => n + p.morale, 0) / Math.max(1, signed.length),
+    moraleLow: signed.filter((p) => p.morale < 35).length / Math.max(1, signed.length),
     userFired: 0,
     quickGoals: quick.length === 0 ? 0 : quick.reduce((s, f) => s + f.hg + f.ag, 0) / quick.length,
     quickHome: quick.length === 0 ? 0 : quick.filter((f) => f.hg > f.ag).length / quick.length,

@@ -164,7 +164,8 @@
     "bench": "Yedek",
     "training": "Antrenman",
     "youth": "Altyapı",
-    "foreign": "yabancı {{count}}/{{limit}}"
+    "foreign": "yabancı {{count}}/{{limit}}",
+    "dynamics": "Dinamik"
   },
   "cols": {
     "pos": "Mvk",
@@ -1215,6 +1216,22 @@
     "newJob": {
       "title": "Yeni görev",
       "body": "{{club}} seni menajer olarak duyurdu. Kadroyu ve taktiği gözden geçir."
+    },
+    "wantAway": {
+      "title": "{{player}} ayrılmak istiyor",
+      "body": "{{player}} kulüpte mutsuz ve ayrılmak istediğini söyledi. Başlıca nedeni: {{mood}}. Onunla görüşebilirsin."
+    },
+    "settled": {
+      "title": "{{player}} kalıyor",
+      "body": "{{player}} artık kulüpte mutlu; ayrılma isteğinden vazgeçti."
+    },
+    "promiseKept": {
+      "title": "Söz tutuldu",
+      "body": "{{player}} verdiğin sözü ({{promise}}) tuttuğun için memnun."
+    },
+    "promiseBroken": {
+      "title": "Söz tutulmadı",
+      "body": "{{player}} verdiğin sözün ({{promise}}) tutulmadığını düşünüyor ve ayrılmak istiyor."
     }
   },
   "error": {
@@ -1273,7 +1290,11 @@
       "jobClosed": "Bu göreve geçemezsin.",
       "noPress": "Yanıtlanacak basın toplantısı yok.",
       "pressAnswer": "Yanıtlar eksik ya da geçersiz.",
-      "preset": "Bu yuvada kayıtlı düzen yok."
+      "preset": "Bu yuvada kayıtlı düzen yok.",
+      "talkTooSoon": "Bu oyuncuyla kısa süre önce görüştün.",
+      "talkTopic": "Bu konu şu an açılamaz.",
+      "noTalk": "Şu an takım konuşması yapılamaz.",
+      "notYourPlayer": "Bu oyuncu senin kulübünde değil."
     },
     "pack": {
       "invalid": "Veri paketi geçersiz ({{path}})."
@@ -1552,5 +1573,122 @@
     "userJob": "{{manager}}, {{club}} kulübünün başına geçti.",
     "champion": "{{comp}}: şampiyon {{club}}.",
     "cupWinner": "{{cup}} şampiyonu: {{club}}."
+  },
+  "dynamics": {
+    "atmosphere": "Atmosfer",
+    "cohesion": "Uyum",
+    "unhappy": "Mutsuz",
+    "promises": "Söz",
+    "groups": "Gruplar",
+    "groupCount": "{{count}} oyuncu",
+    "moraleCol": "Moral",
+    "group": {
+      "core": "Çekirdek kadro",
+      "senior": "Tecrübeliler",
+      "young": "Gençler",
+      "new": "Yeni gelenler"
+    },
+    "tier": {
+      "0": "Takım liderleri",
+      "1": "Etkili oyuncular",
+      "2": "Diğer oyuncular"
+    },
+    "wantAway": "Ayrılmak istiyor",
+    "awayChip": "Ayrılık",
+    "promiseLine": "Söz: {{kind}} · {{days}} gün kaldı",
+    "promise": {
+      "0": "forma şansı",
+      "1": "yeni sözleşme",
+      "2": "ayrılmasına izin"
+    },
+    "moraleNow": "Moral → yöneldiği düzey",
+    "noFactors": "Moralini belirgin etkileyen bir şey yok.",
+    "profile": "Oyuncu sayfası"
+  },
+  "mood": {
+    "playing": "Forma süresi",
+    "results": "Takımın son sonuçları",
+    "wage": "Maaşı",
+    "leaders": "Liderlerin havası",
+    "cohesion": "Takım uyumu",
+    "promise": "Verilen söz",
+    "wantAway": "Ayrılma isteği",
+    "listed": "Satış listesinde olması",
+    "contract": "Sözleşme belirsizliği"
+  },
+  "talk": {
+    "topic": {
+      "0": "Öv",
+      "1": "Eleştir",
+      "2": "Forma sözü ver",
+      "3": "Sözleşme sözü ver",
+      "4": "Ayrılmasına izin ver",
+      "5": "Kalmaya ikna et"
+    },
+    "wait": "Bu oyuncuyla yeni görüştün; {{count}} gün sonra yeniden konuşabilirsin.",
+    "none": "Şu an açılacak bir konu yok.",
+    "reaction": {
+      "delighted": "{{name}} övgüden çok memnun kaldı.",
+      "pleased": "{{name}} teşekkür etti.",
+      "unmoved": "{{name}} söylediklerinden pek etkilenmedi.",
+      "firedUp": "{{name}} eleştiriyi kabul etti; kendini göstermek istiyor.",
+      "hurt": "{{name}} eleştiriye bozuldu.",
+      "unfair": "{{name}} eleştiriyi haksız buldu.",
+      "trusts": "{{name}} sözüne güveniyor.",
+      "convinced": "{{name}} ikna oldu; kalıp savaşacak.",
+      "refused": "{{name}} fikrini değiştirmedi."
+    },
+    "promised": {
+      "0": "Önümüzdeki haftalarda ona forma vermezsen sözün tutulmamış sayılır.",
+      "1": "Süre dolmadan sözleşmesini yenilemezsen sözün tutulmamış sayılır.",
+      "2": "Onu satış listesine koy; süre dolduğunda hâlâ listede değilse sözün tutulmamış sayılır."
+    }
+  },
+  "teamTalk": {
+    "open": {
+      "pre": "Maç önü konuşması",
+      "half": "Devre arası konuşması",
+      "post": "Maç sonu konuşması"
+    },
+    "title": {
+      "pre": "Maç önü konuşması",
+      "half": "Devre arası konuşması",
+      "post": "Maç sonu konuşması"
+    },
+    "context": {
+      "pre": {
+        "0": "Kâğıt üzerinde favori sizsiniz.",
+        "1": "Denk bir maç bekleniyor.",
+        "2": "Rakip kâğıt üzerinde daha güçlü."
+      },
+      "half": {
+        "0": "Devreye geride girdiniz.",
+        "1": "Devre berabere bitti.",
+        "2": "Devreye önde girdiniz."
+      },
+      "post": {
+        "0": "Maçı kaybettiniz.",
+        "1": "Maç berabere bitti.",
+        "2": "Maçı kazandınız."
+      }
+    },
+    "tone": {
+      "0": "Sakin konuş",
+      "1": "Yüreklendir",
+      "2": "Sert konuş",
+      "3": "Öv"
+    },
+    "line": {
+      "0": "Planımıza sadık kalın, işinizi yapın.",
+      "1": "Size güveniyorum, çıkın ve gösterin.",
+      "2": "Bundan fazlasını bekliyorum.",
+      "3": "Harika gidiyorsunuz, böyle devam."
+    },
+    "reaction": {
+      "good": "Oyuncular konuşmadan olumlu etkilendi.",
+      "flat": "Konuşma soyunma odasında pek bir şey değiştirmedi.",
+      "bad": "Konuşma oyuncuların moralini bozdu."
+    },
+    "halfNote": "Devre arası konuşması yalnızca bu maçın ikinci yarısını etkiler."
   }
 }

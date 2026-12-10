@@ -131,6 +131,7 @@ export function createGame(options: NewGameOptions): GameState {
     news: [],
     nextNewsId: 1,
     press: null,
+    talk: { fixture: -1, used: 0 },
     pending: null,
     live: null,
     lastMatch: null,

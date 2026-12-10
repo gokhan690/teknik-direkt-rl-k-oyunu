@@ -108,6 +108,12 @@ function buildSample(): GameState {
   const upcoming = game.fixtures.find((f) => !f.played && (f.home === 1 || f.away === 1))!;
   game.press = { fixture: upcoming.id, phase: 0, topics: [0, 2], promised: 1 };
   game.user.presets[0] = JSON.parse(JSON.stringify(club.tactic)) as typeof club.tactic;
+  // Şema v11: verilmiş bir söz, ayrılmak isteyen bir oyuncu ve yapılmış bir maç önü konuşması.
+  const mine = game.players.filter((p) => p.clubId === club.id);
+  mine[0]!.promise = { kind: 0, due: game.today + 60, base: mine[0]!.stats.apps };
+  mine[0]!.talked = game.today;
+  mine[1]!.wantAway = true;
+  game.talk = { fixture: upcoming.id, used: 1 };
   return game;
 }
 

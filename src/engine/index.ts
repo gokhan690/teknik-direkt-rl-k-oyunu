@@ -97,3 +97,6 @@ export { takeJob } from './career/jobs';
 export type { CareerView, JobRow } from './views/career';
 export { answerPress, type PressOutcome } from './career/press';
 export type { NewsItemView, PressView } from './views/press';
+export { talkToPlayer, teamTalk, type TalkOutcome, type TeamTalkOutcome } from './dynamics/talks';
+export type { MoodFactor } from './dynamics/dynamics';
+export type { DynamicsGroup, DynamicsRow, DynamicsView } from './views/dynamics';

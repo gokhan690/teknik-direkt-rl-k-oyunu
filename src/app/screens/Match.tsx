@@ -16,6 +16,7 @@ import { frameKind, type Frame } from '../ui/pitchLayout';
 import { Sheet } from '../ui/Sheet';
 import { Loading, SectionTitle } from '../ui/SubHeader';
 import { Segment, Tabs } from '../ui/Tabs';
+import { TeamTalk } from '../ui/TeamTalk';
 
 /** Hız kademesi → her adımda oynanan maç saniyesi (adımlar 450 ms arayla atılır). */
 const SPEEDS = [
@@ -69,6 +70,7 @@ function PreMatch() {
           </div>
         )}
         <p className="text-sm text-muted">{t('match.preHint')}</p>
+        <TeamTalk />
         <Button block className="h-12" onClick={() => navigate('/game/squad?tab=tactic')} data-testid="pre-tactic">
           {t('match.toTactic')}
         </Button>
@@ -203,6 +205,11 @@ function LiveMatch() {
           {t('match.quickResult')}
         </Button>
       </div>
+      {period === 2 && (
+        <div className="px-3 pt-3">
+          <TeamTalk />
+        </div>
+      )}
       <div className="mt-3">
         <Tabs
           label={t('match.sections')}

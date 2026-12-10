@@ -11,10 +11,11 @@ import { Sheet } from '../ui/Sheet';
 import { Loading } from '../ui/SubHeader';
 import { Segment, Tabs } from '../ui/Tabs';
 import { Tactics } from './Tactics';
+import { Dynamics } from './Dynamics';
 import { Training } from './Training';
 import { Youth } from './Youth';
 
-const SQUAD_TABS = ['players', 'tactic', 'training', 'youth'] as const;
+const SQUAD_TABS = ['players', 'tactic', 'dynamics', 'training', 'youth'] as const;
 type SquadTab = (typeof SQUAD_TABS)[number];
 
 const SORTS = ['lineup', 'ovr', 'age', 'value', 'wage', 'cond', 'goals'] as const;
@@ -49,7 +50,7 @@ export function Squad() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const raw = params.get('tab');
-  const tab: SquadTab = raw === 'tactic' || raw === 'training' || raw === 'youth' ? raw : 'players';
+  const tab: SquadTab = raw === 'tactic' || raw === 'dynamics' || raw === 'training' || raw === 'youth' ? raw : 'players';
   const squad = useQuery('squad', {});
   const catalog = useQuery('catalog');
   const [columns, setColumns] = useState<ColumnSet>('general');
@@ -78,6 +79,8 @@ export function Squad() {
       />
       {tab === 'tactic' ? (
         <Tactics />
+      ) : tab === 'dynamics' ? (
+        <Dynamics />
       ) : tab === 'training' ? (
         <Training />
       ) : tab === 'youth' ? (

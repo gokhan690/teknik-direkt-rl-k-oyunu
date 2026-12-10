@@ -490,6 +490,14 @@ test('canlı maç: anlatım akar, oyuncu değişir, devre arası ve maç sonu ge
   await toFirstMatch(page);
   await expect(page.getByTestId('pre-match')).toBeVisible();
   await shot(page, '15-mac-oncesi');
+  // Maç önü takım konuşması: bir kez yapılır.
+  await page.getByTestId('team-talk-open').click();
+  await expect(page.getByTestId('team-talk-tone')).toHaveCount(4);
+  await shot(page, '72-takim-konusmasi');
+  await page.getByTestId('team-talk-tone').nth(1).click();
+  await expect(page.getByTestId('team-talk-outcome')).toBeVisible();
+  await page.getByTestId('team-talk-close').click();
+  await expect(page.getByTestId('team-talk-open')).toHaveCount(0);
 
   await page.getByTestId('match-start').click();
   await expect(page.getByTestId('live-match')).toBeVisible();
@@ -536,6 +544,12 @@ test('canlı maç: anlatım akar, oyuncu değişir, devre arası ve maç sonu ge
   await page.getByTestId('match-toggle').click();
   await expect(page.getByTestId('match-second-half')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId('match-status')).toHaveText('Devre arası');
+  await page.getByTestId('team-talk-open').click();
+  await expect(page.getByTestId('team-talk-tone')).toHaveCount(4);
+  await page.getByTestId('team-talk-tone').nth(1).click();
+  await expect(page.getByTestId('team-talk-outcome')).toBeVisible();
+  await page.getByTestId('team-talk-close').click();
+  await expect(page.getByTestId('team-talk-open')).toHaveCount(0);
   await page.getByTestId('match-second-half').click();
   await expect(page.getByTestId('match-finish')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId('match-status')).toHaveText('Maç bitti');
@@ -545,6 +559,12 @@ test('canlı maç: anlatım akar, oyuncu değişir, devre arası ve maç sonu ge
   await expect(page.getByTestId('report')).toBeVisible();
   await expect(page.getByTestId('score')).toHaveText(score ?? '');
   await shot(page, '18-mac-raporu');
+  await page.getByTestId('team-talk-open').click();
+  await expect(page.getByTestId('team-talk-tone')).toHaveCount(4);
+  await page.getByTestId('team-talk-tone').nth(1).click();
+  await expect(page.getByTestId('team-talk-outcome')).toBeVisible();
+  await page.getByTestId('team-talk-close').click();
+  await expect(page.getByTestId('team-talk-open')).toHaveCount(0);
   await page.getByTestId('tab-ratings').click();
   await expect(page.getByTestId('report-ratings').locator('li')).not.toHaveCount(0);
   await expect(page.getByTestId('continue')).toHaveText('Devam et');
@@ -700,4 +720,24 @@ test('basın, haberler ve taktik derinliği: oyuncu talimatı, kayıtlı düzen,
   await page.getByTestId('tab-news').click();
   await expect(page.getByTestId('news-item').or(page.getByTestId('news-empty')).first()).toBeVisible();
   await shot(page, '68-haberler');
+
+  // Kadro dinamikleri: atmosfer, hiyerarşi, etkenler ve birebir görüşme.
+  await page.goto('/#/game/squad?tab=dynamics');
+  await expect(page.getByTestId('dynamics')).toBeVisible();
+  await expect(page.getByTestId('dyn-atmosphere')).not.toHaveText('');
+  await expect(page.getByTestId('dyn-row').nth(10)).toBeVisible();
+  await expect(page.getByTestId('dyn-group').first()).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await shot(page, '71-dinamikler');
+  await page.getByTestId('dyn-row').first().click();
+  await expect(page.getByTestId('dyn-sheet')).toBeVisible();
+  await page.getByTestId('talk-topic-0').click();
+  await expect(page.getByTestId('talk-outcome')).toBeVisible();
+  await expect(page.getByTestId('talk-delta')).not.toHaveText('');
+  await shot(page, '73-gorusme');
+  await page.getByTestId('talk-close').click();
+  // Aynı oyuncuyla hemen yeniden görüşülmez.
+  await page.getByTestId('dyn-row').first().click();
+  await expect(page.getByTestId('dyn-sheet')).toBeVisible();
+  await expect(page.getByTestId('talk-topic-0')).toHaveCount(0);
 });
