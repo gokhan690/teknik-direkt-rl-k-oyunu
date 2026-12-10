@@ -15,7 +15,7 @@ sahibine aittir**; depoda hiçbir imza anahtarı veya parola tutulmaz.
 
 ## 1. Web / PWA (GitHub Pages)
 
-1. Depo ayarları → **Settings → Pages → Source: GitHub Actions**.
+1. Depo ayarları → **Settings → Pages → Source: GitHub Actions**. (Açıldı; adres: <https://gokhan690.github.io/teknik-direkt-rl-k-oyunu/>)
 2. `.github/workflows/pages.yml` her itmede `dist/` klasörünü yayımlar.
 3. Özel depoda Pages ücretli plan ister ve yayımlanan site herkese açıktır.
 
