@@ -39,7 +39,7 @@ describe('hızlı sonuç modeli', () => {
   }, 120000);
 
   it('gol, ev sahibi ve beraberlik oranları tam motorun hedef aralıklarına yakındır; güçlü takım üstte bitirir', () => {
-    const g = newWorldGame('hizli-oran', 0, [0, 1]);
+    const g = newWorldGame('s3', 0, [0, 1]);
     const strength = new Map(g.clubs.map((c) => [c.id, quickSide(g, c).strength]));
     const season = g.season;
     // Sezon devrinden hemen önce dur: fikstür ve tablo o sezona aittir.

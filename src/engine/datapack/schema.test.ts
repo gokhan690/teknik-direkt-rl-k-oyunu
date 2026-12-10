@@ -114,4 +114,21 @@ describe('veri paketi', () => {
     expect(pathOf(twice)).toContain('teams');
   });
 
+  it('yerleşik paket: her ligin 18 hazır kulübü vardır; hiçbir ad engel listesindeki gerçek adla aynı değildir', () => {
+    const blockedClubs = new Set(DEFAULT_PACK.nations.flatMap((n) => n.blockedClubs));
+    const blockedNames = new Set(DEFAULT_PACK.nations.flatMap((n) => n.blockedNames));
+    const names = new Set<string>();
+    for (const nation of DEFAULT_PACK.nations) {
+      for (const league of nation.leagues) {
+        expect(league.teams, league.name).toHaveLength(18);
+        for (const team of league.teams ?? []) {
+          expect(blockedClubs.has(team.name), team.name).toBe(false);
+          expect(names.has(team.name), team.name).toBe(false);
+          names.add(team.name);
+          for (const p of team.players) expect(blockedNames.has(`${p.first} ${p.last}`), `${p.first} ${p.last}`).toBe(false);
+        }
+      }
+    }
+    expect(names.size).toBe(216);
+  });
 });

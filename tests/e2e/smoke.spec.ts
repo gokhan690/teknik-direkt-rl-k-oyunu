@@ -787,7 +787,7 @@ test('basın, haberler ve taktik derinliği: oyuncu talimatı, kayıtlı düzen,
   await expect(page.getByTestId('intl-player')).toHaveCount(23);
   await page.getByTestId('intl-nation').nth(3).click();
   await expect(page.getByTestId('intl-nation').nth(3)).toHaveAttribute('aria-pressed', 'true');
-  expect(await page.getByTestId('intl-player').count()).toBeGreaterThanOrEqual(18);
+  expect(await page.getByTestId('intl-player').count()).toBeGreaterThanOrEqual(11);
   await expectNoHorizontalScroll(page);
   await shot(page, '78-milli-kadro');
 

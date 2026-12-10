@@ -98,13 +98,33 @@ function makeCode(city: string, word: string, used: Set<string>, turkish: boolea
       return code;
     }
   }
+  // Baş harfler tükendiyse: adın harflerinden sırayla üçlüler, en sonda harf + sayı.
+  const all = (c + w).padEnd(3, 'X');
+  for (let a = 0; a < all.length; a++) {
+    for (let b = a + 1; b < all.length; b++) {
+      for (let d = b + 1; d < all.length; d++) {
+        const code = all[a]! + all[b]! + all[d]!;
+        if (!used.has(code)) {
+          used.add(code);
+          return code;
+        }
+      }
+    }
+  }
   for (let i = 0; ; i++) {
-    const code = (c.slice(0, 2) + String(i % 10)).padEnd(3, 'X');
+    const code = all.slice(0, 1) + String(i).padStart(2, '0');
     if (!used.has(code)) {
       used.add(code);
       return code;
     }
   }
+}
+
+/** Hazır kulübün kısa kodu için ayırt edici sözcük: "FC", "1." gibi ekler atlanır. */
+function codeWords(name: string): [string, string] {
+  const words = name.split(/[\s.&-]+/).filter((part) => part.length > 3 && !/^\d/.test(part));
+  const first = words[0] ?? name;
+  return [first, words[1] ?? ''];
 }
 
 export function leagueRep(league: PackLeague, index: number): number {
@@ -264,7 +284,7 @@ function generateNation(pack: DataPack, seed: string, nationIndex: number, start
         id,
         name,
         short: team ? team.short : word.length > 0 && shared ? word : seat.city,
-        code: team ? makeCode(team.short, team.name, usedCodes, nation.code === 'TUR') : makeCode(seat.city, word, usedCodes, nation.code === 'TUR'),
+        code: team ? makeCode(...codeWords(team.name), usedCodes, nation.code === 'TUR') : makeCode(seat.city, word, usedCodes, nation.code === 'TUR'),
         nation: nationIndex,
         city: team ? team.city : seat.city,
         colors: team ? [...team.colors] : [...nation.colors[colorIndex]!],

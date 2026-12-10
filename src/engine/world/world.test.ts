@@ -88,8 +88,9 @@ describe('dünya üretimi', () => {
     expect(share(1)).toBeGreaterThan(0.15);
     expect(share(1)).toBeLessThan(0.45);
     expect(share(2)).toBeLessThan(share(1));
-    // Yabancı oyuncunun adı kendi ülkesinin havuzundan gelir.
-    const sample = w.players.find((p) => p.clubId !== null && p.nation !== w.clubs[p.clubId]!.nation)!;
+    // Üretilen (pakette adı verilmemiş) yabancı oyuncunun adı kendi ülkesinin havuzundan gelir.
+    const listed = new Set(DEFAULT_PACK.nations.flatMap((n) => n.leagues.flatMap((l) => (l.teams ?? []).flatMap((t) => t.players.map((q) => `${q.first} ${q.last}`)))));
+    const sample = w.players.find((p) => !listed.has(`${p.first} ${p.last}`) && p.clubId !== null && p.nation !== w.clubs[p.clubId]!.nation)!;
     expect(DEFAULT_PACK.nations[sample.nation]!.lastNames).toContain(sample.last);
   });
 
@@ -155,6 +156,30 @@ describe('hazır kadro adları', () => {
     const best = pos.indexOf(Math.max(...pos));
     return best === P.GK ? 'G' : best <= P.WBR ? 'D' : best <= P.MR ? 'M' : 'F';
   };
+
+  it('yerleşik paket: kulüpler paketteki sırayla ve adla gelir; adlı oyuncular kadrodadır', () => {
+    const w = wholeWorld('adlar');
+    let clubId = 0;
+    DEFAULT_PACK.nations.forEach((nation, ni) => {
+      for (const league of nation.leagues) {
+        for (const team of league.teams ?? []) {
+          const club = w.clubs[clubId++]!;
+          expect(club.name).toBe(team.name);
+          expect(club.city).toBe(team.city);
+          expect(club.nation).toBe(ni);
+          const squad = w.players.filter((p) => p.clubId === club.id);
+          const full = new Set(squad.map((p) => `${p.first} ${p.last}`));
+          const keepers = team.players.filter((p) => p.pos === 'G').length;
+          const expected = team.players.filter((p, i) => p.pos !== 'G' || team.players.slice(0, i).filter((q) => q.pos === 'G').length < 3);
+          for (const p of expected) expect(full.has(`${p.first} ${p.last}`), `${team.name}: ${p.first} ${p.last}`).toBe(true);
+          expect(keepers).toBeLessThanOrEqual(3);
+          const limit = nation.foreignLimit;
+          if (limit > 0) expect(squad.filter((p) => p.nation !== ni).length, team.name).toBeLessThanOrEqual(limit - 2);
+        }
+      }
+    });
+    expect(clubId).toBe(216);
+  });
 
   it('ilk ad hattının en yetenekli oyuncusuna gider; yetenekler değişmez; uyruk paketteyse uygulanır', () => {
     const pack = JSON.parse(JSON.stringify(DEFAULT_PACK)) as DataPack;

@@ -778,6 +778,20 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
 - basitleştirildi: iOS projesi depoda yok (macOS + Xcode gerekir; adımlar RELEASE.md'de). APK bu ortamda derlenemedi
   (Android SDK yok); doğrulama CI iş akışındadır. `appId` yer tutucudur (`com.teknikdirektor.app`), mağaza öncesi kesinleşmeli.
 
+### Benzetilmiş adlar (Faz 5 sonrası, kullanıcı kararı)
+
+- ✅ Paket şeması: lig başına isteğe bağlı `teams` (ad, kısa ad, şehir, renk, adlı oyuncular). Yerleşik pakette 12 ligin
+  216 kulübü ve ~2.700 kadro oyuncusu, gerçek adların bir iki harfi değiştirilerek yazıldı; birebir gerçek ad
+  `validatePack` engel listeleriyle reddedilir. Durum şekli değişmedi (şema v13); eski kayıtlar eski adlarıyla kalır.
+- ✅ Adlar aynı hattaki en yetenekli üretilmiş oyuncuya verilir; yetenek, yaş, sözleşme tohumdan üretilir.
+  Altyapı, serbest oyuncular ve yeni gelenler ad havuzundan üretilmeye devam eder.
+- Veri bellekten (2025-26 sezonu) derlendi, çevrimiçi doğrulanmadı: alt liglerde ve kış transferlerinde hata olabilir;
+  bazı 2. lig kulüplerinin adlı oyuncusu yok (kadro tamamen üretilir).
+- basitleştirildi: pakette 6 ülke olduğundan, uyruğu bu ülkelerin dışında olan oyuncular (Brezilyalı, Nijeryalı…)
+  oyunda bu 6 ülkeden birinin uyruğuyla görünür. Yaşlar ve mevkiler gerçek oyuncuyla eşleşmez (yalnızca hat eşleşir).
+- basitleştirildi: tek ülkeli oyunda diğer milli takımların havuzu küçüldü (e2e eşiği 18 → 11).
+- Mağaza riski: harf oynatmalı adlar gerçek markalara çok yakındır; mağazaya çıkmadan önce yeniden değerlendirilmeli.
+
 
 ---
 
