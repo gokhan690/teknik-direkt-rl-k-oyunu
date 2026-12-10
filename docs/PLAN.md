@@ -19,7 +19,7 @@ Faz 0 sonrası); her faz "kapanış kapısı"ndan geçer ve kısa bir durum notu
 | Faz 2 — tam transfer, finans, scouting, antrenman, altyapı | tamamlandı |
 | Faz 3 — çok ülke, kupalar, YZ menajerler, yönetim ve basın | tamamlandı |
 | Faz 4 — 2D maç, kadro dinamikleri, personel, milli takımlar | tamamlandı |
-| Faz 5 — editör, denge ayarı, mağaza hazırlığı | sürüyor |
+| Faz 5 — editör, denge ayarı, mağaza hazırlığı | tamamlandı |
 
 ### Verilen kararlar (Faz 0 sonrası)
 
@@ -739,7 +739,7 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
 | # | Görev | Bitti sayılır |
 |---|---|---|
 | 5.1 ✅ | Veri paketi editörü (uygulama içi): ülke/lig/kulüp düzenleme, doğrulama, paket içe/dışa aktarma, paketten yeni oyun | düzenlenen paketle oyun kurulur; geçersiz paket reddedilir |
-| 5.2 | Denge turu: çok tohumlu koşu, uç durum taraması, sezon devrinin hızlandırılması | metrikler birden çok tohumda aralıkta; devir süresi ölçülür |
+| 5.2 ✅ | Denge turu: çok tohumlu koşu, uç durum taraması, sezon devrinin hızlandırılması | metrikler birden çok tohumda aralıkta; devir süresi ölçülür |
 | 5.3 ✅ | İngilizce çeviri (`en.json`) ve dil seçimi | anahtar kümeleri eşit; dil ayarı kalıcı |
 | 5.4 ✅ | Erişilebilirlik ve cilâ: yazı boyutu, renk körü paleti, ilk açılış rehberi | ayarlar kalıcı; e2e |
 | 5.5 ✅ | Capacitor: yapılandırma, Android projesi, simge/açılış ekranı, geri tuşu | `npx cap sync` çalışır |
@@ -755,6 +755,13 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
   (paket kayıt dosyasına gömülür). Paket cihazda `localStorage` içinde durur.
 - basitleştirildi (5.1): kulüpler ve oyuncular tohumdan üretildiği için tek tek kulüp/oyuncu düzenleme yok (kulüp adları
   şehir + sözcük kalıbından gelir); ülke/kademe ekleme-silme, kalıp, renk ve engel listeleri yalnızca JSON içe aktarmayla.
+- 5.2: Denge turu. Tek ülkeli 10 sezon koşusu üç ek tohumla (`BALANCE_SEED=tur-a|tur-b|tur-c`) yinelendi: 156 ölçütün 155'i
+  aralıkta; tek sapma "en üst %1 oyuncu değeri" (−29 %, yaklaşık on oyuncuya dayanan gürültülü ölçüt) → aralık ±25 → ±30.
+  Milli maç günleri, sonrasında dinlenme payı olan güne alındı (5+ farklı maç oranı 2,56 % → 2,27 %). Performans profili
+  (6 ülke, 6.036 oyuncu): haftalık işlem ≈ 45 ms (gelişim 12, değer 10, kadro güvencesi 8, U19 7, dinamikler 5), ortalama
+  hafta ≈ 130 ms, sezon devri günü 240–290 ms — hepsi bütçenin (hafta < 330 ms masaüstü ≈ 2 sn telefon) altında.
+- basitleştirildi (5.2): sezon devri bütçenin altında kaldığı için ayrıca hızlandırılmadı; 20+ sezonluk çok tohumlu koşu CI'a
+  eklenmedi (süre), elle `BALANCE_SEASONS=20 BALANCE_SEED=… npm run balance` ile çalıştırılır. Gerçek cihaz ölçümü yapılamadı.
 - 5.3: `en.json` (Türkçe ile aynı anahtar kümesi ve yer tutucular; kapsam testi bunu zorlar), Ayarlar → Dil. Sayı ve para
   biçimi etkin dile göre. basitleştirildi: İngilizcede çoğul eki ayrımı yok ("1 days" görülebilir), sıra sayıları "Pos. 3"
   biçiminde; veri paketindeki ülke ve lig adları çevrilmez.

@@ -14,6 +14,8 @@ npm run balance     # arayüzsüz denge testi + metrik raporu
 npm run build       # üretim derlemesi (PWA)
 npm run e2e         # Playwright duman testi (360×740); önce build gerekir
 node scripts/gen-icons.mjs   # public/icon.svg dosyasından PWA simgelerini yeniden üretir
+node scripts/gen-android-assets.mjs   # Android simgeleri + açılış ekranı
+npm run android:sync   # build + Capacitor eşitleme (Android projesi: android/)
 npm run check       # lint + typecheck + test + build
 ```
 
@@ -75,7 +77,8 @@ Bir işi bitmiş saymadan önce `npm run check` yeşil olmalı; arayüze dokunul
 - "Devam et" butonu her ekranda sabit ve aynı yerde (alt sekmenin hemen üstü).
 - Dokunma hedefi en az 44 px. Koyu tema varsayılan.
 - Özellikler sayı + renk kodu ile gösterilir.
-- Dil Türkçe; her metin i18n anahtarından gelir (İngilizce sonra eklenecek).
+- Varsayılan dil Türkçe; her metin i18n anahtarından gelir. `en.json` aynı anahtar kümesini taşır (kapsam testi zorlar):
+  yeni anahtar iki dosyaya birlikte eklenir.
 
 ## Çalışma düzeni
 
