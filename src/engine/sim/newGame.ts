@@ -1,5 +1,7 @@
 /** Yeni oyun: tohumdan dünyayı üretir, ilk sezonun fikstürünü ve takvim olaylarını kurar. */
 
+import { ensureManagers, setTargets } from '../career/managers';
+import { deriveRng } from '../core/rng';
 import { seedKnowledge } from '../scout/scouting';
 import { seedU19 } from '../youth/u19';
 import { sellSeasonTickets } from '../finance/finance';
@@ -122,7 +124,10 @@ export function createGame(options: NewGameOptions): GameState {
     comps: world.comps,
     fixtures: [],
     transfers: { window: 1, offers: [], nextOfferId: 1, history: [], shortlist: [], installments: [], clauses: [] },
-    user: { clubId },
+    user: { clubId, rep: world.clubs[clubId]!.rep, since: startDay, fired: false, offers: [] },
+    managers: [],
+    nextManagerId: 1,
+    jobs: [],
     pending: null,
     live: null,
     lastMatch: null,
@@ -131,6 +136,8 @@ export function createGame(options: NewGameOptions): GameState {
     world: { active },
     cups: [],
   };
+  ensureManagers(state, deriveRng(seed, 'managers', 0));
+  setTargets(state);
   seedU19(state);
   seedKnowledge(state);
   for (const c of state.clubs) {

@@ -99,6 +99,19 @@ export function stateProblems(state: GameState, limit = 20): string[] {
       else if (!undrawn && (!cup.clubs.includes(f.home) || !cup.clubs.includes(f.away))) add(`kupa fikstürü ${i}: katılımcı değil`);
     }
   });
+  const seats = new Set<number>();
+  for (const m of state.managers) {
+    if (m.id >= state.nextManagerId) add(`menajer kimliği: ${m.id}`);
+    if (m.clubId === null) continue;
+    if (state.clubs[m.clubId]?.manager !== m.id || seats.has(m.clubId)) add(`menajer ${m.id}: kulüp`);
+    seats.add(m.clubId);
+  }
+  for (const club of state.clubs) {
+    if (club.manager !== null && !seats.has(club.id)) add(`kulüp ${club.id}: menajer`);
+    if (club.id === state.user.clubId && club.manager !== null) add('kullanıcı kulübünde menajer');
+  }
+  for (const job of state.jobs) if (!state.clubs[job.club] || state.clubs[job.club]!.manager !== null) add(`iş ilanı: ${job.club}`);
+  for (const id of state.user.offers) if (!state.clubs[id]) add(`iş teklifi: ${id}`);
   if (!state.clubs[state.user.clubId]) add('kullanıcı kulübü');
   if (state.pending?.kind === 'match' && !state.fixtures[state.pending.fixture]) add('bekleyen maç');
   if (state.live !== null && state.pending?.kind !== 'match') add('canlı maç bekleyen maç olmadan');

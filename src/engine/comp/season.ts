@@ -4,6 +4,7 @@
  */
 
 import { BALANCE } from '../balance';
+import { boardSeasonEnd, managersNewSeason } from '../career/managers';
 import { clamp } from '../core/detMath';
 import { ageOn, fromYmd, nextWeekday } from '../core/gameDate';
 import { deriveRng, type Rng } from '../core/rng';
@@ -159,6 +160,7 @@ export function endSeason(state: GameState): void {
   const userComp = userClub.comp;
   const userPos = state.comps[userComp]!.table.findIndex((r) => r.club === userClub.id) + 1;
   updateCoefficients(state);
+  boardSeasonEnd(state);
   const archive: SeasonArchive = { season: state.season, comps, awards, cups: cupSummaries(state), userClub: userClub.id, userPos, userComp };
   state.archive.push(archive);
   if (state.archive.length > HISTORY_LIMIT) state.archive.shift();
@@ -400,6 +402,7 @@ export function startSeason(state: GameState): void {
     addInboxItem(state, 'inbox.sponsorAuto', { amount: sponsor.amount, years: sponsor.until - state.season + 1 }, { t: 'finance', id: 0 });
   }
   if (notes.wageRule > 0) addInboxItem(state, 'inbox.wageRule', { ratio: notes.wageRule, limit: Math.round(BALANCE.finance.wageRule * 100) }, { t: 'finance', id: 0 });
+  managersNewSeason(state);
   for (const club of state.clubs) {
     if (club.id === state.user.clubId) continue;
     pickLineup(club.tactic, squadOf(state, club), () => true, state.comps[club.comp]!.rules.bench);

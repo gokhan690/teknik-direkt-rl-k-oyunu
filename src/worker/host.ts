@@ -5,7 +5,7 @@
  */
 
 import {
-  acceptCounter, acknowledgeSeasonEnd, advance, autoPickUserLineup, counterOffer, createGame, dateView, deserializeGame, EngineError,
+  acceptCounter, acknowledgeSeasonEnd, takeJob, advance, autoPickUserLineup, counterOffer, createGame, dateView, deserializeGame, EngineError,
   finishUserMatch, makeOffer, markInboxRead, previewClubs, proposeContract, releaseOwnPlayer, renewContract,
   cancelScouting, chooseSponsor, promoteUserYouth, releaseUserYouth, repayLoan, setPlayerFocus, setTraining, startScouting, respondOffer, reviseOffer, runQuery, serializeGame, setForLoan, setListed, setTicketPrice, startUserProject, takeLoan, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
   userMatchTactic, userSubstitute, withdrawOffer, type GameState, type SaveEnvelope,
@@ -176,6 +176,8 @@ export class EngineHost {
       }
       case 'ackSeasonEnd':
         return this.mutate((g) => acknowledgeSeasonEnd(g)) ?? null;
+      case 'takeJob':
+        return this.mutate((g) => takeJob(g, request.args.clubId)) ?? null;
       case 'setTactic':
         return this.mutate((g) => setUserTactic(g, request.args.tactic)) ?? null;
       case 'setFormation':

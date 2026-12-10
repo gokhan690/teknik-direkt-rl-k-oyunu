@@ -255,6 +255,37 @@ export const BALANCE = {
     moraleResult: [4, 0, -4],
     moraleDrift: 0.08,
   },
+  /** Yönetim güveni, menajer değişimi ve iş piyasası. */
+  board: {
+    /** Aylık: beklenen sıradan her basamak sapma için güven değişimi ve sınırları. */
+    perPlace: 1.2,
+    maxGain: 5,
+    maxDrop: 9,
+    /** Sezon sonu: basamak başına değişim ve sınır; kupa şampiyonluğu primi. */
+    seasonPerPlace: 3,
+    seasonMax: 25,
+    cupBonus: 12,
+    /** Ay kontrolünden önce oynanmış olması gereken en az lig maçı. */
+    minGames: 8,
+    /** Güven bu değerin altına inerse uyarı / kovulma (sezon içi ve sezon sonu). */
+    warnAt: 35,
+    fireAt: 18,
+    fireAtSeason: 30,
+    /** Yeni menajere tanınan süre (gün). */
+    grace: 150,
+    /** Boş koltuk bu kadar gün sonra YZ menajerle dolar. */
+    vacancyDays: 14,
+    /** Kullanıcının başvurabileceği kulüp: kulüp itibarı ≤ menajer itibarı × oran. */
+    jobRepRatio: 1.08,
+    /** Kovulunca menajer itibarı bu oranla çarpılır; kapısı açılan kulüp sayısı. */
+    firedRep: 0.88,
+    firedOffers: 3,
+    /** Sezon sonunda menajer itibarı, performansın karşılığına bu oranda yaklaşır. */
+    repDrift: 0.3,
+    /** Boştaki menajer havuzu: kulüp sayısına oranı; emeklilik yaşı. */
+    pool: 0.2,
+    retireAge: 68,
+  },
   /** Kupalar: penaltı atışlarında isabet olasılığı (atıcıların bitiricilik + soğukkanlılığı, kalecinin gücü). */
   cup: {
     penBase: 0.76,

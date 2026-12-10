@@ -1,0 +1,264 @@
+/**
+ * YZ menajerler ve yönetim kurulu: her kulübün bir menajeri, bir sezon beklentisi ve menajere güveni vardır.
+ * Güven lig sırasının beklentiye göre durumuyla ay ay değişir; düşerse menajer kovulur, koltuk bir süre boş
+ * kalır ve boştaki ya da daha küçük bir kulüpte başarılı olmuş bir menajerle dolar.
+ */
+
+import { BALANCE } from '../balance';
+import { clamp } from '../core/detMath';
+import { ageOn, fromYmd } from '../core/gameDate';
+import { deriveRng, type Rng } from '../core/rng';
+import type { Club, GameState, Manager } from '../model/state';
+import { addInboxItem } from '../sim/inbox';
+import { FORMATION_COUNT } from '../tactics/formations';
+import { pickLineup } from '../tactics/select';
+import { createTactic } from '../tactics/tactic';
+import { isAvailable, squadOf } from '../world/lookup';
+import { packNation } from '../world/pack';
+import { pickName } from '../world/names';
+
+const B = BALANCE.board;
+
+export function managerOf(state: GameState, club: Club): Manager | undefined {
+  return club.manager === null ? undefined : state.managers.find((m) => m.id === club.manager);
+}
+
+export function isVacant(state: GameState, club: Club): boolean {
+  return club.manager === null && club.id !== state.user.clubId;
+}
+
+function createManager(state: GameState, rng: Rng, nation: number, rep: number, formation: number): Manager {
+  const name = pickName(rng, packNation(state, nation));
+  const year = state.season - rng.int(36, 62);
+  const manager: Manager = {
+    id: state.nextManagerId++, first: name.first, last: name.last, nation,
+    birth: fromYmd(year, rng.int(1, 12), rng.int(1, 28)),
+    rep: clamp(Math.round(rep), 1, 10000),
+    formation,
+    mentality: clamp(Math.round(rng.normal(3, 0.8)), 2, 4),
+    tempo: rng.int(1, 3),
+    pressing: rng.int(1, 3),
+    passing: rng.int(1, 3),
+    clubId: null,
+    since: state.today,
+  };
+  state.managers.push(manager);
+  return manager;
+}
+
+/** Menajerin anlayışını kulübün taktiğine işler. `rebuild` ise diziliş de menajerin tercihine çevrilir. */
+export function applyStyle(state: GameState, club: Club, manager: Manager, rebuild: boolean): void {
+  if (rebuild && club.tactic.formation !== manager.formation) {
+    club.tactic = createTactic(manager.formation);
+    pickLineup(club.tactic, squadOf(state, club), (p) => isAvailable(p, state.today), state.comps[club.comp]!.rules.bench);
+  }
+  club.tactic.mentality = manager.mentality;
+  club.tactic.tempo = manager.tempo;
+  club.tactic.pressing = manager.pressing;
+  club.tactic.passing = manager.passing;
+}
+
+function appoint(state: GameState, club: Club, manager: Manager, rebuild: boolean): void {
+  manager.clubId = club.id;
+  manager.since = state.today;
+  club.manager = manager.id;
+  club.board.confidence = Math.max(club.board.confidence, 60);
+  club.board.warned = false;
+  state.jobs = state.jobs.filter((j) => j.club !== club.id);
+  applyStyle(state, club, manager, rebuild);
+}
+
+/** Menajeri görevden ayırır (boşa çıkar); koltuk boş kalır. */
+export function dismiss(state: GameState, club: Club, repFactor = 1): void {
+  const manager = managerOf(state, club);
+  club.manager = null;
+  if (manager) {
+    manager.clubId = null;
+    manager.since = state.today;
+    manager.rep = clamp(Math.round(manager.rep * repFactor), 1, 10000);
+  }
+  if (club.id !== state.user.clubId && !state.jobs.some((j) => j.club === club.id)) state.jobs.push({ club: club.id, day: state.today });
+}
+
+function poolSize(state: GameState): number {
+  return Math.max(4, Math.round(state.clubs.length * B.pool));
+}
+
+function topUpPool(state: GameState, rng: Rng): void {
+  let free = 0;
+  for (const m of state.managers) if (m.clubId === null) free++;
+  if (state.clubs.length === 0) return;
+  for (; free < poolSize(state); free++) {
+    const club = state.clubs[rng.int(0, state.clubs.length - 1)]!;
+    createManager(state, rng, club.nation, club.rep * rng.range(0.6, 1.05), rng.int(0, FORMATION_COUNT - 1));
+  }
+}
+
+/**
+ * Menajeri olmayan her YZ kulübüne menajer verir (oyunun başında ve eski kayıtlarda) ve boştaki havuzu
+ * tamamlar. Başlangıçta menajer kulübün var olan dizilişini benimser.
+ */
+export function ensureManagers(state: GameState, rng: Rng): void {
+  for (const club of state.clubs) {
+    if (club.id === state.user.clubId) {
+      club.manager = null;
+      continue;
+    }
+    if (club.manager !== null || state.jobs.some((j) => j.club === club.id)) continue;
+    const manager = createManager(state, rng, club.nation, club.rep * rng.range(0.85, 1.08), club.tactic.formation);
+    appoint(state, club, manager, false);
+  }
+  topUpPool(state, rng);
+}
+
+/** Sezon başı: her ligde itibar sırası beklenen lig sırasıdır; güven ortalamaya doğru çekilir. */
+export function setTargets(state: GameState): void {
+  for (const comp of state.comps) {
+    const ranked = [...comp.clubs].sort((a, b) => state.clubs[b]!.rep - state.clubs[a]!.rep || a - b);
+    ranked.forEach((id, index) => {
+      const board = state.clubs[id]!.board;
+      board.target = index + 1;
+      board.confidence = Math.round(50 + (board.confidence - 50) * 0.6);
+      board.warned = false;
+    });
+  }
+}
+
+function positionOf(state: GameState, club: Club): { pos: number; played: number } {
+  const table = state.comps[club.comp]!.table;
+  const index = table.findIndex((r) => r.club === club.id);
+  return { pos: index + 1, played: index >= 0 ? table[index]!.p : 0 };
+}
+
+function fireUser(state: GameState, club: Club): void {
+  const user = state.user;
+  user.fired = true;
+  user.rep = clamp(Math.round(user.rep * B.firedRep), 1, 10000);
+  // Kapısı açık kulüpler: menajer itibarının altındaki en itibarlı kulüpler (yoksa en küçük kulüpler).
+  const others = state.clubs.filter((c) => c.id !== club.id);
+  const within = others.filter((c) => c.rep <= user.rep).sort((a, b) => b.rep - a.rep || a.id - b.id);
+  const fallback = [...others].sort((a, b) => a.rep - b.rep || a.id - b.id);
+  user.offers = (within.length >= B.firedOffers ? within : fallback).slice(0, B.firedOffers).map((c) => c.id);
+  addInboxItem(state, 'inbox.fired', { club: club.name }, { t: 'board', id: 0 });
+}
+
+/**
+ * Aylık güven güncellemesi ve gereğinde kovulma. Kullanıcının dikkatini gerektiren bir şey olduysa (uyarı,
+ * kovulma) true döner.
+ */
+export function boardMonth(state: GameState): boolean {
+  let attention = false;
+  for (const club of state.clubs) {
+    const board = club.board;
+    if (board.target === 0) continue;
+    const { pos, played } = positionOf(state, club);
+    if (pos === 0 || played < B.minGames) continue;
+    const diff = board.target - pos;
+    const delta = diff >= -2 && diff <= 2 ? 1 : clamp(Math.round(diff * B.perPlace), -B.maxDrop, B.maxGain);
+    board.confidence = clamp(board.confidence + delta, 0, 100);
+    const isUser = club.id === state.user.clubId;
+    const since = isUser ? state.user.since : managerOf(state, club)?.since ?? state.today;
+    const settled = state.today - since >= B.grace;
+    if (isUser) {
+      if (state.user.fired) continue;
+      if (board.confidence < B.fireAt && settled) {
+        fireUser(state, club);
+        attention = true;
+      } else if (board.confidence < B.warnAt && !board.warned) {
+        board.warned = true;
+        addInboxItem(state, 'inbox.boardWarning', { target: board.target, pos }, { t: 'board', id: 0 });
+        attention = true;
+      }
+    } else if (club.manager !== null && board.confidence < B.fireAt && settled) {
+      dismiss(state, club, 0.95);
+    }
+  }
+  return attention;
+}
+
+/** Performansın karşılığı olan itibar: beklentinin her basamak üstü/altı kulüp itibarının %2'si. */
+function earnedRep(club: Club, pos: number): number {
+  return club.rep * (1 + clamp(club.board.target - pos, -10, 10) * 0.02);
+}
+
+/**
+ * Sezon sonu: güvenin son hâli, menajer itibarları ve sezon sonu ayrılıkları. Kupayı kazananın güveni artar.
+ * Kullanıcı kovulduysa true döner.
+ */
+export function boardSeasonEnd(state: GameState): boolean {
+  let fired = false;
+  const winners = new Set<number>();
+  for (const cup of state.cups) if (cup.winner >= 0 && cup.kind !== 1) winners.add(cup.winner);
+  for (const club of state.clubs) {
+    const board = club.board;
+    if (board.target === 0) continue;
+    const { pos } = positionOf(state, club);
+    if (pos === 0) continue;
+    const delta = clamp(Math.round((board.target - pos) * B.seasonPerPlace), -B.seasonMax, B.seasonMax) + (winners.has(club.id) ? B.cupBonus : 0);
+    board.confidence = clamp(board.confidence + delta, 0, 100);
+    const earned = earnedRep(club, pos);
+    if (club.id === state.user.clubId) {
+      const user = state.user;
+      user.rep = clamp(Math.round(user.rep + (earned - user.rep) * B.repDrift), 1, 10000);
+      if (!user.fired && board.confidence < B.fireAtSeason && state.today - user.since >= B.grace) {
+        fireUser(state, club);
+        fired = true;
+      }
+      continue;
+    }
+    const manager = managerOf(state, club);
+    if (!manager) continue;
+    manager.rep = clamp(Math.round(manager.rep + (earned - manager.rep) * B.repDrift), 1, 10000);
+    if (board.confidence < B.fireAtSeason && state.today - manager.since >= B.grace) dismiss(state, club, 0.95);
+  }
+  return fired;
+}
+
+/**
+ * Süresi dolan boş koltukları doldurur: kulübün itibarına en yakın boştaki menajer ya da daha küçük bir
+ * kulüpte itibarı kulübünü aşmış bir menajer (o zaman onun koltuğu boşalır). Haftada bir çağrılır.
+ */
+export function fillVacancies(state: GameState): number {
+  let filled = 0;
+  const due = state.jobs.filter((j) => state.today - j.day >= B.vacancyDays);
+  for (const job of due) {
+    const club = state.clubs[job.club]!;
+    if (!isVacant(state, club)) {
+      state.jobs = state.jobs.filter((j) => j !== job);
+      continue;
+    }
+    let best: Manager | null = null;
+    let bestScore = -1e9;
+    for (const m of state.managers) {
+      let score = -Math.abs(m.rep - club.rep * 0.95);
+      if (m.clubId !== null) {
+        const current = state.clubs[m.clubId]!;
+        // Görevdeki menajer ancak belirgin biçimde büyük bir kulübe ve yerleştikten sonra gider.
+        if (current.rep > club.rep * 0.85 || m.rep < current.rep * 1.03 || state.today - m.since < 300) continue;
+        score -= 150;
+      }
+      if (score > bestScore || (score === bestScore && best !== null && m.id < best.id)) {
+        best = m;
+        bestScore = score;
+      }
+    }
+    if (!best) continue;
+    if (best.clubId !== null) dismiss(state, state.clubs[best.clubId]!);
+    appoint(state, club, best, true);
+    filled++;
+  }
+  return filled;
+}
+
+/** Sezon başı: yaşı gelen menajerler emekli olur, havuz tamamlanır, beklentiler belirlenir. */
+export function managersNewSeason(state: GameState): void {
+  const rng = deriveRng(state.meta.seed, 'managers', state.season);
+  for (const m of state.managers) {
+    if (ageOn(m.birth, state.today) < B.retireAge) continue;
+    if (m.clubId !== null) dismiss(state, state.clubs[m.clubId]!);
+    m.rep = 0;
+  }
+  state.managers = state.managers.filter((m) => m.rep > 0);
+  ensureManagers(state, rng);
+  setTargets(state);
+}

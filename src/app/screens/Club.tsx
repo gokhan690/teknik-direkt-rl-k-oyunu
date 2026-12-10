@@ -7,11 +7,12 @@ import { ClubOverview } from '../ui/ClubOverview';
 import { ListCard, ListRow } from '../ui/ListRow';
 import { Loading, SectionTitle } from '../ui/SubHeader';
 import { Tabs } from '../ui/Tabs';
+import { Career } from './Career';
 import { Facilities } from './Facilities';
 import { Finance } from './Finance';
 
-type Tab = 'overview' | 'finance' | 'facilities' | 'game';
-const TABS: readonly Tab[] = ['overview', 'finance', 'facilities', 'game'];
+type Tab = 'overview' | 'career' | 'finance' | 'facilities' | 'game';
+const TABS: readonly Tab[] = ['overview', 'career', 'finance', 'facilities', 'game'];
 
 function Game() {
   const { t } = useTranslation();
@@ -101,6 +102,7 @@ export function Club() {
         options={TABS.map((value) => ({ value, label: t(`club.tab.${value}`) }))}
       />
       {tab === 'overview' && (view && catalog ? <ClubOverview view={view} catalog={catalog} userClub={userClub} /> : <Loading />)}
+      {tab === 'career' && <Career />}
       {tab === 'finance' && <Finance />}
       {tab === 'facilities' && <Facilities />}
       {tab === 'game' && <Game />}

@@ -55,6 +55,8 @@ export interface Commands {
   /** Kalan süreyi hızlı sonuçla oynar ve maçı kapatır. */
   matchFinish: { args: NoArgs; result: null };
   ackSeasonEnd: { args: NoArgs; result: null };
+  /** Başka bir kulübün başına geçer (boş koltuk ya da kovulduktan sonra kapısı açık kulüp). */
+  takeJob: { args: { clubId: number }; result: null };
 
   // Taktik
   setTactic: { args: { tactic: Tactic }; result: null };

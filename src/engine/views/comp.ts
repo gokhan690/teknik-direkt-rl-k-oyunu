@@ -1,6 +1,7 @@
 /** Müsabaka görünümleri: puan durumu, fikstür, istatistikler, kulüp detayı, sezon özeti. */
 
 import { ageOn } from '../core/gameDate';
+import { managerOf } from '../career/managers';
 import { expectedIncome, wageBill } from '../finance/finance';
 import { EngineError } from '../model/errors';
 import type { ClubSeasonLine, Fixture, GameState, Player, SeasonAward } from '../model/state';
@@ -43,7 +44,7 @@ export interface TableView {
   rounds: number;
 }
 
-function compRef(state: GameState, id: number): CompRef {
+export function compRef(state: GameState, id: number): CompRef {
   const comp = state.comps[id];
   if (!comp) throw new EngineError('game.badCommand', { reason: 'noComp' });
   const nation = state.nations[comp.nation]!;
@@ -203,6 +204,8 @@ export interface ClubView {
   pos: number;
   own: boolean;
   formation: string;
+  /** YZ kulübünün menajeri; koltuk boşsa ya da kullanıcının kulübüyse null. */
+  manager: { name: string; since: DateView; rep: number } | null;
   squadSize: number;
   avgAge: number;
   squadValue: number;
@@ -220,6 +223,7 @@ export function clubView(state: GameState, clubId?: number): ClubView {
   const club = state.clubs[clubId ?? state.user.clubId];
   if (!club) throw new EngineError('game.badCommand', { reason: 'noClub' });
   const own = club.id === state.user.clubId;
+  const manager = managerOf(state, club);
   const squad = squadOf(state, club);
   const comp = state.comps[club.comp]!;
   const mine = state.fixtures.filter((f) => f.home === club.id || f.away === club.id);
@@ -234,6 +238,7 @@ export function clubView(state: GameState, clubId?: number): ClubView {
     pos: comp.table.findIndex((r) => r.club === club.id) + 1,
     own,
     formation: FORMATIONS[club.tactic.formation]?.key ?? '',
+    manager: manager ? { name: `${manager.first} ${manager.last}`, since: dateView(manager.since), rep: repStars(manager.rep) } : null,
     squadSize: squad.length,
     avgAge: squad.length === 0 ? 0 : Math.round((squad.reduce((s, p) => s + ageOn(p.birth, state.today), 0) / squad.length) * 10) / 10,
     squadValue: squad.reduce((s, p) => s + p.value, 0),

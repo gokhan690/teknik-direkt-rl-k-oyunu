@@ -10,6 +10,7 @@ import { developU19, playU19Round } from '../youth/u19';
 import { scoutWeek } from '../scout/scouting';
 import { completeProjects } from '../finance/facilities';
 import { BALANCE } from '../balance';
+import { boardMonth, fillVacancies } from '../career/managers';
 import { fixtureIsActive } from '../comp/cup';
 import { endSeason, ensureSquad, startSeason } from '../comp/season';
 import { fromYmd, toYmd } from '../core/gameDate';
@@ -34,7 +35,7 @@ const S = BALANCE.sim;
 const TR = BALANCE.training;
 
 /** Gün ilerlemesinin neden durduğu. */
-export type StopReason = 'maxDays' | 'match' | 'inbox' | 'seasonEnd';
+export type StopReason = 'maxDays' | 'match' | 'inbox' | 'seasonEnd' | 'fired';
 
 export interface AdvanceOptions {
   /** En fazla kaç gün ilerlenecek (varsayılan 1). Durma noktasına gelinirse daha erken biter. */
@@ -96,6 +97,7 @@ function weekly(state: GameState): void {
   const month = toYmd(state.today).month;
   if (month !== 6 && month !== 7) playU19Round(state);
   scoutWeek(state);
+  fillVacancies(state);
   for (const kind of completeProjects(state)) addInboxItem(state, 'inbox.projectDone', { facility: kind }, { t: 'club', id: user });
 }
 
@@ -127,8 +129,9 @@ function handleEvent(state: GameState, event: ScheduledEvent): StopReason | null
       scheduleEvent(state, month === 12 ? fromYmd(year + 1, 1, 1) : fromYmd(year, month + 1, 1), 'month', PRIORITY.monthly);
       const club = state.clubs[state.user.clubId]!;
       if (club.fin.balance < 0) addInboxItem(state, 'inbox.inDebt', { balance: club.fin.balance }, { t: 'finance', id: 0 });
+      const board = boardMonth(state);
       if ((month === 1 || month === 4) && contractWarnings(state)) return 'inbox';
-      return null;
+      return board ? 'inbox' : null;
     }
     case 'windowOpen':
       state.transfers.window = event.arg;
@@ -188,8 +191,10 @@ function runDay(state: GameState, onMatch?: (match: MatchState, fixture: Fixture
 }
 
 function pendingStop(state: GameState): StopReason | null {
+  // Kovulan menajer yeni kulübünü seçmeden gün ilerlemez (sezon sonu özeti önce kapanır).
+  if (state.pending === null && state.user.fired) state.pending = { kind: 'fired' };
   if (state.pending === null) return null;
-  return state.pending.kind === 'match' ? 'match' : 'seasonEnd';
+  return state.pending.kind === 'match' ? 'match' : state.pending.kind === 'fired' ? 'fired' : 'seasonEnd';
 }
 
 export function advance(state: GameState, options: AdvanceOptions = {}): AdvanceResult {
@@ -202,8 +207,9 @@ export function advance(state: GameState, options: AdvanceOptions = {}): Advance
     const reason = runDay(state, options.onMatch);
     days++;
     options.onDay?.(days, maxDays);
-    if (reason !== null) {
-      stop = reason;
+    const fired = pendingStop(state) === 'fired';
+    if (fired || reason !== null) {
+      stop = fired ? 'fired' : reason!;
       break;
     }
   }

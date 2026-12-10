@@ -582,8 +582,8 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
 | 3.3 ✅ | Ulusal kupa (eleme, kura, uzatma/penaltı), süper kupa; takvim çakışma çözümü | her turda doğru sayıda eşleşme; kupa şampiyonu arşivde |
 | 3.4 ✅ | Kıta kupaları: katılım kuralları, grup + eleme, ülke katsayısı | katılımcılar lig sırasından; çakışan maç günü yok |
 | 3.5 ✅ | Ülkeler arası transfer, yabancı oyuncu sınırı, itibar ve lig gücü | sınır aşılmaz; ülkeler arası para korunumu |
-| 3.6 | YZ menajerler: kişilik/taktik tercihi, işe alınma/kovulma, kulüp değiştirme | her kulübün menajeri var; 10 sezonda değişim aralıkta |
-| 3.7 | Yönetim: sezon beklentisi, güven, uyarı, kovulma; iş ilanları, başvuru, teklif, kulüp değiştirme, işsiz kalma | kovulma ve yeni işe geçiş uçtan uca testli |
+| 3.6 ✅ | YZ menajerler: kişilik/taktik tercihi, işe alınma/kovulma, kulüp değiştirme | her kulübün menajeri var; 10 sezonda değişim aralıkta |
+| 3.7 ✅ | Yönetim: sezon beklentisi, güven, uyarı, kovulma; iş ilanları, başvuru, teklif, kulüp değiştirme, işsiz kalma | kovulma ve yeni işe geçiş uçtan uca testli |
 | 3.8 | Basın: maç önü/sonrası basın toplantısı (yanıt → moral/güven etkisi), haber akışı | yanıtın etkisi testli; metinler i18n |
 | 3.9 | Taktik derinliği: oyuncu talimatları, rakibe özel ayar, duran top düzenleri | talimat ↔ maç istatistiği tekdüzelik testi |
 | 3.10 | Ekranlar: müsabaka seçici, kupa ağacı, kıta sıralamaları, Yönetim, İş arama, Basın, Haberler | e2e; 360 px kuralları |
@@ -626,6 +626,22 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
 - Ülkeler arası transfer aynı havuzdan yürür; çekim gücü kulüp itibarı ve ülke zenginliği (gelir → bütçe) ile gelir.
 - basitleştirildi: sınır maç kadrosuna değil kulüp kadrosuna uygulanır; çifte uyruk, çalışma izni ve yerli
   yetişmiş oyuncu kuralı yok. Ayrı bir "lig gücü" katsayısı yok (itibar zaten ligi yansıtıyor).
+
+**Faz 3 sonuç notları (3.6–3.7, şema v9):**
+
+- `career/managers.ts`: her YZ kulübünün menajeri (ad, uyruk, yaş, itibar, diziliş + anlayış/tempo/pres/pas tercihi) ve
+  boşta bir havuz (kulüp sayısının %20'si). Menajerin tercihi kulübün taktiğine işlenir; yeni gelen menajer dizilişi değiştirir.
+- Yönetim: sezon beklentisi = ligdeki itibar sırası; güven (0–100) ay ay lig sırası ↔ beklenti farkıyla, sezon sonunda
+  daha büyük adımla ve kupa primiyle değişir. Güveni düşen YZ menajer kovulur, koltuk 14 gün boş kalır, sonra boştaki
+  ya da daha küçük kulüpte başarılı bir menajerle dolar (zincirleme boşalma). 68 yaşında emeklilik.
+- Kullanıcı: uyarı (bir kez) → kovulma; kovulunca itibarına uygun 3 kulüp kapısını açar ve biri seçilmeden gün ilerlemez
+  (`pending: 'fired'`, durma nedeni `fired`). `takeJob` komutu boş koltuklara da geçirir (kulüp itibarı ≤ menajer itibarı × 1,08).
+  Kulüp sekmesinde "Yönetim" ekranı: beklenti, güven, itibar, boş koltuklar.
+- Ölçülen (10 sezon): kulüp başına sezonluk menajer değişimi 0,17; sezon sonunda en çok 6 boş koltuk; maç dengesi aralıkta.
+- **Basitleştirildi:** işsiz dönem yok (kovulan menajer hemen bir kulüp seçer; istifa edip boşta bekleme yok); başvuru/mülakat
+  yok, uygun koltuk doğrudan alınır; güven yalnızca lig sırası ve kupa şampiyonluğuna bakar (mali durum ve basın 3.8'de);
+  menajer kişiliği dört taktik tercihiyle sınırlı (transfer politikası, genç oyuncu eğilimi yok); v8 kayıtlarında menajerler
+  ve beklentiler bir sonraki sezon başında oluşur.
 
 Faz 4–5 görevleri ilgili fazın başında aynı ayrıntıda çıkarılıp buraya eklenecek.
 

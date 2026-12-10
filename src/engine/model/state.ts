@@ -8,7 +8,7 @@ import type { Day } from '../core/gameDate';
 import type { DataPack } from '../datapack/schema';
 import type { MatchReport, MatchState } from '../match/types';
 
-export const ENGINE_VERSION = '0.8.0';
+export const ENGINE_VERSION = '0.9.0';
 
 export const DEFAULT_PACK_ID = 'default';
 
@@ -291,6 +291,45 @@ export interface Club {
   u19: Player[];
   tactic: Tactic;
   history: ClubSeasonLine[];
+  /** Menajerin kimliği (`managers`); koltuk boşsa ya da kulübü kullanıcı yönetiyorsa null. */
+  manager: number | null;
+  board: Board;
+}
+
+/** Yönetimin sezon beklentisi ve menajere güveni. */
+export interface Board {
+  /** Beklenen lig sırası (1 tabanlı); henüz belirlenmediyse 0. */
+  target: number;
+  /** Güven 0..100. */
+  confidence: number;
+  /** Bu sezon uyarı verildi mi (kullanıcının kulübü için). */
+  warned: boolean;
+}
+
+/** YZ menajer: taktik tercihleri kulübünün oyununu belirler; başarıya göre işini kaybeder ya da büyük kulübe geçer. */
+export interface Manager {
+  id: number;
+  first: string;
+  last: string;
+  nation: NationId;
+  birth: Day;
+  /** İtibar 1..10000 (kulüp itibarıyla aynı ölçek). */
+  rep: number;
+  /** Tercih ettiği diziliş ve oyun anlayışı (Tactic alanlarıyla aynı ölçekler). */
+  formation: number;
+  mentality: number;
+  tempo: number;
+  pressing: number;
+  passing: number;
+  clubId: ClubId | null;
+  /** Şimdiki görevine (ya da boşta kalmaya) başladığı gün. */
+  since: Day;
+}
+
+/** Menajeri olmayan kulüp: bir süre sonra YZ doldurur; kullanıcı başvurabilir. */
+export interface Vacancy {
+  club: ClubId;
+  day: Day;
 }
 
 export interface Nation {
@@ -564,7 +603,7 @@ export interface ScheduledEvent {
 export type InboxParams = Record<string, string | number>;
 
 export interface InboxRef {
-  /** 'player' | 'club' | 'match' | 'offer' | 'season' | 'finance' | 'youth' | 'scout' */
+  /** 'player' | 'club' | 'match' | 'offer' | 'season' | 'finance' | 'youth' | 'scout' | 'cup' | 'board' */
   t: string;
   id: number;
 }
@@ -580,10 +619,18 @@ export interface InboxItem {
 }
 
 /** Kullanıcıdan beklenen iş; varken gün ilerlemez. */
-export type Pending = { kind: 'match'; fixture: number } | { kind: 'seasonEnd'; season: number };
+export type Pending = { kind: 'match'; fixture: number } | { kind: 'seasonEnd'; season: number } | { kind: 'fired' };
 
 export interface UserState {
   clubId: ClubId;
+  /** Menajer itibarı 1..10000: hangi kulüplerin kapısının açılacağını belirler. */
+  rep: number;
+  /** Şimdiki kulübündeki ilk günü. */
+  since: Day;
+  /** Kovuldu; yeni kulüp seçilene kadar oyun ilerlemez. */
+  fired: boolean;
+  /** Kovulduktan sonra kapısı açık kulüpler. */
+  offers: ClubId[];
 }
 
 export interface GameState {
@@ -617,6 +664,9 @@ export interface GameState {
   scouting: ScoutingState;
   world: WorldSetup;
   cups: Cup[];
+  managers: Manager[];
+  nextManagerId: number;
+  jobs: Vacancy[];
 }
 
 /** Dünyanın kuruluşu: maçları tam motorla oynanan ülkeler (ötekilerin ligleri hızlı sonuçla ilerler). */

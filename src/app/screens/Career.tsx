@@ -1,0 +1,126 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
+import type { JobRow } from '../../engine';
+import { formatDate } from '../i18n/format';
+import { useGame, useQuery } from '../store';
+import { Button } from '../ui/Button';
+import { ClubBadge, Stars } from '../ui/badges';
+import { Sheet } from '../ui/Sheet';
+import { Loading, SectionTitle } from '../ui/SubHeader';
+
+const MOOD_TONE = ['bg-danger', 'bg-warn', 'bg-accent', 'bg-accent'] as const;
+
+/** Yönetim: sezon beklentisi, yönetimin güveni, menajer itibarı ve açık işler (kulüp değiştirme). */
+export function Career() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const view = useQuery('career');
+  const cmd = useGame((s) => s.cmd);
+  const busy = useGame((s) => s.busy);
+  const [job, setJob] = useState<JobRow | null>(null);
+  if (!view) return <Loading />;
+  const board = view.board;
+
+  const onTake = async () => {
+    if (!job) return;
+    const done = await cmd('takeJob', { clubId: job.club.id });
+    setJob(null);
+    if (done !== undefined) navigate('/game/home', { replace: true });
+  };
+
+  return (
+    <div className="flex flex-col gap-4 p-3" data-testid="career">
+      {view.fired && (
+        <p role="alert" className="rounded-xl border border-danger bg-surface-2 px-3 py-2 text-[14px]" data-testid="career-fired">
+          {t('career.firedNote', { club: view.club.name })}
+        </p>
+      )}
+      <section>
+        <SectionTitle>{t('career.board')}</SectionTitle>
+        <div className="rounded-xl border border-line bg-surface px-3 py-2">
+          <div className="flex min-h-9 items-center justify-between gap-3 border-b border-line py-1.5">
+            <span className="text-[13px] text-muted">{t('career.target')}</span>
+            <span className="text-[14px]" data-testid="career-target">
+              {board.target > 0 ? t('career.targetLine', { pos: board.target }) : t('career.noTarget')}
+            </span>
+          </div>
+          <div className="flex min-h-9 items-center justify-between gap-3 border-b border-line py-1.5">
+            <span className="text-[13px] text-muted">{t('career.position')}</span>
+            <span className="text-[14px]">{t('career.positionLine', { pos: board.pos, played: board.played })}</span>
+          </div>
+          <div className="py-2">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[13px] text-muted">{t('career.confidence')}</span>
+              <span className="text-[14px]" data-testid="career-mood">
+                {t(`career.mood.${board.mood}`)} · %{board.confidence}
+              </span>
+            </div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-line" aria-hidden="true">
+              <div className={`h-full ${MOOD_TONE[board.mood] ?? 'bg-accent'}`} style={{ width: `${board.confidence}%` }} />
+            </div>
+            {board.warned && <p className="mt-2 text-[13px] text-warn">{t('career.warned')}</p>}
+          </div>
+        </div>
+      </section>
+      <section>
+        <SectionTitle>{t('career.manager')}</SectionTitle>
+        <div className="rounded-xl border border-line bg-surface px-3">
+          <div className="flex min-h-11 items-center justify-between gap-3 border-b border-line">
+            <span className="text-[13px] text-muted">{t('career.rep')}</span>
+            <Stars half={view.rep} />
+          </div>
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            <span className="text-[13px] text-muted">{t('career.since')}</span>
+            <span className="text-[14px]">{formatDate(t, view.since, 'medium')}</span>
+          </div>
+        </div>
+      </section>
+      <section>
+        <SectionTitle>{t(view.fired ? 'career.offers' : 'career.jobs')}</SectionTitle>
+        {view.jobs.length === 0 ? (
+          <p className="rounded-xl border border-line bg-surface px-3 py-4 text-center text-[14px] text-muted" data-testid="jobs-empty">
+            {t('career.noJobs')}
+          </p>
+        ) : (
+          <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+            {view.jobs.map((row) => (
+              <button
+                key={row.club.id}
+                type="button"
+                onClick={() => setJob(row)}
+                data-testid="job-row"
+                className="flex min-h-14 w-full items-center gap-3 px-3 text-left active:bg-surface-2"
+              >
+                <ClubBadge club={row.club} size={32} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px]">{row.club.name}</span>
+                  <span className="block truncate text-[12px] text-muted">{t('career.jobLine', { comp: row.comp.name, pos: row.pos })}</span>
+                </span>
+                <span className="flex shrink-0 flex-col items-end gap-0.5">
+                  <Stars half={row.rep} />
+                  {!row.open && <span className="text-[11px] text-muted">{t('career.outOfReach')}</span>}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+        <p className="mt-2 text-[12px] leading-snug text-muted">{t(view.fired ? 'career.offersHint' : 'career.jobsHint')}</p>
+      </section>
+      <Sheet open={job !== null} title={job?.club.name ?? ''} onClose={() => setJob(null)}>
+        {job && (
+          <div className="flex flex-col gap-3 pb-2" data-testid="job-sheet">
+            <p className="text-[14px] text-muted">{t('career.jobLine', { comp: job.comp.name, pos: job.pos })}</p>
+            <p className="text-[14px] leading-snug">{t(job.open ? 'career.takeHint' : 'career.closedHint')}</p>
+            <Button variant="primary" block className="h-12" disabled={busy || !job.open} onClick={() => void onTake()} data-testid="job-take">
+              {t('career.take')}
+            </Button>
+            <Button block className="h-12" onClick={() => navigate(`/game/club/${job.club.id}`)} data-testid="job-club">
+              {t('career.viewClub')}
+            </Button>
+          </div>
+        )}
+      </Sheet>
+    </div>
+  );
+}

@@ -18,7 +18,7 @@ import { ENGINE_VERSION, type GameState } from '../model/state';
 import { initialKnown } from '../scout/scouting';
 
 export const SAVE_FORMAT = 'tdsave';
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 /** Açılabilen en eski şema sürümü. Daha eskisi `save.tooOld` ile reddedilir (v1 = Faz 0 iskeleti). */
 export const MIN_SUPPORTED_VERSION = 2;
 
@@ -164,7 +164,25 @@ function v7to8(chunks: SaveChunks): SaveChunks {
   return { ...chunks, pack: { ...pack, nations: (pack.nations as Raw[]).map((n) => ({ foreignLimit: 0, ...n })) } };
 }
 
-export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8];
+/**
+ * v8 → v9 (Faz 3 menajerler ve yönetim): kulüplere menajer ve yönetim alanı, menajer listesi, iş ilanları,
+ * kullanıcının kariyer alanları. Menajerler ve beklentiler bir sonraki sezon başında oluşur.
+ */
+function v8to9(chunks: SaveChunks): SaveChunks {
+  const sim = chunks.sim as Raw;
+  const user = sim.user as Raw;
+  const clubs = chunks.clubs as Raw[];
+  const rep = (clubs[user.clubId as number]?.rep as number | undefined) ?? 1;
+  const since = ((chunks.meta as Raw).startDay as number | undefined) ?? (sim.today as number);
+  return {
+    ...chunks,
+    clubs: clubs.map((c) => ({ ...c, manager: null, board: { target: 0, confidence: 60, warned: false } })),
+    managers: [],
+    sim: { ...sim, nextManagerId: 1, jobs: [], user: { ...user, rep, since, fired: false, offers: [] } },
+  };
+}
+
+export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9];
 
 function deepCopy<T>(value: T): T {
   return canonicalParse(canonicalStringify(value)) as T;
@@ -175,7 +193,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** Durumun parçalara ayrıldığı alanlar. `sim` küçük sayaçları ve kuyruğu bir arada tutar. */
-const ARRAY_CHUNKS = ['inbox', 'nations', 'clubs', 'players', 'comps', 'fixtures', 'archive', 'cups'] as const;
+const ARRAY_CHUNKS = ['inbox', 'nations', 'clubs', 'players', 'comps', 'fixtures', 'archive', 'cups', 'managers'] as const;
 
 /** Durumun kayıt zarfı. Dönen değer durumdan bağımsız bir kopyadır. */
 export function serializeGame(state: GameState): SaveEnvelope {
@@ -197,6 +215,7 @@ export function serializeGame(state: GameState): SaveEnvelope {
       sim: {
         today: state.today, season: state.season, nextSeq: state.nextSeq, nextInboxId: state.nextInboxId,
         nextPlayerId: state.nextPlayerId, queue: state.queue, pending: state.pending, user: state.user,
+        nextManagerId: state.nextManagerId, jobs: state.jobs,
       },
       inbox: state.inbox,
       nations: state.nations,
@@ -211,6 +230,7 @@ export function serializeGame(state: GameState): SaveEnvelope {
       scouting: state.scouting,
       world: state.world,
       cups: state.cups,
+      managers: state.managers,
     },
   });
 }
@@ -344,7 +364,16 @@ export function deserializeGame(input: unknown): GameState {
     comps: chunks.comps,
     fixtures: chunks.fixtures,
     transfers,
-    user: { clubId: num(user.clubId, 'sim.user.clubId') },
+    user: {
+      clubId: num(user.clubId, 'sim.user.clubId'),
+      rep: num(user.rep, 'sim.user.rep'),
+      since: num(user.since, 'sim.user.since'),
+      fired: user.fired === true,
+      offers: arr(user.offers, 'sim.user.offers'),
+    },
+    managers: chunks.managers,
+    nextManagerId: num(sim.nextManagerId, 'sim.nextManagerId'),
+    jobs: arr(sim.jobs, 'sim.jobs'),
     pending: nullableRec(sim.pending, 'sim.pending'),
     live: nullableRec(chunks.live, 'live'),
     lastMatch: nullableRec(chunks.lastMatch, 'lastMatch'),

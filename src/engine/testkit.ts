@@ -1,5 +1,6 @@
 /** Testler için ortak yardımcılar (yalnızca *.test.ts dosyaları kullanır). */
 
+import { takeJob } from './career/jobs';
 import type { GameState } from './model/state';
 import { advance, type StopReason } from './sim/advance';
 import { createGame } from './sim/newGame';
@@ -26,6 +27,7 @@ export function play(state: GameState, days: number): void {
 export function resolveStop(state: GameState, stop: StopReason): void {
   if (stop === 'match') finishUserMatch(state);
   else if (stop === 'seasonEnd') acknowledgeSeasonEnd(state);
+  else if (stop === 'fired') takeJob(state, state.user.offers[0]!);
 }
 
 /** Verilen sezon başlayana kadar oynar. */

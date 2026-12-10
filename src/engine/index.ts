@@ -93,3 +93,5 @@ export type { FinanceView, OffersView, OfferView, TransferRecordView } from './v
 export { chooseSponsor, repayLoan, setTicketPrice, startUserProject, takeLoan } from './finance/commands';
 export type { HistoryLineView, PlayerView, SearchArgs, SearchView, SquadView } from './views/squad';
 export type { CatalogView, TacticPlayerView, TacticView } from './views/tacticView';
+export { takeJob } from './career/jobs';
+export type { CareerView, JobRow } from './views/career';

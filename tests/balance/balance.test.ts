@@ -69,6 +69,8 @@ describe(`denge testi: ${SEASONS} sezon arayüzsüz simülasyon`, () => {
     { id: 'youth.promoted', label: 'Kulüp başına A takıma çıkan genç', value: avg(seasons.slice(1), (s) => s.youthPromoted), min: 2, max: 4 },
     { id: 'youth.squad', label: 'U19 kadro büyüklüğü', value: avg(seasons.slice(1), (s) => s.u19Size), min: 10, max: 20 },
     { id: 'youth.caDrift', label: 'U19 ortalama CA kayması', value: 100 * (last.u19Ca / seasons[1]!.u19Ca - 1), unit: '%', min: -8, max: 8 },
+    { id: 'career.changes', label: 'Kulüp başına sezonluk menajer değişimi', value: avg(seasons.slice(1), (s) => s.managerChanges), min: 0.1, max: 0.45 },
+    { id: 'career.vacancies', label: 'Sezon sonunda boş koltuk (en çok)', value: Math.max(...seasons.map((s) => s.vacancies)), min: 0, max: 8 },
     { id: 'world.integrity', label: 'Durum bütünlüğü sorunu', value: seasons.reduce((n, s) => n + s.problems.length, 0), min: 0, max: 0 },
     { id: 'perf.slowestWeek', label: 'En yavaş hafta', value: run.slowestWeekMs, min: 0, max: WEEK_BUDGET_MS, unit: 'ms' },
     { id: 'perf.avgWeek', label: 'Ortalama hafta', value: run.elapsedMs / run.weeks, min: 0, max: WEEK_BUDGET_MS / 4, unit: 'ms' },

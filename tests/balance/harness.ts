@@ -7,7 +7,7 @@
  */
 import { performance } from 'node:perf_hooks';
 import {
-  acknowledgeSeasonEnd, advance, autoPickUserLineup, createGame, encodeSaveFile, finishUserMatch, hashGame,
+  acknowledgeSeasonEnd, takeJob, advance, autoPickUserLineup, createGame, encodeSaveFile, finishUserMatch, hashGame,
   promoteUserYouth, releaseOwnPlayer, renewContract, runQuery, serializeGame, stateProblems, type GameState, type MatchState,
   type TeamStats,
 } from '../../src/engine';
@@ -73,6 +73,11 @@ export interface SeasonSnapshot {
   youthPromoted: number;
   u19Size: number;
   u19Ca: number;
+  /** Sezon içinde göreve başlayan menajer sayısı (kulüp başına) ve boş koltuk sayısı. */
+  managerChanges: number;
+  vacancies: number;
+  /** Kullanıcı (bot) bu sezon kovuldu mu. */
+  userFired: number;
   problems: string[];
 }
 
@@ -196,7 +201,7 @@ function manageSquad(game: GameState, promote: boolean): void {
   }
 }
 
-function snapshot(game: GameState, startBalance: number, injuries: number, hash: string, autumn: Map<number, number>): SeasonSnapshot {
+function snapshot(game: GameState, startBalance: number, injuries: number, hash: string, autumn: Map<number, number>, seasonStart = 0): SeasonSnapshot {
   const top = game.comps[0]!;
   const games = top.rounds;
   const inTop = new Set(top.clubs);
@@ -255,6 +260,9 @@ function snapshot(game: GameState, startBalance: number, injuries: number, hash:
     youthPromoted: game.transfers.history.filter((t) => t.kind === 'youth').length / game.clubs.length,
     u19Size: game.clubs.reduce((s, c) => s + c.u19.length, 0) / game.clubs.length,
     u19Ca: game.clubs.reduce((s, c) => s + c.u19.reduce((x, p) => x + p.ca, 0), 0) / Math.max(1, game.clubs.reduce((s, c) => s + c.u19.length, 0)),
+    managerChanges: game.managers.filter((m) => m.clubId !== null && m.since > seasonStart).length / game.clubs.length,
+    vacancies: game.jobs.length,
+    userFired: 0,
     problems: stateProblems(game, 3),
   };
 }
@@ -272,6 +280,8 @@ export function simulateSeasons(seed: string, seasons: number, clubId = 0, withH
   let weekMs = 0;
   let days = 0;
   let renewedIn = -1;
+  let firedCount = 0;
+  let lastSnapshot = game.today;
   let autumnOf = -1;
   const autumn = new Map<number, number>();
   const t0 = performance.now();
@@ -302,8 +312,15 @@ export function simulateSeasons(seed: string, seasons: number, clubId = 0, withH
         injuries++;
       }
     }
+    if (result.stop === 'fired') {
+      firedCount++;
+      takeJob(game, game.user.offers[0]!);
+    }
     if (result.stop === 'seasonEnd') {
-      snapshots.push(snapshot(game, startBalance, injuries, withHash ? hashGame(game) : '', autumn));
+      snapshots.push(snapshot(game, startBalance, injuries, withHash ? hashGame(game) : '', autumn, lastSnapshot));
+      lastSnapshot = game.today;
+      snapshots[snapshots.length - 1]!.userFired = firedCount;
+      firedCount = 0;
       injuries = 0;
       injuredUntil.clear();
       acknowledgeSeasonEnd(game);

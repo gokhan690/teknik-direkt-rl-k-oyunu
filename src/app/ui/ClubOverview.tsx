@@ -15,6 +15,7 @@ export function ClubOverview({ view, catalog, userClub }: { view: ClubView; cata
     ['city', view.city],
     ['league', t('clubInfo.leaguePos', { comp: view.comp.name, pos: view.pos })],
     ['stadium', t('clubInfo.capacity', { count: view.stadium, formatted: view.stadium.toLocaleString('tr') })],
+    ...(view.own ? [] : ([['manager', view.manager ? view.manager.name : t('clubInfo.noManager')]] as [string, React.ReactNode][])),
     ['formation', view.formation],
     ['squad', t('clubInfo.squadLine', { count: view.squadSize, age: view.avgAge.toLocaleString('tr') })],
     ['squadValue', formatMoney(t, view.squadValue)],

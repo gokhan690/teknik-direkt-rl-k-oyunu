@@ -317,6 +317,13 @@ test('telefon arayüzü kuralları: yatay kaydırma yok, Devam et sabit, dokunma
   // Kulüp: genel, mali durum.
   await page.getByRole('link', { name: 'Kulüp' }).click();
   await check('Kulüp · genel');
+  // Yönetim: beklenti, güven, iş ilanları.
+  await page.getByTestId('tab-career').click();
+  await expect(page.getByTestId('career')).toBeVisible();
+  await expect(page.getByTestId('career-target')).toContainText('sıra');
+  await expect(page.getByTestId('career-mood')).toContainText('%');
+  await check('Kulüp · yönetim');
+  await shot(page, '64-yonetim');
   await page.getByTestId('tab-finance').click();
   await expect(page.getByTestId('finance')).toBeVisible();
   await check('Kulüp · mali durum');

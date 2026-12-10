@@ -98,7 +98,8 @@
     "autosaved": "Otomatik kaydedildi",
     "toMatch": "Maça git",
     "backToMatch": "Maça dön",
-    "toSeason": "Sezon özeti"
+    "toSeason": "Sezon özeti",
+    "toJobs": "Yeni kulüp seç"
   },
   "home": {
     "matchDay": "Maç günü",
@@ -644,14 +645,17 @@
     "last": "Son maçlar",
     "topPlayers": "Öne çıkan oyuncular",
     "history": "Geçmiş sezonlar",
-    "historyLine": "{{pos}}. sıra · {{pts}} puan"
+    "historyLine": "{{pos}}. sıra · {{pts}} puan",
+    "manager": "Menajer",
+    "noManager": "Koltuk boş"
   },
   "club": {
     "tab": {
       "overview": "Genel",
-      "finance": "Mali durum",
+      "finance": "Finans",
       "game": "Oyun",
-      "facilities": "Tesisler"
+      "facilities": "Tesisler",
+      "career": "Yönetim"
     },
     "pastSeasons": "Geçmiş sezonlar",
     "saveSection": "Kayıt",
@@ -1002,7 +1006,8 @@
       "match": "Maç raporuna git",
       "youth": "Altyapıya git",
       "scout": "Raporlara git",
-      "cup": "Kupaya git"
+      "cup": "Kupaya git",
+      "board": "Yönetime git"
     },
     "welcome": {
       "title": "{{club}} kulübüne hoş geldin",
@@ -1175,6 +1180,18 @@
     "cupFinalLost": {
       "title": "{{cup}}: final kaybedildi",
       "body": "Finalde {{opp}} karşısında kaybettin; kupa rakibe gitti."
+    },
+    "boardWarning": {
+      "title": "Yönetim uyarıyor",
+      "body": "Beklenti en az {{target}}. sıra, takım {{pos}}. sırada. Sonuçlar düzelmezse görevine son verilebilir."
+    },
+    "fired": {
+      "title": "Görevine son verildi",
+      "body": "{{club}} yönetimi seninle yollarını ayırdı. Yeni kulübünü seçmeden devam edemezsin."
+    },
+    "newJob": {
+      "title": "Yeni görev",
+      "body": "{{club}} seni menajer olarak duyurdu. Kadroyu ve taktiği gözden geçir."
     }
   },
   "error": {
@@ -1228,7 +1245,9 @@
       "trainingFocus": "Antrenman odağı geçersiz.",
       "trainingIntensity": "Antrenman yoğunluğu geçersiz.",
       "noCup": "Böyle bir kupa yok.",
-      "foreignLimit": "Yabancı oyuncu sınırı dolu."
+      "foreignLimit": "Yabancı oyuncu sınırı dolu.",
+      "busy": "Önce bekleyen işi tamamla.",
+      "jobClosed": "Bu göreve geçemezsin."
     },
     "pack": {
       "invalid": "Veri paketi geçersiz ({{path}})."
@@ -1413,5 +1432,36 @@
     "winner": "Şampiyon: {{club}}",
     "leagues": "Ligler",
     "cups": "Kupalar"
+  },
+  "career": {
+    "board": "Yönetim kurulu",
+    "target": "Sezon beklentisi",
+    "targetLine": "En az {{pos}}. sıra",
+    "noTarget": "Yeni sezonda belirlenecek",
+    "position": "Lig sırası",
+    "positionLine": "{{pos}}. sıra · {{played}} maç",
+    "confidence": "Yönetimin güveni",
+    "mood": {
+      "0": "Koltuk tehlikede",
+      "1": "Kaygılı",
+      "2": "Memnun",
+      "3": "Çok memnun"
+    },
+    "warned": "Yönetim sonuçların düzelmesini bekliyor.",
+    "manager": "Menajer",
+    "rep": "İtibar",
+    "since": "Göreve başlama",
+    "jobs": "Boş koltuklar",
+    "offers": "Kapısı açık kulüpler",
+    "noJobs": "Şu anda boş koltuk yok.",
+    "jobLine": "{{comp}} · {{pos}}. sıra",
+    "outOfReach": "İtibar yetmiyor",
+    "jobsHint": "Bir kulübün menajeri ayrıldığında koltuk burada görünür. İtibarın yetiyorsa görevi alabilirsin; eski kulübün yeni menajer arar.",
+    "offersHint": "Devam etmek için bu kulüplerden birinin başına geçmelisin.",
+    "firedNote": "{{club}} yönetimi görevine son verdi. Aşağıdaki kulüplerden birini seç.",
+    "take": "Görevi kabul et",
+    "viewClub": "Kulübü incele",
+    "takeHint": "Kabul edersen bugünden itibaren bu kulübü yönetirsin. Süren teklifler, kısa liste ve gözlemci görevleri eski kulüpte kalır.",
+    "closedHint": "Bu kulüp daha itibarlı bir menajer arıyor."
   }
 }

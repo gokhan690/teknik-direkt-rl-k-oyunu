@@ -16,7 +16,7 @@ export interface ShellView {
   unread: number;
   club: ClubRef;
   season: number;
-  /** Kullanıcıdan beklenen iş: 'match' | 'seasonEnd' | null. */
+  /** Kullanıcıdan beklenen iş: 'match' | 'seasonEnd' | 'fired' | null. */
   pending: string | null;
   /** Maç başladı mı (yarıda bırakılmış olabilir). */
   live: boolean;

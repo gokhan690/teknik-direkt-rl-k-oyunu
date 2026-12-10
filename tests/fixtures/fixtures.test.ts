@@ -96,6 +96,13 @@ function buildSample(): GameState {
   const mission = startScouting(game, 1, 0);
   game.scouting.missions.find((m) => m.id === mission)!.found.push(others[5]!.id);
   game.scouting.reports.push({ id: game.scouting.nextId++, day: game.today, kind: 3, target: -1, players: [others[6]!.id] });
+  // Şema v9: boş bir koltuk (iş ilanı) ve kullanıcıya açık bir kapı.
+  const seat = game.clubs[2]!;
+  const boss = game.managers.find((m) => m.id === seat.manager);
+  if (boss) boss.clubId = null;
+  seat.manager = null;
+  if (!game.jobs.some((j) => j.club === 2)) game.jobs.push({ club: 2, day: game.today });
+  game.user.offers = [2];
   return game;
 }
 

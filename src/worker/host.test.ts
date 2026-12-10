@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import type { AdvanceResult, DebugView, FacilitiesView, ScoutingView, TrainingView, YouthView, FinanceView, InboxItemView, MatchView, PlayerView, ReportView, SearchView, ShellView, SquadView, TacticView } from '../engine';
+import type { AdvanceResult, CareerView, DebugView, FacilitiesView, ScoutingView, TrainingView, YouthView, FinanceView, InboxItemView, MatchView, PlayerView, ReportView, SearchView, ShellView, SquadView, TacticView } from '../engine';
 import { AUTOSAVE_SLOT_ID, EngineHost } from './host';
 import { DexieSaveStore, packSaveFile } from './persistence';
 import type { CommandName, Commands, ExportedSave, Push, QueryType, Response, SlotInfo } from './protocol';
@@ -147,6 +147,9 @@ describe('EngineHost — oyun', () => {
     expect((await query<ScoutingView>('scouting')).missions.map((m) => m.id)).toEqual([mission]);
     await cmd('cancelScouting', { id: mission as number });
     expect(await errorOf('cancelScouting', { id: 1 })).toMatchObject({ params: { reason: 'noMission' } });
+    // Kariyer: menajeri olan kulübe geçilemez; sorgu yönetimin beklentisini verir.
+    expect(await errorOf('takeJob', { clubId: 5 })).toMatchObject({ params: { reason: 'jobClosed' } });
+    expect((await query<CareerView>('career')).board.target).toBeGreaterThan(0);
   });
 
   it('motor hatalarını kod ve parametreyle iletir', async () => {

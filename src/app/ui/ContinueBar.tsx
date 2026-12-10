@@ -37,6 +37,7 @@ export function ContinueBar() {
     if (!result) return;
     if (result.stop === 'match') navigate('/game/match');
     else if (result.stop === 'seasonEnd') navigate('/game/season');
+    else if (result.stop === 'fired') navigate('/game/club?tab=career');
     else if (result.stop === 'inbox' && location.pathname !== '/game/inbox') navigate('/game/inbox');
   };
 
@@ -55,6 +56,9 @@ export function ContinueBar() {
   } else if (shell.pending === 'seasonEnd') {
     label = t('continueBar.toSeason');
     onClick = () => navigate('/game/season');
+  } else if (shell.pending === 'fired') {
+    label = t('continueBar.toJobs');
+    onClick = () => navigate('/game/club?tab=career');
   }
 
   const percent = progress ? Math.round((progress.done / progress.total) * 100) : 0;

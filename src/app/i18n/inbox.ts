@@ -39,6 +39,8 @@ export function inboxTarget(item: InboxItemView): string | null {
       return '/game/squad?tab=youth';
     case 'scout':
       return '/game/transfers?tab=scout';
+    case 'board':
+      return '/game/club?tab=career';
     case 'cup':
       return `/game/competition?cup=${ref.id}`;
     default:
