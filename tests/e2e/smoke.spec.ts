@@ -355,7 +355,7 @@ test('telefon arayüzü kuralları: yatay kaydırma yok, Devam et sabit, dokunma
 });
 
 test('taktik ve transfer: diziliş değişir, serbest oyuncu kadroya katılır', async ({ page }) => {
-  await startGame(page, 'Kaan', 'TRANSFER');
+  await startGame(page, 'Kaan', 'TRANSFER', 12);
 
   // Diziliş değişince sahada yine 11 oyuncu olur ve taktik geçerli kalır.
   await page.getByRole('link', { name: 'Kadro' }).click();
@@ -394,7 +394,11 @@ test('taktik ve transfer: diziliş değişir, serbest oyuncu kadroya katılır',
   await expect(page.getByTestId('squad-summary')).toContainText('27 / 27 oyuncu');
 
   // Kulüplü oyuncu: teklif türü ve şartlar seçilir; kiralama teklifi tekliflerde görünür.
+  // Gerçek kadrolarda yabancı kontenjanı dolu başlayabilir: teklif yerli oyuncuya yapılır.
   await page.getByRole('link', { name: 'Transfer' }).click();
+  await page.getByTestId('search-filter').click();
+  await page.getByTestId('filter-origin').getByRole('radio', { name: 'Yerli' }).click();
+  await page.getByRole('button', { name: 'Uygula' }).click();
   await page.getByTestId('player-row').first().click();
   await page.getByTestId('tab-deal').click();
   await page.getByTestId('make-offer').click();
@@ -573,7 +577,7 @@ test('canlı maç: anlatım akar, oyuncu değişir, devre arası ve maç sonu ge
 
 test('tam sezon: 34 hafta oynanır, sezon özeti gelir, yeni sezon başlar', async ({ page }) => {
   test.setTimeout(600_000);
-  await startGame(page, 'Sezon', 'TAM-SEZON', 12);
+  await startGame(page, 'Sezon', 'TAM-SEZON', 8);
 
   let matches = 0;
   for (let i = 0; i < 400; i++) {
