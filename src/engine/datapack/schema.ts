@@ -173,3 +173,25 @@ export function validatePack(raw: unknown): DataPack {
   if (!nations.some((n) => n.leagues.length > 0)) fail('nations');
   return { format: PACK_FORMAT, version, id: str(raw.id, 'id', 40), name: str(raw.name, 'name'), nations };
 }
+
+export interface PackStats {
+  nations: number;
+  /** Ligi olan (oynanabilir) ülke sayısı. */
+  playable: number;
+  leagues: number;
+  clubs: number;
+}
+
+/** Paketi doğrular ve özetini verir (editörün "kaydet" denetimi). */
+export function packStats(raw: unknown): PackStats {
+  const pack = validatePack(raw);
+  let leagues = 0;
+  let clubs = 0;
+  let playable = 0;
+  for (const nation of pack.nations) {
+    if (nation.leagues.length > 0) playable++;
+    leagues += nation.leagues.length;
+    for (const league of nation.leagues) clubs += league.clubs;
+  }
+  return { nations: pack.nations.length, playable, leagues, clubs };
+}

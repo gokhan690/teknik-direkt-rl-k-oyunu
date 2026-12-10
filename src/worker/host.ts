@@ -6,7 +6,7 @@
 
 import {
   acceptCounter, acknowledgeSeasonEnd, answerPress, talkToPlayer, teamTalk, hireStaff, fireStaff, loadPreset, savePreset, takeJob, advance, autoPickUserLineup, counterOffer, createGame, dateView, deserializeGame, EngineError,
-  finishUserMatch, makeOffer, markInboxRead, previewClubs, proposeContract, releaseOwnPlayer, renewContract,
+  finishUserMatch, makeOffer, DEFAULT_PACK, packStats, markInboxRead, previewClubs, proposeContract, releaseOwnPlayer, renewContract,
   cancelScouting, chooseSponsor, promoteUserYouth, releaseUserYouth, repayLoan, setPlayerFocus, setTraining, startScouting, respondOffer, reviseOffer, runQuery, serializeGame, setForLoan, setListed, setTicketPrice, startUserProject, takeLoan, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
   userMatchTactic, userSubstitute, withdrawOffer, type GameState, type SaveEnvelope,
 } from '../engine';
@@ -129,7 +129,11 @@ export class EngineHost {
   private async execute(request: CommandRequest): Promise<Commands[CommandName]['result']> {
     switch (request.name) {
       case 'previewClubs':
-        return previewClubs(request.args.seed);
+        return previewClubs(request.args.seed, request.args.pack);
+      case 'defaultPack':
+        return DEFAULT_PACK;
+      case 'checkPack':
+        return packStats(request.args.pack);
       case 'newGame': {
         this.game = createGame(request.args);
         this.autosavedOn = this.game.today;

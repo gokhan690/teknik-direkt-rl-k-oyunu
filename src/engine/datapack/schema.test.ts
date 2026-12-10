@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { EngineError } from '../model/errors';
 import { DEFAULT_PACK } from './defaultPack';
-import { validatePack } from './schema';
+import { createGame, previewClubs } from '../sim/newGame';
+import { packStats, validatePack, type DataPack } from './schema';
 
 const clone = () => JSON.parse(JSON.stringify(DEFAULT_PACK)) as typeof DEFAULT_PACK;
 
@@ -64,5 +65,26 @@ describe('veri paketi', () => {
     const noNames = clone();
     noNames.nations[0]!.firstNames = [];
     expect(pathOf(noNames)).toContain('firstNames');
+  });
+
+  it('paket özeti: ülke, lig ve kulüp sayıları; düzenlenmiş paket yeni dünyaya yansır', () => {
+    const stats = packStats(DEFAULT_PACK);
+    expect(stats.nations).toBe(DEFAULT_PACK.nations.length);
+    expect(stats.playable).toBe(6);
+    expect(stats.clubs).toBe(216);
+    const edited = JSON.parse(JSON.stringify(DEFAULT_PACK)) as DataPack;
+    edited.id = 'ozel';
+    edited.nations[0]!.leagues[0]!.name = 'Deneme Ligi';
+    edited.nations[0]!.leagues[0]!.clubs = 16;
+    edited.nations[0]!.clubWords = edited.nations[0]!.clubWords.map((w) => `${w}x`);
+    expect(packStats(edited).clubs).toBe(214);
+    const clubs = previewClubs('paket', edited);
+    expect(clubs).toHaveLength(214);
+    expect(clubs.filter((c) => c.compName === 'Deneme Ligi')).toHaveLength(16);
+    const game = createGame({ seed: 'paket', managerName: 'A', clubId: 0, pack: edited });
+    expect(game.meta.packId).toBe('ozel');
+    expect(game.comps[0]!.name).toBe('Deneme Ligi');
+    edited.nations[0]!.leagues[0]!.clubs = 15;
+    expect(() => packStats(edited)).toThrow();
   });
 });

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Teknik Direktör</string>
+    <string name="title_activity_main">Teknik Direktör</string>
+    <string name="package_name">com.teknikdirektor.app</string>
+    <string name="custom_url_scheme">com.teknikdirektor.app</string>
+</resources>

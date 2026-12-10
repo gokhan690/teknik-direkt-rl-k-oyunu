@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { SlotInfo } from '../../worker/protocol';
 import { formatBytes, formatDate, formatTimestamp } from '../i18n/format';
+import { isNative, shareFile } from '../native';
 import { useGame } from '../store';
 import { Button } from '../ui/Button';
 import { ListCard, ListRow } from '../ui/ListRow';
@@ -60,7 +61,8 @@ export function Saves() {
     closeSheet();
     const file = await exportSlot(slot.id);
     if (file) {
-      downloadBytes(file.fileName, file.bytes);
+      if (isNative()) await shareFile(file.fileName, file.bytes, t('saves.export'));
+      else downloadBytes(file.fileName, file.bytes);
       setNotice(t('saves.exportDone', { file: file.fileName }));
     }
   };

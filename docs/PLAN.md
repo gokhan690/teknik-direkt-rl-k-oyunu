@@ -734,7 +734,29 @@ Her şema değişikliği migration + örnek kayıtla gelir (görevler şema sür
   bu yüzden tek ligli oyunda diğer milli takımlar zayıftır. Ayın oyuncusu aylık istatistikten değil son beş maçın puan
   ortalamasından türetilir. Lisans kademeleri yapılmadı (menajer itibarı Faz 3'teki gibi tek ölçüdür).
 
-Faz 5 görevleri fazın başında aynı ayrıntıda çıkarılıp buraya eklenecek.
+### Faz 5 — Editör, denge ayarı, mağaza hazırlığı
+
+| # | Görev | Bitti sayılır |
+|---|---|---|
+| 5.1 | Veri paketi editörü (uygulama içi): ülke/lig/kulüp düzenleme, doğrulama, paket içe/dışa aktarma, paketten yeni oyun | düzenlenen paketle oyun kurulur; geçersiz paket reddedilir |
+| 5.2 | Denge turu: çok tohumlu koşu, uç durum taraması, sezon devrinin hızlandırılması | metrikler birden çok tohumda aralıkta; devir süresi ölçülür |
+| 5.3 | İngilizce çeviri (`en.json`) ve dil seçimi | anahtar kümeleri eşit; dil ayarı kalıcı |
+| 5.4 | Erişilebilirlik ve cilâ: yazı boyutu, renk körü paleti, ilk açılış rehberi | ayarlar kalıcı; e2e |
+| 5.5 ✅ | Capacitor: yapılandırma, Android projesi, simge/açılış ekranı, geri tuşu | `npx cap sync` çalışır |
+| 5.6 ✅ | CI'da Android debug APK derlemesi (yapıt) | iş akışı APK yükler |
+| 5.7 ✅ | `docs/RELEASE.md`: imzalı sürüm, Play Store ve App Store adımları | belge |
+
+**Faz 5 sonuç notları**
+
+- 5.5: Capacitor 8 (Node 22 ile uyumlu son ana sürüm; 9 Node 24 ister). `capacitor.config.ts`, `android/` projesi depoda
+  (dikey yön kilidi, koyu arka plan), simge + açılış ekranı `scripts/gen-android-assets.mjs` ile `public/icon.svg`'den.
+  `src/app/native.ts`: Android geri tuşu (açık alt sayfayı kapatır → önceki ekran → ana menüde çıkış), kayıt dışa aktarma
+  yerel kabukta paylaşım sayfasıyla (Filesystem + Share); servis çalışanı yerel kabukta kaydedilmez. `npm run android:sync`.
+- 5.6: `.github/workflows/android.yml` debug APK derler, `teknik-direktor-debug-apk` yapıtı olarak yükler (CI'dan ayrı iş akışı).
+- 5.7: `docs/RELEASE.md` (appId kararı, imza anahtarı, Play Store ve App Store adımları, sürüm denetim listesi).
+- basitleştirildi: iOS projesi depoda yok (macOS + Xcode gerekir; adımlar RELEASE.md'de). APK bu ortamda derlenemedi
+  (Android SDK yok); doğrulama CI iş akışındadır. `appId` yer tutucudur (`com.teknikdirektor.app`), mağaza öncesi kesinleşmeli.
+
 
 ---
 

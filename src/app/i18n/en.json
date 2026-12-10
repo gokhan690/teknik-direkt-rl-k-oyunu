@@ -1,0 +1,1815 @@
+{
+  "app": {
+    "name": "Teknik Direktör",
+    "tagline": "Offline football management",
+    "version": "Version {{version}}"
+  },
+  "common": {
+    "continue": "Continue",
+    "back": "Back",
+    "cancel": "Cancel",
+    "close": "Close",
+    "delete": "Delete",
+    "save": "Save",
+    "load": "Load",
+    "apply": "Apply",
+    "filter": "Filter",
+    "loading": "Loading…",
+    "working": "Working…",
+    "dismiss": "Dismiss",
+    "increase": "Increase",
+    "increaseMore": "Increase a lot",
+    "decrease": "Decrease",
+    "decreaseMore": "Decrease a lot",
+    "seasonLong": "{{from}}/{{to, pad2}} season",
+    "seasonShort": "{{from, pad2}}/{{to, pad2}}",
+    "stars": "Stars: {{value}}"
+  },
+  "menu": {
+    "continue": "Continue",
+    "continueHint": "{{name}} · {{date}}",
+    "newGame": "New game",
+    "saves": "Saves",
+    "settings": "Settings"
+  },
+  "newGame": {
+    "title": "New game",
+    "managerName": "Manager name",
+    "managerPlaceholder": "Your name",
+    "seed": "World seed",
+    "seedHint": "The same seed always generates the same world. Share a seed with a friend and you both start with the same clubs and players.",
+    "randomSeed": "Random",
+    "next": "Choose club",
+    "pickClub": "Choose your club",
+    "pickHint": "Stars show a club's reputation. A strong club means higher expectations; a weak one means more work.",
+    "clubMeta": "Capacity {{stadium}} · {{balance}}",
+    "start": "Start game",
+    "nameRequired": "Enter a manager name.",
+    "seedRequired": "Enter a seed or generate a random one.",
+    "nation": "Nation",
+    "worldButton": "Leagues: {{full}} detailed · {{quick}} quick-result nations",
+    "worldTitle": "Leagues in the game",
+    "worldHint": "Matches in detailed leagues are played with the full match engine; quick-result leagues only produce scores. Clubs from nations switched off are not in the game. More detailed leagues mean slower weeks and bigger saves.",
+    "worldOwn": "your club's nation, always detailed",
+    "mode": {
+      "off": "Off",
+      "quick": "Quick",
+      "full": "Detailed"
+    },
+    "worldSolo": "My nation only"
+  },
+  "saves": {
+    "title": "Saves",
+    "empty": "No saves yet.",
+    "emptyHint": "The game autosaves after every match and at least once a week. You can also save manually from the Club tab.",
+    "auto": "Autosave",
+    "import": "Import from file",
+    "importDone": "\"{{name}}\" imported.",
+    "export": "Export",
+    "exportDone": "File ready: {{file}}",
+    "deleteConfirm": "Delete this save? This cannot be undone.",
+    "clubLine": "{{club}} · {{season}}",
+    "seed": "Seed: {{seed}}",
+    "updated": "Last saved: {{when}}"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "languageValue": "English",
+    "storage": "Persistent storage",
+    "storageOn": "On: the browser will not delete your saves on its own.",
+    "storageOff": "Off: the browser may delete saves to free up space. Adding the app to your home screen and exporting regularly is recommended.",
+    "storageUnknown": "This browser does not report persistent storage status.",
+    "storageRequest": "Request persistent storage",
+    "storageUsed": "Space used: {{used}}",
+    "about": "About",
+    "aboutText": "All clubs, players and leagues are fictional and generated from the seed."
+  },
+  "tabs": {
+    "home": "Home",
+    "squad": "Squad",
+    "competition": "Comps",
+    "transfers": "Transfers",
+    "club": "Club"
+  },
+  "continueBar": {
+    "detail": "{{weekday}} · {{season}}/{{next, pad2}}",
+    "progress": "Day {{done}} / {{total}}",
+    "autosaved": "Autosaved",
+    "toMatch": "Go to match",
+    "backToMatch": "Back to match",
+    "toSeason": "Season review",
+    "toJobs": "Choose new club"
+  },
+  "home": {
+    "matchDay": "Matchday",
+    "nextMatch": "Next match",
+    "nextMeta": "{{comp}} · Week {{round}}",
+    "today": "today",
+    "tomorrow": "tomorrow",
+    "versus": "v",
+    "noMatch": "No fixtures scheduled.",
+    "lastMatch": "Last match",
+    "attention": "Attention",
+    "injured": "Injured players: {{count}}",
+    "suspended": "Suspended players: {{count}}",
+    "lowCondition": "Tired players in the XI: {{count}}",
+    "offersWaiting": "Offers awaiting a reply: {{count}}",
+    "overWageBudget": "Wages exceed the budget",
+    "tableTitle": "{{comp}} · Pos. {{pos}}",
+    "fullTable": "All",
+    "finance": "Finances",
+    "balance": "Balance",
+    "transferBudget": "Transfer budget",
+    "wageRoom": "Wage room",
+    "inbox": "Inbox",
+    "allInbox": "All",
+    "unread": "{{count}} unread",
+    "markAllRead": "Mark all as read",
+    "empty": "Your inbox is empty."
+  },
+  "squad": {
+    "players": "Players",
+    "tactic": "Tactics",
+    "summary": "{{count}} / {{total}} players · wages {{bill}} / {{budget}}",
+    "empty": "No players match this filter.",
+    "columns": "Columns",
+    "columnSet": {
+      "general": "General",
+      "status": "Status",
+      "stats": "Stats",
+      "contract": "Contract"
+    },
+    "filterTitle": "Filter and sort",
+    "sortBy": "Sort by",
+    "sort": {
+      "lineup": "Line-up",
+      "ovr": "Overall",
+      "age": "Age",
+      "value": "Value",
+      "wage": "Wage",
+      "cond": "Condition",
+      "goals": "Goals"
+    },
+    "line": "Line",
+    "lines": {
+      "all": "All",
+      "0": "Keeper",
+      "1": "Defence",
+      "2": "Midfield",
+      "3": "Attack"
+    },
+    "onlyFit": "Available players only",
+    "xi": "First XI",
+    "bench": "Bench",
+    "training": "Training",
+    "youth": "Youth",
+    "foreign": "foreign {{count}}/{{limit}}",
+    "dynamics": "Dynamics"
+  },
+  "cols": {
+    "pos": "Pos",
+    "name": "Player",
+    "age": "Age",
+    "pot": "Pot",
+    "ovr": "Ovr",
+    "cond": "Cond",
+    "sharp": "Sharp",
+    "morale": "Morale",
+    "apps": "Apps",
+    "goals": "Goals",
+    "avg": "Avg",
+    "wage": "Wage",
+    "until": "Ends",
+    "value": "Value",
+    "condLong": "Condition",
+    "sharpLong": "Match sharpness",
+    "moraleLong": "Morale",
+    "season": "Season",
+    "club": "Club",
+    "played": "P",
+    "goalDiff": "GD",
+    "points": "Pts",
+    "won": "Won",
+    "drawn": "Drawn",
+    "lost": "Lost",
+    "goalsFor": "Goals for",
+    "goalsAgainst": "Goals against",
+    "goalDiffLong": "Goal difference",
+    "pointsLong": "Points",
+    "mins": "Min",
+    "rating": "Rtg"
+  },
+  "attrGroup": {
+    "technical": "Technical",
+    "mental": "Mental",
+    "physical": "Physical",
+    "goalkeeping": "Goalkeeping"
+  },
+  "attr": {
+    "finishing": "Finishing",
+    "longShots": "Long shots",
+    "passing": "Passing",
+    "crossing": "Crossing",
+    "dribbling": "Dribbling",
+    "firstTouch": "First touch",
+    "tackling": "Tackling",
+    "marking": "Marking",
+    "heading": "Heading",
+    "setPieces": "Set pieces",
+    "decisions": "Decisions",
+    "composure": "Composure",
+    "positioning": "Positioning",
+    "offTheBall": "Off the ball",
+    "vision": "Vision",
+    "workRate": "Work rate",
+    "teamwork": "Teamwork",
+    "aggression": "Aggression",
+    "pace": "Pace",
+    "acceleration": "Acceleration",
+    "stamina": "Stamina",
+    "strength": "Strength",
+    "jumping": "Jumping",
+    "agility": "Agility",
+    "reflexes": "Reflexes",
+    "handling": "Handling",
+    "oneOnOnes": "One-on-ones",
+    "aerial": "Aerial command",
+    "distribution": "Distribution"
+  },
+  "pos": {
+    "GK": "GK",
+    "DL": "LB",
+    "DC": "CB",
+    "DR": "RB",
+    "WBL": "LWB",
+    "WBR": "RWB",
+    "DM": "DM",
+    "ML": "LM",
+    "MC": "CM",
+    "MR": "RM",
+    "AML": "LW",
+    "AMC": "AM",
+    "AMR": "RW",
+    "ST": "ST"
+  },
+  "posName": {
+    "GK": "Goalkeeper",
+    "DL": "Left back",
+    "DC": "Centre back",
+    "DR": "Right back",
+    "WBL": "Left wing-back",
+    "WBR": "Right wing-back",
+    "DM": "Defensive midfielder",
+    "ML": "Left midfielder",
+    "MC": "Central midfielder",
+    "MR": "Right midfielder",
+    "AML": "Left winger",
+    "AMC": "Attacking midfielder",
+    "AMR": "Right winger",
+    "ST": "Striker"
+  },
+  "role": {
+    "keeper": "Goalkeeper",
+    "sweeperKeeper": "Sweeper keeper",
+    "centreBack": "Centre back",
+    "ballPlayingDefender": "Ball-playing defender",
+    "fullBack": "Full back",
+    "wingBack": "Wing-back",
+    "anchor": "Anchor man",
+    "deepPlaymaker": "Deep-lying playmaker",
+    "ballWinner": "Ball-winning midfielder",
+    "centralMid": "Central midfielder",
+    "boxToBox": "Box-to-box midfielder",
+    "playmaker": "Playmaker",
+    "wideMid": "Wide midfielder",
+    "winger": "Winger",
+    "insideForward": "Inside forward",
+    "attackingMid": "Attacking midfielder",
+    "shadowStriker": "Shadow striker",
+    "advancedForward": "Advanced forward",
+    "targetMan": "Target man",
+    "poacher": "Poacher",
+    "deepForward": "Deep-lying forward"
+  },
+  "duty": {
+    "0": "Defend",
+    "1": "Support",
+    "2": "Attack"
+  },
+  "foot": {
+    "0": "right foot",
+    "1": "left foot",
+    "2": "both feet"
+  },
+  "injury": {
+    "knock": "knock",
+    "muscleStrain": "muscle strain",
+    "ankleSprain": "sprained ankle",
+    "hamstring": "hamstring injury",
+    "groin": "groin injury",
+    "kneeLigament": "knee ligament injury",
+    "fracture": "fracture",
+    "cruciate": "cruciate ligament rupture",
+    "concussion": "concussion",
+    "back": "back injury"
+  },
+  "tactic": {
+    "formation": "Formation",
+    "autoPick": "Pick best XI",
+    "liveNote": "Match in progress: formation, roles and instructions change once the match is over. Substitutions and mentality are handled on the match screen.",
+    "role": "Role",
+    "duty": "Duty",
+    "emptySlot": "Empty",
+    "pickPlayer": "Pick player",
+    "unavailable": "Unavailable",
+    "noReserves": "No players available to pick.",
+    "bench": "Substitutes' bench",
+    "benchCount": "{{count}} / {{max}}",
+    "addBench": "Add substitute",
+    "removeFromBench": "Remove {{name}} from the bench",
+    "instructions": "Team instructions",
+    "setPieces": "Set-piece takers",
+    "auto": "Auto",
+    "captain": "Captain",
+    "pens": "Penalties",
+    "freeKicks": "Free kicks",
+    "corners": "Corners",
+    "mentality": {
+      "label": "Mentality",
+      "1": "Defensive",
+      "2": "Cautious",
+      "3": "Balanced",
+      "4": "Positive",
+      "5": "Attacking"
+    },
+    "tempo": {
+      "label": "Tempo",
+      "1": "Slow",
+      "2": "Normal",
+      "3": "Fast"
+    },
+    "width": {
+      "label": "Width",
+      "1": "Narrow",
+      "2": "Normal",
+      "3": "Wide"
+    },
+    "pressing": {
+      "label": "Pressing",
+      "1": "Low",
+      "2": "Normal",
+      "3": "High"
+    },
+    "defLine": {
+      "label": "Defensive line",
+      "1": "Deep",
+      "2": "Normal",
+      "3": "High"
+    },
+    "passing": {
+      "label": "Passing style",
+      "1": "Short",
+      "2": "Mixed",
+      "3": "Long"
+    },
+    "focus": {
+      "label": "Attacking focus",
+      "0": "Balanced",
+      "1": "Flanks",
+      "2": "Centre"
+    },
+    "ins": {
+      "shoot": "Shooting",
+      "dribble": "Dribbling",
+      "risk": "Risky passes"
+    },
+    "insLevel": {
+      "0": "Less",
+      "1": "Balanced",
+      "2": "More"
+    },
+    "presets": "Saved set-ups",
+    "presetName": "Set-up {{n}}",
+    "presetEmpty": "Empty",
+    "presetLoad": "Load",
+    "presetSave": "Save",
+    "presetHint": "Save a set-up prepared for a particular opponent and load it with one tap before the match. Places of players no longer in the squad are filled automatically."
+  },
+  "problem": {
+    "formation": "Invalid formation.",
+    "slots": "There must be 11 players on the pitch.",
+    "role": "A player's role does not suit his position.",
+    "instruction": "An instruction has an invalid value.",
+    "duplicate": "The same player appears in two places.",
+    "notInSquad": "A player who is not in the squad has been picked.",
+    "empty": "There is an empty position in the first XI.",
+    "unavailable": "There is an injured or suspended player in the first XI.",
+    "bench": "Invalid bench."
+  },
+  "player": {
+    "bio": "Age {{age}} · {{nation}} · {{height}} cm · {{foot}}",
+    "sections": "Player sections",
+    "tab": {
+      "attrs": "Attributes",
+      "stats": "Stats",
+      "contract": "Contract",
+      "transfer": "Transfer"
+    },
+    "positions": "Positions",
+    "natural": "Natural",
+    "competent": "Competent",
+    "awkward": "Awkward",
+    "injuredDays": "Injured · days: {{count}}",
+    "injuryDetail": "Injured: {{kind}} · days: {{count}}",
+    "suspended": "Suspended · matches: {{count}}",
+    "listed": "Transfer listed",
+    "thisSeason": "This season",
+    "form": "Recent match ratings",
+    "history": "Past seasons",
+    "noHistory": "No past seasons on record yet.",
+    "value": "Market value",
+    "wage": "Wage",
+    "wagePerWeek": "{{wage}} / week",
+    "contractEnd": "Contract expires",
+    "asking": "Asking price",
+    "wageDemand": "Wage demand",
+    "releaseCost": "Release cost",
+    "freeAgent": "Free agent",
+    "renew": "Renew contract",
+    "renewed": "Contract renewed.",
+    "list": "Add to transfer list",
+    "unlist": "Remove from transfer list",
+    "release": "Terminate contract",
+    "releaseConfirm": "Release {{name}}? The club will pay {{cost}} in compensation. This cannot be undone.",
+    "releaseYes": "Yes, release",
+    "makeOffer": "Make offer",
+    "offerContract": "Offer contract",
+    "viewOffer": "View offer",
+    "sendOffer": "Submit offer",
+    "fee": "Transfer fee",
+    "offerHint": "Market value {{value}}. His club wants around {{asking}}.",
+    "notInterested": "The player is not keen on your club; only a high wage would persuade him.",
+    "windowClosed": "The transfer window is closed; you can make an offer once it opens.",
+    "addShortlist": "Add to shortlist",
+    "shortlisted": "Remove from shortlist",
+    "compare": "Compare with one of my players",
+    "comparePick": "Compare with whom?",
+    "comparedWith": "Comparing with {{name}}",
+    "compareClear": "Clear",
+    "forLoan": "Loan listed",
+    "onLoanFrom": "On loan · {{club}}",
+    "preTo": "Pre-contract · {{club}}",
+    "loanUntil": "Loan ends",
+    "cooldown": "The player walked away from the last talks; he won't negotiate for a while.",
+    "preLeaving": "The player has signed a pre-contract with {{club}} and will leave at the end of the season.",
+    "listLoan": "Add to loan list",
+    "unlistLoan": "Remove from loan list",
+    "buyOption": "Take up option ({{value}})",
+    "preContract": "Pre-contract for next season",
+    "offerKind": "Offer type",
+    "loanHint": "Loan until the end of the season. The lower your share of the wage, the less likely his club is to accept.",
+    "foreignFull": "Your foreign player limit is full; you cannot add this player to your squad.",
+    "caps": "Caps: {{caps}}, goals: {{goals}}",
+    "compareSummary": "Summary comparison",
+    "cmp": {
+      "age": "Age",
+      "value": "Value",
+      "apps": "Apps",
+      "goals": "Goals",
+      "assists": "Assists",
+      "caps": "Caps"
+    }
+  },
+  "stat": {
+    "apps": "Apps",
+    "goals": "Goals",
+    "assists": "Assists",
+    "avg": "Avg rating",
+    "mins": "Minutes",
+    "yellows": "Yellows",
+    "reds": "Reds",
+    "motm": "Man of the match"
+  },
+  "contract": {
+    "demand": "The player expects around {{wage}} a week (bonuses included).",
+    "wage": "Weekly wage",
+    "years": "Length",
+    "yearCount": "{{count}} yr",
+    "propose": "Propose contract",
+    "refused": {
+      "wage": "The player turned it down; he expects a package worth around {{wage}} a week.",
+      "walkedAway": "The player has walked away. He won't talk again for a while.",
+      "wageBudget": "The wage budget cannot cover this contract."
+    },
+    "role": "Squad role",
+    "appFee": "Appearance fee",
+    "signing": "Signing-on fee",
+    "goalBonus": "Goal bonus",
+    "clause": "Release clause",
+    "extras": "Extra clauses (signing-on fee, bonuses, release clause)",
+    "asks": "The player asks for:",
+    "patience": "Proposals left before the player loses patience: {{count}}.",
+    "applyAsk": "Fill in his demands",
+    "line": "{{wage}}/wk · {{count}} yr · {{role}}",
+    "lineSigning": "signing-on {{value}}",
+    "lineAppFee": "per app {{value}}",
+    "lineGoalBonus": "per goal {{value}}",
+    "lineClause": "release clause {{value}}"
+  },
+  "transfers": {
+    "tab": {
+      "search": "Search",
+      "scout": "Scouting",
+      "offers": "Offers",
+      "lists": "Lists"
+    },
+    "transferBudget": "Transfer budget",
+    "wageRoom": "Wage room",
+    "window": "Transfer window",
+    "searchPlaceholder": "Search by player name",
+    "found": "Players found: {{count}} · showing first {{shown}}",
+    "windowClosedShort": "window closed",
+    "noResults": "No players match this search.",
+    "filterTitle": "Search filter",
+    "scope": "Scope",
+    "scopes": {
+      "all": "All",
+      "listed": "Listed",
+      "free": "Free"
+    },
+    "group": "Position",
+    "groups": {
+      "all": "All",
+      "0": "Keeper",
+      "1": "Centre back",
+      "2": "Full back",
+      "3": "Midfield",
+      "4": "Winger",
+      "5": "Forward"
+    },
+    "maxAge": "Max age",
+    "minOvr": "Min overall",
+    "any": "Any",
+    "sorts": {
+      "ovr": "Overall",
+      "pot": "Potential",
+      "value": "Value",
+      "age": "Age"
+    },
+    "affordable": "Only within my budget ({{budget}})",
+    "incoming": "Offers for my players",
+    "outgoing": "My offers",
+    "noIncoming": "No offers for your players.",
+    "noOutgoing": "You have not made any offers.",
+    "accept": "Accept",
+    "reject": "Reject",
+    "withdraw": "Withdraw",
+    "offerContract": "Offer contract",
+    "contractFor": "Contract for {{name}}",
+    "signed": "{{name}} has signed.",
+    "noShortlist": "Your shortlist is empty. You can add players from the player screen.",
+    "noHistory": "No transfers completed yet.",
+    "route": "{{from}} → {{to}}",
+    "nowhere": "Free agent",
+    "noFee": "No fee",
+    "counterLabel": "Counter-offer:",
+    "valueLine": "Market value {{value}}",
+    "counter": "Counter-offer",
+    "revise": "Change terms",
+    "counterResult": {
+      "accepted": "Your terms for {{name}} were accepted; the transfer is complete.",
+      "improved": "The club has raised its offer for {{name}}.",
+      "withdrawn": "The club has withdrawn its offer for {{name}}."
+    },
+    "loans": "Players out on loan · loaned in {{count}}/{{max}}",
+    "noLoanedOut": "You have no players out on loan.",
+    "preSigned": "{{name}} has signed a pre-contract and will join at the end of the season.",
+    "counterFor": "Counter-offer for {{name}}",
+    "reviseFor": "New terms for {{name}}",
+    "sendCounter": "Send counter-offer",
+    "shortlist": "Shortlist",
+    "history": "History",
+    "origin": "Nationality",
+    "origins": {
+      "all": "All",
+      "home": "Home",
+      "foreign": "Foreign"
+    }
+  },
+  "offerStatus": {
+    "in": {
+      "pending": "Awaiting reply",
+      "countered": "Counter-offer",
+      "agreed": "Agreed",
+      "rejected": "Rejected",
+      "done": "Completed",
+      "withdrawn": "Withdrawn"
+    },
+    "out": {
+      "pending": "Awaiting reply",
+      "countered": "Counter-offer received",
+      "agreed": "Agreed with club",
+      "rejected": "Rejected",
+      "done": "Completed",
+      "withdrawn": "Withdrawn"
+    }
+  },
+  "transferKind": {
+    "transfer": "Transfer",
+    "free": "Free",
+    "release": "Released",
+    "youth": "Youth",
+    "retire": "Retired",
+    "loan": "Loan",
+    "loanEnd": "Loan return"
+  },
+  "competition": {
+    "tab": {
+      "table": "Table",
+      "fixtures": "Fixtures",
+      "stats": "Stats",
+      "intl": "Intl"
+    },
+    "pick": "Competition",
+    "progress": "{{played}} / {{rounds}} weeks played",
+    "zoneUp": "Promotion places",
+    "zoneDown": "Relegation zone",
+    "rowTitle": "{{pos}}. {{club}}",
+    "form": "Recent form",
+    "goClub": "Go to club",
+    "fixtureMode": "Fixture view",
+    "byRound": "By week",
+    "myFixtures": "My fixtures",
+    "round": "Week {{round}}",
+    "prevRound": "Previous week",
+    "nextRound": "Next week",
+    "statKind": "Stat type",
+    "stats": {
+      "goals": "Goals",
+      "assists": "Assists",
+      "ratings": "Rating",
+      "cleanSheets": "Keepers",
+      "cards": "Cards"
+    },
+    "apps": "Apps: {{count}}",
+    "noStats": "No stats yet."
+  },
+  "form": {
+    "0": "Defeat",
+    "1": "Draw",
+    "3": "Win"
+  },
+  "clubInfo": {
+    "sections": "Club sections",
+    "tab": {
+      "overview": "Overview",
+      "squad": "Squad"
+    },
+    "city": "City",
+    "league": "League",
+    "leaguePos": "{{comp}} · Pos. {{pos}}",
+    "stadium": "Stadium",
+    "capacity": "Capacity {{formatted}}",
+    "formation": "Formation",
+    "squad": "Squad",
+    "squadLine": "{{count}} players · avg age {{age}}",
+    "squadValue": "Squad value",
+    "next": "Upcoming fixtures",
+    "last": "Recent results",
+    "topPlayers": "Key players",
+    "history": "Past seasons",
+    "historyLine": "Pos. {{pos}} · {{pts}} pts",
+    "manager": "Manager",
+    "noManager": "Vacant"
+  },
+  "club": {
+    "tab": {
+      "overview": "General",
+      "finance": "Finance",
+      "game": "Game",
+      "facilities": "Facilities",
+      "career": "Board"
+    },
+    "pastSeasons": "Past seasons",
+    "saveSection": "Save",
+    "saveNew": "Create new save",
+    "saved": "\"{{name}}\" saved.",
+    "manageSaves": "Manage saves",
+    "toMenu": "Back to main menu",
+    "toMenuHint": "The game is autosaved before you leave.",
+    "diagnostics": "Diagnostics",
+    "seed": "Seed",
+    "stateHash": "State hash",
+    "schema": "Save schema",
+    "engine": "Engine version",
+    "players": "Number of players",
+    "hashHint": "The same seed and the same decisions give the same hash on every device."
+  },
+  "finance": {
+    "balance": "Balance",
+    "transferBudget": "Transfer budget",
+    "wageBill": "Wage bill",
+    "wageBudget": "Wage budget",
+    "perWeek": "{{amount}} / wk",
+    "ledger": "Income and expenditure",
+    "item": "Item",
+    "thisSeason": "This season",
+    "lastSeason": "Last season",
+    "income": "Total income",
+    "expense": "Total expenditure",
+    "net": "Net",
+    "expected": "Expected income this season: {{amount}}",
+    "installmentsOwed": "Instalments to pay",
+    "installmentsDue": "Instalments to receive",
+    "part": {
+      "summary": "Summary",
+      "ledger": "Accounts",
+      "decisions": "Decisions"
+    },
+    "wageRatio": "Wages / income (limit {{limit}}%)",
+    "debt": "Loan debt",
+    "warned": "The wage/income limit was exceeded last season: this season's transfer budget has been halved.",
+    "months": "Monthly balance sheet",
+    "noMonths": "This will appear once the first month has closed.",
+    "monthEnd": "Month",
+    "monthLabel": "{{month}} {{year}}",
+    "tickets": "Ticket price (per seat)",
+    "ticketHint": "Season tickets sold this season: {{season}} · capacity {{stadium}}. Expensive tickets reduce attendances and next season's season-ticket sales.",
+    "sponsor": "Main sponsor",
+    "sponsorLine": "{{amount}} a year · until the end of {{until}}",
+    "sponsorBonus": "+{{bonus}} for a top-half finish",
+    "sponsorEnded": "expired",
+    "sponsorPick": "Offers for next season. If you don't choose, the second offer will be signed.",
+    "sponsorChosen": "The deal you chose starts next season.",
+    "choose": "Choose",
+    "loan": "Bank loan",
+    "debtLimit": "Credit limit",
+    "debtMonthly": "This month's repayment (interest + principal)",
+    "loanHint": "Annual interest {{rate}}%; the principal is repaid automatically each month. If the balance goes negative, {{overdraft}}% interest is charged.",
+    "amount": "Amount",
+    "takeLoan": "Take out loan",
+    "repayLoan": "Repay debt"
+  },
+  "ledger": {
+    "tickets": "Tickets",
+    "tv": "TV",
+    "sponsor": "Sponsor",
+    "prize": "Prize money",
+    "sales": "Player sales",
+    "otherIn": "Other income",
+    "wages": "Wages",
+    "purchases": "Player purchases",
+    "operations": "Running costs",
+    "facilities": "Facilities",
+    "signing": "Signing-on and severance",
+    "otherOut": "Other costs",
+    "interest": "Interest"
+  },
+  "match": {
+    "preHint": "Before kick-off you can review your first XI and tactics. Quick result plays the match without commentary.",
+    "toTactic": "Tactics and first XI",
+    "quickResult": "Quick result",
+    "start": "Kick off",
+    "pause": "Pause",
+    "resume": "Resume",
+    "secondHalf": "Start second half",
+    "finish": "Finish match",
+    "aboutToStart": "About to kick off",
+    "halfTime": "Half-time",
+    "fullTime": "Full-time",
+    "speed": "Speed",
+    "speedValue": "{{value}}×",
+    "sections": "Match sections",
+    "tab": {
+      "feed": "Commentary",
+      "stats": "Stats",
+      "lineup": "Line-up"
+    },
+    "onPitch": "On the pitch",
+    "subsLeft": "Substitutions left: {{count}}",
+    "subHint": "Tap a player on the pitch to substitute him.",
+    "subFor": "On for {{name}}",
+    "noBench": "No players left on the bench.",
+    "goals": "Goals: {{count}}",
+    "yellow": "Yellow",
+    "injured": "Injured",
+    "pitchLabel": "Pitch view: {{home}} attack from left to right, {{away}} from right to left"
+  },
+  "matchStat": {
+    "possession": "Possession",
+    "shots": "Shots",
+    "onTarget": "Shots on target",
+    "xg": "Expected goals (xG)",
+    "passAccuracy": "Pass accuracy",
+    "corners": "Corners",
+    "fouls": "Fouls",
+    "offsides": "Offsides",
+    "yellows": "Yellow cards",
+    "reds": "Red cards"
+  },
+  "report": {
+    "title": "Match report",
+    "tab": {
+      "summary": "Summary",
+      "stats": "Stats",
+      "ratings": "Ratings"
+    },
+    "noGoals": "There were no goals in the match.",
+    "attendance": "Attendance",
+    "motm": "Man of the match",
+    "team": "Team",
+    "event": {
+      "goal": "Goal",
+      "ownGoal": "Own goal",
+      "red": "Red card",
+      "secondYellow": "Second yellow",
+      "penaltyMissed": "Penalty missed"
+    }
+  },
+  "season": {
+    "title": "Season review",
+    "pick": "Season",
+    "userLine": "{{club}} · {{comp}} · Pos. {{pos}}",
+    "promoted": "Promoted:",
+    "relegated": "Relegated:",
+    "awards": "Awards",
+    "award": {
+      "topScorer": "Top scorer",
+      "topAssist": "Most assists",
+      "bestPlayer": "Player of the year",
+      "bestManager": "Manager of the year"
+    },
+    "next": "Start new season"
+  },
+  "window": {
+    "0": "Window closed",
+    "1": "Summer window",
+    "2": "Winter window"
+  },
+  "windowName": {
+    "1": "summer",
+    "2": "winter"
+  },
+  "money": {
+    "mn": "€{{v}}m",
+    "k": "€{{v}}k",
+    "plain": "€{{v}}"
+  },
+  "date": {
+    "long": "{{weekday}}, {{day}} {{month}} {{year}}",
+    "medium": "{{day}} {{month}} {{year}}",
+    "short": "{{day}} {{month}}",
+    "months": [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December"
+    ],
+    "monthsShort": [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec"
+    ],
+    "weekdays": [
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+      "Sunday"
+    ]
+  },
+  "ev": {
+    "kickoff": [
+      "The referee blows his whistle and we're under way.",
+      "There's the first whistle; the ball is in play."
+    ],
+    "secondHalf": [
+      "The second half is under way.",
+      "The teams are back out; the second half has begun."
+    ],
+    "halfTime": ["That's the end of the first half.", "The referee brings the first half to a close."],
+    "fullTime": ["It's all over.", "The referee blows the final whistle."],
+    "attack": [
+      "{{club}} break forward; {{p}} has the ball.",
+      "{{p}} carries the ball into the opposition half.",
+      "{{club}} on the attack; {{p}} is looking for space.",
+      "{{p}} is closing in on the penalty area."
+    ],
+    "tackle": [
+      "{{p}} steps in and takes the ball off {{q}}.",
+      "{{p}} wins the ball with a clean tackle.",
+      "{{q}} loses possession; {{p}} comes away with it."
+    ],
+    "shotSaved": [
+      "{{p}} shoots; the keeper {{q}} saves.",
+      "{{q}} keeps out {{p}}'s shot.",
+      "{{shot}} from {{p}}; {{q}} turns it behind for a corner.",
+      "{{p}} has a go, but {{q}} is equal to it."
+    ],
+    "shotOff": [
+      "{{p}} shoots; the ball goes out of play.",
+      "{{p}}'s shot is off target.",
+      "{{shot}} from {{p}}; it's well wide."
+    ],
+    "shotBlocked": [
+      "{{p}}'s shot hits {{q}}.",
+      "{{p}} shoots, {{q}} gets in the way.",
+      "{{q}} throws his body in the way; {{p}}'s shot is blocked."
+    ],
+    "post": [
+      "Off the post! {{p}}'s shot comes back off the woodwork.",
+      "{{p}} shoots; the ball clips the post and goes behind.",
+      "{{club}} come so close; the post denies {{p}}."
+    ],
+    "corner": [
+      "{{club}} win a corner; {{p}} is over the ball.",
+      "Corner to {{club}}; {{p}} will take it."
+    ],
+    "freeKick": [
+      "{{club}} have a free kick; {{p}} is over the ball.",
+      "A free kick in a dangerous position; {{p}} is lining it up."
+    ],
+    "foul": [
+      "{{p}} fouls {{q}}.",
+      "The referee blows up: {{p}}'s challenge on {{q}} is a foul.",
+      "{{q}} stays down; {{p}} committed the foul."
+    ],
+    "yellow": [
+      "{{p}} is shown a yellow card.",
+      "The referee shows {{p}} the yellow card."
+    ],
+    "red": [
+      "Red card! {{p}} is sent off.",
+      "{{p}} is shown a straight red; {{club}} are a man down."
+    ],
+    "secondYellow": [
+      "{{p}} is sent off for a second yellow.",
+      "Second yellow card: {{p}} is off and {{club}} are a man down."
+    ],
+    "penalty": [
+      "Penalty! {{club}} have a penalty; {{p}} steps up.",
+      "The referee points to the spot; {{p}} will take the penalty."
+    ],
+    "penaltyMissed": [
+      "{{p}} fails to convert the penalty!",
+      "Penalty missed! {{p}} wastes the chance."
+    ],
+    "offside": [
+      "{{p}} is caught offside.",
+      "The assistant's flag is up: {{p}} is offside."
+    ],
+    "injury": [
+      "{{p}} is injured; the medical staff are on the pitch.",
+      "{{p}} stays down and looks unlikely to carry on."
+    ],
+    "sub": [
+      "{{club}} make a change: {{q}} off, {{p}} on.",
+      "Substitution: {{p}} comes on, {{q}} makes way."
+    ],
+    "tactic": [
+      "{{club}} have changed their mentality.",
+      "New instructions from the {{club}} bench."
+    ],
+    "ownGoal": [
+      "{{p}} puts the ball into his own net! The goal goes to {{other}}.",
+      "An unfortunate moment: {{p}} scores an own goal."
+    ],
+    "goal": {
+      "close": [
+        "GOAL! {{p}} makes no mistake inside the box.",
+        "GOAL! {{club}} score; {{p}} is the man who finds the net.",
+        "GOAL! {{p}} puts the ball in the net from close range."
+      ],
+      "long": [
+        "GOAL! {{p}} shoots from distance and it's in the net.",
+        "GOAL! {{p}}'s shot from outside the box leaves the keeper helpless.",
+        "GOAL! {{p}} scores a superb goal from long range."
+      ],
+      "header": [
+        "GOAL! {{p}} heads it into the net.",
+        "GOAL! {{p}} rises well to meet the cross and heads home."
+      ],
+      "oneOnOne": [
+        "GOAL! {{p}} is through one-on-one with the keeper and makes no mistake.",
+        "GOAL! {{p}} gets in behind the defence and slots it home."
+      ],
+      "freeKick": [
+        "GOAL! {{p}} strikes the free kick superbly.",
+        "GOAL! {{p}}'s free kick goes over the wall and into the net."
+      ],
+      "penalty": [
+        "GOAL! {{p}} converts the penalty.",
+        "GOAL! {{p}} makes no mistake from the spot."
+      ]
+    },
+    "assist": "Assist: {{q}}.",
+    "shotKind": {
+      "close": "Close-range shot",
+      "long": "Long-range shot",
+      "header": "Header",
+      "oneOnOne": "One-on-one effort",
+      "freeKick": "Free kick",
+      "penalty": "Penalty"
+    }
+  },
+  "inbox": {
+    "go": {
+      "player": "Go to player",
+      "club": "Go to club",
+      "offer": "Go to offers",
+      "season": "Go to season review",
+      "finance": "Go to finances",
+      "match": "Go to match report",
+      "youth": "Go to youth team",
+      "scout": "Go to reports",
+      "cup": "Go to cup",
+      "board": "Go to board",
+      "staff": "Go to staff",
+      "intl": "Go to national teams"
+    },
+    "welcome": {
+      "title": "Welcome to {{club}}",
+      "body": "The board has faith in {{manager}}. Review your squad and tactics; the summer transfer window is open. The calendar will stop you when the first league match approaches."
+    },
+    "playerSold": {
+      "title": "{{player}} sold",
+      "body": "{{player}} has moved to {{club}} for {{fee}}."
+    },
+    "playerSigned": {
+      "title": "{{player}} has signed",
+      "body": "{{player}} has joined the squad. Transfer fee paid: {{fee}}."
+    },
+    "offerReceived": {
+      "title": "Offer for {{player}}",
+      "body": "{{club}} have offered a total of {{fee}} for {{player}}. You can accept, make a counter-offer or reject it on the offers screen."
+    },
+    "offerAccepted": {
+      "title": "Offer accepted",
+      "body": "{{club}} have accepted your {{fee}} offer for {{player}}. You now need to agree a contract with the player."
+    },
+    "offerCountered": {
+      "title": "Counter-offer received",
+      "body": "{{club}} want a total of {{fee}} for {{player}}. You can accept the counter-offer, change the terms or withdraw your offer."
+    },
+    "offerRejected": {
+      "title": "Offer rejected",
+      "body": "{{club}} have rejected your offer for {{player}}."
+    },
+    "offerExpired": {
+      "title": "Offer expired",
+      "body": "The open offer for {{player}} lapsed without a conclusion."
+    },
+    "seasonEnd": {
+      "title": "Season over",
+      "body": "You finished the {{comp}} season in position {{pos}}. The season review shows the champions, promoted and relegated teams, and the awards."
+    },
+    "newSeason": {
+      "title": "New season begins",
+      "body": "You will compete in the {{comp}} this season. Budgets have been renewed, the fixtures are out and the summer transfer window is open."
+    },
+    "retired": {
+      "title": "{{player}} has retired",
+      "body": "{{player}} has announced his retirement from football at the age of {{age}}."
+    },
+    "contractExpired": {
+      "title": "Contract expired",
+      "body": "{{player}}'s contract has run out; the player has left the club."
+    },
+    "youthIntake": {
+      "title": "New youth intake",
+      "body": "Young players joining the U19 team: {{count}}. Take a look at Club › Youth."
+    },
+    "emergencyPlayers": {
+      "title": "Squad filled",
+      "body": "The squad had become too thin to field a team, so the club signed players on short-term contracts. Players added: {{count}}."
+    },
+    "recovered": {
+      "title": "{{player}} has recovered",
+      "body": "{{player}} has shaken off his injury and is available again."
+    },
+    "trainingInjury": {
+      "title": "{{player}} injured in training",
+      "body": "{{player}} was injured in training ({{kind}}). He will be out for around {{days}} days."
+    },
+    "injury": {
+      "title": "{{player}} injured",
+      "body": "{{player}} was injured during the match ({{kind}}). He will be out for around {{days}} days."
+    },
+    "suspended": {
+      "title": "{{player}} suspended",
+      "body": "{{player}} is suspended following a red card. Matches banned: {{matches}}."
+    },
+    "suspendedYellows": {
+      "title": "{{player}} suspended",
+      "body": "{{player}} has reached the yellow card limit and will miss the next match."
+    },
+    "contractsExpiring": {
+      "title": "Expiring contracts",
+      "body": "Players whose contracts end this season: {{count}}. If you don't renew, they will leave at the end of the season."
+    },
+    "inDebt": {
+      "title": "Balance in the red",
+      "body": "The club's balance is {{balance}}. Consider cutting the wage bill or selling players."
+    },
+    "windowOpen": {
+      "title": "Transfer window open",
+      "body": "The {{window}} transfer window has opened. You can negotiate transfer fees with clubs."
+    },
+    "windowClosed": {
+      "title": "Transfer window closed",
+      "body": "The {{window}} transfer window has closed. Until the next one opens, you can only sign free agents."
+    },
+    "loanedOut": {
+      "title": "{{player}} loaned out",
+      "body": "{{player}} will play for {{club}} until the end of the season."
+    },
+    "loanedIn": {
+      "title": "{{player}} joins on loan",
+      "body": "{{player}} has joined on loan from {{club}} until the end of the season."
+    },
+    "loanReturned": {
+      "title": "{{player}} back from loan",
+      "body": "{{player}}'s loan with {{club}} has ended."
+    },
+    "preContractLeft": {
+      "title": "{{player}} has left",
+      "body": "{{player}} has joined {{club}} on a free transfer under the pre-contract he signed earlier."
+    },
+    "preContractSigned": {
+      "title": "{{player}} has joined",
+      "body": "{{player}} has joined the squad on a free transfer after his contract expired, as agreed in his pre-contract."
+    },
+    "preContractAgreed": {
+      "title": "{{player}} signs pre-contract",
+      "body": "{{player}} has signed a pre-contract to join {{club}} when his contract expires. He will leave on a free at the end of the season."
+    },
+    "loanCountered": {
+      "title": "Counter-offer for loan",
+      "body": "{{club}} want you to pay {{share}}% of {{player}}'s wage. You can reply on the offers screen."
+    },
+    "loanOfferReceived": {
+      "title": "Loan offer for {{player}}",
+      "body": "{{club}} want to take {{player}} on loan until the end of the season and will pay {{share}}% of his wage."
+    },
+    "promisesBroken": {
+      "title": "Role promise broken",
+      "body": "Players unhappy at not getting the squad role promised in their contract: {{count}}."
+    },
+    "sponsorOffers": {
+      "title": "Sponsorship offers received",
+      "body": "Your main sponsorship deal ends this season. Offers for next season: {{count}}. Choose one at Club › Finance › Decisions. If you don't choose, the second offer will be signed."
+    },
+    "sponsorAuto": {
+      "title": "Sponsorship deal signed",
+      "body": "As you made no choice, the board signed the deal worth {{amount}} a year. Length in years: {{years}}."
+    },
+    "wageRule": {
+      "title": "Wage/income limit exceeded",
+      "body": "Last season wages reached {{ratio}}% of operating income (limit {{limit}}%). This season's transfer budget has been halved."
+    },
+    "projectDone": {
+      "title": "Facility project completed",
+      "body": "The facility project you started is finished; the new level is shown at Club › Facilities."
+    },
+    "scoutReport": {
+      "title": "Scout report ready",
+      "body": "Your scout has completed his assignment. Players in the report: {{count}}. See Transfers › Scouting."
+    },
+    "youthReleased": {
+      "title": "Over-age youngsters released",
+      "body": "Youngsters not promoted to the first team who left the club on passing the U19 age limit: {{count}}."
+    },
+    "cupDraw": {
+      "title": "{{cup}}: {{stage}} draw",
+      "body": "You face {{opp}} in the {{cup}} ({{stage}}). You will play {{venue}}. A draw goes to penalties."
+    },
+    "cupOut": {
+      "title": "{{cup}}: end of the road",
+      "body": "You were knocked out by {{opp}} ({{stage}})."
+    },
+    "cupGroupOut": {
+      "title": "{{cup}}: out at the group stage",
+      "body": "The group stage is over; you missed out on the top two, so your {{cup}} run ends here."
+    },
+    "cupWon": {
+      "title": "The {{cup}} is yours!",
+      "body": "You won the final; the {{cup}} is in your trophy cabinet. The board and the fans are delighted."
+    },
+    "cupFinalLost": {
+      "title": "{{cup}}: final lost",
+      "body": "You lost the final to {{opp}}; the trophy goes to your opponents."
+    },
+    "boardWarning": {
+      "title": "Warning from the board",
+      "body": "The target is position {{target}} or better; the team is in position {{pos}}. If results don't improve, you could be sacked."
+    },
+    "fired": {
+      "title": "You have been sacked",
+      "body": "The {{club}} board has parted company with you. You cannot continue until you choose a new club."
+    },
+    "newJob": {
+      "title": "New job",
+      "body": "{{club}} have announced you as their manager. Review the squad and tactics."
+    },
+    "wantAway": {
+      "title": "{{player}} wants to leave",
+      "body": "{{player}} is unhappy at the club and has said he wants to leave. Main reason: {{mood}}. You can talk to him."
+    },
+    "settled": {
+      "title": "{{player}} is staying",
+      "body": "{{player}} is now happy at the club and no longer wants to leave."
+    },
+    "promiseKept": {
+      "title": "Promise kept",
+      "body": "{{player}} is pleased that you kept your promise ({{promise}})."
+    },
+    "promiseBroken": {
+      "title": "Promise broken",
+      "body": "{{player}} feels your promise ({{promise}}) was not kept and wants to leave."
+    },
+    "staffRetired": {
+      "title": "Staff member retired",
+      "body": "{{name}} ({{role}}) has retired. See the staff screen to hire a replacement."
+    },
+    "callUps": {
+      "title": "International call-ups",
+      "body": "Players from your squad called up by their national teams: {{count}}. Internationals tire players; check their condition when they return."
+    },
+    "intlInjury": {
+      "title": "{{player}} injured on international duty",
+      "body": "{{player}} was injured with his national team: {{kind}}. Out for around {{days}} days."
+    },
+    "playerOfMonth": {
+      "title": "Player of the month: {{player}}",
+      "body": "Your player {{player}} has been named the league's player of the month."
+    }
+  },
+  "error": {
+    "title": "Something went wrong",
+    "game": {
+      "invalidOptions": "Invalid game options.",
+      "badCommand": "This action is not possible right now.",
+      "busy": "The game is busy with another operation."
+    },
+    "reason": {
+      "budget": "The transfer budget cannot cover this offer.",
+      "contract": "Invalid contract terms.",
+      "fee": "Invalid offer amount.",
+      "matchInProgress": "This cannot be done while a match is in progress.",
+      "noMatch": "There is no match to play.",
+      "noOffer": "Offer not found.",
+      "noPlayer": "Player not found.",
+      "noClub": "Club not found.",
+      "noComp": "There is no such league.",
+      "noSeasonEnd": "The season is not over yet.",
+      "offerExists": "You already have an open offer for this player.",
+      "offerState": "The offer is no longer eligible for this action.",
+      "ownPlayer": "You cannot make an offer for your own player.",
+      "seconds": "Invalid duration.",
+      "squadTooSmall": "The squad cannot be reduced any further.",
+      "substitution": "This substitution cannot be made.",
+      "tactic": "Invalid tactics.",
+      "windowClosed": "The transfer window is closed.",
+      "cooldown": "The player does not want to talk again for a while.",
+      "onLoan": "This cannot be done for a player on loan.",
+      "preSigned": "The player has signed a pre-contract with another club.",
+      "preTooEarly": "A pre-contract is only possible in the last six months of a contract.",
+      "terms": "Invalid deal terms.",
+      "loanLimit": "You have reached the loan player limit.",
+      "wageBudget": "The wage budget cannot cover this.",
+      "ticketLevel": "Invalid ticket price level.",
+      "noSponsorOffer": "There is no sponsorship offer to choose.",
+      "amount": "Invalid amount.",
+      "debtLimit": "This would exceed the credit limit.",
+      "noDebt": "There is no loan debt to repay.",
+      "cash": "There is not enough money in the bank for this.",
+      "projectKind": "Invalid facility type.",
+      "projectRunning": "This facility already has a project under way.",
+      "maxLevel": "The facility is at the highest level.",
+      "noMission": "There is no such scouting assignment.",
+      "scoutDuplicate": "This assignment is already under way.",
+      "scoutKind": "Invalid assignment type.",
+      "scoutsBusy": "All your scouts are on assignment.",
+      "squadFull": "The first-team squad is full.",
+      "tooYoung": "This player is still too young for the first team.",
+      "trainingFocus": "Invalid training focus.",
+      "trainingIntensity": "Invalid training intensity.",
+      "noCup": "There is no such cup.",
+      "foreignLimit": "The foreign player limit is full.",
+      "busy": "Finish the pending task first.",
+      "jobClosed": "You cannot take this job.",
+      "noPress": "There is no press conference to answer.",
+      "pressAnswer": "Answers are missing or invalid.",
+      "preset": "There is no set-up saved in this slot.",
+      "talkTooSoon": "You spoke to this player only recently.",
+      "talkTopic": "This topic cannot be raised right now.",
+      "noTalk": "A team talk cannot be given right now.",
+      "notYourPlayer": "This player is not at your club.",
+      "noStaff": "This person was not found.",
+      "staffFull": "There are no vacancies for this role."
+    },
+    "pack": {
+      "invalid": "Invalid data pack ({{path}})."
+    },
+    "save": {
+      "badFormat": "This file is not a Teknik Direktör save, or it is damaged.",
+      "tooNew": "This save was created with a newer version of the game. Update the app first.",
+      "tooOld": "This save was created with a very old version and can no longer be opened.",
+      "corrupt": "The save is corrupt and could not be opened.",
+      "migrationMissing": "This old save could not be migrated to the current version."
+    },
+    "host": {
+      "noGame": "There is no game open.",
+      "unknownSlot": "Save not found.",
+      "badRequest": "Invalid request.",
+      "importTooLarge": "The file is too large (max {{maxMb}} MB).",
+      "storage": "Could not write to storage. The device may be out of space.",
+      "internal": "An unexpected error occurred."
+    },
+    "client": {
+      "workerCrashed": "The game engine has stopped. Reopen the app; you can continue from the last autosave.",
+      "fileRead": "The file could not be read."
+    }
+  },
+  "squadRole": {
+    "0": "Star player",
+    "1": "First team",
+    "2": "Rotation",
+    "3": "Backup",
+    "4": "Youngster"
+  },
+  "squadRoleShort": {
+    "0": "Star",
+    "1": "First XI",
+    "2": "Rotat.",
+    "3": "Backup",
+    "4": "Youth"
+  },
+  "deal": {
+    "fee": "Up-front fee",
+    "later": "Paid in instalments",
+    "months": "Instalment period",
+    "monthCount": "{{count}} mo",
+    "sellOn": "Sell-on share",
+    "none": "None",
+    "percent": "{{share}}%",
+    "bonus": "Appearance bonus (after 20 apps)",
+    "total": "Total fee: {{total}}",
+    "loanFee": "Loan fee",
+    "share": "Share of wage you pay",
+    "option": "Option to buy",
+    "lineFee": "{{fee}} up front",
+    "lineLater": "{{value}} in instalments ({{count}} mo)",
+    "lineSellOn": "{{share}}% sell-on",
+    "lineBonus": "{{value}} apps bonus",
+    "lineLoan": "{{fee}} fee · {{share}}% of wage",
+    "lineOption": "option {{value}}"
+  },
+  "offerKind": {
+    "transfer": "Transfer",
+    "loan": "Loan",
+    "pre": "Pre-contract",
+    "renew": "Renewal"
+  },
+  "facility": {
+    "training": "Training ground",
+    "youth": "Youth academy",
+    "stadium": "Stadium",
+    "upkeep": "Monthly upkeep",
+    "level": "Level {{level}} / {{max}}",
+    "seats": "{{count}} seats",
+    "trainingHint": "Speeds up player development.",
+    "youthHint": "Raises the potential of each summer's youth intake.",
+    "stadiumHint": "If demand exceeds capacity, expansion increases ticket income.",
+    "attendance": "Average attendance this season: {{count}}.",
+    "running": "Project under way; due to finish on {{date}}.",
+    "maxed": "At the highest level.",
+    "offerLevel": "Next level: {{cost}} · {{days}} days",
+    "offerSeats": "+{{gain}} seats: {{cost}} · {{days}} days",
+    "start": "Start project",
+    "noCash": "Not enough cash"
+  },
+  "training": {
+    "intensity": "Intensity",
+    "facility": "Facility level {{level}}",
+    "level": {
+      "0": "Light",
+      "1": "Normal",
+      "2": "Heavy"
+    },
+    "effect": {
+      "growth": "Development speed",
+      "sharp": "Match sharpness upkeep",
+      "recovery": "Condition recovery",
+      "injury": "Training injury risk"
+    },
+    "teamFocus": "Team focus",
+    "focus": {
+      "0": "Balanced",
+      "1": "Technical",
+      "2": "Mental",
+      "3": "Physical"
+    },
+    "focusHint": "Attributes in the chosen area develop faster; the other areas fall slightly behind.",
+    "ownFocus": "Individual focus",
+    "ownFocusHint": "The player devotes his extra work to this area. Choosing the same area as the team focus multiplies the effect."
+  },
+  "youth": {
+    "summary": "U19 squad {{count}} / {{max}} · youth academy level {{level}}",
+    "players": "Players",
+    "table": "U19 league",
+    "empty": "No players in the youth team; the new intake arrives at the start of the season.",
+    "age": "Age {{age}}",
+    "leaving": "final season",
+    "tableTitle": "U19 league · Week {{round}}",
+    "line": "Age {{age}} · U19 apps: {{apps}}, goals: {{goals}}",
+    "promote": "Promote to first team",
+    "tooYoung": "Too young for first team",
+    "squadFull": "First-team squad is full",
+    "release": "Release from youth team"
+  },
+  "scout": {
+    "known": "Your knowledge of the player",
+    "fogHint": "Attributes of players you know little about are shown as ranges. The range narrows as your scout watches them.",
+    "watching": "Your scout is watching this player.",
+    "sendScout": "Send scout",
+    "missions": "Assignments",
+    "busy": "{{busy}} / {{total}} scouts on assignment",
+    "noMissions": "No assignments under way.",
+    "kind": {
+      "0": "Player watch",
+      "1": "League sweep",
+      "2": "Young talents",
+      "3": "Free agents"
+    },
+    "kindNamed": {
+      "0": "{{name}}",
+      "1": "{{name}} sweep"
+    },
+    "missionLine": "{{date}} · days left: {{count}}",
+    "found": "Players watched: {{count}}",
+    "cancel": "Cancel",
+    "hint": "A league sweep takes {{league}} days, young talents {{young}} and free agents {{free}}. To have a single player watched ({{player}} days), use the player screen.",
+    "reports": "Reports",
+    "noReports": "No reports yet.",
+    "emptyReport": "No players to recommend.",
+    "pickLeague": "Which league should be scouted?"
+  },
+  "cup": {
+    "name": {
+      "0": "{{nation}} Cup",
+      "1": "{{nation}} Super Cup",
+      "2": "Continental Stars Cup",
+      "3": "Continental Cup"
+    },
+    "short": {
+      "0": "Cup",
+      "1": "Super Cup",
+      "2": "Stars Cup",
+      "3": "Cont. Cup"
+    },
+    "stage": {
+      "group": "Group stage",
+      "prelim": "Preliminary round",
+      "1": "Final",
+      "2": "Semi-final",
+      "4": "Quarter-final",
+      "8": "Round of 16",
+      "16": "Round of 32",
+      "32": "Round of 64",
+      "other": "Knockout round"
+    },
+    "venue": {
+      "0": "away",
+      "1": "at home"
+    },
+    "continental": "Continental cups",
+    "group": "Group {{letter}}",
+    "groupHint": "The top {{count}} teams go through to the knockout rounds.",
+    "notDrawn": "The draw has not been made yet.",
+    "pens": "pens {{home}}–{{away}}",
+    "winner": "Winners: {{club}}",
+    "leagues": "Leagues",
+    "cups": "Cups",
+    "ranking": "Nation ranking",
+    "rankLast": "Last season",
+    "rankTotal": "Total",
+    "rankingHint": "Continental cup points from the last five seasons. Higher-ranked nations send more clubs to the continental cups."
+  },
+  "career": {
+    "board": "Board",
+    "target": "Season target",
+    "targetLine": "Position {{pos}} or better",
+    "noTarget": "To be set in the new season",
+    "position": "League position",
+    "positionLine": "Pos. {{pos}} · played {{played}}",
+    "confidence": "Board confidence",
+    "mood": {
+      "0": "Job at risk",
+      "1": "Concerned",
+      "2": "Satisfied",
+      "3": "Delighted"
+    },
+    "warned": "The board expects results to improve.",
+    "manager": "Manager",
+    "rep": "Reputation",
+    "since": "Appointed",
+    "jobs": "Vacancies",
+    "offers": "Clubs open to you",
+    "noJobs": "There are no vacancies at the moment.",
+    "jobLine": "{{comp}} · Pos. {{pos}}",
+    "outOfReach": "Reputation too low",
+    "jobsHint": "When a club's manager leaves, the vacancy appears here. If your reputation is high enough you can take the job; your old club will look for a new manager.",
+    "offersHint": "To continue, you must take charge of one of these clubs.",
+    "firedNote": "The {{club}} board has sacked you. Choose one of the clubs below.",
+    "take": "Accept job",
+    "viewClub": "View club",
+    "takeHint": "If you accept, you manage this club from today. Ongoing offers, the shortlist and scouting assignments stay with your old club.",
+    "closedHint": "This club is looking for a manager with a bigger reputation."
+  },
+  "press": {
+    "title": "Press conference",
+    "phase": {
+      "0": "Pre-match",
+      "1": "Post-match"
+    },
+    "card": {
+      "0": "The press are waiting for you before the match.",
+      "1": "There are questions after the match."
+    },
+    "topic": {
+      "0": "What are you expecting from this match?",
+      "1": "What do you make of your opponents?",
+      "2": "Are you satisfied with your team's current form?",
+      "3": "How do you sum up the result?",
+      "4": "Are you happy with your players' performance?",
+      "5": "How much of this result is down to you?"
+    },
+    "tone": {
+      "0": {
+        "0": "Cautious",
+        "1": "Calm",
+        "2": "Bold"
+      },
+      "1": {
+        "0": "Criticise",
+        "1": "Calm",
+        "2": "Back them"
+      }
+    },
+    "toneHint": {
+      "0": {
+        "0": "You lower expectations; if you are favourites, the team takes it as a lack of faith.",
+        "1": "Changes nothing.",
+        "2": "Fires the team up; if you fail to win, the board will remember your words."
+      },
+      "1": {
+        "0": "Player morale drops; after a defeat the board approves of this stance.",
+        "1": "Changes nothing.",
+        "2": "The players see you are behind them; after a defeat the board holds you responsible."
+      }
+    },
+    "answer": "Answer",
+    "optional": "Attending is not compulsory; if you don't answer, your assistant steps in and there is no effect.",
+    "done": "The press conference is over.",
+    "morale": "Squad morale",
+    "board": "Board confidence",
+    "promised": "You talked a bold game: win the match and board confidence rises; fail to win and it falls."
+  },
+  "news": {
+    "title": "News",
+    "empty": "No news yet.",
+    "transfer": "{{player}} has moved from {{from}} to {{to}} for {{fee}}.",
+    "sacked": "{{club}} have parted company with manager {{manager}}.",
+    "appointed": "{{club}} have announced their new manager: {{manager}}.",
+    "userJob": "{{manager}} has taken charge of {{club}}.",
+    "champion": "{{comp}}: {{club}} are champions.",
+    "cupWinner": "{{cup}} winners: {{club}}.",
+    "intlChampion": "Nations League: {{nation}} are champions.",
+    "playerOfMonth": "{{comp}}: player of the month {{player}} ({{club}})."
+  },
+  "dynamics": {
+    "atmosphere": "Atmosphere",
+    "cohesion": "Cohesion",
+    "unhappy": "Unhappy",
+    "promises": "Promises",
+    "groups": "Groups",
+    "groupCount": "Players: {{count}}",
+    "moraleCol": "Morale",
+    "group": {
+      "core": "Core group",
+      "senior": "Senior players",
+      "young": "Youngsters",
+      "new": "New arrivals"
+    },
+    "tier": {
+      "0": "Team leaders",
+      "1": "Influential players",
+      "2": "Other players"
+    },
+    "wantAway": "Wants to leave",
+    "awayChip": "Wants out",
+    "promiseLine": "Promise: {{kind}} · days left: {{days}}",
+    "promise": {
+      "0": "playing time",
+      "1": "new contract",
+      "2": "permission to leave"
+    },
+    "moraleNow": "Morale → level it is heading for",
+    "noFactors": "Nothing is noticeably affecting his morale.",
+    "profile": "Player profile"
+  },
+  "mood": {
+    "playing": "Playing time",
+    "results": "The team's recent results",
+    "wage": "His wage",
+    "leaders": "Mood of the leaders",
+    "cohesion": "Team cohesion",
+    "promise": "A promise made",
+    "wantAway": "Desire to leave",
+    "listed": "Being transfer listed",
+    "contract": "Contract uncertainty"
+  },
+  "talk": {
+    "topic": {
+      "0": "Praise",
+      "1": "Criticise",
+      "2": "Promise playing time",
+      "3": "Promise a contract",
+      "4": "Allow him to leave",
+      "5": "Persuade him to stay"
+    },
+    "wait": "You have only just spoken to this player; days until you can talk again: {{count}}.",
+    "none": "There is nothing to discuss right now.",
+    "reaction": {
+      "delighted": "{{name}} was delighted with the praise.",
+      "pleased": "{{name}} thanked you.",
+      "unmoved": "{{name}} was not much moved by what you said.",
+      "firedUp": "{{name}} accepted the criticism and wants to prove himself.",
+      "hurt": "{{name}} was upset by the criticism.",
+      "unfair": "{{name}} felt the criticism was unfair.",
+      "trusts": "{{name}} trusts your word.",
+      "convinced": "{{name}} is convinced; he will stay and fight.",
+      "refused": "{{name}} has not changed his mind."
+    },
+    "promised": {
+      "0": "If you don't play him in the coming weeks, your promise will count as broken.",
+      "1": "If you don't renew his contract before time runs out, your promise will count as broken.",
+      "2": "Put him on the transfer list; if he is not still listed when time runs out, your promise will count as broken."
+    }
+  },
+  "teamTalk": {
+    "open": {
+      "pre": "Pre-match team talk",
+      "half": "Half-time team talk",
+      "post": "Post-match team talk"
+    },
+    "title": {
+      "pre": "Pre-match team talk",
+      "half": "Half-time team talk",
+      "post": "Post-match team talk"
+    },
+    "context": {
+      "pre": {
+        "0": "On paper you are the favourites.",
+        "1": "An even match is expected.",
+        "2": "On paper the opposition are stronger."
+      },
+      "half": {
+        "0": "You are behind at the break.",
+        "1": "It is level at the break.",
+        "2": "You are ahead at the break."
+      },
+      "post": {
+        "0": "You lost the match.",
+        "1": "The match ended in a draw.",
+        "2": "You won the match."
+      }
+    },
+    "tone": {
+      "0": "Stay calm",
+      "1": "Encourage",
+      "2": "Be harsh",
+      "3": "Praise"
+    },
+    "line": {
+      "0": "Stick to our plan and do your jobs.",
+      "1": "I believe in you; go out and show it.",
+      "2": "I expect more than this.",
+      "3": "You're doing brilliantly; keep it up."
+    },
+    "reaction": {
+      "good": "The players responded well to the talk.",
+      "flat": "The talk changed little in the dressing room.",
+      "bad": "The talk dented the players' morale."
+    },
+    "halfNote": "The half-time team talk only affects the second half of this match.",
+    "suggested": "Your assistant's suggestion"
+  },
+  "staff": {
+    "title": "Staff",
+    "cardHint": "Coaches, scouts, medical team",
+    "wages": "Weekly wage: {{wage}}",
+    "role": {
+      "0": "Assistant manager",
+      "1": "Coach",
+      "2": "Scout",
+      "3": "Medical team"
+    },
+    "roleHint": {
+      "0": "Suggests which tone will work in team talks; a better assistant gives more accurate advice.",
+      "1": "Better coaches speed up players' development in training.",
+      "2": "Each scout runs one assignment; a better scout gets to know players more quickly.",
+      "3": "A better medical team shortens injury lay-offs."
+    },
+    "empty": {
+      "0": "No assistant manager; you get no suggestions for team talks.",
+      "1": "No coach; development slows down.",
+      "2": "No scout; you cannot start a scouting assignment.",
+      "3": "No physio; injuries last longer."
+    },
+    "effect": {
+      "growth": "Training development",
+      "injury": "Injury duration",
+      "scouting": "Scouting speed"
+    },
+    "line": "Age {{age}} · {{wage}} / week",
+    "find": "Find candidates",
+    "hire": "Hire",
+    "fire": "Dismiss",
+    "candidates": "Candidates: {{role}}",
+    "full": "There are no vacancies for this role; you must dismiss someone first.",
+    "noCandidates": "No candidates available right now.",
+    "severance": "Dismissing him costs {{amount}} in severance pay."
+  },
+  "intl": {
+    "title": "National teams",
+    "part": {
+      "table": "Table",
+      "fixtures": "Fixtures",
+      "squad": "Squad"
+    },
+    "league": "Nations League {{season}}",
+    "nation": "Nation",
+    "col": {
+      "p": "P",
+      "gd": "GD",
+      "pts": "Pts"
+    },
+    "format": "Every team plays each other once. The top four play semi-finals and a final at the end of the season.",
+    "history": "Champions",
+    "noHistory": "No tournament completed yet.",
+    "runnerUp": "Runners-up: {{nation}}",
+    "stage": {
+      "0": "Group",
+      "1": "Semi-final",
+      "2": "Final"
+    },
+    "tbd": "TBD",
+    "pens": "pens",
+    "squadOf": "{{nation}} provisional squad",
+    "playerLine": "{{club}} · caps: {{caps}}, goals: {{goals}}",
+    "called": "Players from your squad in national provisional squads: {{count}}."
+  },
+  "records": {
+    "title": "Career and records",
+    "cardHint": "Your past seasons, records and players of the month",
+    "summary": "Seasons: {{seasons}} · trophies: {{titles}}",
+    "history": "Career history",
+    "noHistory": "This will appear once your first season is over.",
+    "line": "{{comp}} · {{pts}} pts · target pos. {{target}}",
+    "records": "Records",
+    "noRecords": "No records broken yet.",
+    "key": {
+      "seasonGoals": "Most goals in a season",
+      "seasonAssists": "Most assists in a season",
+      "seasonPoints": "Most points in a season",
+      "fee": "Highest transfer fee",
+      "caps": "Most caps",
+      "intGoals": "Most international goals"
+    },
+    "monthAwards": "Players of the month",
+    "noAwards": "No awards given yet.",
+    "titles": "Trophies: {{count}}"
+  }
+}

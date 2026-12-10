@@ -5,7 +5,7 @@
 
 import type {
   AdvanceResult, PressOutcome, TalkOutcome, TeamTalkOutcome, ClubChoice, ContractAnswer, ContractTerms, CounterResult, DateView, DealTerms, EngineErrorCode, Queries, QueryArgs, QueryResult, QueryResults,
-  QueryType, Tactic,
+  QueryType, Tactic, DataPack, PackStats,
 } from '../engine';
 
 export type SlotKind = 'auto' | 'manual';
@@ -39,9 +39,14 @@ type NoArgs = Record<string, never>;
 /** Durumu değiştiren veya kalıcılığa dokunan komutlar: ad → argüman ve sonuç tipi. */
 export interface Commands {
   /** Oyun kurulmadan, tohumdan çıkacak kulüpleri listeler. */
-  previewClubs: { args: { seed: string }; result: ClubChoice[] };
+  /** `pack`: düzenlenmiş veri paketi (verilmezse yerleşik paket). */
+  previewClubs: { args: { seed: string; pack?: unknown }; result: ClubChoice[] };
+  /** Yerleşik veri paketi (editörün başlangıç noktası). */
+  defaultPack: { args: NoArgs; result: DataPack };
+  /** Paketi doğrular; geçersizse `pack.invalid` hatası, geçerliyse özeti. */
+  checkPack: { args: { pack: unknown }; result: PackStats };
   /** `nations`: dünyaya alınacak ülkeler; `active`: maçları tam motorla oynanacaklar (verilmezse yalnızca kulübün ülkesi). */
-  newGame: { args: { seed: string; managerName: string; clubId: number; nations?: number[]; active?: number[] }; result: null };
+  newGame: { args: { seed: string; managerName: string; clubId: number; nations?: number[]; active?: number[]; pack?: unknown }; result: null };
   closeGame: { args: NoArgs; result: null };
   advance: { args: { maxDays?: number }; result: AdvanceResult };
   markInboxRead: { args: { id: number | 'all' }; result: null };
