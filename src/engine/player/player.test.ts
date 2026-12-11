@@ -126,11 +126,13 @@ describe('değer ve maaş', () => {
     }
   });
 
-  it('yaşlı oyuncu daha ucuz, potansiyelli genç daha pahalıdır', () => {
+  it('yaşlı oyuncu daha ucuz, genç daha pahalıdır; gizli potansiyel fiyata yansımaz', () => {
     expect(marketValue(make(P.ST, 33, 120), TODAY)).toBeLessThan(marketValue(make(P.ST, 26, 120), TODAY));
+    expect(marketValue(make(P.ST, 19, 100, 100, 'genc'), TODAY)).toBeGreaterThan(marketValue(make(P.ST, 28, 100, 100, 'genc'), TODAY));
     const flat = make(P.ST, 19, 100, 100, 'genc');
     const talent = { ...flat, pa: 150 };
-    expect(marketValue(talent, TODAY)).toBeGreaterThan(marketValue(flat, TODAY));
+    expect(marketValue(talent, TODAY)).toBe(marketValue(flat, TODAY));
+    expect(wageDemand(talent, TODAY)).toBe(wageDemand(flat, TODAY));
   });
 });
 

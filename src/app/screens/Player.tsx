@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
-import { formatDate, formatMoney, formatNumber, formatRating } from '../i18n/format';
+import { formatDate, formatDisclosed, formatMoney, formatNumber, formatRating } from '../i18n/format';
 import { useGame, useQuery } from '../store';
 import { AttrBadge, Chip, ClubBadge, OvrBadge, pctClass, PosTag, Stars } from '../ui/badges';
 import { Button } from '../ui/Button';
-import type { DealTerms } from '../../engine';
+import type { DealTerms, PlayerView } from '../../engine';
 import { ContractForm } from '../ui/ContractForm';
 import { DealForm, type DealKind } from '../ui/DealForm';
 import { Sheet } from '../ui/Sheet';
@@ -33,6 +33,26 @@ function Fact({ label, value }: { label: string; value: React.ReactNode }) {
     <div className="flex min-h-9 items-center justify-between gap-3 border-b border-line py-1.5 last:border-b-0">
       <span className="text-[13px] text-muted">{label}</span>
       <span className="truncate text-[14px]">{value}</span>
+    </div>
+  );
+}
+
+/** Açıklanan sözleşme: tutarlar açıklandığı para biriminde ve net/brüt etiketiyle; doğrulanmamışsa tahmin olarak. */
+function DisclosedDealBlock({ deal }: { deal: NonNullable<NonNullable<PlayerView['data']>['deal']> }) {
+  const { t } = useTranslation();
+  const basis = t(deal.net ? 'player.data.net' : 'player.data.gross');
+  const amount = (value: number) => `${formatDisclosed(value, deal.cur)} · ${basis}`;
+  return (
+    <div className="border-t border-line pt-1" data-testid="player-data-deal">
+      <div className="flex items-baseline justify-between gap-2 py-1 text-sm">
+        <span className={deal.verified ? '' : 'text-warn'}>{t(deal.verified ? 'player.data.dealVerified' : 'player.data.dealEstimate')}</span>
+        <span className="shrink-0 text-[12px] text-muted">{t('player.data.source', { source: deal.source, date: deal.date })}</span>
+      </div>
+      {deal.wage !== null && <Fact label={t('player.data.wage')} value={amount(deal.wage)} />}
+      {deal.signing !== null && <Fact label={t('player.data.signing')} value={amount(deal.signing)} />}
+      {deal.bonus !== null && <Fact label={t('player.data.bonus')} value={amount(deal.bonus)} />}
+      {deal.until !== null && <Fact label={t('player.data.until')} value={deal.until} />}
+      {deal.option !== null && <Fact label={t('player.data.option')} value={t('player.data.optionYears', { count: deal.option })} />}
     </div>
   );
 }
@@ -136,14 +156,15 @@ function PlayerScreen() {
         <Meter label={t('cols.moraleLong')} value={player.morale} />
       </div>
 
-      {(player.injury || player.susp > 0 || player.listed || player.forLoan || player.loan || player.pre) && (
+      {(player.injury || player.away > 0 || player.bans.some((n) => n > 0) || player.listed || player.forLoan || player.loan || player.pre) && (
         <div className="flex flex-wrap gap-1.5 px-3 pt-3">
           {player.injury && (
             <Chip tone="danger">
               {t('player.injuryDetail', { kind: t(`injury.${catalog.injuries[player.injury.kind]!}`), count: player.injury.days })}
             </Chip>
           )}
-          {player.susp > 0 && <Chip tone="warn">{t('player.suspended', { count: player.susp })}</Chip>}
+          {player.away > 0 && <Chip tone="warn">{t('player.awayDetail', { count: player.away })}</Chip>}
+          {player.bans.map((n, disc) => n > 0 && <Chip key={disc} tone="warn">{t(`player.bannedIn.${disc}`, { count: n })}</Chip>)}
           {player.listed && <Chip tone="warn">{t('player.listed')}</Chip>}
           {player.forLoan && <Chip tone="warn">{t('player.forLoan')}</Chip>}
           {player.loan && <Chip tone="accent">{t('player.onLoanFrom', { club: player.loan.from?.name ?? '' })}</Chip>}
@@ -304,6 +325,34 @@ function PlayerScreen() {
               ))}
             </div>
           </section>
+          {player.lines.length > 0 && (
+            <section data-testid="player-comp-lines">
+              <SectionTitle>{t('player.byComp')}</SectionTitle>
+              <div className="overflow-hidden rounded-xl border border-line">
+                <div className="flex h-8 items-center gap-2 bg-surface-2 px-3 text-[11px] text-muted">
+                  <span className="min-w-0 flex-1">{t('cols.club')}</span>
+                  <span className="w-8 shrink-0 text-center">{t('cols.apps')}</span>
+                  <span className="w-8 shrink-0 text-center">{t('cols.goals')}</span>
+                  <span className="w-9 shrink-0 text-center">{t('stat.assists')}</span>
+                  <span className="w-9 shrink-0 text-center">{t('cols.avg')}</span>
+                </div>
+                {player.lines.map((line, i) => (
+                  <div key={i} className="flex min-h-11 items-center gap-2 border-t border-line px-3 text-[13px]">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">{line.scope === 0 ? line.name : t(`cup.name.${line.scope - 1}`, { nation: line.nationName })}</span>
+                      <span className="block truncate text-[11px] text-muted">{line.club || '–'}</span>
+                    </span>
+                    <span className="w-8 shrink-0 text-center tabular-nums">{line.stats.apps + line.stats.subs}</span>
+                    <span className="w-8 shrink-0 text-center tabular-nums">{line.stats.goals}</span>
+                    <span className="w-9 shrink-0 text-center tabular-nums">{line.stats.assists}</span>
+                    <span className="w-9 shrink-0 text-center tabular-nums">
+                      {formatRating(line.stats.rated > 0 ? Math.round(line.stats.ratingSum / line.stats.rated) : 0)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
           {player.form.length > 0 && (
             <section>
               <SectionTitle>{t('player.form')}</SectionTitle>
@@ -332,7 +381,10 @@ function PlayerScreen() {
                 {player.history.map((h, i) => (
                   <div key={i} className="flex min-h-9 items-center gap-2 border-t border-line px-3 text-[13px]">
                     <span className="w-12 shrink-0 tabular-nums">{t('common.seasonShort', { from: h.season % 100, to: (h.season + 1) % 100 })}</span>
-                    <span className="min-w-0 flex-1 truncate">{h.club || '–'}</span>
+                    <span className="min-w-0 flex-1 truncate">
+                      {h.club || '–'}
+                      {h.scope >= 0 && <span className="text-muted"> · {h.scope === 0 ? t('player.scopeLeague') : t(`cup.short.${h.scope - 1}`)}</span>}
+                    </span>
                     <span className="w-8 shrink-0 text-center tabular-nums">{h.apps}</span>
                     <span className="w-8 shrink-0 text-center tabular-nums">{h.goals}</span>
                     <span className="w-9 shrink-0 text-center tabular-nums">{formatRating(h.avg)}</span>
@@ -347,7 +399,16 @@ function PlayerScreen() {
       {tab === 'deal' && (
         <div className="flex flex-col gap-4 p-3">
           <div className="rounded-xl border border-line bg-surface px-3">
-            <Fact label={t('player.value')} value={<span data-testid="player-value">{formatMoney(t, player.value)}</span>} />
+            <Fact
+              label={t('player.value')}
+              value={
+                <span data-testid="player-value">
+                  {player.valueHi > player.valueLo
+                    ? t('player.valueRange', { lo: formatMoney(t, player.valueLo), hi: formatMoney(t, player.valueHi) })
+                    : formatMoney(t, player.value)}
+                </span>
+              }
+            />
             <Fact label={t('player.wage')} value={player.contract ? t('player.wagePerWeek', { wage: formatMoney(t, player.contract.wage) }) : '–'} />
             <Fact label={t('player.contractEnd')} value={player.contract ? formatDate(t, player.contract.end) : '–'} />
             {player.contract && <Fact label={t('contract.role')} value={t(`squadRole.${player.contract.role}`)} />}
@@ -361,6 +422,58 @@ function PlayerScreen() {
             {market && <Fact label={t('player.wageDemand')} value={t('player.wagePerWeek', { wage: formatMoney(t, market.wageDemand) })} />}
             {player.renewal && <Fact label={t('player.releaseCost')} value={formatMoney(t, player.renewal.releaseCost)} />}
           </div>
+
+          {player.deals.length > 0 && (
+            <div className="rounded-xl border border-line bg-surface px-3 py-2" data-testid="player-deals">
+              <div className="text-[11px] uppercase tracking-wide text-muted">{t('player.deals')}</div>
+              {player.deals.map((d, i) => (
+                <div key={i} className="flex items-baseline justify-between gap-2 py-1 text-sm">
+                  <span className="min-w-0 truncate">
+                    {formatDate(t, d.day)} · {d.from?.name ?? t('player.dealNone')} → {d.to?.name ?? t('player.dealNone')}
+                  </span>
+                  <span className="shrink-0 tabular-nums">
+                    {d.fee > 0 ? formatMoney(t, d.fee) : t(`player.dealKind.${d.kind}`)}
+                    {d.fee > 0 && d.kind === 'transfer' && <span className="ml-1 text-[11px] text-muted">{t('player.dealEstimate', { value: formatMoney(t, d.value) })}</span>}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {player.comparables.length > 0 && (
+            <div className="rounded-xl border border-line bg-surface px-3 py-2" data-testid="player-comparables">
+              <div className="text-[11px] uppercase tracking-wide text-muted">{t('player.comparables')}</div>
+              {player.comparables.map((c, i) => (
+                <div key={i} className="flex items-baseline justify-between gap-2 py-1 text-sm">
+                  <span className="min-w-0 truncate">{t('player.comparableRow', { name: c.name, age: c.age })}</span>
+                  <span className="shrink-0 tabular-nums">{formatMoney(t, c.fee)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {player.data && (
+            <div className="rounded-xl border border-line bg-surface px-3 py-2" data-testid="player-data">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-[11px] uppercase tracking-wide text-muted">{t('player.data.title')}</span>
+                <span className="truncate font-mono text-[11px] text-muted" data-testid="player-data-key">{player.data.key}</span>
+              </div>
+              {player.data.verified.map((f) => (
+                <div key={f.field} className="flex items-baseline justify-between gap-2 py-1 text-sm">
+                  <span className="min-w-0 truncate">{t(`player.data.field.${f.field}`)} · {t('player.data.verified')}</span>
+                  <span className="shrink-0 text-[12px] text-muted">{t('player.data.source', { source: f.source, date: f.date })}</span>
+                </div>
+              ))}
+              {player.data.estimated.length > 0 && (
+                <p className="py-1 text-sm" data-testid="player-data-estimated">
+                  <span className="text-warn">{t('player.data.estimate')}</span>{' '}
+                  <span className="text-muted">{player.data.estimated.map((f) => t(`player.data.field.${f}`)).join(', ')}</span>
+                </p>
+              )}
+              {player.data.deal && <DisclosedDealBlock deal={player.data.deal} />}
+              <p className="pt-1 text-[11px] text-muted">{t('player.data.hint')}</p>
+            </div>
+          )}
 
           {player.renewal && (
             <div className="flex flex-col gap-2">

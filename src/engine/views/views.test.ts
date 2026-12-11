@@ -139,7 +139,8 @@ describe('sorgular', () => {
     const top = runQuery(game, 'table', { comp: 0 });
     expect(top.relegated).toBe(3);
     expect(top.promoted).toBe(0);
-    expect(runQuery(game, 'table', { comp: 1 }).promoted).toBe(3);
+    // İkinci ligde iki kulüp doğrudan çıkar, sonraki dördü play-off oynar; eşitlikte ikili averaj geçerlidir.
+    expect(runQuery(game, 'table', { comp: 1 })).toMatchObject({ promoted: 2, playoff: 4, h2h: true });
 
     const mine = runQuery(game, 'fixtures', {});
     expect(mine.list).toHaveLength(34);

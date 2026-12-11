@@ -3,6 +3,8 @@
  * oyuncuya erişim buradan yapılır. Dizin durumun parçası değildir (kaydedilmez), diziden türetilir.
  */
 
+import { BALANCE } from '../balance';
+import { ageOn } from '../core/gameDate';
 import type { Club, GameState, Player, PlayerId } from '../model/state';
 
 const indexes = new WeakMap<Player[], Map<PlayerId, Player>>();
@@ -55,7 +57,22 @@ export function squadOf(state: GameState, club: Club): Player[] {
   return out;
 }
 
-/** Oyuncu bugün oynayabilir mi (sakat veya cezalı değil). */
-export function isAvailable(player: Player, today: number): boolean {
-  return player.susp === 0 && (player.injury === null || player.injury.until <= today);
+/** Oyuncu bugün oynayabilir mi (sakat, cezalı ya da milli takım izninde değil). */
+export function isAvailable(player: Player, today: number, disc = 0): boolean {
+  return player.susp[disc] === 0 && (player.injury === null || player.injury.until <= today) && player.away <= today;
+}
+
+/**
+ * Oyuncu bu kapsamdaki maçta oynayabilir mi: müsait olmalı; kıta kupasında (kapsam 2) kulübün listesi
+ * kurulduysa listede ya da liste dışı hakkı olan genç oyuncu olmalı.
+ */
+export function canPlay(state: GameState, club: Club, player: Player, disc = 0): boolean {
+  if (!isAvailable(player, state.today, disc)) return false;
+  if (disc !== 2 || club.euro.length === 0) return true;
+  return club.euro.includes(player.id) || ageOn(player.birth, state.today) <= BALANCE.cup.listYouthAge;
+}
+
+/** Bu kapsamdaki maçta yedek kulübesinin büyüklüğü (kıta kupasının kendi kuralı vardır). */
+export function benchFor(state: GameState, club: Club, disc = 0): number {
+  return disc === 2 ? BALANCE.cup.contBench : state.comps[club.comp]!.rules.bench;
 }

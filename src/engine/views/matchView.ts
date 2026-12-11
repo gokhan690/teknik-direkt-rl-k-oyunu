@@ -2,12 +2,15 @@
 
 import type { GameState, Tactic } from '../model/state';
 import { ratingOf } from '../match/rating';
-import type { MatchEvent, MatchReport, MatchState, ReportPlayer, TeamStats } from '../match/types';
+import type { MatchEvent, MatchReport, MatchState, ReportPlayer, Shootout, TeamStats } from '../match/types';
 import { FORMATIONS } from '../tactics/formations';
 import { cloneTactic } from '../tactics/tactic';
 import { findPlayer } from '../world/lookup';
 import { clubRef, dateView, type ClubRef, type DateView } from './common';
 import { cupTag, type CupTag } from './cup';
+import { diagnose, type DiagnosisView } from './diagnosis';
+import { P } from '../model/attrs';
+import { coachOf, managerOf } from '../career/managers';
 
 export interface MatchPlayerView {
   id: number;
@@ -51,6 +54,23 @@ export interface MatchView {
   tactic: Tactic;
   /** Topun yeri: taraf ve mutlak bölge (0..17), ev sahibinin kalesinden bakışla. */
   ball: { side: number; zone: number };
+  /** Taktik teşhis: kanat kanat tehlikeli girişler (maçın olay kayıtlarından). */
+  diagnosis: DiagnosisView;
+  /** Rakip menajer: adı ve karakteri [risk, sabır, uyum] (1..5); menajeri yoksa null. */
+  rival: { name: string; coach: number[] } | null;
+}
+
+/** Kullanıcının bakışıyla kanat savunmacıları [sol, -1, sağ]: mevkiye göre ilk bulunan. */
+function wideDefenders(list: readonly { id: number; pos: number }[]): number[] {
+  const find = (a: number, b: number): number => list.find((p) => p.pos === a || p.pos === b)?.id ?? -1;
+  return [find(P.DL, P.WBL), -1, find(P.DR, P.WBR)];
+}
+
+export function rivalView(state: GameState, clubId: number): { name: string; coach: number[] } | null {
+  const club = state.clubs[clubId];
+  const manager = club ? managerOf(state, club) : undefined;
+  const coach = club ? coachOf(state, club) : null;
+  return manager && coach ? { name: `${manager.first} ${manager.last}`, coach } : null;
 }
 
 function bestFam(fam: readonly number[]): number {
@@ -78,6 +98,12 @@ export function matchView(state: GameState, from = 0): MatchView | null {
   const start = Math.max(0, Math.min(ms.events.length, Math.floor(from)));
   const band = ms.side === 0 ? ms.band : 5 - ms.band;
   const lane = ms.side === 0 ? ms.lane : 2 - ms.lane;
+  const minute = ms.period === 0 ? 0 : Math.min(second ? 90 : 45, Math.floor(clock / 60) + (clock < base ? 1 : 0));
+  const mine = ms.teams[userSide]!;
+  const onPitch: { id: number; pos: number }[] = [];
+  mine.xi.forEach((index, slot) => {
+    if (index >= 0) onPitch.push({ id: ms.players[index]!.id, pos: mine.tactic.slots[slot]!.pos });
+  });
   return {
     fixture: ms.fixture,
     comp: state.comps[fixture.comp]?.short ?? '',
@@ -85,7 +111,7 @@ export function matchView(state: GameState, from = 0): MatchView | null {
     round: fixture.round,
     clubs: [clubRef(state.clubs[fixture.home]!), clubRef(state.clubs[fixture.away]!)],
     period: ms.period,
-    minute: ms.period === 0 ? 0 : Math.min(second ? 90 : 45, Math.floor(clock / 60) + (clock < base ? 1 : 0)),
+    minute,
     added: ms.sec > base ? Math.floor((ms.sec - base) / 60) + 1 : 0,
     score: [ms.score[0], ms.score[1]],
     stats: [{ ...ms.teams[0].stats }, { ...ms.teams[1].stats }],
@@ -109,6 +135,8 @@ export function matchView(state: GameState, from = 0): MatchView | null {
     subsLeft: ms.teams[userSide]!.subsLeft,
     tactic: cloneTactic(ms.teams[userSide]!.tactic),
     ball: { side: ms.side, zone: band * 3 + lane },
+    diagnosis: diagnose(ms.events, userSide, minute, wideDefenders(onPitch)),
+    rival: rivalView(state, userSide === 0 ? fixture.away : fixture.home),
   };
 }
 
@@ -126,6 +154,10 @@ export interface ReportView {
   motm: number;
   att: number;
   userSide: number;
+  /** Penaltı atışları (yoksa null): sonuç ve sırayla vuruşlar. Normal skor `score` içinde ayrı durur. */
+  shootout: Shootout | null;
+  /** Taktik teşhis: kanat kanat tehlikeli girişler (maçın olay kayıtlarından). */
+  diagnosis: DiagnosisView;
 }
 
 /** Raporun kupa etiketi: rapor bu sezonun fikstürüne aitse oradan okunur. */
@@ -140,6 +172,9 @@ export function reportView(state: GameState, report: MatchReport | null = state.
   const home = state.clubs[report.clubs[0]];
   const away = state.clubs[report.clubs[1]];
   if (!home || !away) return null;
+  const userSide = home.id === state.user.clubId ? 0 : 1;
+  // Kanat savunmacısı: o mevkide en çok süre alan.
+  const backs = report.players.filter((p) => p.side === userSide && p.mins > 0).sort((a, b) => b.mins - a.mins);
   return {
     fixture: report.fixture,
     comp: state.comps[report.comp]?.short ?? '',
@@ -153,6 +188,8 @@ export function reportView(state: GameState, report: MatchReport | null = state.
     events: report.events.map((e) => ({ ...e })),
     motm: report.motm,
     att: report.att,
-    userSide: home.id === state.user.clubId ? 0 : 1,
+    userSide,
+    diagnosis: diagnose(report.events, userSide, 90, wideDefenders(backs)),
+    shootout: report.shootout ? { score: [report.shootout.score[0], report.shootout.score[1]], kicks: report.shootout.kicks.map((k) => ({ ...k })) } : null,
   };
 }

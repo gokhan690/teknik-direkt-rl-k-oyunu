@@ -5,8 +5,9 @@
 
 import { watchMatch } from '../scout/scouting';
 import { BALANCE } from '../balance';
-import { applyCupResult, fixtureRules } from '../comp/cup';
-import { applyResult } from '../comp/table';
+import { applyCupResult, applyLeagueResult, fixtureRules, isNeutral, noteFirstLeg } from '../comp/cup';
+import { coachOf } from '../career/managers';
+import { planMatch } from '../career/matchPlan';
 import { deriveRng } from '../core/rng';
 import { earn, L, spend } from '../finance/ledger';
 import { attendance, matchdayIncome } from '../finance/tickets';
@@ -14,22 +15,25 @@ import { POS_LINE } from '../model/attrs';
 import type { Club, Fixture, GameState, Player } from '../model/state';
 import { createMatch, playToEnd } from '../match/engine';
 import { matchRatings, minutesPlayed, positionPlayed } from '../match/rating';
+import { penSideOfMatch } from '../match/shootout';
 import { CT, EV, SHOT, type MatchReport, type MatchState, type ReportPlayer } from '../match/types';
 import { injuryDays } from '../player/injury';
 import { pickLineup } from '../tactics/select';
 import { tacticProblems } from '../tactics/tactic';
 import { physioFactor } from '../staff/staff';
 import { noteAppearance } from '../transfer/deal';
-import { findPlayer, isAvailable, squadOf } from '../world/lookup';
+import { bookCards, fixtureComp, fixtureDisc, fixtureScope, recordMatch, statLine, yellowLimitOf } from '../player/stats';
+import { benchFor, canPlay, findPlayer, squadOf } from '../world/lookup';
 import { addInboxItem } from './inbox';
 
 const S = BALANCE.sim;
 
 /** Maçtan önce kadroyu hazırlar. YZ kulübü baştan seçer; kullanıcının kadrosunda yalnızca geçersiz yerler doldurulur. */
-export function prepareLineup(state: GameState, club: Club): void {
+export function prepareLineup(state: GameState, club: Club, disc = 0): void {
   const squad = squadOf(state, club);
-  const bench = state.comps[club.comp]!.rules.bench;
-  const available = (p: Player) => isAvailable(p, state.today);
+  const bench = benchFor(state, club, disc);
+  // Ceza kapsama göredir: ligde cezalı oyuncu kupada, kupada cezalı oyuncu ligde oynayabilir.
+  const available = (p: Player) => canPlay(state, club, p, disc);
   if (club.id !== state.user.clubId) {
     pickLineup(club.tactic, squad, available, bench, false);
     return;
@@ -46,24 +50,32 @@ export function prepareLineup(state: GameState, club: Club): void {
   if (problems.length > 0 || benchInvalid || club.tactic.bench.length === 0) {
     pickLineup(club.tactic, squad, available, bench, true);
   }
+  // Kıta kupası için kurulan geniş kulübe lig maçına taşınmaz.
+  if (club.tactic.bench.length > bench) club.tactic.bench.length = bench;
 }
 
 export function setupMatch(state: GameState, fixture: Fixture, verbose: boolean, auto: [boolean, boolean]): MatchState {
   const home = state.clubs[fixture.home]!;
   const away = state.clubs[fixture.away]!;
-  prepareLineup(state, home);
-  prepareLineup(state, away);
+  const disc = fixtureDisc(state, fixture);
+  prepareLineup(state, home, disc);
+  prepareLineup(state, away, disc);
+  // YZ menajer o maça özel plan kurar; kullanıcının taktiğine dokunulmaz.
+  const homePlan = planMatch(state, home, away, true, fixture).tactic;
+  const awayPlan = planMatch(state, away, home, false, fixture).tactic;
   return createMatch({
     fixture: fixture.id,
     seed: state.meta.seed,
     season: state.season,
     clubs: [home.id, away.id],
-    tactics: [home.tactic, away.tactic],
+    tactics: [homePlan, awayPlan],
+    coaches: [coachOf(state, home), coachOf(state, away)],
     squads: [squadOf(state, home), squadOf(state, away)],
     subsAllowed: fixtureRules(state, fixture).subs,
     verbose,
     auto,
     drills: [home.regime.focus, away.regime.focus],
+    neutral: isNeutral(state, fixture),
   });
 }
 
@@ -90,21 +102,25 @@ export function applyMatchResult(
   for (const e of ms.events) {
     if (e.t === EV.goal) fixture.goals.push(e.m, e.p, e.s + (e.x === SHOT.penalty ? 2 : 0));
   }
-  if (fixture.cup < 0) {
-    const comp = state.comps[fixture.comp]!;
-    applyResult(comp.table, comp.rules, home.id, away.id, hg, ag);
-  }
+  applyLeagueResult(state, fixture);
   earn(home, L.tickets, matchdayIncome(state, home, fixture.att, expectedIncome(home)));
-  applyCupResult(state, fixture);
+  // Penaltılara giderse maçı bitiren oyuncular atar, maçı bitiren kaleci bekler.
+  const pens = applyCupResult(state, fixture, fixture.cup >= 0 && hg === ag ? [penSideOfMatch(ms, 0), penSideOfMatch(ms, 1)] : undefined);
+  // Çift maçlı eşleşmenin ilk maçıysa rövanş için ders çıkarılır (hangi kanattan ne kadar tehlike geldi).
+  if (fixture.cup >= 0) noteFirstLeg(state, fixture, [ms.teams[0]!.danger, ms.teams[1]!.danger]);
 
-  // Maça çıkmayan cezalıların cezası bir maç azalır (yeni cezalar eklenmeden önce).
+  const scope = fixtureScope(state, fixture);
+  const compKey = fixtureComp(fixture);
+  const disc = fixtureDisc(state, fixture);
+  const yellowLimit = yellowLimitOf(state, fixture);
+  // Maça çıkmayan cezalıların o kapsamdaki cezası bir maç azalır (yeni cezalar eklenmeden önce).
   const played = new Set<number>();
   for (const mp of ms.players) if (mp.onAt >= 0) played.add(mp.id);
   if (involvesUser) watchMatch(state, played);
   for (const club of [home, away]) {
     for (const id of club.squad) {
       const p = findPlayer(state, id);
-      if (p && p.susp > 0 && !played.has(id)) p.susp--;
+      if (p && p.susp[disc]! > 0 && !played.has(id)) p.susp[disc]!--;
     }
   }
 
@@ -119,18 +135,14 @@ export function applyMatchResult(
     const pos = positionPlayed(ms, index);
     const rating = ratings[index]!;
     if (mp.onAt >= 0) {
-      const st = p.stats;
-      if (started) st.apps++;
-      else st.subs++;
-      st.mins += mins;
-      st.goals += mp.c[CT.goal]!;
-      st.assists += mp.c[CT.assist]!;
-      st.shots += mp.c[CT.shot]!;
-      st.yellows += mp.yellow;
-      if (mp.red) st.reds++;
-      st.ratingSum += rating;
-      st.rated++;
-      if (index === motm) st.motm++;
+      // İstatistik hem sezon toplamına hem de o gün forması giyilen kulüp + yarışma satırına yazılır.
+      const conceded = mp.side === 0 ? ag : hg;
+      const clean = conceded === 0 && mins >= 45 && pos >= 0 && POS_LINE[pos]! <= 1;
+      const line = statLine(p, mp.side === 0 ? home.id : away.id, scope, compKey);
+      for (const st of [p.stats, line]) {
+        recordMatch(st, started, mins, mp.c[CT.goal]!, mp.c[CT.assist]!, mp.c[CT.shot]!, mp.yellow, mp.red, rating, clean);
+        if (index === motm) st.motm++;
+      }
       // Sözleşme primleri (kulübü öder) ve transfer anlaşmasındaki maç sayısı bonusu.
       const deal = p.contract;
       if (deal && p.clubId !== null) {
@@ -138,30 +150,20 @@ export function applyMatchResult(
         if (bonus > 0) spend(state.clubs[p.clubId]!, L.wages, bonus);
       }
       noteAppearance(state, p);
-      const conceded = mp.side === 0 ? ag : hg;
-      if (conceded === 0 && mins >= 45 && pos >= 0 && POS_LINE[pos]! <= 1) st.cleanSheets++;
       p.cond = Math.max(1, Math.round(mp.cond));
+      if (mins >= S.heavyMins) p.played = fixture.day;
       p.sharp = Math.min(100, p.sharp + Math.round((S.sharpGain * Math.min(90, mins)) / 90));
       bump(p.form, rating, 5);
 
-      const mine = mp.side === 0 ? hg : ag;
-      const theirs = mp.side === 0 ? ag : hg;
-      const delta = mine > theirs ? S.moraleResult[0] : mine === theirs ? S.moraleResult[1] : S.moraleResult[2];
+      // Penaltılarla tur atlayan kazanmış, elenen kaybetmiş sayılır.
+      const outcome = pens ? (pens.score[mp.side]! > pens.score[1 - mp.side]! ? 2 : 0) : mp.side === 0 ? (hg > ag ? 2 : hg === ag ? 1 : 0) : ag > hg ? 2 : hg === ag ? 1 : 0;
+      const delta = outcome === 2 ? S.moraleResult[0] : outcome === 1 ? S.moraleResult[1] : S.moraleResult[2];
       p.morale = Math.max(0, Math.min(100, p.morale + delta + (rating >= 75 ? 1 : rating < 60 ? -1 : 0)));
 
       // Kartlar ve ceza.
-      const secondYellow = mp.red && mp.yellow >= 2;
-      if (mp.red) {
-        p.susp += secondYellow ? S.redBan[0] : S.redBan[1];
-        if (p.clubId === userClub) addInboxItem(state, 'inbox.suspended', { player: `${p.first} ${p.last}`, matches: p.susp }, { t: 'player', id: p.id });
-      } else if (mp.yellow > 0) {
-        p.yellowAcc += mp.yellow;
-        if (p.yellowAcc >= S.yellowLimit) {
-          p.yellowAcc -= S.yellowLimit;
-          p.susp += 1;
-          if (p.clubId === userClub) addInboxItem(state, 'inbox.suspendedYellows', { player: `${p.first} ${p.last}` }, { t: 'player', id: p.id });
-        }
-      }
+      const ban = bookCards(p, mp.yellow, mp.red, disc, yellowLimit, S.redBan);
+      if (ban === 2 && p.clubId === userClub) addInboxItem(state, 'inbox.suspended', { player: `${p.first} ${p.last}`, matches: p.susp[disc]! }, { t: 'player', id: p.id });
+      if (ban === 1 && p.clubId === userClub) addInboxItem(state, 'inbox.suspendedYellows', { player: `${p.first} ${p.last}` }, { t: 'player', id: p.id });
       if (mp.injury >= 0) {
         const days = Math.max(1, Math.round(injuryDays(injuryRng, mp.injury) * (p.clubId === null ? 1 : physioFactor(state.clubs[p.clubId]!))));
         const until = state.today + days;
@@ -193,6 +195,7 @@ export function applyMatchResult(
     events: involvesUser ? ms.events.map((e) => ({ ...e })) : [],
     motm: motm >= 0 ? ms.players[motm]!.id : -1,
     att: fixture.att,
+    shootout: pens && involvesUser ? { score: [pens.score[0], pens.score[1]], kicks: pens.kicks.map((k) => ({ ...k })) } : null,
   };
   if (involvesUser) state.lastMatch = report;
   return report;

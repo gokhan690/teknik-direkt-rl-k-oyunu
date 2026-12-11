@@ -58,7 +58,9 @@
       "full": "Ayrıntılı"
     },
     "worldSolo": "Yalnızca kendi ülkem",
-    "pack": "Düzenlenmiş paket kullanılıyor: {{name}}"
+    "pack": "Düzenlenmiş paket kullanılıyor: {{name}}",
+    "worldEuropeOn": "Kıta kupaları oynanır: ayrıntılı ve hızlı sonuçlu ülkelerin kulüpleri kupalara girer.",
+    "worldEuropeOff": "Kıta kupaları için en az {{min}} ülke açık olmalı. Bu seçimle Avrupa kupaları oynanmaz."
   },
   "saves": {
     "title": "Kayıtlar",
@@ -446,6 +448,21 @@
     "famLevel": {
       "0": "Mevkiye yabancı",
       "1": "Mevkiye alışkın değil"
+    },
+    "flank": {
+      "label": "Yüklenilen kanat",
+      "0": "Yok",
+      "1": "Sol",
+      "2": "Sağ",
+      "hint": "Kanada açılan toplar çoğunlukla bu yana gider."
+    },
+    "dutyLabel": "Görev",
+    "guard": {
+      "label": "Kapatılan kanat",
+      "0": "Yok",
+      "1": "Sol",
+      "2": "Sağ",
+      "hint": "Rakibin o kanattan gelişi zorlaşır, ama diğer kanadın biraz açılır."
     }
   },
   "problem": {
@@ -456,7 +473,7 @@
     "duplicate": "Aynı oyuncu iki yerde görünüyor.",
     "notInSquad": "Kadroda olmayan bir oyuncu seçilmiş.",
     "empty": "İlk 11'de boş mevki var.",
-    "unavailable": "İlk 11'de sakat ya da cezalı oyuncu var.",
+    "unavailable": "İlk 11'de sakat, cezalı ya da milli izinde oyuncu var.",
     "bench": "Yedek kulübesi geçersiz."
   },
   "player": {
@@ -475,12 +492,19 @@
     "injuredDays": "Sakat · {{count}} gün",
     "injuryDetail": "Sakat: {{kind}} · {{count}} gün",
     "suspended": "Cezalı · {{count}} maç",
+    "bannedIn": {
+      "0": "Ligde cezalı · {{count}} maç",
+      "1": "Kupada cezalı · {{count}} maç",
+      "2": "Kıta kupasında cezalı · {{count}} maç"
+    },
+    "byComp": "Yarışmalara göre",
+    "scopeLeague": "Lig",
     "listed": "Satış listesinde",
     "thisSeason": "Bu sezon",
     "form": "Son maç notları",
     "history": "Geçmiş sezonlar",
     "noHistory": "Henüz geçmiş sezon kaydı yok.",
-    "value": "Piyasa değeri",
+    "value": "Piyasa tahmini",
     "wage": "Maaş",
     "wagePerWeek": "{{wage}} / hafta",
     "contractEnd": "Sözleşme bitişi",
@@ -500,7 +524,7 @@
     "viewOffer": "Teklifi gör",
     "sendOffer": "Teklifi gönder",
     "fee": "Bonservis bedeli",
-    "offerHint": "Piyasa değeri {{value}}. Kulübü yaklaşık {{asking}} istiyor.",
+    "offerHint": "Piyasa tahmini {{value}}. Kulübü yaklaşık {{asking}} istiyor.",
     "notInterested": "Oyuncu kulübüne sıcak bakmıyor; ancak yüksek maaşla ikna olur.",
     "windowClosed": "Transfer dönemi kapalı; teklif dönem açılınca yapılabilir.",
     "addShortlist": "Takip listesine ekle",
@@ -531,7 +555,50 @@
       "goals": "Gol",
       "assists": "Asist",
       "caps": "Milli maç"
-    }
+    },
+    "valueRange": "{{lo}} – {{hi}}",
+    "deals": "Gerçekleşen işlemler",
+    "dealNone": "Serbest",
+    "dealEstimate": "(tahmin {{value}})",
+    "dealKind": {
+      "transfer": "Bonservis",
+      "free": "Bedelsiz",
+      "loan": "Kiralık",
+      "youth": "Altyapı",
+      "release": "Serbest kaldı",
+      "retire": "Emekli",
+      "loanEnd": "Kiralık dönüşü"
+    },
+    "comparables": "Emsal transferler",
+    "comparableRow": "{{name}} ({{age}})",
+    "data": {
+      "title": "Veri künyesi",
+      "verified": "doğrulandı",
+      "estimate": "Tahmin:",
+      "source": "{{source}} · {{date}}",
+      "field": {
+        "name": "Ad",
+        "born": "Doğum yılı",
+        "nat": "Uyruk",
+        "pos": "Mevki",
+        "height": "Boy",
+        "foot": "Ayak",
+        "club": "Kulüp"
+      },
+      "dealVerified": "Açıklanan sözleşme",
+      "dealEstimate": "Sözleşme (tahmin, doğrulanmadı)",
+      "wage": "Yıllık ücret",
+      "signing": "İmza parası",
+      "bonus": "Yıllık azami bonus",
+      "net": "net",
+      "gross": "brüt",
+      "until": "Bitiş yılı",
+      "option": "Uzatma opsiyonu",
+      "hint": "Doğrulanmayan her alan tahmindir. Yetenek puanları, potansiyel ve piyasa değeri her zaman oyunun kendi tahminidir.",
+      "optionYears": "+{{count}} yıl"
+    },
+    "awayDays": "Milli izin · {{count}} gün",
+    "awayDetail": "Milli takım izninde · {{count}} gün sonra dönüyor"
   },
   "stat": {
     "apps": "Maç",
@@ -552,7 +619,9 @@
     "refused": {
       "wage": "Oyuncu kabul etmedi; haftada yaklaşık {{wage}} değerinde bir paket bekliyor.",
       "walkedAway": "Oyuncu masadan kalktı. Bir süre yeniden görüşmeyecek.",
-      "wageBudget": "Maaş bütçesi bu sözleşmeye yetmiyor."
+      "wageBudget": "Maaş bütçesi bu sözleşmeye yetmiyor.",
+      "rival": "Oyuncu şimdilik {{club}} kulübünün paketini seçiyor: {{why}}. Şartları iyileştirirsen fikrini değiştirebilir.",
+      "rivalSigned": "Oyuncu {{club}} ile anlaştı: {{why}}."
     },
     "role": "Kadro rolü",
     "appFee": "Maç başı ücret",
@@ -567,7 +636,18 @@
     "lineSigning": "imza {{value}}",
     "lineAppFee": "maç başı {{value}}",
     "lineGoalBonus": "gol {{value}}",
-    "lineClause": "serbest kalma {{value}}"
+    "lineClause": "serbest kalma {{value}}",
+    "why": {
+      "0": "orada daha çok kazanacak",
+      "1": "orada daha çok forma giyecek",
+      "2": "daha üst düzey bir kulüp"
+    },
+    "goal": {
+      "label": "Kariyer hedefi",
+      "0": "iyi kazanmak",
+      "1": "düzenli oynamak",
+      "2": "üst düzeyde oynamak"
+    }
   },
   "transfers": {
     "tab": {
@@ -647,7 +727,8 @@
       "all": "Hepsi",
       "home": "Yerli",
       "foreign": "Yabancı"
-    }
+    },
+    "rivals": "Diğer talipler: {{clubs}}. Oyuncu paketler arasında seçecek."
   },
   "offerStatus": {
     "in": {
@@ -705,7 +786,10 @@
       "cards": "Kart"
     },
     "apps": "{{count}} maç",
-    "noStats": "Henüz istatistik yok."
+    "noStats": "Henüz istatistik yok.",
+    "zonePlayoff": "Play-off hattı",
+    "tieH2h": "Puan eşitliğinde önce ikili averaja (aralarındaki maçlara) bakılır.",
+    "tieGd": "Puan eşitliğinde genel averaja bakılır."
   },
   "form": {
     "0": "Mağlubiyet",
@@ -758,7 +842,20 @@
     "schema": "Kayıt şeması",
     "engine": "Motor sürümü",
     "players": "Oyuncu sayısı",
-    "hashHint": "Aynı tohum ve aynı kararlar her cihazda aynı özeti verir."
+    "hashHint": "Aynı tohum ve aynı kararlar her cihazda aynı özeti verir.",
+    "data": {
+      "title": "Veri paketi",
+      "version": "Sürüm",
+      "versionDate": "{{version}} · {{date}}",
+      "packPlayers": "Paketten gelen oyuncu",
+      "generated": "Oyunun ürettiği oyuncu",
+      "verified": "Doğrulanmış alan oranı",
+      "percent": "%{{value}}",
+      "deals": "Açıklanan sözleşme",
+      "dealsValue": "{{verified}} doğrulanmış · {{estimate}} tahmin",
+      "hint": "Bu kariyer başladığı veri sürümüyle sürer; sonraki veri güncellemeleri yalnızca yeni kariyerlere uygulanır.",
+      "hintNone": "Bu pakette resmî kaynakla doğrulanmış alan yok: bütün oyuncu bilgileri tahmindir. Kariyer başladığı veri sürümüyle sürer; güncellemeler yalnızca yeni kariyerlere uygulanır."
+    }
   },
   "finance": {
     "balance": "Kasa",
@@ -838,7 +935,8 @@
     "tab": {
       "feed": "Anlatım",
       "stats": "İstatistik",
-      "lineup": "Kadro"
+      "lineup": "Kadro",
+      "diag": "Teşhis"
     },
     "onPitch": "Sahadakiler",
     "subsLeft": "{{count}} değişiklik hakkı",
@@ -848,7 +946,8 @@
     "goals": "{{count}} gol",
     "yellow": "Sarı",
     "injured": "Sakat",
-    "pitchLabel": "Saha görünümü: {{home}} soldan sağa, {{away}} sağdan sola hücum ediyor"
+    "pitchLabel": "Saha görünümü: {{home}} soldan sağa, {{away}} sağdan sola hücum ediyor",
+    "rival": "Rakip hoca: {{name}}"
   },
   "matchStat": {
     "possession": "Topla oynama",
@@ -867,7 +966,8 @@
     "tab": {
       "summary": "Özet",
       "stats": "İstatistik",
-      "ratings": "Notlar"
+      "ratings": "Notlar",
+      "diag": "Teşhis"
     },
     "noGoals": "Maçta gol olmadı.",
     "attendance": "Seyirci",
@@ -879,6 +979,12 @@
       "red": "Kırmızı",
       "secondYellow": "İkinci sarı",
       "penaltyMissed": "Penaltı kaçtı"
+    },
+    "shootout": {
+      "title": "Penaltı atışları",
+      "scored": "Gol",
+      "missed": "Kaçtı",
+      "note": "Atışları maçı bitiren oyuncular kullandı. Atış skoru maçın normal skoruna eklenmez."
     }
   },
   "season": {
@@ -1090,6 +1196,47 @@
       "oneOnOne": "Karşı karşıya vuruş",
       "freeKick": "Serbest vuruş",
       "penalty": "Penaltı"
+    },
+    "entry": {
+      "pass": [
+        "{{q}} {{flank}} {{p, accusative}} ceza sahasında buldu.",
+        "{{p}} {{flank}} ceza sahasına girdi; pas {{q, ablative}}."
+      ],
+      "through": [
+        "{{q, genitive}} ara pasıyla {{p}} {{flank}} savunmanın arkasına sarktı.",
+        "{{p}} {{flank}} savunma arkasına koştu; topu {{q}} attı."
+      ],
+      "dribble": [
+        "{{p}} {{flank}} adam eksilterek ceza sahasına girdi.",
+        "{{p}} çalımlarla {{flank}} içeri sokuldu."
+      ],
+      "cross": [
+        "{{p}} {{flank}} ortasını yaptı; top ceza sahasında.",
+        "{{flank}} tehlikeli orta: {{p}} topu içeri gönderdi."
+      ]
+    },
+    "flank": {
+      "0": "soldan",
+      "1": "ortadan",
+      "2": "sağdan"
+    },
+    "coach": {
+      "cover": [
+        "{{club}} eksik kalınca düzeni değiştirdi: boşalan yeri {{p}} kapatıyor.",
+        "{{club}} kulübesi kırmızı karta tepki verdi; {{p}} artık boşalan mevkide."
+      ],
+      "targetBooked": [
+        "{{club}} sarı kartlı {{p, genitive}} kanadına yükleniyor.",
+        "{{club}} oyunu sarı kartı olan {{p, genitive}} üstüne yıkıyor."
+      ],
+      "guardFlank": [
+        "{{club}} tehlike gelen kanadını kapattı; o taraf artık daha kalabalık.",
+        "{{club}} kulübesi kanattaki açığı gördü ve önlem aldı."
+      ],
+      "targetWeak": [
+        "{{club}} maça {{p, genitive}} kanadına yüklenerek başlıyor.",
+        "{{club}} planını belli etti: hedef {{p, genitive}} kanadı."
+      ]
     }
   },
   "inbox": {
@@ -1279,6 +1426,14 @@
       "title": "{{cup}}: final kaybedildi",
       "body": "Finalde {{opp}} karşısında kaybettin; kupa rakibe gitti."
     },
+    "cupWonPens": {
+      "title": "{{cup}} senin!",
+      "body": "Final berabere bitti; {{opp}} karşısında penaltılarla {{won}}–{{lost}} kazandın. {{cup}} müzene girdi."
+    },
+    "cupFinalLostPens": {
+      "title": "{{cup}}: final penaltılarla kaybedildi",
+      "body": "Final berabere bitti; {{opp}} penaltılarla {{won}}–{{lost}} kazandı ve kupayı aldı."
+    },
     "boardWarning": {
       "title": "Yönetim uyarıyor",
       "body": "Beklenti en az {{target}}. sıra, takım {{pos}}. sırada. Sonuçlar düzelmezse görevine son verilebilir."
@@ -1326,6 +1481,78 @@
     "retrained": {
       "title": "{{player}} yeni mevkisini öğrendi",
       "body": "{{player}} artık {{learned}} mevkisinde doğal oynuyor."
+    },
+    "rivalInterest": {
+      "title": "{{player}} için başka talip var",
+      "body": "{{player}} ile {{clubs}} de ilgileniyor. Oyuncu maaşa, forma süresine ve kariyer hedefine göre seçecek; sözleşmeyi bekletme."
+    },
+    "rivalSigned": {
+      "title": "{{player}} rakibe gitti",
+      "body": "{{player}}, {{club}} ile anlaştı. Bizim teklifimiz kapandı."
+    },
+    "intlLeave": {
+      "title": "Milli oyuncular izne çıktı",
+      "body": "Kadrondan {{count}} oyuncu yaz milli maçlarından sonra izne çıktı. En geç dönen yaklaşık {{days}} gün sonra kulüpte olacak; o güne kadar oynayamaz ve çalışamazlar."
+    },
+    "intlBack": {
+      "title": "Milli oyuncular döndü",
+      "body": "İzni biten {{count}} oyuncu kulübe döndü. Kampı kaçırdılarsa maç hazırlıkları takımın gerisinde olabilir; kadro ekranından bak."
+    },
+    "cupDrawLegs": {
+      "title": "{{cup}}: {{stage}} kurası",
+      "body": "{{cup}} {{stage}} eşleşmesinde rakibin {{opp}}. İlk maçı {{venue}} oynayacaksın, tur iki maçın toplam skoruyla belli olur. Eşitlikte rövanşın sonunda penaltılara gidilir."
+    },
+    "cupPhaseDraw": {
+      "title": "{{cup}}: lig aşaması kurası",
+      "body": "{{count}} takımlı lig aşamasında {{matches}} maç oynayacaksın. Rakiplerin: {{opps}}. Kıta listen kuruldu: {{list}} oyuncu ve {{age}} yaş altı gençler oynayabilir. Listeyi ilk maça kadar kupa ekranından değiştirebilirsin."
+    },
+    "cupPhaseDirect": {
+      "title": "{{cup}}: doğrudan üst tur",
+      "body": "Lig aşamasını {{pos}}. sırada bitirdin ve play-off oynamadan bir sonraki tura çıktın."
+    },
+    "cupPhaseOut": {
+      "title": "{{cup}}: lig aşamasında elendin",
+      "body": "Lig aşamasını {{pos}}. sırada bitirdin; bu sıra play-off için yetmedi ve {{cup}} yolculuğu burada sona erdi."
+    },
+    "cupQualWon": {
+      "title": "{{cup}}: lig aşamasındasın",
+      "body": "Ön elemede {{opp}} engelini geçtin ve {{cup}} lig aşamasına kaldın."
+    },
+    "cupQualDrop": {
+      "title": "{{cup}}: ön elemede elendin",
+      "body": "Ön elemede {{opp}} karşısında elendin. Yola bir alt kupanın lig aşamasında devam edeceksin."
+    },
+    "playoffWon": {
+      "title": "Play-off senin: {{comp}} yolu açıldı!",
+      "body": "Finalde {{opp}} karşısında kazandın. Kulüp gelecek sezon {{comp}}'de oynayacak."
+    },
+    "playoffLost": {
+      "title": "Play-off finali kaybedildi",
+      "body": "Finalde {{opp}} karşısında kaybettin; {{comp}} bileti rakibe gitti. Kulüp gelecek sezon aynı ligde kalıyor."
+    },
+    "pledgeKept": {
+      "title": "Basına verdiğin söz tutuldu",
+      "body": "{{player}} ilk 11'de sahaya çıktı ve {{reaction}}. Soyunma odasında {{mates}} oyuncu sözünün arkasında durduğunu gördü; {{journalist}} bunu not etti."
+    },
+    "pledgeBroken": {
+      "title": "Basına verdiğin söz tutulmadı",
+      "body": "{{player}} için verdiğin sözün günü geçti ve oyuncu ilk 11'e çıkmadı: {{reaction}}. {{mates}} takım arkadaşının da morali düştü. {{journalist}} bunu bir sonraki toplantıda soracak; {{player}} yeni bir söze kolay inanmayacak."
+    },
+    "pledgeVoid": {
+      "title": "Basına verdiğin söz düştü",
+      "body": "{{player}} söz verdiğin sürede oynayacak durumda değildi; söz tutulmuş da tutulmamış da sayılmadı."
+    },
+    "deadlineOffer": {
+      "title": "Son gün teklifi: {{player}}",
+      "body": "{{club}}, {{player}} için {{fee}} teklif etti. Transfer döneminin bitmesine {{days}} gün var. Teklifler ekranında yerine kimin oynayacağını görebilirsin."
+    },
+    "offerRejectedNoCover": {
+      "title": "Teklif reddedildi",
+      "body": "{{club}}, {{player}} için yaptığın teklifi reddetti: yerine oynatacak oyuncusu yok ve dönemin bitmesine {{days}} gün kaldığı için yenisini alamaz."
+    },
+    "offerCounteredNoCover": {
+      "title": "Karşı teklif geldi",
+      "body": "{{club}}, {{player}} için toplam {{fee}} istiyor. Yedeği hazır olmadığı için bedeli yüksek tutuyor."
     }
   },
   "error": {
@@ -1391,7 +1618,12 @@
       "notYourPlayer": "Bu oyuncu senin kulübünde değil.",
       "noStaff": "Bu kişi bulunamadı.",
       "staffFull": "Bu görevin kadrosu dolu.",
-      "retrainPosition": "Bu mevki öğrenilemez."
+      "retrainPosition": "Bu mevki öğrenilemez.",
+      "noEuroList": "Kıta listen henüz kurulmadı.",
+      "euroListClosed": "Kıta listesi şu an kapalı; kış transfer döneminde açılır.",
+      "euroListMin": "Listede en az 11 oyuncu kalmalı.",
+      "euroListFull": "Liste dolu; önce bir oyuncuyu çıkar.",
+      "rotation": "Rotasyon seçeneği şu anda uygulanamıyor."
     },
     "pack": {
       "invalid": "Veri paketi geçersiz ({{path}})."
@@ -1564,13 +1796,17 @@
       "0": "{{nation}} Kupası",
       "1": "{{nation}} Süper Kupası",
       "2": "Kıta Yıldızlar Kupası",
-      "3": "Kıta Kupası"
+      "3": "Kıta Kupası",
+      "4": "Kıta Konferans Kupası",
+      "5": "{{nation}} yükselme play-off'u"
     },
     "short": {
       "0": "Kupa",
       "1": "Süper Kupa",
       "2": "Yıldızlar K.",
-      "3": "Kıta K."
+      "3": "Kıta K.",
+      "4": "Konferans K.",
+      "5": "Play-off"
     },
     "stage": {
       "group": "Grup aşaması",
@@ -1581,7 +1817,10 @@
       "8": "Son 16",
       "16": "Son 32",
       "32": "Son 64",
-      "other": "Eleme turu"
+      "other": "Eleme turu",
+      "playoff": "Play-off turu",
+      "qual": "Ön eleme turu",
+      "league": "Lig aşaması"
     },
     "venue": {
       "0": "deplasmanda",
@@ -1598,7 +1837,26 @@
     "ranking": "Ülke sıralaması",
     "rankLast": "Son sezon",
     "rankTotal": "Toplam",
-    "rankingHint": "Son beş sezonun kıta kupası puanları. Üst sıradaki ülkeler kıta kupalarına daha çok kulüp gönderir."
+    "rankingHint": "Son beş sezonun kıta kupası puanları. Üst sıradaki ülkeler kıta kupalarına daha çok kulüp gönderir.",
+    "leg": {
+      "first": "ilk maç",
+      "second": "rövanş",
+      "secondAfter": "rövanş (ilk maç {{home}}–{{away}})"
+    },
+    "legScores": "{{h1}}–{{a1}} · {{h2}}–{{a2}}",
+    "twoLegs": "çift maç",
+    "phaseHint": "Her takım {{matches}} farklı rakiple oynar. İlk {{direct}} takım doğrudan çeyrek finale ya da sıradaki tura çıkar, sonraki {{playoff}} takım çift maçlı play-off oynar, kalanlar elenir.",
+    "phaseWait": "Lig aşamasının kurası ön eleme bitince çekilir. Her takım {{matches}} farklı rakiple oynayacak.",
+    "list": {
+      "title": "Kıta listesi: {{count}} / {{max}}",
+      "show": "Göster",
+      "hide": "Gizle",
+      "hintOpen": "Lig aşamasından itibaren kıta maçlarında yalnızca listedeki {{max}} oyuncu ile {{age}} yaş ve altındaki gençler oynar. Liste ilk lig aşaması maçına kadar ve transfer dönemlerinde değişir.",
+      "hintClosed": "Liste şu an kapalı; kış transfer döneminde yeniden açılır. Listede olmayanlardan yalnızca {{age}} yaş ve altındakiler oynayabilir.",
+      "on": "Listede",
+      "off": "Liste dışı",
+      "youth": "Genç, liste gerekmez"
+    }
   },
   "career": {
     "board": "Yönetim kurulu",
@@ -1647,7 +1905,15 @@
       "2": "Takımınızın son durumu sizi tatmin ediyor mu?",
       "3": "Sonucu nasıl yorumluyorsunuz?",
       "4": "Oyuncularınızın performansından memnun musunuz?",
-      "5": "Bu sonuçta sizin payınız ne?"
+      "5": "Bu sonuçta sizin payınız ne?",
+      "6": "Kaptanınız {{player}} {{n}} maçtır ilk 11'de yok. Onu neden kesiyorsunuz?",
+      "7": "{{player}} için verdiğiniz sözü tuttunuz. Bu kararı ne belirledi?",
+      "8": "{{player}} için 'gelecek hafta oynayacak' demiştiniz, oynamadı. Sözünüz ne oldu?",
+      "9": "Takımınız {{n}} maçtır kazanamıyor. Sorun nerede?",
+      "10": "Üst üste {{n}} galibiyet aldınız. Hedef büyüdü mü?",
+      "11": "Yeni transferiniz {{player}} beklentiyi karşılayacak mı?",
+      "12": "{{player}} ayrılmak istiyor deniyor. Durum nedir?",
+      "13": "{{player}} yaklaşık {{n}} hafta yok. Onsuz nasıl oynayacaksınız?"
     },
     "tone": {
       "0": {
@@ -1678,7 +1944,140 @@
     "done": "Toplantı bitti.",
     "morale": "Kadro morali",
     "board": "Yönetimin güveni",
-    "promised": "İddialı konuştun: maçı kazanırsan yönetimin güveni artar, kazanamazsan azalır."
+    "promised": "İddialı konuştun: maçı kazanırsan yönetimin güveni artar, kazanamazsan azalır.",
+    "reply": {
+      "6": {
+        "0": "Forma hak edenin",
+        "1": "Sırası gelecek",
+        "2": "Gelecek hafta oynayacak"
+      },
+      "7": {
+        "0": "Ben sözümü tutarım",
+        "1": "Olağan bir karar",
+        "2": "Formayı hak etti"
+      },
+      "8": {
+        "0": "Kadroyu ben kurarım",
+        "1": "Koşullar değişti",
+        "2": "Haklısınız, telafi edeceğim"
+      },
+      "9": {
+        "0": "Oyuncular toparlanmalı",
+        "1": "Çalışıyoruz",
+        "2": "Sorumluluk bende"
+      },
+      "10": {
+        "0": "Ayağımız yere bassın",
+        "1": "Maç maç bakıyoruz",
+        "2": "Bu maçı da alacağız"
+      },
+      "11": {
+        "0": "Zamana ihtiyacı var",
+        "1": "Uyum sürecinde",
+        "2": "Fark yaratacak"
+      },
+      "12": {
+        "0": "Kimse kulüpten büyük değil",
+        "1": "İçeride konuşuruz",
+        "2": "Vazgeçilmezimiz, kalacak"
+      },
+      "13": {
+        "0": "Bahane yok, eldekiler oynar",
+        "1": "Yokluğunu hissedeceğiz",
+        "2": "Onun yeri dolmaz"
+      }
+    },
+    "replyHint": {
+      "6": {
+        "0": "{{player}} bunu kişiliğine göre karşılar: profesyonelse sineye çeker, hırslıysa ya da çabuk parlıyorsa ağır alır. Öteki liderler de rahatsız olur; yönetim kararlılığını beğenir.",
+        "1": "{{player}} biraz kırılır, başka bir şey değişmez.",
+        "2": "Söz verirsin: {{player}} sıradaki maça kadar ilk 11'de çıkmalı. Tutarsan o, takım ve {{journalist}} bunu hatırlar; tutmazsan da hatırlarlar."
+      },
+      "7": {
+        "0": "{{journalist}} bu çıkışı sevmez.",
+        "1": "Hiçbir şeyi değiştirmez.",
+        "2": "{{player}} memnun olur, {{journalist}} sana biraz daha güvenir."
+      },
+      "8": {
+        "0": "{{player}} ve liderler bunu ağır alır; {{journalist}} sana güvenini iyice yitirir.",
+        "1": "{{journalist}} ikna olmaz ama konu kapanır.",
+        "2": "{{player}} biraz yumuşar, {{journalist}} dürüstlüğünü not eder; yönetim geri adımı sevmez."
+      },
+      "9": {
+        "0": "Kadronun morali düşer; yönetim sert tavrı olumlu bulur.",
+        "1": "Hiçbir şeyi değiştirmez.",
+        "2": "Kadro arkasında durduğunu görür; yönetim seriyi sana yazar."
+      },
+      "10": {
+        "0": "Hiçbir şeyi değiştirmez.",
+        "1": "Hiçbir şeyi değiştirmez.",
+        "2": "Takımı ateşler; maçı kazanamazsan yönetim sözünü hatırlar."
+      },
+      "11": {
+        "0": "{{player}} hırslıysa bunu güvensizlik sayar.",
+        "1": "Hiçbir şeyi değiştirmez.",
+        "2": "{{player}} güven tazeler."
+      },
+      "12": {
+        "0": "{{player}} sert tepki verebilir; öteki liderler duruşunu destekler.",
+        "1": "Hiçbir şeyi değiştirmez.",
+        "2": "{{player}} değer gördüğünü hisseder."
+      },
+      "13": {
+        "0": "Kadro kendine güvenir; {{player}} biraz kırılır.",
+        "1": "Hiçbir şeyi değiştirmez.",
+        "2": "{{player}} sahiplenildiğini görür; kadronun kalanı kendini eksik hisseder."
+      }
+    },
+    "asks": "{{journalist}} soruyor",
+    "outlet": {
+      "0": "Yerel gazete",
+      "1": "Ulusal gazete",
+      "2": "Televizyon"
+    },
+    "mood": {
+      "0": "Sana güveniyor",
+      "1": "Mesafeli",
+      "2": "Sana güvenmiyor"
+    },
+    "reactions": "Kişisel tepkiler",
+    "reaction": {
+      "grateful": "sahiplenildiğini gördü, çok memnun",
+      "pleased": "memnun",
+      "unmoved": "tepkisiz kaldı",
+      "accepts": "profesyonelce karşıladı",
+      "hurt": "kırıldı",
+      "angry": "öfkelendi",
+      "sceptical": "daha önce sözün tutulmadığı için inanmadı"
+    },
+    "pledgeMade": "Söz verdin: {{player}} en geç {{date}} günü ilk 11'de sahaya çıkmalı.",
+    "memory": {
+      "title": "Basın hafızası",
+      "journalists": "Gazeteciler",
+      "pledges": "Bekleyen sözler",
+      "pledgeLine": "{{player}}: en geç {{date}} ilk 11'de ({{journalist}})",
+      "noPledges": "Bekleyen söz yok.",
+      "log": "Son yanıtların",
+      "empty": "Henüz olaya bağlı bir soru yanıtlamadın.",
+      "captain": "Kaptan {{player}} {{n}} maçtır ilk 11'de değil.",
+      "line": "{{journalist}}: {{topic}}",
+      "state": {
+        "0": "Söz bekliyor",
+        "1": "Söz tutuldu",
+        "2": "Söz tutulmadı",
+        "3": "Söz düştü"
+      },
+      "topic": {
+        "6": "{{player}} neden yedek",
+        "7": "{{player}} için tutulan söz",
+        "8": "{{player}} için tutulmayan söz",
+        "9": "galibiyetsiz seri",
+        "10": "galibiyet serisi",
+        "11": "yeni transfer {{player}}",
+        "12": "{{player}} ayrılmak istiyor",
+        "13": "{{player}} sakat"
+      }
+    }
   },
   "news": {
     "title": "Haberler",
@@ -1689,8 +2088,12 @@
     "userJob": "{{manager}}, {{club}} kulübünün başına geçti.",
     "champion": "{{comp}}: şampiyon {{club}}.",
     "cupWinner": "{{cup}} şampiyonu: {{club}}.",
+    "cupWinnerPens": "{{cup}} şampiyonu: {{club}}. Finalde {{opp}} karşısında penaltılarla {{won}}–{{lost}} kazandı.",
     "intlChampion": "Uluslar Ligi: şampiyon {{nation}}.",
-    "playerOfMonth": "{{comp}}: ayın oyuncusu {{player}} ({{club}})."
+    "playerOfMonth": "{{comp}}: ayın oyuncusu {{player}} ({{club}}).",
+    "playoffStart": "{{comp}} play-off'u belli oldu: {{clubs}}.",
+    "playoffWinner": "{{club}}, play-off finalinde {{opp}} karşısında kazandı ve {{comp}} biletini aldı.",
+    "pledgeBroken": "{{journalist}}: \"{{club}} menajeri {{player}} için verdiği sözü tutmadı.\""
   },
   "dynamics": {
     "atmosphere": "Atmosfer",
@@ -1853,19 +2256,19 @@
       "fixtures": "Maçlar",
       "squad": "Kadro"
     },
-    "league": "Uluslar Ligi {{season}}",
+    "league": "Uluslar Kupası elemeleri {{season}}",
     "nation": "Ülke",
     "col": {
       "p": "O",
       "gd": "Av",
       "pts": "P"
     },
-    "format": "Herkes birbiriyle bir kez oynar. İlk dört, sezon sonunda yarı final ve final oynar.",
+    "format": "Elemeler iki sezon sürer; puanlar birikir. Milli aralarda birer maç günü oynanır, ilk sezonun haziranında iki maç daha var. İkinci sezonun yazında ilk dört turnuvaya çıkar: yarı final ve final. Yaz maçlarından sonra oyuncular izne çıkar; turnuva oynayan sezon öncesi kampına geç katılır.",
     "history": "Şampiyonlar",
     "noHistory": "Henüz tamamlanan turnuva yok.",
     "runnerUp": "Finalist: {{nation}}",
     "stage": {
-      "0": "Grup",
+      "0": "Eleme",
       "1": "Yarı final",
       "2": "Final"
     },
@@ -1873,7 +2276,10 @@
     "pens": "pen.",
     "squadOf": "{{nation}} aday kadrosu",
     "playerLine": "{{club}} · {{caps}} maç, {{goals}} gol",
-    "called": "Kadrondan {{count}} oyuncu milli takım aday kadrosunda."
+    "called": "Kadrondan {{count}} oyuncu milli takım aday kadrosunda.",
+    "cycle": "Eleme döngüsü {{from}}–{{to}} · {{phase}}/{{phases}}. sezon.",
+    "summerFinals": "{{year}} yazı: turnuva (yarı final ve final).",
+    "summerQual": "{{year}} yazı: eleme maçları, turnuva yok."
   },
   "records": {
     "title": "Kariyer ve rekorlar",
@@ -1934,5 +2340,134 @@
     "firstNames": "Adlar ({{count}})",
     "lastNames": "Soyadlar ({{count}})",
     "fictionNote": "Gerçek kulüp, oyuncu ve lig adları kullanma; kulüp adları şehir + sözcük kalıbından üretilir."
+  },
+  "coach": {
+    "risk": {
+      "1": "Çok temkinli",
+      "2": "Temkinli",
+      "3": "Dengeli",
+      "4": "Risk sever",
+      "5": "Gözü kara"
+    },
+    "patience": {
+      "1": "Değişikliği erken yapar",
+      "2": "Değişikliği erken yapar",
+      "3": "Değişikliği zamanında yapar",
+      "4": "Değişikliği geç yapar",
+      "5": "Değişikliği çok geç yapar"
+    },
+    "adapt": {
+      "1": "Kendi oyununu oynar",
+      "2": "Kendi oyununu oynar",
+      "3": "Rakibe göre ayar yapar",
+      "4": "Rakibe göre oynar",
+      "5": "Her şeyi rakibe göre kurar"
+    }
+  },
+  "diag": {
+    "title": "Taktik teşhis",
+    "halfTime": "Devre arası raporu",
+    "against": "Rakibin tehlikeli girişleri",
+    "created": "Bizim tehlikeli girişlerimiz",
+    "flank": {
+      "0": "Sol kanat",
+      "1": "Merkez",
+      "2": "Sağ kanat"
+    },
+    "half": {
+      "0": "1. yarı",
+      "1": "2. yarı"
+    },
+    "total": "Toplam",
+    "alert": {
+      "0": "Sol bekinin arkasından {{count}} tehlikeli giriş yedin.",
+      "1": "Merkezden {{count}} tehlikeli giriş yedin.",
+      "2": "Sağ bekinin arkasından {{count}} tehlikeli giriş yedin."
+    },
+    "alertDefender": "O kanatta {{name}} oynuyor.",
+    "ok": "Belirgin bir açık yok: hiçbir bölgeden 3 tehlikeli giriş gelmedi.",
+    "kind": {
+      "pass": "Pasla giriş",
+      "through": "Ara pası",
+      "dribble": "Dripling",
+      "cross": "Orta"
+    },
+    "runner": "Koşan: {{name}}",
+    "crosser": "Ortalayan: {{name}}",
+    "passer": "Pas: {{name}}",
+    "zone": "Ceza sahası · {{flank}}",
+    "change": "Dk {{m}} değişikliğin: {{flank}} öncesinde {{before}} giriş ({{beforeMin}} dk), sonrasında {{after}} giriş ({{afterMin}} dk).",
+    "noChange": "Maç içinde rol ya da talimat değiştirirsen öncesi ve sonrası burada karşılaştırılır.",
+    "coach": "Rakip hocanın hamleleri",
+    "coachMove": {
+      "cover": "Kırmızı karttan sonra boşalan yeri kapattı ({{p}})",
+      "targetBooked": "Sarı kartlı {{p, genitive}} kanadına yüklendi",
+      "guardFlank": "Tehlike gelen kanadını kapattı",
+      "targetWeak": "Maça {{p, genitive}} kanadına yüklenerek başladı"
+    },
+    "none": "Henüz tehlikeli giriş yok."
+  },
+  "brief": {
+    "leg": {
+      "title": "Rövanş hazırlığı",
+      "first": "İlk maç {{club}} karşısında {{us}}-{{them}} bitti.",
+      "ahead": "Toplamda {{goals}} gol öndesin.",
+      "behind": "Toplamda {{goals}} gol geridesin.",
+      "level": "Toplamda durum eşit.",
+      "created": "Ürettiğin",
+      "conceded": "Verdiğin",
+      "toTactic": "Taktiği gözden geçir"
+    },
+    "lane": {
+      "0": "Sol",
+      "1": "Orta",
+      "2": "Sağ"
+    },
+    "side": {
+      "1": "sol",
+      "2": "sağ"
+    },
+    "expect": {
+      "chase": "Skoru çevirmek için daha hücumcu çıkması bekleniyor.",
+      "protect": "Skoru korumak için daha temkinli çıkması bekleniyor.",
+      "lessonGuard": "İlk maçta çok geldiğin {{side}} kanadını kapatması bekleniyor. Diğer kanat daha açık kalır.",
+      "lessonAttack": "İlk maçta açık bulduğu {{side}} kanadına yüklenmesi bekleniyor. O kanadı kapatabilirsin.",
+      "none": "Rakibin belirgin bir değişiklik yapması beklenmiyor."
+    },
+    "rotation": {
+      "title": "Rotasyon kararı",
+      "intro": "{{days}} gün arayla iki maçın var: önce {{first}}, sonra {{second}} ({{date}}).",
+      "continental": {
+        "1": "Sıradaki maç kıta kupası.",
+        "2": "İkinci maç kıta kupası."
+      },
+      "option": {
+        "0": "En güçlü 11",
+        "1": "Yorgunları dinlendir ({{rested}} oyuncu)",
+        "2": "İkinci 11 ({{rested}} oyuncu dinlenir)"
+      },
+      "numbers": "Bu maç gücü %{{now}} · sonraki maçta kondisyon %{{cond}} · yorgun girecek {{tired}}",
+      "show": "Oyuncu oyuncu göster",
+      "hide": "Tabloyu gizle",
+      "row": "şimdi %{{cond}} · oynarsa %{{plays}} · dinlenirse %{{rests}}",
+      "cover": "Yerine: {{name}} ({{gap}} puan düşük)",
+      "note": "Sonraki maçın değerleri tahmindir: 90 dakika oynadığı ve tempoyu değiştirmediğin varsayılır."
+    }
+  },
+  "cover": {
+    "title": "Yerine kim oynar?",
+    "level": {
+      "0": "Yedeğin hazır",
+      "1": "Riskli",
+      "2": "Açıkta kalırsın"
+    },
+    "notStarter": "En iyi 11'inde değil, gitmesi 11'i zayıflatmaz.",
+    "starter": "En iyi 11'inde ({{ovr}}). Yerine {{name}} ({{coverOvr}}) girer, 11'in gücü {{loss}} puan düşer.",
+    "noCover": "En iyi 11'inde ({{ovr}}) ve yerine oynayacak kimse yok.",
+    "days": "Transfer döneminin bitmesine {{days}} gün var.",
+    "closed": "Transfer dönemi kapandı.",
+    "market": "Pazarda yedeğinden iyi {{free}} serbest, {{listed}} satılık oyuncu var.",
+    "noMarket": "Pazarda vaktinde alabileceğin daha iyisi görünmüyor.",
+    "thin": "Bu mevkide oyuncu sayın asgarinin altına düşer."
   }
 }

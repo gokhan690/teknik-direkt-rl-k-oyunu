@@ -11,7 +11,7 @@ export interface CommentaryLine {
 
 const TONES: Record<string, string> = {
   goal: 'goal', ownGoal: 'goal', penalty: 'card', yellow: 'card', red: 'card', secondYellow: 'card', kickoff: 'info',
-  halfTime: 'info', secondHalf: 'info', fullTime: 'info', sub: 'info', injury: 'card',
+  halfTime: 'info', secondHalf: 'info', fullTime: 'info', sub: 'info', injury: 'card', coach: 'info',
 };
 
 export function eventMinute(event: MatchEvent): string {
@@ -28,7 +28,16 @@ export function describeEvent(
 ): CommentaryLine {
   const kind = catalog.events[event.t] ?? 'attack';
   const isShot = kind === 'goal' || kind === 'shotSaved' || kind === 'shotOff' || kind === 'shotBlocked' || kind === 'post';
-  const key = kind === 'goal' ? `ev.goal.${catalog.shots[event.x] ?? 'close'}` : `ev.${kind}`;
+  const key =
+    kind === 'goal'
+      ? `ev.goal.${catalog.shots[event.x] ?? 'close'}`
+      : kind === 'entry'
+        ? `ev.entry.${catalog.entries[event.x] ?? 'pass'}`
+        : kind === 'coach'
+          ? `ev.coach.${catalog.coach[event.x] ?? 'cover'}`
+          : `ev.${kind}`;
+  // Olayın koridoru hücum edenin bakışıyla (mutlak bölge ev sahibinin solundan sayılır).
+  const lane = event.s === 1 ? 2 - (event.z % 3) : event.z % 3;
   const variants = t(key, { returnObjects: true }) as unknown;
   const list = Array.isArray(variants) ? (variants as string[]) : [];
   const params = {
@@ -37,6 +46,7 @@ export function describeEvent(
     club: clubs[event.s === 1 ? 1 : 0].short,
     other: clubs[event.s === 1 ? 0 : 1].short,
     shot: isShot ? t(`ev.shotKind.${catalog.shots[event.x] ?? 'close'}`) : '',
+    flank: kind === 'entry' ? t(`ev.flank.${lane}`) : '',
   };
   let text = list.length > 0 ? t(`${key}.${index % list.length}`, params) : '';
   if (kind === 'goal' && event.q >= 0 && names.has(event.q)) text += ` ${t('ev.assist', params)}`;

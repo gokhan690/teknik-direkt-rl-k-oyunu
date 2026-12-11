@@ -10,6 +10,7 @@ import type { Club, GameState } from '../model/state';
 import { addInboxItem } from '../sim/inbox';
 import { addNews } from '../sim/news';
 import { dismiss, isVacant } from './managers';
+import { resetPressForNewClub } from './press';
 
 const B = BALANCE.board;
 
@@ -65,6 +66,7 @@ export function takeJob(state: GameState, clubId: number): void {
   state.lastMatch = null;
   state.pending = null;
   state.press = null;
+  resetPressForNewClub(state);
   state.talk = { fixture: -1, used: 0 };
   addNews(state, 'news.userJob', { club: club.name, manager: state.meta.managerName }, { t: 'club', id: club.id });
   if (!state.world.active.includes(club.nation)) {

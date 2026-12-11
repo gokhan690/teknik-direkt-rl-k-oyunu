@@ -3,9 +3,10 @@ import { BALANCE } from '../balance';
 import { stateProblems } from '../model/integrity';
 import { advance } from '../sim/advance';
 import { runQuery } from '../sim/queries';
-import { newGame, play, playToFirstMatch } from '../testkit';
+import { findSeed, newGame, play, playToFirstMatch } from '../testkit';
 import { finishUserMatch } from '../sim/userMatch';
 import { deserializeGame, serializeGame } from '../save/save';
+import { fixtureOutcome } from '../comp/cup';
 import { answerPress, pressEffect, PRESS_TOPICS } from './press';
 
 const P = BALANCE.press;
@@ -29,7 +30,7 @@ describe('basın toplantısı', () => {
     const effect = (tone: number) => pressEffect(state, [tone, tone]).morale;
     expect(effect(0)).toBeLessThanOrEqual(effect(1));
     expect(effect(1)).toBeLessThan(effect(2));
-    expect(pressEffect(state, [1, 1])).toEqual({ morale: 0, board: 0, promised: 0 });
+    expect(pressEffect(state, [1, 1])).toEqual({ morale: 0, board: 0, promised: 0, reactions: [], pledge: null });
 
     const before = state.players.filter((p) => p.clubId === 0).map((p) => p.morale);
     const outcome = answerPress(state, [2, 2]);
@@ -49,15 +50,41 @@ describe('basın toplantısı', () => {
     const before = board.confidence;
     const fixture = state.fixtures[state.press!.fixture]!;
     finishUserMatch(state);
-    const won = (fixture.home === 0 ? fixture.hg > fixture.ag : fixture.ag > fixture.hg);
-    expect(board.confidence).toBe(before + 2 * (won ? P.promiseKept : P.promiseBroken));
+    // Söz, maçın sonucuna göre hesaplaşır (kupada penaltılarla tur atlamak da kazanmaktır).
+    const result = fixtureOutcome(state, fixture, 0);
+    expect(board.confidence).toBe(before + 2 * (result === 2 ? P.promiseKept : P.promiseBroken));
+    expect(runQuery(state, 'press')!.result).toBe(result);
     expect(state.press).toMatchObject({ phase: 1, fixture: fixture.id, promised: 0 });
     expect(state.press!.topics.every((t) => t >= 3 && t < PRESS_TOPICS)).toBe(true);
 
-    const result = runQuery(state, 'press')!.result;
     const outcome = answerPress(state, [0, 2]);
     expect(outcome.morale).toBe(P.postMorale[0]![result]! + P.postMorale[2]![result]!);
     expect(state.press).toBeNull();
+  });
+
+  it('kupa finalini penaltılarla kazanmak basın ve yönetim için galibiyettir', () => {
+    // Kayıtlı senaryo: kullanıcının ilk maçı kupa finali, 90 dakika berabere, atışları kullanıcı kazanır.
+    const run = (seed: string) => {
+      const state = newGame(seed, 0);
+      playToFirstMatch(state);
+      answerPress(state, [2, 2]);
+      const before = state.clubs[0]!.board.confidence;
+      const fixture = state.fixtures[state.press!.fixture]!;
+      finishUserMatch(state);
+      const tie = fixture.cup >= 0 ? state.cups[fixture.cup]!.rounds[0]?.ties.find((t) => t.fixture === fixture.id) : undefined;
+      return { state, before, fixture, tie };
+    };
+    const seed = findSeed('soz', (s) => {
+      const r = run(s);
+      return r.fixture.hg === r.fixture.ag && r.tie !== undefined && r.tie.winner === 0;
+    });
+    const { state, before, fixture, tie } = run(seed);
+    expect(fixture.hg).toBe(fixture.ag);
+    expect(tie!.pens).toHaveLength(2);
+    expect(tie!.winner).toBe(0);
+    // Normal skor berabere olsa da söz tutulmuş, basın açısından maç kazanılmış sayılır.
+    expect(state.clubs[0]!.board.confidence).toBe(before + 2 * P.promiseKept);
+    expect(runQuery(state, 'press')!.result).toBe(2);
   });
 
   it('geçersiz yanıt reddedilir; yanıtlanmayan toplantı ertesi gün kapanır', () => {
@@ -81,7 +108,8 @@ describe('haber akışı', () => {
     play(state, 340);
     const keys = new Set(state.news.map((n) => n.key));
     expect(keys.has('news.champion')).toBe(true);
-    expect(keys.has('news.cupWinner')).toBe(true);
+    // Final penaltılarla biterse haber anahtarı ayrıdır.
+    expect(keys.has('news.cupWinner') || keys.has('news.cupWinnerPens')).toBe(true);
     expect(state.news.length).toBeLessThanOrEqual(120);
     expect(new Set(state.news.map((n) => n.id)).size).toBe(state.news.length);
     const view = runQuery(state, 'news');

@@ -1,6 +1,8 @@
 /**
  * Yerleşik veri paketi. Kulüp ve kadro adları gerçeklerine benzetilmiş (harfleri değiştirilmiş) adlardır;
  * birebir gerçek ad içermez. Şehir ve ülke adları gerçektir.
+ * Veri sürümü ve tarihi kariyer başlarken kayda yazılır. Bu sürümde hiçbir oyuncu alanı resmî kaynakla
+ * doğrulanmamıştır: tamamı tahmindir ve oyunda öyle görünür.
  * Dosya düz JSON verisidir (editör çıktısıyla aynı biçim); elle düzenlenebilir.
  */
 
@@ -8,9 +10,18 @@ import type { DataPack } from './schema';
 
 export const DEFAULT_PACK: DataPack = {
  "format": "tdpack",
- "version": 1,
+ "version": 2,
  "id": "default",
  "name": "Varsayılan paket",
+ "dataVersion": "2026.12",
+ "dataDate": "2026-12-10",
+ "sources": [
+  {
+   "id": "derleme",
+   "name": "Açık kaynaklardan elle derlenen kadro verisi (resmî kaynakla doğrulanmadı)",
+   "kind": "estimate"
+  }
+ ],
  "nations": [
   {
    "code": "TUR",
@@ -1096,6 +1107,7 @@ export const DEFAULT_PACK: DataPack = {
      "clubs": 18,
      "promoted": 0,
      "relegated": 3,
+     "h2h": true,
      "weekday": 5,
      "repTop": 8390,
      "repBottom": 4790,
@@ -7402,6 +7414,8 @@ export const DEFAULT_PACK: DataPack = {
      "clubs": 18,
      "promoted": 3,
      "relegated": 0,
+     "h2h": true,
+     "playoff": 4,
      "weekday": 6,
      "repTop": 4620,
      "repBottom": 3000,
@@ -22122,6 +22136,7 @@ export const DEFAULT_PACK: DataPack = {
      "clubs": 18,
      "promoted": 3,
      "relegated": 0,
+     "playoff": 4,
      "weekday": 6,
      "repTop": 7530,
      "repBottom": 5080,
@@ -47053,6 +47068,7 @@ export const DEFAULT_PACK: DataPack = {
      "clubs": 18,
      "promoted": 0,
      "relegated": 3,
+     "h2h": true,
      "weekday": 5,
      "repTop": 9960,
      "repBottom": 5890,
@@ -54788,6 +54804,8 @@ export const DEFAULT_PACK: DataPack = {
      "clubs": 18,
      "promoted": 3,
      "relegated": 0,
+     "h2h": true,
+     "playoff": 4,
      "weekday": 6,
      "repTop": 6790,
      "repBottom": 3290,
@@ -62884,6 +62902,7 @@ export const DEFAULT_PACK: DataPack = {
      "clubs": 18,
      "promoted": 0,
      "relegated": 3,
+     "h2h": true,
      "weekday": 5,
      "repTop": 9000,
      "repBottom": 6150,
@@ -71471,6 +71490,8 @@ export const DEFAULT_PACK: DataPack = {
      "clubs": 18,
      "promoted": 3,
      "relegated": 0,
+     "h2h": true,
+     "playoff": 4,
      "weekday": 6,
      "repTop": 6030,
      "repBottom": 3490,

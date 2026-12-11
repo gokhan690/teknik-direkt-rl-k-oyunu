@@ -16,7 +16,8 @@ import { coachFactor, ensureStaff, physioFactor } from '../staff/staff';
 import { BALANCE } from '../balance';
 import { boardMonth, fillVacancies } from '../career/managers';
 import { expirePress, openPress } from '../career/press';
-import { fixtureIsActive } from '../comp/cup';
+import { fixtureIsActive, refreshEuroLists } from '../comp/cup';
+import { SEASON_KICKOFF } from '../comp/schedule';
 import { endSeason, ensureSquad, startSeason } from '../comp/season';
 import { fromYmd, toYmd } from '../core/gameDate';
 import { deriveRng } from '../core/rng';
@@ -26,8 +27,10 @@ import type { MatchState } from '../match/types';
 import type { Club, Fixture, GameState, ScheduledEvent } from '../model/state';
 import { developPlayer, retrainPlayer } from '../player/develop';
 import { injuryDays, pickInjuryKind } from '../player/injury';
-import { marketValue } from '../player/value';
+import { marketContext, marketValue } from '../player/value';
 import { transferDay } from '../transfer/ai';
+import { watchWeek } from '../transfer/insight';
+import { coolHeat } from '../transfer/market';
 import { checkRolePromises } from '../transfer/contract';
 import { payInstallments } from '../transfer/deal';
 import { fullName } from '../transfer/market';
@@ -63,17 +66,31 @@ export const MAX_ADVANCE_DAYS = 366;
 function nightly(state: GameState): void {
   const today = state.today + 1;
   const user = state.user.clubId;
+  let back = 0;
   for (const p of state.players) {
+    if (p.away !== 0 && p.away <= today) {
+      p.away = 0;
+      if (p.clubId === user) back++;
+    }
     if (p.injury !== null && p.injury.until <= today) {
       p.injury = null;
       if (p.clubId === user) addInboxItem(state, 'inbox.recovered', { player: fullName(p) }, { t: 'player', id: p.id });
     }
     if (p.cond < 100) {
       const regime = p.clubId === null ? 1 : state.clubs[p.clubId]!.regime.intensity;
-      const gain = S.recovery * (0.6 + (0.4 * p.attrs[A.stamina]!) / 100) * (p.injury !== null ? 0.5 : 1) * TR.recovery[regime]!;
+      // Ağır maçtan sonraki ilk geceler toparlanma yavaştır.
+      const heavy = p.played > 0 && today - p.played <= S.slowNights ? S.slowRecovery : 1;
+      const gain = S.recovery * heavy * (0.6 + (0.4 * p.attrs[A.stamina]!) / 100) * (p.injury !== null ? 0.5 : 1) * TR.recovery[regime]!;
       p.cond = Math.min(100, Math.round(p.cond + gain));
     }
   }
+  if (back > 0) addInboxItem(state, 'inbox.intlBack', { count: back }, { t: 'intl', id: 0 });
+}
+
+/** Sezon öncesi kampı: 1 Temmuz ile ligin başladığı gün arası (başlangıç günü dahil). */
+export function inPreSeason(day: number): boolean {
+  const { year, month } = toYmd(day);
+  return month >= 7 && day <= fromYmd(year, SEASON_KICKOFF[0], SEASON_KICKOFF[1]);
 }
 
 function attrTotal(attrs: readonly number[]): number {
@@ -92,6 +109,9 @@ function weekly(state: GameState): void {
   const physio = state.clubs.map((c) => physioFactor(c));
   const retrainRng = deriveRng(state.meta.seed, 'retrain', state.today);
   const log: { id: number; d: number }[] = [];
+  coolHeat(state);
+  const market = marketContext(state);
+  const camp = inPreSeason(state.today);
   for (const p of state.players) {
     const before = p.clubId === user ? attrTotal(p.attrs) : 0;
     const learning = p.retrain;
@@ -106,9 +126,14 @@ function weekly(state: GameState): void {
       const d = attrTotal(p.attrs) - before;
       if (d !== 0) log.push({ id: p.id, d });
     }
-    p.value = marketValue(p, state.today);
-    p.sharp = Math.max(S.sharpFloor, Math.round(p.sharp - S.sharpDecay * TR.sharpDecay[level]!));
-    if (club && p.injury === null && rng.float() < (S.trainingInjury * TR.injury[level]! * p.hidden[H.injuryProne]!) / 10) {
+    p.value = marketValue(p, state.today, market);
+    if (camp && club && p.injury === null && p.away <= state.today) {
+      // Sezon öncesi kampı: çalışan oyuncu maç hazırlığı kazanır; izinli ya da sakat oyuncu kampı kaçırır.
+      if (p.sharp < S.prepCap) p.sharp = Math.min(S.prepCap, p.sharp + S.prepGain);
+    } else {
+      p.sharp = Math.max(S.sharpFloor, Math.round(p.sharp - S.sharpDecay * TR.sharpDecay[level]!));
+    }
+    if (club && p.injury === null && p.away <= state.today && rng.float() < (S.trainingInjury * TR.injury[level]! * p.hidden[H.injuryProne]!) / 10) {
       const kind = pickInjuryKind(rng);
       const days = Math.max(1, Math.round(injuryDays(rng, kind) * physio[club.id]!));
       p.injury = { kind, until: state.today + days };
@@ -123,6 +148,7 @@ function weekly(state: GameState): void {
   const month = toYmd(state.today).month;
   if (month !== 6 && month !== 7) playU19Round(state);
   scoutWeek(state);
+  watchWeek(state);
   fillVacancies(state);
   for (const kind of completeProjects(state)) addInboxItem(state, 'inbox.projectDone', { facility: kind }, { t: 'club', id: user });
 }
@@ -167,6 +193,7 @@ function handleEvent(state: GameState, event: ScheduledEvent): StopReason | null
     case 'windowClose':
       addInboxItem(state, 'inbox.windowClosed', { window: state.transfers.window });
       state.transfers.window = 0;
+      refreshEuroLists(state);
       return null;
     case 'seasonEnd':
       endSeason(state);

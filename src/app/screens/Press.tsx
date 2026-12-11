@@ -4,6 +4,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import type { PressOutcome } from '../../engine';
 import { useGame, useQuery } from '../store';
 import { Button } from '../ui/Button';
+import { formatDate } from '../i18n/format';
 import { FixtureRow } from '../ui/FixtureRow';
 import { Loading, SubHeader } from '../ui/SubHeader';
 import { Segment } from '../ui/Tabs';
@@ -57,6 +58,26 @@ export function Press() {
               </div>
             </div>
             {outcome.promised > 0 && <p className="text-[13px] text-warn">{t('press.promised')}</p>}
+            {outcome.pledge && (
+              <p className="text-[13px] text-warn" data-testid="press-pledge">
+                {t('press.pledgeMade', { player: outcome.pledge.name, date: formatDate(t, outcome.pledge.date, 'long') })}
+              </p>
+            )}
+            {outcome.reactions.length > 0 && (
+              <section data-testid="press-reactions">
+                <p className="mb-1 text-[13px] text-muted">{t('press.reactions')}</p>
+                <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+                  {outcome.reactions.map((r) => (
+                    <li key={r.player} className="flex min-h-11 items-center gap-2 px-3 py-1.5">
+                      <span className="min-w-0 flex-1 text-[14px] leading-snug">
+                        {r.name}: {t(`press.reaction.${r.key}`)}
+                      </span>
+                      <span className={`tabular-nums ${r.delta > 0 ? 'text-tier-3' : r.delta < 0 ? 'text-danger' : 'text-muted'}`}>{signed(r.delta)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             <Button variant="primary" block className="h-12" onClick={() => navigate('/game/home', { replace: true })} data-testid="press-close">
               {t('common.close')}
             </Button>
@@ -65,19 +86,53 @@ export function Press() {
           view &&
           view.topics.length > 0 && (
             <>
-              {view.topics.map((topic, i) => (
-                <section key={topic} className="rounded-xl border border-line bg-surface p-3" data-testid="press-question">
-                  <p className="mb-3 text-[15px] leading-snug">{t(`press.topic.${topic}`)}</p>
-                  <Segment
-                    label={t(`press.topic.${topic}`)}
-                    value={tones[i] ?? 1}
-                    testId="press-tone"
-                    onChange={(value) => setTones((prev) => prev.map((old, k) => (k === i ? value : old)))}
-                    options={[0, 1, 2].map((value) => ({ value, label: t(`press.tone.${phase}.${value}`) }))}
-                  />
-                  <p className="mt-2 text-[12px] leading-snug text-muted">{t(`press.toneHint.${phase}.${tones[i] ?? 1}`)}</p>
-                </section>
-              ))}
+              {view.topics.map((topic, i) => {
+                const q = view.questions[i];
+                const event = q?.event ?? false;
+                const tone = tones[i] ?? 1;
+                const params = { player: q?.player?.name ?? '', n: q?.n ?? 0, journalist: q?.journalist?.name ?? '' };
+                const text = t(`press.topic.${topic}`, params);
+                return (
+                  <section key={`${topic}-${i}`} className="rounded-xl border border-line bg-surface p-3" data-testid="press-question">
+                    {q?.journalist && (
+                      <p className="mb-1 text-[12px] text-muted" data-testid="press-journalist">
+                        {t('press.asks', { journalist: q.journalist.name })} · {t(`press.outlet.${q.journalist.outlet}`)} ·{' '}
+                        <span className={q.journalist.mood === 2 ? 'text-danger' : q.journalist.mood === 0 ? 'text-tier-3' : ''}>{t(`press.mood.${q.journalist.mood}`)}</span>
+                      </p>
+                    )}
+                    <p className="mb-3 text-[15px] leading-snug">{text}</p>
+                    {event ? (
+                      <div className="flex flex-col gap-2" role="radiogroup" aria-label={text}>
+                        {[0, 1, 2].map((value) => (
+                          <Button
+                            key={value}
+                            block
+                            variant={tone === value ? 'primary' : 'secondary'}
+                            className="min-h-11 px-3 py-2 text-left text-[14px] leading-snug"
+                            role="radio"
+                            aria-checked={tone === value}
+                            onClick={() => setTones((prev) => prev.map((old, k) => (k === i ? value : old)))}
+                            data-testid={`press-reply-${value}`}
+                          >
+                            {t(`press.reply.${topic}.${value}`)}
+                          </Button>
+                        ))}
+                      </div>
+                    ) : (
+                      <Segment
+                        label={text}
+                        value={tone}
+                        testId="press-tone"
+                        onChange={(value) => setTones((prev) => prev.map((old, k) => (k === i ? value : old)))}
+                        options={[0, 1, 2].map((value) => ({ value, label: t(`press.tone.${phase}.${value}`) }))}
+                      />
+                    )}
+                    <p className="mt-2 text-[12px] leading-snug text-muted">
+                      {event ? t(`press.replyHint.${topic}.${tone}`, params) : t(`press.toneHint.${phase}.${tone}`)}
+                    </p>
+                  </section>
+                );
+              })}
               <Button variant="primary" block className="h-12" disabled={busy} onClick={() => void onAnswer()} data-testid="press-answer">
                 {t('press.answer')}
               </Button>

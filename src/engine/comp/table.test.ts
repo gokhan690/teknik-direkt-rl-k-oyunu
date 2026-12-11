@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { LeagueRules } from '../model/state';
 import { applyResult, createTable, positionOf } from './table';
 
-const rules: LeagueRules = { pointsWin: 3, pointsDraw: 1, promoted: 0, relegated: 1, subs: 5, bench: 9 };
+const rules: LeagueRules = { pointsWin: 3, pointsDraw: 1, promoted: 0, relegated: 1, subs: 5, bench: 9, yellowLimit: 4, h2h: false, playoff: 0 };
 
 describe('puan durumu', () => {
   it('sonuçları işler: puan, averaj, form', () => {

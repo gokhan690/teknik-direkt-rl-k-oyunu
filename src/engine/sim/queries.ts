@@ -12,10 +12,12 @@ import {
   type SeasonSummaryView, type StatsView, type TableView,
 } from '../views/comp';
 import { careerView, type CareerView } from '../views/career';
+import { dataInfoView, type DataInfoView } from '../views/data';
 import { dynamicsView, type DynamicsView } from '../views/dynamics';
 import { personnelView, type PersonnelView } from '../views/personnel';
 import { intlView, recordsView, type IntlView, type RecordsView } from '../views/intl';
-import { newsView, pressView, type NewsItemView, type PressView } from '../views/press';
+import { briefView, type BriefView } from '../views/brief';
+import { mediaView, newsView, pressView, type MediaView, type NewsItemView, type PressView } from '../views/press';
 import { cupsView, cupView, type CupRef, type CupView } from '../views/cup';
 import { homeView, inboxView, shellView, type HomeView, type InboxItemView, type ShellView } from '../views/home';
 import { matchView, reportView, type MatchView, type ReportView } from '../views/matchView';
@@ -44,6 +46,7 @@ export interface Queries {
   home: { args: NoArgs; result: HomeView };
   inbox: { args: NoArgs; result: InboxItemView[] };
   debug: { args: NoArgs; result: DebugView };
+  dataInfo: { args: NoArgs; result: DataInfoView };
   catalog: { args: NoArgs; result: CatalogView };
   squad: { args: { clubId?: number }; result: SquadView };
   player: { args: { id: number }; result: PlayerView };
@@ -57,6 +60,8 @@ export interface Queries {
   club: { args: { id?: number }; result: ClubView };
   career: { args: NoArgs; result: CareerView };
   press: { args: NoArgs; result: PressView | null };
+  media: { args: NoArgs; result: MediaView };
+  brief: { args: NoArgs; result: BriefView };
   dynamics: { args: NoArgs; result: DynamicsView };
   personnel: { args: NoArgs; result: PersonnelView };
   intl: { args: { nation?: number }; result: IntlView };
@@ -79,8 +84,8 @@ export type QueryResult<K extends QueryType> = Queries[K]['result'];
 export type QueryResults = { [K in QueryType]: Queries[K]['result'] };
 
 export const QUERY_TYPES: readonly QueryType[] = [
-  'shell', 'home', 'inbox', 'debug', 'catalog', 'squad', 'player', 'search', 'tactic', 'table', 'fixtures', 'stats',
-  'cups', 'cup', 'club', 'career', 'press', 'dynamics', 'personnel', 'intl', 'records', 'news', 'offers', 'finance', 'facilities', 'training', 'youth', 'scouting', 'match', 'report', 'seasonSummary',
+  'shell', 'home', 'inbox', 'debug', 'dataInfo', 'catalog', 'squad', 'player', 'search', 'tactic', 'table', 'fixtures', 'stats',
+  'cups', 'cup', 'club', 'career', 'press', 'media', 'brief', 'dynamics', 'personnel', 'intl', 'records', 'news', 'offers', 'finance', 'facilities', 'training', 'youth', 'scouting', 'match', 'report', 'seasonSummary',
 ];
 
 export function hashGame(state: GameState): string {
@@ -107,6 +112,8 @@ export function runQuery(state: GameState, type: QueryType, rawArgs: unknown = {
         queuedEvents: state.queue.length,
         players: state.players.length,
       };
+    case 'dataInfo':
+      return dataInfoView(state);
     case 'catalog':
       return catalogView();
     case 'squad':
@@ -133,6 +140,10 @@ export function runQuery(state: GameState, type: QueryType, rawArgs: unknown = {
       return careerView(state);
     case 'press':
       return pressView(state);
+    case 'media':
+      return mediaView(state);
+    case 'brief':
+      return briefView(state);
     case 'dynamics':
       return dynamicsView(state);
     case 'personnel':

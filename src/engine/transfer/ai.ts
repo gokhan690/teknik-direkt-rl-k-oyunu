@@ -12,26 +12,23 @@ import type { Club, DealTerms, GameState, Offer, Player } from '../model/state';
 import { GROUP_COUNT, GROUP_MIN, GROUP_TARGET, groupCounts, groupOf, rankInSquad } from '../player/groups';
 import { roundMoney } from '../player/value';
 import { addInboxItem } from '../sim/inbox';
-import { squadOf } from '../world/lookup';
+import { findPlayer, squadOf } from '../world/lookup';
+import { choose } from './choice';
 import { isInterested, standardTerms, wageDemandFor } from './contract';
 import { budgetCost, cashDeal, extrasValue } from './deal';
+import { estimatePa, watchKnow } from './insight';
 import {
   askingPrice, executeTransfer, fullName, hasForeignRoom, isWindowOpen, loansIn, releasePlayer, startLoan,
 } from './market';
 import { resolveOffers } from './offers';
+import { windowDaysLeft } from './readiness';
+import { ageScore, clubPolicy, POLICY, potentialWeight, yearsFor, type Policy } from './policy';
+import { aiTerms, canBid, spendable, squadAverage } from './rivals';
+
+export { spendable, squadAverage };
 
 const T = BALANCE.transfer;
-
-export function squadAverage(squad: readonly Player[]): number {
-  if (squad.length === 0) return 0;
-  const top = [...squad].sort((a, b) => b.ca - a.ca).slice(0, 16);
-  return top.reduce((s, p) => s + p.ca, 0) / top.length;
-}
-
-/** Kulübün harcayabileceği para: transfer bütçesi, kasadaki parayı aşamaz. */
-export function spendable(club: Club): number {
-  return Math.min(club.fin.transferBudget, Math.max(0, club.fin.balance));
-}
+const PO = T.policy;
 
 export interface SquadNeed {
   /** Mevki grubu; ihtiyaç yoksa −1. */
@@ -88,53 +85,88 @@ function aiDeal(rng: Rng, buyer: Club, seller: Club, player: Player, price: numb
   return budgetCost(terms) <= budget ? terms : null;
 }
 
+/**
+ * Adayın kulüp gözündeki puanı. Yaş tek başına ret nedeni değildir: bugünkü yetenek, kulübün *tahmin ettiği*
+ * potansiyel (gerçeği göremez), politikaya göre yaş tartısı, bedelin bütçeye ve maaşın maaş payına yükü
+ * birlikte tartılır. 31 yaşından sonra bedel daha ağır basar (geri satış değeri yoktur).
+ */
+export function candidateScore(
+  state: GameState, club: Club, policy: Policy, p: Player, age: number, price: number, budget: number, wage: number, wageRoom: number,
+): number {
+  const upside = Math.max(0, estimatePa(state, club, p) - p.ca) * potentialWeight(policy, age);
+  const priceLoad = budget > 0 ? (price / budget) * (PO.price + (age >= 31 ? PO.oldPrice : 0)) : 0;
+  const wageLoad = wageRoom > 0 ? (wage / wageRoom) * PO.wage : 0;
+  return p.ca + upside + ageScore(policy, age) - priceLoad - wageLoad;
+}
+
 /** Kulübün ihtiyacını karşılayacak en iyi adayı bulur ve alımı gerçekleştirir. */
-function aiBuy(state: GameState, rng: Rng, club: Club): boolean {
+export function aiBuy(state: GameState, rng: Rng, club: Club): boolean {
   const squad = squadOf(state, club);
   if (squad.length >= T.squadMax) return false;
   const need = squadNeed(rng, squad);
   if (need.group < 0) return false;
   const wageRoom = Math.max(0, club.fin.wageBudget - wageBill(state, club));
   const budget = spendable(club);
+  const policy = clubPolicy(state, club);
 
   let best: Player | null = null;
   let bestScore = -1e9;
   let bestPrice = 0;
   const pool = state.players;
-  for (let n = 0; n < T.sample; n++) {
-    const p = pool[rng.int(0, pool.length - 1)]!;
-    if (p.clubId === club.id || p.loan !== null || p.pre !== null || p.ca < need.minCa || groupOf(p) !== need.group) continue;
-    if (p.injury !== null && p.injury.until - state.today > 30) continue;
-    const age = ageOn(p.birth, state.today);
-    if (age > 32) continue;
-    if (p.clubId === state.user.clubId) continue; // kullanıcıya teklif ayrı yoldan gelir
+  const consider = (p: Player): void => {
+    if (p.clubId === club.id || p.loan !== null || p.pre !== null || p.ca < need.minCa || groupOf(p) !== need.group) return;
+    if (p.injury !== null && p.injury.until - state.today > 30) return;
+    if (p.clubId === state.user.clubId) return; // kullanıcıya teklif ayrı yoldan gelir
     if (p.clubId !== null) {
-      if (!isWindowOpen(state)) continue;
-      if (state.today - p.joined < 120) continue;
-      if (!canSell(state, p)) continue;
+      if (!isWindowOpen(state)) return;
+      if (state.today - p.joined < 120) return;
+      if (!canSell(state, p)) return;
     }
-    if (!isInterested(state, p, club) || !hasForeignRoom(state, club, p)) continue;
+    if (!isInterested(state, p, club) || !hasForeignRoom(state, club, p)) return;
     const price = askingPrice(state, p);
-    if (price * 0.5 > budget) continue;
-    if (wageDemandFor(state, p, club) > wageRoom) continue;
-    const score = p.ca + (age <= 23 ? (p.pa - p.ca) * 0.3 : 0) - (budget > 0 ? (price / budget) * 6 : 0) - (age >= 30 ? (age - 29) * 2 : 0);
+    if (price * 0.5 > budget) return;
+    const wage = wageDemandFor(state, p, club);
+    if (wage > wageRoom) return;
+    const score = candidateScore(state, club, policy, p, ageOn(p.birth, state.today), price, budget, wage, wageRoom);
     if (score > bestScore) {
       bestScore = score;
       best = p;
       bestPrice = price;
     }
+  };
+  for (let n = 0; n < T.sample; n++) consider(pool[rng.int(0, pool.length - 1)]!);
+  // Gözlemcilerin izlediği oyuncular her zaman masadadır.
+  for (const w of club.watch) {
+    const p = findPlayer(state, w.player);
+    if (p) consider(p);
   }
-  if (!best) return false;
-  const age = ageOn(best.birth, state.today);
-  const years = age >= 30 ? rng.int(1, 2) : rng.int(2, 4);
-  const terms = standardTerms(state, best, club, years);
-  if (best.clubId === null) {
-    executeTransfer(state, best, club, cashDeal(0), terms);
+  const target = best as Player | null;
+  if (!target) return false;
+  const age = ageOn(target.birth, state.today);
+  const [lo, hi] = yearsFor(age);
+  const years = rng.int(lo, hi);
+
+  // Oyuncuyu izleyen başka kulüpler de paketini koyar; oyuncu seçer.
+  let buyer = club;
+  let terms = aiTerms(state, club, target, years);
+  const bids = [{ club: club.id, terms }];
+  for (const other of state.clubs) {
+    if (bids.length > T.choice.maxRivals || other.id === club.id || watchKnow(other, target.id) <= 0) continue;
+    if (!canBid(state, other, target, bestPrice)) continue;
+    bids.push({ club: other.id, terms: aiTerms(state, other, target, years) });
+  }
+  if (bids.length > 1) {
+    const pick = bids[choose(state, target, bids).winner]!;
+    buyer = state.clubs[pick.club]!;
+    terms = pick.terms;
+  }
+  if (target.clubId === null) {
+    executeTransfer(state, target, buyer, cashDeal(0), terms);
     return true;
   }
-  const deal = aiDeal(rng, club, state.clubs[best.clubId]!, best, bestPrice, age, budget);
+  const deal = aiDeal(rng, buyer, state.clubs[target.clubId]!, target, bestPrice, age, spendable(buyer));
   if (!deal) return false;
-  executeTransfer(state, best, club, deal, terms);
+  executeTransfer(state, target, buyer, deal, terms);
   return true;
 }
 
@@ -194,16 +226,20 @@ function aiPreContract(state: GameState, rng: Rng, club: Club): boolean {
   const seasonEnd = fromYmd(state.season + 1, 6, 30);
   const userOpen = state.today >= fromYmd(state.season + 1, 3, 1);
   const room = club.fin.wageBudget * 1.05 - wageBill(state, club);
+  const policy = clubPolicy(state, club);
   const pool = state.players;
   for (let n = 0; n < T.sample; n++) {
     const p = pool[rng.int(0, pool.length - 1)]!;
     if (p.clubId === null || p.clubId === club.id || p.loan !== null || p.pre !== null || !p.contract) continue;
     if (p.contract.end > seasonEnd || p.ca < need.minCa || groupOf(p) !== need.group) continue;
     if (p.clubId === state.user.clubId && !userOpen) continue;
-    if (ageOn(p.birth, state.today) > 31) continue;
+    const age = ageOn(p.birth, state.today);
+    // Yaş ret nedeni değil: gelişim politikalı kulüp 30+ oyuncuya yalnızca kadrosu eksikse yönelir.
+    if (age >= 30 && policy === POLICY.develop && !need.shortage) continue;
     const current = state.clubs[p.clubId]!;
     if (club.rep < current.rep * 1.05 || !hasForeignRoom(state, club, p)) continue;
-    const terms = standardTerms(state, p, club, rng.int(2, 3));
+    const [lo, hi] = yearsFor(age);
+    const terms = standardTerms(state, p, club, age >= 30 ? rng.int(lo, hi) : rng.int(2, 3));
     if (terms.wage > room) continue;
     p.pre = { club: club.id, terms };
     if (p.clubId === state.user.clubId) {
@@ -240,14 +276,21 @@ function aiOfferToUser(state: GameState, rng: Rng, club: Club): boolean {
     const player = rng.pick(loanable);
     const share = rng.int(5, 10) * 10;
     if (wageBill(state, club) + Math.round(((player.contract?.wage ?? 0) * share) / 100) <= club.fin.wageBudget) {
-      const offer = pushIncoming(state, { kind: 'loan', player: player.id, from: club.id, to: userClub.id, terms: { ...cashDeal(0), share }, contract: null });
+      const offer = pushIncoming(state, { kind: 'loan', player: player.id, from: club.id, to: userClub.id, terms: { ...cashDeal(0), share }, contract: null, rivals: [] });
       addInboxItem(state, 'inbox.loanOfferReceived', { player: fullName(player), club: club.name, share }, { t: 'offer', id: offer.id });
       return true;
     }
   }
 
+  const policy = clubPolicy(state, club);
+  const counts = groupCounts(mine);
   const candidates = squad.filter((p) => {
-    if (p.loan !== null || p.pre !== null || p.ca < average - 6 || ageOn(p.birth, state.today) > 31) return false;
+    if (p.loan !== null || p.pre !== null || p.ca < average - 6) return false;
+    // Yaş ret nedeni değil: politika ve kadro ihtiyacı belirler (gelişim kulübü 30+, istikrar kulübü 34+ oyuncuya
+    // yalnızca o mevkide eksiği varsa yönelir; kümede kalma ve şampiyonluk kulübü tecrübeye açıktır).
+    const age = ageOn(p.birth, state.today);
+    const short = counts[groupOf(p)]! < GROUP_TARGET[groupOf(p)]!;
+    if (!short && ((policy === POLICY.develop && age >= 30) || (policy === POLICY.steady && age >= 34))) return false;
     if (!isInterested(state, p, club) || !hasForeignRoom(state, club, p)) return false;
     if (hasPendingOffer(state, p.id)) return false;
     return p.value * 0.9 <= budget;
@@ -258,10 +301,63 @@ function aiOfferToUser(state: GameState, rng: Rng, club: Club): boolean {
   let terms = cashDeal(total);
   // Bazı kulüpler bedelin bir kısmını taksite yayar.
   if (rng.float() < 0.3) terms = { ...terms, fee: roundMoney(total * 0.6), later: roundMoney(total * 0.45), months: 12 };
+  const span = yearsFor(ageOn(player.birth, state.today));
   const offer = pushIncoming(state, {
-    kind: 'transfer', player: player.id, from: club.id, to: userClub.id, terms, contract: standardTerms(state, player, club, 3),
+    kind: 'transfer', player: player.id, from: club.id, to: userClub.id, terms, contract: standardTerms(state, player, club, Math.min(3, span[1])),
+    rivals: [],
   });
   addInboxItem(state, 'inbox.offerReceived', { player: fullName(player), club: club.name, fee: terms.fee + terms.later }, { t: 'offer', id: offer.id });
+  return true;
+}
+
+/**
+ * Son gün teklifi: dönemin son günlerinde bir mevkide eksiği olan (ya da o mevkide belirgin iyisini arayan) YZ
+ * kulübü, kullanıcının o mevkideki en iyi alabileceği oyuncusuna (as oyuncu dahil) değerinin üstünde teklif yapar. Karar kullanıcınındır: para iyi,
+ * ama yerine adam alacak vakit yok (bkz. transfer/readiness.ts).
+ */
+export function aiDeadlineBid(state: GameState, rng: Rng, club: Club): boolean {
+  const userClub = state.clubs[state.user.clubId]!;
+  const squad = squadOf(state, userClub);
+  if (squad.length <= 16) return false;
+  let waiting = 0;
+  for (const o of state.transfers.offers) if (o.to === userClub.id && o.from !== userClub.id && o.status === 'pending') waiting++;
+  if (waiting >= 2) return false;
+  const mine = squadOf(state, club);
+  const counts = groupCounts(mine);
+  let group = -1;
+  let worst = 0;
+  for (let g = 0; g < GROUP_COUNT; g++) {
+    const deficit = GROUP_TARGET[g]! - counts[g]!;
+    if (deficit > worst) {
+      worst = deficit;
+      group = g;
+    }
+  }
+  const average = squadAverage(mine);
+  // Sayıca eksiği yoksa as oyuncusundan belirgin iyi birini arar (son gün kalite takviyesi).
+  const bestIn = [0, 0, 0, 0, 0, 0];
+  for (const p of mine) bestIn[groupOf(p)] = Math.max(bestIn[groupOf(p)]!, p.ca);
+  const budget = spendable(club);
+  let player: Player | null = null;
+  for (const p of squad) {
+    const g = groupOf(p);
+    if (p.loan !== null || p.pre !== null) continue;
+    if (group >= 0 ? g !== group || p.ca < average - 2 : p.ca < Math.max(average - 2, bestIn[g]! + 2)) continue;
+    if (p.value * T.deadlineBid[0] > budget || hasPendingOffer(state, p.id)) continue;
+    if (!isInterested(state, p, club) || !hasForeignRoom(state, club, p)) continue;
+    if (!player || p.ca > player.ca) player = p;
+  }
+  if (!player) return false;
+  const total = roundMoney(Math.min(budget, player.value * rng.range(T.deadlineBid[0], T.deadlineBid[1])));
+  const span = yearsFor(ageOn(player.birth, state.today));
+  const offer = pushIncoming(state, {
+    kind: 'transfer', player: player.id, from: club.id, to: userClub.id, terms: cashDeal(total),
+    contract: standardTerms(state, player, club, Math.min(3, span[1])), rivals: [],
+  });
+  addInboxItem(
+    state, 'inbox.deadlineOffer',
+    { player: fullName(player), club: club.name, fee: total, days: Math.max(0, windowDaysLeft(state)) }, { t: 'offer', id: offer.id },
+  );
   return true;
 }
 
@@ -274,14 +370,22 @@ export function transferDay(state: GameState): boolean {
   const rng = deriveRng(state.meta.seed, 'transfer', state.today);
   const open = isWindowOpen(state);
   const preSeason = state.today >= fromYmd(state.season + 1, 1, 1) && state.today <= fromYmd(state.season + 1, 6, 15);
+  const left = windowDaysLeft(state);
+  const deadline = open && left >= 0 && left <= T.deadlineDays;
   for (const club of state.clubs) {
     if (club.id === state.user.clubId) continue;
+    // Son günlerde her kulüp (o gün başka işi olmasa da) kullanıcının oyuncusuna teklif yapmayı düşünür.
+    if (deadline && rng.float() < T.deadlineOffer && aiDeadlineBid(state, rng, club)) {
+      attention = true;
+      continue;
+    }
     // Dönem dışında yalnızca serbest oyuncu alınır (daha seyrek).
     if (rng.float() >= (open ? T.aiDaily : T.aiDaily * 0.15)) continue;
     if (open && rng.float() < 0.04 && aiOfferToUser(state, rng, club)) {
       attention = true;
       continue;
     }
+
     aiBuy(state, rng, club);
     aiTrim(state, club);
     if (open && rng.float() < T.aiLoanChance) aiLoanOut(state, rng, club);

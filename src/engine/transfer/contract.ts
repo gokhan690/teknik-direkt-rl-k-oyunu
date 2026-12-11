@@ -13,6 +13,7 @@ import { H } from '../model/attrs';
 import type { Club, Contract, ContractTerms, GameState, Offer, Player, SquadRole } from '../model/state';
 import { groupOf, rankInSquad } from '../player/groups';
 import { roundMoney, splitDemand, wageDemand } from '../player/value';
+import { europeAppeal } from '../comp/cup';
 import { annualIncome, payFactor } from '../finance/income';
 import { packNation } from '../world/pack';
 
@@ -31,8 +32,9 @@ export function contractEnd(state: GameState, years: number): number {
 
 /** Oyuncunun bu kadroda hak ettiği rol (yetenek sırasına ve yaşa göre). */
 export function deservedRole(squad: readonly Player[], player: Player, today: number): SquadRole {
-  if (ageOn(player.birth, today) <= 19 && player.pa - player.ca >= 12) return 4;
   const rank = rankInSquad(squad, player);
+  // Genç rolü kadrodaki yerine bakar, gizli potansiyele değil: rol talebi potansiyeli ele vermez.
+  if (ageOn(player.birth, today) <= 19 && rank >= 11) return 4;
   return rank < 3 ? 0 : rank < 11 ? 1 : rank < 18 ? 2 : 3;
 }
 
@@ -43,11 +45,16 @@ export function weeklyEquivalent(player: Player, terms: ContractTerms): number {
   return terms.wage + terms.signing / (52 * Math.max(1, terms.years)) + (terms.appFee * apps + terms.goalBonus * goals) / 52;
 }
 
-/** Oyuncu bu kulübe gitmeyi düşünür mü (itibar farkı). */
+/** Kulübün oyuncu gözündeki çekiciliği: itibarı ve bu sezon kıta kupasında oynuyorsa onun payı. */
+export function clubAppeal(state: GameState, club: Club): number {
+  return club.rep + europeAppeal(state, club.id);
+}
+
+/** Oyuncu bu kulübe gitmeyi düşünür mü (çekicilik farkı). */
 export function isInterested(state: GameState, player: Player, club: Club): boolean {
   if (player.clubId === null) return true;
   const current = state.clubs[player.loan ? player.loan.from : player.clubId]!;
-  return current.id === club.id || club.rep >= current.rep * T.minRepRatio;
+  return current.id === club.id || clubAppeal(state, club) >= clubAppeal(state, current) * T.minRepRatio;
 }
 
 /** Oyuncunun bu kulüpten isteyeceği haftalık karşılık: daha küçük kulüp daha fazla öder. */
@@ -63,8 +70,9 @@ export function wageDemandFor(state: GameState, player: Player, club: Club): num
     demand = Math.max(demand, Math.round(player.contract.wage * floor * scale));
   }
   if (owner !== null && owner !== club.id) {
-    const current = state.clubs[owner]!;
-    if (club.rep < current.rep) demand *= 1 + ((current.rep - club.rep) / current.rep) * 1.5;
+    const from = clubAppeal(state, state.clubs[owner]!);
+    const to = clubAppeal(state, club);
+    if (to < from) demand *= 1 + ((from - to) / from) * 1.5;
   }
   return roundMoney(demand);
 }
@@ -140,10 +148,15 @@ export interface ContractAnswer {
   demand: number;
   /** Oyuncunun karşı önerisi (kabul etmediyse ve masadaysa). */
   ask: ContractTerms | null;
-  /** Ret nedeni: 'wage' | 'walkedAway' | 'wageBudget' | ''. */
+  /** Ret nedeni: 'wage' | 'walkedAway' | 'wageBudget' | 'rival' | 'rivalSigned' | ''. */
   reason: string;
   patience: number;
   rounds: number;
+  /**
+   * Oyuncu başka bir kulübün paketini seçtiyse ('rival', 'rivalSigned'): hangi kulüp ve hangi ölçüyle
+   * (0 kazanç, 1 forma süresi, 2 kulüp düzeyi).
+   */
+  rival?: { club: number; name: string; why: number };
 }
 
 /** Görüşmenin kaçıncı turunda oyuncunun talebinin beklentiye oranı. */

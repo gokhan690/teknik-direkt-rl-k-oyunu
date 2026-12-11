@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { coachTraits } from '../career/coach';
 import { EngineError } from '../model/errors';
+import { stateProblems } from '../model/integrity';
 import { ENGINE_VERSION } from '../model/state';
 import { advance } from '../sim/advance';
 import { markInboxRead } from '../sim/inbox';
 import { hashGame } from '../sim/queries';
-import { newGame, play } from '../testkit';
+import { finishUserMatch, startUserMatch, stepUserMatch } from '../sim/userMatch';
+import { newGame, play, playUntilSeason } from '../testkit';
+import { cashDeal } from '../transfer/deal';
+import { simpleTerms } from '../transfer/offers';
 import {
   decodeSaveFile, deserializeGame, encodeSaveFile, migrateEnvelope, MIGRATIONS, MIN_SUPPORTED_VERSION,
   SCHEMA_VERSION, serializeGame, type Migration, type SaveEnvelope,
@@ -19,6 +24,88 @@ function build() {
 
 const sample = build();
 const sampleEnvelope = () => serializeGame(sample);
+
+/** Güncel kayıt parçalarını v14 oyuncu biçimine geri çevirir (yarışma satırı ve kapsamlı ceza yok). */
+function toV14Players(chunks: SaveEnvelope['chunks']): SaveEnvelope['chunks'] {
+  type Raw = Record<string, unknown>;
+  const player = (p: Raw): Raw => {
+    const copy: Raw = { ...p, susp: (p.susp as number[])[0], yellowAcc: (p.yellowAcc as number[])[0] };
+    delete copy.lines;
+    delete copy.deals;
+    delete copy.data;
+    delete copy.away;
+    delete copy.played;
+    copy.history = (p.history as Raw[]).map((h) => {
+      const line = { ...h };
+      delete line.scope;
+      return line;
+    });
+    return copy;
+  };
+  const meta = { ...(chunks.meta as Raw) };
+  delete meta.data;
+  const intl = { ...(chunks.intl as Raw) };
+  delete intl.cycle;
+  // v14'te yükselme play-off'u yoktu: play-off kupaları (tür 5; en sonda kurulur) ve yer tutucu maçları çıkarılır.
+  const playoffs = new Set((chunks.cups as Raw[]).filter((c) => c.kind === 5).map((c) => c.id));
+  const fixtures = (chunks.fixtures as Raw[]).filter((f) => !playoffs.has(f.cup));
+  fixtures.forEach((f, i) => {
+    if (f.id !== i) throw new Error('play-off maçları fikstürün sonunda olmalı');
+  });
+  return {
+    ...chunks,
+    meta,
+    intl,
+    fixtures,
+    players: (chunks.players as Raw[]).map(player),
+    clubs: (chunks.clubs as Raw[]).map((c) => {
+      const copy: Raw = { ...c, u19: (c.u19 as Raw[]).map(player) };
+      delete copy.euro;
+      return copy;
+    }),
+    comps: (chunks.comps as Raw[]).map((c) => {
+      const rules = { ...(c.rules as Raw) };
+      delete rules.yellowLimit;
+      delete rules.h2h;
+      delete rules.playoff;
+      return { ...c, rules };
+    }),
+    cups: (chunks.cups as Raw[]).filter((c) => !playoffs.has(c.id)).map((c) => {
+      const copy: Raw = { ...c };
+      delete copy.yellowLimit;
+      delete copy.direct;
+      delete copy.qual;
+      copy.rounds = (c.rounds as Raw[]).map((r) => {
+        const round: Raw = { ...r, ties: (r.ties as Raw[]).map((t) => {
+          const tie = { ...t };
+          delete tie.second;
+          delete tie.memo;
+          return tie;
+        }) };
+        delete round.legs;
+        return round;
+      });
+      return copy;
+    }),
+    transfers: (() => {
+      const copy = { ...(chunks.transfers as Raw) };
+      delete copy.heat;
+      return copy;
+    })(),
+    // v14'te basın hafızası yoktu; açık toplantının sorularında bağlam tutulmazdı.
+    sim: (() => {
+      const copy = { ...(chunks.sim as Raw) };
+      delete copy.media;
+      if (copy.press) {
+        const press = { ...(copy.press as Raw) };
+        delete press.asks;
+        delete press.fit;
+        copy.press = press;
+      }
+      return copy;
+    })(),
+  };
+}
 
 describe('serializeGame / deserializeGame', () => {
   it('gidiş-dönüş durumu birebir korur', () => {
@@ -168,5 +255,183 @@ describe('migration zinciri', () => {
 
   it('gerçek zincir desteklenen her eski sürüm için bir adım içerir', () => {
     expect(MIGRATIONS).toHaveLength(SCHEMA_VERSION - MIN_SUPPORTED_VERSION);
+  });
+
+  it('v14 kaydı: oyuncu istatistiği lig satırına, kart ve ceza lig kapsamına taşınır', () => {
+    const g = newGame('kayıt-v14-oyuncu', 2);
+    play(g, 60);
+    const scorer = g.players.filter((p) => p.clubId !== null).sort((a, b) => b.stats.goals - a.stats.goals)[0]!;
+    const banned = g.players.find((p) => p.clubId !== null && p.id !== scorer.id)!;
+    banned.susp = [2, 0, 0];
+    banned.yellowAcc = [3, 0, 0];
+    const envelope = serializeGame(g);
+    const loaded = deserializeGame({ ...envelope, schemaVersion: 14, chunks: toV14Players(envelope.chunks) });
+    expect(stateProblems(loaded)).toEqual([]);
+    const s = loaded.players.find((p) => p.id === scorer.id)!;
+    expect(s.stats).toEqual(scorer.stats);
+    // Eski kayıtta yarışma ayrımı yok: sezonun toplamı oyuncunun kulübünün lig satırına yazılır.
+    expect(s.lines).toEqual([{ club: scorer.clubId, scope: 0, comp: g.clubs[scorer.clubId!]!.comp, stats: scorer.stats }]);
+    const b = loaded.players.find((p) => p.id === banned.id)!;
+    expect(b.susp).toEqual([2, 0, 0]);
+    expect(b.yellowAcc).toEqual([3, 0, 0]);
+    for (const p of loaded.players) {
+      if (p.stats.apps + p.stats.subs === 0) expect(p.lines).toEqual([]);
+      for (const h of p.history) expect(h.scope).toBe(-1);
+    }
+    for (const club of loaded.clubs) for (const y of club.u19) expect(y.susp).toEqual([0, 0, 0]);
+    // Kariyer işlem geçmişi boş başlar, piyasa endeksi nötrdür; ilk transferle birlikte dolar.
+    for (const p of loaded.players) expect(p.deals).toEqual([]);
+    for (const club of loaded.clubs) for (const y of club.u19) expect(y.deals).toEqual([]);
+    expect(loaded.transfers.heat).toEqual([1, 1, 1, 1, 1, 1]);
+    // Veri künyesi: kariyer güncel paket sürümüyle damgalanır; paketteki adlı oyuncular kimliğine kavuşur, üretilenler boş kalır.
+    expect(loaded.meta.data).toEqual(g.meta.data);
+    expect(loaded.players.map((p) => p.data?.key ?? null)).toEqual(g.players.map((p) => p.data?.key ?? null));
+    expect(loaded.players.filter((p) => p.data !== null).length).toBeGreaterThan(300);
+    for (const club of loaded.clubs) for (const y of club.u19) expect(y.data).toBeNull();
+    for (const comp of loaded.comps) expect(comp.rules.yellowLimit).toBe(4);
+    // Süren sezon eski lig kurallarıyla biter: genel averaj, play-off yok.
+    for (const comp of loaded.comps) expect(comp.rules).toMatchObject({ h2h: false, playoff: 0 });
+    expect(loaded.cups.some((c) => c.kind === 5)).toBe(false);
+    expect(loaded.cups.map((c) => c.yellowLimit)).toEqual(loaded.cups.map((c) => [2, 2, 3, 3][c.kind]));
+    // Kupalar tek maçlı düzeninde kalır; kıta listesi boştur (kısıt yok).
+    expect(loaded.cups.every((c) => c.direct === 0 && c.qual === null && c.rounds.every((r) => r.legs === 1 && r.ties.every((t) => t.second === -1)))).toBe(true);
+    expect(loaded.clubs.every((c) => c.euro.length === 0)).toBe(true);
+    // Basın hafızası boş başlar; gazeteciler ilk toplantıda atanır.
+    expect(loaded.media).toEqual({ journalists: [], pledges: [], log: [], follow: [], bench: { player: -1, missed: 0, since: g.today, asked: 0 } });
+    // Taşınan kayıt oynanmaya devam eder ve sezon sonunda geçmiş satırı yarışmaya göre yazılır.
+    play(loaded, 30);
+    expect(stateProblems(loaded)).toEqual([]);
+    expect(loaded.media.journalists).toHaveLength(3);
+    // Sezon eski kuralla kapanır (ikinci ligin ilk üçü çıkar); yeni sezonun kuralları paketten okunur.
+    const lower = loaded.comps.find((c) => c.tier === 2)!;
+    playUntilSeason(loaded, loaded.season + 1);
+    const archived = loaded.archive[loaded.archive.length - 1]!.comps.find((c) => c.comp === lower.id)!;
+    expect(archived.promoted).toEqual(archived.order.slice(0, 3));
+    expect(lower.rules).toMatchObject({ h2h: true, playoff: 4, promoted: 3 });
+    expect(loaded.cups.filter((c) => c.kind === 5)).toHaveLength(1);
+    expect(stateProblems(loaded)).toEqual([]);
+  }, 60_000);
+
+  it('v14 kaydı: süren maç ve son maç raporu yeni alanlarla açılır, maç kaldığı yerden biter', () => {
+    // Maç ortasında alınmış bir kaydı v14 biçimine geri çevir: yeni alanlar yok, sayaç dizisi kısa.
+    const g = newGame('kayıt-v14', 2);
+    while (g.pending === null) advance(g, { maxDays: 30 });
+    const ms = startUserMatch(g);
+    stepUserMatch(g, 1500);
+    const rivalXg = [ms.teams[1].stats.xg, ms.teams[0].stats.xg];
+    const keepers = [ms.teams[0].xi[0]!, ms.teams[1].xi[0]!];
+    const envelope = serializeGame(g);
+    const live = envelope.chunks.live as { players: Record<string, unknown>[] };
+    for (const p of live.players) {
+      delete p.playedPos;
+      (p.c as number[]).length = 20;
+    }
+    const old: SaveEnvelope = { ...envelope, schemaVersion: 14, chunks: { ...toV14Players(envelope.chunks), lastMatch: { fixture: 0, comp: 0, round: 1, day: 1, clubs: [0, 1], score: [1, 1], stats: [ms.teams[0].stats, ms.teams[1].stats], players: [], events: [], motm: -1, att: 0 } } };
+    const loaded = deserializeGame(old);
+    expect(loaded.lastMatch!.shootout).toBeNull();
+    const again = loaded.live!;
+    for (const p of again.players) {
+      expect(p.playedPos).toBe(-1);
+      expect(p.c).toHaveLength(21);
+    }
+    // O an kalede duran oyunculara, rakibin o ana kadarki beklenen golü yazılır; diğerlerinde sayaç sıfırdır.
+    again.players.forEach((p, index) => {
+      const side = keepers.indexOf(index);
+      expect(p.c[20]).toBe(side >= 0 ? rivalXg[side]! : 0);
+    });
+    expect(finishUserMatch(loaded).players.length).toBeGreaterThan(0);
+  });
+
+  it('v14 kaydı: menajerler kalıcı karakterini alır, taktiklere kanat ayarı eklenir, kariyer geçmişi korunur', () => {
+    const g = newGame('kayıt-v14-hoca', 2);
+    play(g, 40);
+    while (g.pending === null) advance(g, { maxDays: 30 });
+    startUserMatch(g);
+    stepUserMatch(g, 900);
+    g.clubs[2]!.tactic.flank = 2;
+    // v15 alanları: izleme listeleri (haftalık dolmuş olmalı) ve rakip talipli bir teklif.
+    expect(g.clubs.some((c) => c.watch.length > 0)).toBe(true);
+    const wanted = g.players.find((p) => p.clubId === 5)!;
+    g.transfers.offers.push({
+      id: g.transfers.nextOfferId++, kind: 'transfer', player: wanted.id, from: 2, to: 5, terms: cashDeal(1000), counter: null, rounds: 0,
+      contract: null, talks: null, rivals: [{ club: 7, terms: simpleTerms(5000, 2) }], day: g.today, status: 'pending',
+    });
+    const envelope = serializeGame(g);
+    type Raw = Record<string, unknown>;
+    const strip = (tactic: Raw): Raw => {
+      const copy = { ...tactic };
+      delete copy.flank;
+      delete copy.guard;
+      return copy;
+    };
+    const chunks = toV14Players(envelope.chunks);
+    const live = envelope.chunks.live as { players: Raw[]; teams: Raw[] };
+    const sim = envelope.chunks.sim as { user: Raw & { presets: (Raw | null)[] } };
+    const old: SaveEnvelope = {
+      ...envelope,
+      schemaVersion: 14,
+      chunks: {
+        ...chunks,
+        managers: (chunks.managers as Raw[]).map((m) => {
+          const copy = { ...m };
+          delete copy.risk;
+          delete copy.patience;
+          delete copy.adapt;
+          return copy;
+        }),
+        clubs: (chunks.clubs as Raw[]).map((c) => {
+          const copy: Raw = { ...c, tactic: strip(c.tactic as Raw) };
+          delete copy.watch;
+          return copy;
+        }),
+        transfers: {
+          ...(chunks.transfers as Raw),
+          offers: ((chunks.transfers as Raw).offers as Raw[]).map((o) => {
+            const copy = { ...o };
+            delete copy.rivals;
+            return copy;
+          }),
+        },
+        sim: { ...sim, user: { ...sim.user, presets: sim.user.presets.map((t) => (t ? strip(t) : t)) } },
+        live: {
+          ...live,
+          players: live.players.map((p) => {
+            const copy: Raw = { ...p, c: (p.c as number[]).slice(0, 20) };
+            delete copy.playedPos;
+            return copy;
+          }),
+          teams: live.teams.map((t) => {
+            const copy: Raw = { ...t, tactic: strip(t.tactic as Raw) };
+            for (const key of ['baseFlank', 'coach', 'danger', 'seen', 'hole']) delete copy[key];
+            return copy;
+          }),
+        },
+      },
+    };
+    const loaded = deserializeGame(old);
+    expect(stateProblems(loaded)).toEqual([]);
+    // Karakter menajer kimliğinden türetilir: aynı kayıt her açılışta aynı hocayı verir.
+    expect(loaded.managers.map((m) => [m.risk, m.patience, m.adapt])).toEqual(g.managers.map((m) => coachTraits(g.meta.seed, m.id)));
+    expect(loaded.managers.map((m) => [m.id, m.clubId, m.rep, m.since])).toEqual(g.managers.map((m) => [m.id, m.clubId, m.rep, m.since]));
+    for (const club of loaded.clubs) expect([club.tactic.flank, club.tactic.guard]).toEqual([0, 0]);
+    // İzleme listeleri boş başlar, eski tekliflerde rakip yoktur; transfer geçmişi aynen durur.
+    for (const club of loaded.clubs) expect(club.watch).toEqual([]);
+    expect(loaded.transfers.offers.length).toBeGreaterThan(0);
+    for (const offer of loaded.transfers.offers) expect(offer.rivals).toEqual([]);
+    expect(loaded.transfers.history).toEqual(g.transfers.history);
+    // Süren maçta iki taraf da nötr hocayla devam eder (eski maçın planı yeniden yazılmaz).
+    for (const team of loaded.live!.teams) {
+      expect(team.coach).toEqual([3, 3, 0]);
+      expect([team.tactic.flank, team.tactic.guard]).toEqual([0, 0]);
+      expect(team.danger).toEqual([0, 0, 0]);
+      expect(team.hole).toBe(-1);
+    }
+    // Kullanıcının kariyer kaydı ve geçmişi aynen durur.
+    expect(loaded.user).toEqual({ ...g.user, presets: loaded.user.presets });
+    expect(finishUserMatch(loaded).players.length).toBeGreaterThan(0);
+    play(loaded, 20);
+    expect(stateProblems(loaded)).toEqual([]);
+    // Yüklenen kariyerde izleme yeniden başlar.
+    expect(loaded.clubs.some((c) => c.watch.length > 0)).toBe(true);
   });
 });

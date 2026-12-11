@@ -1,16 +1,17 @@
 /** Taktik ekranının görünümü ve arayüzün ihtiyaç duyduğu sabit kataloglar (diziliş, rol, mevki adları). */
 
 import { LEDGER_INCOME_COUNT, LEDGER_KEYS } from '../finance/ledger';
-import { EV, SHOT } from '../match/types';
+import { COACH, ENTRY, EV, SHOT } from '../match/types';
 import { ATTR_GROUPS, ATTR_KEYS, POS_COUNT, POS_KEYS, POS_LINE, POS_NATURAL } from '../model/attrs';
 import type { GameState, Tactic } from '../model/state';
 import { INJURIES } from '../player/injury';
 import { ratingAt } from '../player/rating';
+import { nextDisc } from '../player/stats';
 import { FORMATIONS } from '../tactics/formations';
 import { ROLES, ROLES_BY_POS } from '../tactics/roles';
 import { cloneTactic, tacticProblems, type TacticProblem } from '../tactics/tactic';
-import { findPlayer, isAvailable, squadOf } from '../world/lookup';
-import { injuryView, toOverall, type InjuryView } from './common';
+import { benchFor, canPlay, findPlayer, squadOf } from '../world/lookup';
+import { awayDays, injuryView, toOverall, type InjuryView } from './common';
 
 /** Bu yatkınlığın altındaki oyuncu mevkiye yabancı sayılır (taktik ekranı uyarır). */
 const POS_PLAYABLE = 12;
@@ -31,6 +32,9 @@ export interface CatalogView {
   /** Maç olayı türlerinin adları (EV sayısı → ad) ve şut türleri (SHOT sayısı → ad). */
   events: string[];
   shots: string[];
+  /** Tehlikeli giriş türleri (ENTRY) ve YZ menajer hamleleri (COACH): sayı → ad. */
+  entries: string[];
+  coach: string[];
 }
 
 /** `{ ad: sayı }` tablosunu sayıya göre sıralı ad dizisine çevirir. */
@@ -54,6 +58,8 @@ export function catalogView(): CatalogView {
     ledgerIncomeCount: LEDGER_INCOME_COUNT,
     events: namesByIndex(EV),
     shots: namesByIndex(SHOT),
+    entries: namesByIndex(ENTRY),
+    coach: namesByIndex(COACH),
   };
 }
 
@@ -68,6 +74,8 @@ export interface TacticPlayerView {
   sharp: number;
   morale: number;
   injury: InjuryView | null;
+  /** Milli takım izninden dönmesine kalan gün (izinde değilse 0). */
+  away: number;
   susp: number;
   available: boolean;
 }
@@ -85,6 +93,7 @@ export interface TacticView {
 
 export function tacticPlayers(state: GameState, clubId: number): TacticPlayerView[] {
   const club = state.clubs[clubId]!;
+  const disc = nextDisc(state, clubId);
   return squadOf(state, club).map((p) => {
     const posOvr: number[] = [];
     let best = 0;
@@ -94,22 +103,23 @@ export function tacticPlayers(state: GameState, clubId: number): TacticPlayerVie
     }
     return {
       id: p.id, first: p.first, last: p.last, posOvr, bestPos: best, cond: p.cond, sharp: p.sharp, morale: p.morale,
-      injury: injuryView(state, p), susp: p.susp, available: isAvailable(p, state.today),
+      injury: injuryView(state, p), away: awayDays(state, p), susp: p.susp[disc]!, available: canPlay(state, club, p, disc),
     };
   });
 }
 
 export function tacticView(state: GameState): TacticView {
   const club = state.clubs[state.user.clubId]!;
+  const disc = nextDisc(state, club.id);
   const problems = tacticProblems(club.tactic, new Set(club.squad), (id) => {
     const p = findPlayer(state, id);
-    return p !== undefined && isAvailable(p, state.today);
+    return p !== undefined && canPlay(state, club, p, disc);
   });
   return {
     tactic: cloneTactic(club.tactic),
     players: tacticPlayers(state, club.id),
     problems,
-    benchSize: state.comps[club.comp]!.rules.bench,
+    benchSize: benchFor(state, club, disc),
     fits: club.tactic.slots.map((slot) => {
       const p = slot.player === null ? undefined : findPlayer(state, slot.player);
       const keys = ROLES[slot.role]?.keyAttrs ?? [];

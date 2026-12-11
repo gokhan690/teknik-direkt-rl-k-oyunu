@@ -5,12 +5,35 @@ import { debtLimit, debtPayment, expectedIncome, wageBill, wageRatio } from '../
 import { seatPrice } from '../finance/tickets';
 import { ledgerExpense, ledgerIncome } from '../finance/ledger';
 import type { ContractTerms, DealTerms, GameState, Offer, Sponsor, Talks, TransferRecord } from '../model/state';
+import { careerGoal } from '../transfer/choice';
 import { installmentTotals } from '../transfer/deal';
 import { isWindowOpen, loansIn } from '../transfer/market';
+import { replacementReadiness } from '../transfer/readiness';
 import { findPlayer } from '../world/lookup';
-import { clubRefById, dateView, playerRow, type ClubRef, type DateView, type PlayerRow } from './common';
+import { clubRefById, dateView, fullName, playerRow, toOverall, type ClubRef, type DateView, type PlayerRow } from './common';
+import { knownOf } from './fog';
 
 const F = BALANCE.finance;
+
+/** Gelen teklifte "yerine kim oynar": oyuncu giderse kadronun durumu (bkz. transfer/readiness.ts). */
+export interface CoverView {
+  /** Oyuncu en iyi 11'de mi, hangi mevkide ve o mevkideki genel puanı. */
+  starter: boolean;
+  pos: number;
+  ovr: number;
+  /** Yerine 11'e girecek oyuncu ve oynayacağı mevkideki genel puanı. */
+  cover: { id: number; name: string; ovr: number } | null;
+  /** En iyi 11'in toplam kaybı, genel puan cinsinden. */
+  loss: number;
+  /** Transfer döneminin kapanmasına kalan gün; kapalıysa −1. */
+  daysLeft: number;
+  /** Pazarda yedekten iyi seçenekler: serbest / satış listesinde (bütçeye sığan, vakit yeten). */
+  free: number;
+  listed: number;
+  thin: boolean;
+  /** 0 hazır, 1 riskli, 2 açıkta. */
+  level: number;
+}
 
 export interface OfferView {
   id: number;
@@ -33,6 +56,12 @@ export interface OfferView {
   date: DateView;
   /** Giden teklifte: oyuncunun maaş beklentisi bilinsin diye (anlaşma aşamasında). */
   value: number;
+  /** Aynı oyuncuya talip olan diğer kulüpler (oyuncu paketler arasında seçer). Paketleri gösterilmez. */
+  rivals: ClubRef[];
+  /** Oyuncunun kariyer hedefi (0 kazanç, 1 forma süresi, 2 üst düzey kulüp); yeterince tanınmıyorsa −1. */
+  goal: number;
+  /** Gelen, yanıt bekleyen teklifte: oyuncu giderse yerine kim oynar. */
+  cover: CoverView | null;
 }
 
 export interface TransferRecordView extends Omit<TransferRecord, 'from' | 'to' | 'day'> {
@@ -59,6 +88,19 @@ export interface OffersView {
   history: TransferRecordView[];
 }
 
+function coverView(state: GameState, offer: Offer): CoverView | null {
+  const p = findPlayer(state, offer.player);
+  const club = state.clubs[state.user.clubId]!;
+  if (!p || p.clubId !== club.id || offer.status !== 'pending' || (offer.kind !== 'transfer' && offer.kind !== 'loan')) return null;
+  const r = replacementReadiness(state, club, p);
+  const cover = r.cover === null ? undefined : findPlayer(state, r.cover);
+  return {
+    starter: r.starter, pos: r.pos, ovr: toOverall(r.rating),
+    cover: cover ? { id: cover.id, name: fullName(cover), ovr: toOverall(r.coverRating) } : null,
+    loss: Math.round(r.loss / 2), daysLeft: r.daysLeft, free: r.free, listed: r.listed, thin: r.thin, level: r.level,
+  };
+}
+
 function offerView(state: GameState, offer: Offer, outgoing: boolean): OfferView | null {
   const p = findPlayer(state, offer.player);
   if (!p) return null;
@@ -70,6 +112,9 @@ function offerView(state: GameState, offer: Offer, outgoing: boolean): OfferView
     contract: offer.contract ? { ...offer.contract } : null,
     talks: offer.talks ? { ...offer.talks, ask: { ...offer.talks.ask } } : null,
     status: offer.status, date: dateView(offer.day), value: p.value,
+    rivals: outgoing ? offer.rivals.map((r) => clubRefById(state, r.club)).filter((c): c is ClubRef => c !== null) : [],
+    goal: outgoing && knownOf(state, p) >= BALANCE.scouting.knownLeague ? careerGoal(state, p) : -1,
+    cover: outgoing ? null : coverView(state, offer),
   };
 }
 

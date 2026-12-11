@@ -213,6 +213,35 @@ function OfferCard({ offer, incoming, onContract, onTerms }: OfferCardProps) {
         </p>
       )}
       <p className="mt-0.5 text-[12px] text-muted">{t('transfers.valueLine', { value: formatMoney(t, offer.value) })}</p>
+      {incoming && open && offer.cover && (
+        <div className="mt-2 rounded-lg bg-surface-2 p-2 text-[12px] leading-snug" data-testid="offer-cover">
+          <p className={`text-[13px] font-semibold ${['text-accent', 'text-warn', 'text-danger'][offer.cover.level] ?? ''}`}>
+            {t('cover.title')} {t(`cover.level.${offer.cover.level}`)}
+          </p>
+          <p>
+            {!offer.cover.starter
+              ? t('cover.notStarter')
+              : offer.cover.cover
+                ? t('cover.starter', { ovr: offer.cover.ovr, name: offer.cover.cover.name, coverOvr: offer.cover.cover.ovr, loss: offer.cover.loss })
+                : t('cover.noCover', { ovr: offer.cover.ovr })}
+          </p>
+          <p className="text-muted">
+            {offer.cover.daysLeft < 0 ? t('cover.closed') : t('cover.days', { days: offer.cover.daysLeft })}{' '}
+            {offer.cover.starter && t(offer.cover.free + offer.cover.listed > 0 ? 'cover.market' : 'cover.noMarket', { free: offer.cover.free, listed: offer.cover.listed })}
+            {offer.cover.thin && ` ${t('cover.thin')}`}
+          </p>
+        </div>
+      )}
+      {!incoming && open && offer.rivals.length > 0 && (
+        <p className="mt-0.5 text-[12px] text-warn" data-testid="offer-rivals">
+          {t('transfers.rivals', { clubs: offer.rivals.map((club) => club.name).join(', ') })}
+        </p>
+      )}
+      {!incoming && open && offer.goal >= 0 && (
+        <p className="mt-0.5 text-[12px] text-muted" data-testid="offer-goal">
+          {t('contract.goal.label')}: {t(`contract.goal.${offer.goal}`)}
+        </p>
+      )}
       {offer.talks && offer.status === 'agreed' && (
         <p className="mt-0.5 text-[12px] text-muted">
           {t('contract.asks')} <TermsLine terms={offer.talks.ask} /> · {t('contract.patience', { count: offer.talks.patience })}

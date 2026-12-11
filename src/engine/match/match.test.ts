@@ -7,7 +7,7 @@ import { cloneTactic } from '../tactics/tactic';
 import { applyMatchTactic, isFinished, playToEnd, stepMatch, substitute } from './engine';
 import { POS_LINE } from '../model/attrs';
 import { matchRatings, minutesPlayed, positionPlayed, ratingOf } from './rating';
-import { CT, EV, type MatchState } from './types';
+import { CT, ENTRY, EV, type MatchState } from './types';
 
 function fresh(seed = 'mac', fixture = 0, verbose = false): { g: GameState; ms: MatchState } {
   const g = newGame(seed);
@@ -137,12 +137,68 @@ describe('maç motoru — tutarlılık', () => {
     expect(gain(gk, CT.save, 5)).toBeGreaterThan(gain(def, CT.save, 5));
     expect(gain(def, CT.goal, 1)).toBeGreaterThan(gain(att, CT.goal, 1));
     expect(gain(gk, CT.conceded, 2)).toBeLessThan(gain(att, CT.conceded, 2));
-    // Kaleci, rakibin beklenen golüne göre değerlendirilir: aynı skor, daha tehlikeli rakip → daha yüksek puan.
+    // Kaleci, kendisi kaledeyken karşılaştığı beklenen gole göre değerlendirilir: aynı skor, daha tehlikeli
+    // pozisyonlar → daha yüksek puan. Rakibin maç toplamı tek başına puanı değiştirmez.
+    expect(gain(gk, CT.xgFaced, 1)).toBeGreaterThan(0);
     const rival = ms.teams[1 - ms.players[gk]!.side]!.stats;
     const before = ratingOf(ms, gk);
     rival.xg += 1;
-    expect(ratingOf(ms, gk)).toBeGreaterThan(before);
+    expect(ratingOf(ms, gk)).toBe(before);
     rival.xg -= 1;
+    // Maçı baştan sona oynayan kalecinin sayacı, rakibin beklenen gol toplamına eşittir.
+    expect(ms.players[gk]!.c[CT.xgFaced]!).toBeCloseTo(rival.xg, 6);
+  });
+
+  it('oyundan çıkan oyuncu gerçekten oynadığı mevkiyle puanlanır', () => {
+    const { ms } = fresh('puan-mevki', 5);
+    stepMatch(ms, 1800);
+    const team = ms.teams[0]!;
+    // Bir saha oyuncusunu, en yatkın olduğu mevkiden farklı bir mevkide oynarken oyundan al.
+    let slot = -1;
+    for (let s = 1; s < team.xi.length && slot < 0; s++) {
+      const p = ms.players[team.xi[s]!]!;
+      let best = 0;
+      for (let i = 1; i < p.fam.length; i++) if (p.fam[i]! > p.fam[best]!) best = i;
+      if (best !== team.tactic.slots[s]!.pos) slot = s;
+    }
+    if (slot < 0) {
+      // Herkes doğal mevkisindeyse birinin yatkınlığını değiştirerek durumu kur (puan hesabı yalnızca `fam`a bakardı).
+      slot = 5;
+      const p = ms.players[team.xi[slot]!]!;
+      p.fam = p.fam.map(() => 1);
+      p.fam[team.tactic.slots[slot]!.pos === 13 ? 2 : 13] = 20;
+    }
+    const outIndex = team.xi[slot]!;
+    const played = team.tactic.slots[slot]!.pos;
+    const sub = ms.players.findIndex((p) => p.side === 0 && p.slot === -1 && p.fam[0]! < 15);
+    expect(substitute(ms, 0, slot, sub)).toBe(true);
+    playToEnd(ms);
+    expect(ms.players[outIndex]!.playedPos).toBe(played);
+    expect(positionPlayed(ms, outIndex)).toBe(played);
+  });
+
+  it('değiştirilen kalecinin puanı, çıktıktan sonraki şutlardan etkilenmez', () => {
+    const { ms } = fresh('puan-kaleci', 6);
+    stepMatch(ms, 2700 + 1500);
+    const team = ms.teams[0]!;
+    const first = team.xi[0]!;
+    const bench = ms.players.findIndex((p) => p.side === 0 && p.slot === -1 && p.fam[0]! >= 15);
+    expect(bench).toBeGreaterThanOrEqual(0);
+    expect(substitute(ms, 0, 0, bench)).toBe(true);
+    const faced = ms.players[first]!.c[CT.xgFaced]!;
+    const rating = ratingOf(ms, first);
+    expect(positionPlayed(ms, first)).toBe(0);
+    // Sonradan gelen şutlar ve yenen goller yeni kalecinin hesabına yazılır; ilk kalecinin sayaçları ve puanı durur.
+    const rival = ms.teams[1]!.stats;
+    const xgAtSub = rival.xg;
+    playToEnd(ms);
+    expect(ms.players[first]!.c[CT.xgFaced]!).toBe(faced);
+    expect(ms.players[bench]!.c[CT.xgFaced]!).toBeCloseTo(rival.xg - xgAtSub, 6);
+    const scoreDelta = ratingOf(ms, first) - rating;
+    // Puanı yalnızca takımın maç sonucu (galibiyet/mağlubiyet payı) oynatabilir; beklenen gol payı oynamaz.
+    rival.xg += 3;
+    expect(ratingOf(ms, first) - rating).toBe(scoreDelta);
+    rival.xg -= 3;
   });
 
   it('güçlü takım zayıf takıma karşı çoğunlukla kazanır', () => {
@@ -169,11 +225,15 @@ describe('maç motoru — tutarlılık', () => {
 });
 
 describe('maç motoru — oyuncu talimatları ve hücum yönü', () => {
-  /** Ev sahibinin 20 maçtaki toplamı; `tune` her maçtan önce ev sahibinin taktiğini ayarlar. */
+  /**
+   * Ev sahibinin 80 maçtaki toplamı; `tune` her maçtan önce ev sahibinin taktiğini ayarlar. Ölçülen şey motorun
+   * talimata tepkisidir: menajerlerin maç planı ve maç içi tepkileri kapatılır (uyum 1, risk 3).
+   */
   function total(tune: (ms: MatchState) => void, measure: (ms: MatchState) => number): number {
     const g = newGame('talimat');
+    for (const m of g.managers) Object.assign(m, { risk: 3, adapt: 1 });
     let sum = 0;
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 80; i++) {
       const ms = setupMatch(g, g.fixtures[i]!, false, [true, true]);
       tune(ms);
       playToEnd(ms);
@@ -234,11 +294,12 @@ describe('maç motoru — oyuncu talimatları ve hücum yönü', () => {
 
 describe('maç motoru — takım talimatları (kontra, karşı baskı, ofsayt tuzağı, zaman geçirme, genişlik)', () => {
   /** Ev sahibinin 30 maçtaki toplamı; `tune` her iki takımın taktiğini ayarlar. */
-  function total(tune: (ms: MatchState) => void, measure: (ms: MatchState) => number): number {
+  function total(tune: (ms: MatchState) => void, measure: (ms: MatchState) => number, verbose = false): number {
     const g = newGame('takim-talimati');
+    for (const m of g.managers) Object.assign(m, { risk: 3, adapt: 1 });
     let sum = 0;
-    for (let i = 0; i < 30; i++) {
-      const ms = setupMatch(g, g.fixtures[i]!, false, [false, false]);
+    for (let i = 0; i < 120; i++) {
+      const ms = setupMatch(g, g.fixtures[i]!, verbose, [false, false]);
       for (const team of ms.teams) Object.assign(team.tactic, { counter: 0, counterPress: 0, offsideTrap: 0, timeWasting: 1, width: 2 });
       tune(ms);
       playToEnd(ms);
@@ -268,9 +329,12 @@ describe('maç motoru — takım talimatları (kontra, karşı baskı, ofsayt tu
   });
 
   it('geniş oyun orta sayısını artırır; zaman geçirme yalnızca öndeyken oyunu yavaşlatır', () => {
-    // Orta = ceza sahasında hava topu: geniş oynayan takımın hava mücadelesi sayısı artar.
-    const aerials = (ms: MatchState) => ms.players.filter((p) => p.side === 0).reduce((sum, p) => sum + p.c[CT.aerial]!, 0);
-    expect(total((ms) => void (ms.teams[0].tactic.width = 3), aerials)).toBeGreaterThan(total((ms) => void (ms.teams[0].tactic.width = 1), aerials));
+    // Ceza sahasına ulaşan ortalar olay kaydından sayılır. (Toplam hava topu uzun toplarla dolu olduğu için
+    // genişliğin etkisini göstermez; ölçüm doğrudan ortaya bakar.)
+    const crosses = (ms: MatchState) => ms.events.filter((e) => e.t === EV.entry && e.s === 0 && e.x === ENTRY.cross).length;
+    const wide = total((ms) => void (ms.teams[0].tactic.width = 3), crosses, true);
+    const narrow = total((ms) => void (ms.teams[0].tactic.width = 1), crosses, true);
+    expect(wide).toBeGreaterThan(narrow * 1.1);
     const actions = (ms: MatchState) => ms.steps;
     const waste = (ms: MatchState) => {
       ms.teams[0].tactic.timeWasting = 3;

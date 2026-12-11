@@ -240,6 +240,28 @@ export function Tactics() {
               options={[0, 1, 2].map((value) => ({ value, label: t(`tactic.focus.${value}`) }))}
             />
           </div>
+          <div>
+            <p className="mb-1 text-[13px] text-muted">{t('tactic.flank.label')}</p>
+            <Segment
+              label={t('tactic.flank.label')}
+              value={tactic.flank}
+              testId="instruction-flank"
+              onChange={(value) => !live && apply({ ...clone(tactic), flank: value })}
+              options={[0, 1, 2].map((value) => ({ value, label: t(`tactic.flank.${value}`) }))}
+            />
+            <p className="mt-1 text-[12px] leading-snug text-muted">{t('tactic.flank.hint')}</p>
+          </div>
+          <div>
+            <p className="mb-1 text-[13px] text-muted">{t('tactic.guard.label')}</p>
+            <Segment
+              label={t('tactic.guard.label')}
+              value={tactic.guard}
+              testId="instruction-guard"
+              onChange={(value) => !live && apply({ ...clone(tactic), guard: value })}
+              options={[0, 1, 2].map((value) => ({ value, label: t(`tactic.guard.${value}`) }))}
+            />
+            <p className="mt-1 text-[12px] leading-snug text-muted">{t('tactic.guard.hint')}</p>
+          </div>
         </div>
       </section>
 
@@ -375,6 +397,7 @@ export function Tactics() {
                           {inEleven.has(p.id) && <Chip tone="accent">{t('squad.xi')}</Chip>}
                           {onBench.has(p.id) && <Chip>{t('squad.bench')}</Chip>}
                           {p.injury && <Chip tone="danger">{t('player.injuredDays', { count: p.injury.days })}</Chip>}
+                          {p.away > 0 && <Chip tone="warn">{t('player.awayDays', { count: p.away })}</Chip>}
                           {p.susp > 0 && <Chip tone="warn">{t('player.suspended', { count: p.susp })}</Chip>}
                         </span>
                       </span>

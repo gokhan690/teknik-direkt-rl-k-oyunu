@@ -20,7 +20,8 @@ export function positionPlayed(ms: MatchState, index: number): number {
   if (p.onAt < 0) return -1;
   const team = ms.teams[p.side]!;
   if (p.slot >= 0) return team.tactic.slots[p.slot]!.pos;
-  // Oyundan çıktıysa en yatkın olduğu mevki raporlanır.
+  // Oyundan çıktıysa çıkarken oynadığı mevki sayılır (yatkın olduğu mevki değil, gerçekten oynadığı yer).
+  if (p.playedPos >= 0) return p.playedPos;
   let best = 0;
   for (let i = 1; i < p.fam.length; i++) if (p.fam[i]! > p.fam[best]!) best = i;
   return best;
@@ -50,7 +51,8 @@ export function ratingOf(ms: MatchState, index: number): number {
   const minutes = minutesPlayed(ms, p);
   if (c[CT.conceded] === 0 && minutes >= 60) r += R.cleanSheet[L]!;
   // Kaleci, karşılaştığı pozisyonların kalitesine göre değerlendirilir: beklenenden az gol yediyse artı.
-  if (L === 0 && minutes >= 60) r += clamp(ms.teams[1 - p.side]!.stats.xg - c[CT.conceded]!, -2, 2) * R.keeperXg;
+  // Yalnızca kendisi kaledeyken gelen fırsatlar sayılır: değişen kaleciyi sonraki şutlar etkilemez.
+  if (L === 0 && minutes >= 60) r += clamp(c[CT.xgFaced]! - c[CT.conceded]!, -2, 2) * R.keeperXg;
   if (mine > theirs) r += R.win;
   else if (mine < theirs) r -= R.loss;
   const weight = Math.min(1, minutes / R.fullMinutes);

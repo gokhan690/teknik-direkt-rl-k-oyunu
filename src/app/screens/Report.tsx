@@ -6,6 +6,7 @@ import { eventMinute } from '../i18n/commentary';
 import { formatDate, formatNumber, formatRating } from '../i18n/format';
 import { useQuery } from '../store';
 import { Chip, PosTag } from '../ui/badges';
+import { Diagnosis } from '../ui/Diagnosis';
 import { Scoreboard, StatCompare } from '../ui/MatchParts';
 import { Loading, SubHeader } from '../ui/SubHeader';
 import { Segment, Tabs } from '../ui/Tabs';
@@ -17,7 +18,7 @@ export function Report() {
   const navigate = useNavigate();
   const report = useQuery('report');
   const catalog = useQuery('catalog');
-  const [tab, setTab] = useState<'summary' | 'stats' | 'ratings'>('summary');
+  const [tab, setTab] = useState<'summary' | 'stats' | 'diag' | 'ratings'>('summary');
   const [side, setSide] = useState<number | null>(null);
 
   if (report === null) return <Navigate to="/game/home" replace />;
@@ -49,6 +50,7 @@ export function Report() {
         options={[
           { value: 'summary', label: t('report.tab.summary') },
           { value: 'stats', label: t('report.tab.stats') },
+          { value: 'diag', label: t('report.tab.diag') },
           { value: 'ratings', label: t('report.tab.ratings') },
         ]}
       />
@@ -76,6 +78,26 @@ export function Report() {
               })}
             </ul>
           )}
+          {report.shootout && (
+            <section data-testid="report-shootout">
+              <div className="flex min-h-10 items-center justify-between gap-3 px-1">
+                <h2 className="text-[13px] font-semibold">{t('report.shootout.title')}</h2>
+                <span className="text-[14px] font-semibold tabular-nums">
+                  {report.shootout.score[0]}–{report.shootout.score[1]}
+                </span>
+              </div>
+              <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+                {report.shootout.kicks.map((k, i) => (
+                  <li key={i} className={`flex min-h-10 items-center gap-2 px-3 text-[14px] ${k.s === 0 ? '' : 'flex-row-reverse text-right'}`}>
+                    <span className="w-6 shrink-0 text-[13px] text-muted tabular-nums">{Math.floor(i / 2) + 1}</span>
+                    <span className="min-w-0 flex-1 truncate">{names.get(k.p) ?? ''}</span>
+                    <Chip tone={k.ok ? 'accent' : 'danger'}>{t(k.ok ? 'report.shootout.scored' : 'report.shootout.missed')}</Chip>
+                  </li>
+                ))}
+              </ul>
+              <p className="px-1 pt-2 text-[12px] text-muted">{t('report.shootout.note')}</p>
+            </section>
+          )}
           <div className="rounded-xl border border-line bg-surface px-3">
             {motm !== undefined && (
               <div className="flex min-h-10 items-center justify-between gap-3 border-b border-line">
@@ -93,6 +115,7 @@ export function Report() {
         </div>
       )}
       {tab === 'stats' && <StatCompare stats={report.stats} />}
+      {tab === 'diag' && <Diagnosis diag={report.diagnosis} names={names} catalog={catalog} />}
       {tab === 'ratings' && (
         <div className="p-3">
           <Segment

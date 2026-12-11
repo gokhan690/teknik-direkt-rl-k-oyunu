@@ -58,6 +58,7 @@ export function generateAttrs(
   const weights = POS_WEIGHTS[pos]!;
   const keeper = pos === P.GK;
   const attrs = new Array<number>(ATTR_COUNT);
+  const noise = new Array<number>(ATTR_COUNT).fill(0);
   for (let i = 0; i < ATTR_COUNT; i++) {
     const isKeeperAttr = i >= A.reflexes;
     let v: number;
@@ -65,12 +66,14 @@ export function generateAttrs(
       // Saha oyuncusunun kaleci özellikleri ve kalecinin ilgisiz teknik özellikleri düşüktür.
       v = rng.range(10, 45);
     } else {
-      v = targetCa + (weights[i]! / 10 - 0.45) * W.profileSpread + rng.normal(0, W.attrNoise);
+      noise[i] = rng.normal(0, W.attrNoise);
+      v = targetCa + (weights[i]! / 10 - 0.45) * W.profileSpread + noise[i]!;
     }
     attrs[i] = v;
   }
-  for (const i of plus) attrs[i] = attrs[i]! + W.traitBoost;
-  for (const i of minus) attrs[i] = attrs[i]! - W.traitBoost;
+  // Ayırt edici özellik rastgele sapmayla silinmez: güçlü yönde sapma hep yukarı, zayıf yönde hep aşağı sayılır.
+  for (const i of plus) attrs[i] = attrs[i]! - noise[i]! + Math.abs(noise[i]!) + W.traitBoost;
+  for (const i of minus) attrs[i] = attrs[i]! - noise[i]! - Math.abs(noise[i]!) - W.traitBoost;
   // Ağırlıklı ortalamayı hedefe oturt: farkı ağırlıklı özelliklere ekle (birkaç tur; uçlarda kırpılır).
   for (let pass = 0; pass < 6; pass++) {
     for (let i = 0; i < ATTR_COUNT; i++) attrs[i] = clamp(Math.round(attrs[i]!), ATTR_MIN, ATTR_MAX);
@@ -135,11 +138,13 @@ export function createPlayer(rng: Rng, spec: PlayerSpec): Player {
     pa: clamp(Math.max(spec.pa, ca), 1, 200),
     cond: 100,
     sharp: 70,
+    played: 0,
+    away: 0,
     morale: 60,
     form: [],
     injury: null,
-    susp: 0,
-    yellowAcc: 0,
+    susp: [0, 0, 0],
+    yellowAcc: [0, 0, 0],
     clubId: null,
     contract: null,
     joined: spec.today,
@@ -157,6 +162,9 @@ export function createPlayer(rng: Rng, spec: PlayerSpec): Player {
     loan: null,
     pre: null,
     stats: emptyStats(),
+    lines: [],
     history: [],
+    deals: [],
+    data: null,
   };
 }

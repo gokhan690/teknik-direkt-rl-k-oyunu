@@ -87,7 +87,7 @@ describe('yeni oyun', () => {
     expect(hashGame(a)).toBe(hashGame(b));
     expect(hashGame(newGame('altin', 1))).not.toBe(hashGame(a));
     // Dondurulmuş altın değer: dünya üretimi değişirse kırılır (bilerek).
-    expect(hashGame(a)).toMatchInlineSnapshot(`"cafd105c949c28331dbdde6f50f7f7db"`);
+    expect(hashGame(a)).toMatchInlineSnapshot(`"cfc194ff7635bbcaf1a2e0a9d37cae01"`);
   });
 });
 
@@ -123,7 +123,7 @@ describe('gün ilerletme', () => {
     };
     const first = run();
     expect(run()).toBe(first);
-    expect(first).toMatchInlineSnapshot(`"edde83a21371188e2aceb03d85f543aa"`);
+    expect(first).toMatchInlineSnapshot(`"240723edb5efadd4d4c9158495d21bcc"`);
   });
 
   it('adım büyüklüğü sonucu değiştirmez', () => {
@@ -202,14 +202,14 @@ describe('maç günü', () => {
     const club = g.clubs[fixture.home]!;
     const banned = squadOf(g, club).find((p) => p.id === club.tactic.slots[5]!.player)!;
     const injured = squadOf(g, club).find((p) => p.id === club.tactic.slots[6]!.player)!;
-    banned.susp = 2;
+    banned.susp[0] = 2;
     injured.injury = { kind: 3, until: g.today + 20 };
     prepareLineup(g, club);
     const picked = [...club.tactic.slots.map((s) => s.player), ...club.tactic.bench];
     expect(picked).not.toContain(banned.id);
     expect(picked).not.toContain(injured.id);
     simulateFixture(g, fixture, () => 1);
-    expect(banned.susp).toBe(1);
+    expect(banned.susp[0]).toBe(1);
   });
 
   it('kırmızı kart ceza, dördüncü sarı kart bir maç ceza getirir', () => {
@@ -221,16 +221,16 @@ describe('maç günü', () => {
     const b = ms.players[2]!;
     const pa = squadOf(g, g.clubs[fixture.home]!).find((p) => p.id === a.id)!;
     const pb = squadOf(g, g.clubs[fixture.home]!).find((p) => p.id === b.id)!;
-    pb.yellowAcc = 3;
+    pb.yellowAcc[0] = 3;
     ms.period = 4;
     ms.elapsed = 5400;
     a.red = true;
     b.yellow = 1;
     applyMatchResult(g, fixture, ms, () => 1);
-    expect(pa.susp).toBe(2);
+    expect(pa.susp).toEqual([2, 0, 0]);
     expect(pa.stats.reds).toBe(1);
-    expect(pb.susp).toBe(1);
-    expect(pb.yellowAcc).toBe(0);
+    expect(pb.susp).toEqual([1, 0, 0]);
+    expect(pb.yellowAcc[0]).toBe(0);
   });
 });
 

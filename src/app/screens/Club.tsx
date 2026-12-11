@@ -22,6 +22,7 @@ function Game() {
   const saveGame = useGame((s) => s.saveGame);
   const closeGame = useGame((s) => s.closeGame);
   const debug = useQuery('debug');
+  const data = useQuery('dataInfo');
   const summary = useQuery('seasonSummary', {});
   const [notice, setNotice] = useState<string | null>(null);
   if (!shell) return null;
@@ -61,6 +62,20 @@ function Game() {
           </Button>
           <p className="text-center text-xs text-muted">{t('club.toMenuHint')}</p>
         </div>
+      </section>
+      <section data-testid="data-info">
+        <SectionTitle>{t('club.data.title')}</SectionTitle>
+        <ListCard>
+          <ListRow
+            title={t('club.data.version')}
+            trailing={<span data-testid="data-version">{data ? (data.date ? t('club.data.versionDate', { version: data.version, date: data.date }) : data.version) : '…'}</span>}
+          />
+          <ListRow title={t('club.data.packPlayers')} trailing={data?.packPlayers ?? '…'} />
+          <ListRow title={t('club.data.generated')} trailing={data?.generated ?? '…'} />
+          <ListRow title={t('club.data.verified')} trailing={<span data-testid="data-verified">{data ? t('club.data.percent', { value: data.verifiedPct }) : '…'}</span>} />
+          <ListRow title={t('club.data.deals')} trailing={data ? t('club.data.dealsValue', { verified: data.deals, estimate: data.dealsUnverified }) : '…'} />
+        </ListCard>
+        <p className="mt-2 text-xs text-muted">{t(data && data.verifiedPct === 0 ? 'club.data.hintNone' : 'club.data.hint')}</p>
       </section>
       <section>
         <SectionTitle>{t('club.diagnostics')}</SectionTitle>

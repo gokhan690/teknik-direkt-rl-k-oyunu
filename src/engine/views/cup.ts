@@ -1,13 +1,18 @@
 /** Kupa görünümleri: kupa listesi, gruplar, eleme turları ve fikstürlerdeki kupa etiketi. */
 
 import { EngineError } from '../model/errors';
-import type { Cup, Fixture, GameState } from '../model/state';
-import { nationRanking, roundSize } from '../comp/cup';
-import { clubRef, clubRefById, dateView, type ClubRef, type DateView } from './common';
+import { BALANCE } from '../balance';
+import { ageOn } from '../core/gameDate';
+import type { Cup, CupRound, Fixture, GameState } from '../model/state';
+import { continentalCupOf, euroListOpen, nationRanking, roundSize, STAGE_QUAL, stageOf, tieOf } from '../comp/cup';
+import { POS_COUNT } from '../model/attrs';
+import { ratingAt } from '../player/rating';
+import { squadOf } from '../world/lookup';
+import { clubRef, clubRefById, dateView, toOverall, type ClubRef, type DateView } from './common';
 
 export interface CupRef {
   id: number;
-  /** 0 ulusal kupa, 1 süper kupa, 2 kıta kupası (üst), 3 kıta kupası (alt). */
+  /** 0 ulusal kupa, 1 süper kupa, 2 kıta kupası (üst), 3 kıta kupası (orta), 4 kıta kupası (alt). */
   kind: number;
   /** Ülke kimliği ve adı; kıta kupalarında -1 ve boş. */
   nation: number;
@@ -18,10 +23,17 @@ export interface CupRef {
 
 /** Fikstür satırındaki kupa bilgisi. */
 export interface CupTag extends CupRef {
-  /** Eleme turundaki eşleşme sayısı (1 final, 2 yarı final …); ön elemede -1, grup maçında 0. */
+  /**
+   * Eleme turundaki eşleşme sayısı (1 final, 2 yarı final …); grup maçında 0, ulusal ön elemede -1, lig aşaması
+   * sonrası play-off turunda -2, kıta ön elemesinde -3, lig aşaması maçında -4.
+   */
   left: number;
-  /** Penaltı atışları [ev, deplasman]; yoksa boş. */
+  /** Penaltı atışları [ev, deplasman]; yoksa boş. Çift maçlı turda yalnızca rövanşta dolar. */
   pens: number[];
+  /** 0 tek maç, 1 çift maçlı turun ilk maçı, 2 rövanş. */
+  leg: number;
+  /** Rövanşta ilk maçın skoru, bu maçın [ev, deplasman] sırasıyla; aksi halde boş. */
+  first: number[];
 }
 
 export function cupRef(state: GameState, cup: Cup): CupRef {
@@ -34,9 +46,16 @@ export function cupRef(state: GameState, cup: Cup): CupRef {
 export function cupTag(state: GameState, f: Fixture): CupTag | null {
   const cup = f.cup >= 0 ? state.cups[f.cup] : undefined;
   if (!cup) return null;
-  const index = f.round - cup.groupRounds - 1;
-  const tie = index >= 0 ? cup.rounds[index]?.ties.find((t) => t.fixture === f.id) : undefined;
-  return { ...cupRef(state, cup), left: index >= 0 ? roundSize(cup, index) : 0, pens: tie ? [...tie.pens] : [] };
+  const tie = tieOf(state, f);
+  const leg = !tie || tie.second < 0 ? 0 : tie.fixture === f.id ? 1 : 2;
+  const opener = tie && leg === 2 ? state.fixtures[tie.fixture] : undefined;
+  return {
+    ...cupRef(state, cup),
+    left: stageOf(cup, f),
+    pens: tie && leg !== 1 ? [...tie.pens] : [],
+    leg,
+    first: opener?.played ? [opener.ag, opener.hg] : [],
+  };
 }
 
 export function cupsView(state: GameState): CupRef[] {
@@ -61,17 +80,46 @@ export interface CupTieView {
   played: boolean;
   hg: number;
   ag: number;
+  /** Penaltı atışları [ev, deplasman] (eşleşmenin sırasıyla); yoksa boş. */
   pens: number[];
   /** Tur atlayan kulübün kimliği; oynanmadıysa -1. */
   winner: number;
+  /** Rövanş (çift maçlı turda): skor eşleşmenin [ev, deplasman] sırasıyladır; tek maçta null. */
+  second: { fixture: number; played: boolean; hg: number; ag: number } | null;
+  /** İki maç da oynandıysa toplam skor [ev, deplasman]; aksi halde boş. */
+  agg: number[];
 }
 
 export interface CupRoundView {
   /** Turdaki eşleşme sayısı (1 final, 2 yarı final …); ön elemede -1. */
   left: number;
   date: DateView;
+  /** 1 tek maç, 2 çift maç. */
+  legs: number;
   /** Kura çekilmediyse boş. */
   ties: CupTieView[];
+}
+
+/** Kıta kupası listesindeki bir oyuncu satırı (kullanıcının kadrosu). */
+export interface EuroListRow {
+  id: number;
+  first: string;
+  last: string;
+  age: number;
+  ovr: number;
+  listed: boolean;
+  /** Genç oyuncu: listeye girmeden oynayabilir. */
+  youth: boolean;
+}
+
+/** Kullanıcının kıta kupası listesi: lig aşamasından itibaren yalnızca listedekiler ve gençler oynar. */
+export interface EuroListView {
+  /** Şu an değiştirilebilir mi (ilk lig aşaması maçına kadar ve transfer dönemlerinde). */
+  open: boolean;
+  count: number;
+  max: number;
+  youthAge: number;
+  players: EuroListRow[];
 }
 
 /** Ülke sıralaması satırı: son beş sezonun katsayı toplamı (yüzde bir puan) ve son sezonun katsayısı. */
@@ -86,36 +134,78 @@ export interface CupView {
   cup: CupRef;
   cups: CupRef[];
   groups: { rows: CupRowView[] }[];
-  /** Gruptan çıkan takım sayısı. */
+  /** Tek tablolu lig aşaması mı (kıta kupaları); değilse dörder takımlı gruplar (ya da hiç grup yok). */
+  phase: boolean;
+  /** Lig aşamasında takım başına maç sayısı (lig aşaması yoksa 0). */
+  phaseMatches: number;
+  /** Gruptan / lig aşamasından doğrudan çıkan takım sayısı ve (lig aşamasında) play-off oynayacak takım sayısı. */
   advance: number;
+  playoff: number;
+  /** Kıta ön elemesi (çift maçlı); yoksa null. */
+  qual: CupRoundView | null;
   rounds: CupRoundView[];
+  /** Kullanıcının kulübü bu kupada ve listesi kurulduysa liste; aksi halde null. */
+  list: EuroListView | null;
   winner: ClubRef | null;
   userClub: number;
   /** Kıta kupalarında ülke sıralaması (katılım kontenjanını belirler); ulusal kupalarda boş. */
   ranking: NationRankRow[];
 }
 
+function roundView(state: GameState, round: CupRound, left: number): CupRoundView {
+  return {
+    left,
+    date: dateView(round.day),
+    legs: round.legs,
+    ties: round.ties.map((tie) => {
+      const f = state.fixtures[tie.fixture]!;
+      const ret = tie.second >= 0 ? state.fixtures[tie.second]! : null;
+      const both = ret !== null && f.played && ret.played;
+      return {
+        fixture: tie.fixture, home: clubRef(state.clubs[tie.home]!), away: clubRef(state.clubs[tie.away]!),
+        played: f.played, hg: f.hg, ag: f.ag,
+        // Atışlar rövanşın sahasında atılır: eşleşmenin sırasına çevrilir.
+        pens: ret && tie.pens.length === 2 ? [tie.pens[1]!, tie.pens[0]!] : [...tie.pens],
+        winner: tie.winner,
+        second: ret ? { fixture: ret.id, played: ret.played, hg: ret.ag, ag: ret.hg } : null,
+        agg: both ? [f.hg + ret.ag, f.ag + ret.hg] : [],
+      };
+    }),
+  };
+}
+
+function euroListView(state: GameState, cup: Cup): EuroListView | null {
+  const club = state.clubs[state.user.clubId]!;
+  if (club.euro.length === 0 || continentalCupOf(state, club.id) !== cup) return null;
+  const C = BALANCE.cup;
+  const players = squadOf(state, club).map((p): EuroListRow => {
+    let best = 0;
+    for (let pos = 0; pos < POS_COUNT; pos++) best = Math.max(best, toOverall(ratingAt(p.attrs, p.pos, pos)));
+    const age = ageOn(p.birth, state.today);
+    return { id: p.id, first: p.first, last: p.last, age, ovr: best, listed: club.euro.includes(p.id), youth: age <= C.listYouthAge };
+  });
+  players.sort((a, b) => b.ovr - a.ovr || a.id - b.id);
+  return { open: euroListOpen(state, club), count: players.filter((p) => p.listed).length, max: C.listSize, youthAge: C.listYouthAge, players };
+}
+
 export function cupView(state: GameState, id = 0): CupView {
   const cup = state.cups[id];
   if (!cup) throw new EngineError('game.badCommand', { reason: 'noCup' });
+  const phase = cup.direct > 0;
+  const first = cup.rounds[0];
   return {
     cup: cupRef(state, cup),
     cups: cupsView(state),
     groups: cup.groups.map((group) => ({
       rows: group.table.map((r) => ({ club: clubRef(state.clubs[r.club]!), p: r.p, w: r.w, d: r.d, l: r.l, gf: r.gf, ga: r.ga, pts: r.pts })),
     })),
-    advance: cup.groups.length > 0 ? 2 : 0,
-    rounds: cup.rounds.map((round, index) => ({
-      left: roundSize(cup, index),
-      date: dateView(round.day),
-      ties: round.ties.map((tie) => {
-        const f = state.fixtures[tie.fixture]!;
-        return {
-          fixture: tie.fixture, home: clubRef(state.clubs[tie.home]!), away: clubRef(state.clubs[tie.away]!),
-          played: f.played, hg: f.hg, ag: f.ag, pens: [...tie.pens], winner: tie.winner,
-        };
-      }),
-    })),
+    phase,
+    phaseMatches: phase ? cup.groupRounds : 0,
+    advance: phase ? cup.direct : cup.groups.length > 0 ? 2 : 0,
+    playoff: phase && first ? (first.fixtures.length / first.legs) * 2 : 0,
+    qual: cup.qual ? roundView(state, cup.qual, STAGE_QUAL) : null,
+    rounds: cup.rounds.map((round, index) => roundView(state, round, roundSize(cup, index))),
+    list: cup.nation < 0 ? euroListView(state, cup) : null,
     winner: clubRefById(state, cup.winner >= 0 ? cup.winner : null),
     userClub: state.user.clubId,
     ranking: cup.nation >= 0 ? [] : nationRanking(state).map((n) => {

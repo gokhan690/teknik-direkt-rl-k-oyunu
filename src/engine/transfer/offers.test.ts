@@ -247,7 +247,7 @@ describe('kullanıcının oyuncuları', () => {
     const offer: Offer = {
       id: g.transfers.nextOfferId++, kind, player: player.id, from: buyer, to: g.user.clubId,
       terms: kind === 'loan' ? { ...cashDeal(0), share: 70 } : cashDeal(fee), counter: null, rounds: 0,
-      contract: kind === 'loan' ? null : simpleTerms(9000, 3), talks: null, day: g.today, status: 'pending',
+      contract: kind === 'loan' ? null : simpleTerms(9000, 3), talks: null, rivals: [], day: g.today, status: 'pending',
     };
     g.transfers.offers.push(offer);
     return offer;

@@ -67,6 +67,8 @@ export interface Commands {
   setTactic: { args: { tactic: Tactic }; result: null };
   setFormation: { args: { formation: number }; result: null };
   autoPick: { args: NoArgs; result: null };
+  /** Rotasyon kararı: 0 en güçlü 11, 1 yorgunları dinlendir, 2 ikinci 11. */
+  chooseRotation: { args: { level: number }; result: null };
   /** Şimdiki taktiği yuvaya (0..2) kaydeder / yuvadaki düzeni yükler. */
   savePreset: { args: { slot: number }; result: null };
   loadPreset: { args: { slot: number }; result: null };
@@ -104,6 +106,8 @@ export interface Commands {
   releasePlayer: { args: { playerId: number }; result: null };
   renewContract: { args: { playerId: number; terms: ContractTerms }; result: ContractAnswer };
   toggleShortlist: { args: { playerId: number }; result: boolean };
+  /** Oyuncuyu kıta kupası listesine alır ya da çıkarır. */
+  setEuroList: { args: { playerId: number; on: boolean }; result: null };
 
   // Kayıt
   saveGame: { args: { slotId?: string; name?: string }; result: SlotInfo };

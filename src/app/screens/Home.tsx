@@ -9,6 +9,7 @@ import { ClubBadge } from '../ui/badges';
 import { FixtureRow } from '../ui/FixtureRow';
 import { ChevronIcon } from '../ui/icons';
 import { InboxList } from '../ui/InboxList';
+import { MatchBrief } from '../ui/MatchBrief';
 import { Loading, SectionTitle } from '../ui/SubHeader';
 
 function LinkButton({ label, onClick, testId }: { label: string; onClick: () => void; testId?: string }) {
@@ -87,6 +88,8 @@ export function Home() {
           <p className="rounded-xl border border-line bg-surface p-3 text-center text-sm text-muted">{t('home.noMatch')}</p>
         )}
       </section>
+
+      {!shell.live && <MatchBrief />}
 
       {press && press.topics.length > 0 && !shell.live && (
         <button

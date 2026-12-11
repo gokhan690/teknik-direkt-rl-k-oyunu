@@ -30,6 +30,9 @@ function randomSeed(): string {
 }
 
 /** Yeni oyun: önce menajer adı ve dünya tohumu, sonra o tohumdan çıkan kulüplerden biri seçilir. */
+/** Kıta kupalarının kurulması için oyunda bulunması gereken ülke sayısı (motor: comp/cup.ts, CONT_MIN_NATIONS). */
+const EUROPE_MIN_NATIONS = 4;
+
 export function NewGame() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -125,6 +128,9 @@ export function NewGame() {
             <Sheet open={worldOpen} title={t('newGame.worldTitle')} onClose={() => setWorldOpen(false)}>
               <div className="flex flex-col gap-3 pb-2">
                 <p className="text-[13px] leading-snug text-muted">{t('newGame.worldHint')}</p>
+                <p className="text-[13px] leading-snug text-muted" data-testid="world-europe">
+                  {t(nations.length - count('off') >= EUROPE_MIN_NATIONS ? 'newGame.worldEuropeOn' : 'newGame.worldEuropeOff', { min: EUROPE_MIN_NATIONS })}
+                </p>
                 {nations.map((n) => (
                   <div key={n.id} data-testid="world-nation">
                     <p className="mb-1 text-[14px]">

@@ -3,6 +3,7 @@
  * dosyayı yakalamak ve testlerde simülasyonun durumu tutarlı bıraktığını doğrulamak için kullanılır.
  */
 
+import { SCOPE_COUNT } from '../player/stats';
 import { intlNationCount } from '../world/pack';
 import type { GameState, Player } from './state';
 
@@ -23,6 +24,10 @@ export function stateProblems(state: GameState, limit = 20): string[] {
     last = p.id;
     if (p.clubId !== null && (p.clubId < 0 || p.clubId >= clubCount)) add(`oyuncu ${p.id}: kulüp ${p.clubId}`);
     if ((p.clubId === null) !== (p.contract === null)) add(`oyuncu ${p.id}: sözleşme/kulüp uyumsuz`);
+    if (!Array.isArray(p.deals)) add(`oyuncu ${p.id}: işlem kaydı`);
+    if (p.data !== null && (typeof p.data !== 'object' || typeof p.data.key !== 'string' || p.data.key.length === 0 || !Array.isArray(p.data.facts))) {
+      add(`oyuncu ${p.id}: veri künyesi`);
+    }
     players.set(p.id, p.clubId);
   }
   if (last >= state.nextPlayerId) add('nextPlayerId');
@@ -77,12 +82,25 @@ export function stateProblems(state: GameState, limit = 20): string[] {
   state.cups.forEach((cup, i) => {
     if (cup.id !== i) add(`kupa kimliği: ${cup.id}`);
     for (const group of cup.groups) if (group.table.length !== group.clubs.length) add(`kupa ${i}: grup tablosu`);
-    cup.rounds.forEach((round, r) => {
-      if (round.ties.length !== 0 && round.ties.length !== round.fixtures.length) add(`kupa ${i} tur ${r}: eşleşme sayısı`);
+    if (cup.groupRounds > 0 && cup.direct > 0 && cup.groups.length > 1) add(`kupa ${i}: lig aşaması tek tablodur`);
+    // Ön eleme (varsa) ve eleme turları: çift maçlı turda rövanş ilk maçın tersidir, sonuç rövanşla belli olur.
+    const rounds = cup.qual ? [cup.qual, ...cup.rounds] : cup.rounds;
+    rounds.forEach((round, r) => {
+      if (round.legs !== 1 && round.legs !== 2) add(`kupa ${i} tur ${r}: maç sayısı`);
+      if (round.ties.length !== 0 && round.ties.length * round.legs !== round.fixtures.length) add(`kupa ${i} tur ${r}: eşleşme sayısı`);
       for (const tie of round.ties) {
         const f = state.fixtures[tie.fixture];
         if (!f || f.cup !== i || f.home !== tie.home || f.away !== tie.away) add(`kupa ${i} tur ${r}: fikstür`);
-        else if (f.played !== tie.winner >= 0) add(`kupa ${i} tur ${r}: sonuç`);
+        else if (round.legs === 1) {
+          if (tie.second !== -1) add(`kupa ${i} tur ${r}: rövanş`);
+          if (f.played !== tie.winner >= 0) add(`kupa ${i} tur ${r}: sonuç`);
+        } else {
+          const s = state.fixtures[tie.second];
+          if (!s || s.cup !== i || s.home !== tie.away || s.away !== tie.home || s.day <= f.day) add(`kupa ${i} tur ${r}: rövanş`);
+          else if (s.played !== tie.winner >= 0 || (s.played && !f.played)) add(`kupa ${i} tur ${r}: sonuç`);
+        }
+        if (tie.winner >= 0 && tie.winner !== tie.home && tie.winner !== tie.away) add(`kupa ${i} tur ${r}: tur atlayan`);
+        if (tie.memo.length !== 0 && (tie.memo.length !== 6 || round.legs !== 2 || !f?.played)) add(`kupa ${i} tur ${r}: ilk maç dersi`);
       }
     });
   });
@@ -103,6 +121,7 @@ export function stateProblems(state: GameState, limit = 20): string[] {
   const seats = new Set<number>();
   for (const m of state.managers) {
     if (m.id >= state.nextManagerId) add(`menajer kimliği: ${m.id}`);
+    if (![m.risk, m.patience, m.adapt].every((v) => Number.isInteger(v) && v >= 1 && v <= 5)) add(`menajer ${m.id}: karakter`);
     if (m.clubId === null) continue;
     if (state.clubs[m.clubId]?.manager !== m.id || seats.has(m.clubId)) add(`menajer ${m.id}: kulüp`);
     seats.add(m.clubId);
@@ -120,18 +139,53 @@ export function stateProblems(state: GameState, limit = 20): string[] {
     }
   };
   for (const club of state.clubs) checkStaff(club.staff, `kulüp ${club.id}`);
+  for (const club of state.clubs) {
+    if (!Array.isArray(club.watch)) add(`kulüp ${club.id}: izleme listesi`);
+    else for (const w of club.watch) if (!Number.isInteger(w.know) || w.know < 0 || w.know > 100) add(`kulüp ${club.id}: izleme bilgisi`);
+  }
+  const heat = state.transfers.heat;
+  if (!Array.isArray(heat) || heat.length !== 6 || heat.some((h) => !(h >= 0.5 && h <= 2))) add('transfer: emsal çarpanları');
+  for (const offer of state.transfers.offers) {
+    if (!Array.isArray(offer.rivals)) add(`teklif ${offer.id}: rakipler`);
+    else for (const r of offer.rivals) if (!state.clubs[r.club] || r.club === offer.from) add(`teklif ${offer.id}: rakip kulüp`);
+  }
   checkStaff(state.staffPool, 'havuz');
   for (const f of state.intl.fixtures) {
     if (f.stage === 0 && (!state.nations[f.home] || !state.nations[f.away] || f.home === f.away)) add(`milli maç: ${f.id}`);
     if (f.played && (f.home < 0 || f.away < 0)) add(`milli maç oynandı ama takımı yok: ${f.id}`);
   }
   if (state.intl.fixtures.length > 0 && state.intl.table.length !== intlNationCount(state)) add('milli tablo');
+  if (!Number.isInteger(state.intl.cycle) || state.intl.cycle > state.intl.season) add('milli döngü');
   for (const p of state.players) if (p.caps < 0 || p.intGoals < 0) add(`oyuncu ${p.id}: milli sayaç`);
+  for (const p of state.players) if (!(p.away >= 0)) add(`oyuncu ${p.id}: milli izin`);
+  for (const p of state.players) {
+    if (p.susp.length !== 3 || p.yellowAcc.length !== 3 || p.susp.some((n) => n < 0) || p.yellowAcc.some((n) => n < 0)) add(`oyuncu ${p.id}: ceza kapsamı`);
+    // Yarışma satırlarının toplamı sezon toplamını verir (dakika ve gol üzerinden denetlenir).
+    let mins = 0;
+    let goals = 0;
+    for (const line of p.lines) {
+      mins += line.stats.mins;
+      goals += line.stats.goals;
+      if (!state.clubs[line.club] || line.scope < 0 || line.scope >= SCOPE_COUNT) add(`oyuncu ${p.id}: yarışma satırı`);
+    }
+    if (p.lines.length > 0 && (mins !== p.stats.mins || goals !== p.stats.goals)) add(`oyuncu ${p.id}: satır toplamı`);
+  }
   for (const r of state.records) if (r.value <= 0) add(`rekor: ${r.key}`);
   for (const job of state.jobs) if (!state.clubs[job.club] || state.clubs[job.club]!.manager !== null) add(`iş ilanı: ${job.club}`);
   for (const id of state.user.offers) if (!state.clubs[id]) add(`iş teklifi: ${id}`);
   if (!state.clubs[state.user.clubId]) add('kullanıcı kulübü');
   if (state.pending?.kind === 'match' && !state.fixtures[state.pending.fixture]) add('bekleyen maç');
   if (state.live !== null && state.pending?.kind !== 'match') add('canlı maç bekleyen maç olmadan');
+  // Basın: gazeteci kimlikleri sıralı; sözler ve sorular var olan gazeteciye bağlı.
+  const media = state.media;
+  media.journalists.forEach((j, i) => {
+    if (j.id !== i || j.trust < 0 || j.trust > 100) add(`gazeteci ${i}`);
+  });
+  for (const x of media.pledges) if (!media.journalists[x.journalist] || x.due < x.made) add(`basın sözü: oyuncu ${x.player}`);
+  for (const m of [...media.log, ...media.follow]) if (!media.journalists[m.journalist]) add(`basın hafızası: gazeteci ${m.journalist}`);
+  if (state.press !== null) {
+    if (state.press.asks.length !== state.press.topics.length) add('basın toplantısı: soru bağlamı');
+    for (const ask of state.press.asks) if (ask.journalist >= media.journalists.length) add('basın toplantısı: gazeteci');
+  }
   return out;
 }

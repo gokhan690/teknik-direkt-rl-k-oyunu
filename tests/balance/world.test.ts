@@ -42,11 +42,11 @@ describe(`çok ülkeli denge: ${SEASONS} sezon, altı ülke`, () => {
     if (foreign > limit) overLimit++;
   }
   const archive = game.archive[game.archive.length - 1]!;
-  const contWinners = game.archive.filter((a) => a.cups.filter((c) => c.kind >= 2 && c.winner >= 0).length === 2).length;
+  const contWinners = game.archive.filter((a) => a.cups.filter((c) => c.nation < 0 && c.winner >= 0).length === 3).length;
   // Yalnızca kulübü olan ülkeler katsayı toplar (ligsiz ülkeler yalnızca uyruktur).
   const coefSeasons = Math.min(...game.nations.filter((n) => game.clubs.some((c) => c.nation === n.id)).map((n) => n.coef.length));
   // Kıta kupalarını farklı ülkeler kazanabiliyor mu (tek ülke hâkimiyeti yok).
-  const contNations = new Set(game.archive.flatMap((a) => a.cups.filter((c) => c.kind >= 2 && c.winner >= 0).map((c) => game.clubs[c.winner]!.nation)));
+  const contNations = new Set(game.archive.flatMap((a) => a.cups.filter((c) => c.nation < 0 && c.winner >= 0).map((c) => game.clubs[c.winner]!.nation)));
 
   const metrics: Metric[] = [
     { id: 'world.clubs', label: 'Kulüp sayısı', value: game.clubs.length, min: 216, max: 216 },
@@ -65,10 +65,11 @@ describe(`çok ülkeli denge: ${SEASONS} sezon, altı ülke`, () => {
     { id: 'quick.home', label: 'Hızlı sonuç: ev sahibi galibiyeti', value: 100 * avg(seasons, (s) => s.quickHome), min: 41, max: 50, unit: '%' },
     // On iki ligin ortalaması; onu hızlı sonuç modeliyle oynanır (tek maç gürültüsü tam motordan biraz fazladır).
     { id: 'league.correlation', label: 'Kadro gücü ↔ puan korelasyonu', value: avg(seasons, (s) => s.strengthCorrelation), min: 0.58, max: 0.92 },
-    { id: 'cup.continental', label: 'İki kıta kupası da tamamlanan sezon', value: contWinners, min: SEASONS, max: SEASONS },
+    { id: 'cup.continental', label: 'Üç kıta kupası da tamamlanan sezon', value: contWinners, min: SEASONS, max: SEASONS },
     { id: 'cup.nations', label: 'Kıta kupası kazanan farklı ülke', value: contNations.size, min: Math.min(2, SEASONS), max: 6 },
     { id: 'cup.coef', label: 'Ülke katsayısı sezonu', value: coefSeasons, min: Math.min(5, SEASONS), max: 5 },
-    { id: 'cup.summaries', label: 'Son sezonda arşivlenen kupa', value: archive.cups.length, min: 14, max: 14 },
+    // Altı ulusal kupa, altı süper kupa, üç kıta kupası ve dört yükselme play-off'u (TUR, ENG, ESP, ITA).
+    { id: 'cup.summaries', label: 'Son sezonda arşivlenen kupa', value: archive.cups.length, min: 19, max: 19 },
     { id: 'career.changes', label: 'Kulüp başına sezonluk menajer değişimi', value: avg(seasons.slice(1), (s) => s.managerChanges), min: 0.1, max: 0.45 },
     { id: 'career.vacancies', label: 'Sezon sonunda boş koltuk (en çok)', value: Math.max(...seasons.map((s) => s.vacancies)), min: 0, max: 40 },
     { id: 'world.integrity', label: 'Durum bütünlüğü sorunu', value: seasons.reduce((n, s) => n + s.problems.length, 0), min: 0, max: 0 },

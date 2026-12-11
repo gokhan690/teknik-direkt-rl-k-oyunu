@@ -25,18 +25,30 @@ export function ratingAt(attrs: readonly number[], posFam: readonly number[], po
   return positionRating(attrs, pos) * familiarity(posFam[pos]!);
 }
 
-/** En yatkın mevki; eşitlikte mevki puanı yüksek olan. */
+/**
+ * En yatkın mevki; eşitlikte mevki puanı yüksek olan (o da eşitse sırası önce gelen).
+ * Çoğu oyuncunun en yatkın olduğu mevki tektir: o durumda mevki puanı hiç hesaplanmaz (sık çağrılan bir işlev).
+ */
 export function bestPosition(attrs: readonly number[], posFam: readonly number[]): number {
-  let best = 0;
-  let bestFam = -1;
-  let bestRating = -1;
+  let top = -1;
+  let first = 0;
+  let count = 0;
   for (let p = 0; p < POS_COUNT; p++) {
     const fam = posFam[p]!;
-    if (fam < bestFam) continue;
+    if (fam > top) {
+      top = fam;
+      first = p;
+      count = 1;
+    } else if (fam === top) count++;
+  }
+  if (count === 1) return first;
+  let best = first;
+  let bestRating = positionRating(attrs, first);
+  for (let p = first + 1; p < POS_COUNT; p++) {
+    if (posFam[p]! !== top) continue;
     const rating = positionRating(attrs, p);
-    if (fam > bestFam || rating > bestRating) {
+    if (rating > bestRating) {
       best = p;
-      bestFam = fam;
       bestRating = rating;
     }
   }

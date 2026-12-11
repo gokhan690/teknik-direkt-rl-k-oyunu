@@ -9,6 +9,7 @@ import { gameStore, useGame, useQuery } from '../store';
 import { usePrimaryAction } from '../store/ui';
 import { Chip, pctClass, PosTag } from '../ui/badges';
 import { Button } from '../ui/Button';
+import { Diagnosis } from '../ui/Diagnosis';
 import { MatchCanvas } from '../ui/MatchCanvas';
 import { Scoreboard, StatCompare } from '../ui/MatchParts';
 import { POS_ROW } from '../ui/Pitch';
@@ -27,7 +28,7 @@ const SPEEDS = [
 const TICK_MS = 450;
 const SHOWN_EVENTS = 60;
 
-type Tab = 'feed' | 'stats' | 'lineup';
+type Tab = 'feed' | 'stats' | 'diag' | 'lineup';
 
 function rgb(hex: string): [number, number, number] {
   const n = Number.parseInt(hex.replace('#', ''), 16);
@@ -218,6 +219,7 @@ function LiveMatch() {
           options={[
             { value: 'feed', label: t('match.tab.feed') },
             { value: 'stats', label: t('match.tab.stats') },
+            { value: 'diag', label: t('match.tab.diag'), badge: match.diagnosis.alert ? match.diagnosis.alert.count : 0 },
             { value: 'lineup', label: t('match.tab.lineup') },
           ]}
         />
@@ -254,6 +256,20 @@ function LiveMatch() {
 
       {tab === 'stats' && <StatCompare stats={match.stats} />}
 
+      {tab === 'diag' && (
+        <>
+          {match.rival && (
+            <div className="px-3 pt-3 text-[13px] leading-snug" data-testid="rival-coach">
+              <p className="font-semibold">{t('match.rival', { name: match.rival.name })}</p>
+              <p className="text-muted">
+                {[t(`coach.risk.${match.rival.coach[0]}`), t(`coach.patience.${match.rival.coach[1]}`), t(`coach.adapt.${match.rival.coach[2]}`)].join(' · ')}
+              </p>
+            </div>
+          )}
+          <Diagnosis diag={match.diagnosis} names={names} catalog={catalog} title={period === 2 ? t('diag.halfTime') : undefined} />
+        </>
+      )}
+
       {tab === 'lineup' && (
         <div className="flex flex-col gap-4 p-3">
           <div>
@@ -266,6 +282,26 @@ function LiveMatch() {
               options={[1, 2, 3, 4, 5].map((value) => ({ value, label: t(`tactic.mentality.${value}`) }))}
             />
           </div>
+          <div>
+            <p className="mb-1 text-[13px] text-muted">{t('tactic.flank.label')}</p>
+            <Segment
+              label={t('tactic.flank.label')}
+              value={match.tactic.flank}
+              testId="match-flank"
+              onChange={(value) => void cmd('matchTactic', { tactic: { ...match.tactic, flank: value } }, { quiet: true })}
+              options={[0, 1, 2].map((value) => ({ value, label: t(`tactic.flank.${value}`) }))}
+            />
+          </div>
+          <div>
+            <p className="mb-1 text-[13px] text-muted">{t('tactic.guard.label')}</p>
+            <Segment
+              label={t('tactic.guard.label')}
+              value={match.tactic.guard}
+              testId="match-guard"
+              onChange={(value) => void cmd('matchTactic', { tactic: { ...match.tactic, guard: value } }, { quiet: true })}
+              options={[0, 1, 2].map((value) => ({ value, label: t(`tactic.guard.${value}`) }))}
+            />
+          </div>
           <section>
             <SectionTitle trailing={<span className="text-[12px] text-muted">{t('match.subsLeft', { count: match.subsLeft })}</span>}>{t('match.onPitch')}</SectionTitle>
             <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
@@ -273,7 +309,7 @@ function LiveMatch() {
                 <li key={p.id}>
                   <button
                     type="button"
-                    disabled={!canSub}
+                    disabled={period === 4}
                     onClick={() => setSubOut(p)}
                     className="flex min-h-12 w-full items-center gap-2 px-3 text-left active:bg-surface-2"
                     data-testid="pitch-player"
@@ -295,8 +331,23 @@ function LiveMatch() {
       )}
 
       <Sheet open={subOut !== null} title={subOut ? t('match.subFor', { name: subOut.name }) : ''} onClose={() => setSubOut(null)}>
+        {subOut && subOut.slot > 0 && match.tactic.slots[subOut.slot] && (
+          <div className="mb-3">
+            <p className="mb-1 text-[13px] text-muted">{t('tactic.dutyLabel')}</p>
+            <Segment
+              label={t('tactic.dutyLabel')}
+              value={match.tactic.slots[subOut.slot]!.duty}
+              testId="match-duty"
+              onChange={(value) => {
+                const slots = match.tactic.slots.map((s, i) => (i === subOut.slot ? { ...s, duty: value } : s));
+                void cmd('matchTactic', { tactic: { ...match.tactic, slots } }, { quiet: true });
+              }}
+              options={([0, 1, 2] as const).map((value) => ({ value, label: t(`tactic.duty.${value}`) }))}
+            />
+          </div>
+        )}
         <ul className="mb-2 divide-y divide-line overflow-hidden rounded-xl border border-line">
-          {bench.map((p) => (
+          {(canSub ? bench : []).map((p) => (
             <li key={p.id}>
               <button
                 type="button"
@@ -313,7 +364,7 @@ function LiveMatch() {
               </button>
             </li>
           ))}
-          {bench.length === 0 && <li className="px-3 py-4 text-center text-muted">{t('match.noBench')}</li>}
+          {(!canSub || bench.length === 0) && <li className="px-3 py-4 text-center text-muted">{t('match.noBench')}</li>}
         </ul>
       </Sheet>
     </div>

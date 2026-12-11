@@ -20,7 +20,15 @@ describe(`denge testi: ${SEASONS} sezon arayüzsüz simülasyon`, () => {
   const seasons = run.seasons;
   // Lig düzeyindeki metrikler (sezon başına 2 lig = az örnek) ikinci bir tohumla birlikte ortalanır;
   // tek tohumda bu ortalamalar aralığın kenarında gürültüyle oynar.
-  const league = [...seasons, ...simulateSeasons(`${SEED}-b`, SEASONS, 0, false).seasons];
+  const second = simulateSeasons(`${SEED}-b`, SEASONS, 0, false);
+  const league = [...seasons, ...second.seasons];
+  // Sonuç dağılımı (ev / beraberlik / deplasman) da iki tohumun toplamından ölçülür: tek tohumun dünyasında
+  // beraberlik oranı sezonlar arasında %20–26 oynar ve on sezonluk ortalama aralığın alt kenarına gürültüyle değer
+  // (yedi tohumda ölçülen ortalama %24,2; tek tek %22,6–24,9).
+  const results = {
+    matches: t.matches + second.totals.matches, home: t.home + second.totals.home, draw: t.draw + second.totals.draw,
+    away: t.away + second.totals.away,
+  };
   const first = seasons[0]!;
   const last = seasons[seasons.length - 1]!;
   const per = (n: number) => n / t.matches;
@@ -32,9 +40,9 @@ describe(`denge testi: ${SEASONS} sezon arayüzsüz simülasyon`, () => {
 
   const metrics: Metric[] = [
     { id: 'match.goals', label: 'Maç başına gol', value: per(t.goals), min: 2.5, max: 3.0 },
-    { id: 'match.home', label: 'Ev sahibi galibiyeti', value: pct(t.home, t.matches), min: 43, max: 48, unit: '%' },
-    { id: 'match.draw', label: 'Beraberlik', value: pct(t.draw, t.matches), min: 23, max: 28, unit: '%' },
-    { id: 'match.away', label: 'Deplasman galibiyeti', value: pct(t.away, t.matches), min: 26, max: 32, unit: '%' },
+    { id: 'match.home', label: 'Ev sahibi galibiyeti', value: pct(results.home, results.matches), min: 43, max: 48, unit: '%' },
+    { id: 'match.draw', label: 'Beraberlik', value: pct(results.draw, results.matches), min: 23, max: 28, unit: '%' },
+    { id: 'match.away', label: 'Deplasman galibiyeti', value: pct(results.away, results.matches), min: 26, max: 32, unit: '%' },
     { id: 'match.nilNil', label: '0-0 oranı', value: pct(t.nilNil, t.matches), min: 6, max: 9, unit: '%' },
     { id: 'match.bigMargin', label: '5+ farklı maç', value: pct(t.bigMargin, t.matches), min: 0, max: 2.5, unit: '%' },
     { id: 'match.shots', label: 'Takım başına şut', value: per(t.shots) / 2, min: 11, max: 14 },
@@ -85,7 +93,8 @@ describe(`denge testi: ${SEASONS} sezon arayüzsüz simülasyon`, () => {
     // CI koşucusu yerel makineden yavaş: eşik ölçülen değerin (~3 ms) rahat üstünde tutulur; asıl bütçe haftalık süredir.
     { id: 'perf.match', label: 'Tek maç (dünya işlemleri dahil)', value: run.elapsedMs / t.matches, min: 0, max: 8, unit: 'ms' },
     { id: 'save.size', label: 'Kayıt boyutu (sıkıştırılmamış)', value: saveSizeBytes(run.game), min: 1, max: SAVE_BUDGET_BYTES, unit: 'B' },
-    { id: 'sim.matches', label: 'Oynanan maç', value: t.matches, min: SEASONS * 648, max: SEASONS * 648 },
+    // Sezon başına 612 lig, 35 kupa, 1 süper kupa ve 3 yükselme play-off maçı.
+    { id: 'sim.matches', label: 'Oynanan maç', value: t.matches, min: SEASONS * 651, max: SEASONS * 651 },
     { id: 'sim.queue', label: 'Kuyruktaki olay (sızıntı yok)', value: run.game.queue.length, min: 1, max: 8 },
     { id: 'sim.inbox', label: 'Gelen kutusu kaydı (sınırlı)', value: run.game.inbox.length, min: 1, max: 200 },
   ];

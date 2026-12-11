@@ -1,11 +1,22 @@
 /** Oyunun veri paketi: kayıtla taşınan özel paket ya da yerleşik paket. */
 
 import { DEFAULT_PACK } from '../datapack/defaultPack';
-import type { DataPack, PackNation, PackTeam } from '../datapack/schema';
-import type { Club, GameState } from '../model/state';
+import { packDataInfo, withRules, type DataPack, type PackNation, type PackTeam } from '../datapack/schema';
+import type { Club, GameMeta, GameState } from '../model/state';
+
+/**
+ * Yerleşik paketle başlamış kariyerin okuduğu paket. Kariyer güncel paketle aynı veri sürümündeyse güncel
+ * pakettir; paket sonradan güncellenmişse kayıttaki kurallar (lig düzeni, ekonomi ölçeği, yabancı sınırı)
+ * geçerlidir: veri güncellemesi süren kariyerin ligini ve ekonomisini değiştirmez.
+ */
+export function builtinPack(meta: GameMeta, live: DataPack = DEFAULT_PACK): DataPack {
+  const info = packDataInfo(live);
+  if (!meta.data.rules || (meta.data.version === info.version && meta.data.date === info.date)) return live;
+  return withRules(live, meta.data.rules);
+}
 
 export function packOf(state: GameState): DataPack {
-  return state.pack ?? DEFAULT_PACK;
+  return state.pack ?? builtinPack(state.meta);
 }
 
 export function packNation(state: GameState, nation: number): PackNation {

@@ -14,12 +14,14 @@ import { deriveRng, type Rng } from '../core/rng';
 import { payPrizes, rolloverFinance, settleSponsors, wageBill } from '../finance/finance';
 import { P } from '../model/attrs';
 import type {
-  Club, Competition, Fixture, GameState, Player, SeasonArchive, SeasonAward, SeasonCompSummary,
+  Club, Competition, Fixture, GameState, Player, PlayerStats, SeasonArchive, SeasonAward, SeasonCompSummary,
 } from '../model/state';
 import { retirementChance } from '../player/develop';
 import { createPlayer, emptyStats } from '../player/generate';
 import { bestPosition } from '../player/rating';
-import { marketValue, roundMoney, wageDemand } from '../player/value';
+import { leagueStats } from '../player/stats';
+import { pushDeal } from '../player/deals';
+import { marketContext, marketValue, roundMoney, valueOf, wageDemand } from '../player/value';
 import { addInboxItem } from '../sim/inbox';
 import { addNews } from '../sim/news';
 import { PRIORITY, scheduleEvent } from '../sim/queue';
@@ -33,7 +35,8 @@ import { pickName } from '../world/names';
 import { packNation, packOf } from '../world/pack';
 import { repTarget } from '../world/worldgen';
 import { clubLevel, u19NewSeason } from '../youth/u19';
-import { bindCupFixtures, buildCups, cupSummaries, updateCoefficients } from './cup';
+import { applyEuropeReputation, bindCupFixtures, buildCups, cupSummaries, playoffCupOf, updateCoefficients } from './cup';
+import { refreshLeagueRules } from './rules';
 import { doubleRoundRobin, roundDays } from './schedule';
 import { createTable } from './table';
 
@@ -43,6 +46,8 @@ const R = BALANCE.reputation;
 
 /** Kariyer geçmişinde tutulan en fazla sezon satırı. */
 const HISTORY_LIMIT = 25;
+/** Oyuncu geçmişi yarışma başına bir satır tutar; sınır da ona göre geniştir. */
+const PLAYER_HISTORY_LIMIT = 80;
 /** Kulüpsüz kalan oyuncu bu kadar gün sonra oyundan ayrılır. */
 const FREE_AGENT_DAYS = 400;
 const AWARD_MIN_GAMES = 15;
@@ -96,16 +101,25 @@ export function scheduleRecurring(state: GameState): void {
 // Sezon sonu
 
 function compAwards(state: GameState, comp: Competition): SeasonAward[] {
-  const inComp = new Set(comp.clubs);
+  // Lig ödülleri yalnızca o ligde oynanan maçlara bakar: kupa golleri gol krallığına sayılmaz.
   let scorer: Player | null = null;
+  let scorerStats: PlayerStats | null = null;
   let assister: Player | null = null;
+  let assisterStats: PlayerStats | null = null;
   let best: Player | null = null;
   let bestAvg = 0;
   for (const p of state.players) {
-    if (p.clubId === null || !inComp.has(p.clubId)) continue;
-    const s = p.stats;
-    if (s.goals > 0 && (!scorer || s.goals > scorer.stats.goals || (s.goals === scorer.stats.goals && s.mins < scorer.stats.mins))) scorer = p;
-    if (s.assists > 0 && (!assister || s.assists > assister.stats.assists || (s.assists === assister.stats.assists && s.mins < assister.stats.mins))) assister = p;
+    if (p.clubId === null || p.stats.apps + p.stats.subs === 0) continue;
+    const s = leagueStats(p, comp.id);
+    if (!s) continue;
+    if (s.goals > 0 && (!scorerStats || s.goals > scorerStats.goals || (s.goals === scorerStats.goals && s.mins < scorerStats.mins))) {
+      scorer = p;
+      scorerStats = s;
+    }
+    if (s.assists > 0 && (!assisterStats || s.assists > assisterStats.assists || (s.assists === assisterStats.assists && s.mins < assisterStats.mins))) {
+      assister = p;
+      assisterStats = s;
+    }
     if (s.rated >= AWARD_MIN_GAMES) {
       const avg = s.ratingSum / s.rated;
       if (avg > bestAvg) {
@@ -118,8 +132,8 @@ function compAwards(state: GameState, comp: Competition): SeasonAward[] {
   const add = (kind: string, p: Player | null, value: number) => {
     if (p) out.push({ kind, comp: comp.id, player: p.id, name: fullName(p), club: p.clubId, value });
   };
-  add('topScorer', scorer, scorer?.stats.goals ?? 0);
-  add('topAssist', assister, assister?.stats.assists ?? 0);
+  add('topScorer', scorer, scorerStats?.goals ?? 0);
+  add('topAssist', assister, assisterStats?.assists ?? 0);
   add('bestPlayer', best, Math.round(bestAvg));
   return out;
 }
@@ -141,7 +155,10 @@ export function endSeason(state: GameState): void {
     const order = comp.table.map((r) => r.club);
     const upper = compAtTier(state, comp.nation, comp.tier - 1);
     const lower = compAtTier(state, comp.nation, comp.tier + 1);
-    const promoted = upper ? order.slice(0, Math.min(comp.rules.promoted, upper.rules.relegated)) : [];
+    let promoted = upper ? order.slice(0, Math.min(comp.rules.promoted, upper.rules.relegated)) : [];
+    // Play-off oynandıysa son yükselme yeri galibindir (doğrudan çıkanlar yerini korur).
+    const playoff = promoted.length > 0 ? playoffCupOf(state, comp) : undefined;
+    if (playoff && playoff.winner >= 0 && !promoted.includes(playoff.winner)) promoted = [...promoted.slice(0, -1), playoff.winner];
     const relegated = lower ? order.slice(order.length - Math.min(comp.rules.relegated, lower.rules.promoted)) : [];
     comps.push({ comp: comp.id, order, pts: comp.table.map((r) => r.pts), promoted, relegated });
     awards.push(...compAwards(state, comp));
@@ -161,6 +178,8 @@ export function endSeason(state: GameState): void {
       }
     });
   }
+  // Kıta kupasındaki başarı itibarı ayrıca yükseltir (lig sırasına doğru kaymadan sonra eklenir).
+  applyEuropeReputation(state);
   // İtibarlar güncellendikten sonra: sponsor primleri ve süresi biten anlaşmalar için yeni teklifler.
   let sponsorNews = false;
   for (const comp of state.comps) sponsorNews = settleSponsors(state, comp) || sponsorNews;
@@ -209,19 +228,34 @@ function applyPromotion(state: GameState, archive: SeasonArchive): void {
 
 function closePlayerSeason(state: GameState, endedSeason: number): void {
   for (const p of state.players) {
-    const s = p.stats;
-    if (s.apps + s.subs > 0) {
+    // Geçmişe kulüp + yarışma başına bir satır düşer: sezon içinde takım değiştiren ya da kupada oynayan
+    // oyuncunun hangi formayla, hangi yarışmada ne yaptığı ayrı ayrı görünür.
+    for (const line of p.lines) {
+      const s = line.stats;
+      if (s.apps + s.subs === 0) continue;
       p.history.push({
-        season: endedSeason, clubId: p.clubId, apps: s.apps + s.subs, goals: s.goals, assists: s.assists,
+        season: endedSeason, clubId: line.club, scope: line.scope, apps: s.apps + s.subs, goals: s.goals, assists: s.assists,
         avg: s.rated > 0 ? Math.round(s.ratingSum / s.rated) : 0,
       });
-      if (p.history.length > HISTORY_LIMIT) p.history.shift();
     }
+    // Satırı olmayan ama sezon toplamı olan oyuncu (ayrımı bilinmeyen eski veri) tek satırla yazılır.
+    const total = p.stats;
+    if (p.lines.length === 0 && total.apps + total.subs > 0) {
+      p.history.push({
+        season: endedSeason, clubId: p.clubId, scope: -1, apps: total.apps + total.subs, goals: total.goals, assists: total.assists,
+        avg: total.rated > 0 ? Math.round(total.ratingSum / total.rated) : 0,
+      });
+    }
+    while (p.history.length > PLAYER_HISTORY_LIMIT) p.history.shift();
     p.stats = emptyStats();
-    p.yellowAcc = 0;
-    p.susp = 0;
+    p.lines = [];
+    // Kart birikimi ve cezalar yeni sezona taşınmaz (her kapsamda sıfırlanır).
+    p.yellowAcc = [0, 0, 0];
+    p.susp = [0, 0, 0];
     p.cond = 100;
     p.form = [];
+    // Tatil: maç hazırlığı düşer, sezon öncesi kampında yeniden kazanılır.
+    p.sharp = Math.min(p.sharp, BALANCE.sim.prepHoliday);
   }
 }
 
@@ -293,10 +327,11 @@ export function createYouth(state: GameState, rng: Rng, club: Club, pos: number,
     wage: roundMoney(wageDemand(player, state.today)), years: emergency ? 1 : 3, role: emergency ? 3 : 4, signing: 0,
     appFee: 0, goalBonus: 0, clause: 0,
   });
-  player.value = marketValue(player, state.today);
+  player.value = valueOf(state, player);
   addPlayer(state, player);
   club.squad.push(player.id);
   state.transfers.history.push({ day: state.today, player: player.id, name: fullName(player), from: null, to: club.id, fee: 0, kind: 'youth' });
+  pushDeal(state, player, null, club.id, 0, 'youth');
   return player;
 }
 
@@ -341,7 +376,7 @@ export function ensureSquad(state: GameState, club: Club, rng: Rng): number {
       let best: Player | null = null;
       for (const p of state.players) {
         if (p.clubId !== null || groupOf(p) !== group || p.ca < level - 18) continue;
-        if (ageOn(p.birth, state.today) > 33 || !hasForeignRoom(state, club, p)) continue;
+        if (!hasForeignRoom(state, club, p)) continue;
         if (!best || p.ca > best.ca) best = p;
       }
       if (best && wageBill(state, club) + wageDemand(best, state.today) <= club.fin.wageBudget * 1.1) {
@@ -350,6 +385,7 @@ export function ensureSquad(state: GameState, club: Club, rng: Rng): number {
         best.contract = makeContract(state, standardTerms(state, best, club, rng.int(1, 2), 3));
         best.joined = state.today;
         state.transfers.history.push({ day: state.today, player: best.id, name: fullName(best), from: null, to: club.id, fee: 0, kind: 'free' });
+        pushDeal(state, best, null, club.id, 0, 'free');
         signed = true;
       }
     }
@@ -428,6 +464,8 @@ export function startSeason(state: GameState): void {
   const rng = deriveRng(state.meta.seed, 'season', state.season);
 
   if (archive && archive.season === ended) applyPromotion(state, archive);
+  // Kurallar sezonluktur: yeni sezonun kuralları paketten yeniden okunur.
+  refreshLeagueRules(state);
   closePlayerSeason(state, ended);
   state.transfers.history = [];
   state.transfers.offers = [];
@@ -442,7 +480,8 @@ export function startSeason(state: GameState): void {
     ensureSquad(state, club, rng);
   }
   importPlayers(state);
-  for (const p of state.players) p.value = marketValue(p, state.today);
+  const market = marketContext(state);
+  for (const p of state.players) p.value = marketValue(p, state.today, market);
   const notes = rolloverFinance(state);
   if (notes.sponsorAuto) {
     const sponsor = state.clubs[state.user.clubId]!.fin.sponsor;

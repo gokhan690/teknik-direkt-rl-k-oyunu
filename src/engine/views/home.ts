@@ -3,8 +3,9 @@
 import { wageBill } from '../finance/finance';
 import type { GameState, InboxParams, InboxRef } from '../model/state';
 import { unreadCount } from '../sim/inbox';
+import { fixtureDisc } from '../player/stats';
 import { tacticProblems, type TacticProblem } from '../tactics/tactic';
-import { findPlayer, isAvailable, squadOf } from '../world/lookup';
+import { canPlay, findPlayer, squadOf } from '../world/lookup';
 import { clubRef, dateView, type ClubRef, type DateView } from './common';
 import { fixtureView, type FixtureView, type TableRowView } from './comp';
 
@@ -106,16 +107,18 @@ export function homeView(state: GameState): HomeView {
   const squad = squadOf(state, club);
   let injured = 0;
   let suspended = 0;
+  // Ceza, sıradaki maçın yarışmasına göre sayılır (ligde cezalı oyuncu kupada oynayabilir).
+  const disc = next ? fixtureDisc(state, next) : 0;
   let lowCondition = 0;
   const xi = new Set(club.tactic.slots.map((s) => s.player));
   for (const p of squad) {
     if (p.injury !== null && p.injury.until > state.today) injured++;
-    if (p.susp > 0) suspended++;
+    if (p.susp[disc]! > 0) suspended++;
     if (xi.has(p.id) && p.cond < 80) lowCondition++;
   }
   const problems = tacticProblems(club.tactic, new Set(club.squad), (id) => {
     const p = findPlayer(state, id);
-    return p !== undefined && isAvailable(p, state.today);
+    return p !== undefined && canPlay(state, club, p, disc);
   });
   return {
     club: clubRef(club),

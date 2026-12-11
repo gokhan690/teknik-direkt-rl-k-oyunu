@@ -15,7 +15,8 @@ import { EngineError } from '../model/errors';
 import type { Club, Competition, GameState, Player } from '../model/state';
 import { developPlayer } from '../player/develop';
 import { createPlayer, emptyStats } from '../player/generate';
-import { marketValue, roundMoney, wageDemand } from '../player/value';
+import { pushDeal } from '../player/deals';
+import { roundMoney, valueOf, wageDemand } from '../player/value';
 import { makeContract } from '../transfer/contract';
 import { addPlayer, squadOf } from '../world/lookup';
 import { pickName } from '../world/names';
@@ -79,17 +80,19 @@ export function promote(state: GameState, club: Club, youth: Player): Player {
   youth.id = state.nextPlayerId++;
   youth.joined = state.today;
   youth.stats = emptyStats();
+  youth.lines = [];
   youth.form = [];
   youth.known = club.id === state.user.clubId ? 100 : BALANCE.scouting.knownNew;
   youth.contract = makeContract(state, {
     wage: roundMoney(wageDemand(youth, state.today)), years: 3, role: 4, signing: 0, appFee: 0, goalBonus: 0, clause: 0,
   });
-  youth.value = marketValue(youth, state.today);
+  youth.value = valueOf(state, youth);
   addPlayer(state, youth);
   club.squad.push(youth.id);
   state.transfers.history.push({
     day: state.today, player: youth.id, name: `${youth.first} ${youth.last}`, from: null, to: club.id, fee: 0, kind: 'youth',
   });
+  pushDeal(state, youth, null, club.id, 0, 'youth');
   return youth;
 }
 
@@ -149,6 +152,7 @@ export function u19NewSeason(state: GameState, rng: Rng): YouthSeasonNotes {
     if (user) notes.joined = count;
     for (const p of club.u19) {
       p.stats = emptyStats();
+      p.lines = [];
       p.cond = 100;
     }
   }

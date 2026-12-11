@@ -75,7 +75,15 @@ describe('çeviri kapsamı', () => {
 
   it('her maç olayı türünün anlatım metni var', () => {
     const catalog = catalogView();
-    const wanted = catalog.events.flatMap((kind) => (kind === 'goal' ? catalog.shots.map((shot) => `ev.goal.${shot}`) : [`ev.${kind}`]));
+    const wanted = catalog.events.flatMap((kind) =>
+      kind === 'goal'
+        ? catalog.shots.map((shot) => `ev.goal.${shot}`)
+        : kind === 'entry'
+          ? catalog.entries.map((entry) => `ev.entry.${entry}`)
+          : kind === 'coach'
+            ? catalog.coach.map((move) => `ev.coach.${move}`)
+            : [`ev.${kind}`],
+    );
     expect(missing(wanted, isVariants)).toEqual([]);
     expect(isText('ev.assist')).toBe(true);
   });
@@ -102,7 +110,7 @@ describe('çeviri kapsamı', () => {
     expect(reasons.length).toBeGreaterThan(10);
     const reasonKeys = reasons.map((reason) => (reason.startsWith('tactic.') ? `problem.${reason.slice(7)}` : `error.reason.${reason}`));
     // Sözleşme yanıtlarının nedenleri hata değil, form içi metindir.
-    const contract = new Set(['wage', 'walkedAway', 'wageBudget']);
+    const contract = new Set(['wage', 'walkedAway', 'wageBudget', 'rival', 'rivalSigned']);
     expect(missing(reasonKeys.filter((key) => !contract.has(key.slice('error.reason.'.length))))).toEqual([]);
     expect(missing([...contract].map((reason) => `contract.refused.${reason}`))).toEqual([]);
   });

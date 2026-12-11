@@ -6,16 +6,19 @@ import { POS_COUNT } from '../model/attrs';
 import { BALANCE } from '../balance';
 import { wageBill } from '../finance/finance';
 import type { ContractTerms, GameState, Player, PlayerSeasonLine, PlayerStats } from '../model/state';
-import { GROUP_OF_POS } from '../player/groups';
-import { ratingAt } from '../player/rating';
+import { GROUP_OF_POS, groupOf } from '../player/groups';
+import { bestPosition, ratingAt } from '../player/rating';
+import { activeBan, SCOPE_LEAGUE } from '../player/stats';
+import { marketContext, valueBand } from '../player/value';
 import { isInterested, openingAsk, reservationFor, standardTerms } from '../transfer/contract';
 import { askingPrice, foreignCount, foreignLimit, hasForeignRoom, isWindowOpen, ownerOf } from '../transfer/market';
 import { releaseCost } from '../transfer/offers';
 import { findPlayer, squadOf } from '../world/lookup';
 import {
-  clubRef, clubRefById, dateView, injuryView, playerRow, toAttr, toOverall, type ClubRef, type DateView,
+  awayDays, clubRef, clubRefById, dateView, injuryView, playerRow, toAttr, toOverall, type ClubRef, type DateView,
   type InjuryView, type PlayerRow,
 } from './common';
+import { playerDataView, type PlayerDataView } from './data';
 import { fogFor } from './fog';
 
 export interface SquadView {
@@ -48,6 +51,28 @@ export function squadView(state: GameState, clubId?: number): SquadView {
 
 export interface HistoryLineView extends PlayerSeasonLine {
   club: string;
+}
+
+/** Bu sezonun kulüp + yarışma satırı. */
+export interface CompLineView {
+  club: string;
+  /** 0 lig; kupalarda kupa türü + 1. */
+  scope: number;
+  /** Ligde lig adı; kupada boş (ad, türden ve ülkeden çevrilir). */
+  name: string;
+  /** Ulusal kupalarda ülke adı; yoksa boş. */
+  nationName: string;
+  stats: PlayerStats;
+}
+
+export interface DealView {
+  day: DateView;
+  from: ClubRef | null;
+  to: ClubRef | null;
+  fee: number;
+  kind: string;
+  /** İşlem günündeki piyasa tahmini. */
+  value: number;
 }
 
 export interface PlayerView {
@@ -87,8 +112,22 @@ export interface PlayerView {
   /** Son maç puanları ×10. */
   form: number[];
   injury: InjuryView | null;
+  /** Milli takım izninden dönmesine kalan gün (izinde değilse 0). */
+  away: number;
+  /** Sıradaki maçta geçerli ceza (maç sayısı). */
   susp: number;
+  /** Kapsama göre kalan ceza: [lig, ulusal kupalar, kıta kupaları]. */
+  bans: number[];
+  /** Piyasa tahmini ve güven aralığı (genç ve az süre almış oyuncuda geniş). İstenen bedel ve gerçekleşen işlemler ayrıdır. */
   value: number;
+  valueLo: number;
+  valueHi: number;
+  /** Gerçekleşen kulüp değişiklikleri, en yenisi başta: ödenen bedel ve o günkü piyasa tahmini. */
+  deals: DealView[];
+  /** Bu sezonun emsalleri: aynı mevki grubunda, yakın yaş ve güçte bonservisli transferler (en çok 3). */
+  comparables: { name: string; age: number; fee: number; day: DateView }[];
+  /** Veri künyesi: hangi alan doğrulanmış, hangisi tahmin; açıklanan sözleşme. Üretilen oyuncuda null. */
+  data: PlayerDataView | null;
   listed: boolean;
   forLoan: boolean;
   contract: {
@@ -99,6 +138,8 @@ export interface PlayerView {
   /** Gelecek sezon için ön anlaşma imzaladığı kulüp. */
   pre: ClubRef | null;
   stats: PlayerStats;
+  /** Bu sezonun dökümü: forması giyilen kulüp ve yarışma başına bir satır (lig önce). */
+  lines: CompLineView[];
   history: HistoryLineView[];
   shortlisted: boolean;
   /** Kullanıcının bu oyuncu için süren teklifi (yoksa 0). */
@@ -120,6 +161,40 @@ export interface PlayerView {
   } | null;
   /** Kendi oyuncusu için: yenileme beklentisi ve fesih bedeli. */
   renewal: { demand: number; ask: ContractTerms; releaseCost: number; cooldown: boolean } | null;
+}
+
+function compLines(state: GameState, p: Player): CompLineView[] {
+  return p.lines
+    .filter((line) => line.stats.apps + line.stats.subs > 0)
+    .map((line) => {
+      const cup = line.scope === SCOPE_LEAGUE ? undefined : state.cups[line.comp];
+      return {
+        club: clubRefById(state, line.club)?.name ?? '',
+        scope: line.scope,
+        name: line.scope === SCOPE_LEAGUE ? (state.comps[line.comp]?.name ?? '') : '',
+        nationName: cup && cup.nation >= 0 ? state.nations[cup.nation]!.name : '',
+        stats: { ...line.stats },
+      };
+    })
+    .sort((a, b) => a.scope - b.scope);
+}
+
+/** Emsal transferler: bu sezon, aynı mevki grubu, en çok 3 yaş ve 5 güç puanı farkla, bonservisli. */
+function comparablesOf(state: GameState, p: Player, ovr: number): PlayerView['comparables'] {
+  const group = groupOf(p);
+  const age = ageOn(p.birth, state.today);
+  const found: PlayerView['comparables'] = [];
+  for (let i = state.transfers.history.length - 1; i >= 0 && found.length < 3; i--) {
+    const t = state.transfers.history[i]!;
+    if (t.kind !== 'transfer' || t.fee <= 0 || t.player === p.id) continue;
+    const other = findPlayer(state, t.player);
+    if (!other || groupOf(other) !== group) continue;
+    const otherAge = ageOn(other.birth, state.today);
+    const otherOvr = toOverall(ratingAt(other.attrs, other.pos, bestPosition(other.attrs, other.pos)));
+    if (Math.abs(otherAge - age) > 3 || Math.abs(otherOvr - ovr) > 5) continue;
+    found.push({ name: t.name, age: otherAge, fee: t.fee, day: dateView(t.day) });
+  }
+  return found;
 }
 
 export function playerView(state: GameState, id: number): PlayerView {
@@ -146,6 +221,7 @@ export function playerView(state: GameState, id: number): PlayerView {
     attrs.push(lo);
     attrsHi.push(hi);
   }
+  const band = valueBand(p, state.today, marketContext(state));
   const offer = state.transfers.offers.find(
     (o) => o.player === id && o.from === userClub.id && o.kind !== 'renew' && (o.status === 'pending' || o.status === 'countered' || o.status === 'agreed'),
   );
@@ -180,8 +256,17 @@ export function playerView(state: GameState, id: number): PlayerView {
     morale: p.morale,
     form: [...p.form],
     injury: injuryView(state, p),
-    susp: p.susp,
+    away: awayDays(state, p),
+    susp: activeBan(state, p),
+    bans: [...p.susp],
     value: p.value,
+    valueLo: band[0],
+    valueHi: band[1],
+    deals: p.deals
+      .map((d) => ({ day: dateView(d.day), from: clubRefById(state, d.from), to: clubRefById(state, d.to), fee: d.fee, kind: d.kind, value: d.value }))
+      .reverse(),
+    comparables: comparablesOf(state, p, toOverall(ratingAt(p.attrs, p.pos, bestPosition(p.attrs, p.pos)))),
+    data: playerDataView(p),
     listed: p.listed,
     forLoan: p.forLoan,
     contract: c
@@ -190,6 +275,7 @@ export function playerView(state: GameState, id: number): PlayerView {
     loan: p.loan ? { from: clubRefById(state, p.loan.from), until: dateView(p.loan.until), share: p.loan.share, option: p.loan.option } : null,
     pre: p.pre ? clubRefById(state, p.pre.club) : null,
     stats: { ...p.stats },
+    lines: compLines(state, p),
     history: p.history.map((h) => ({ ...h, club: clubRefById(state, h.clubId)?.name ?? '' })).reverse(),
     shortlisted: state.transfers.shortlist.includes(id),
     offerId: offer?.id ?? 0,

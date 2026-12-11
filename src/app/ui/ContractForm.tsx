@@ -57,7 +57,7 @@ export function ContractForm({ initial, demand, value, submitLabel, onSubmit, on
     else setAnswer(result);
   };
 
-  const walked = answer?.reason === 'walkedAway';
+  const walked = answer?.reason === 'walkedAway' || answer?.reason === 'rivalSigned';
   return (
     <div className="flex flex-col gap-4 pb-2">
       <p className="text-sm text-muted">{t('contract.demand', { wage: formatMoney(t, demand) })}</p>
@@ -95,7 +95,13 @@ export function ContractForm({ initial, demand, value, submitLabel, onSubmit, on
       )}
       {answer && !answer.accepted && (
         <div className="rounded-xl border border-danger/50 bg-danger/10 px-3 py-2 text-sm" role="alert" data-testid="contract-refused">
-          <p className="text-danger">{t(`contract.refused.${answer.reason}`, { wage: formatMoney(t, answer.demand) })}</p>
+          <p className="text-danger">
+            {t(`contract.refused.${answer.reason}`, {
+              wage: formatMoney(t, answer.demand),
+              club: answer.rival?.name ?? '',
+              why: answer.rival ? t(`contract.why.${answer.rival.why}`) : '',
+            })}
+          </p>
           {answer.ask && (
             <>
               <p className="mt-1">

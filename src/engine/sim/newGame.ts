@@ -1,6 +1,7 @@
 /** Yeni oyun: tohumdan dünyayı üretir, ilk sezonun fikstürünü ve takvim olaylarını kurar. */
 
 import { ensureManagers, setTargets } from '../career/managers';
+import { emptyMedia } from '../career/press';
 import { ensureStaff } from '../staff/staff';
 import { emptyIntl } from '../intl/intl';
 import { deriveRng } from '../core/rng';
@@ -10,7 +11,7 @@ import { sellSeasonTickets } from '../finance/finance';
 import { scheduleFixtures, scheduleRecurring, scheduleSeasonEvents } from '../comp/season';
 import { fromYmd } from '../core/gameDate';
 import { DEFAULT_PACK } from '../datapack/defaultPack';
-import { validatePack, type DataPack } from '../datapack/schema';
+import { packDataInfo, packRules, validatePack, type DataPack } from '../datapack/schema';
 import { EngineError } from '../model/errors';
 import { DEFAULT_PACK_ID, type GameState } from '../model/state';
 import { generateWorld, type World } from '../world/worldgen';
@@ -111,7 +112,10 @@ export function createGame(options: NewGameOptions): GameState {
 
   const startDay = fromYmd(START_YEAR, 7, 1);
   const state: GameState = {
-    meta: { seed, packId: pack === DEFAULT_PACK ? DEFAULT_PACK_ID : pack.id, managerName, startDay },
+    meta: {
+      seed, packId: pack === DEFAULT_PACK ? DEFAULT_PACK_ID : pack.id, managerName, startDay,
+      data: { ...packDataInfo(pack), rules: pack === DEFAULT_PACK ? packRules(pack) : null },
+    },
     pack: pack === DEFAULT_PACK ? null : pack,
     today: startDay,
     season: START_YEAR,
@@ -125,7 +129,7 @@ export function createGame(options: NewGameOptions): GameState {
     players: world.players,
     comps: world.comps,
     fixtures: [],
-    transfers: { window: 1, offers: [], nextOfferId: 1, history: [], shortlist: [], installments: [], clauses: [] },
+    transfers: { window: 1, offers: [], nextOfferId: 1, history: [], shortlist: [], installments: [], clauses: [], heat: [1, 1, 1, 1, 1, 1] },
     user: { clubId, rep: world.clubs[clubId]!.rep, since: startDay, fired: false, offers: [], presets: [null, null, null], history: [], trainLog: [] },
     managers: [],
     nextManagerId: 1,
@@ -133,6 +137,7 @@ export function createGame(options: NewGameOptions): GameState {
     news: [],
     nextNewsId: 1,
     press: null,
+    media: emptyMedia(startDay),
     talk: { fixture: -1, used: 0 },
     staffPool: [],
     nextStaffId: 1,

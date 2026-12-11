@@ -321,8 +321,10 @@ describe('oyuncu dizini', () => {
     expect(isAvailable(p, g.today + 2)).toBe(false);
     expect(isAvailable(p, g.today + 3)).toBe(true);
     p.injury = null;
-    p.susp = 1;
+    p.susp[0] = 1;
     expect(isAvailable(p, g.today)).toBe(false);
+    // Ceza kapsama göredir: ligde cezalı oyuncu kupada oynayabilir.
+    expect(isAvailable(p, g.today, 1)).toBe(true);
   });
 
   it('paket: yerleşik pakette durum paketi taşımaz', () => {

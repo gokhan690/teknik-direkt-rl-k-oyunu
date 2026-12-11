@@ -3,6 +3,7 @@
 import { ageOn, toYmd, weekdayOf, type Day, type Weekday, type Ymd } from '../core/gameDate';
 import type { Club, GameState, Player } from '../model/state';
 import { bestPosition, naturalPositions, ratingAt } from '../player/rating';
+import { activeBan } from '../player/stats';
 import { fogFor, knownOf } from './fog';
 
 export interface DateView extends Ymd {
@@ -78,6 +79,8 @@ export interface PlayerRow {
   sharp: number;
   morale: number;
   injury: InjuryView | null;
+  /** Milli takım izninden dönmesine kalan gün (izinde değilse 0). */
+  away: number;
   susp: number;
   value: number;
   wage: number;
@@ -102,6 +105,11 @@ export function injuryView(state: GameState, p: Player): InjuryView | null {
   return { kind: p.injury.kind, days: p.injury.until - state.today };
 }
 
+/** Milli takım izninden dönmesine kalan gün (izinde değilse 0). */
+export function awayDays(state: GameState, p: Player): number {
+  return p.away > state.today ? p.away - state.today : 0;
+}
+
 export function fullName(p: Player): string {
   return `${p.first} ${p.last}`;
 }
@@ -118,7 +126,7 @@ export function playerRow(state: GameState, p: Player): PlayerRow {
   const s = p.stats;
   const fog = fogFor(state, p, 'row');
   const [ovr, ovrHi] = fog.range(toOverall(ratingAt(p.attrs, p.pos, best)), fog.width * 2, 1, 99);
-  const [pot, potHi] = fog.range(toStars(p.pa), Math.ceil(fog.width / 2), 1, 10);
+  const [pot, potHi] = fog.range(toStars(p.pa), Math.ceil(fog.width / 2) + (fog.raw ? 1 : 0), 1, 10);
   return {
     id: p.id,
     first: p.first,
@@ -135,7 +143,8 @@ export function playerRow(state: GameState, p: Player): PlayerRow {
     sharp: p.sharp,
     morale: p.morale,
     injury: injuryView(state, p),
-    susp: p.susp,
+    away: awayDays(state, p),
+    susp: activeBan(state, p),
     value: p.value,
     wage: p.contract?.wage ?? 0,
     contractYear: p.contract ? toYmd(p.contract.end).year : 0,

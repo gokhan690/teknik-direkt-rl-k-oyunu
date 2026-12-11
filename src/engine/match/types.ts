@@ -31,7 +31,21 @@ export const EV = {
   secondHalf: 21,
   tactic: 22,
   ownGoal: 23,
+  /** Tehlikeli giriş: top ceza sahasına ya da savunmanın arkasına ulaştı (`x` = ENTRY türü, p koşan, q pası veren). */
+  entry: 24,
+  /** YZ menajerin maç içi hamlesi (`x` = COACH türü; p ilgili oyuncu). */
+  coach: 25,
 } as const;
+
+/** Tehlikeli girişin türü (olayın `x` alanında). */
+export const ENTRY = { pass: 0, through: 1, dribble: 2, cross: 3 } as const;
+
+/**
+ * YZ menajerin hamlesi (olayın `x` alanında): kırmızı karttan sonra boşalan yeri kapatma (p kaydırılan ya da
+ * giren oyuncu), rakibin sarı kartlı bekinin üstüne oynama (p o bek), tehlike gelen kanadı kapatma
+ * (p o kanattaki savunmacı), rakibin zayıf kanadına yüklenme (maç planı; p o kanattaki rakip).
+ */
+export const COACH = { cover: 0, targetBooked: 1, guardFlank: 2, targetWeak: 3 } as const;
 
 /** Şut türleri (olayın `x` alanında taşınır). */
 export const SHOT = { close: 0, long: 1, header: 2, oneOnOne: 3, freeKick: 4, penalty: 5 } as const;
@@ -80,8 +94,10 @@ export const CT = {
   pass: 0, passOk: 1, key: 2, drib: 3, dribOk: 4, tackle: 5, intercept: 6, shot: 7, onTarget: 8, goal: 9,
   assist: 10, save: 11, foul: 12, fouled: 13, aerial: 14, aerialWon: 15, lost: 16, conceded: 17, scoredOn: 18,
   ownGoal: 19,
+  /** Kalede durduğu sürede karşılaştığı beklenen gol (kaleci puanı yalnızca kendi dönemine bakar). */
+  xgFaced: 20,
 } as const;
-export const CT_COUNT = 20;
+export const CT_COUNT = 21;
 
 export interface MatchPlayer {
   id: PlayerId;
@@ -102,6 +118,8 @@ export interface MatchPlayer {
   /** Oyuna girdiği ve çıktığı an (`elapsed` cinsinden; -1 = yok). */
   onAt: number;
   offAt: number;
+  /** Oyundan çıkarken oynadığı mevki (POS indeksi); sahadaysa ya da hiç oynamadıysa -1. */
+  playedPos: number;
   yellow: number;
   red: boolean;
   /** Maçta aldığı sakatlığın türü (-1 = yok). */
@@ -119,14 +137,26 @@ export interface MatchTeam {
   vacant: number;
   /** YZ'nin skora göre oynattığı mentalitenin tabanı. */
   baseMentality: number;
+  /** Maç planındaki yüklenilen kanat (sarı kartlı bek hedefi kalkınca buna dönülür). */
+  baseFlank: number;
   /** Kulübün haftalık antrenman odağı (6 duran top, 7 taktik uyum maça küçük katkı verir). */
   drill: number;
+  /** Maçı yöneten menajerin karakteri [risk, sabır, uyum] (1..5; kullanıcı ve menajersiz takımda 3). */
+  coach: number[];
+  /** Kendi kanatlarından yenen tehlikeli girişler [sol, merkez, sağ] (kendi bakışıyla). */
+  danger: number[];
+  /** YZ'nin en son tepki verdiği andaki `danger` (aynı girişlere iki kez tepki vermemek için). */
+  seen: number[];
+  /** Kırmızı kartla boşalıp henüz ele alınmamış mevki (-1 = yok). */
+  hole: number;
   stats: TeamStats;
 }
 
 export interface MatchState {
   fixture: number;
   clubs: [ClubId, ClubId];
+  /** Tarafsız saha (kıta kupası finali): ev sahibi avantajı uygulanmaz. Yoksa olağan maç. */
+  neutral?: boolean;
   /** Maçın RNG durumu (4 × uint32). */
   rng: number[];
   /** 0 başlamadı, 1 ilk yarı, 2 devre arası, 3 ikinci yarı, 4 bitti. */
@@ -189,6 +219,20 @@ export interface ReportPlayer {
   saves: number;
 }
 
+/** Penaltı atışlarında tek vuruş: taraf, atan oyuncu, kaledeki oyuncu (yoksa -1) ve sonuç. */
+export interface PenKick {
+  s: number;
+  p: PlayerId;
+  k: PlayerId;
+  ok: boolean;
+}
+
+/** Penaltı atışları: sonuç [ev, deplasman] ve atış sırasıyla vuruşlar. Maçın normal skoruna eklenmez. */
+export interface Shootout {
+  score: [number, number];
+  kicks: PenKick[];
+}
+
 export interface MatchReport {
   fixture: number;
   comp: number;
@@ -201,4 +245,6 @@ export interface MatchReport {
   events: MatchEvent[];
   motm: PlayerId;
   att: number;
+  /** Kupa maçı penaltılara gittiyse atışlar; gitmediyse null. Normal skor `score` içinde ayrı durur. */
+  shootout: Shootout | null;
 }

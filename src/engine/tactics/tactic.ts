@@ -4,7 +4,7 @@ import type { Duty, Tactic, TacticSlot } from '../model/state';
 import { FORMATIONS } from './formations';
 import { defaultDuty, defaultRole, roleAllowed } from './roles';
 
-export const BENCH_MAX = 9;
+export const BENCH_MAX = 12;
 
 export function slotsFor(formation: number): TacticSlot[] {
   return FORMATIONS[formation]!.slots.map((slot) => ({
@@ -28,6 +28,8 @@ export function createTactic(formation: number): Tactic {
     defLine: 2,
     passing: 2,
     focus: 0,
+    flank: 0,
+    guard: 0,
     counter: 0,
     counterPress: 0,
     timeWasting: 1,
@@ -79,7 +81,7 @@ export function tacticProblems(
   }
   if (
     !inRange(tactic.mentality, 1, 5) || !inRange(tactic.tempo, 1, 3) || !inRange(tactic.width, 1, 3) ||
-    !inRange(tactic.pressing, 1, 3) || !inRange(tactic.defLine, 1, 3) || !inRange(tactic.passing, 1, 3) || !inRange(tactic.focus, 0, 2) ||
+    !inRange(tactic.pressing, 1, 3) || !inRange(tactic.defLine, 1, 3) || !inRange(tactic.passing, 1, 3) || !inRange(tactic.focus, 0, 2) || !inRange(tactic.flank, 0, 2) || !inRange(tactic.guard, 0, 2) ||
     !inRange(tactic.counter, 0, 1) || !inRange(tactic.counterPress, 0, 1) || !inRange(tactic.timeWasting, 1, 3) ||
     !inRange(tactic.offsideTrap, 0, 1)
   ) {

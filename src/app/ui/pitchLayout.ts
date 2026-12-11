@@ -91,6 +91,7 @@ export function frameKind(event: string): FrameKind | null {
     case 'penalty':
     case 'offside':
     case 'attack':
+    case 'entry':
     case 'tackle':
     case 'freeKick':
       return '';

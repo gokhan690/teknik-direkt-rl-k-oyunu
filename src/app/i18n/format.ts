@@ -41,6 +41,11 @@ export function formatTimestamp(ms: number, locale: string): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(ms));
 }
 
+/** Açıklanan sözleşme tutarı: oyunun para birimine çevrilmeden, açıklandığı para biriminde. */
+export function formatDisclosed(amount: number, currency: string, locale = currentLocale()): string {
+  return new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount);
+}
+
 /** Para: 1 250 000 → "€1,3 Mn", 350 000 → "€350 B", 800 → "€800". Kısaltmalar çeviriden gelir. */
 export function formatMoney(t: TFunction, amount: number, locale = currentLocale()): string {
   const abs = Math.abs(amount);

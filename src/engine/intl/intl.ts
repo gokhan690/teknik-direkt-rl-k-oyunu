@@ -1,14 +1,16 @@
 /**
- * Milli takımlar: her sezon dünyadaki ülkeler tek devreli bir grup oynar (iki maç günü sezon içindeki milli
- * aralarda, kalanı sezon bitince), ardından en iyi dördü yarı final ve finale çıkar. Maçlar hızlı sonuç modeliyle
- * oynanır; çağrılan oyuncular yorulur, seyrek olarak sakatlanır, milli maç ve gol sayıları işlenir.
+ * Milli takımlar: iki sezonluk döngü. Ülkeler eleme grubunu iki sezona yayılmış maç günlerinde oynar (sezon içindeki
+ * milli aralarda birer maç günü; sığmayanlar turnuvasız yazın haziranında), puan tablosu döngü boyunca birikir.
+ * Döngünün ikinci yazında ilk dört turnuvaya çıkar: yarı final ve final. Maçlar hızlı sonuç modeliyle oynanır;
+ * çağrılan oyuncular yorulur, seyrek olarak sakatlanır, milli maç ve gol sayıları işlenir. Yaz maçlarından sonra
+ * kadro izne çıkar: eleme yazında sezon başlamadan döner, turnuva yazında kampın ilk haftalarını kaçırır.
  */
 
 import { intlNationCount, packOf } from '../world/pack';
 import { BALANCE } from '../balance';
 import { exp } from '../core/detMath';
 import { poisson } from '../core/dist';
-import { fromYmd } from '../core/gameDate';
+import { fromYmd, toYmd } from '../core/gameDate';
 import { deriveRng, type Rng } from '../core/rng';
 import { P, POS_LINE } from '../model/attrs';
 import type { GameState, IntlFixture, IntlRow, Player } from '../model/state';
@@ -26,7 +28,17 @@ const Q = BALANCE.quick;
 export const STAGE = { group: 0, semi: 1, final: 2 } as const;
 
 export function emptyIntl(): GameState['intl'] {
-  return { season: 0, table: [], fixtures: [], squads: [], history: [], called: false };
+  return { season: 0, cycle: 0, table: [], fixtures: [], squads: [], history: [], called: false };
+}
+
+/** Döngünün kaçıncı sezonu (0'dan); son sezonun yazında turnuva oynanır. */
+export function intlPhase(state: GameState): number {
+  return Math.max(0, Math.min(I.cycle - 1, state.intl.season - state.intl.cycle));
+}
+
+/** Bu sezonun yazı turnuva yazı mı. */
+export function isFinalsSeason(state: GameState): boolean {
+  return state.intl.fixtures.some((f) => f.stage !== STAGE.group);
 }
 
 function compareRows(a: IntlRow, b: IntlRow): number {
@@ -78,45 +90,91 @@ function freeDay(state: GameState, from: number, taken: ReadonlySet<number>): nu
   return best;
 }
 
-/** Sezon başı (kulüp fikstürü çıktıktan sonra): grup fikstürü ve final maçlarının yer tutucuları. */
+/** Eleme turları: az ülkede çift devreli (rövanşta ev sahibi değişir), kalabalık grupta tek devreli. */
+export function qualifierRounds(n: number): [number, number][][] {
+  const first = roundRobin(n);
+  if (n > I.doubleMax) return first;
+  return [...first, ...first.map((round) => round.map(([a, b]): [number, number] => [b, a]))];
+}
+
+/**
+ * Eleme turlarının döngü sezonlarına dağılımı: her sezonun milli aralarına birer maç günü; aralara sığmayan turlar
+ * turnuvasız sezonların yazına kalır. Dönen dizi sezon başına [sezon içi tur sayısı, yaz turu sayısı].
+ */
+export function qualifierPlan(rounds: number): [number, number][] {
+  const plan: [number, number][] = [];
+  let left = rounds;
+  for (let phase = 0; phase < I.cycle; phase++) {
+    const inSeason = Math.min(I.breaks.length, Math.ceil(left / (I.cycle - phase)));
+    plan.push([inSeason, 0]);
+    left -= inSeason;
+  }
+  for (let phase = 0; phase < I.cycle - 1 && left > 0; phase++) {
+    const summer = Math.ceil(left / (I.cycle - 1 - phase));
+    plan[phase]![1] = summer;
+    left -= summer;
+  }
+  plan[I.cycle - 1]![1] += left;
+  return plan;
+}
+
+/**
+ * Sezon başı (kulüp fikstürü çıktıktan sonra): döngü bittiyse yenisi başlar (tablo sıfırlanır); sezonun eleme maç
+ * günleri ve, döngünün son sezonundaysa, turnuva maçlarının yer tutucuları yazılır.
+ */
 export function intlNewSeason(state: GameState): void {
   const n = intlNationCount(state);
   const intl = state.intl;
+  const since = state.season - intl.cycle;
+  if (intl.table.length !== n || since < 0 || since >= I.cycle) {
+    intl.cycle = state.season;
+    intl.table = [];
+    if (n >= 2) for (let i = 0; i < n; i++) intl.table.push({ nation: i, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 });
+  }
   intl.season = state.season;
-  intl.table = [];
   intl.fixtures = [];
   intl.squads = state.nations.map(() => []);
   intl.called = false;
   if (n < 2) return;
-  for (let i = 0; i < n; i++) intl.table.push({ nation: i, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 });
+  const phase = state.season - intl.cycle;
+  const rounds = qualifierRounds(n);
+  const plan = qualifierPlan(rounds.length);
+  let first = 0;
+  for (let k = 0; k < phase; k++) first += plan[k]![0]! + plan[k]![1]!;
+  const [inSeason, summer] = plan[phase]!;
   const year = state.season;
   let lastClub = 0;
   for (const f of state.fixtures) if (f.day > lastClub) lastClub = f.day;
-  const rounds = roundRobin(n);
-  const finals = n >= 4 ? 2 : 1;
-  const summerRounds = Math.max(0, rounds.length - I.breaks.length) + finals;
-  const base = Math.max(lastClub + 3, fromYmd(year + 1, 5, 25));
-  const limit = fromYmd(year + 1, 6, 28);
-  const gap = Math.max(1, Math.min(I.summerGap, Math.floor((limit - base) / Math.max(1, summerRounds - 1))));
   const taken = new Set<number>();
   const days: number[] = [];
-  let summer = 0;
-  for (let r = 0; r < rounds.length + finals; r++) {
-    const inSeason = r < rounds.length && r < I.breaks.length;
-    const day = inSeason
-      ? freeDay(state, fromYmd(I.breaks[r]![0]! >= 7 ? year : year + 1, I.breaks[r]![0]!, I.breaks[r]![1]!), taken)
-      : base + summer++ * gap;
+  for (let r = 0; r < inSeason; r++) {
+    const [month, dayOfMonth] = I.breaks[r]!;
+    const day = freeDay(state, fromYmd(month! >= 7 ? year : year + 1, month!, dayOfMonth!), taken);
     taken.add(day);
     days.push(day);
   }
+  const finals = phase === I.cycle - 1 ? (n >= 4 ? 2 : 1) : 0;
+  const limit = fromYmd(year + 1, 6, 28);
+  const base = Math.max(lastClub + 3, fromYmd(year + 1, I.summer[0]!, I.summer[1]!));
+  const finalsBase = Math.max(lastClub + 3, fromYmd(year + 1, I.finals[0]!, I.finals[1]!));
+  // Yaz elemeleri baştan, turnuva sondan yerleşir; aradaki süre daralırsa maç arası kısalır.
+  const qualLimit = finals > 0 ? finalsBase - 3 : limit;
+  const qualGap = Math.max(1, Math.min(I.summerGap, Math.floor((qualLimit - base) / Math.max(1, summer - 1))));
+  for (let r = 0; r < summer; r++) days.push(base + r * qualGap);
   let id = 0;
-  rounds.forEach((round, r) => {
-    for (const [home, away] of round) intl.fixtures.push({ id: id++, day: days[r]!, stage: STAGE.group, home, away, hg: 0, ag: 0, pens: -1, played: false });
-  });
-  if (n >= 4) {
-    for (let k = 0; k < 2; k++) intl.fixtures.push({ id: id++, day: days[rounds.length]!, stage: STAGE.semi, home: -1, away: -1, hg: 0, ag: 0, pens: -1, played: false });
+  for (let r = 0; r < inSeason + summer; r++) {
+    for (const [home, away] of rounds[first + r]!) {
+      intl.fixtures.push({ id: id++, day: days[r]!, stage: STAGE.group, home, away, hg: 0, ag: 0, pens: -1, played: false });
+    }
   }
-  intl.fixtures.push({ id: id++, day: days[days.length - 1]!, stage: STAGE.final, home: -1, away: -1, hg: 0, ag: 0, pens: -1, played: false });
+  if (finals === 0) return;
+  const lastQual = summer > 0 ? days[days.length - 1]! : 0;
+  const semiDay = Math.max(finalsBase, lastQual + 3);
+  const finalDay = finals === 2 ? Math.min(limit, semiDay + I.summerGap) : semiDay;
+  if (finals === 2) {
+    for (let k = 0; k < 2; k++) intl.fixtures.push({ id: id++, day: semiDay, stage: STAGE.semi, home: -1, away: -1, hg: 0, ag: 0, pens: -1, played: false });
+  }
+  intl.fixtures.push({ id, day: finalDay, stage: STAGE.final, home: -1, away: -1, hg: 0, ag: 0, pens: -1, played: false });
 }
 
 /** Aday kadro: ülkenin kulüplü, sağlam oyuncuları; üç kaleci ve en iyi saha oyuncuları. */
@@ -170,6 +228,7 @@ function playSide(state: GameState, rng: Rng, xi: readonly Player[], goals: numb
   for (const p of xi) {
     p.caps++;
     p.cond = Math.max(1, p.cond - rng.int(Q.cond[0]!, Q.cond[1]!));
+    p.played = state.today;
     if (rng.float() < I.injury) {
       const kind = pickInjuryKind(rng);
       const days = injuryDays(rng, kind);
@@ -198,6 +257,20 @@ function playFixture(state: GameState, f: IntlFixture): void {
   if (f.stage !== STAGE.group && f.hg === f.ag) f.pens = rng.float() < 0.5 + diff / 4 ? 0 : 1;
   playSide(state, rng, xi[0]!, f.hg);
   playSide(state, rng, xi[1]!, f.ag);
+  // Yaz maçı (kulüp sezonu bitti): kadro maçtan sonra izne çıkar; turnuva oynayan daha geç döner.
+  const month = toYmd(f.day).month;
+  if (month === 5 || month === 6) {
+    const back = f.day + (f.stage === STAGE.group ? I.restQual : I.restFinals);
+    let count = 0;
+    for (const squad of squads) {
+      for (const p of squad) {
+        if (p.away >= back) continue;
+        if (p.away <= state.today && p.clubId === state.user.clubId) count++;
+        p.away = back;
+      }
+    }
+    if (count > 0) addInboxItem(state, 'inbox.intlLeave', { count, days: back - state.today }, { t: 'intl', id: 0 });
+  }
   if (f.stage === STAGE.group) {
     const h = intl.table.find((r) => r.nation === f.home)!;
     const a = intl.table.find((r) => r.nation === f.away)!;
@@ -237,7 +310,9 @@ function progress(state: GameState): void {
   if (group.some((f) => !f.played)) return;
   const order = [...intl.table].sort(compareRows).map((r) => r.nation);
   const semis = intl.fixtures.filter((f) => f.stage === STAGE.semi);
-  const final = intl.fixtures.find((f) => f.stage === STAGE.final)!;
+  const final = intl.fixtures.find((f) => f.stage === STAGE.final);
+  // Turnuvasız yaz: elemeler sürer, tablo sonraki sezona taşınır.
+  if (!final) return;
   if (semis.length === 2) {
     if (semis[0]!.home < 0) {
       semis[0]!.home = order[0]!;

@@ -5,11 +5,14 @@
  */
 
 import { BALANCE } from '../balance';
-import { fromYmd } from '../core/gameDate';
+import { clamp } from '../core/detMath';
+import { ageOn, fromYmd } from '../core/gameDate';
+import { stableUnit } from '../core/rng';
 import { earn, L, spend } from '../finance/ledger';
 import type { Club, ContractTerms, DealTerms, GameState, Player, TransferKind } from '../model/state';
-import { rankInSquad } from '../player/groups';
-import { marketValue, roundMoney } from '../player/value';
+import { pushDeal } from '../player/deals';
+import { groupOf as groupOfPlayer, rankInSquad } from '../player/groups';
+import { roundMoney, valueOf } from '../player/value';
 import { addInboxItem } from '../sim/inbox';
 import { addNews } from '../sim/news';
 import { playerOf, squadOf } from '../world/lookup';
@@ -21,6 +24,7 @@ export { GROUP_MIN, GROUP_OF_POS, GROUP_TARGET, groupCounts, groupOf } from '../
 export { contractEnd, isInterested, wageDemandFor } from './contract';
 
 const T = BALANCE.transfer;
+const E = BALANCE.economy;
 
 export function fullName(p: Player): string {
   return `${p.first} ${p.last}`;
@@ -31,7 +35,19 @@ export function ownerOf(player: Player): number | null {
   return player.loan ? player.loan.from : player.clubId;
 }
 
-/** Satıcı kulübün istediği bedel. */
+/**
+ * Sahibi kulübün genç oyuncusuna biçtiği prim. Kulüp kendi oyuncusunun potansiyelini bilir, ama bunu fiyata
+ * kaba basamaklarla ve kendine özgü bir yanılgıyla yansıtır: yüksek bedel "kulüp ona güveniyor" der, potansiyeli
+ * ele vermez (aynı basamağa çok farklı potansiyeller düşer).
+ */
+export function ownerPremium(state: GameState, player: Player, owner: number): number {
+  if (ageOn(player.birth, state.today) > E.rateAge) return 1;
+  const noise = (stableUnit(state.meta.seed, 'rate', owner, player.id) * 2 - 1) * E.rateNoise;
+  const step = clamp(Math.floor((player.pa - player.ca + noise) / E.rateStep), 0, E.ratePremium.length - 1);
+  return E.ratePremium[step]!;
+}
+
+/** Satıcı kulübün istediği bedel: piyasa tahmini × kadrodaki yeri × (gençse) kulübün ona biçtiği prim. */
 export function askingPrice(state: GameState, player: Player): number {
   const owner = ownerOf(player);
   if (owner === null) return 0;
@@ -39,9 +55,27 @@ export function askingPrice(state: GameState, player: Player): number {
   const rank = rankInSquad(squadOf(state, club), player);
   let factor = T.asking;
   if (player.listed) factor *= T.listedFactor;
-  else if (rank < 4) factor *= T.keyFactor;
-  else if (rank < 11) factor *= 1.2;
+  else {
+    if (rank < 4) factor *= T.keyFactor;
+    else if (rank < 11) factor *= 1.2;
+    factor *= ownerPremium(state, player, owner);
+  }
   return roundMoney(player.value * factor);
+}
+
+/** Emsal: ödenen bonservis, oyuncunun mevki grubundaki piyasa çarpanını bedel / tahmin oranına doğru iter. */
+function feedHeat(state: GameState, player: Player, fee: number): void {
+  if (fee <= 0 || player.value <= 0) return;
+  const heat = state.transfers.heat;
+  const group = groupOfPlayer(player);
+  const ratio = clamp(fee / (player.value * E.feeNorm), 0.5, 2);
+  heat[group] = clamp(heat[group]! * (1 + E.heatAlpha * (ratio - 1)), E.heatRange[0]!, E.heatRange[1]!);
+}
+
+/** Emsal çarpanları haftada bir 1'e doğru geri çekilir. */
+export function coolHeat(state: GameState): void {
+  const heat = state.transfers.heat;
+  for (let g = 0; g < heat.length; g++) heat[g] = heat[g]! + E.heatBack * (1 - heat[g]!);
 }
 
 function removeFromSquad(club: Club, playerId: number): void {
@@ -70,8 +104,11 @@ export function detachFromClub(state: GameState, player: Player): void {
   player.talked = 0;
 }
 
-function record(state: GameState, player: Player, from: number | null, to: number | null, fee: number, kind: TransferKind): void {
+function record(
+  state: GameState, player: Player, from: number | null, to: number | null, fee: number, kind: TransferKind, value = player.value,
+): void {
   state.transfers.history.push({ day: state.today, player: player.id, name: fullName(player), from, to, fee, kind });
+  if (kind === 'transfer' || kind === 'free' || kind === 'loan') pushDeal(state, player, from, to, fee, kind, value);
   if (kind === 'transfer' && fee >= BALANCE.news.feeMin && from !== null && to !== null) {
     addNews(state, 'news.transfer', { player: fullName(player), from: state.clubs[from]!.name, to: state.clubs[to]!.name, fee }, { t: 'player', id: player.id });
   }
@@ -92,6 +129,8 @@ export function executeTransfer(state: GameState, player: Player, to: Club, deal
   const fromId = player.clubId;
   const user = state.user.clubId;
   const total = fromId === null ? 0 : deal.fee + deal.later;
+  const estimate = player.value;
+  if (fromId !== null) feedHeat(state, player, total);
   if (fromId !== null) {
     detachFromClub(state, player);
     paySellOn(state, player.id, fromId, total);
@@ -112,8 +151,8 @@ export function executeTransfer(state: GameState, player: Player, to: Club, deal
   player.wantAway = false;
   player.talked = 0;
   player.morale = Math.max(player.morale, 65);
-  player.value = marketValue(player, state.today);
-  record(state, player, fromId, to.id, total, fromId === null ? 'free' : 'transfer');
+  player.value = valueOf(state, player);
+  record(state, player, fromId, to.id, total, fromId === null ? 'free' : 'transfer', estimate);
   closeOffersFor(state, player.id);
   state.transfers.shortlist = state.transfers.shortlist.filter((id) => id !== player.id);
   if (fromId === user) {
@@ -130,7 +169,7 @@ export function signRenewal(state: GameState, player: Player, club: Club, terms:
   if (terms.signing > 0) spend(club, L.signing, Math.round(terms.signing));
   player.pre = null;
   player.morale = Math.min(100, player.morale + 5);
-  player.value = marketValue(player, state.today);
+  player.value = valueOf(state, player);
 }
 
 /** Oyuncuyu serbest bırakır (sözleşme feshi ya da sözleşme bitimi). */
@@ -143,7 +182,7 @@ export function releasePlayer(state: GameState, player: Player, kind: TransferKi
   player.joined = state.today;
   player.listed = false;
   player.forLoan = false;
-  player.value = marketValue(player, state.today);
+  player.value = valueOf(state, player);
   record(state, player, fromId, null, 0, kind);
   closeOffersFor(state, player.id);
 }

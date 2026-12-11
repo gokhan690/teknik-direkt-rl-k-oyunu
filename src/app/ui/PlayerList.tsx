@@ -104,6 +104,7 @@ export function PlayerList({ rows, catalog, columns, onSelect, showClub = false,
                     {showLineup && row.lineup === 0 && <Chip tone="accent">{t('squad.xi')}</Chip>}
                     {showLineup && row.lineup === 1 && <Chip>{t('squad.bench')}</Chip>}
                     {row.injury && <Chip tone="danger">{t('player.injuredDays', { count: row.injury.days })}</Chip>}
+                    {row.away > 0 && <Chip tone="warn">{t('player.awayDays', { count: row.away })}</Chip>}
                     {row.susp > 0 && <Chip tone="warn">{t('player.suspended', { count: row.susp })}</Chip>}
                     {row.listed && <Chip tone="warn">{t('player.listed')}</Chip>}
                     {showClub && <span className="truncate">{row.club ? row.club.short : t('player.freeAgent')}</span>}

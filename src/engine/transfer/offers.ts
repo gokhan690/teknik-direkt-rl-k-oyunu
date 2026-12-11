@@ -18,10 +18,12 @@ import { roundMoney } from '../player/value';
 import { addInboxItem } from '../sim/inbox';
 import { findPlayer, playerOf, squadOf } from '../world/lookup';
 import { negotiate, standardTerms, validTerms, type ContractAnswer } from './contract';
+import { replacementReadiness } from './readiness';
 import { budgetCost, cashDeal, cleanDeal, dealCost, dealValue, extrasValue, validDeal } from './deal';
 import {
   askingPrice, executeTransfer, fullName, hasForeignRoom, isWindowOpen, loansIn, ownerOf, releasePlayer, signRenewal, startLoan,
 } from './market';
+import { attachRivals, beatingTerms, chooseAmong, liveRivals, rivalSigns } from './rivals';
 
 const T = BALANCE.transfer;
 const C = BALANCE.contract;
@@ -53,7 +55,7 @@ function inCooldown(state: GameState, playerId: number): boolean {
 function pushOffer(state: GameState, kind: OfferKind, player: Player, from: number, to: number | null, terms: DealTerms, status: Offer['status']): Offer {
   const offer: Offer = {
     id: state.transfers.nextOfferId++, kind, player: player.id, from, to, terms, counter: null, rounds: 0, contract: null,
-    talks: null, day: state.today, status,
+    talks: null, rivals: [], day: state.today, status,
   };
   state.transfers.offers.push(offer);
   return offer;
@@ -70,20 +72,33 @@ function sellerThin(state: GameState, seller: Club, player: Player): boolean {
 
 function respondTransfer(state: GameState, offer: Offer, player: Player, seller: Club): void {
   const u = deriveRng(state.meta.seed, 'offer', offer.id, offer.rounds).float();
-  const asking = askingPrice(state, player);
   const value = dealValue(offer.terms, player.value);
   const ref = { t: 'offer', id: offer.id };
   const thin = sellerThin(state, seller, player);
+  // Yedek hazırlığı: satıcı as oyuncusunun yerini dolduramayacaksa bedeli yükseltir; dönemin son günlerinde
+  // açıkta kalacaksa hiç satmaz (yerine adam alacak vakti yoktur).
+  const ready = thin ? null : replacementReadiness(state, seller, player);
+  if (ready && ready.level === 2 && ready.daysLeft >= 0 && ready.daysLeft <= T.deadlineDays) {
+    offer.status = 'rejected';
+    addInboxItem(state, 'inbox.offerRejectedNoCover', { player: fullName(player), club: seller.name, days: ready.daysLeft }, ref);
+    return;
+  }
+  const premium = ready && ready.level > 0 ? T.coverPremium[ready.level - 1]! : 1;
+  const asking = askingPrice(state, player) * premium;
   if (!thin && value >= asking * (0.9 + 0.15 * u) && offer.terms.fee >= asking * T.minUpfront * 0.9) {
     offer.status = 'agreed';
     addInboxItem(state, 'inbox.offerAccepted', { player: fullName(player), club: seller.name, fee: offer.terms.fee + offer.terms.later }, ref);
+    attachRivals(state, offer, player);
   } else if (!thin && value >= asking * 0.55 && offer.rounds < T.maxRounds) {
     const target = asking * (1 + 0.1 * u - 0.05 * offer.rounds);
     const fee = roundMoney(Math.max(target - extrasValue(offer.terms, player.value), target * T.minUpfront, offer.terms.fee));
     offer.counter = { ...offer.terms, fee };
     offer.status = 'countered';
     offer.rounds++;
-    addInboxItem(state, 'inbox.offerCountered', { player: fullName(player), club: seller.name, fee: fee + offer.terms.later }, ref);
+    addInboxItem(
+      state, premium > 1 ? 'inbox.offerCounteredNoCover' : 'inbox.offerCountered',
+      { player: fullName(player), club: seller.name, fee: fee + offer.terms.later }, ref,
+    );
   } else {
     offer.status = 'rejected';
     addInboxItem(state, 'inbox.offerRejected', { player: fullName(player), club: seller.name }, ref);
@@ -153,10 +168,13 @@ export function resolveOffers(state: GameState): boolean {
       else respondTransfer(state, offer, player, seller);
       attention = true;
     } else if (age > 10 || (!isWindowOpen(state) && (offer.kind === 'transfer' || offer.kind === 'loan') && offer.to !== null && offer.status !== 'agreed' && age > 3)) {
+      const waiting = offer.status === 'agreed' && offer.from === user && offer.rivals.length > 0;
       offer.status = 'withdrawn';
       if (offer.kind !== 'renew' && (offer.from === user || offer.to === user)) {
         addInboxItem(state, 'inbox.offerExpired', { player: fullName(player) }, { t: 'offer', id: offer.id });
       }
+      // Kullanıcı sözleşmeyi bağlamadıysa bekleyen rakip oyuncuyu alır.
+      if (waiting && rivalSigns(state, offer, player)) attention = true;
     }
   }
   // Kapanmış tekliflerden yalnızca son 30'u tutulur.
@@ -209,13 +227,13 @@ export function makeOffer(state: GameState, playerId: number, input: number | Of
   }
   if (owner === club.id) bad('ownPlayer');
   if (!hasForeignRoom(state, club, player)) bad('foreignLimit');
-  if (owner === null) return pushOffer(state, 'transfer', player, club.id, null, cashDeal(0), 'agreed');
+  if (owner === null) return withRivals(state, pushOffer(state, 'transfer', player, club.id, null, cashDeal(0), 'agreed'), player);
   if (player.loan) bad('onLoan');
 
   if (kind === 'pre') {
     if (player.pre) bad('preSigned');
     if (!player.contract || player.contract.end - state.today > T.preContractDays) bad('preTooEarly');
-    return pushOffer(state, 'pre', player, club.id, owner, cashDeal(0), 'agreed');
+    return withRivals(state, pushOffer(state, 'pre', player, club.id, owner, cashDeal(0), 'agreed'), player);
   }
   if (!isWindowOpen(state)) bad('windowClosed');
   const terms = fullTerms(spec.terms, kind);
@@ -224,6 +242,11 @@ export function makeOffer(state: GameState, playerId: number, input: number | Of
     if (terms.fee > club.fin.transferBudget) bad('budget');
   } else if (budgetCost(terms) > club.fin.transferBudget) bad('budget');
   return pushOffer(state, kind, player, club.id, owner, terms, 'pending');
+}
+
+function withRivals(state: GameState, offer: Offer, player: Player): Offer {
+  attachRivals(state, offer, player);
+  return offer;
 }
 
 function ownOffer(state: GameState, offerId: number): Offer {
@@ -265,6 +288,7 @@ export function acceptCounter(state: GameState, offerId: number): void {
   offer.terms = offer.counter;
   offer.counter = null;
   offer.status = 'agreed';
+  attachRivals(state, offer, player);
 }
 
 export function withdrawOffer(state: GameState, offerId: number): void {
@@ -308,6 +332,26 @@ export function proposeContract(state: GameState, offerId: number, terms: Contra
   const answer = negotiate(state, offer, player, club, terms);
   if (!answer.accepted) return answer;
   const clean = offer.talks!.ask;
+  // Başka talip varsa oyuncu paketleri karşılaştırır: kazanç, forma süresi, kulüp düzeyi.
+  const rivals = renew ? [] : liveRivals(state, offer, player);
+  if (rivals.length > 0) {
+    const pick = chooseAmong(state, player, club.id, clean, rivals);
+    if (pick.winner !== 0) {
+      const talks = offer.talks!;
+      const chosen = state.clubs[rivals[pick.winner - 1]!.club]!;
+      const rival = { club: chosen.id, name: chosen.name, why: pick.reason };
+      talks.patience = Math.max(0, talks.patience - 1);
+      if (talks.patience === 0) {
+        offer.status = 'rejected';
+        offer.day = state.today;
+        const signed = rivalSigns(state, offer, player);
+        return { accepted: false, demand: answer.demand, ask: null, reason: signed ? 'rivalSigned' : 'walkedAway', patience: 0, rounds: talks.rounds, rival };
+      }
+      const better = beatingTerms(state, player, club.id, clean, rivals);
+      if (better) talks.ask = better;
+      return { accepted: false, demand: answer.demand, ask: better, reason: 'rival', patience: talks.patience, rounds: talks.rounds, rival };
+    }
+  }
   offer.contract = clean;
   offer.status = 'done';
   if (renew) signRenewal(state, player, club, clean);

@@ -8,6 +8,7 @@
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import {
   acknowledgeSeasonEnd, advance, createGame, decodeSaveFile, DEFAULT_PACK, deserializeGame, encodeSaveFile,
@@ -84,7 +85,12 @@ function buildSample(): GameState {
   game.transfers.offers.push({
     id: game.transfers.nextOfferId++, kind: 'transfer', player: others[0]!.id, from: 1, to: 0, terms: deal,
     counter: { ...deal, fee: 2000 }, rounds: 1, contract: null, talks: null, day: game.today, status: 'countered',
+    rivals: [{ club: 2, terms: { ...terms, signing: 0, clause: 0 } }],
   });
+  // Piyasa endeksi (v15): forvet pazarı ısınmış. Serbest transfer yukarıda oyuncunun işlem geçmişine yazıldı.
+  game.transfers.heat[5] = 1.04;
+  // Rakip kulübün izleme listesi (v15).
+  game.clubs[2]!.watch.push({ player: others[0]!.id, know: 27 });
   const loaned = others[1]!;
   game.clubs[0]!.squad = game.clubs[0]!.squad.filter((id) => id !== loaned.id);
   game.clubs[0]!.tactic.bench = game.clubs[0]!.tactic.bench.filter((id) => id !== loaned.id);
@@ -118,7 +124,7 @@ function buildSample(): GameState {
   // Şema v10: bir haber, yanıtlanmamış maç önü toplantısı ve kayıtlı bir taktik düzeni.
   if (game.news.length === 0) game.news.push({ id: game.nextNewsId++, day: game.today, key: 'news.champion', params: { club: 'A', comp: 'B' }, ref: { t: 'club', id: 0 } });
   const upcoming = game.fixtures.find((f) => !f.played && (f.home === 1 || f.away === 1))!;
-  game.press = { fixture: upcoming.id, phase: 0, topics: [0, 2], promised: 1 };
+  game.press = { fixture: upcoming.id, phase: 0, topics: [0, 2], asks: [{ journalist: -1, player: -1, n: 0 }, { journalist: -1, player: -1, n: 0 }], fit: [], promised: 1 };
   game.user.presets[0] = JSON.parse(JSON.stringify(club.tactic)) as typeof club.tactic;
   // Şema v11: verilmiş bir söz, ayrılmak isteyen bir oyuncu ve yapılmış bir maç önü konuşması.
   const mine = game.players.filter((p) => p.clubId === club.id);
@@ -205,6 +211,45 @@ describe('kayıt örnekleri', () => {
     const again = deserializeGame(serializeGame(game));
     expect(hashGame(again)).toBe(hashGame(game));
   }, 60000);
+
+  it('v14 dünya kaydı (altı ülke, eski dört gruplu kıta kupaları) açılır; sezon eski düzende biter, yenisi yeni düzende kurulur', () => {
+    // Dosya, v14 şemasının son commit'indeki motorla üretildi (altı ülke, ülke başına 6 + 4 kulüp, 75. gün): kıta
+    // kupaları grup aşamasının ortasında. Var olan örnek asla değiştirilmez.
+    const envelope = decodeSaveFile(gunzipSync(readFileSync(path.join(dir, 'v14-world.json.gz'))).toString('utf8'));
+    expect(envelope.schemaVersion).toBe(14);
+    const game = deserializeGame(envelope);
+    expect(game.meta).toMatchObject({ seed: 'ornek-dunya', managerName: 'Örnek Menajer' });
+    expect(stateProblems(game)).toEqual([]);
+    const continental = () => game.cups.filter((c) => c.nation < 0);
+    // Süren kupalar eski düzeninde kalır: dört grup, tek maçlı eleme, ön eleme ve kıta listesi yok.
+    expect(continental().map((c) => [c.groups.length, c.direct, c.qual, c.rounds.every((r) => r.legs === 1)])).toEqual([[4, 0, null, true], [4, 0, null, true]]);
+    expect(game.clubs.every((c) => c.euro.length === 0)).toBe(true);
+    for (const cup of continental()) expect(runQuery(game, 'cup', { id: cup.id }).phase).toBe(false);
+    const season = game.season;
+    const manager = { ...game.user, history: [...game.user.history] };
+    while (game.season === season) {
+      play(game, 7);
+      expect(stateProblems(game)).toEqual([]);
+    }
+    const archive = game.archive[game.archive.length - 1]!;
+    for (const cup of archive.cups.filter((c) => c.nation < 0)) expect(cup.winner).toBeGreaterThanOrEqual(0);
+    expect(archive.cups.filter((c) => c.nation < 0)).toHaveLength(2);
+    // Menajer profili ve kariyer geçmişi korunur; biten sezon geçmişe eklenir.
+    expect(game.meta.managerName).toBe('Örnek Menajer');
+    expect(game.user.history.slice(0, manager.history.length)).toEqual(manager.history);
+    expect(game.user.history.length).toBe(manager.history.length + 1);
+    // Yeni sezonda kıta kupaları yeni düzende kurulur: tek lig aşaması, çift maçlı turlar, tek maçlı final.
+    expect(continental().length).toBeGreaterThanOrEqual(2);
+    for (const cup of continental()) {
+      expect(cup.groups.length).toBeLessThanOrEqual(1);
+      expect(cup.direct).toBeGreaterThan(0);
+      expect(cup.rounds.map((r) => r.legs)).toEqual([...cup.rounds.slice(1).map(() => 2), 1]);
+    }
+    play(game, 120);
+    expect(stateProblems(game)).toEqual([]);
+    const again = deserializeGame(serializeGame(game));
+    expect(hashGame(again)).toBe(hashGame(game));
+  }, 120000);
 
   it('desteklenmeyen eski sürümler anlaşılır hatayla reddedilir', () => {
     for (let version = 1; version < MIN_SUPPORTED_VERSION; version++) {

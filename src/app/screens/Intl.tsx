@@ -51,6 +51,10 @@ export function Intl() {
         <>
           <section>
             <SectionTitle>{t('intl.league', { season: view.season })}</SectionTitle>
+            <p className="px-1 pb-2 text-[12px] text-muted" data-testid="intl-cycle">
+              {t('intl.cycle', { from: view.cycle.from, to: view.cycle.finalsYear, phase: view.cycle.phase, phases: view.cycle.phases })}{' '}
+              {t(view.cycle.finals ? 'intl.summerFinals' : 'intl.summerQual', { year: view.season + 1 })}
+            </p>
             <div className="overflow-hidden rounded-xl border border-line bg-surface">
               <div className="flex items-center gap-2 border-b border-line px-3 py-1.5 text-[11px] text-muted">
                 <span className="w-5">#</span>

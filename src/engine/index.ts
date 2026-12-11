@@ -67,11 +67,12 @@ export {
   type QueryType,
 } from './sim/queries';
 export {
-  acknowledgeSeasonEnd, autoPickUserLineup, finishUserMatch, setUserFormation, setUserTactic, startUserMatch, stepUserMatch,
+  acknowledgeSeasonEnd, autoPickUserLineup, chooseRotation, finishUserMatch, setUserFormation, setUserTactic, startUserMatch, stepUserMatch,
   loadPreset, savePreset, userMatchTactic, userSubstitute,
 } from './sim/userMatch';
 export type { TacticProblem } from './tactics/tactic';
 export type { ContractAnswer } from './transfer/contract';
+export { setEuroList } from './comp/cup';
 export {
   acceptCounter, counterOffer, makeOffer, openRenewal, proposeContract, releaseOwnPlayer, renewContract, respondOffer,
   reviseOffer, setForLoan, setListed, simpleTerms, toggleShortlist, withdrawOffer, type CounterResult, type OfferInput,
@@ -81,11 +82,13 @@ export type {
   ClubView, CompRef, FixturesArgs, FixturesView, FixtureView, SeasonSummaryView, StatLine, StatsView, TableRowView,
   TableView,
 } from './views/comp';
+export type { DataInfoView, PlayerDataView } from './views/data';
 export type { HomeView, InboxItemView, ShellView } from './views/home';
 export type { MatchPlayerView, MatchView, ReportView } from './views/matchView';
+export type { DiagnosisView, EntryView, FlankView } from './views/diagnosis';
 export type { FacilitiesView, FacilityRow } from './views/facilities';
 export type { ScoutingView, TrainingView, YouthRow, YouthView } from './views/staff';
-export type { CupRef, CupRoundView, CupRowView, CupTag, CupTieView, CupView, NationRankRow } from './views/cup';
+export type { CupRef, CupRoundView, CupRowView, CupTag, CupTieView, CupView, EuroListRow, EuroListView, NationRankRow } from './views/cup';
 export { TEAM_FOCUS_COUNT, setPlayerFocus, setPlayerRetrain, setTraining } from './player/training';
 export { cancelScouting, startScouting } from './scout/scouting';
 export { promoteUserYouth, releaseUserYouth } from './youth/u19';
@@ -95,8 +98,10 @@ export type { HistoryLineView, PlayerView, SearchArgs, SearchView, SquadView } f
 export type { CatalogView, TacticPlayerView, TacticView } from './views/tacticView';
 export { takeJob } from './career/jobs';
 export type { CareerView, JobRow } from './views/career';
-export { answerPress, type PressOutcome } from './career/press';
-export type { NewsItemView, PressView } from './views/press';
+export { answerPress, type PressOutcome, type PressReaction } from './career/press';
+export type { BriefView, LegBrief, RotationRowView, RotationView } from './views/brief';
+export type { CoverView } from './views/money';
+export type { JournalistView, MediaView, NewsItemView, PledgeView, PressMemoryView, PressQuestionView, PressView } from './views/press';
 export { talkToPlayer, teamTalk, type TalkOutcome, type TeamTalkOutcome } from './dynamics/talks';
 export type { MoodFactor } from './dynamics/dynamics';
 export { fireStaff, hireStaff } from './staff/staff';

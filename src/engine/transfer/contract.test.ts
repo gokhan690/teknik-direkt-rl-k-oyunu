@@ -22,7 +22,7 @@ function setup(seed = 'sozlesme'): { g: GameState; player: Player; offer: Offer 
   const player = g.players.filter((p) => p.clubId === null).sort((a, b) => b.ca - a.ca)[0]!;
   const offer: Offer = {
     id: g.transfers.nextOfferId++, kind: 'transfer', player: player.id, from: small.id, to: null, terms: cashDeal(0), counter: null,
-    rounds: 0, contract: null, talks: null, day: g.today, status: 'agreed',
+    rounds: 0, contract: null, talks: null, rivals: [], day: g.today, status: 'agreed',
   };
   g.transfers.offers.push(offer);
   return { g, player, offer };

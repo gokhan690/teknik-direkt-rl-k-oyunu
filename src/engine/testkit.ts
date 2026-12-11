@@ -42,3 +42,16 @@ export function playUntilSeason(state: GameState, season: number): void {
 export function playToFirstMatch(state: GameState): void {
   for (let guard = 0; guard < 400 && state.pending === null; guard++) advance(state, { maxDays: 30 });
 }
+
+/**
+ * Kayıtlı senaryo araması: `prefix`, `prefix-1`, `prefix-2`… tohumlarını sırayla dener ve koşulu sağlayan ilkini
+ * döndürür. Denge katsayıları değişince belirli bir tohumdaki maç başka bitebilir; senaryo testleri (ör. "kupa
+ * finali berabere biter") tohumu elle yazmak yerine böyle bulur. Arama belirlenimcidir.
+ */
+export function findSeed(prefix: string, ok: (seed: string) => boolean, tries = 80): string {
+  for (let i = 0; i < tries; i++) {
+    const seed = i === 0 ? prefix : `${prefix}-${i}`;
+    if (ok(seed)) return seed;
+  }
+  throw new Error(`findSeed: '${prefix}' için ${tries} denemede uygun tohum yok`);
+}

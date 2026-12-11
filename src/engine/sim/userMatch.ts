@@ -4,6 +4,7 @@
  */
 
 import { pressAfterMatch } from '../career/press';
+import { applyRotation } from '../career/rotation';
 import { expectedIncome } from '../finance/finance';
 import { EngineError } from '../model/errors';
 import type { Fixture, GameState, Tactic } from '../model/state';
@@ -12,7 +13,8 @@ import type { MatchReport, MatchState } from '../match/types';
 import { FORMATION_COUNT } from '../tactics/formations';
 import { pickLineup } from '../tactics/select';
 import { changeFormation, cloneTactic, tacticProblems } from '../tactics/tactic';
-import { isAvailable, squadOf } from '../world/lookup';
+import { nextDisc } from '../player/stats';
+import { benchFor, canPlay, squadOf } from '../world/lookup';
 import { applyMatchResult, setupMatch } from './matchday';
 
 const HALF = 2700;
@@ -82,7 +84,10 @@ export function finishUserMatch(state: GameState): MatchReport {
     playToEnd(ms);
   }
   const report = applyMatchResult(state, fixture, ms, (club) => expectedIncome(state, club));
-  pressAfterMatch(state, fixture);
+  const side = userSide(state, fixture);
+  const starters = new Set<number>();
+  for (const p of ms.players) if (p.side === side && p.onAt === 0) starters.add(p.id);
+  pressAfterMatch(state, fixture, starters);
   state.live = null;
   state.pending = null;
   return report;
@@ -133,11 +138,21 @@ export function setUserFormation(state: GameState, formation: number): void {
   tactic.bench = bench;
 }
 
+/**
+ * Rotasyon kararı (bkz. career/rotation.ts): 0 en güçlü 11, 1 yorgunları dinlendir, 2 ikinci 11. Sıradaki maçın
+ * kadrosunu buna göre kurar.
+ */
+export function chooseRotation(state: GameState, level: number): void {
+  if (state.live !== null) bad('matchInProgress');
+  if (!Number.isInteger(level) || !applyRotation(state, level)) bad('rotation');
+}
+
 /** İlk 11 ve yedekleri otomatik seçer (diziliş ve talimatlar korunur). */
 export function autoPickUserLineup(state: GameState): void {
   if (state.live !== null) bad('matchInProgress');
   const club = state.clubs[state.user.clubId]!;
-  pickLineup(club.tactic, squadOf(state, club), (p) => isAvailable(p, state.today), state.comps[club.comp]!.rules.bench, false);
+  const disc = nextDisc(state, club.id);
+  pickLineup(club.tactic, squadOf(state, club), (p) => canPlay(state, club, p, disc), benchFor(state, club, disc), false);
 }
 
 
@@ -173,6 +188,7 @@ export function loadPreset(state: GameState, slot: number): void {
   next.freeKicks = check(next.freeKicks);
   next.corners = check(next.corners);
   next.captain = check(next.captain);
-  pickLineup(next, squadOf(state, club), (p) => isAvailable(p, state.today), state.comps[club.comp]!.rules.bench, true);
+  const disc = nextDisc(state, club.id);
+  pickLineup(next, squadOf(state, club), (p) => canPlay(state, club, p, disc), benchFor(state, club, disc), true);
   club.tactic = next;
 }

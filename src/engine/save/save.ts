@@ -6,19 +6,21 @@
  * dizisine `vN → vN+1` adımı eklenir. Durum düz veridir; her üst düzey alan bir parçadır.
  */
 
+import { coachTraits } from '../career/coach';
 import { canonicalParse, canonicalStringify, hashHex } from '../core/hash';
-import { fromYmd, type Day } from '../core/gameDate';
+import { fromYmd, toYmd, type Day } from '../core/gameDate';
 import { DEFAULT_PACK } from '../datapack/defaultPack';
-import type { DataPack } from '../datapack/schema';
+import { packDataInfo, packRules, type DataPack, type PackRules, type PackSquadPlayer } from '../datapack/schema';
 import { createTable } from '../comp/table';
 import { annualIncome } from '../finance/income';
 import { EngineError } from '../model/errors';
 import { stateProblems } from '../model/integrity';
 import { ENGINE_VERSION, type GameState } from '../model/state';
 import { initialKnown } from '../scout/scouting';
+import { playerDataOf } from '../world/packData';
 
 export const SAVE_FORMAT = 'tdsave';
-export const SCHEMA_VERSION = 14;
+export const SCHEMA_VERSION = 15;
 /** Açılabilen en eski şema sürümü. Daha eskisi `save.tooOld` ile reddedilir (v1 = Faz 0 iskeleti). */
 export const MIN_SUPPORTED_VERSION = 2;
 
@@ -259,7 +261,134 @@ function v13to14(chunks: SaveChunks): SaveChunks {
   };
 }
 
-export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14];
+/**
+ * v14 → v15 (penaltı atışları ve maç puanı düzeltmeleri): maç raporunda atış kaydı; süren maçta oyuncunun
+ * çıkarken oynadığı mevki ve kalecinin kendi döneminde karşılaştığı beklenen gol sayacı. Süren maçta o an
+ * kalede duran oyuncuya rakibin o ana kadarki beklenen golü yazılır (maçı baştan beri o oynamış sayılır);
+ * daha önce çıkmış oyuncuların oynadığı mevki bilinmediği için -1 kalır (en yatkın mevkiye düşer).
+ */
+function v14to15(chunks: SaveChunks): SaveChunks {
+  // Taktiğe "yüklenilen kanat" eklendi (yok = 0).
+  const flank = (t: Raw): Raw => ({ ...t, flank: 0, guard: 0 });
+  const seed = (chunks.meta as Raw).seed as string;
+  const sim = chunks.sim as Raw;
+  const user = sim.user as Raw;
+  const live = chunks.live as Raw | null;
+  const last = chunks.lastMatch as Raw | null;
+  const transfers = chunks.transfers as Raw;
+  let nextLive = live;
+  if (live) {
+    const teams = live.teams as Raw[];
+    const keepers = teams.map((t) => (t.xi as number[])[0] ?? -1);
+    nextLive = {
+      ...live,
+      players: (live.players as Raw[]).map((p, index) => {
+        const c = [...(p.c as number[])];
+        while (c.length < 21) c.push(0);
+        const side = keepers.indexOf(index);
+        if (side >= 0) c[20] = ((teams[1 - side]!.stats as Raw).xg as number) ?? 0;
+        return { ...p, playedPos: -1, c };
+      }),
+      // Menajer karakteri ve tehlike sayaçları: süren maç yansız yardımcıyla, sayaçlar sıfırdan devam eder.
+      teams: teams.map((t) => ({
+        ...t, tactic: flank(t.tactic as Raw), baseFlank: 0, coach: [3, 3, 0], danger: [0, 0, 0], seen: [0, 0, 0], hole: -1,
+      })),
+    };
+  }
+  // İstatistik artık kulüp + yarışma satırlarında, kart birikimi ve ceza kapsamına göre tutulur. Eski kayıtta
+  // ayrım yok: süren sezonun toplamı lig satırına, kart ve ceza lig kapsamına yazılır; geçmiş sezon satırları
+  // "hepsi" (-1) olarak kalır.
+  const compOfClub = new Map<number, number>();
+  for (const c of chunks.clubs as Raw[]) compOfClub.set(c.id as number, c.comp as number);
+  const player = (p: Raw): Raw => {
+    const stats = p.stats as Raw;
+    const clubId = p.clubId as number | null;
+    const played = ((stats.apps as number) ?? 0) + ((stats.subs as number) ?? 0) > 0;
+    return {
+      ...p,
+      susp: [(p.susp as number) ?? 0, 0, 0],
+      yellowAcc: [(p.yellowAcc as number) ?? 0, 0, 0],
+      lines: clubId !== null && played ? [{ club: clubId, scope: 0, comp: compOfClub.get(clubId) ?? 0, stats: { ...stats } }] : [],
+      history: ((p.history as Raw[]) ?? []).map((h) => ({ ...h, scope: -1 })),
+      // Kariyer işlem kaydı boş başlar; bundan sonraki transferler yazılır.
+      deals: [],
+      // Milli takım izni yeni; eski kayıtta kimse izinde değildir.
+      away: 0,
+      // Yorgunluk birikimi yeni; eski kayıtta kimse maçtan yeni çıkmış sayılmaz.
+      played: 0,
+    };
+  };
+  const cupYellows = [2, 2, 3, 3];
+  // Veri künyesi: kariyerin paketi (kayıttaki özel paket ya da yerleşik paket) bugünkü veri sürümüyle damgalanır.
+  // Paketteki adlı oyuncular kayıttaki karşılıklarıyla ad, uyruk ve doğum yılından eşleştirilir (eski kayıt
+  // hangi oyuncunun paketten geldiğini tutmuyordu); eşleşmeyen oyuncu üretilmiş sayılır.
+  const pack = (chunks.pack as DataPack | null) ?? DEFAULT_PACK;
+  const named = new Map<string, PackSquadPlayer[]>();
+  pack.nations.forEach((nation, home) => {
+    for (const league of nation.leagues) {
+      for (const team of league.teams ?? []) {
+        for (const entry of team.players) {
+          const origin = entry.nat === undefined ? home : pack.nations.findIndex((n) => n.code === entry.nat);
+          const key = `${entry.first}|${entry.last}|${origin}`;
+          const list = named.get(key);
+          if (list) list.push(entry);
+          else named.set(key, [entry]);
+        }
+      }
+    }
+  });
+  const taken = new Set<PackSquadPlayer>();
+  const dataOf = (p: Raw): unknown => {
+    const list = named.get(`${p.first as string}|${p.last as string}|${p.nation as number}`);
+    if (!list) return null;
+    const born = toYmd(p.birth as number).year;
+    const entry = list.find((e) => !taken.has(e) && (e.born === undefined || Math.abs(e.born - born) <= 1));
+    if (!entry) return null;
+    taken.add(entry);
+    return playerDataOf(pack, entry);
+  };
+  return {
+    ...chunks,
+    meta: { ...(chunks.meta as Raw), data: { ...packDataInfo(pack), rules: chunks.pack ? null : packRules(pack) } },
+    live: nextLive,
+    lastMatch: last ? { ...last, shootout: null } : last,
+    players: (chunks.players as Raw[]).map((p) => ({ ...player(p), data: dataOf(p) })),
+    // Kulüpler izleme listesi kazanır (boş başlar, haftalık dolar); tekliflere rakip talipler alanı eklenir.
+    clubs: (chunks.clubs as Raw[]).map((c) => ({ ...c, tactic: flank(c.tactic as Raw), u19: (c.u19 as Raw[]).map((y) => ({ ...player(y), data: null })), watch: [], euro: [] })),
+    // Emsal çarpanları nötr başlar.
+    transfers: { ...transfers, offers: (transfers.offers as Raw[]).map((o) => ({ ...o, rivals: [] })), heat: [1, 1, 1, 1, 1, 1] },
+    // Basın hafızası boş başlar (gazeteciler ilk toplantıda atanır); açık toplantının sorularına bağlam eklenir.
+    sim: {
+      ...sim,
+      user: { ...user, presets: (user.presets as (Raw | null)[]).map((t) => (t ? flank(t) : null)) },
+      media: { journalists: [], pledges: [], log: [], follow: [], bench: { player: -1, missed: 0, since: sim.today as number, asked: 0 } },
+      press: sim.press
+        ? { ...(sim.press as Raw), asks: ((sim.press as Raw).topics as number[]).map(() => ({ journalist: -1, player: -1, n: 0 })), fit: [] }
+        : null,
+    },
+    // Menajerler kalıcı karakter kazanır (kimlikten türetilir; yeni oyundaki kuralla aynı).
+    managers: (chunks.managers as Raw[]).map((m) => {
+      const [risk, patience, adapt] = coachTraits(seed, m.id as number);
+      return { ...m, risk, patience, adapt };
+    }),
+    // Süren sezon eski kurallarla biter (genel averaj, play-off yok); yeni sezonun kuralları paketten okunur.
+    comps: (chunks.comps as Raw[]).map((c) => ({ ...c, rules: { ...(c.rules as Raw), yellowLimit: 4, h2h: false, playoff: 0 } })),
+    // Kupalar: çift maçlı eleme, ön eleme ve lig aşaması alanları. Süren sezonun kupaları eski düzeniyle
+    // (tek maçlı eleme, dörder takımlı gruplar) biter; yeni düzen sonraki sezonda kurulur.
+    cups: (chunks.cups as Raw[]).map((c) => ({
+      ...c,
+      yellowLimit: cupYellows[c.kind as number] ?? 2,
+      direct: 0,
+      qual: null,
+      rounds: (c.rounds as Raw[]).map((r) => ({ ...r, legs: 1, ties: (r.ties as Raw[]).map((t) => ({ ...t, second: -1, memo: [] })) })),
+    })),
+    // Milli takvim iki sezonluk döngüye geçti. Eski kayıttaki sezon (grup + yarı final + final) döngünün son
+    // sezonu sayılır: süren turnuva olduğu gibi biter, yeni döngü sonraki sezonda başlar.
+    intl: { ...(chunks.intl as Raw), cycle: (((chunks.intl as Raw).season as number) ?? 0) - 1 },
+  };
+}
+
+export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14, v14to15];
 
 function deepCopy<T>(value: T): T {
   return canonicalParse(canonicalStringify(value)) as T;
@@ -292,7 +421,7 @@ export function serializeGame(state: GameState): SaveEnvelope {
       sim: {
         today: state.today, season: state.season, nextSeq: state.nextSeq, nextInboxId: state.nextInboxId,
         nextPlayerId: state.nextPlayerId, queue: state.queue, pending: state.pending, user: state.user,
-        nextManagerId: state.nextManagerId, jobs: state.jobs, nextNewsId: state.nextNewsId, press: state.press, talk: state.talk,
+        nextManagerId: state.nextManagerId, jobs: state.jobs, nextNewsId: state.nextNewsId, press: state.press, media: state.media, talk: state.talk,
         staffPool: state.staffPool, nextStaffId: state.nextStaffId, records: state.records, monthAwards: state.monthAwards,
       },
       inbox: state.inbox,
@@ -429,6 +558,11 @@ export function deserializeGame(input: unknown): GameState {
       packId: str(meta.packId, 'meta.packId'),
       managerName: str(meta.managerName, 'meta.managerName'),
       startDay: num(meta.startDay, 'meta.startDay'),
+      data: {
+        version: str(rec(meta.data, 'meta.data').version, 'meta.data.version'),
+        date: typeof rec(meta.data, 'meta.data').date === 'string' ? (rec(meta.data, 'meta.data').date as string) : '',
+        rules: Array.isArray(rec(meta.data, 'meta.data').rules) ? (rec(meta.data, 'meta.data').rules as PackRules[]) : null,
+      },
     },
     pack: nullableRec(chunks.pack, 'pack'),
     today: num(sim.today, 'sim.today'),
@@ -460,6 +594,7 @@ export function deserializeGame(input: unknown): GameState {
     news: chunks.news,
     nextNewsId: num(sim.nextNewsId, 'sim.nextNewsId'),
     press: nullableRec(sim.press, 'sim.press'),
+    media: rec(sim.media, 'sim.media'),
     talk: rec(sim.talk, 'sim.talk'),
     staffPool: arr(sim.staffPool, 'sim.staffPool'),
     nextStaffId: num(sim.nextStaffId, 'sim.nextStaffId'),

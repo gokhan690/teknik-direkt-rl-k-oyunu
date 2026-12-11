@@ -5,6 +5,7 @@ import type { DynamicsRow, TalkOutcome } from '../../engine';
 import { useGame, useQuery } from '../store';
 import { Chip, pctClass, PosTag } from '../ui/badges';
 import { Button } from '../ui/Button';
+import { PressMemory } from '../ui/PressMemory';
 import { Sheet } from '../ui/Sheet';
 import { Loading, SectionTitle } from '../ui/SubHeader';
 import { TeamTalk } from '../ui/TeamTalk';
@@ -104,6 +105,8 @@ export function Dynamics() {
           </section>
         );
       })}
+
+      <PressMemory />
 
       <Sheet open={player !== null} title={player?.name ?? ''} onClose={close}>
         {player && outcome === null && (

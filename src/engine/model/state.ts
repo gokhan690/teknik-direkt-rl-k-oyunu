@@ -5,7 +5,7 @@
  */
 
 import type { Day } from '../core/gameDate';
-import type { DataPack } from '../datapack/schema';
+import type { DataPack, PackRules } from '../datapack/schema';
 import type { MatchReport, MatchState } from '../match/types';
 
 export const ENGINE_VERSION = '0.13.0';
@@ -24,6 +24,51 @@ export interface GameMeta {
   packId: string;
   managerName: string;
   startDay: Day;
+  /**
+   * Kariyerin başladığı veri paketinin sürümü ve tarihi. Paket sonradan güncellense de değişmez: yeni veri
+   * yalnızca yeni kariyerlere uygulanır, süren kariyerin kadroları ve transfer geçmişi olduğu gibi kalır.
+   */
+  data: {
+    version: string;
+    date: string;
+    /** Yerleşik paketle başlayan kariyerin ülke kuralları (lig düzeni, ekonomi ölçeği, yabancı sınırı); özel pakette null. */
+    rules: PackRules[] | null;
+  };
+}
+
+/** Bir oyuncu alanının dayandığı doğrulanmış kaynak. */
+export interface PlayerFact {
+  /** `PACK_FACTS` sözcüğü (name, born, nat, pos, height, foot, club). */
+  field: string;
+  source: string;
+  /** Verinin tarihi (YYYY-AA-GG). */
+  date: string;
+}
+
+/** Açıklanan sözleşme (KAP / kulüp duyurusu), paketteki haliyle: açıklanmayan kalem null. */
+export interface DisclosedDeal {
+  /** Yıllık ücret, imza parası, yıllık azami bonus — açıklandığı para biriminde. */
+  wage: number | null;
+  signing: number | null;
+  bonus: number | null;
+  cur: string;
+  net: boolean;
+  /** Bitiş yılı ve uzatma opsiyonu (yıl). */
+  until: number | null;
+  option: number | null;
+  source: string;
+  date: string;
+  /** Kaynak resmî açıklama ya da lisanslı sağlayıcı mı? Değilse kayıt oyunda tahmin olarak görünür. */
+  verified: boolean;
+}
+
+/** Oyuncunun veri paketindeki kaydı. Üretilen (pakette olmayan) oyuncuda yoktur. */
+export interface PlayerData {
+  /** Paket sürümleri arasında değişmeyen kimlik. */
+  key: string;
+  /** Doğrulanmış alanlar; burada olmayan her alan tahmindir. */
+  facts: PlayerFact[];
+  deal: DisclosedDeal | null;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -96,9 +141,22 @@ export interface PlayerStats {
   shots: number;
 }
 
+/** Oyuncunun bu sezon bir kulüpte ve bir yarışmada topladığı istatistik. */
+export interface PlayerCompLine {
+  /** Maç günü forması giyilen kulüp. */
+  club: ClubId;
+  /** Yarışma kapsamı: 0 lig; kupalarda kupa türü + 1 (bkz. player/stats.ts). */
+  scope: number;
+  /** Ligde müsabaka kimliği, kupada o sezonun kupa kimliği. */
+  comp: number;
+  stats: PlayerStats;
+}
+
 export interface PlayerSeasonLine {
   season: number;
   clubId: ClubId | null;
+  /** Yarışma kapsamı (PlayerCompLine.scope); eski kayıtlardaki tek satırlık sezon özetlerinde -1 (hepsi). */
+  scope: number;
   apps: number;
   goals: number;
   assists: number;
@@ -143,14 +201,21 @@ export interface Player {
   cond: number;
   /** Maç hazırlığı 0..100. */
   sharp: number;
+  /**
+   * Son ağır maçının günü (en az `BALANCE.sim.heavyMins` dakika oynadığı maç; hiç yoksa 0). Ondan sonraki
+   * `slowNights` gece toparlanma yavaştır: haftada iki maç oynayan yorgunluk biriktirir.
+   */
+  played: Day;
+  /** Milli takım izni: kulübüne döneceği gün (0 = izinde değil). O güne kadar kulüp maçında oynayamaz. */
+  away: Day;
   morale: number;
   /** Son maç puanları ×10 (en fazla 5; en yeni sonda). */
   form: number[];
   injury: Injury | null;
-  /** Kalan ceza (maç). */
-  susp: number;
-  /** Cezaya sayılan sarı kart birikimi. */
-  yellowAcc: number;
+  /** Kalan ceza (maç), ceza kapsamına göre: [lig, ulusal kupalar, kıta kupaları]. */
+  susp: number[];
+  /** Cezaya sayılan sarı kart birikimi, aynı kapsam sırasıyla. */
+  yellowAcc: number[];
   clubId: ClubId | null;
   contract: Contract | null;
   /** Kulübe katıldığı gün. */
@@ -178,8 +243,29 @@ export interface Player {
   /** Milli maç ve milli gol sayısı. */
   caps: number;
   intGoals: number;
+  /** Bu sezonun toplamı (bütün yarışmalar, bütün kulüpler). */
   stats: PlayerStats;
+  /** Aynı sezonun kulüp + yarışma kırılımı; toplamı `stats` eder. */
+  lines: PlayerCompLine[];
   history: PlayerSeasonLine[];
+  /** Kariyer boyunca gerçekleşen kulüp değişiklikleri (en yeni sonda, en çok `MAX_PLAYER_DEALS`). */
+  deals: PlayerDeal[];
+  /** Veri paketindeki kaydı (kalıcı kimlik, doğrulanmış alanlar, açıklanan sözleşme); üretilen oyuncuda null. */
+  data: PlayerData | null;
+}
+
+export const MAX_PLAYER_DEALS = 12;
+
+/** Gerçekleşen işlem: piyasa tahmininden ve istenen bedelden ayrı tutulur. */
+export interface PlayerDeal {
+  day: Day;
+  from: ClubId | null;
+  to: ClubId | null;
+  /** Ödenen toplam bonservis (bedelsiz ve kiralıkta kiralama ücreti; yoksa 0). */
+  fee: Money;
+  kind: TransferKind;
+  /** İşlem günündeki piyasa tahmini. */
+  value: Money;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -218,6 +304,13 @@ export interface Tactic {
   passing: number;
   /** Hücum yönü: 0 dengeli, 1 kanatlar, 2 merkez. */
   focus: number;
+  /** Yüklenilen kanat (kendi bakışıyla): 0 yok, 1 sol, 2 sağ. Kanada açılan toplar o yana gider. */
+  flank: number;
+  /**
+   * Kapatılan kanat (kendi bakışıyla): 0 yok, 1 sol, 2 sağ. Takım o kanada kayar: orada savunma varlığı artar,
+   * öbür kanat açık kalır (bkz. BALANCE.match.guardFlank).
+   */
+  guard: number;
   /** Kontra atak: top kazanınca ilk hamlelerde dikine oyun (0 kapalı, 1 açık). */
   counter: number;
   /** Karşı baskı: top kaybından hemen sonra yoğun baskı (0 kapalı, 1 açık). */
@@ -329,6 +422,28 @@ export interface Club {
   board: Board;
   /** Kulübün personeli. */
   staff: Staff[];
+  /**
+   * İzleme listesi (YZ kulüpleri): gözlemcilerin takip ettiği oyuncular ve izledikçe artan bilgi (0..100).
+   * Kulübün oyuncunun gizli potansiyelini ne kadar doğru kestirdiğini belirler. Kullanıcının kulübünde boştur
+   * (kullanıcının bilgisi `player.known` ile tutulur).
+   */
+  watch: WatchEntry[];
+  /**
+   * Kıta kupası listesi: lig aşamasından itibaren kıta maçlarında yalnızca bu oyuncular ve genç oyuncular
+   * oynayabilir. Boşsa (kulüp kupada değil ya da lig aşaması kurası çekilmedi) kısıt yoktur.
+   */
+  euro: PlayerId[];
+}
+
+export interface WatchEntry {
+  player: PlayerId;
+  know: number;
+}
+
+/** Aynı oyuncuya talip olan başka bir kulübün oyuncuya önerdiği sözleşme. */
+export interface RivalBid {
+  club: ClubId;
+  terms: ContractTerms;
 }
 
 /** Yönetimin sezon beklentisi ve menajere güveni. */
@@ -370,6 +485,14 @@ export interface Manager {
   tempo: number;
   pressing: number;
   passing: number;
+  /**
+   * Kalıcı karakter (1..5); menajer kulüp değiştirse de aynı kalır.
+   * risk: risk iştahı (1 temkinli … 5 gözü kara). patience: değişiklik sabrı (1 erken … 5 geç).
+   * adapt: rakibe ve maçın gidişine uyum (1 kendi oyununu oynar … 5 her şeyi rakibe göre kurar).
+   */
+  risk: number;
+  patience: number;
+  adapt: number;
   clubId: ClubId | null;
   /** Şimdiki görevine (ya da boşta kalmaya) başladığı gün. */
   since: Day;
@@ -412,6 +535,12 @@ export interface LeagueRules {
   relegated: number;
   subs: number;
   bench: number;
+  /** Kaç sarı kartın bir maç ceza getirdiği (o sezonun kuralı). */
+  yellowLimit: number;
+  /** Puan eşitliğinde önce ikili averaj (aralarındaki maçlar) mı, yoksa genel averaj mı bakılır. */
+  h2h: boolean;
+  /** Yükselme play-off'una giren kulüp sayısı (0: yok). Son yükselme yeri play-off'un galibine verilir. */
+  playoff: number;
 }
 
 export interface Competition {
@@ -432,23 +561,34 @@ export interface Competition {
   u19: { table: TableRow[]; round: number };
 }
 
-/** Kupa türü: 0 ulusal kupa, 1 süper kupa, 2 kıta kupası (üst), 3 kıta kupası (alt). */
+/** Kupa türü: 0 ulusal kupa, 1 süper kupa, 2–4 kıta kupaları (üst, orta, alt), 5 yükselme play-off'u. */
 export type CupKind = number;
 
 /** Eleme turunda bir eşleşme. Kura çekilene kadar fikstürde iki taraf da -1'dir. */
 export interface CupTie {
+  /** Tek maçlı turda maçın, çift maçlı turda ilk maçın fikstürü (`home` ilk maçın ev sahibidir). */
   fixture: number;
+  /** Çift maçlı turda rövanşın fikstürü (ev sahibi `away`); tek maçlı turda -1. */
+  second: number;
   home: ClubId;
   away: ClubId;
-  /** Tur atlayan kulüp; maç oynanana kadar -1. */
+  /** Tur atlayan kulüp; eşleşme bitene kadar -1. */
   winner: ClubId;
-  /** Penaltı atışları [ev, deplasman]; penaltıya gitmediyse boş. */
+  /** Penaltı atışları, atışların yapıldığı maçın [ev, deplasman] sırasıyla; penaltıya gitmediyse boş. */
   pens: number[];
+  /**
+   * Çift maçlı eşleşmede ilk maçtan çıkan ders (rövanş planı için): [ilk maçın ev sahibinin kendi sol, orta,
+   * sağ koridorundan yediği tehlikeli giriş, sonra deplasman takımının aynı üçlüsü]. İlk maç oynanmadıysa,
+   * tek maçlıysa ya da maç ayrıntısız (hızlı) oynandıysa boş.
+   */
+  memo: number[];
 }
 
 export interface CupRound {
   day: Day;
-  /** Bu turun fikstür kimlikleri (kura çekilmeden önce yer tutucu). */
+  /** Eşleşme başına maç sayısı: 1 tek maç, 2 ilk maç + rövanş (toplam skora bakılır). */
+  legs: number;
+  /** Bu turun fikstür kimlikleri (kura çekilmeden önce yer tutucu); çift maçlı turda önce ilk maçlar, sonra rövanşlar. */
   fixtures: number[];
   /** Kura çekildiyse eşleşmeler (fikstürlerle aynı sırada); çekilmediyse boş. */
   ties: CupTie[];
@@ -459,21 +599,32 @@ export interface CupGroup {
   table: TableRow[];
 }
 
-/** Kupa: isteğe bağlı grup aşaması + tek maçlı eleme turları. Her sezon yeniden kurulur. */
+/**
+ * Kupa: isteğe bağlı ön eleme + grup ya da lig aşaması + eleme turları. Her sezon yeniden kurulur.
+ *
+ * Kıta kupalarında lig aşaması tek tablodur (`groups` tek gruptur): ilk `direct` takım doğrudan ikinci eleme
+ * turuna çıkar, sonraki takımlar ilk eleme turunda (play-off) oynar, kalanlar elenir.
+ */
 export interface Cup {
   id: number;
   kind: CupKind;
   /** Ulusal kupalarda ülke; kıta kupalarında -1. */
   nation: NationId;
   clubs: ClubId[];
-  /** İlk eleme turunu oynamadan ikinci tura katılan kulüpler. */
+  /** İlk eleme turunu oynamadan ikinci tura katılan kulüpler (lig aşamalı kupada ilk `direct` takım). */
   byes: ClubId[];
   groups: CupGroup[];
   /** Grup aşamasının maç haftası sayısı (grup yoksa 0). Eleme turlarının `round` değeri bundan sonra başlar. */
   groupRounds: number;
+  /** Lig aşamasından doğrudan ikinci eleme turuna çıkan takım sayısı; lig aşaması yoksa 0. */
+  direct: number;
+  /** Lig aşamasından önceki çift maçlı ön eleme turu (fikstürlerinin `round` değeri 0); yoksa null. */
+  qual: CupRound | null;
   rounds: CupRound[];
   /** Kupayı kazanan; final oynanana kadar -1. */
   winner: ClubId;
+  /** Bu kupada kaç sarı kartın bir maç ceza getirdiği (o sezonun kuralı). */
+  yellowLimit: number;
 }
 
 export interface Fixture {
@@ -545,6 +696,8 @@ export interface Offer {
   /** Alıcının oyuncuya önerdiği / anlaşılan sözleşme. */
   contract: ContractTerms | null;
   talks: Talks | null;
+  /** Kullanıcının teklifinde bedelde anlaşılınca ortaya çıkan diğer talipler; oyuncu paketler arasında seçer. */
+  rivals: RivalBid[];
   day: Day;
   status: OfferStatus;
 }
@@ -592,6 +745,8 @@ export interface TransferState {
   shortlist: PlayerId[];
   installments: Installment[];
   clauses: DealClause[];
+  /** Emsal bedellerden doğan mevki grubu çarpanları (GROUP sırasıyla; 1 = nötr). */
+  heat: number[];
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -685,6 +840,67 @@ export interface Press {
   topics: number[];
   /** Maç önünde verilen iddialı yanıt sayısı (maç sonunda hesaplaşır). */
   promised: number;
+  /** Her sorunun kim tarafından, kim hakkında sorulduğu (`topics` ile aynı sırada). */
+  asks: PressAsk[];
+  /** Maç sabahı oynayabilir durumda olan izlenen oyuncular (kaptan ve söz verilenler); maç sonunda hesaplaşır. */
+  fit: PlayerId[];
+}
+
+/** Sorunun bağlamı: soran gazeteci, ilgili oyuncu ve olayın ölçüsü (maç sayısı vb.). */
+export interface PressAsk {
+  /** Gazeteci kimliği; eski kayıttan gelen toplantıda -1. */
+  journalist: number;
+  /** İlgili oyuncu; yoksa -1. */
+  player: number;
+  n: number;
+}
+
+/** Gazeteci: menajerin sözlerini hatırlar; güveni tutulan sözle artar, tutulmayanla düşer. */
+export interface Journalist {
+  id: number;
+  first: string;
+  last: string;
+  /** 0 yerel gazete, 1 ulusal gazete, 2 televizyon. */
+  outlet: number;
+  /** Yerel muhabirin izlediği kulüp; ulusal muhabirlerde -1. */
+  club: number;
+  /** Menajere güveni 0..100. */
+  trust: number;
+}
+
+/** Basın önünde verilen söz: oyuncu `due` gününe kadar bir maça ilk 11'de çıkacak. */
+export interface PressPledge {
+  player: PlayerId;
+  journalist: number;
+  made: Day;
+  due: Day;
+  /** Oyuncunun oynayabilir durumda olup ilk 11'e alınmadığı maç sayısı. */
+  missed: number;
+}
+
+/** Basın hafızası: bir yanıtın kaydı. */
+export interface PressMemory {
+  day: Day;
+  journalist: number;
+  topic: number;
+  /** İlgili oyuncu; yoksa -1. */
+  player: number;
+  tone: number;
+  /** Söz: -1 yok, 0 bekliyor, 1 tutuldu, 2 tutulmadı, 3 düştü (oyuncu oynayacak durumda değildi ya da ayrıldı). */
+  pledge: number;
+}
+
+export const MAX_PRESS_MEMORY = 40;
+
+export interface Media {
+  journalists: Journalist[];
+  pledges: PressPledge[];
+  /** En yeni sonda, en çok `MAX_PRESS_MEMORY`. */
+  log: PressMemory[];
+  /** Sonucu belli olan ve gazetecinin bir sonraki toplantıda soracağı sözler (`log` indeksi değil, kayıt kopyası). */
+  follow: PressMemory[];
+  /** Kaptanın ilk 11 takibi: oynayabilir durumdayken üst üste kaç maç ilk 11'e alınmadı, en son ne zaman başladı. */
+  bench: { player: number; missed: number; since: Day; asked: number };
 }
 
 /** Takım konuşması: hangi maç için hangi anlarda konuşuldu (bit: 1 maç önü, 2 devre arası, 4 maç sonu). */
@@ -774,6 +990,8 @@ export interface IntlFixture {
 
 export interface IntlState {
   season: number;
+  /** Süren eleme döngüsünün başladığı sezon; puan tablosu döngü boyunca birikir, turnuva son yazda oynanır. */
+  cycle: number;
   table: IntlRow[];
   fixtures: IntlFixture[];
   /** Ülke başına son aday kadro (oyuncu kimlikleri). */
@@ -820,6 +1038,7 @@ export interface GameState {
   news: NewsItem[];
   nextNewsId: number;
   press: Press | null;
+  media: Media;
   talk: TeamTalkState;
   /** Boştaki personel (kulüptekiler `Club.staff` içinde). */
   staffPool: Staff[];

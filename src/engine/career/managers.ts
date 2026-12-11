@@ -8,13 +8,15 @@ import { BALANCE } from '../balance';
 import { clamp } from '../core/detMath';
 import { ageOn, fromYmd } from '../core/gameDate';
 import { deriveRng, type Rng } from '../core/rng';
+import { coachTraits } from './coach';
 import type { Club, GameState, Manager } from '../model/state';
 import { addInboxItem } from '../sim/inbox';
 import { addNews } from '../sim/news';
 import { pickFormation } from '../tactics/formations';
 import { pickLineup } from '../tactics/select';
 import { createTactic } from '../tactics/tactic';
-import { isAvailable, squadOf } from '../world/lookup';
+import { nextDisc } from '../player/stats';
+import { benchFor, canPlay, squadOf } from '../world/lookup';
 import { packNation } from '../world/pack';
 import { pickName } from '../world/names';
 
@@ -28,9 +30,16 @@ export function isVacant(state: GameState, club: Club): boolean {
   return club.manager === null && club.id !== state.user.clubId;
 }
 
+/** Kulübün maçını yöneten menajerin karakteri; menajeri yoksa (kullanıcı, boş koltuk) null. */
+export function coachOf(state: GameState, club: Club): number[] | null {
+  const manager = managerOf(state, club);
+  return manager ? [manager.risk, manager.patience, manager.adapt] : null;
+}
+
 function createManager(state: GameState, rng: Rng, nation: number, rep: number, formation: number): Manager {
   const name = pickName(rng, packNation(state, nation));
   const year = state.season - rng.int(36, 62);
+  const [risk, patience, adapt] = coachTraits(state.meta.seed, state.nextManagerId);
   const manager: Manager = {
     id: state.nextManagerId++, first: name.first, last: name.last, nation,
     birth: fromYmd(year, rng.int(1, 12), rng.int(1, 28)),
@@ -40,6 +49,7 @@ function createManager(state: GameState, rng: Rng, nation: number, rep: number, 
     tempo: rng.int(1, 3),
     pressing: rng.int(1, 3),
     passing: rng.int(1, 3),
+    risk, patience, adapt,
     clubId: null,
     since: state.today,
   };
@@ -51,7 +61,8 @@ function createManager(state: GameState, rng: Rng, nation: number, rep: number, 
 export function applyStyle(state: GameState, club: Club, manager: Manager, rebuild: boolean): void {
   if (rebuild && club.tactic.formation !== manager.formation) {
     club.tactic = createTactic(manager.formation);
-    pickLineup(club.tactic, squadOf(state, club), (p) => isAvailable(p, state.today), state.comps[club.comp]!.rules.bench);
+    const disc = nextDisc(state, club.id);
+    pickLineup(club.tactic, squadOf(state, club), (p) => canPlay(state, club, p, disc), benchFor(state, club, disc));
   }
   club.tactic.mentality = manager.mentality;
   club.tactic.tempo = manager.tempo;
@@ -202,7 +213,8 @@ function earnedRep(club: Club, pos: number): number {
 export function boardSeasonEnd(state: GameState): boolean {
   let fired = false;
   const winners = new Set<number>();
-  for (const cup of state.cups) if (cup.winner >= 0 && cup.kind !== 1) winners.add(cup.winner);
+  // Süper kupa ve yükselme play-off'u kupa primi sayılmaz (play-off'un karşılığı ligdeki hedeftir).
+  for (const cup of state.cups) if (cup.winner >= 0 && cup.kind !== 1 && cup.kind !== 5) winners.add(cup.winner);
   for (const club of state.clubs) {
     const board = club.board;
     if (board.target === 0) continue;

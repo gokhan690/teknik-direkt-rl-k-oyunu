@@ -4,10 +4,11 @@
  */
 
 import { BALANCE } from '../balance';
+import { leagueRules } from '../comp/rules';
 import { clamp } from '../core/detMath';
 import { fromYmd, type Day } from '../core/gameDate';
 import { deriveRng, type Rng } from '../core/rng';
-import { PACK_POSITIONS, type DataPack, type PackLeague, type PackLine, type PackNation, type PackSquadPlayer } from '../datapack/schema';
+import { isVerifiedSource, PACK_POSITIONS, type DataPack, type PackLeague, type PackLine, type PackNation, type PackSquadPlayer } from '../datapack/schema';
 import { annualIncome, payFactor } from '../finance/income';
 import { emptyLedger } from '../finance/ledger';
 import { A, P } from '../model/attrs';
@@ -19,6 +20,7 @@ import { pickFormation } from '../tactics/formations';
 import { pickLineup } from '../tactics/select';
 import { createTactic } from '../tactics/tactic';
 import { pickName } from './names';
+import { playerDataOf, toGameMoney, weeklyWage } from './packData';
 
 export interface World {
   nations: Nation[];
@@ -266,6 +268,7 @@ function generateSquad(
     base = sum / 11 - W.tierOffset[0]!;
   }
   const players: Player[] = [];
+  const disclosed = new Set<number>();
   for (let i = 0; i < W.squadSize; i++) {
     const tier = i < 11 ? 0 : i < 20 ? 1 : 2;
     const slot = slots[i]!;
@@ -324,16 +327,37 @@ function generateSquad(
       wage: split.wage, start: today, end: fromYmd(year + years, 6, 30), role, clause: null, signing: 0,
       appFee: split.appFee, goalBonus: split.goalBonus,
     };
+    if (entry) {
+      player.data = playerDataOf(pack, entry);
+      // Açıklanan sözleşme (doğrulanmış kaynak): bitiş yılı her zaman, tutarlar brüt ve kuru biliniyorsa uygulanır.
+      const d = entry.deal;
+      if (d && isVerifiedSource(pack, d.src)) {
+        const c = player.contract;
+        if (d.until !== undefined && fromYmd(d.until, 6, 30) > today) c.end = fromYmd(d.until, 6, 30);
+        const weekly = weeklyWage(pack, d);
+        if (weekly !== null) {
+          c.wage = weekly;
+          disclosed.add(player.id);
+        }
+        const signing = toGameMoney(pack, d, d.signing);
+        if (signing !== null) c.signing = roundMoney(signing);
+      }
+    }
     player.value = marketValue(player, today);
     players.push(player);
   }
   // Başlangıç maaş yükü kulübün taşıyabileceği payı aşıyorsa sözleşmeler orantılı küçültülür: yıldızlarla dolu
-  // gerçek kadro, oyunun ilk gününde kulübü zarara sokmaz.
+  // gerçek kadro, oyunun ilk gününde kulübü zarara sokmaz. Açıklanmış (doğrulanmış) ücrete dokunulmaz.
   let bill = 0;
-  for (const player of players) bill += player.contract!.wage;
-  const room = (annualIncome(club.rep, nation.wealth) * W.startWageShare) / 52;
+  let fixed = 0;
+  for (const player of players) {
+    if (disclosed.has(player.id)) fixed += player.contract!.wage;
+    else bill += player.contract!.wage;
+  }
+  const room = Math.max(0, (annualIncome(club.rep, nation.wealth) * W.startWageShare) / 52 - fixed);
   if (bill > room) {
     for (const player of players) {
+      if (disclosed.has(player.id)) continue;
       const c = player.contract!;
       c.wage = Math.max(BALANCE.player.minWage, roundMoney((c.wage * room) / bill));
       c.appFee = roundMoney((c.appFee * room) / bill);
@@ -434,11 +458,13 @@ function generateNation(pack: DataPack, seed: string, nationIndex: number, start
         loanedOut: [],
         projects: [],
         regime: { intensity: 1, focus: 0 },
+        euro: [],
         u19: [],
         tactic: createTactic(pickFormation(rng)),
         manager: null,
         board: { target: 0, confidence: 60, warned: false },
         staff: [],
+        watch: [],
         history: [],
       };
       world.clubs.push(club);
@@ -454,7 +480,7 @@ function generateNation(pack: DataPack, seed: string, nationIndex: number, start
       name: league.name,
       short: league.short,
       clubs: clubIds,
-      rules: { pointsWin: 3, pointsDraw: 1, promoted: league.promoted, relegated: league.relegated, subs: 5, bench: 9 },
+      rules: leagueRules(league, year),
       table: [],
       rounds: (league.clubs - 1) * 2,
       weekday: league.weekday,

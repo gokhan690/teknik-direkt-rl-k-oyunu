@@ -6,7 +6,7 @@
  * bir akışa yeni çağrı eklemek diğer akışların ürettiği sayıları değiştirmez.
  */
 
-import { hash128 } from './hash';
+import { fnv1a32, hash128 } from './hash';
 
 export type RngState = readonly [number, number, number, number];
 
@@ -144,4 +144,25 @@ export class Rng {
 /** Ana tohum ve akış anahtarlarından bağımsız üreteç türetir: `deriveRng(seed, 'match', 4012)`. */
 export function deriveRng(seed: string, ...keys: RngKey[]): Rng {
   return Rng.fromSeed(`${seed}|${keys.join('|')}`);
+}
+
+let unitKey = '';
+let unitBase = 0;
+
+/**
+ * Tohumdan, akış adından ve iki tam sayıdan türetilen sabit 0..1 değeri. Aynı girdiler hep aynı sonucu verir;
+ * üreteç kurmadığı için sıcak döngülerde (kulüp × oyuncu başına kalıcı sapma) `deriveRng`den çok daha ucuzdur.
+ * Yalnızca 32 bit tam sayı aritmetiği kullanır.
+ */
+export function stableUnit(seed: string, stream: string, a: number, b: number): number {
+  const key = `${seed}|${stream}`;
+  if (key !== unitKey) {
+    unitKey = key;
+    unitBase = fnv1a32(key);
+  }
+  let h = unitBase ^ Math.imul(a + 1, 0x9e3779b1) ^ Math.imul(b + 1, 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  h ^= h >>> 16;
+  return (h >>> 0) / TWO_POW_32;
 }

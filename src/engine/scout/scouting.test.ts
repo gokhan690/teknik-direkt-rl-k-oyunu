@@ -5,7 +5,7 @@ import type { EngineError } from '../model/errors';
 import { stateProblems } from '../model/integrity';
 import { runQuery } from '../sim/queries';
 import { newGame, play } from '../testkit';
-import { fogWidth } from '../views/fog';
+import { fogWidth, rawExtra } from '../views/fog';
 import { cancelScouting, SCOUT, scoutCount, scoutWeek, startScouting } from './scouting';
 
 const S = BALANCE.scouting;
@@ -53,7 +53,8 @@ describe('scouting', () => {
     let wide = 0;
     for (const p of g.players.filter((x) => x.clubId !== g.user.clubId).slice(0, 60)) {
       const v = runQuery(g, 'player', { id: p.id });
-      const w = fogWidth(p.known);
+      // Az maç oynamış gencin aralığı ayrıca genişler (madde 8).
+      const w = fogWidth(p.known) + rawExtra(g, p);
       expect(w).toBeGreaterThan(0);
       v.attrs.forEach((lo, i) => {
         const truth = Math.max(1, Math.min(20, Math.round(p.attrs[i]! / 10)));

@@ -5,7 +5,8 @@ import { ageOn } from '../core/gameDate';
 import { managerOf } from '../career/managers';
 import { expectedIncome, wageBill } from '../finance/finance';
 import { EngineError } from '../model/errors';
-import type { ClubSeasonLine, Fixture, GameState, Player, SeasonAward } from '../model/state';
+import type { ClubSeasonLine, Fixture, GameState, Player, PlayerStats, SeasonAward } from '../model/state';
+import { leagueStats } from '../player/stats';
 import { FORMATIONS } from '../tactics/formations';
 import { squadOf } from '../world/lookup';
 import { clubRef, clubRefById, dateView, playerRow, repStars, type ClubRef, type DateView, type PlayerRow } from './common';
@@ -37,9 +38,12 @@ export interface TableView {
   comp: CompRef;
   comps: CompRef[];
   rows: TableRowView[];
-  /** Yükselme ve düşme hattındaki sıra sayıları. */
+  /** Doğrudan yükselme, play-off ve düşme hattındaki sıra sayıları (play-off sıraları doğrudan çıkanlardan sonra gelir). */
   promoted: number;
+  playoff: number;
   relegated: number;
+  /** Puan eşitliğinde ikili averaj mı (true) genel averaj mı (false) geçerli. */
+  h2h: boolean;
   userClub: number;
   played: number;
   rounds: number;
@@ -64,14 +68,17 @@ export function tableView(state: GameState, compId?: number): TableView {
   const hasLower = state.comps.some((c) => c.nation === comp.nation && c.tier === comp.tier + 1);
   let played = 0;
   for (const row of comp.table) if (row.p > played) played = row.p;
+  const playoff = hasUpper && comp.rules.promoted > 0 ? comp.rules.playoff : 0;
   return {
     comp: compRef(state, id),
     comps: state.comps.map((c) => compRef(state, c.id)),
     rows: comp.table.map((r) => ({
       club: clubRef(state.clubs[r.club]!), p: r.p, w: r.w, d: r.d, l: r.l, gf: r.gf, ga: r.ga, pts: r.pts, form: [...r.form],
     })),
-    promoted: hasUpper ? comp.rules.promoted : 0,
+    promoted: hasUpper ? comp.rules.promoted - (playoff > 0 ? 1 : 0) : 0,
+    playoff,
     relegated: hasLower ? comp.rules.relegated : 0,
+    h2h: comp.rules.h2h,
     userClub: state.user.clubId,
     played,
     rounds: comp.rounds,
@@ -165,14 +172,19 @@ export interface StatsView {
   cards: StatLine[];
 }
 
-function topBy(state: GameState, players: Player[], value: (p: Player) => number, count: number): StatLine[] {
-  return players
-    .map((p) => ({ p, v: value(p) }))
+interface LeagueLine {
+  p: Player;
+  s: PlayerStats;
+}
+
+function topBy(state: GameState, lines: LeagueLine[], value: (s: PlayerStats) => number, count: number): StatLine[] {
+  return lines
+    .map((x) => ({ p: x.p, s: x.s, v: value(x.s) }))
     .filter((x) => x.v > 0)
-    .sort((a, b) => b.v - a.v || a.p.stats.mins - b.p.stats.mins || a.p.id - b.p.id)
+    .sort((a, b) => b.v - a.v || a.s.mins - b.s.mins || a.p.id - b.p.id)
     .slice(0, count)
-    .map(({ p, v }) => ({
-      player: p.id, name: `${p.first} ${p.last}`, club: clubRefById(state, p.clubId), value: v, apps: p.stats.apps + p.stats.subs,
+    .map(({ p, s, v }) => ({
+      player: p.id, name: `${p.first} ${p.last}`, club: clubRefById(state, p.clubId), value: v, apps: s.apps + s.subs,
     }));
 }
 
@@ -180,17 +192,23 @@ export function statsView(state: GameState, compId?: number): StatsView {
   const id = compId ?? userComp(state);
   const comp = state.comps[id];
   if (!comp) throw new EngineError('game.badCommand', { reason: 'noComp' });
-  const inComp = new Set(comp.clubs);
-  const players = state.players.filter((p) => p.clubId !== null && inComp.has(p.clubId) && p.stats.apps + p.stats.subs > 0);
+  // Yalnızca bu ligde oynanan maçlar sayılır: kupa ve Avrupa golleri gol krallığına girmez; sezon içinde
+  // ligden ayrılan oyuncu da ligde yaptıklarıyla listede kalır.
+  const players: LeagueLine[] = [];
+  for (const p of state.players) {
+    if (p.stats.apps + p.stats.subs === 0) continue;
+    const s = leagueStats(p, id);
+    if (s) players.push({ p, s });
+  }
   const N = 20;
   return {
     comp: compRef(state, id),
     comps: state.comps.map((c) => compRef(state, c.id)),
-    goals: topBy(state, players, (p) => p.stats.goals, N),
-    assists: topBy(state, players, (p) => p.stats.assists, N),
-    ratings: topBy(state, players, (p) => (p.stats.rated >= 5 ? Math.round(p.stats.ratingSum / p.stats.rated) : 0), N),
-    cleanSheets: topBy(state, players, (p) => p.stats.cleanSheets, N),
-    cards: topBy(state, players, (p) => p.stats.yellows + p.stats.reds * 3, N),
+    goals: topBy(state, players, (s) => s.goals, N),
+    assists: topBy(state, players, (s) => s.assists, N),
+    ratings: topBy(state, players, (s) => (s.rated >= 5 ? Math.round(s.ratingSum / s.rated) : 0), N),
+    cleanSheets: topBy(state, players, (s) => s.cleanSheets, N),
+    cards: topBy(state, players, (s) => s.yellows + s.reds * 3, N),
   };
 }
 

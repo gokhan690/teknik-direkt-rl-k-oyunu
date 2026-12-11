@@ -32,6 +32,7 @@ describe('fikstür', () => {
       expect(f.id).toBe(i);
       if (i > 0) expect(f.day).toBeGreaterThanOrEqual(g.fixtures[i - 1]!.day);
       if (f.cup < 0) expect(weekdayOf(f.day)).toBe(g.comps[f.comp]!.weekday);
+      else if (g.cups[f.cup]!.kind === 5) expect([2, 6]).toContain(weekdayOf(f.day)); // play-off: çarşamba yarı final, pazar final
       else expect([1, 2, 3]).toContain(weekdayOf(f.day));
     });
     expect(toYmd(g.fixtures[0]!.day).month).toBe(8);

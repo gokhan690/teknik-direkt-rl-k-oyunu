@@ -5,9 +5,9 @@
  */
 
 import {
-  acceptCounter, acknowledgeSeasonEnd, answerPress, talkToPlayer, teamTalk, hireStaff, fireStaff, loadPreset, savePreset, takeJob, advance, autoPickUserLineup, counterOffer, createGame, dateView, deserializeGame, EngineError,
+  acceptCounter, acknowledgeSeasonEnd, answerPress, talkToPlayer, teamTalk, hireStaff, fireStaff, loadPreset, savePreset, takeJob, advance, autoPickUserLineup, chooseRotation, counterOffer, createGame, dateView, deserializeGame, EngineError,
   finishUserMatch, makeOffer, DEFAULT_PACK, packStats, markInboxRead, previewClubs, proposeContract, releaseOwnPlayer, renewContract,
-  cancelScouting, chooseSponsor, promoteUserYouth, releaseUserYouth, repayLoan, setPlayerFocus, setPlayerRetrain, setTraining, startScouting, respondOffer, reviseOffer, runQuery, serializeGame, setForLoan, setListed, setTicketPrice, startUserProject, takeLoan, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
+  cancelScouting, chooseSponsor, promoteUserYouth, releaseUserYouth, repayLoan, setPlayerFocus, setPlayerRetrain, setTraining, startScouting, respondOffer, reviseOffer, runQuery, serializeGame, setForLoan, setListed, setTicketPrice, startUserProject, takeLoan, setEuroList, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
   userMatchTactic, userSubstitute, withdrawOffer, type GameState, type SaveEnvelope,
 } from '../engine';
 import { packSaveFile, unpackSaveFile, type SaveStore, type SlotRecord, type SlotTarget } from './persistence';
@@ -202,6 +202,8 @@ export class EngineHost {
         return this.mutate((g) => setUserFormation(g, request.args.formation)) ?? null;
       case 'autoPick':
         return this.mutate((g) => autoPickUserLineup(g)) ?? null;
+      case 'chooseRotation':
+        return this.mutate((g) => chooseRotation(g, request.args.level)) ?? null;
       case 'makeOffer':
         return this.mutate((g) => void makeOffer(g, request.args.playerId, { kind: request.args.kind, terms: request.args.terms })) ?? null;
       case 'reviseOffer':
@@ -250,6 +252,8 @@ export class EngineHost {
         return this.mutate((g) => renewContract(g, request.args.playerId, request.args.terms));
       case 'toggleShortlist':
         return this.mutate((g) => toggleShortlist(g, request.args.playerId));
+      case 'setEuroList':
+        return this.mutate((g) => setEuroList(g, request.args.playerId, request.args.on)) ?? null;
       case 'saveGame': {
         const game = this.requireGame();
         const { slotId, name } = request.args;

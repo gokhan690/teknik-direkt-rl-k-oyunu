@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { BALANCE } from '../balance';
+import { P, POS_LINE } from '../model/attrs';
 import { stateProblems } from '../model/integrity';
 import type { GameState } from '../model/state';
+import { bestPosition } from '../player/rating';
 import { newWorldGame, playUntilSeason } from '../testkit';
 import { advance } from './advance';
 import { quickSide } from './quick';
@@ -14,6 +17,20 @@ function played(): GameState {
     playUntilSeason(cached, cached.season + 1);
   }
   return cached;
+}
+
+/** Aynı iki ülkeli oyun, sezon devrinden hemen önce: oyuncuların sezon istatistikleri henüz sıfırlanmamıştır. */
+let late: GameState | null = null;
+function lateSeason(): GameState {
+  if (!late) {
+    late = newWorldGame('hizli-istatistik', 0, [0, 1]);
+    const season = late.season;
+    while (late.season === season && late.pending?.kind !== 'seasonEnd') {
+      late.clubs[late.user.clubId!]!.board.confidence = 100;
+      playUntilPending(late);
+    }
+  }
+  return late;
 }
 
 describe('hızlı sonuç modeli', () => {
@@ -81,6 +98,75 @@ describe('hızlı sonuç modeli', () => {
     const avg = rated.reduce((s, p) => s + p.stats.ratingSum / p.stats.rated, 0) / rated.length;
     expect(avg).toBeGreaterThan(62);
     expect(avg).toBeLessThan(70);
+  }, 120000);
+  it('kadro dizilişe uyar: her oyuncu dizilişteki bir mevkide, kulübede yedek kaleci ve saha oyuncuları var', () => {
+    const g = newWorldGame('hizli-dizilis', 0, [0, 1]);
+    for (const club of g.clubs.filter((c) => c.nation === 1).slice(0, 12)) {
+      const side = quickSide(g, club, 9);
+      expect(side.pos).toEqual(club.tactic.slots.map((s) => s.pos));
+      expect(side.pos[0]).toBe(P.GK);
+      // Seçilenlerin çoğu oynadığı mevkiye yatkındır (yatkınlık 20 üzerinden en az 15).
+      const natural = side.eleven.filter((p, i) => p.pos[side.pos[i]!]! >= 15).length;
+      expect(natural).toBeGreaterThanOrEqual(9);
+      expect(side.bench.length).toBeLessThanOrEqual(9);
+      expect(side.bench.filter((p) => p.pos[P.GK]! >= 15).length).toBeLessThanOrEqual(1);
+      expect(new Set([...side.eleven, ...side.bench]).size).toBe(side.eleven.length + side.bench.length);
+    }
+  });
+
+  it('istatistikler tam motorlu ligle karşılaştırılabilir: yedekler, dakikalar, gol ve asist dağılımı, şut ve kartlar', () => {
+    const g = lateSeason();
+    const measure = (nation: number) => {
+      const players = g.players.filter((p) => p.clubId !== null && g.clubs[p.clubId]!.nation === nation);
+      const line = (p: (typeof players)[number]) => POS_LINE[bestPosition(p.attrs, p.pos)]!;
+      const sum = (f: (p: (typeof players)[number]) => number, of = players) => of.reduce((s, p) => s + f(p), 0);
+      const mins = sum((p) => p.stats.mins);
+      const goals = sum((p) => p.stats.goals);
+      const assists = sum((p) => p.stats.assists);
+      const share = (l: number, f: (p: (typeof players)[number]) => number, total: number) => sum(f, players.filter((p) => line(p) === l)) / total;
+      const teamMatches = mins / (11 * 90);
+      return {
+        subsPerMatch: sum((p) => p.stats.subs) / teamMatches,
+        shotsPerMatch: sum((p) => p.stats.shots) / teamMatches,
+        yellowsPerMatch: sum((p) => p.stats.yellows) / teamMatches,
+        redsPerMatch: sum((p) => p.stats.reds) / teamMatches,
+        assistsPerGoal: assists / goals,
+        goalShare: [0, 1, 2, 3].map((l) => share(l, (p) => p.stats.goals, goals)),
+        assistShare: [0, 1, 2, 3].map((l) => share(l, (p) => p.stats.assists, assists)),
+        topScorer: Math.max(...players.map((p) => p.stats.goals)),
+        // Hiç değişmeden her maçı 90 dakika oynayan saha oyuncusu (eski modelde herkes böyleydi).
+        ironmen: players.filter((p) => line(p) > 0 && p.stats.apps >= 20 && p.stats.subs === 0 && p.stats.mins === 90 * p.stats.apps).length,
+        cameo: players.filter((p) => p.stats.subs >= 5).length / players.length,
+      };
+    };
+    const full = measure(0);
+    const quick = measure(1);
+    const near = (a: number, b: number, tolerance: number) => expect(Math.abs(a - b)).toBeLessThan(tolerance);
+    near(quick.subsPerMatch, full.subsPerMatch, 0.8);
+    near(quick.shotsPerMatch, full.shotsPerMatch, 2);
+    near(quick.yellowsPerMatch, full.yellowsPerMatch, 0.5);
+    near(quick.redsPerMatch, full.redsPerMatch, 0.07);
+    near(quick.assistsPerGoal, full.assistsPerGoal, 0.1);
+    for (let l = 0; l < 4; l++) {
+      near(quick.goalShare[l]!, full.goalShare[l]!, 0.08);
+      near(quick.assistShare[l]!, full.assistShare[l]!, 0.08);
+    }
+    // Kaleciler asist kralı olmaz, forvetler gollerin en büyük payını atar.
+    expect(quick.assistShare[0]).toBeLessThan(0.01);
+    expect(quick.goalShare[3]).toBeGreaterThan(quick.goalShare[2]!);
+    expect(quick.topScorer).toBeGreaterThanOrEqual(15);
+    expect(quick.topScorer).toBeLessThan(40);
+    expect(quick.ironmen).toBeLessThan(10);
+    expect(quick.cameo).toBeGreaterThan(0.2);
+  }, 120000);
+
+  it('kartlar cezaya döner: kırmızı kart gören sonraki maçta oynamaz, sarılar birikir', () => {
+    const g = lateSeason();
+    const english = g.players.filter((p) => p.clubId !== null && g.clubs[p.clubId]!.nation === 1);
+    expect(english.some((p) => p.stats.reds > 0)).toBe(true);
+    expect(english.some((p) => p.yellowAcc[0]! > 0)).toBe(true);
+    // Sarı birikimi sınırın altında kalır (sınıra ulaşan ceza alıp sıfırlanır).
+    expect(Math.max(...english.map((p) => p.yellowAcc[0]!))).toBeLessThan(BALANCE.sim.yellowLimit);
   }, 120000);
 });
 

@@ -58,7 +58,9 @@
       "full": "Detailed"
     },
     "worldSolo": "My nation only",
-    "pack": "Using edited pack: {{name}}"
+    "pack": "Using edited pack: {{name}}",
+    "worldEuropeOn": "Continental cups are played: clubs from detailed and quick-result countries enter them.",
+    "worldEuropeOff": "Continental cups need at least {{min}} enabled countries. With this selection there is no European football."
   },
   "saves": {
     "title": "Saves",
@@ -446,6 +448,21 @@
     "famLevel": {
       "0": "Unfamiliar position",
       "1": "Not used to the position"
+    },
+    "flank": {
+      "label": "Target flank",
+      "0": "None",
+      "1": "Left",
+      "2": "Right",
+      "hint": "Balls played wide mostly go to this side."
+    },
+    "dutyLabel": "Duty",
+    "guard": {
+      "label": "Flank to close",
+      "0": "None",
+      "1": "Left",
+      "2": "Right",
+      "hint": "Makes it harder for the opponent to come down that flank, but opens your other flank a little."
     }
   },
   "problem": {
@@ -456,7 +473,7 @@
     "duplicate": "The same player appears in two places.",
     "notInSquad": "A player who is not in the squad has been picked.",
     "empty": "There is an empty position in the first XI.",
-    "unavailable": "There is an injured or suspended player in the first XI.",
+    "unavailable": "There is an injured, suspended or on-leave player in the first XI.",
     "bench": "Invalid bench."
   },
   "player": {
@@ -475,12 +492,19 @@
     "injuredDays": "Injured · days: {{count}}",
     "injuryDetail": "Injured: {{kind}} · days: {{count}}",
     "suspended": "Suspended · matches: {{count}}",
+    "bannedIn": {
+      "0": "League ban · matches: {{count}}",
+      "1": "Cup ban · matches: {{count}}",
+      "2": "Continental ban · matches: {{count}}"
+    },
+    "byComp": "By competition",
+    "scopeLeague": "League",
     "listed": "Transfer listed",
     "thisSeason": "This season",
     "form": "Recent match ratings",
     "history": "Past seasons",
     "noHistory": "No past seasons on record yet.",
-    "value": "Market value",
+    "value": "Market estimate",
     "wage": "Wage",
     "wagePerWeek": "{{wage}} / week",
     "contractEnd": "Contract expires",
@@ -500,7 +524,7 @@
     "viewOffer": "View offer",
     "sendOffer": "Submit offer",
     "fee": "Transfer fee",
-    "offerHint": "Market value {{value}}. His club wants around {{asking}}.",
+    "offerHint": "Market estimate {{value}}. His club wants around {{asking}}.",
     "notInterested": "The player is not keen on your club; only a high wage would persuade him.",
     "windowClosed": "The transfer window is closed; you can make an offer once it opens.",
     "addShortlist": "Add to shortlist",
@@ -531,7 +555,50 @@
       "goals": "Goals",
       "assists": "Assists",
       "caps": "Caps"
-    }
+    },
+    "valueRange": "{{lo}} – {{hi}}",
+    "deals": "Completed deals",
+    "dealNone": "Free agent",
+    "dealEstimate": "(estimate {{value}})",
+    "dealKind": {
+      "transfer": "Fee",
+      "free": "Free",
+      "loan": "Loan",
+      "youth": "Academy",
+      "release": "Released",
+      "retire": "Retired",
+      "loanEnd": "Loan return"
+    },
+    "comparables": "Comparable transfers",
+    "comparableRow": "{{name}} ({{age}})",
+    "data": {
+      "title": "Data record",
+      "verified": "verified",
+      "estimate": "Estimate:",
+      "source": "{{source}} · {{date}}",
+      "field": {
+        "name": "Name",
+        "born": "Birth year",
+        "nat": "Nationality",
+        "pos": "Position",
+        "height": "Height",
+        "foot": "Foot",
+        "club": "Club"
+      },
+      "dealVerified": "Disclosed contract",
+      "dealEstimate": "Contract (estimate, not verified)",
+      "wage": "Annual wage",
+      "signing": "Signing fee",
+      "bonus": "Maximum annual bonus",
+      "net": "net",
+      "gross": "gross",
+      "until": "End year",
+      "option": "Extension option",
+      "hint": "Every field that is not verified is an estimate. Ability ratings, potential and market value are always the game's own estimate.",
+      "optionYears": "+{{count}} yr"
+    },
+    "awayDays": "International leave · days: {{count}}",
+    "awayDetail": "On international leave · back in days: {{count}}"
   },
   "stat": {
     "apps": "Apps",
@@ -552,7 +619,9 @@
     "refused": {
       "wage": "The player turned it down; he expects a package worth around {{wage}} a week.",
       "walkedAway": "The player has walked away. He won't talk again for a while.",
-      "wageBudget": "The wage budget cannot cover this contract."
+      "wageBudget": "The wage budget cannot cover this contract.",
+      "rival": "For now the player prefers {{club}}'s package: {{why}}. Better terms could change his mind.",
+      "rivalSigned": "The player has signed for {{club}}: {{why}}."
     },
     "role": "Squad role",
     "appFee": "Appearance fee",
@@ -567,7 +636,18 @@
     "lineSigning": "signing-on {{value}}",
     "lineAppFee": "per app {{value}}",
     "lineGoalBonus": "per goal {{value}}",
-    "lineClause": "release clause {{value}}"
+    "lineClause": "release clause {{value}}",
+    "why": {
+      "0": "he would earn more there",
+      "1": "he would play more there",
+      "2": "it is a bigger club"
+    },
+    "goal": {
+      "label": "Career goal",
+      "0": "earning well",
+      "1": "playing regularly",
+      "2": "playing at the top level"
+    }
   },
   "transfers": {
     "tab": {
@@ -647,7 +727,8 @@
       "all": "All",
       "home": "Home",
       "foreign": "Foreign"
-    }
+    },
+    "rivals": "Other suitors: {{clubs}}. The player will choose between the packages."
   },
   "offerStatus": {
     "in": {
@@ -705,7 +786,10 @@
       "cards": "Cards"
     },
     "apps": "Apps: {{count}}",
-    "noStats": "No stats yet."
+    "noStats": "No stats yet.",
+    "zonePlayoff": "Play-off places",
+    "tieH2h": "Teams level on points are separated by their head-to-head results first.",
+    "tieGd": "Teams level on points are separated by goal difference."
   },
   "form": {
     "0": "Defeat",
@@ -758,7 +842,20 @@
     "schema": "Save schema",
     "engine": "Engine version",
     "players": "Number of players",
-    "hashHint": "The same seed and the same decisions give the same hash on every device."
+    "hashHint": "The same seed and the same decisions give the same hash on every device.",
+    "data": {
+      "title": "Data pack",
+      "version": "Version",
+      "versionDate": "{{version}} · {{date}}",
+      "packPlayers": "Players from the pack",
+      "generated": "Players generated by the game",
+      "verified": "Verified field share",
+      "percent": "{{value}}%",
+      "deals": "Disclosed contracts",
+      "dealsValue": "{{verified}} verified · {{estimate}} estimate",
+      "hint": "This career stays on the data version it started with; later data updates apply to new careers only.",
+      "hintNone": "No field in this pack is verified against an official source: all player details are estimates. The career stays on the data version it started with; updates apply to new careers only."
+    }
   },
   "finance": {
     "balance": "Balance",
@@ -838,7 +935,8 @@
     "tab": {
       "feed": "Commentary",
       "stats": "Stats",
-      "lineup": "Line-up"
+      "lineup": "Line-up",
+      "diag": "Diagnosis"
     },
     "onPitch": "On the pitch",
     "subsLeft": "Substitutions left: {{count}}",
@@ -848,7 +946,8 @@
     "goals": "Goals: {{count}}",
     "yellow": "Yellow",
     "injured": "Injured",
-    "pitchLabel": "Pitch view: {{home}} attack from left to right, {{away}} from right to left"
+    "pitchLabel": "Pitch view: {{home}} attack from left to right, {{away}} from right to left",
+    "rival": "Opposing manager: {{name}}"
   },
   "matchStat": {
     "possession": "Possession",
@@ -867,7 +966,8 @@
     "tab": {
       "summary": "Summary",
       "stats": "Stats",
-      "ratings": "Ratings"
+      "ratings": "Ratings",
+      "diag": "Diagnosis"
     },
     "noGoals": "There were no goals in the match.",
     "attendance": "Attendance",
@@ -879,6 +979,12 @@
       "red": "Red card",
       "secondYellow": "Second yellow",
       "penaltyMissed": "Penalty missed"
+    },
+    "shootout": {
+      "title": "Penalty shootout",
+      "scored": "Scored",
+      "missed": "Missed",
+      "note": "The players who finished the match took the kicks. The shootout score is not added to the match score."
     }
   },
   "season": {
@@ -1090,6 +1196,47 @@
       "oneOnOne": "One-on-one effort",
       "freeKick": "Free kick",
       "penalty": "Penalty"
+    },
+    "entry": {
+      "pass": [
+        "{{q}} finds {{p}} inside the box {{flank}}.",
+        "{{p}} gets into the box {{flank}}; the pass came from {{q}}."
+      ],
+      "through": [
+        "{{q}} slides it through and {{p}} is in behind {{flank}}.",
+        "{{p}} runs in behind {{flank}}; {{q}} played the ball."
+      ],
+      "dribble": [
+        "{{p}} beats a man and drives into the box {{flank}}.",
+        "{{p}} dribbles inside {{flank}}."
+      ],
+      "cross": [
+        "{{p}} whips in a cross {{flank}}; the ball is in the box.",
+        "Dangerous cross {{flank}}: {{p}} sends it in."
+      ]
+    },
+    "flank": {
+      "0": "down the left",
+      "1": "through the middle",
+      "2": "down the right"
+    },
+    "coach": {
+      "cover": [
+        "{{club}} reshuffle after going a man down: {{p}} covers the gap.",
+        "The {{club}} bench reacts to the red card; {{p}} moves into the vacated position."
+      ],
+      "targetBooked": [
+        "{{club}} are targeting the booked {{p}}'s flank.",
+        "{{club}} keep going at {{p}}, who is on a yellow card."
+      ],
+      "guardFlank": [
+        "{{club}} shut the flank the danger was coming from; more bodies on that side now.",
+        "The {{club}} bench has seen the gap out wide and dealt with it."
+      ],
+      "targetWeak": [
+        "{{club}} start the match loading {{p}}'s flank.",
+        "{{club}} show their plan early: the target is {{p}}'s flank."
+      ]
     }
   },
   "inbox": {
@@ -1279,6 +1426,14 @@
       "title": "{{cup}}: final lost",
       "body": "You lost the final to {{opp}}; the trophy goes to your opponents."
     },
+    "cupWonPens": {
+      "title": "The {{cup}} is yours!",
+      "body": "The final ended level; you beat {{opp}} {{won}}–{{lost}} on penalties. The {{cup}} goes into your trophy room."
+    },
+    "cupFinalLostPens": {
+      "title": "{{cup}}: final lost on penalties",
+      "body": "The final ended level; {{opp}} won {{won}}–{{lost}} on penalties and took the cup."
+    },
     "boardWarning": {
       "title": "Warning from the board",
       "body": "The target is position {{target}} or better; the team is in position {{pos}}. If results don't improve, you could be sacked."
@@ -1326,6 +1481,78 @@
     "retrained": {
       "title": "{{player}} learned a new position",
       "body": "{{player}} now plays {{learned}} naturally."
+    },
+    "rivalInterest": {
+      "title": "Other clubs want {{player}}",
+      "body": "{{clubs}} are also interested in {{player}}. He will choose by wage, playing time and career goal; don't leave the contract waiting."
+    },
+    "rivalSigned": {
+      "title": "{{player}} joined a rival",
+      "body": "{{player}} has agreed terms with {{club}}. Our offer is closed."
+    },
+    "intlLeave": {
+      "title": "Internationals on leave",
+      "body": "Players from your squad on leave after summer internationals: {{count}}. The last one is back in about {{days}} days; until then they cannot play or train."
+    },
+    "intlBack": {
+      "title": "Internationals are back",
+      "body": "Players back from leave: {{count}}. If they missed pre-season their match sharpness may lag behind the squad; check the squad screen."
+    },
+    "cupDrawLegs": {
+      "title": "{{cup}}: {{stage}} draw",
+      "body": "You face {{opp}} in the {{cup}} {{stage}}. You play the first leg {{venue}} and the tie is decided on aggregate. If it is level after the second leg, it goes to penalties."
+    },
+    "cupPhaseDraw": {
+      "title": "{{cup}}: league phase draw",
+      "body": "You will play {{matches}} matches in the {{count}}-team league phase. Your opponents: {{opps}}. Your continental list is set: {{list}} players plus youngsters aged {{age}} or under can play. You can change the list on the cup screen until the first match."
+    },
+    "cupPhaseDirect": {
+      "title": "{{cup}}: straight through",
+      "body": "You finished the league phase in position {{pos}} and go through to the next round without a play-off."
+    },
+    "cupPhaseOut": {
+      "title": "{{cup}}: out in the league phase",
+      "body": "You finished the league phase in position {{pos}}, which is not enough for a play-off place. Your {{cup}} run ends here."
+    },
+    "cupQualWon": {
+      "title": "{{cup}}: into the league phase",
+      "body": "You beat {{opp}} in qualifying and reached the {{cup}} league phase."
+    },
+    "cupQualDrop": {
+      "title": "{{cup}}: out in qualifying",
+      "body": "You lost to {{opp}} in qualifying. You continue in the league phase of the cup below."
+    },
+    "playoffWon": {
+      "title": "Play-off won: {{comp}} awaits!",
+      "body": "You beat {{opp}} in the final. The club will play in {{comp}} next season."
+    },
+    "playoffLost": {
+      "title": "Play-off final lost",
+      "body": "You lost the final to {{opp}}; the {{comp}} place goes to them. The club stays in the same league next season."
+    },
+    "pledgeKept": {
+      "title": "You kept your word to the press",
+      "body": "{{player}} started the match and {{reaction}}. {{mates}} players in the dressing room saw you stand by your word; {{journalist}} noted it."
+    },
+    "pledgeBroken": {
+      "title": "You broke your word to the press",
+      "body": "The date you gave for {{player}} has passed and he did not start: {{reaction}}. Morale also dropped for {{mates}} team-mates. {{journalist}} will ask about it at the next press conference; {{player}} will not easily believe a new promise."
+    },
+    "pledgeVoid": {
+      "title": "Your promise to the press lapsed",
+      "body": "{{player}} was not fit to play in the period you promised; the promise counts as neither kept nor broken."
+    },
+    "deadlineOffer": {
+      "title": "Deadline bid: {{player}}",
+      "body": "{{club}} have offered {{fee}} for {{player}}. The transfer window closes in {{days}} days. The offers screen shows who would play instead."
+    },
+    "offerRejectedNoCover": {
+      "title": "Offer rejected",
+      "body": "{{club}} rejected your offer for {{player}}: they have no one to play instead and cannot sign a replacement with {{days}} days left in the window."
+    },
+    "offerCounteredNoCover": {
+      "title": "Counter offer received",
+      "body": "{{club}} want {{fee}} in total for {{player}}. They are holding out for more because their cover is not ready."
     }
   },
   "error": {
@@ -1391,7 +1618,12 @@
       "notYourPlayer": "This player is not at your club.",
       "noStaff": "This person was not found.",
       "staffFull": "There are no vacancies for this role.",
-      "retrainPosition": "This position cannot be learned."
+      "retrainPosition": "This position cannot be learned.",
+      "noEuroList": "Your continental list has not been set yet.",
+      "euroListClosed": "The continental list is closed for now and reopens in the winter transfer window.",
+      "euroListMin": "At least 11 players must stay on the list.",
+      "euroListFull": "The list is full; remove a player first.",
+      "rotation": "This rotation option cannot be applied right now."
     },
     "pack": {
       "invalid": "Invalid data pack ({{path}})."
@@ -1564,13 +1796,17 @@
       "0": "{{nation}} Cup",
       "1": "{{nation}} Super Cup",
       "2": "Continental Stars Cup",
-      "3": "Continental Cup"
+      "3": "Continental Cup",
+      "4": "Continental Conference Cup",
+      "5": "{{nation}} promotion play-off"
     },
     "short": {
       "0": "Cup",
       "1": "Super Cup",
       "2": "Stars Cup",
-      "3": "Cont. Cup"
+      "3": "Cont. Cup",
+      "4": "Conf. Cup",
+      "5": "Play-off"
     },
     "stage": {
       "group": "Group stage",
@@ -1581,7 +1817,10 @@
       "8": "Round of 16",
       "16": "Round of 32",
       "32": "Round of 64",
-      "other": "Knockout round"
+      "other": "Knockout round",
+      "playoff": "Play-off round",
+      "qual": "Qualifying round",
+      "league": "League phase"
     },
     "venue": {
       "0": "away",
@@ -1598,7 +1837,26 @@
     "ranking": "Nation ranking",
     "rankLast": "Last season",
     "rankTotal": "Total",
-    "rankingHint": "Continental cup points from the last five seasons. Higher-ranked nations send more clubs to the continental cups."
+    "rankingHint": "Continental cup points from the last five seasons. Higher-ranked nations send more clubs to the continental cups.",
+    "leg": {
+      "first": "first leg",
+      "second": "second leg",
+      "secondAfter": "second leg (first leg {{home}}–{{away}})"
+    },
+    "legScores": "{{h1}}–{{a1}} · {{h2}}–{{a2}}",
+    "twoLegs": "two legs",
+    "phaseHint": "Each team plays {{matches}} different opponents. The top {{direct}} go straight to the next knockout round, the next {{playoff}} play a two-legged play-off and the rest are out.",
+    "phaseWait": "The league phase is drawn once qualifying is over. Each team will play {{matches}} different opponents.",
+    "list": {
+      "title": "Continental list: {{count}} / {{max}}",
+      "show": "Show",
+      "hide": "Hide",
+      "hintOpen": "From the league phase on, only the {{max}} listed players and youngsters aged {{age}} or under can play continental matches. The list can change until the first league phase match and during transfer windows.",
+      "hintClosed": "The list is closed for now and reopens in the winter transfer window. Unlisted players can play only if they are aged {{age}} or under.",
+      "on": "Listed",
+      "off": "Not listed",
+      "youth": "Youngster, no listing needed"
+    }
   },
   "career": {
     "board": "Board",
@@ -1647,7 +1905,15 @@
       "2": "Are you satisfied with your team's current form?",
       "3": "How do you sum up the result?",
       "4": "Are you happy with your players' performance?",
-      "5": "How much of this result is down to you?"
+      "5": "How much of this result is down to you?",
+      "6": "Your captain {{player}} has not started the last {{n}} matches. Why are you leaving him out?",
+      "7": "You kept your word on {{player}}. What made the decision?",
+      "8": "You said {{player}} would play next week, and he did not. What happened to your word?",
+      "9": "Your team has not won in {{n}} matches. Where is the problem?",
+      "10": "That is {{n}} wins in a row. Has the target grown?",
+      "11": "Will your new signing {{player}} live up to expectations?",
+      "12": "{{player}} is said to want to leave. What is the situation?",
+      "13": "{{player}} is out for about {{n}} weeks. How will you play without him?"
     },
     "tone": {
       "0": {
@@ -1678,7 +1944,140 @@
     "done": "The press conference is over.",
     "morale": "Squad morale",
     "board": "Board confidence",
-    "promised": "You talked a bold game: win the match and board confidence rises; fail to win and it falls."
+    "promised": "You talked a bold game: win the match and board confidence rises; fail to win and it falls.",
+    "reply": {
+      "6": {
+        "0": "The shirt is earned",
+        "1": "His turn will come",
+        "2": "He plays next week"
+      },
+      "7": {
+        "0": "I keep my word",
+        "1": "A normal decision",
+        "2": "He earned it"
+      },
+      "8": {
+        "0": "I pick the team",
+        "1": "Things changed",
+        "2": "You are right, I will make up for it"
+      },
+      "9": {
+        "0": "Players must respond",
+        "1": "We are working",
+        "2": "It is on me"
+      },
+      "10": {
+        "0": "Feet on the ground",
+        "1": "One match at a time",
+        "2": "We will win this one too"
+      },
+      "11": {
+        "0": "He needs time",
+        "1": "He is settling in",
+        "2": "He will make the difference"
+      },
+      "12": {
+        "0": "Nobody is bigger than the club",
+        "1": "We will talk inside",
+        "2": "He is vital and stays"
+      },
+      "13": {
+        "0": "No excuses, others will play",
+        "1": "We will miss him",
+        "2": "He cannot be replaced"
+      }
+    },
+    "replyHint": {
+      "6": {
+        "0": "{{player}} takes this according to his character: a professional accepts it, an ambitious or hot-headed player takes it hard. The other leaders are unsettled too; the board likes the firmness.",
+        "1": "{{player}} is a little hurt, nothing else changes.",
+        "2": "You make a promise: {{player}} must start by the next match. If you keep it, he, the squad and {{journalist}} remember; if you break it, they remember that too."
+      },
+      "7": {
+        "0": "{{journalist}} does not like the tone.",
+        "1": "Changes nothing.",
+        "2": "{{player}} is pleased and {{journalist}} trusts you a little more."
+      },
+      "8": {
+        "0": "{{player}} and the leaders take it hard; {{journalist}} loses more trust in you.",
+        "1": "{{journalist}} is not convinced but the subject closes.",
+        "2": "{{player}} softens a little and {{journalist}} notes your honesty; the board dislikes the climbdown."
+      },
+      "9": {
+        "0": "Squad morale drops; the board approves of the hard line.",
+        "1": "Changes nothing.",
+        "2": "The squad sees you stand by them; the board puts the run on you."
+      },
+      "10": {
+        "0": "Changes nothing.",
+        "1": "Changes nothing.",
+        "2": "Fires the team up; if you do not win, the board remembers your words."
+      },
+      "11": {
+        "0": "If {{player}} is ambitious he reads it as a lack of faith.",
+        "1": "Changes nothing.",
+        "2": "{{player}} gains confidence."
+      },
+      "12": {
+        "0": "{{player}} may react badly; the other leaders back your stance.",
+        "1": "Changes nothing.",
+        "2": "{{player}} feels valued."
+      },
+      "13": {
+        "0": "The squad believes in itself; {{player}} is a little hurt.",
+        "1": "Changes nothing.",
+        "2": "{{player}} feels backed; the rest of the squad feels lesser."
+      }
+    },
+    "asks": "{{journalist}} asks",
+    "outlet": {
+      "0": "Local paper",
+      "1": "National paper",
+      "2": "Television"
+    },
+    "mood": {
+      "0": "Trusts you",
+      "1": "Keeps a distance",
+      "2": "Does not trust you"
+    },
+    "reactions": "Personal reactions",
+    "reaction": {
+      "grateful": "felt backed and is very pleased",
+      "pleased": "is pleased",
+      "unmoved": "did not react",
+      "accepts": "took it professionally",
+      "hurt": "is hurt",
+      "angry": "is angry",
+      "sceptical": "did not believe it, because an earlier promise was broken"
+    },
+    "pledgeMade": "You promised: {{player}} must start a match by {{date}}.",
+    "memory": {
+      "title": "Press memory",
+      "journalists": "Journalists",
+      "pledges": "Open promises",
+      "pledgeLine": "{{player}}: in the starting eleven by {{date}} ({{journalist}})",
+      "noPledges": "No open promises.",
+      "log": "Your recent answers",
+      "empty": "You have not answered an event question yet.",
+      "captain": "Captain {{player}} has not started for {{n}} matches.",
+      "line": "{{journalist}}: {{topic}}",
+      "state": {
+        "0": "Promise pending",
+        "1": "Promise kept",
+        "2": "Promise broken",
+        "3": "Promise lapsed"
+      },
+      "topic": {
+        "6": "why {{player}} is benched",
+        "7": "the kept promise on {{player}}",
+        "8": "the broken promise on {{player}}",
+        "9": "winless run",
+        "10": "winning run",
+        "11": "new signing {{player}}",
+        "12": "{{player}} wants to leave",
+        "13": "{{player}} injured"
+      }
+    }
   },
   "news": {
     "title": "News",
@@ -1689,8 +2088,12 @@
     "userJob": "{{manager}} has taken charge of {{club}}.",
     "champion": "{{comp}}: {{club}} are champions.",
     "cupWinner": "{{cup}} winners: {{club}}.",
+    "cupWinnerPens": "{{cup}} winners: {{club}}. They beat {{opp}} {{won}}–{{lost}} on penalties in the final.",
     "intlChampion": "Nations League: {{nation}} are champions.",
-    "playerOfMonth": "{{comp}}: player of the month {{player}} ({{club}})."
+    "playerOfMonth": "{{comp}}: player of the month {{player}} ({{club}}).",
+    "playoffStart": "{{comp}} play-off line-up is set: {{clubs}}.",
+    "playoffWinner": "{{club}} beat {{opp}} in the play-off final and will play in {{comp}}.",
+    "pledgeBroken": "{{journalist}}: \"The {{club}} manager did not keep his word on {{player}}.\""
   },
   "dynamics": {
     "atmosphere": "Atmosphere",
@@ -1853,19 +2256,19 @@
       "fixtures": "Fixtures",
       "squad": "Squad"
     },
-    "league": "Nations League {{season}}",
+    "league": "Nations Cup qualifying {{season}}",
     "nation": "Nation",
     "col": {
       "p": "P",
       "gd": "GD",
       "pts": "Pts"
     },
-    "format": "Every team plays each other once. The top four play semi-finals and a final at the end of the season.",
+    "format": "Qualifying runs over two seasons and points carry over. One matchday is played in each international break, plus two more in June of the first season. In the summer of the second season the top four go to the finals: semi-finals and a final. Players go on leave after summer matches; those who played the finals join pre-season late.",
     "history": "Champions",
     "noHistory": "No tournament completed yet.",
     "runnerUp": "Runners-up: {{nation}}",
     "stage": {
-      "0": "Group",
+      "0": "Qualifier",
       "1": "Semi-final",
       "2": "Final"
     },
@@ -1873,7 +2276,10 @@
     "pens": "pens",
     "squadOf": "{{nation}} provisional squad",
     "playerLine": "{{club}} · caps: {{caps}}, goals: {{goals}}",
-    "called": "Players from your squad in national provisional squads: {{count}}."
+    "called": "Players from your squad in national provisional squads: {{count}}.",
+    "cycle": "Qualifying cycle {{from}}–{{to}} · season {{phase}}/{{phases}}.",
+    "summerFinals": "Summer {{year}}: finals (semi-finals and final).",
+    "summerQual": "Summer {{year}}: qualifiers, no finals."
   },
   "records": {
     "title": "Career and records",
@@ -1934,5 +2340,134 @@
     "firstNames": "First names ({{count}})",
     "lastNames": "Surnames ({{count}})",
     "fictionNote": "Do not use real club, player or league names; club names are built from a city + word pattern."
+  },
+  "coach": {
+    "risk": {
+      "1": "Very cautious",
+      "2": "Cautious",
+      "3": "Balanced",
+      "4": "Risk-taker",
+      "5": "Fearless"
+    },
+    "patience": {
+      "1": "Makes changes early",
+      "2": "Makes changes early",
+      "3": "Makes changes on time",
+      "4": "Makes changes late",
+      "5": "Makes changes very late"
+    },
+    "adapt": {
+      "1": "Plays his own game",
+      "2": "Plays his own game",
+      "3": "Adjusts to the opponent",
+      "4": "Plays to the opponent",
+      "5": "Builds everything around the opponent"
+    }
+  },
+  "diag": {
+    "title": "Tactical diagnosis",
+    "halfTime": "Half-time report",
+    "against": "Opponent's dangerous entries",
+    "created": "Our dangerous entries",
+    "flank": {
+      "0": "Left flank",
+      "1": "Centre",
+      "2": "Right flank"
+    },
+    "half": {
+      "0": "1st half",
+      "1": "2nd half"
+    },
+    "total": "Total",
+    "alert": {
+      "0": "You have conceded {{count}} dangerous entries behind your left-back.",
+      "1": "You have conceded {{count}} dangerous entries through the middle.",
+      "2": "You have conceded {{count}} dangerous entries behind your right-back."
+    },
+    "alertDefender": "{{name}} is playing on that flank.",
+    "ok": "No clear gap: no area has given up 3 dangerous entries.",
+    "kind": {
+      "pass": "Pass into the box",
+      "through": "Through ball",
+      "dribble": "Dribble",
+      "cross": "Cross"
+    },
+    "runner": "Runner: {{name}}",
+    "crosser": "Crosser: {{name}}",
+    "passer": "Pass: {{name}}",
+    "zone": "Penalty area · {{flank}}",
+    "change": "Your change at {{m}}': {{flank}} gave up {{before}} entries before ({{beforeMin}} min) and {{after}} after ({{afterMin}} min).",
+    "noChange": "If you change a role or instruction during the match, before and after are compared here.",
+    "coach": "The opposing manager's moves",
+    "coachMove": {
+      "cover": "Covered the gap after the red card ({{p}})",
+      "targetBooked": "Targeted the booked {{p}}'s flank",
+      "guardFlank": "Shut the flank the danger came from",
+      "targetWeak": "Started the match loading {{p}}'s flank"
+    },
+    "none": "No dangerous entries yet."
+  },
+  "brief": {
+    "leg": {
+      "title": "Return leg",
+      "first": "The first leg against {{club}} ended {{us}}-{{them}}.",
+      "ahead": "You lead by {{goals}} on aggregate.",
+      "behind": "You trail by {{goals}} on aggregate.",
+      "level": "The tie is level.",
+      "created": "You created",
+      "conceded": "You conceded",
+      "toTactic": "Review tactics"
+    },
+    "lane": {
+      "0": "Left",
+      "1": "Centre",
+      "2": "Right"
+    },
+    "side": {
+      "1": "left",
+      "2": "right"
+    },
+    "expect": {
+      "chase": "Expected to come out more attacking to turn the tie around.",
+      "protect": "Expected to play more cautiously to protect the lead.",
+      "lessonGuard": "Expected to close your {{side}} flank, where you got through often in the first leg. The other flank stays more open.",
+      "lessonAttack": "Expected to attack your {{side}} flank, which was open in the first leg. You can close that flank.",
+      "none": "No clear change is expected from the opponent."
+    },
+    "rotation": {
+      "title": "Rotation decision",
+      "intro": "You have two matches {{days}} days apart: first {{first}}, then {{second}} ({{date}}).",
+      "continental": {
+        "1": "The next match is continental.",
+        "2": "The second match is continental."
+      },
+      "option": {
+        "0": "Strongest XI",
+        "1": "Rest the tired ({{rested}} players)",
+        "2": "Second XI ({{rested}} players rest)"
+      },
+      "numbers": "Strength now {{now}}% · condition next match {{cond}}% · starting tired {{tired}}",
+      "show": "Show player by player",
+      "hide": "Hide table",
+      "row": "now {{cond}}% · if he plays {{plays}}% · if he rests {{rests}}%",
+      "cover": "Cover: {{name}} ({{gap}} points lower)",
+      "note": "Next-match values are estimates: they assume 90 minutes played and an unchanged tempo."
+    }
+  },
+  "cover": {
+    "title": "Who plays instead?",
+    "level": {
+      "0": "Cover is ready",
+      "1": "Risky",
+      "2": "You would be exposed"
+    },
+    "notStarter": "Not in your best XI, so selling does not weaken it.",
+    "starter": "In your best XI ({{ovr}}). {{name}} ({{coverOvr}}) would come in and the XI drops by {{loss}} points.",
+    "noCover": "In your best XI ({{ovr}}) and nobody can play instead.",
+    "days": "{{days}} days until the transfer window closes.",
+    "closed": "The transfer window has closed.",
+    "market": "On the market there are {{free}} free and {{listed}} listed players better than your cover.",
+    "noMarket": "There is no better option on the market you could sign in time.",
+    "thin": "You would fall below the minimum number of players in this position."
   }
 }

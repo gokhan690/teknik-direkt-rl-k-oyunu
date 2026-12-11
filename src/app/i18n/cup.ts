@@ -7,9 +7,15 @@ export function cupName(t: TFunction, cup: { kind: number; nationName: string })
   return t(`cup.name.${cup.kind}`, { nation: cup.nationName });
 }
 
-/** Tur adı: 0 grup aşaması, -1 ön eleme, aksi halde turdaki eşleşme sayısı (1 final, 2 yarı final …). */
+/**
+ * Tur adı: 0 grup aşaması, -1 ön eleme, -2 play-off turu, -3 kıta ön elemesi, -4 lig aşaması; aksi halde
+ * turdaki eşleşme sayısı (1 final, 2 yarı final …).
+ */
 export function cupStage(t: TFunction, left: number): string {
   if (left === 0) return t('cup.stage.group');
+  if (left === -2) return t('cup.stage.playoff');
+  if (left === -3) return t('cup.stage.qual');
+  if (left === -4) return t('cup.stage.league');
   if (left < 0) return t('cup.stage.prelim');
   return STAGES.has(left) ? t(`cup.stage.${left}`) : t('cup.stage.other');
 }
@@ -17,11 +23,15 @@ export function cupStage(t: TFunction, left: number): string {
 interface Meta {
   comp: string;
   round: number;
-  cup: { kind: number; nationName: string; left: number } | null;
+  cup: { kind: number; nationName: string; left: number; leg?: number; first?: number[] } | null;
 }
 
-/** Maçın üst bilgisi: "Lig · 5. hafta" ya da "Kupa · Çeyrek final". */
+/** Maçın üst bilgisi: "Lig · 5. hafta", "Kupa · Çeyrek final" ya da "Kupa · Çeyrek final · rövanş (ilk maç 1–2)". */
 export function matchMeta(t: TFunction, fx: Meta): string {
-  if (fx.cup) return `${cupName(t, fx.cup)} · ${cupStage(t, fx.cup.left)}`;
-  return t('home.nextMeta', { comp: fx.comp, round: fx.round });
+  if (!fx.cup) return t('home.nextMeta', { comp: fx.comp, round: fx.round });
+  const base = `${cupName(t, fx.cup)} · ${cupStage(t, fx.cup.left)}`;
+  if (fx.cup.leg === 1) return `${base} · ${t('cup.leg.first')}`;
+  if (fx.cup.leg !== 2) return base;
+  const first = fx.cup.first ?? [];
+  return `${base} · ${first.length === 2 ? t('cup.leg.secondAfter', { home: first[0], away: first[1] }) : t('cup.leg.second')}`;
 }
