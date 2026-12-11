@@ -651,6 +651,8 @@ test('çevrimdışı açılır ve oynanır (PWA)', async ({ page, context }) => 
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Teknik Direktör' })).toBeVisible();
+  // Sürüm satırı derleme kimliğini taşır: telefonda hangi derlemenin açık olduğu görünür.
+  await expect(page.getByTestId('app-version')).toHaveText(/^Sürüm \d+\.\d+\.\d+ · \S+ · \d{2}\.\d{2}\.\d{4}$/);
 
   await page.getByTestId('menu-new').click();
   await page.getByTestId('manager-name').fill('Çevrimdışı');

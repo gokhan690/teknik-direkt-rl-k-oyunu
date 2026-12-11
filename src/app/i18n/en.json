@@ -2,7 +2,7 @@
   "app": {
     "name": "Teknik Direktör",
     "tagline": "Offline football management",
-    "version": "Version {{version}}"
+    "versionBuild": "Version {{version}} · {{build}}"
   },
   "common": {
     "continue": "Continue",

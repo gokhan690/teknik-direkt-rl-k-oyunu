@@ -2,7 +2,7 @@
   "app": {
     "name": "Teknik Direktör",
     "tagline": "Çevrimdışı futbol menajerliği",
-    "version": "Sürüm {{version}}"
+    "versionBuild": "Sürüm {{version}} · {{build}}"
   },
   "common": {
     "continue": "Devam et",

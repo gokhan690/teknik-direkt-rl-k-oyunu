@@ -52,7 +52,7 @@ export function MainMenu() {
         <Button block className="h-12" onClick={() => navigate('/settings')} data-testid="menu-settings">
           {t('menu.settings')}
         </Button>
-        <p className="pt-1 text-center text-xs text-muted">{t('app.version', { version: __APP_VERSION__ })}</p>
+        <p className="pt-1 text-center text-xs text-muted" data-testid="app-version">{t('app.versionBuild', { version: __APP_VERSION__, build: __APP_BUILD__ })}</p>
       </div>
     </div>
   );

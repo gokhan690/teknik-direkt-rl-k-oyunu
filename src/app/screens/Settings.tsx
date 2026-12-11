@@ -108,7 +108,7 @@ export function Settings() {
           <h2 className="mb-2 text-sm font-semibold text-muted">{t('settings.about')}</h2>
           <div className="rounded-xl border border-line bg-surface p-3 text-sm">
             <p>{t('settings.aboutText')}</p>
-            <p className="mt-1 text-muted">{t('app.version', { version: __APP_VERSION__ })}</p>
+            <p className="mt-1 text-muted">{t('app.versionBuild', { version: __APP_VERSION__, build: __APP_BUILD__ })}</p>
           </div>
         </section>
       </div>

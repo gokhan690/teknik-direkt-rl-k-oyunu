@@ -916,6 +916,11 @@ Sonuç notları:
 - basitleştirildi (G7): YZ kulüpleri takım odağı seçmez (dengeli kalır) ve oyuncularına mevki öğretmez; yük göstergesi
   maç yoğunluğunu ayrıca saymaz (kondisyon üzerinden dolaylı yansır); haftalık özet özellik puanı toplamındaki
   değişimi gösterir, özellik özellik döküm vermez; bireysel odak 4 seçenekte kaldı.
+- Sürüm satırı (ana menü + Ayarlar): "Sürüm 0.1.0 · <kısa commit> · <derleme günü>". Derleme kimliği `vite.config.ts`
+  içinde üretilir (CI'da `GITHUB_SHA`, yerelde `git rev-parse`). Telefonda PWA önbelleği yüzünden eski derleme açık
+  kalabildiği için kullanıcı hangi derlemede olduğunu buradan görür. e2e (çevrimdışı testi) biçimi denetler.
+- Duet paketi (`c0a27b7`, şema v15) sonrası iki e2e beklentisi yeni tasarıma uyduruldu: ilk sezon sonunda milli
+  şampiyon yok (iki sezonluk döngü); seçicide 19 kupa, kıta kupasında ön eleme + lig aşaması.
 
 
 ---
