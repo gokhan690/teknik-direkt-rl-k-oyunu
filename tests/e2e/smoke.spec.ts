@@ -629,10 +629,13 @@ test('tam sezon: 34 hafta oynanır, sezon özeti gelir, yeni sezon başlar', asy
   expect(await page.getByTestId('records-award').count()).toBeGreaterThanOrEqual(6);
   await expectNoHorizontalScroll(page);
   await shot(page, '79-kariyer-rekorlar');
-  // Uluslar Ligi'nin ilk şampiyonu belli olmuştur.
+  // Milli takımlar iki sezonluk döngüde oynar: ilk sezon sonunda şampiyon yoktur, eleme tablosu sürmektedir.
   await page.goto('/#/game/competition?tab=intl');
-  await expect(page.getByTestId('intl-champion')).toHaveCount(1);
-  await shot(page, '80-milli-sampiyon');
+  await expect(page.getByTestId('intl-cycle')).toBeVisible();
+  expect(await page.getByTestId('intl-row').count()).toBeGreaterThanOrEqual(2);
+  await expect(page.getByTestId('intl-champion')).toHaveCount(0);
+  await expect(page.getByTestId('intl-no-history')).toBeVisible();
+  await shot(page, '80-milli-dongu');
 });
 
 test('çevrimdışı açılır ve oynanır (PWA)', async ({ page, context }) => {
@@ -659,7 +662,7 @@ test('çevrimdışı açılır ve oynanır (PWA)', async ({ page, context }) => 
   await context.setOffline(false);
 });
 
-test('kupalar: müsabaka seçici ligleri ve kupaları listeler; gruplar ve eleme turları görünür', async ({ page }) => {
+test('kupalar: müsabaka seçici ligleri ve kupaları listeler; kıta kupasının ön elemesi ve eleme turları görünür', async ({ page }) => {
   // Altı ülkeli dünya, en güçlü kulüp: süper kupa ve kıta kupasına katılır.
   await startGame(page, 'Kupa', 'E2E-KUPA', 0, 'all');
   await expect(page.getByTestId('next-match')).toContainText('Türkiye Süper Kupası · Final');
@@ -668,16 +671,22 @@ test('kupalar: müsabaka seçici ligleri ve kupaları listeler; gruplar ve eleme
   await page.getByRole('link', { name: 'Müsabaka' }).click();
   await page.getByTestId('comp-picker').click();
   await expect(page.getByTestId('comp-option')).toHaveCount(12);
-  // Ülke başına kupa + süper kupa, iki kıta kupası.
-  await expect(page.getByTestId('cup-option')).toHaveCount(14);
+  // Ülke başına kupa + süper kupa (6 × 2), dört ülkede yükselme play-off'u, üç kıta kupası.
+  await expect(page.getByTestId('cup-option')).toHaveCount(19);
+  await expect(page.getByTestId('cup-option').filter({ hasText: "yükselme play-off'u" })).toHaveCount(4);
   await shot(page, '61-musabaka-secici');
 
-  await page.getByTestId('cup-option').filter({ hasText: 'Kıta Yıldızlar Kupası' }).click();
+  // Kıta kupası: ön eleme kurası çekilmiştir, lig aşaması ön elemeden sonra kurulur, eleme turları kurayı bekler.
+  await page.getByTestId('cup-option').filter({ hasText: /^Kıta Yıldızlar Kupası$/ }).click();
   await expect(page.getByTestId('cup-view')).toBeVisible();
-  await expect(page.getByTestId('cup-group')).toHaveCount(4);
-  await expect(page.getByTestId('cup-round')).toHaveCount(3);
-  await expect(page.getByTestId('cup-round').first()).toContainText('Çeyrek final');
-  await expect(page.getByTestId('cup-round').first()).toContainText('Kura henüz çekilmedi');
+  await expect(page.getByTestId('cup-round')).toHaveCount(5);
+  await expect(page.getByTestId('cup-round').first()).toContainText('Ön eleme turu');
+  expect(await page.getByTestId('cup-round').first().getByTestId('cup-tie').count()).toBeGreaterThan(0);
+  await expect(page.getByTestId('cup-phase-wait')).toBeVisible();
+  await expect(page.getByTestId('cup-group')).toHaveCount(0);
+  await expect(page.getByTestId('cup-round').nth(1)).toContainText('Play-off turu');
+  await expect(page.getByTestId('cup-round').nth(1)).toContainText('Kura henüz çekilmedi');
+  await expect(page.getByTestId('cup-round').last()).toContainText('Final');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await expect(page.getByTestId('nation-rank-row')).toHaveCount(6);
   await shot(page, '62-kita-kupasi');
