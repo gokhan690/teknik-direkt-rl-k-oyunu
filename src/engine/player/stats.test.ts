@@ -54,7 +54,9 @@ describe('istatistik yarışmaya ve kulübe göre ayrılır', () => {
     expect(withCup.length).toBeGreaterThan(50);
     for (const p of g.players) {
       expect(p.lines).toEqual([]);
-      expect(p.susp).toEqual([0, 0, 0]);
+      // B7: sezon devrinde sarı kart birikimi ve birikimden gelen ceza silinir; yalnız kırmızı karttan kalan ceza taşınır.
+      expect(p.yellowAcc).toEqual([0, 0, 0]);
+      expect(p.susp).toEqual(p.suspRed);
       for (const h of p.history) expect(h.scope).toBeGreaterThanOrEqual(0);
     }
     const sample = withCup[0]!;

@@ -64,10 +64,14 @@ export function penSideOfMatch(ms: MatchState, side: number): PenSide {
   return { takers: order(list, team.tactic.pens), keeper };
 }
 
-/** Olay zinciri olmayan maçlar için: sahaya çıkan oyunculardan. Kaleci yoksa kaleye son oyuncu geçer. */
-export function penSideOfPlayers(eleven: readonly Player[], preferred: PlayerId | null): PenSide {
+/**
+ * Olay zinciri olmayan maçlar için: maçı sahada bitiren oyunculardan. `keeper` maç bittiğinde kalede duran
+ * oyuncudur (kaleci atılınca eldiveni giyen saha oyuncusu da olabilir); verilmezse listedeki kaleci, o da
+ * yoksa son oyuncu kaleye geçer.
+ */
+export function penSideOfPlayers(eleven: readonly Player[], preferred: PlayerId | null, keeper?: Player | null): PenSide {
   if (eleven.length === 0) return { takers: [], keeper: null };
-  const inGoal = eleven.find((p) => p.pos[P.GK]! >= 15) ?? eleven[eleven.length - 1]!;
+  const inGoal = (keeper && eleven.includes(keeper) ? keeper : undefined) ?? eleven.find((p) => p.pos[P.GK]! >= 15) ?? eleven[eleven.length - 1]!;
   const list = eleven.map((p) => ({ id: p.id, skill: penTakerSkill(p.attrs, p.cond), inGoal: p === inGoal }));
   return { takers: order(list, preferred), keeper: { id: inGoal.id, skill: penKeeperSkill(inGoal.attrs, inGoal.cond) } };
 }

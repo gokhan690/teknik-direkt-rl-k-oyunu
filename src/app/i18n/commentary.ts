@@ -12,6 +12,7 @@ export interface CommentaryLine {
 const TONES: Record<string, string> = {
   goal: 'goal', ownGoal: 'goal', penalty: 'card', yellow: 'card', red: 'card', secondYellow: 'card', kickoff: 'info',
   halfTime: 'info', secondHalf: 'info', fullTime: 'info', sub: 'info', injury: 'card', coach: 'info',
+  normalEnd: 'info', extraStart: 'info', extraHalf: 'info', extraSecond: 'info',
 };
 
 export function eventMinute(event: MatchEvent): string {

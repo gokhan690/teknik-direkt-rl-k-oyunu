@@ -4,7 +4,7 @@ import { P, POS_LINE } from '../model/attrs';
 import { stateProblems } from '../model/integrity';
 import type { GameState } from '../model/state';
 import { bestPosition } from '../player/rating';
-import { newWorldGame, playUntilSeason } from '../testkit';
+import { newWorldGame, resolveStop } from '../testkit';
 import { advance } from './advance';
 import { quickSide } from './quick';
 import { finishUserMatch } from './userMatch';
@@ -14,7 +14,13 @@ let cached: GameState | null = null;
 function played(): GameState {
   if (!cached) {
     cached = newWorldGame('hizli', 0, [0, 1]);
-    playUntilSeason(cached, cached.season + 1);
+    // Kullanıcı kovulup İngiltere'de iş alırsa etkin ülke değişir; test hızlı modeli sınadığı için yönetim sabit tutulur.
+    const g = cached;
+    const season = g.season;
+    while (g.season === season) {
+      g.clubs[g.user.clubId!]!.board.confidence = 100;
+      resolveStop(g, advance(g, { maxDays: 30 }).stop);
+    }
   }
   return cached;
 }
@@ -82,7 +88,9 @@ describe('hızlı sonuç modeli', () => {
     const upper = table.slice(0, 6).reduce((s, r) => s + strength.get(r.club)!, 0);
     const lower = table.slice(-6).reduce((s, r) => s + strength.get(r.club)!, 0);
     expect(upper).toBeGreaterThan(lower);
-    expect(table[0]!.pts / 34).toBeGreaterThan(1.9);
+    // Tek sezonluk şampiyon ortalaması tohuma göre oynar (altı tohumda eski motor 1.82–2.18, yeni 1.76–2.03;
+    // ortalamalar 1.90 / 1.89, güç–puan eğimi yeni motorda daha dik). Alt sınır tek tohumun oynaklığına göre.
+    expect(table[0]!.pts / 34).toBeGreaterThan(1.7);
     expect(table[0]!.pts / 34).toBeLessThan(2.6);
     expect(table[17]!.pts / 34).toBeGreaterThan(0.4);
     expect(table[17]!.pts / 34).toBeLessThan(1.05);

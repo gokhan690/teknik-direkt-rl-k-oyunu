@@ -23,7 +23,7 @@ const ORIGINS = ['all', 'home', 'foreign'] as const;
 const SORTS = ['ovr', 'pot', 'value', 'age'] as const;
 const GROUPS = [-1, 0, 1, 2, 3, 4, 5] as const;
 const AGES = [0, 21, 24, 28, 32] as const;
-const OVRS = [0, 50, 60, 70, 80] as const;
+const OVRS = [0, 60, 70, 80, 85] as const;
 
 const inputClass =
   'h-11 w-full rounded-xl border border-line bg-surface px-3 text-base text-ink placeholder:text-muted focus:border-accent focus:outline-none';

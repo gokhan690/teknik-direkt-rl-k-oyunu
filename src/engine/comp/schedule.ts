@@ -58,16 +58,22 @@ export function leaguePhase(teams: readonly number[], matches: number, rng: Rng)
   for (let r = 0; r < n - 1; r++) all.push(r);
   const picked = rng.shuffle(all).slice(0, matches);
   const out: Pairing[] = [];
+  picked.forEach((r, i) => {
+    for (let k = 0; k < n / 2; k++) out.push({ round: i + 1, home: at(r, k), away: at(r, n - 1 - k) });
+  });
+  return orientPairings(teams, order, out);
+}
+
+/**
+ * Eşleşmeleri kapalı turlar boyunca yönlendirir: her takımın maç sayısı çiftse maçlarının yarısı içeridedir.
+ * Yürüyüş `order` sırasındaki takımlardan başlar; eşleşmeler yerinde değiştirilir.
+ */
+function orientPairings(teams: readonly number[], order: readonly number[], out: Pairing[]): Pairing[] {
   const edgesOf = new Map<number, number[]>();
   for (const team of teams) edgesOf.set(team, []);
-  picked.forEach((r, i) => {
-    for (let k = 0; k < n / 2; k++) {
-      const a = at(r, k);
-      const b = at(r, n - 1 - k);
-      edgesOf.get(a)!.push(out.length);
-      edgesOf.get(b)!.push(out.length);
-      out.push({ round: i + 1, home: a, away: b });
-    }
+  out.forEach((p, i) => {
+    edgesOf.get(p.home)!.push(i);
+    edgesOf.get(p.away)!.push(i);
   });
   // Her takımın maç sayısı çift olduğundan yürüyüş başladığı takımda biter: yürüyüş yönünde çıkan ev sahibidir.
   const used = new Array<boolean>(out.length).fill(false);
@@ -91,6 +97,86 @@ export function leaguePhase(teams: readonly number[], matches: number, rng: Rng)
     }
   }
   return out;
+}
+
+/**
+ * Kısıtlı lig aşaması kurası: `leaguePhase` ile aynı düzen (her takım `matches` farklı rakiple, her maç gününde
+ * herkes sahada), ama aynı kümeden (ülkeden) iki takım eşleşmez ve bir takım aynı kümeden en çok `cap` rakiple
+ * oynar. Kısıtlar olabildiğince tutulur: tutmayan eşleşme sayısı en az olan kura seçilir. Maç günleri sırayla,
+ * rastgele sıralı açgözlü eşleştirmeyle kurulur; kurulamayan düzen `leaguePhase` ile (kısıtsız) çekilir.
+ */
+export function leaguePhaseBy(teams: readonly number[], matches: number, rng: Rng, groupOf: (team: number) => number, cap = 2): Pairing[] {
+  const n = teams.length;
+  if (n < 2 || n % 2 !== 0 || matches < 1 || matches > n - 1) throw new Error('lig aşaması kurulamaz');
+  const order = rng.shuffle([...teams]);
+  const group = new Map<number, number>();
+  for (const team of teams) group.set(team, groupOf(team));
+  let best: Pairing[] | null = null;
+  let bestCost = -1;
+  for (let attempt = 0; attempt < 12 && bestCost !== 0; attempt++) {
+    const met = new Map<number, Set<number>>();
+    const versus = new Map<number, Map<number, number>>();
+    for (const team of teams) {
+      met.set(team, new Set());
+      versus.set(team, new Map());
+    }
+    const seen = (a: number, b: number) => versus.get(a)!.get(group.get(b)!) ?? 0;
+    const cost = (a: number, b: number) =>
+      (group.get(a) === group.get(b) ? 100 : 0) + (seen(a, b) >= cap ? 1 : 0) + (seen(b, a) >= cap ? 1 : 0);
+    const out: Pairing[] = [];
+    let total = 0;
+    let failed = false;
+    for (let round = 1; round <= matches && !failed; round++) {
+      let pick: [number, number][] | null = null;
+      let pickCost = -1;
+      for (let tries = 0; tries < 24 && pickCost !== 0; tries++) {
+        const pool = rng.shuffle([...teams]);
+        const pairs: [number, number][] = [];
+        let sum = 0;
+        while (pool.length > 0) {
+          const a = pool.shift()!;
+          let at = -1;
+          let low = 0;
+          for (let i = 0; i < pool.length; i++) {
+            const b = pool[i]!;
+            if (met.get(a)!.has(b)) continue;
+            const c = cost(a, b);
+            if (at < 0 || c < low) {
+              at = i;
+              low = c;
+            }
+          }
+          if (at < 0) break;
+          pairs.push([a, pool.splice(at, 1)[0]!]);
+          sum += low;
+        }
+        if (pool.length > 0 || pairs.length !== n / 2) continue;
+        if (pickCost < 0 || sum < pickCost) {
+          pick = pairs;
+          pickCost = sum;
+        }
+      }
+      if (!pick) {
+        failed = true;
+        break;
+      }
+      for (const [a, b] of pick) {
+        met.get(a)!.add(b);
+        met.get(b)!.add(a);
+        versus.get(a)!.set(group.get(b)!, seen(a, b) + 1);
+        versus.get(b)!.set(group.get(a)!, seen(b, a) + 1);
+        out.push({ round, home: a, away: b });
+      }
+      total += pickCost;
+    }
+    if (failed) continue;
+    if (bestCost < 0 || total < bestCost) {
+      best = out;
+      bestCost = total;
+    }
+  }
+  if (!best) return leaguePhase(teams, matches, rng);
+  return orientPairings(teams, order, best);
 }
 
 /** Sezonun ilk lig haftası bu tarihten sonraki ilk maç günüdür. */

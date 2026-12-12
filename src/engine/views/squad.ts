@@ -10,6 +10,7 @@ import { GROUP_OF_POS, groupOf } from '../player/groups';
 import { bestPosition, ratingAt } from '../player/rating';
 import { activeBan, SCOPE_LEAGUE } from '../player/stats';
 import { marketContext, valueBand } from '../player/value';
+import { ROLES, ROLES_BY_POS } from '../tactics/roles';
 import { isInterested, openingAsk, reservationFor, standardTerms } from '../transfer/contract';
 import { askingPrice, foreignCount, foreignLimit, hasForeignRoom, isWindowOpen, ownerOf } from '../transfer/market';
 import { releaseCost } from '../transfer/offers';
@@ -19,6 +20,7 @@ import {
   type InjuryView, type PlayerRow,
 } from './common';
 import { playerDataView, type PlayerDataView } from './data';
+import { askView, type AskView } from './price';
 import { fogFor } from './fog';
 
 export interface SquadView {
@@ -100,6 +102,12 @@ export interface PlayerView {
   /** POS sırasıyla o mevkideki genel güç 1..99. */
   posOvr: number[];
   bestPos: number;
+  /**
+   * Asıl mevkinin rollerine uygunluk 1..99 (rolün kilit özelliklerinin ortalaması, genel güçle aynı ölçekte;
+   * en uygun rol başta). Genel güç mevkiye, bu ise role bakar: aynı genel güçte iki oyuncu ayrı rollere uyar.
+   * Sisli oyuncuda genel güçle aynı kadar kaydırılır.
+   */
+  roleFits: { role: string; fit: number }[];
   caps: number;
   intGoals: number;
   ovr: number;
@@ -147,6 +155,8 @@ export interface PlayerView {
   /** Transfer bilgileri (kendi oyuncusu değilse). */
   market: {
     asking: number;
+    /** İstenen bedelin dökümü (tahmin × çarpanlar), satıcının yedek payı ve satmama nedeni. */
+    price: AskView | null;
     /** Oyuncunun beklediği haftalık karşılık ve görüşmeyi açacağı tahmini talep. */
     wageDemand: number;
     ask: ContractTerms;
@@ -245,6 +255,14 @@ export function playerView(state: GameState, id: number): PlayerView {
     positions: [...p.pos],
     posOvr,
     bestPos: row.positions[0]!,
+    roleFits: (ROLES_BY_POS[row.positions[0]!] ?? [])
+      .map((index) => {
+        const role = ROLES[index]!;
+        let sum = 0;
+        for (const k of role.keyAttrs) sum += p.attrs[k]!;
+        return { role: role.key, fit: Math.max(1, toOverall(sum / role.keyAttrs.length) - shift) };
+      })
+      .sort((a, b) => b.fit - a.fit || (a.role < b.role ? -1 : 1)),
     caps: p.caps,
     intGoals: p.intGoals,
     ovr: row.ovr,
@@ -266,7 +284,7 @@ export function playerView(state: GameState, id: number): PlayerView {
       .map((d) => ({ day: dateView(d.day), from: clubRefById(state, d.from), to: clubRefById(state, d.to), fee: d.fee, kind: d.kind, value: d.value }))
       .reverse(),
     comparables: comparablesOf(state, p, toOverall(ratingAt(p.attrs, p.pos, bestPosition(p.attrs, p.pos)))),
-    data: playerDataView(p),
+    data: playerDataView(p, state),
     listed: p.listed,
     forLoan: p.forLoan,
     contract: c
@@ -283,6 +301,7 @@ export function playerView(state: GameState, id: number): PlayerView {
       ? null
       : {
           asking: askingPrice(state, p),
+          price: askView(state, p),
           wageDemand: reservationFor(state, p, userClub, standardTerms(state, p, userClub, 3)),
           ask: openingAsk(state, p, userClub, 3),
           interested: isInterested(state, p, userClub),

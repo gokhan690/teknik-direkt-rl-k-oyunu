@@ -1,12 +1,15 @@
 /** Müsabaka görünümleri: puan durumu, fikstür, istatistikler, kulüp detayı, sezon özeti. */
 
-import { packTeam } from '../world/pack';
+import { packNation, packOf, packTeam } from '../world/pack';
+import { BALANCE } from '../balance';
+import { tieMode } from '../comp/table';
+import { isSourced, PACK_RULE_KEYS, RULE_GUESS } from '../datapack/schema';
 import { ageOn } from '../core/gameDate';
 import { managerOf } from '../career/managers';
 import { expectedIncome, wageBill } from '../finance/finance';
 import { EngineError } from '../model/errors';
 import type { ClubSeasonLine, Fixture, GameState, Player, PlayerStats, SeasonAward } from '../model/state';
-import { leagueStats } from '../player/stats';
+import { leagueClubs, leagueStats } from '../player/stats';
 import { FORMATIONS } from '../tactics/formations';
 import { squadOf } from '../world/lookup';
 import { clubRef, clubRefById, dateView, playerRow, repStars, type ClubRef, type DateView, type PlayerRow } from './common';
@@ -44,9 +47,51 @@ export interface TableView {
   relegated: number;
   /** Puan eşitliğinde ikili averaj mı (true) genel averaj mı (false) geçerli. */
   h2h: boolean;
+  /** Eşitlik bozma zinciri kodu (0–3; bkz. `LeagueRules.tie`). */
+  tie: number;
+  rules: CompRulesView;
   userClub: number;
   played: number;
   rounds: number;
+}
+
+/** Ligin o sezonki kuralları ve her başlığın doğrulama durumu (0 kaynaklı, 1 tahmin, 2 kaynağa ulaşılamadı). */
+export interface CompRulesView {
+  /** Ülkenin yabancı oyuncu sınırı (0: sınır yok). */
+  foreign: number;
+  subs: number;
+  bench: number;
+  yellowLimit: number;
+  /** Kadro üst sınırı (oyun geneli; lig kayıt listesi ayrıca modellenmez). */
+  squadMax: number;
+  /** Başlık sırası: eşitlik, düşme, yükselme, play-off, yabancı, değişiklik, kayıt listesi, kart cezası. */
+  status: number[];
+  /** Hedef sezonda gerçek ligdeki kulüp sayısı; bilinmiyorsa 0. */
+  realClubs: number;
+  /** Resmî kuralın oyunda uygulanmayan ya da ölçeklenen yanları (kod). */
+  notes: string[];
+  /** Kaynağın adı ve verinin tarihi; kaynak gösterilmediyse boş. */
+  source: string;
+  date: string;
+}
+
+function compRules(state: GameState, comp: GameState['comps'][number]): CompRulesView {
+  const pack = packOf(state);
+  const record = pack.nations[comp.nation]?.leagues[comp.tier - 1]?.official;
+  // Kaynağı paketin kaynak listesinde olmayan kayıt kaynaksız sayılır: bütün başlıklar tahmindir.
+  const official = record && isSourced(pack, record.src) ? record : undefined;
+  return {
+    foreign: packNation(state, comp.nation).foreignLimit,
+    subs: comp.rules.subs,
+    bench: comp.rules.bench,
+    yellowLimit: comp.rules.yellowLimit,
+    squadMax: BALANCE.transfer.squadMax,
+    status: PACK_RULE_KEYS.map((key) => official?.status[key] ?? RULE_GUESS),
+    realClubs: record?.clubs ?? 0,
+    notes: [...(record?.notes ?? [])],
+    source: official ? (pack.sources?.find((x) => x.id === official.src)?.name ?? official.src) : '',
+    date: official?.date ?? '',
+  };
 }
 
 export function compRef(state: GameState, id: number): CompRef {
@@ -79,6 +124,8 @@ export function tableView(state: GameState, compId?: number): TableView {
     playoff,
     relegated: hasLower ? comp.rules.relegated : 0,
     h2h: comp.rules.h2h,
+    tie: tieMode(comp.rules),
+    rules: compRules(state, comp),
     userClub: state.user.clubId,
     played,
     rounds: comp.rounds,
@@ -156,7 +203,9 @@ export function fixturesView(state: GameState, args: FixturesArgs): FixturesView
 export interface StatLine {
   player: number;
   name: string;
+  /** O ligde forma giydiği son kulüp (oyuncunun bugünkü kulübü değil); `clubs` aynı ligdeki bütün kulüpleri sırayla verir. */
   club: ClubRef | null;
+  clubs: ClubRef[];
   value: number;
   apps: number;
 }
@@ -177,15 +226,17 @@ interface LeagueLine {
   s: PlayerStats;
 }
 
-function topBy(state: GameState, lines: LeagueLine[], value: (s: PlayerStats) => number, count: number): StatLine[] {
+function topBy(state: GameState, comp: number, lines: LeagueLine[], value: (s: PlayerStats) => number, count: number): StatLine[] {
   return lines
     .map((x) => ({ p: x.p, s: x.s, v: value(x.s) }))
     .filter((x) => x.v > 0)
     .sort((a, b) => b.v - a.v || a.s.mins - b.s.mins || a.p.id - b.p.id)
     .slice(0, count)
-    .map(({ p, s, v }) => ({
-      player: p.id, name: `${p.first} ${p.last}`, club: clubRefById(state, p.clubId), value: v, apps: s.apps + s.subs,
-    }));
+    .map(({ p, s, v }) => {
+      // Kulüp hanesi o ligde oynadığı kulüp(ler)dir: lig değiştiren ya da serbest kalan oyuncu eski kulübüyle görünür.
+      const clubs = leagueClubs(p, comp).map((id) => clubRef(state.clubs[id]!));
+      return { player: p.id, name: `${p.first} ${p.last}`, club: clubs[clubs.length - 1] ?? null, clubs, value: v, apps: s.apps + s.subs };
+    });
 }
 
 export function statsView(state: GameState, compId?: number): StatsView {
@@ -204,11 +255,11 @@ export function statsView(state: GameState, compId?: number): StatsView {
   return {
     comp: compRef(state, id),
     comps: state.comps.map((c) => compRef(state, c.id)),
-    goals: topBy(state, players, (s) => s.goals, N),
-    assists: topBy(state, players, (s) => s.assists, N),
-    ratings: topBy(state, players, (s) => (s.rated >= 5 ? Math.round(s.ratingSum / s.rated) : 0), N),
-    cleanSheets: topBy(state, players, (s) => s.cleanSheets, N),
-    cards: topBy(state, players, (s) => s.yellows + s.reds * 3, N),
+    goals: topBy(state, id, players, (s) => s.goals, N),
+    assists: topBy(state, id, players, (s) => s.assists, N),
+    ratings: topBy(state, id, players, (s) => (s.rated >= 5 ? Math.round(s.ratingSum / s.rated) : 0), N),
+    cleanSheets: topBy(state, id, players, (s) => s.cleanSheets, N),
+    cards: topBy(state, id, players, (s) => s.yellows + s.reds * 3, N),
   };
 }
 
@@ -298,6 +349,12 @@ export interface SeasonSummaryView {
   awards: (SeasonAward & { clubName: string; compName: string })[];
 }
 
+/** Ödülün kulüp hanesi: o ligde forma giyilen kulüpler (iki kulüp varsa "A / B"). */
+function awardClubs(state: GameState, a: SeasonAward): string {
+  const ids = a.clubs.length > 0 ? a.clubs : a.club === null ? [] : [a.club];
+  return ids.map((id) => state.clubs[id]?.name ?? '').filter((n) => n !== '').join(' / ');
+}
+
 export function seasonSummaryView(state: GameState, season?: number): SeasonSummaryView | null {
   const archive = season === undefined ? state.archive[state.archive.length - 1] : state.archive.find((a) => a.season === season);
   if (!archive) return null;
@@ -315,7 +372,7 @@ export function seasonSummaryView(state: GameState, season?: number): SeasonSumm
       relegated: c.relegated.map((id) => clubRef(state.clubs[id]!)),
     })),
     awards: archive.awards.map((a) => ({
-      ...a, clubName: clubRefById(state, a.club)?.name ?? '', compName: state.comps[a.comp]?.short ?? '',
+      ...a, clubName: awardClubs(state, a), compName: state.comps[a.comp]?.short ?? '',
     })),
   };
 }

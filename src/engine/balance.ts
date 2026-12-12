@@ -34,6 +34,18 @@ export const BALANCE = {
     promisePerf: 0.5,
     /** Maaş beklentisinde gelişme beklentisinin payı (yaş ≤ youngAge). */
     wagePromise: 0.5,
+    /**
+     * Gelişme beklentisi yetenek tavanına yaklaştıkça daralır: yetenek `promiseRoom[0]`a kadar tam, `promiseRoom[1]`de
+     * (iç ölçekte genel 99) sıfır. Zaten dünya seviyesindeki gencin "daha da büyüyecek" payı sınırlıdır; yüksek yetenek
+     * ile tam gençlik beklentisi üstel formülde çarpılıp milyar avroluk tahminler doğurmaz.
+     */
+    promiseRoom: [110, 186],
+    /**
+     * Pazarın derinliği: tahmin, en zengin kulübün yıllık gelirinin (itibar 10000, zenginlik 1) bu payına doğru
+     * yumuşakça doyar: değer = D × (1 − e^(−ham / D)). Küçük değerler neredeyse hiç değişmez (10 M: −%2); en üstte bedel
+     * alıcıların ödeme gücüyle sınırlanır (gerçekte rekor bonservis ≈ en büyük kulüp gelirinin dörtte biri).
+     */
+    valueDepth: 0.33,
     /** Performans: ortalama puanın (×10) `perfMid`ten sapması başına değer etkisi, sınırları ve tam güven için maç sayısı. */
     perfMid: 67,
     perfScale: 0.03,
@@ -62,13 +74,15 @@ export const BALANCE = {
     bandYoung: 0.1,
     bandLowMinutes: 0.1,
     /**
-     * Sahibi kulübün genç oyuncusuna biçtiği prim: potansiyel farkına gürültü eklenip kaba basamaklara bölünür;
-     * istenen bedel potansiyeli sezdirir ama ele vermez.
+     * İstenen bedelin sözleşme bileşeni: satıcının pazarlık gücü kalan süreyle artar. `askLongYears` yıl ve üstü
+     * kalan sözleşmede ×`askLong`; bir yıldan az kalmışsa oyuncu bedelsiz gidebileceği için ×`askShort`. Gizli
+     * potansiyel bedele girmez (gözlemci fiyattan potansiyel çözemez).
      */
-    rateAge: 23,
-    rateNoise: 14,
-    rateStep: 16,
-    ratePremium: [1, 1.18, 1.4],
+    askLongYears: 3,
+    askLong: 1.1,
+    askShort: 0.85,
+    /** İlk 11'deki (kilit olmayan) oyuncunun bedel çarpanı. */
+    askStarter: 1.2,
     /** Profilde (1–99 ve potansiyel yıldızı) genç ve az süre almış oyuncunun tahmin aralığına eklenen genişlik. */
     rawAge: 21,
     rawApps: 10,
@@ -90,12 +104,12 @@ export const BALANCE = {
     foreignPerRep: 0.00008,
     /** Adlı oyuncunun paket potansiyel farkının (pot − ovr) yetenek puanına çevrimi. */
     namedGrowth: 2.2,
-    /** Adlı oyuncunun paket gücünden (ovr 1..99) yetenek: taban + ovr × eğim. */
+    /**
+     * Ortak genel güç ölçeği (bütün ligler): iç = taban + eğim × genel (1..99).
+     * Paket puanı, motorun iç puanı ve ekrandaki genel güç bu tek doğruyla çevrilir.
+     */
     ovrBase: -62,
     ovrSlope: 2.5,
-    /** Lig ortalamasının (en iyi 11) bu kadar üstünde eğim `ovrTopSlope` olur (yıldızlar sıkıştırılır). */
-    ovrKneeGap: 40,
-    ovrTopSlope: 1.25,
     /** Paketteki güçlü/zayıf yönün özellik profiline etkisi (10..200 ölçeğinde). */
     traitBoost: 22,
     foreignMax: 0.45,
@@ -110,6 +124,11 @@ export const BALANCE = {
     /** Stadyum kapasitesi = taban + (itibar/10000)² × ölçek. */
     stadiumBase: 4_000,
     stadiumScale: 70_000,
+    /**
+     * Net açıklanan sözleşmenin bütçe maliyeti tahmini: brüt = net / (1 − oran). Türkiye'de üst lig takım sporcusu
+     * ücretinde gelir vergisi stopajı (GVK geçici 72) %20 alınır; damga vergisi ve SGK payı dahil değildir.
+     */
+    dealNetTax: 0.2,
   },
   match: {
     /** İkili mücadelede yetenek farkının etkisi: p = sigmoid((A − D) / skillScale). Büyüdükçe fark önemsizleşir. */
@@ -200,6 +219,40 @@ export const BALANCE = {
       guardMargin: 2,
       reactAdapt: 2,
       coverSub: 1.08,
+      /**
+       * Skora göre değişiklik planı. subCond: skor eşitken (ve öndeki menajerin savunma / orta sahasında) bu
+       * kondisyonun altındaki en yorgun oyuncu değişir; subBench: yedek, çıkan oyuncunun en az bu katı olmalı.
+       * Gerideki menajer fark başına chaseSubEarly dakika erken başlar (en çok iki fark), orta saha ve hücumda
+       * chaseCond altındaki herkesi (yani taze adam için hemen herkesi), savunmada ancak chaseKeepDef altına
+       * düşeni değiştirir ve yedeğe chaseBench katı yeter. planFrom dakikasından sonra öndeki menajer forveti
+       * ancak holdKeepAtt altına düşerse çıkarır; iki farkla gerideki menajer aynı dilimde iki değişiklik yapar.
+       */
+      subCond: 97,
+      subBench: 0.84,
+      planFrom: 60,
+      chaseSubEarly: 5,
+      chaseCond: 99.5,
+      chaseKeepDef: 80,
+      chaseBench: 0.8,
+      holdKeepAtt: 84,
+    },
+    /**
+     * Rakibin pas oyununu sahada okuma (match/reading.ts). Uzun top payı = uzun top / toplam pas. Ölçüm (60 maç,
+     * pas talimatı başına): maç sonu payı kısa pasta 0,033–0,073, karışıkta 0,080–0,145, uzunda 0,148–0,229
+     * (%5–%95). long / short: payın uzun / kısa sayıldığı eşik; back: "uzun" kanısından dönmek için payın
+     * inmesi gereken düzey. adapt: okumayı yapabilen en düşük uyum. longs: "uzun oynuyorlar" demek için görülmesi
+     * gereken uzun top sayısı, passes: kısa/karışık hükmü için gereken pas sayısı (uyum basamağına göre; uyumlu
+     * hoca daha az gözlemle karar verir). formPasses: maç sonunda kulübün "sahada gösterdiği" pas oyununu
+     * sınıflamak için gereken en az pas (azsa talimata bakılır).
+     */
+    read: {
+      adapt: 3,
+      longs: [99, 99, 18, 13, 10],
+      passes: [999, 999, 160, 130, 100],
+      long: 0.15,
+      short: 0.08,
+      back: 0.1,
+      formPasses: 100,
     },
     /** Antrenman odağının maça katkısı: duran top çalışan takımın korner etkinliği, taktik çalışan takımın genel verimi. */
     drillSetPiece: 1.12,
@@ -312,6 +365,11 @@ export const BALANCE = {
     loss: 0.15,
     /** Bu dakikadan az oynayanın puanı tabana doğru çekilir. */
     fullMinutes: 30,
+    /**
+     * Bu dakikadan az oynayanın puanı maç raporunda görünür ama sezon ortalamasına ve form listesine yazılmaz:
+     * birkaç dakikalık oyunun puanı tabana yakın çıkar (olay yok) ve ortalamayı tabana çeker.
+     */
+    minRated: 15,
   },
   finance: {
     /** Yıllık gelir ölçeği: taban × exp(büyüme × itibar/10000) × ülke zenginliği. */
@@ -373,6 +431,32 @@ export const BALANCE = {
     wageRulePenalty: 0.5,
     /** Aylık kapanış geçmişi (ay). */
     monthsKept: 24,
+    /**
+     * Kulüp sahibinin tutumu (0 temkinli, 1 dengeli, 2 yatırımcı): sezon sonunda tavanı aşan kasanın çekilen payı
+     * (satış kazancı ayrıca korunur) ve tabanın altındaki açığın sahibin cebinden kapattığı payı (kalanı banka
+     * kredisine çevrilir, kredi sınırı yetmezse kulüp eksi kasayla sezona girer). `ownerMix`: kulüplerin tutuma
+     * göre dağılımı (birikimli eşikler).
+     */
+    ownerTake: [1, 0.9, 0.75],
+    ownerGive: [0.25, 0.6, 1],
+    ownerMix: [0.3, 0.8],
+    /** Net satış kazancının (satış − alım) kasada bırakılan payı; ertesi sezonun transfer bütçesine eklenen payı. */
+    ownerKeepSales: 1,
+    reinvestShare: 0.8,
+    /** Kıta kupası gelirinin ertesi sezonun maaş bütçesine eklenen payı. */
+    euroWageShare: 0.35,
+    /**
+     * Mali baskı (1) ve kriz (2): maaş/gelir oranı kural sınırını aşınca ya da borç sınırın `stressDebt` payını
+     * geçince baskı; kasa tabanın altında kaldıysa ya da kural aşımı ile ağır borç birlikteyse kriz. Baskıda transfer
+     * bütçesi `stressBudget[1]` ile çarpılır ve maaş bütçesi bugünkü yükte donar; krizde bütçe sıfırdır, maaş
+     * bütçesi yükün `crisisWage` payına iner ve kulüp sezon içinde beklenen gelirin `crisisSell` payı kadar satış
+     * yapmak zorundadır (satıcı istenen fiyatın `crisisDiscount` payına razı olur).
+     */
+    stressDebt: [0.5, 0.8],
+    stressBudget: [1, 0.5, 0],
+    crisisWage: 0.95,
+    crisisSell: 0.08,
+    crisisDiscount: 0.8,
   },
   facility: {
     maxLevel: 10,
@@ -408,6 +492,12 @@ export const BALANCE = {
     sharpGain: 14,
     sharpDecay: 4,
     sharpFloor: 30,
+    /**
+     * Sakatlıktan dönüş: `backDays` gün boyunca maç eksiği olan oyuncunun tekrar sakatlanma riski artar (dönüş
+     * gününde, maç hazırlığı tabandayken × (1 + backRisk); süre ve maç hazırlığıyla doğrusal söner).
+     */
+    backDays: 21,
+    backRisk: 1.5,
     /**
      * Sezon öncesi kampı (1 Temmuz – lig başlangıcı): herkes tatilden en çok `prepHoliday` maç hazırlığıyla döner;
      * kampta çalışan oyuncu haftada `prepGain` kazanır (`prepCap`'e kadar). İzinli ya da sakat oyuncu kampı kaçırır.
@@ -451,7 +541,9 @@ export const BALANCE = {
     /**
      * Olay sorularının etkisi, ton başına [ilgili oyuncu, öteki liderler, bütün kadro, yönetim, gazetecinin güveni].
      * Konu sırası: kaptan yedek, tutulan söz, tutulmayan söz, galibiyetsiz seri, galibiyet serisi, yeni transfer,
-     * ayrılmak isteyen oyuncu, sakat yıldız. Oyuncuya düşen pay kişiliğe ve kadro rolüne göre ölçeklenir.
+     * ayrılmak isteyen oyuncu, sakat yıldız; ardından gerçek maç ve transfer olayları: maç önü iddiası (yalnızca
+     * hafıza kaydı, sorulmaz), tutulmayan maç iddiası, ağır mağlubiyet, kırmızı kart, satılan oyuncu, "kalacak"
+     * denen oyuncunun satılması, söz günü oynayamayan oyuncu. Oyuncuya düşen pay kişiliğe ve kadro rolüne göre ölçeklenir.
      */
     events: [
       [[-3, -1, 0, 1, 0], [-1, 0, 0, 0, 0], [3, 0, 0, 0, 0]],
@@ -462,7 +554,44 @@ export const BALANCE = {
       [[-1, 0, 0, 0, 0], [0, 0, 0, 0, 0], [2, 0, 0, 0, 0]],
       [[-3, 1, 0, 0, 0], [0, 0, 0, 0, 0], [3, 0, 0, 0, 0]],
       [[-1, 0, 1, 0, 0], [0, 0, 0, 0, 0], [2, 0, -1, 0, 0]],
+      [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]],
+      [[0, 0, -1, 0, -2], [0, 0, 0, 0, -1], [0, 0, 1, -1, 2]],
+      [[0, 0, -2, 1, 0], [0, 0, 0, 0, 0], [0, 0, 1, -1, 0]],
+      [[-3, 0, 0, 1, 0], [0, 0, 0, 0, 0], [2, 0, 0, 0, -1]],
+      [[0, -1, 0, 1, 0], [0, 0, 0, 0, 0], [0, 1, 0, -1, 1]],
+      [[0, 0, 0, -2, -3], [0, 0, 0, 0, -1], [0, 0, 0, 0, 2]],
+      [[-2, 0, 0, 0, -2], [0, 0, 0, 0, 0], [1, 0, 0, 0, 1]],
     ],
+    /**
+     * Kaptan sözü: söz günü maçına sakatlık, ceza ya da milli takım yüzünden çıkamayan oyuncu en çok bu kadar gün
+     * içinde dönecekse söz dönüşündeki ilk maça ertelenir, yoksa düşer.
+     */
+    pledgeExcuseDays: 21,
+    /** Takip sorusu (tutulan / tutulmayan söz vb.) yanıtlanmazsa bu kadar gün sırada bekler; aynı gazeteci sonraki toplantıda sorar. */
+    followDays: 30,
+    /** Maç önü iddiası ("kazanacağız"): iddiayı duyan gazetecinin güveni [kazanıldı, kazanılamadı]; hafızada tutulan kayıt sayısı. */
+    promiseTrust: [2, -3],
+    promiseKeep: 3,
+    /** Ağır mağlubiyet sorusu en az bu farkla kaybedilince sorulur. */
+    heavyMargin: 3,
+    /** Satılan oyuncu sorusu: kadronun en güçlü `soldTop` oyuncusu ayarındaysa (ya da bonservis haber eşiğini geçtiyse). */
+    soldTop: 5,
+    /** "Kalacak" sözü: oyuncu bu kadar gün kulüpte kalırsa tutulmuş sayılır; gazetecinin güveni [tutuldu, tutulmadı]. */
+    stayDays: 120,
+    stayTrust: [3, -6],
+    /**
+     * Aynı açıklamayı farklı dinleyen gruplar: yeni transfer (`newDays` gün), kadro dışı kalan yıldız (rolü ≤ 1 ya da
+     * kadronun en güçlü `starTop` oyuncusundan biri; sağlam olduğu hâlde ilk 11'de yok), genç oyuncu (en çok `youthAge` yaş).
+     * Kadro geneline dönük yanıtın tonu başına ek moral, [grup][ton]: maç önü (temkinli, sakin, iddialı) ve maç
+     * sonu (eleştir, sakin, sahiplen). Pay kişiliğe ve role göre ölçeklenir.
+     */
+    newDays: 45,
+    starTop: 5,
+    youthAge: 21,
+    audiencePre: [[-1, 0, 2], [0, 0, -2], [1, 0, -1]],
+    audiencePost: [[-1, 0, 1], [2, 0, -2], [-2, 0, 2]],
+    /** Bir toplantıda bir grubun toplam payı (ölçeklenmeden önce) en çok bu kadar olur. */
+    audienceMax: 3,
     /** Sözün sonucu: [oyuncu, öteki liderler, profesyonelliği düşük takım arkadaşları, yönetim, gazetecinin güveni]. */
     pledgeKept: [4, 1, 0, 0, 8],
     pledgeBroken: [-8, -2, -1, -1, -12],
@@ -646,6 +775,13 @@ export const BALANCE = {
     legChaseMax: 2,
     lessonDanger: 5,
     lessonMargin: 3,
+    /**
+     * Rakip gözlemi (career/observe.ts): kulübün sahada gösterdiği oyun en çok `seenMax` maç saklanır. Maç önü
+     * tahmini, analiz ekibinin (gözlemciler) niteliğine göre son `seenDepth` maça bakar: [gözlemci yok, ortalama
+     * nitelik < 8, < 14, daha iyi]. Bir eğilim, bakılan maçların yarısından fazlasında görüldüyse tahmin sayılır.
+     */
+    seenMax: 5,
+    seenDepth: [1, 2, 3, 5],
   },
   /**
    * Rotasyon kararı: iki maç arası en çok `gapDays` günse karar kullanıcının önüne gelir. `tiredAt`: sonraki
@@ -657,6 +793,10 @@ export const BALANCE = {
     tiredAt: 90,
     restMax: 5,
     minSquad: 14,
+    /** Yedeğin asa göre "belirgin" sayılan tarz farkı (özellik grubu ortalaması, 10..200 ölçeğinde). */
+    styleGap: 8,
+    /** Rotasyonun karşılığı (son kararın sonucu) ana sayfada sonraki maçtan sonra bu kadar gün gösterilir. */
+    payoffDays: 6,
   },
   board: {
     /** Aylık: beklenen sıradan her basamak sapma için güven değişimi ve sınırları. */
@@ -687,6 +827,31 @@ export const BALANCE = {
     /** Boştaki menajer havuzu: kulüp sayısına oranı; emeklilik yaşı. */
     pool: 0.2,
     retireAge: 68,
+    /**
+     * Sezon sonu kıta kupası değerlendirmesi: beklenen aşamadan her basamak sapma için güven değişimi ve sınırı.
+     * Beklenti sezon başında kupadaki itibar sırasından doğar: sıra, o aşamaya kalan takım sayısının `euroShare`
+     * katı içindeyse o aşama beklenir (16 takımlı lig aşamasında 1. sıra final, 2. sıra yarı final …).
+     */
+    euroPerStage: 4,
+    euroMax: 12,
+    euroShare: 0.5,
+    /**
+     * Sezon sonu bütçe değerlendirmesi (yalnızca kullanıcı; YZ kulüplerinde bütçeyi menajer yönetmez): haftalık
+     * maaş faturası sezon başında tanınan bütçenin içindeyse prim, bütçeyi aştıysa ceza, maaş/gelir kuralı
+     * çiğnendiyse daha ağır ceza.
+     */
+    budgetKept: 2,
+    budgetOver: -4,
+    budgetRule: -6,
+  },
+  /**
+   * Kart ve ceza düzeni (bkz. player/discipline.ts). `carryRed`: kırmızı karttan kalan ceza yeni sezona taşınır mı
+   * (kapsam sırasıyla: lig, ulusal kupalar, kıta kupaları). `wipeAfterTies`: kıta kupasında bu kadar eşleşmeli
+   * eleme turu (4 = çeyrek final) bitince tek sarılar silinir; ön eleme bitince de silinir.
+   */
+  discipline: {
+    carryRed: [true, true, true],
+    wipeAfterTies: 4,
   },
   /**
    * Kupalar: penaltı atışlarında tek vuruşun isabet olasılığı. Atan oyuncunun vuruş becerisi (duran top,
@@ -699,9 +864,15 @@ export const BALANCE = {
     /**
      * Kıta kupalarına katılım, ülke sırasına göre (sıradan sonraki ülkeler son satırı kullanır). Harf kupadır
      * (A üst, B orta, C alt); büyük harf doğrudan lig aşaması, küçük harf ön eleme. K / k orta kupadaki ulusal
-     * kupa şampiyonu yeridir. Yerler lig sırasıyla dolar. 2026/27 düzeninin altı ülkelik dünyaya ölçeklenmişidir.
+     * kupa şampiyonu yeridir. Yerler lig sırasıyla dolar. 2026/27 erişim listesine göre: ilk dört ülkenin ilk
+     * dört kulübü üst kupanın lig aşamasına doğrudan girer, beşinci ülkenin dördüncüsü ön eleme oynar; orta
+     * kupaya kupa şampiyonu ve ligin sıradaki kulübü, alt kupaya sonraki kulüp(ler) girer. Altı ülkelik dünyada
+     * üç kupanın da kurulabilmesi için orta ve alt kupanın yerleri ölçeklenmiştir (gerçekte alt kupaya ülke
+     * başına bir kulüp, ön elemeden girer).
      */
-    access: ['AAAaKBbC', 'AAAaKBbC', 'AAaaKBbC', 'AAaaKBbC', 'AakbCCC', 'AakbC'],
+    access: ['AAAAKBCc', 'AAAAKBCc', 'AAAAKBCc', 'AAAAKBCc', 'AAAaKbCc', 'AAaKbCc'],
+    /** Arka plan ülkesinden dünyaya alınan kulüp sayısı (erişim satırındaki yer sayısı kadar). */
+    backgroundClubs: 8,
     /** Kıta kupası maç kuralları: değişiklik hakkı ve yedek kulübesi. */
     contSubs: 5,
     contBench: 12,
@@ -713,13 +884,19 @@ export const BALANCE = {
      * aşamasında galibiyet ve beraberlik, geçilen eleme turu başına (tur sırasıyla çarpılır), şampiyonluk.
      */
     moneyQual: [400_000, 250_000, 150_000],
-    moneyEntry: [14_000_000, 4_000_000, 2_800_000],
-    moneyWin: [1_800_000, 450_000, 350_000],
-    moneyDraw: [600_000, 150_000, 120_000],
+    // --- b9 başlangıç ---
+    // Üst kupanın lig aşaması 16 kulüp × 6 maçtan 22 kulüp × 8 maça çıktı (2026/27 düzeni). Toplam ödül havuzu
+    // aynı kalsın diye üst kupanın katılım payı 14 → 9,5 milyon; maç başı ödül, gerçekte 6 maçtan 8 maça
+    // geçişteki oranla (×0,75) 1,8 → 1,35 milyon ve 0,6 → 0,45 milyon oldu. Orta ve alt kupa değişmedi.
+    moneyEntry: [9_500_000, 4_000_000, 2_800_000],
+    moneyWin: [1_350_000, 450_000, 350_000],
+    moneyDraw: [450_000, 150_000, 120_000],
+    // --- b9 son ---
     moneyRound: [5_000_000, 1_200_000, 700_000],
     moneyWinner: [6_000_000, 2_500_000, 1_500_000],
     /** Sezon sonu itibar: kıta puanı (galibiyet 2, beraberlik 1, eleme maçı +1) başına itibar, kupaya göre. */
-    repPerPoint: [9, 5, 3],
+    // b9: üst ve orta kupada lig aşaması 6 maçtan 8 maça çıktı; sezonluk itibar kazancı aynı kalsın diye ×6/8.
+    repPerPoint: [7, 4, 3],
     /** Transfer çekiciliği: o sezon kıta kupasında oynayan kulübün itibarına eklenen pay, kupaya göre. */
     appeal: [450, 250, 150],
     penBase: 0.76,
@@ -734,6 +911,14 @@ export const BALANCE = {
     /** Kondisyonu sıfır olan oyuncunun beceri kaybı (oran); seri sonu tur sınırı. */
     penTired: 0.12,
     penMaxRounds: 40,
+    /**
+     * Uzatma: turu belirleyen maçta (tek maç ya da rövanş) toplam skor eşitse iki 15 dakikalık devre oynanır,
+     * eşitlik sürerse penaltılara gidilir. Kupa türüne göre (ulusal kupa, süper kupa, üç kıta kupası, yükselme
+     * play-off'u): süper kupada uzatma yoktur, doğrudan penaltılar atılır. extraSubs: uzatmada tanınan ek
+     * değişiklik hakkı.
+     */
+    extraTime: [true, false, true, true, true, true],
+    extraSubs: 1,
   },
   /** Hızlı sonuç modeli (tam motorla oynanmayan ligler): gol sayısı takım gücünden Poisson dağılımıyla çıkar. */
   quick: {
@@ -745,31 +930,66 @@ export const BALANCE = {
     condWeight: 0.4,
     /** Maçın kondisyon maliyeti [en az, en çok], maç başı sakatlık ve sarı kart olasılığı (oyuncu başına). */
     cond: [22, 32],
-    injury: 0.004,
+    injury: 0.022,
+    /**
+     * Zaman dilimli akış. `halfGoals`: ilk / ikinci yarının gol çarpanı. `planFrom`: bu dakikadan sonra skor
+     * duruşu belirler; geride olan yüklenir (`chaseFor` kendi golü, `chaseAgainst` kontradan yediği; logaritmik,
+     * fark başına, en çok 2 gol), önde olan korur (`holdFor` kendi golünden, `holdAgainst` yediğinden düşer).
+     * `shiftFor` / `shiftAgainst`: hücumcu (+) ya da savunmacı (−) her değişikliğin kendi ve rakip golüne etkisi.
+     * `manFor` / `manAgainst`: eksik oyuncu başına kendi golünden düşen, rakibe eklenen. `gloves`: kalede saha
+     * oyuncusu varken rakibe eklenen. `fresh`: giren oyuncunun `freshFor` dakika boyunca güç artışı.
+     */
+    halfGoals: [0.95, 1.05],
+    planFrom: 60,
+    chaseFor: 0.12,
+    chaseAgainst: 0.16,
+    holdFor: 0.14,
+    holdAgainst: 0.08,
+    shiftFor: 0.05,
+    shiftAgainst: 0.04,
+    manFor: 0.22,
+    manAgainst: 0.25,
+    gloves: 0.5,
+    fresh: 0.05,
+    freshFor: 30,
+    /** Geride kalan takımın ikinci yarıda sarı kart artışı (gol farkı başına, en çok 2). */
+    cardTrail: 0.12,
     /**
      * Mevkiye göre 90 dakika başına ağırlıklar (sıra POS sabitleriyle aynı: GK, DL, DC, DR, WBL, WBR, DM, ML, MC,
      * MR, AML, AMC, AMR, ST). Tam motorlu liglerin ölçülen dağılımından alınır: gol ve asist payı (göreli), şut ve
      * sarı kart (mutlak).
      */
-    goalPos: [0.0005, 0.085, 0.076, 0.085, 0.095, 0.095, 0.085, 0.114, 0.135, 0.114, 0.149, 0.135, 0.149, 0.171],
+    goalPos: [0.0005, 0.075, 0.067, 0.075, 0.084, 0.084, 0.073, 0.098, 0.116, 0.098, 0.168, 0.153, 0.168, 0.193],
     assistPos: [0.002, 0.09, 0.05, 0.09, 0.099, 0.099, 0.092, 0.134, 0.125, 0.134, 0.142, 0.132, 0.142, 0.137],
     shotPos: [0, 0.86, 0.6, 0.86, 0.9, 0.9, 0.72, 1.19, 1.36, 1.19, 1.61, 1.8, 1.61, 2.2],
-    yellowPos: [0.01, 0.16, 0.154, 0.16, 0.17, 0.17, 0.191, 0.22, 0.211, 0.22, 0.222, 0.239, 0.222, 0.254],
+    yellowPos: [0.012, 0.195, 0.188, 0.195, 0.207, 0.207, 0.233, 0.268, 0.257, 0.268, 0.271, 0.292, 0.271, 0.31],
     /** Beceri etkisi: (beceri − skillMid) / bölen kadar çarpan artışı (gol: bitiricilik ağırlıklı, asist: pas ağırlıklı). */
     skillMid: 120,
     goalSkill: 30,
     assistSkill: 70,
-    /** Golün asistli olma ve ikinci yarıda atılma olasılığı. */
+    /** Golün asistli olma olasılığı. */
     assistRate: 0.82,
-    secondHalfGoals: 0.55,
     /** Sarı kart görenin ikinci sarıyı da görme olasılığı; 90 dakika başına doğrudan kırmızı; kırmızının puan cezası (×10). */
-    secondYellow: 0.035,
+    secondYellow: 0.03,
     red: 0.0045,
     ratingRed: 10,
     /** Kullanılan oyuncu değişikliği sayısının ağırlıkları (0..5), devre arası değişikliği olasılığı, dakika [ortalama, yayılım]. */
     subsUsed: [0.05, 0.15, 0.33, 0.3, 0.12, 0.05],
-    subHalfTime: 0.1,
-    subMinute: [68, 10],
+    /**
+     * Değişiklik planı: planlanan her değişikliğin devre arasında / 60-75 arasında yapılma olasılığı (kalanlar
+     * 75'ten sonra girer); satırlar skor durumu: berabere, geride, önde. Sabırsız menajer erken değiştirir
+     * (`subPatience`, sabır puanı başına). Geride olan menajer `chaseExtraSub` olasılıkla planına bir değişiklik
+     * ekler; uzatmada `subExtra` olasılıkla bir değişiklik daha düşünülür.
+     */
+    subPlan: [[0.15, 0.72], [0.28, 0.82], [0.07, 0.58]],
+    subPatience: 0.12,
+    chaseExtraSub: 0.2,
+    subExtra: 0.6,
+    /** Son yarım saatte hatta göre oyundan çıkma çarpanı (satırlar: berabere, geride, önde; sütunlar: kaleci, savunma, orta saha, hücum). */
+    subOffMode: [[1, 1, 1, 1], [1, 1.35, 1, 0.55], [1, 0.6, 1, 1.5]],
+    /** Sarı kartlı oyuncunun oyundan alınma çarpanı; duruşa göre mevki değiştiren (hücumcu / savunmacı) değişiklik olasılığı. */
+    subOffBooked: 1.4,
+    shape: 0.6,
     /** Hatta göre oyundan çıkma ağırlığı (kaleci, savunma, orta saha, hücum). */
     subOffLine: [0.01, 0.6, 1.15, 1],
     /** Maç puanı ×10: taban, oyuncunun takım ortalamasından CA farkı başına, gol farkı başına, gol ve asist başına, yayılım. */
@@ -867,6 +1087,8 @@ export const BALANCE = {
   transfer: {
     /** YZ kulübünün dönem içinde bir günde harekete geçme olasılığı. */
     aiDaily: 0.11,
+    /** Mali krizdeki (zorunlu satışlı) YZ kulübünün dönem açıkken bir gün satış denemesi olasılığı. */
+    forcedDaily: 0.2,
     /** Aday taramasında bakılan rastgele oyuncu sayısı. */
     sample: 70,
     /** Satıcının istediği bedel = değer × bu çarpan (kilit oyuncuda ×keyFactor, listedeyse ×listedFactor). */
@@ -966,6 +1188,17 @@ export const BALANCE = {
       nearDrop: 2,
       /** Yaşa göre önerilen sözleşme süresi sınırları: [33+, 30+, diğer] için [en az, en çok]. */
       years: [[1, 1], [1, 2], [2, 4]],
+      /**
+       * Aday sırası (YZ alımı): tanınmayan oyuncunun belirsizlik indirimi (bilgi 0'da bu kadar CA puanı; izledikçe
+       * küçülür), hocanın rol ihtiyacı (kalite takviyesinde gruptaki en iyiyi geçen her CA puanının değeri, tavanı),
+       * sportif hedef (politikaya göre bugünkü yeteneğin ek ağırlığı) ve kısa vadeli ihtiyaç (sayıca eksik kadroda
+       * şampiyonluk / kümede kalma kulübünün yaş indiriminin çarpanı).
+       */
+      unknown: 8,
+      upgrade: 0.5,
+      upgradeCap: 6,
+      nowWeight: [0.12, 0, 0, 0.12],
+      shortTerm: 0.35,
     },
     /**
      * Çok talipli transferde oyuncunun seçimi. Kariyer hedefi: 0 kazanç, 1 forma süresi, 2 üst düzey kulüp.

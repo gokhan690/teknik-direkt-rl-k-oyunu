@@ -85,7 +85,9 @@ export type {
 export type { DataInfoView, PlayerDataView } from './views/data';
 export type { HomeView, InboxItemView, ShellView } from './views/home';
 export type { MatchPlayerView, MatchView, ReportView } from './views/matchView';
-export type { DiagnosisView, EntryView, FlankView } from './views/diagnosis';
+export type {
+  ChangeView, ClaimView, CoverMoveView, DiagnosisView, EntryView, FlankView, SetPieceView, SpanView,
+} from './views/diagnosis';
 export type { FacilitiesView, FacilityRow } from './views/facilities';
 export type { ScoutingView, TrainingView, YouthRow, YouthView } from './views/staff';
 export type { CupRef, CupRoundView, CupRowView, CupTag, CupTieView, CupView, EuroListRow, EuroListView, NationRankRow } from './views/cup';
@@ -99,7 +101,7 @@ export type { CatalogView, TacticPlayerView, TacticView } from './views/tacticVi
 export { takeJob } from './career/jobs';
 export type { CareerView, JobRow } from './views/career';
 export { answerPress, type PressOutcome, type PressReaction } from './career/press';
-export type { BriefView, LegBrief, RotationRowView, RotationView } from './views/brief';
+export type { BriefView, LegBrief, PayoffGroup, PayoffRowView, PayoffView, RotationRowView, RotationView } from './views/brief';
 export type { CoverView } from './views/money';
 export type { JournalistView, MediaView, NewsItemView, PledgeView, PressMemoryView, PressQuestionView, PressView } from './views/press';
 export { talkToPlayer, teamTalk, type TalkOutcome, type TeamTalkOutcome } from './dynamics/talks';

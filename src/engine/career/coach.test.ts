@@ -125,8 +125,11 @@ describe('maç planı senaryoları', () => {
     const league = g.clubs.filter((c) => c.comp === 0 && c.id !== g.user.clubId)
       .sort((a, b) => xiStrength(g, b.tactic) - xiStrength(g, a.tactic));
     const strong = league[0]!;
-    const weak = league[league.length - 1]!;
     const club = league[Math.floor(league.length / 2)]!;
+    // Zayıf rakip ülkenin en zayıf 11'i (alt lig dâhil): paket kadrolarında üst ligin alt yarısı birbirine
+    // yakın olduğundan ligin sonuncusu orta sıradaki takıma göre belirgin biçimde zayıf sayılmaz.
+    const weak = g.clubs.filter((c) => c.nation === club.nation && c.id !== g.user.clubId)
+      .sort((a, b) => xiStrength(g, a.tactic) - xiStrength(g, b.tactic) || a.id - b.id)[0]!;
     club.tactic.mentality = 3;
     setCoach(g, club, [3, 3, 5]);
     const vsStrong = planMatch(g, club, strong, true);
@@ -141,7 +144,7 @@ describe('maç planı senaryoları', () => {
     expect(planMatch(g, club, strong, true).tactic).toEqual(planMatch(g, club, weak, true).tactic);
   });
 
-  it('aynı hoca rakibin oyununa göre plan değiştirir: kısa pasa pres, uzun topa geri hat, yoğun prese uzun top', () => {
+  it('aynı hoca rakibin SAHADA GÖSTERDİĞİ oyuna göre plan değiştirir: kısa pasa pres, uzun topa geri hat, yoğun prese uzun top', () => {
     const g = newGame('plan-oyun');
     const fixture = aiFixture(g);
     const home = g.clubs[fixture.home]!;
@@ -153,20 +156,31 @@ describe('maç planı senaryoları', () => {
     const [club, rival] = xiStrength(g, home.tactic) >= xiStrength(g, away.tactic) ? [home, away] : [away, home];
     setCoach(g, club, [3, 3, 5]);
     Object.assign(club.tactic, { pressing: 2, defLine: 2, passing: 2 });
+    // Rakibin son üç maçta sahada gösterdiği [diziliş, pres, pas]; talimatı ne olursa olsun plan buna bakar.
+    const shown = (pressing: number, passing: number) => [0, pressing, passing, 0, pressing, passing, 0, pressing, passing];
+    Object.assign(rival.tactic, { passing: 3, pressing: 3 });
 
-    Object.assign(rival.tactic, { passing: 1, pressing: 2 });
+    rival.shown = shown(2, 1);
     const vsShort = planMatch(g, club, rival, true);
-    expect(vsShort.notes).toContainEqual({ field: 'pressing', from: 2, to: 3, why: 'shortPassing' });
+    expect(vsShort.notes).toContainEqual({ field: 'pressing', from: 2, to: 3, why: 'shortPassing', n: 3, of: 3 });
+    expect(vsShort.read).toEqual([1, 1, 0, 1]);
+    expect(vsShort.log).toEqual([COACH.planPress, 3, 3]);
 
-    Object.assign(rival.tactic, { passing: 3, pressing: 2 });
+    rival.shown = shown(2, 3);
+    Object.assign(rival.tactic, { passing: 1, pressing: 1 });
     const vsDirect = planMatch(g, club, rival, true);
-    expect(vsDirect.notes).toContainEqual({ field: 'defLine', from: 2, to: 1, why: 'direct' });
+    expect(vsDirect.notes).toContainEqual({ field: 'defLine', from: 2, to: 1, why: 'direct', n: 3, of: 3 });
     expect(vsDirect.tactic.offsideTrap).toBe(0);
     expect(vsDirect.notes.some((n) => n.why === 'shortPassing')).toBe(false);
+    expect(vsDirect.read[0]).toBe(3);
 
-    Object.assign(rival.tactic, { passing: 2, pressing: 3 });
+    rival.shown = shown(3, 2);
     const vsPress = planMatch(g, club, rival, true);
-    expect(vsPress.notes).toContainEqual({ field: 'passing', from: 2, to: 3, why: 'highPress' });
+    expect(vsPress.notes).toContainEqual({ field: 'passing', from: 2, to: 3, why: 'highPress', n: 3, of: 3 });
+
+    // Belirgin bir eğilim görülmediyse (üç maç üç ayrı oyun) plan bu yüzden değişmez.
+    rival.shown = [0, 1, 1, 0, 2, 2, 0, 3, 3];
+    expect(planMatch(g, club, rival, true).notes.some((n) => ['shortPassing', 'direct', 'highPress'].includes(n.why))).toBe(false);
   });
 
   it('uyumlu hoca rakibin zayıf bekinin kanadına yüklenir ve bunu maçın başında duyurur', () => {

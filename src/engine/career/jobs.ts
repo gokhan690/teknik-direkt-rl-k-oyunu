@@ -21,6 +21,8 @@ function bad(reason: string): never {
 /** Kullanıcının bu kulübün başına geçip geçemeyeceği. */
 export function canTakeJob(state: GameState, club: Club): boolean {
   if (club.id === state.user.clubId) return false;
+  // Arka plan ülkesinin kulübü yönetilemez: dünyada yalnızca kıta kupası rakibi olarak bulunur.
+  if (state.world.background.includes(club.nation)) return false;
   if (state.user.fired) return state.user.offers.includes(club.id);
   return isVacant(state, club) && club.rep <= state.user.rep * B.jobRepRatio;
 }
@@ -30,7 +32,7 @@ export function openJobs(state: GameState): Club[] {
   const ids = state.user.fired ? state.user.offers : state.jobs.map((j) => j.club);
   return ids
     .map((id) => state.clubs[id]!)
-    .filter((c) => c.id !== state.user.clubId && (state.user.fired || isVacant(state, c)))
+    .filter((c) => c.id !== state.user.clubId && !state.world.background.includes(c.nation) && (state.user.fired || isVacant(state, c)))
     .sort((a, b) => b.rep - a.rep || a.id - b.id);
 }
 
@@ -51,9 +53,15 @@ export function takeJob(state: GameState, clubId: number): void {
   user.fired = false;
   user.offers = [];
   old.manager = null;
+  // Sahada gösterilen oyun hocayla birlikte gider: rakipler kullanıcıyı yeni kulübünde de son maçlarından tanır.
+  club.shown = old.shown;
+  old.shown = [];
   if (!state.jobs.some((j) => j.club === old.id)) state.jobs.push({ club: old.id, day: state.today });
   old.board.confidence = Math.max(old.board.confidence, 50);
   old.board.warned = false;
+  // Güven gerekçeleri menajerin o kulüpteki dönemine aittir.
+  old.board.notes = [];
+  club.board.notes = [];
   club.board.confidence = Math.max(club.board.confidence, 60);
   club.board.warned = false;
 

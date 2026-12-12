@@ -5,6 +5,7 @@ import { BALANCE } from '../balance';
 import { ageOn } from '../core/gameDate';
 import type { Cup, CupRound, Fixture, GameState } from '../model/state';
 import { continentalCupOf, euroListOpen, nationRanking, roundSize, STAGE_QUAL, stageOf, tieOf } from '../comp/cup';
+import { tieResult } from '../comp/tie';
 import { POS_COUNT } from '../model/attrs';
 import { ratingAt } from '../player/rating';
 import { squadOf } from '../world/lookup';
@@ -34,6 +35,31 @@ export interface CupTag extends CupRef {
   leg: number;
   /** Rövanşta ilk maçın skoru, bu maçın [ev, deplasman] sırasıyla; aksi halde boş. */
   first: number[];
+  /** Oynanmış ve turu belirlemiş eleme maçının ayrıştırılmış sonucu; ilk maçta, grup maçında ve oynanmamış maçta null. */
+  tie: TieView | null;
+}
+
+/**
+ * Turu belirleyen maçın parçaları, hepsi bu maçın [ev, deplasman] sırasıyla: normal süre, uzatma golleri (yoksa
+ * boş), toplam skor (rövanşta iki maç), penaltı serisi (yoksa boş), turu geçen taraf (0 ev, 1 deplasman) ve turun
+ * nasıl belirlendiği (1 normal sürede, 2 uzatmada, 3 penaltılarla).
+ */
+export interface TieView {
+  normal: number[];
+  extra: number[];
+  agg: number[];
+  pens: number[];
+  winner: number;
+  by: number;
+}
+
+export function tieView(state: GameState, f: Fixture): TieView | null {
+  const result = tieResult(state, f);
+  if (!result || result.winner < 0) return null;
+  return {
+    normal: [...result.normal], extra: result.extra ? [...result.extra] : [], agg: [...result.agg],
+    pens: result.pens ? [...result.pens] : [], winner: result.winner === f.home ? 0 : 1, by: result.by,
+  };
 }
 
 export function cupRef(state: GameState, cup: Cup): CupRef {
@@ -55,6 +81,7 @@ export function cupTag(state: GameState, f: Fixture): CupTag | null {
     pens: tie && leg !== 1 ? [...tie.pens] : [],
     leg,
     first: opener?.played ? [opener.ag, opener.hg] : [],
+    tie: tieView(state, f),
   };
 }
 
@@ -82,6 +109,8 @@ export interface CupTieView {
   ag: number;
   /** Penaltı atışları [ev, deplasman] (eşleşmenin sırasıyla); yoksa boş. */
   pens: number[];
+  /** Uzatmada atılan goller, eşleşmenin [ev, deplasman] sırasıyla; uzatma oynanmadıysa boş. Skorlara dahildir. */
+  extra: number[];
   /** Tur atlayan kulübün kimliği; oynanmadıysa -1. */
   winner: number;
   /** Rövanş (çift maçlı turda): skor eşleşmenin [ev, deplasman] sırasıyladır; tek maçta null. */
@@ -166,6 +195,7 @@ function roundView(state: GameState, round: CupRound, left: number): CupRoundVie
         played: f.played, hg: f.hg, ag: f.ag,
         // Atışlar rövanşın sahasında atılır: eşleşmenin sırasına çevrilir.
         pens: ret && tie.pens.length === 2 ? [tie.pens[1]!, tie.pens[0]!] : [...tie.pens],
+        extra: ret && tie.extra.length === 2 ? [tie.extra[1]!, tie.extra[0]!] : [...tie.extra],
         winner: tie.winner,
         second: ret ? { fixture: ret.id, played: ret.played, hg: ret.ag, ag: ret.hg } : null,
         agg: both ? [f.hg + ret.ag, f.ag + ret.hg] : [],

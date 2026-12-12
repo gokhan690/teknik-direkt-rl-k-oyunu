@@ -11,9 +11,11 @@ import { sellSeasonTickets } from '../finance/finance';
 import { scheduleFixtures, scheduleRecurring, scheduleSeasonEvents } from '../comp/season';
 import { fromYmd } from '../core/gameDate';
 import { DEFAULT_PACK } from '../datapack/defaultPack';
-import { packDataInfo, packRules, validatePack, type DataPack } from '../datapack/schema';
+import { isSourced, packDataInfo, packRules, validatePack, type DataPack, type PackNation } from '../datapack/schema';
+import { BALANCE } from '../balance';
 import { EngineError } from '../model/errors';
 import { DEFAULT_PACK_ID, type GameState } from '../model/state';
+import { PACK_GEN } from '../world/packPlayer';
 import { generateWorld, type World } from '../world/worldgen';
 import { addInboxItem } from './inbox';
 
@@ -28,6 +30,11 @@ export interface NewGameOptions {
   nations?: number[];
   /** Maçları tam motorla oynanacak ülkeler (`nations` içinden); verilmezse yalnızca kulübün ülkesi. */
   active?: number[];
+  /**
+   * Arka plan ülkeleri (`nations` dışından): yalnızca kıta kupası rakibi olarak, birinci liglerinin üst sıra
+   * kulüpleriyle dünyaya alınır (hafif model). Verilmezse arka plan ülkesi yoktur.
+   */
+  background?: number[];
 }
 
 export const START_YEAR = 2026;
@@ -61,6 +68,63 @@ function checkSeed(raw: string): string {
   if (seed.length === 0 || seed.length > MAX_SEED_LENGTH) throw new EngineError('game.invalidOptions', { field: 'seed' });
   return seed;
 }
+
+// --- b9 başlangıç ---
+/**
+ * Arka plan ülkesinin hafif hali: yalnızca birinci lig, kıta kupası yerlerini dolduracak kadar kulüple (önceki
+ * sezonun sırasındaki ilk kulüpler ve kupa şampiyonu; kayıt yoksa itibarca en güçlüler). Düşme ve çıkma yoktur.
+ * Kulüpler paketteki künyeleriyle bir kez üretilir: aynı kulüp ya da oyuncu ikinci kez üretilmez.
+ */
+function backgroundNation(nation: PackNation): PackNation {
+  const league = nation.leagues[0]!;
+  const teams = league.teams ?? [];
+  const count = Math.min(BALANCE.cup.backgroundClubs, league.clubs - (league.clubs % 2));
+  const named = (name: string) => teams.find((t) => t.name === name);
+  const picked = (nation.prev?.order ?? []).map(named).filter((t) => t !== undefined);
+  for (const team of [...teams].sort((a, b) => (b.rep ?? 0) - (a.rep ?? 0))) if (!picked.includes(team)) picked.push(team);
+  const keep = picked.slice(0, count);
+  const cup = nation.prev?.cup ? named(nation.prev.cup) : undefined;
+  if (cup && !keep.includes(cup) && keep.length > 0) keep[keep.length - 1] = cup;
+  const reps = keep.map((t) => t.rep ?? league.repBottom);
+  return {
+    ...nation,
+    leagues: [{
+      name: league.name, short: league.short, clubs: count, promoted: 0, relegated: 0, weekday: league.weekday,
+      repTop: league.repTop, repBottom: Math.min(league.repTop, reps.length === count ? Math.min(...reps) : league.repBottom),
+      ...(league.h2h !== undefined ? { h2h: league.h2h } : {}), ...(league.tie !== undefined ? { tie: league.tie } : {}),
+      teams: keep,
+    }],
+  };
+}
+
+/** Dünyanın üretildiği paket görünümü: arka plan ülkeleri hafif halleriyle. */
+function worldPack(pack: DataPack, background: readonly number[]): DataPack {
+  if (background.length === 0) return pack;
+  return { ...pack, nations: pack.nations.map((n, i) => (background.includes(i) ? backgroundNation(n) : n)) };
+}
+
+/**
+ * Başlangıç kıta sıralaması ve önceki sezon sonuçları (paketten, kaynağı gösterilen kayıtlar). Sıralaması verilen
+ * ülkelerin başlangıç katsayıları, aynı değerler korunarak paketteki sıraya göre dağıtılır.
+ */
+function seedContinent(pack: DataPack, world: World, loaded: readonly number[]): { nation: number; order: number[]; cup: number }[] {
+  const ranked = loaded.filter((n) => pack.nations[n]!.coefRank !== undefined);
+  const values = ranked.map((n) => world.nations[n]!.coef[0] ?? 0).sort((a, b) => b - a);
+  [...ranked].sort((a, b) => pack.nations[a]!.coefRank! - pack.nations[b]!.coefRank! || a - b).forEach((n, i) => {
+    world.nations[n]!.coef = [values[i]!];
+  });
+  const out: { nation: number; order: number[]; cup: number }[] = [];
+  for (const n of loaded) {
+    const prev = pack.nations[n]!.prev;
+    const comp = world.comps.find((c) => c.nation === n && c.tier === 1);
+    // Kaynağı paketin kaynak listesinde olmayan kayıt doğrulanamaz: kullanılmaz (sıra itibara göre kurulur).
+    if (!prev || !comp || !isSourced(pack, prev.src)) continue;
+    const idOf = (name: string) => comp.clubs.find((id) => world.clubs[id]!.name === name) ?? -1;
+    out.push({ nation: n, order: prev.order.map(idOf).filter((id) => id >= 0), cup: prev.cup ? idOf(prev.cup) : -1 });
+  }
+  return out;
+}
+// --- b9 son ---
 
 function buildWorld(pack: DataPack, seed: string, loaded?: readonly number[]): World {
   return generateWorld(pack, seed, fromYmd(START_YEAR, 7, 1), START_YEAR, loaded);
@@ -107,14 +171,23 @@ export function createGame(options: NewGameOptions): GameState {
   };
   const loaded = pick(options.nations, 'nations', (n) => (sizes[n] ?? 0) > 0);
   const active = pick(options.active, 'active', (n) => loaded.includes(n));
-  const world = buildWorld(pack, seed, loaded);
-  const clubId = loaded.filter((n) => n < nation).reduce((sum, n) => sum + sizes[n]!, 0) + index;
+  // Arka plan ülkeleri: yüklenenlerin dışında, ligi olan ülkeler. Dünyaya hafif halleriyle girerler.
+  const background = [...new Set(options.background ?? [])].sort((a, b) => a - b);
+  if (background.some((n) => !Number.isInteger(n) || (sizes[n] ?? 0) <= 0 || loaded.includes(n))) {
+    throw new EngineError('game.invalidOptions', { field: 'background' });
+  }
+  const view = worldPack(pack, background);
+  const inWorld = [...loaded, ...background].sort((a, b) => a - b);
+  const world = buildWorld(view, seed, inWorld);
+  const sizeIn = (n: number) => view.nations[n]!.leagues.reduce((sum, l) => sum + l.clubs, 0);
+  const clubId = inWorld.filter((n) => n < nation).reduce((sum, n) => sum + sizeIn(n), 0) + index;
+  const prev = seedContinent(pack, world, inWorld);
 
   const startDay = fromYmd(START_YEAR, 7, 1);
   const state: GameState = {
     meta: {
       seed, packId: pack === DEFAULT_PACK ? DEFAULT_PACK_ID : pack.id, managerName, startDay,
-      data: { ...packDataInfo(pack), rules: pack === DEFAULT_PACK ? packRules(pack) : null },
+      data: { ...packDataInfo(pack), gen: PACK_GEN, rules: pack === DEFAULT_PACK ? packRules(pack) : null },
     },
     pack: pack === DEFAULT_PACK ? null : pack,
     today: startDay,
@@ -130,7 +203,7 @@ export function createGame(options: NewGameOptions): GameState {
     comps: world.comps,
     fixtures: [],
     transfers: { window: 1, offers: [], nextOfferId: 1, history: [], shortlist: [], installments: [], clauses: [], heat: [1, 1, 1, 1, 1, 1] },
-    user: { clubId, rep: world.clubs[clubId]!.rep, since: startDay, fired: false, offers: [], presets: [null, null, null], history: [], trainLog: [] },
+    user: { clubId, rep: world.clubs[clubId]!.rep, since: startDay, fired: false, offers: [], presets: [null, null, null], history: [], trainLog: [], rotation: [] },
     managers: [],
     nextManagerId: 1,
     jobs: [],
@@ -149,7 +222,7 @@ export function createGame(options: NewGameOptions): GameState {
     lastMatch: null,
     archive: [],
     scouting: { missions: [], reports: [], nextId: 1 },
-    world: { active },
+    world: { active, background, prev },
     cups: [],
   };
   ensureManagers(state, deriveRng(seed, 'managers', 0));

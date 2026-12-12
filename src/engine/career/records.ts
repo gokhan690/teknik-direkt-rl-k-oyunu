@@ -5,6 +5,7 @@
 
 import { BALANCE } from '../balance';
 import type { CareerLine, Competition, GameState, Player, SeasonAward } from '../model/state';
+import { seasonClubs } from '../player/stats';
 import { addInboxItem } from '../sim/inbox';
 import { addNews } from '../sim/news';
 import { managerOf } from './managers';
@@ -23,6 +24,12 @@ function setRecord(state: GameState, key: string, value: number, name: string, c
 const nameOf = (p: Player) => `${p.first} ${p.last}`;
 
 const clubName = (state: GameState, p: Player) => (p.clubId === null ? '' : state.clubs[p.clubId]!.name);
+
+/** Oyuncunun bu sezon forma giydiği kulüplerin adı (" / " ile); satırı yoksa bugünkü kulübü. */
+function seasonClubNames(state: GameState, p: Player): string {
+  const clubs = seasonClubs(p);
+  return clubs.length === 0 ? clubName(state, p) : clubs.map((id) => state.clubs[id]!.name).join(' / ');
+}
 
 /** Milli maç ve milli gol rekorları (sezon sonunda ve turnuva finalinden sonra). */
 export function updateIntlRecords(state: GameState): void {
@@ -44,8 +51,10 @@ export function updateRecords(state: GameState): void {
     if (!goals || p.stats.goals > goals.stats.goals) goals = p;
     if (!assists || p.stats.assists > assists.stats.assists) assists = p;
   }
-  if (goals) setRecord(state, 'seasonGoals', goals.stats.goals, nameOf(goals), clubName(state, goals));
-  if (assists) setRecord(state, 'seasonAssists', assists.stats.assists, nameOf(assists), clubName(state, assists));
+  // Sezon rekoru oyuncunun o sezon forma giydiği kulüp(ler)le yazılır: sezon içinde ayrılmış ya da serbest kalmış
+  // olsa da rekor, golleri attığı kulüplerin adını taşır.
+  if (goals) setRecord(state, 'seasonGoals', goals.stats.goals, nameOf(goals), seasonClubNames(state, goals));
+  if (assists) setRecord(state, 'seasonAssists', assists.stats.assists, nameOf(assists), seasonClubNames(state, assists));
   updateIntlRecords(state);
   for (const comp of state.comps) {
     const top = comp.table[0];
@@ -74,7 +83,7 @@ export function managerAward(state: GameState, comp: Competition): SeasonAward |
   const manager = managerOf(state, club);
   const name = club.id === state.user.clubId ? state.meta.managerName : manager ? `${manager.first} ${manager.last}` : '';
   if (name === '') return null;
-  return { kind: 'bestManager', comp: comp.id, player: -1, name, club: club.id, value: gain };
+  return { kind: 'bestManager', comp: comp.id, player: -1, name, club: club.id, clubs: [club.id], value: gain };
 }
 
 /** Kullanıcının sezon satırı (aynı sezon için ikinci kez yazılmaz). */

@@ -58,18 +58,29 @@ export function applyResult(
   sortTable(table);
 }
 
+/** Kuralın eşitlik bozma zinciri (0–3; `LeagueRules.tie`). Eski kayıtlarda alan yoktur: `h2h` alanından okunur. */
+export function tieMode(rules: LeagueRules): number {
+  return rules.tie ?? (rules.h2h ? 1 : 0);
+}
+
 /**
- * İkili averaj: puanı eşit kulüpler, aralarındaki bütün lig maçları oynandıysa önce o maçlarda toplanan puana,
- * sonra o maçlardaki averaja göre sıralanır; hâlâ eşitlerse genel sıra (averaj, atılan gol …) geçerlidir.
- * Aralarındaki maçlar bitmediyse genel averaj sırası değişmez. Tablo `sortTable` ile sıralanmış olmalıdır.
+ * İkili averaj, ligin zincirine göre. Zincir 1'de puanı eşit kulüpler, 3'te puanı ve averajı eşit kulüpler,
+ * 2'de puanı, averajı ve attığı gol eşit kulüpler bir küme sayılır. Kümedeki kulüplerin aralarındaki bütün lig
+ * maçları oynandıysa küme önce o maçlarda toplanan puana, sonra o maçlardaki averaja ve gole göre sıralanır
+ * (üç ve daha çok kulüp tek küçük lig olarak; kural yeniden uygulanmaz); hâlâ eşitlerse genel sıra (averaj,
+ * atılan gol …) geçerlidir. Aralarındaki maçlar bitmediyse genel sıra değişmez. Zincir 0'da ikili averaj yoktur.
+ * Tablo `sortTable` ile sıralanmış olmalıdır.
  */
 export function applyHeadToHead(table: TableRow[], rules: LeagueRules, fixtures: readonly Fixture[], comp: CompId): void {
-  if (!rules.h2h) return;
+  const mode = tieMode(rules);
+  if (mode === 0) return;
+  const same = (a: TableRow, b: TableRow): boolean =>
+    a.pts === b.pts && (mode === 1 || a.gf - a.ga === b.gf - b.ga) && (mode !== 2 || a.gf === b.gf);
   const group = new Map<ClubId, number>();
   const runs: [number, number][] = [];
   for (let i = 0; i < table.length; ) {
     let j = i + 1;
-    while (j < table.length && table[j]!.pts === table[i]!.pts) j++;
+    while (j < table.length && same(table[j]!, table[i]!)) j++;
     // Aralarındaki maçların bitmiş olması için her kulübün en az 2 × (n − 1) maç oynamış olması gerekir.
     let ready = j - i >= 2;
     for (let k = i; ready && k < j; k++) if (table[k]!.p < 2 * (j - i - 1)) ready = false;
@@ -81,13 +92,14 @@ export function applyHeadToHead(table: TableRow[], rules: LeagueRules, fixtures:
   }
   if (runs.length === 0) return;
   const played = runs.map(() => 0);
-  const mini = new Map<ClubId, [number, number]>();
-  const add = (club: ClubId, pts: number, gd: number) => {
+  const mini = new Map<ClubId, [number, number, number]>();
+  const add = (club: ClubId, pts: number, gd: number, gf: number) => {
     const m = mini.get(club);
     if (m) {
       m[0] += pts;
       m[1] += gd;
-    } else mini.set(club, [pts, gd]);
+      m[2] += gf;
+    } else mini.set(club, [pts, gd, gf]);
   };
   for (const f of fixtures) {
     if (f.comp !== comp || f.cup >= 0 || !f.played) continue;
@@ -95,16 +107,16 @@ export function applyHeadToHead(table: TableRow[], rules: LeagueRules, fixtures:
     if (g === undefined || group.get(f.away) !== g) continue;
     played[g]!++;
     const draw = f.hg === f.ag;
-    add(f.home, draw ? rules.pointsDraw : f.hg > f.ag ? rules.pointsWin : 0, f.hg - f.ag);
-    add(f.away, draw ? rules.pointsDraw : f.ag > f.hg ? rules.pointsWin : 0, f.ag - f.hg);
+    add(f.home, draw ? rules.pointsDraw : f.hg > f.ag ? rules.pointsWin : 0, f.hg - f.ag, f.hg);
+    add(f.away, draw ? rules.pointsDraw : f.ag > f.hg ? rules.pointsWin : 0, f.ag - f.hg, f.ag);
   }
   runs.forEach(([from, to], g) => {
     const n = to - from;
     if (played[g] !== n * (n - 1)) return;
     const part = table.slice(from, to).sort((a, b) => {
-      const x = mini.get(a.club) ?? [0, 0];
-      const y = mini.get(b.club) ?? [0, 0];
-      return y[0] - x[0] || y[1] - x[1] || compareRows(a, b);
+      const x = mini.get(a.club) ?? [0, 0, 0];
+      const y = mini.get(b.club) ?? [0, 0, 0];
+      return y[0] - x[0] || y[1] - x[1] || y[2] - x[2] || compareRows(a, b);
     });
     for (let k = 0; k < n; k++) table[from + k] = part[k]!;
   });

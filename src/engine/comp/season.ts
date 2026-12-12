@@ -4,6 +4,7 @@
  */
 
 import { BALANCE } from '../balance';
+import { setEuropeGoals } from '../career/board';
 import { boardSeasonEnd, managersNewSeason } from '../career/managers';
 import { staffNewSeason } from '../staff/staff';
 import { managerAward, updateRecords, writeCareerLine } from '../career/records';
@@ -12,6 +13,7 @@ import { clamp } from '../core/detMath';
 import { ageOn, fromYmd, nextWeekday } from '../core/gameDate';
 import { deriveRng, type Rng } from '../core/rng';
 import { payPrizes, rolloverFinance, settleSponsors, wageBill } from '../finance/finance';
+import { ownerInbox } from '../finance/owner';
 import { P } from '../model/attrs';
 import type {
   Club, Competition, Fixture, GameState, Player, PlayerStats, SeasonArchive, SeasonAward, SeasonCompSummary,
@@ -19,9 +21,10 @@ import type {
 import { retirementChance } from '../player/develop';
 import { createPlayer, emptyStats } from '../player/generate';
 import { bestPosition } from '../player/rating';
-import { leagueStats } from '../player/stats';
+import { carryBans } from '../player/discipline';
+import { leagueClubs, leagueStats } from '../player/stats';
 import { pushDeal } from '../player/deals';
-import { marketContext, marketValue, roundMoney, valueOf, wageDemand } from '../player/value';
+import { marketContext, marketValue, roundMoney, seasonAvailOf, valueOf, wageDemand, withHeldMarket } from '../player/value';
 import { addInboxItem } from '../sim/inbox';
 import { addNews } from '../sim/news';
 import { PRIORITY, scheduleEvent } from '../sim/queue';
@@ -76,6 +79,7 @@ export function scheduleFixtures(state: GameState): void {
   fixtures.forEach((f, i) => (f.id = i));
   state.fixtures = fixtures;
   bindCupFixtures(state);
+  setEuropeGoals(state);
 }
 
 /** Sezonun takvim olaylarını kuyruğa koyar: transfer dönemleri, sezon sonu, yeni sezon. */
@@ -108,8 +112,10 @@ function compAwards(state: GameState, comp: Competition): SeasonAward[] {
   let assisterStats: PlayerStats | null = null;
   let best: Player | null = null;
   let bestAvg = 0;
+  // Ödül oyuncunun o ligde oynadığı döneme bağlıdır: sezon içinde serbest kalan ya da başka lige / ülkeye giden
+  // oyuncu da o ligdeki maçlarıyla adaydır (bugünkü kulübüne bakılmaz).
   for (const p of state.players) {
-    if (p.clubId === null || p.stats.apps + p.stats.subs === 0) continue;
+    if (p.stats.apps + p.stats.subs === 0) continue;
     const s = leagueStats(p, comp.id);
     if (!s) continue;
     if (s.goals > 0 && (!scorerStats || s.goals > scorerStats.goals || (s.goals === scorerStats.goals && s.mins < scorerStats.mins))) {
@@ -130,7 +136,10 @@ function compAwards(state: GameState, comp: Competition): SeasonAward[] {
   }
   const out: SeasonAward[] = [];
   const add = (kind: string, p: Player | null, value: number) => {
-    if (p) out.push({ kind, comp: comp.id, player: p.id, name: fullName(p), club: p.clubId, value });
+    if (!p) return;
+    // Kulüp hanesi: o ligde forma giydiği kulüpler (aynı ligde iki kulüpte oynadıysa ikisi de); `club` sonuncusu.
+    const clubs = leagueClubs(p, comp.id);
+    out.push({ kind, comp: comp.id, player: p.id, name: fullName(p), club: clubs[clubs.length - 1] ?? null, clubs, value });
   };
   add('topScorer', scorer, scorerStats?.goals ?? 0);
   add('topAssist', assister, assisterStats?.assists ?? 0);
@@ -227,7 +236,10 @@ function applyPromotion(state: GameState, archive: SeasonArchive): void {
 }
 
 function closePlayerSeason(state: GameState, endedSeason: number): void {
+  // Biten sezonun maçları ve dönemleri: süre payının paydası oyuncuyla birlikte saklanır (bkz. value.ts).
+  const ended = marketContext(state, endedSeason);
   for (const p of state.players) {
+    p.seasonAvail = seasonAvailOf(p, ended, endedSeason);
     // Geçmişe kulüp + yarışma başına bir satır düşer: sezon içinde takım değiştiren ya da kupada oynayan
     // oyuncunun hangi formayla, hangi yarışmada ne yaptığı ayrı ayrı görünür.
     for (const line of p.lines) {
@@ -235,7 +247,7 @@ function closePlayerSeason(state: GameState, endedSeason: number): void {
       if (s.apps + s.subs === 0) continue;
       p.history.push({
         season: endedSeason, clubId: line.club, scope: line.scope, apps: s.apps + s.subs, goals: s.goals, assists: s.assists,
-        avg: s.rated > 0 ? Math.round(s.ratingSum / s.rated) : 0,
+        avg: s.rated > 0 ? Math.round(s.ratingSum / s.rated) : 0, comp: line.comp, mins: s.mins, starts: s.apps,
       });
     }
     // Satırı olmayan ama sezon toplamı olan oyuncu (ayrımı bilinmeyen eski veri) tek satırla yazılır.
@@ -243,15 +255,14 @@ function closePlayerSeason(state: GameState, endedSeason: number): void {
     if (p.lines.length === 0 && total.apps + total.subs > 0) {
       p.history.push({
         season: endedSeason, clubId: p.clubId, scope: -1, apps: total.apps + total.subs, goals: total.goals, assists: total.assists,
-        avg: total.rated > 0 ? Math.round(total.ratingSum / total.rated) : 0,
+        avg: total.rated > 0 ? Math.round(total.ratingSum / total.rated) : 0, comp: -1, mins: total.mins, starts: total.apps,
       });
     }
     while (p.history.length > PLAYER_HISTORY_LIMIT) p.history.shift();
     p.stats = emptyStats();
     p.lines = [];
-    // Kart birikimi ve cezalar yeni sezona taşınmaz (her kapsamda sıfırlanır).
-    p.yellowAcc = [0, 0, 0];
-    p.susp = [0, 0, 0];
+    // Kart birikimi ve sarıdan gelen ceza sezonla biter; kırmızı karttan kalan ceza aynı kapsamda taşınır.
+    carryBans(p);
     p.cond = 100;
     p.form = [];
     // Tatil: maç hazırlığı düşer, sezon öncesi kampında yeniden kazanılır.
@@ -471,14 +482,19 @@ export function startSeason(state: GameState): void {
   state.transfers.offers = [];
   returnLoans(state);
   retirePlayers(state, rng);
-  expireContracts(state, rng);
-  const youth = u19NewSeason(state, rng);
+  // Yeni sezonda henüz maç oynanmadı: bu adımlar boyunca piyasa bağlamı sabittir (bkz. withHeldMarket).
+  const youth = withHeldMarket(state, () => {
+    expireContracts(state, rng);
+    return u19NewSeason(state, rng);
+  });
   addInboxItem(state, 'inbox.youthIntake', { count: youth.joined }, { t: 'youth', id: 0 });
   if (youth.left > 0) addInboxItem(state, 'inbox.youthReleased', { count: youth.left }, { t: 'youth', id: 0 });
-  for (const club of state.clubs) {
-    if (club.id !== state.user.clubId) trimSquad(state, club);
-    ensureSquad(state, club, rng);
-  }
+  withHeldMarket(state, () => {
+    for (const club of state.clubs) {
+      if (club.id !== state.user.clubId) trimSquad(state, club);
+      ensureSquad(state, club, rng);
+    }
+  });
   importPlayers(state);
   const market = marketContext(state);
   for (const p of state.players) p.value = marketValue(p, state.today, market);
@@ -488,6 +504,7 @@ export function startSeason(state: GameState): void {
     addInboxItem(state, 'inbox.sponsorAuto', { amount: sponsor.amount, years: sponsor.until - state.season + 1 }, { t: 'finance', id: 0 });
   }
   if (notes.wageRule > 0) addInboxItem(state, 'inbox.wageRule', { ratio: notes.wageRule, limit: Math.round(BALANCE.finance.wageRule * 100) }, { t: 'finance', id: 0 });
+  ownerInbox(state);
   managersNewSeason(state);
   staffNewSeason(state);
   for (const club of state.clubs) {

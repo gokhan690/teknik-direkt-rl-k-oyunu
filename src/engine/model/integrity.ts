@@ -5,7 +5,7 @@
 
 import { SCOPE_COUNT } from '../player/stats';
 import { intlNationCount } from '../world/pack';
-import type { GameState, Player } from './state';
+import { MAX_BOARD_NOTES, type GameState, type Player } from './state';
 
 /** Bulunan sorunların listesi (boş = tutarlı). En fazla `limit` sorun döner. */
 export function stateProblems(state: GameState, limit = 20): string[] {
@@ -25,7 +25,7 @@ export function stateProblems(state: GameState, limit = 20): string[] {
     if (p.clubId !== null && (p.clubId < 0 || p.clubId >= clubCount)) add(`oyuncu ${p.id}: kulüp ${p.clubId}`);
     if ((p.clubId === null) !== (p.contract === null)) add(`oyuncu ${p.id}: sözleşme/kulüp uyumsuz`);
     if (!Array.isArray(p.deals)) add(`oyuncu ${p.id}: işlem kaydı`);
-    if (p.data !== null && (typeof p.data !== 'object' || typeof p.data.key !== 'string' || p.data.key.length === 0 || !Array.isArray(p.data.facts))) {
+    if (p.data !== null && (typeof p.data !== 'object' || typeof p.data.key !== 'string' || p.data.key.length === 0 || !Array.isArray(p.data.facts) || typeof p.data.bdEst !== 'boolean' || !Array.isArray(p.data.measured))) {
       add(`oyuncu ${p.id}: veri künyesi`);
     }
     players.set(p.id, p.clubId);
@@ -76,6 +76,9 @@ export function stateProblems(state: GameState, limit = 20): string[] {
   const userNation = state.clubs[state.user.clubId]?.nation;
   if (userNation === undefined || !state.world.active.includes(userNation)) add('etkin ülkeler: kullanıcının ülkesi yok');
   for (const n of state.world.active) if (!state.comps.some((c) => c.nation === n)) add(`etkin ülke ${n}: lig yok`);
+  for (const n of state.world.background) {
+    if (state.world.active.includes(n) || state.comps.filter((c) => c.nation === n).length !== 1) add(`arka plan ülkesi ${n}: lig düzeni`);
+  }
   for (const m of state.scouting.missions) {
     if (m.id >= state.scouting.nextId || m.kind < 0 || m.kind > 3 || m.until < m.start) add(`gözlem görevi ${m.id}`);
   }
@@ -160,6 +163,7 @@ export function stateProblems(state: GameState, limit = 20): string[] {
   for (const p of state.players) if (!(p.away >= 0)) add(`oyuncu ${p.id}: milli izin`);
   for (const p of state.players) {
     if (p.susp.length !== 3 || p.yellowAcc.length !== 3 || p.susp.some((n) => n < 0) || p.yellowAcc.some((n) => n < 0)) add(`oyuncu ${p.id}: ceza kapsamı`);
+    if (p.suspRed.length !== 3 || p.suspRed.some((n, d) => n < 0 || n > p.susp[d]!)) add(`oyuncu ${p.id}: kırmızı kart cezası payı`);
     // Yarışma satırlarının toplamı sezon toplamını verir (dakika ve gol üzerinden denetlenir).
     let mins = 0;
     let goals = 0;
@@ -181,7 +185,13 @@ export function stateProblems(state: GameState, limit = 20): string[] {
   media.journalists.forEach((j, i) => {
     if (j.id !== i || j.trust < 0 || j.trust > 100) add(`gazeteci ${i}`);
   });
-  for (const x of media.pledges) if (!media.journalists[x.journalist] || x.due < x.made) add(`basın sözü: oyuncu ${x.player}`);
+  for (const x of media.pledges) if (!media.journalists[x.journalist] || x.due < x.made || !(x.excuse >= -1 && x.excuse <= 2)) add(`basın sözü: oyuncu ${x.player}`);
+  for (const m of [...media.log, ...media.follow]) if (!Number.isInteger(m.fixture) || !Number.isInteger(m.ref) || !(m.at >= m.day)) add(`basın hafızası: kayıt ${m.day}`);
+  // Yönetim: kıta hedefi kupasıyla birlikte konur; gerekçe kaydı sınırlıdır.
+  for (const club of state.clubs) {
+    const board = club.board;
+    if ((board.euroCup < 0) !== (board.euroGoal < 0) || !(board.wageGoal >= 0) || board.notes.length > MAX_BOARD_NOTES) add(`yönetim: kulüp ${club.id}`);
+  }
   for (const m of [...media.log, ...media.follow]) if (!media.journalists[m.journalist]) add(`basın hafızası: gazeteci ${m.journalist}`);
   if (state.press !== null) {
     if (state.press.asks.length !== state.press.topics.length) add('basın toplantısı: soru bağlamı');

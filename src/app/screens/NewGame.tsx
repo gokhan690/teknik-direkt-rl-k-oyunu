@@ -11,8 +11,9 @@ import { Screen } from '../ui/Screen';
 import { Sheet } from '../ui/Sheet';
 import { Segment } from '../ui/Tabs';
 
-/** Bir ülkenin liglerinin oyundaki yeri: kapalı, hızlı sonuç, tam motor. */
-type LeagueMode = 'off' | 'quick' | 'full';
+/** Bir ülkenin oyundaki yeri: kapalı, yalnız kıta kupası rakibi (hafif model), hızlı sonuç, tam motor. */
+type LeagueMode = 'off' | 'cups' | 'quick' | 'full';
+const MODES = ['off', 'cups', 'quick', 'full'] as const;
 
 const MAX_NAME = 24;
 const MAX_SEED = 32;
@@ -71,9 +72,11 @@ export function NewGame() {
     if (clubId === null || clubs === null) return;
     const own = clubs.find((c) => c.id === clubId)!.nation;
     const all = [...new Set(clubs.map((c) => c.nation))];
-    const loaded = all.filter((n) => n === own || (modes[n] ?? 'quick') !== 'off');
-    const active = all.filter((n) => n === own || modes[n] === 'full');
-    if (await newGame(seed, name, clubId, loaded, active, pack)) {
+    const modeOf = (n: number): LeagueMode => (n === own ? 'full' : (modes[n] ?? 'quick'));
+    const loaded = all.filter((n) => modeOf(n) === 'quick' || modeOf(n) === 'full');
+    const active = all.filter((n) => modeOf(n) === 'full');
+    const background = all.filter((n) => modeOf(n) === 'cups');
+    if (await newGame(seed, name, clubId, loaded, active, pack, background)) {
       // Kayıtların tarayıcı tarafından kendiliğinden silinmemesi için kalıcı depolama istenir.
       void navigator.storage?.persist?.();
       navigate('/game', { replace: true });
@@ -123,7 +126,7 @@ export function NewGame() {
               ))}
             </div>
             <Button block className="mb-4 h-12" onClick={() => setWorldOpen(true)} data-testid="world-open">
-              {t('newGame.worldButton', { full: count('full'), quick: count('quick') })}
+              {t(count('cups') > 0 ? 'newGame.worldButtonCups' : 'newGame.worldButton', { full: count('full'), quick: count('quick'), cups: count('cups') })}
             </Button>
             <Sheet open={worldOpen} title={t('newGame.worldTitle')} onClose={() => setWorldOpen(false)}>
               <div className="flex flex-col gap-3 pb-2">
@@ -142,18 +145,26 @@ export function NewGame() {
                         label={n.name}
                         value={modeOf(n.id)}
                         onChange={(mode) => setModes((m) => ({ ...m, [n.id]: mode }))}
-                        options={(['off', 'quick', 'full'] as const).map((value) => ({ value, label: t(`newGame.mode.${value}`) }))}
+                        options={MODES.map((value) => ({ value, label: t(`newGame.mode.${value}`) }))}
                       />
                     )}
                   </div>
                 ))}
                 <Button
                   block
-                  className="h-12"
-                  onClick={() => setModes(Object.fromEntries(nations.map((n) => [n.id, 'off' as LeagueMode])))}
+                  className="min-h-12"
+                  onClick={() => setModes(Object.fromEntries(nations.map((n) => [n.id, 'cups' as LeagueMode])))}
                   data-testid="world-solo"
                 >
                   {t('newGame.worldSolo')}
+                </Button>
+                <Button
+                  block
+                  className="min-h-12"
+                  onClick={() => setModes(Object.fromEntries(nations.map((n) => [n.id, 'off' as LeagueMode])))}
+                  data-testid="world-off"
+                >
+                  {t('newGame.worldOff')}
                 </Button>
                 <Button variant="primary" block className="h-12" onClick={() => setWorldOpen(false)} data-testid="world-done">
                   {t('common.apply')}

@@ -135,7 +135,14 @@ function addRatings(t: MatchTotals, ms: MatchState): void {
   if (motm >= 0) t.motmLine[lineOf(motm)]!++;
 }
 
-function addMatch(t: MatchTotals, score: readonly number[], stats: readonly TeamStats[]): void {
+/**
+ * Maç toplamları 90 dakika üzerinden tutulur: uzatmaya giden kupa maçında (`reg` dolu) skor normal sürenin
+ * skorudur ve istatistikler 90/120 ile ölçeklenir; aksi halde 120 dakikalık maçlar "maç başına" ortalamaları şişirir.
+ */
+function addMatch(t: MatchTotals, final: readonly number[], stats: readonly TeamStats[], reg: readonly number[] = []): void {
+  const extra = reg.length === 2;
+  const score = extra ? reg : final;
+  const k = extra ? 0.75 : 1;
   const [hg, ag] = [score[0]!, score[1]!];
   t.matches++;
   t.goals += hg + ag;
@@ -147,17 +154,17 @@ function addMatch(t: MatchTotals, score: readonly number[], stats: readonly Team
   const poss = stats[0]!.poss / Math.max(1, stats[0]!.poss + stats[1]!.poss);
   if (poss < 0.3 || poss > 0.7) t.possExtreme++;
   for (const s of stats) {
-    t.shots += s.shots;
-    t.onTarget += s.onTarget;
-    t.xg += s.xg;
-    t.yellows += s.yellows;
-    t.reds += s.reds;
-    t.pens += s.pens;
-    t.corners += s.corners;
-    t.fouls += s.fouls;
-    t.offsides += s.offsides;
-    t.passes += s.passes;
-    t.passOk += s.passOk;
+    t.shots += s.shots * k;
+    t.onTarget += s.onTarget * k;
+    t.xg += s.xg * k;
+    t.yellows += s.yellows * k;
+    t.reds += s.reds * k;
+    t.pens += s.pens * k;
+    t.corners += s.corners * k;
+    t.fouls += s.fouls * k;
+    t.offsides += s.offsides * k;
+    t.passes += s.passes * k;
+    t.passOk += s.passOk * k;
   }
 }
 
@@ -321,7 +328,7 @@ export function simulateSeasons(
   const totals = emptyTotals();
   const snapshots: SeasonSnapshot[] = [];
   const onMatch = (ms: MatchState) => {
-    addMatch(totals, ms.score, [ms.teams[0].stats, ms.teams[1].stats]);
+    addMatch(totals, ms.score, [ms.teams[0].stats, ms.teams[1].stats], ms.reg);
     addRatings(totals, ms);
   };
   const injuredUntil = new Map<number, number>();
@@ -349,7 +356,7 @@ export function simulateSeasons(
     if (result.stop === 'match') {
       autoPickUserLineup(game);
       const report = finishUserMatch(game);
-      addMatch(totals, report.score, report.stats);
+      addMatch(totals, report.score, report.stats, report.reg);
     }
     weekMs += performance.now() - dayStart;
     if (result.daysAdvanced > 0) {

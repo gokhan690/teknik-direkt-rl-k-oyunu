@@ -3,6 +3,7 @@
 import { ageOn, toYmd, weekdayOf, type Day, type Weekday, type Ymd } from '../core/gameDate';
 import type { Club, GameState, Player } from '../model/state';
 import { bestPosition, naturalPositions, ratingAt } from '../player/rating';
+import { shownOverall } from '../player/scale';
 import { activeBan } from '../player/stats';
 import { fogFor, knownOf } from './fog';
 
@@ -37,9 +38,12 @@ export function toAttr(value: number): number {
   return Math.max(1, Math.min(20, Math.round(value / 10)));
 }
 
-/** Mevki puanı (0..200) → görünen genel güç (1..99). */
+/**
+ * Mevki puanı (10..200) → görünen genel güç (1..99). Paket puanıyla aynı ölçektir (`player/scale.ts`):
+ * paketinde 88 yazan oyuncu kariyerde de 88 görünür.
+ */
 export function toOverall(rating: number): number {
-  return Math.max(1, Math.min(99, Math.round(rating / 2)));
+  return shownOverall(rating);
 }
 
 /** Potansiyel → yarım yıldız sayısı (1..10). */

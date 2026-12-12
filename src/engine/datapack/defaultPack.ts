@@ -1,8 +1,11 @@
 /**
  * Yerleşik veri paketi. Kulüp ve kadro adları gerçeklerine benzetilmiş (harfleri değiştirilmiş) adlardır;
  * birebir gerçek ad içermez. Şehir ve ülke adları gerçektir.
- * Veri sürümü ve tarihi kariyer başlarken kayda yazılır. Bu sürümde hiçbir oyuncu alanı resmî kaynakla
- * doğrulanmamıştır: tamamı tahmindir ve oyunda öyle görünür.
+ * Veri sürümü ve tarihi kariyer başlarken kayda yazılır. Türkiye birinci liginin kadroları kulüp sitesi ve TFF
+ * A Takım Listesi kaynaklarıyla karşılaştırıldı (11.12.2026'da okundu; 1 Temmuz 2026 görüntüsü değildir):
+ * kulüp + mevki grubu + ad (kaynakta varsa doğum yılı) birlikte tutan oyuncular kaynağına bağlıdır. Açıklanan
+ * sözleşmeler KAP bildirimlerinden, kur ECB 1 Temmuz 2026 referansından gelir. Öteki alanlar ve öteki ülkeler
+ * tahmindir ve oyunda öyle görünür. Pakette kaynak kimliği (bildirim no, liste) tutulur; gerçek kişi adı tutulmaz.
  * Dosya düz JSON verisidir (editör çıktısıyla aynı biçim); elle düzenlenebilir.
  */
 
@@ -14,12 +17,431 @@ export const DEFAULT_PACK: DataPack = {
  "id": "default",
  "name": "Varsayılan paket",
  "dataVersion": "2026.12",
- "dataDate": "2026-12-10",
+ "dataDate": "2026-12-11",
  "sources": [
   {
    "id": "derleme",
    "name": "Açık kaynaklardan elle derlenen kadro verisi (resmî kaynakla doğrulanmadı)",
    "kind": "estimate"
+  },
+  {
+   "id": "vikipedi-2026",
+   "name": "Vikipedi (en): 2025–26 ve 2026–27 lig sayfaları, UEFA 2026–27 kupa sayfaları",
+   "kind": "press"
+  },
+  {
+   "id": "kadro-01",
+   "name": "TFF A Takım Listesi PDF (tarihsiz; okunduğu gün)",
+   "kind": "federation",
+   "url": "https://www.tff.org/Resources/TFF/Auto/f291ffecfdc4423abbf0ef14ee0ba330.pdf",
+   "date": "2026-12-11",
+   "ref": "TFF f291ffec"
+  },
+  {
+   "id": "kadro-02",
+   "name": "TFF A Takım Listesi PDF (tarihsiz; okunduğu gün)",
+   "kind": "federation",
+   "url": "https://www.tff.org/Resources/TFF/Auto/9ab45658f5c14285979fb8e8c252e742.pdf",
+   "date": "2026-12-11",
+   "ref": "TFF 9ab45658"
+  },
+  {
+   "id": "kadro-03",
+   "name": "Kulüp sitesi A takım kadro sayfası (tarihsiz; okunduğu gün)",
+   "kind": "club",
+   "url": "https://www.bjk.com.tr/tr/takim/1/",
+   "date": "2026-12-11",
+   "ref": "kulüp kadro sayfası"
+  },
+  {
+   "id": "kadro-04",
+   "name": "TFF A Takım Listesi PDF (tarihsiz; okunduğu gün)",
+   "kind": "federation",
+   "url": "https://www.tff.org/Resources/TFF/Auto/8f9b80fb5fa54da4b2dde9120beaa1fc.pdf",
+   "date": "2026-12-11",
+   "ref": "TFF 8f9b80fb"
+  },
+  {
+   "id": "kadro-05",
+   "name": "TFF A Takım Listesi PDF (tarihsiz; okunduğu gün)",
+   "kind": "federation",
+   "url": "https://www.tff.org/Resources/TFF/Auto/6886ebbdde5d4eb3ba6be03ebb12f458.pdf",
+   "date": "2026-12-11",
+   "ref": "TFF 6886ebbd"
+  },
+  {
+   "id": "kadro-06",
+   "name": "TFF A Takım Listesi PDF (tarihsiz; okunduğu gün)",
+   "kind": "federation",
+   "url": "https://www.tff.org/Resources/TFF/Auto/e485ec09ca624b3b9e36c5a32208cc38.pdf",
+   "date": "2026-12-11",
+   "ref": "TFF e485ec09"
+  },
+  {
+   "id": "kadro-07",
+   "name": "TFF A Takım Listesi PDF (tarihsiz; okunduğu gün)",
+   "kind": "federation",
+   "url": "https://www.tff.org/Resources/TFF/Auto/d6f41c8a0af64b0e9241cdec291a46b5.pdf",
+   "date": "2026-12-11",
+   "ref": "TFF d6f41c8a"
+  },
+  {
+   "id": "kadro-08",
+   "name": "TFF A Takım Listesi PDF (tarihsiz; okunduğu gün)",
+   "kind": "federation",
+   "url": "https://www.tff.org/Resources/TFF/Auto/97c440620d87410bb46cf0348084cc22.pdf",
+   "date": "2026-12-11",
+   "ref": "TFF 97c44062"
+  },
+  {
+   "id": "kadro-09",
+   "name": "TFF A Takım Listesi PDF (tarihsiz; okunduğu gün)",
+   "kind": "federation",
+   "url": "https://www.tff.org/Resources/TFF/Auto/e5e0ea3b3115440db7293ddd633353f3.pdf",
+   "date": "2026-12-11",
+   "ref": "TFF e5e0ea3b"
+  },
+  {
+   "id": "kadro-10",
+   "name": "TFF A Takım Listesi PDF (tarihsiz; okunduğu gün)",
+   "kind": "federation",
+   "url": "https://www.tff.org/Resources/TFF/Auto/f5ede1999719449892b15f57f90a5d98.pdf",
+   "date": "2026-12-11",
+   "ref": "TFF f5ede199"
+  },
+  {
+   "id": "kadro-11",
+   "name": "Kulüp sitesi A takım kadro sayfası (tarihsiz; okunduğu gün)",
+   "kind": "club",
+   "url": "https://www.galatasaray.org/pl/futbol-takim-kadrosu/9",
+   "date": "2026-12-11",
+   "ref": "kulüp kadro sayfası"
+  },
+  {
+   "id": "kadro-12",
+   "name": "TFF A Takım Listesi PDF (tarihsiz; okunduğu gün)",
+   "kind": "federation",
+   "url": "https://www.tff.org/Resources/TFF/Auto/344c142c229d4de1b4786e615dbda656.pdf",
+   "date": "2026-12-11",
+   "ref": "TFF 344c142c"
+  },
+  {
+   "id": "kadro-13",
+   "name": "TFF A Takım Listesi PDF (tarihsiz; okunduğu gün)",
+   "kind": "federation",
+   "url": "https://www.tff.org/Resources/TFF/Auto/be93cea387634ad582d80cc3f4c9f3a3.pdf",
+   "date": "2026-12-11",
+   "ref": "TFF be93cea3"
+  },
+  {
+   "id": "kadro-14",
+   "name": "TFF A Takım Listesi PDF (tarihsiz; okunduğu gün)",
+   "kind": "federation",
+   "url": "https://www.tff.org/Resources/TFF/Auto/a3835d0e0d3a49eba5263bc574b45e40.pdf",
+   "date": "2026-12-11",
+   "ref": "TFF a3835d0e"
+  },
+  {
+   "id": "kadro-15",
+   "name": "TFF A Takım Listesi PDF (tarihsiz; okunduğu gün)",
+   "kind": "federation",
+   "url": "https://www.tff.org/Resources/TFF/Auto/e79b1b1c961640de871bb8c00497fcc7.pdf",
+   "date": "2026-12-11",
+   "ref": "TFF e79b1b1c"
+  },
+  {
+   "id": "kadro-16",
+   "name": "TFF A Takım Listesi PDF (tarihsiz; okunduğu gün)",
+   "kind": "federation",
+   "url": "https://www.tff.org/Resources/TFF/Auto/c53e6b6905134e79a1298978f9c5c6cf.pdf",
+   "date": "2026-12-11",
+   "ref": "TFF c53e6b69"
+  },
+  {
+   "id": "kadro-17",
+   "name": "TFF A Takım Listesi PDF (tarihsiz; okunduğu gün)",
+   "kind": "federation",
+   "url": "https://www.tff.org/Resources/TFF/Auto/5ad2bc6cbca9457ba87806ac2107cc69.pdf",
+   "date": "2026-12-11",
+   "ref": "TFF 5ad2bc6c"
+  },
+  {
+   "id": "kadro-18",
+   "name": "Kulüp sitesi A takım kadro sayfası (tarihsiz; okunduğu gün)",
+   "kind": "club",
+   "url": "https://www.trabzonspor.org.tr/tr/branslar/futbol/a-takimi-5",
+   "date": "2026-12-11",
+   "ref": "kulüp kadro sayfası"
+  },
+  {
+   "id": "kulup-ulasilamadi",
+   "name": "Kulüp sitesi kadro sayfası (sayfa getirilemedi)",
+   "kind": "unreached",
+   "url": "https://www.fenerbahce.org/",
+   "date": "2026-12-11"
+  },
+  {
+   "id": "ecb-20260701",
+   "name": "ECB avro referans kurları, 1 Temmuz 2026",
+   "kind": "federation",
+   "url": "https://www.ecb.europa.eu/stats/exchange/eurofxref/shared/pdf/2026/07/20260701.pdf",
+   "date": "2026-07-01",
+   "ref": "ECB eurofxref 20260701"
+  },
+  {
+   "id": "kap-1470783",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1470783",
+   "date": "2025-07-31",
+   "ref": "KAP 1470783"
+  },
+  {
+   "id": "kap-1448324",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1448324",
+   "date": "2025-06-12",
+   "ref": "KAP 1448324"
+  },
+  {
+   "id": "kap-1392008",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1392008",
+   "date": "2025-02-11",
+   "ref": "KAP 1392008"
+  },
+  {
+   "id": "kap-1484720",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1484720",
+   "date": "2025-09-02",
+   "ref": "KAP 1484720"
+  },
+  {
+   "id": "kap-1483524",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1483524",
+   "date": "2025-08-28",
+   "ref": "KAP 1483524"
+  },
+  {
+   "id": "kap-1485790",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1485790",
+   "date": "2025-09-02",
+   "ref": "KAP 1485790"
+  },
+  {
+   "id": "kap-1552721",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1552721",
+   "date": "2026-02-05",
+   "ref": "KAP 1552721"
+  },
+  {
+   "id": "kap-1657686",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1657686",
+   "date": "2026-09-02",
+   "ref": "KAP 1657686"
+  },
+  {
+   "id": "kap-1633942",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1633942",
+   "date": "2026-07-15",
+   "ref": "KAP 1633942"
+  },
+  {
+   "id": "kap-1655994",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1655994",
+   "date": "2026-08-30",
+   "ref": "KAP 1655994"
+  },
+  {
+   "id": "kap-1656994",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1656994",
+   "date": "2026-09-01",
+   "ref": "KAP 1656994"
+  },
+  {
+   "id": "kap-1653724",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1653724",
+   "date": "2026-08-20",
+   "ref": "KAP 1653724"
+  },
+  {
+   "id": "kap-1462819",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1462819",
+   "date": "2025-07-13",
+   "ref": "KAP 1462819"
+  },
+  {
+   "id": "kap-1474556",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1474556",
+   "date": "2025-08-08",
+   "ref": "KAP 1474556"
+  },
+  {
+   "id": "kap-1554181",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1554181",
+   "date": "2026-02-06",
+   "ref": "KAP 1554181"
+  },
+  {
+   "id": "kap-1633941",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1633941",
+   "date": "2026-07-15",
+   "ref": "KAP 1633941"
+  },
+  {
+   "id": "kap-1649384",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1649384",
+   "date": "2026-08-13",
+   "ref": "KAP 1649384"
+  },
+  {
+   "id": "kap-1450732",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1450732",
+   "date": "2025-06-21",
+   "ref": "KAP 1450732"
+  },
+  {
+   "id": "kap-1391056",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1391056",
+   "date": "2025-02-08",
+   "ref": "KAP 1391056"
+  },
+  {
+   "id": "kap-1315976",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1315976",
+   "date": "2024-07-26",
+   "ref": "KAP 1315976"
+  },
+  {
+   "id": "kap-1456398",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1456398",
+   "date": "2025-07-04",
+   "ref": "KAP 1456398"
+  },
+  {
+   "id": "kap-1324640",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1324640",
+   "date": "2024-08-13",
+   "ref": "KAP 1324640"
+  },
+  {
+   "id": "kap-1614126",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1614126",
+   "date": "2026-06-05",
+   "ref": "KAP 1614126"
+  },
+  {
+   "id": "kap-1614127",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1614127",
+   "date": "2026-06-05",
+   "ref": "KAP 1614127"
+  },
+  {
+   "id": "kap-1615081",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1615081",
+   "date": "2026-06-08",
+   "ref": "KAP 1615081"
+  },
+  {
+   "id": "kap-1613347",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1613347",
+   "date": "2026-06-04",
+   "ref": "KAP 1613347"
+  },
+  {
+   "id": "kap-1623923",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1623923",
+   "date": "2026-07-03",
+   "ref": "KAP 1623923"
+  },
+  {
+   "id": "kap-1644289",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1644289",
+   "date": "2026-08-06",
+   "ref": "KAP 1644289"
+  },
+  {
+   "id": "kap-1654649",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1654649",
+   "date": "2026-08-24",
+   "ref": "KAP 1654649"
+  },
+  {
+   "id": "kap-1657704",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1657704",
+   "date": "2026-09-02",
+   "ref": "KAP 1657704"
+  },
+  {
+   "id": "kap-1634747",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1634747",
+   "date": "2026-07-18",
+   "ref": "KAP 1634747"
+  },
+  {
+   "id": "kap-liste-53",
+   "name": "KAP şirket bildirim listesi (satır başlığı; bildirim açılmadı)",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/bildirim-sorgu-sonuc?member=4028e4a141da49e50141e0852f272b80",
+   "date": "2026-12-11"
   }
  ],
  "nations": [
@@ -1111,6 +1533,25 @@ export const DEFAULT_PACK: DataPack = {
      "weekday": 5,
      "repTop": 8390,
      "repBottom": 4790,
+     "tie": 1,
+     "official": {
+      "src": "vikipedi-2026",
+      "date": "2026-12-11",
+      "clubs": 18,
+      "status": {
+       "tie": 0,
+       "down": 0,
+       "up": 1,
+       "playoff": 1,
+       "foreign": 1,
+       "subs": 1,
+       "list": 1,
+       "bans": 1
+      },
+      "notes": [
+       "foreign14"
+      ]
+     },
      "teams": [
       {
        "name": "Galatasaroy",
@@ -1135,7 +1576,57 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "reflexes",
           "oneonones"
-         ]
+         ],
+         "deal": {
+          "cur": "TRY",
+          "net": true,
+          "guaranteed": true,
+          "wages": [
+           {
+            "season": 2025,
+            "wage": 110000000
+           },
+           {
+            "season": 2026,
+            "wage": 120000000
+           },
+           {
+            "season": 2027,
+            "wage": 130000000
+           },
+           {
+            "season": 2028,
+            "wage": 140000000
+           },
+           {
+            "season": 2029,
+            "wage": 150000000
+           }
+          ],
+          "fee": 27500000,
+          "feeCur": "EUR",
+          "until": 2030,
+          "src": "kap-1484720",
+          "date": "2025-09-02"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-11"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Günay",
@@ -1150,7 +1641,25 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "handling"
-         ]
+         ],
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-11"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Jankat",
@@ -1165,7 +1674,25 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "reflexes"
-         ]
+         ],
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-11"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Davinson",
@@ -1185,7 +1712,25 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "passing"
-         ]
+         ],
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-11"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Wilfried",
@@ -1204,7 +1749,35 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "pace",
           "strength"
-         ]
+         ],
+         "deal": {
+          "cur": "EUR",
+          "net": true,
+          "guaranteed": true,
+          "wage": 4800000,
+          "fee": 30769230.77,
+          "until": 2030,
+          "src": "kap-1483524",
+          "date": "2025-08-28"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-11"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Abdülkerim",
@@ -1227,7 +1800,25 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "pace"
-         ]
+         ],
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-11"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "El Chadaille",
@@ -1243,7 +1834,50 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "strength",
           "heading"
-         ]
+         ],
+         "deal": {
+          "cur": "EUR",
+          "net": true,
+          "guaranteed": true,
+          "wages": [
+           {
+            "season": 2026,
+            "wage": 2000000
+           }
+          ],
+          "until": 2027,
+          "src": "kap-1657686",
+          "date": "2026-09-02"
+         },
+         "move": {
+          "date": "2026-09-02",
+          "from": "RB Leibzig",
+          "src": "kap-1657686"
+         },
+         "loan": {
+          "owner": "RB Leibzig",
+          "until": 2027,
+          "fee": 2000000,
+          "buy": 28000000,
+          "cur": "EUR",
+          "must": false,
+          "src": "kap-1657686",
+          "date": "2026-09-02"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-11"
+         },
+         "facts": {
+          "pos": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Kaan",
@@ -1265,7 +1899,25 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "pace"
-         ]
+         ],
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-11"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Roland",
@@ -1304,7 +1956,25 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "pace",
           "workrate"
-         ]
+         ],
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-11"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Eren",
@@ -1320,7 +1990,49 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "crossing",
           "workrate"
-         ]
+         ],
+         "deal": {
+          "cur": "TRY",
+          "net": true,
+          "wages": [
+           {
+            "season": 2025,
+            "wage": 45000000
+           },
+           {
+            "season": 2026,
+            "wage": 55000000
+           },
+           {
+            "season": 2027,
+            "wage": 65000000
+           }
+          ],
+          "fee": 129717700,
+          "feeCur": "TRY",
+          "until": 2028,
+          "option": 1,
+          "src": "kap-1392008",
+          "date": "2025-02-11"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-11"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Kazımcan",
@@ -1332,7 +2044,25 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 73,
          "pot": 77,
          "h": 182,
-         "foot": "L"
+         "foot": "L",
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-11"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Lukas",
@@ -1355,7 +2085,25 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "heading"
-         ]
+         ],
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-11"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Mario",
@@ -1374,7 +2122,25 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "strength",
           "tackling"
-         ]
+         ],
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-11"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Lesley",
@@ -1393,7 +2159,49 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "strength",
           "tackling"
-         ]
+         ],
+         "deal": {
+          "cur": "EUR",
+          "net": true,
+          "wages": [
+           {
+            "season": 2026,
+            "wage": 2650000
+           }
+          ],
+          "until": 2027,
+          "src": "kap-1633942",
+          "date": "2026-07-15"
+         },
+         "move": {
+          "date": "2026-07-15",
+          "from": "Burnlay",
+          "src": "kap-1633942"
+         },
+         "loan": {
+          "owner": "Burnlay",
+          "until": 2027,
+          "fee": 3000000,
+          "buy": 22500000,
+          "cur": "GBP",
+          "must": false,
+          "src": "kap-1633942",
+          "date": "2026-07-15"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-11"
+         },
+         "facts": {
+          "pos": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Eyüp",
@@ -1405,7 +2213,25 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 73,
          "pot": 77,
          "h": 181,
-         "foot": "R"
+         "foot": "R",
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-11"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Gabriel",
@@ -1425,7 +2251,25 @@ export const DEFAULT_PACK: DataPack = {
           "passing",
           "longshots",
           "technique"
-         ]
+         ],
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-11"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "İlkay",
@@ -1448,7 +2292,44 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "pace"
-         ]
+         ],
+         "deal": {
+          "cur": "EUR",
+          "net": true,
+          "guaranteed": true,
+          "wages": [
+           {
+            "season": 2025,
+            "wage": 4500000
+           },
+           {
+            "season": 2026,
+            "wage": 4500000
+           }
+          ],
+          "fee": 0,
+          "until": 2027,
+          "src": "kap-1485790",
+          "date": "2025-09-02"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-11"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Renato",
@@ -1460,7 +2341,55 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 80,
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "deal": {
+          "cur": "EUR",
+          "guaranteed": true,
+          "wages": [
+           {
+            "season": 2025,
+            "wage": 375000
+           },
+           {
+            "season": 2026,
+            "wage": 750000
+           },
+           {
+            "season": 2027,
+            "wage": 750000
+           },
+           {
+            "season": 2028,
+            "wage": 800000
+           },
+           {
+            "season": 2029,
+            "wage": 850000
+           }
+          ],
+          "fee": 6500000,
+          "until": 2030,
+          "src": "kap-1552721",
+          "date": "2026-02-05"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-11"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Aleksey",
@@ -1483,7 +2412,35 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "strength"
-         ]
+         ],
+         "deal": {
+          "cur": "EUR",
+          "net": true,
+          "guaranteed": true,
+          "wage": 3250000,
+          "fee": 25000000,
+          "until": 2031,
+          "src": "kap-1653724",
+          "date": "2026-08-20"
+         },
+         "move": {
+          "date": "2026-08-20",
+          "src": "kap-1653724"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-11"
+         },
+         "facts": {
+          "pos": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Leroi",
@@ -1503,7 +2460,35 @@ export const DEFAULT_PACK: DataPack = {
           "pace",
           "dribbling",
           "technique"
-         ]
+         ],
+         "deal": {
+          "cur": "EUR",
+          "net": true,
+          "wage": 9000000,
+          "guaranteed": true,
+          "bonus": 3000000,
+          "until": 2028,
+          "src": "kap-1448324",
+          "date": "2025-06-12"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-11"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Yunus",
@@ -1523,7 +2508,25 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "dribbling",
           "pace"
-         ]
+         ],
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-11"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Rafael",
@@ -1546,7 +2549,36 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "workrate"
-         ]
+         ],
+         "deal": {
+          "cur": "EUR",
+          "net": true,
+          "guaranteed": true,
+          "wage": 10000000,
+          "fee": 38000000,
+          "until": 2030,
+          "src": "kap-1655994",
+          "date": "2026-08-30"
+         },
+         "move": {
+          "date": "2026-08-30",
+          "from": "AC Milen",
+          "src": "kap-1655994"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-11"
+         },
+         "facts": {
+          "pos": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Barış Alper",
@@ -1567,7 +2599,25 @@ export const DEFAULT_PACK: DataPack = {
           "pace",
           "strength",
           "workrate"
-         ]
+         ],
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-11"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Viktor",
@@ -1587,7 +2637,36 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "passing"
-         ]
+         ],
+         "deal": {
+          "cur": "EUR",
+          "net": true,
+          "wage": 15000000,
+          "guaranteed": true,
+          "bonus": 1000000,
+          "fee": 75000000,
+          "until": 2029,
+          "src": "kap-1470783",
+          "date": "2025-07-31"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-11"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Deniz",
@@ -1603,13 +2682,55 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "heading",
           "strength"
-         ]
+         ],
+         "deal": {
+          "cur": "EUR",
+          "net": true,
+          "guaranteed": true,
+          "wage": 1500000,
+          "fee": 10000000,
+          "until": 2031,
+          "src": "kap-1656994",
+          "date": "2026-09-01"
+         },
+         "move": {
+          "date": "2026-09-01",
+          "src": "kap-1656994"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-11"
+         },
+         "facts": {
+          "pos": {
+           "src": "kadro-11",
+           "date": "2026-12-11"
+          }
+         }
         }
        ],
        "ground": "Ali Sami Yan Park",
        "cap": 53387,
        "president": "Dursun Özbak",
-       "rep": 8390
+       "rep": 8390,
+       "squad": {
+        "src": "kadro-11",
+        "date": "2026-12-11",
+        "listed": 32,
+        "missing": 7,
+        "missingByLine": {
+         "G": 2,
+         "D": 1,
+         "M": 1,
+         "F": 3
+        },
+        "notInSource": 1,
+        "unlinked": 0
+       }
       },
       {
        "name": "Fenerbahça",
@@ -2072,7 +3193,18 @@ export const DEFAULT_PACK: DataPack = {
        "ground": "Şükrü Sarıcoğlu Stadı",
        "cap": 47911,
        "president": "Aziz Yıldıran",
-       "rep": 8230
+       "rep": 8230,
+       "squad": {
+        "src": "kadro-07",
+        "date": "2026-12-11",
+        "listed": 28,
+        "missing": 4,
+        "missingByLine": {
+         "X": 4
+        },
+        "notInSource": 2,
+        "unlinked": 24
+       }
       },
       {
        "name": "Beşiktaç",
@@ -2097,7 +3229,25 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "reflexes",
           "distribution"
-         ]
+         ],
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-03"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Doğan",
@@ -2109,7 +3259,25 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 70,
          "pot": 75,
          "h": 189,
-         "foot": "R"
+         "foot": "R",
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-03"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Emmanuel",
@@ -2126,7 +3294,32 @@ export const DEFAULT_PACK: DataPack = {
           "strength",
           "tackling",
           "heading"
-         ]
+         ],
+         "deal": {
+          "cur": "EUR",
+          "fee": 18000000,
+          "until": 2030,
+          "src": "kap-1554181",
+          "date": "2026-02-06"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-03"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Emirhan",
@@ -2141,7 +3334,25 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "L",
          "plus": [
           "tackling"
-         ]
+         ],
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-03"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Tiago",
@@ -2156,7 +3367,25 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "pace"
-         ]
+         ],
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-03"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Ümit",
@@ -2171,7 +3400,25 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "L",
          "plus": [
           "heading"
-         ]
+         ],
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-03"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Amir",
@@ -2191,7 +3438,25 @@ export const DEFAULT_PACK: DataPack = {
           "pace",
           "workrate",
           "crossing"
-         ]
+         ],
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-03"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Taylan",
@@ -2203,7 +3468,25 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 69,
          "pot": 79,
          "h": 183,
-         "foot": "R"
+         "foot": "R",
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-03"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Rıdvan",
@@ -2218,7 +3501,25 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "L",
          "plus": [
           "crossing"
-         ]
+         ],
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-03"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Kassoum",
@@ -2237,7 +3538,25 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "pace",
           "crossing"
-         ]
+         ],
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-03"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Wilfred",
@@ -2254,7 +3573,33 @@ export const DEFAULT_PACK: DataPack = {
           "tackling",
           "strength",
           "workrate"
-         ]
+         ],
+         "deal": {
+          "cur": "EUR",
+          "fee": 8000000,
+          "until": 2028,
+          "option": 1,
+          "src": "kap-1474556",
+          "date": "2025-08-08"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-03"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Salih",
@@ -2273,7 +3618,25 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "tackling",
           "workrate"
-         ]
+         ],
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-03"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Orkun",
@@ -2293,7 +3656,34 @@ export const DEFAULT_PACK: DataPack = {
           "passing",
           "longshots",
           "setpieces"
-         ]
+         ],
+         "deal": {
+          "cur": "EUR",
+          "guaranteed": true,
+          "wage": 5000000,
+          "fee": 25000000,
+          "until": 2030,
+          "src": "kap-1462819",
+          "date": "2025-07-13"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-03"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Fabio",
@@ -2312,7 +3702,25 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "technique",
           "passing"
-         ]
+         ],
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-03"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Kartal Kayra",
@@ -2324,7 +3732,25 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 70,
          "h": 185,
-         "foot": "R"
+         "foot": "R",
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-03"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Junior",
@@ -2343,7 +3769,25 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "dribbling",
           "technique"
-         ]
+         ],
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-03"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Vaclav",
@@ -2359,7 +3803,25 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "longshots",
           "dribbling"
-         ]
+         ],
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-03"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Ernest",
@@ -2378,7 +3840,25 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "pace",
           "dribbling"
-         ]
+         ],
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-03"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Leandro",
@@ -2399,7 +3879,36 @@ export const DEFAULT_PACK: DataPack = {
           "finishing",
           "technique",
           "dribbling"
-         ]
+         ],
+         "deal": {
+          "cur": "EUR",
+          "guaranteed": true,
+          "wage": 6500000,
+          "fee": 18000000,
+          "until": 2029,
+          "option": 1,
+          "src": "kap-1633941",
+          "date": "2026-07-15"
+         },
+         "move": {
+          "date": "2026-07-15",
+          "from": "Arsenel",
+          "src": "kap-1633941"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-03"
+         },
+         "facts": {
+          "pos": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Milot",
@@ -2417,7 +3926,25 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "pace"
-         ]
+         ],
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-03"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "İlhan",
@@ -2429,7 +3956,25 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 64,
          "pot": 76,
          "h": 188,
-         "foot": "R"
+         "foot": "R",
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-03"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Dusan",
@@ -2449,7 +3994,33 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "passing"
-         ]
+         ],
+         "deal": {
+          "cur": "EUR",
+          "guaranteed": true,
+          "wage": 7500000,
+          "until": 2029,
+          "src": "kap-1649384",
+          "date": "2026-08-13"
+         },
+         "move": {
+          "date": "2026-08-13",
+          "src": "kap-1649384"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-03"
+         },
+         "facts": {
+          "pos": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Semih",
@@ -2469,7 +4040,25 @@ export const DEFAULT_PACK: DataPack = {
           "finishing",
           "dribbling",
           "longshots"
-         ]
+         ],
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-03"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Oh",
@@ -2481,13 +4070,45 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 73,
          "pot": 74,
          "h": 187,
-         "foot": "R"
+         "foot": "R",
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name"
+          ],
+          "src": "kadro-03"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-03",
+           "date": "2026-12-11"
+          }
+         }
         }
        ],
        "ground": "Dolmabahça Park",
        "cap": 42684,
        "president": "Serdal Adalu",
-       "rep": 7680
+       "rep": 7680,
+       "squad": {
+        "src": "kadro-03",
+        "date": "2026-12-11",
+        "listed": 31,
+        "missing": 7,
+        "missingByLine": {
+         "G": 1,
+         "D": 3,
+         "M": 1,
+         "F": 2
+        },
+        "notInSource": 0,
+        "unlinked": 0
+       }
       },
       {
        "name": "Trabzanspor",
@@ -2515,7 +4136,45 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "handling"
-         ]
+         ],
+         "bd": "04-02",
+         "deal": {
+          "cur": "EUR",
+          "guaranteed": true,
+          "wages": [
+           {
+            "season": 2026,
+            "wage": 3500000
+           }
+          ],
+          "signing": 2000000,
+          "until": 2027,
+          "src": "kap-1623923",
+          "date": "2026-07-03"
+         },
+         "move": {
+          "date": "2026-07-03",
+          "src": "kap-1623923"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name",
+           "born"
+          ],
+          "src": "kadro-18"
+         },
+         "facts": {
+          "pos": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "born": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Onuralp",
@@ -2527,7 +4186,31 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 62,
          "pot": 74,
          "h": 190,
-         "foot": "R"
+         "foot": "R",
+         "bd": "01-02",
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name",
+           "born"
+          ],
+          "src": "kadro-18"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "born": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Ahmet Doğan",
@@ -2559,7 +4242,40 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "pace"
-         ]
+         ],
+         "bd": "01-08",
+         "deal": {
+          "cur": "EUR",
+          "guaranteed": true,
+          "wage": 2500000,
+          "signing": 500000,
+          "until": 2027,
+          "src": "kap-1315976",
+          "date": "2024-07-26"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name",
+           "born"
+          ],
+          "src": "kadro-18"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "born": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Arseniy",
@@ -2574,7 +4290,58 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "tackling"
-         ]
+         ],
+         "bd": "03-05",
+         "deal": {
+          "cur": "EUR",
+          "guaranteed": true,
+          "wages": [
+           {
+            "season": 2024,
+            "wage": 648500
+           },
+           {
+            "season": 2025,
+            "wage": 680500
+           },
+           {
+            "season": 2026,
+            "wage": 726250
+           },
+           {
+            "season": 2027,
+            "wage": 779000
+           }
+          ],
+          "agentPct": 4.8,
+          "until": 2028,
+          "option": 1,
+          "src": "kap-1324640",
+          "date": "2024-08-13"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name",
+           "born"
+          ],
+          "src": "kadro-18"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "born": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Chibuike",
@@ -2589,7 +4356,31 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "strength"
-         ]
+         ],
+         "bd": "07-23",
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name",
+           "born"
+          ],
+          "src": "kadro-18"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "born": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Cenk",
@@ -2604,7 +4395,41 @@ export const DEFAULT_PACK: DataPack = {
           "DL"
          ],
          "h": 190,
-         "foot": "L"
+         "foot": "L",
+         "bd": "10-06",
+         "deal": {
+          "cur": "EUR",
+          "guaranteed": true,
+          "wage": 1250000,
+          "agentPct": 4.5,
+          "until": 2029,
+          "option": 1,
+          "src": "kap-1634747",
+          "date": "2026-07-18"
+         },
+         "move": {
+          "date": "2026-07-18",
+          "src": "kap-1634747"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name",
+           "born"
+          ],
+          "src": "kadro-18"
+         },
+         "facts": {
+          "pos": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "born": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Samet",
@@ -2619,7 +4444,31 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "heading"
-         ]
+         ],
+         "bd": "03-13",
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name",
+           "born"
+          ],
+          "src": "kadro-18"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "born": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Vagner",
@@ -2638,7 +4487,57 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "pace",
           "workrate"
-         ]
+         ],
+         "bd": "11-03",
+         "deal": {
+          "cur": "EUR",
+          "guaranteed": true,
+          "wages": [
+           {
+            "season": 2025,
+            "wage": 1000000
+           },
+           {
+            "season": 2026,
+            "wage": 1050000
+           },
+           {
+            "season": 2027,
+            "wage": 1100000
+           },
+           {
+            "season": 2028,
+            "wage": 1150000
+           }
+          ],
+          "agentPct": 4,
+          "until": 2029,
+          "src": "kap-1450732",
+          "date": "2025-06-21"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name",
+           "born"
+          ],
+          "src": "kadro-18"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "born": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Sidny",
@@ -2650,7 +4549,40 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 69,
          "h": 176,
-         "foot": "R"
+         "foot": "R",
+         "bd": "09-18",
+         "deal": {
+          "cur": "EUR",
+          "guaranteed": true,
+          "wage": 1300000,
+          "agentPct": 5,
+          "until": 2031,
+          "src": "kap-1613347",
+          "date": "2026-06-04"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name",
+           "born"
+          ],
+          "src": "kadro-18"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "born": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Mustafa",
@@ -2665,7 +4597,49 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "L",
          "plus": [
           "workrate"
-         ]
+         ],
+         "bd": "05-05",
+         "deal": {
+          "cur": "TRY",
+          "guaranteed": true,
+          "wages": [
+           {
+            "season": 2025,
+            "wage": 25000000
+           },
+           {
+            "season": 2026,
+            "wage": 31000000
+           }
+          ],
+          "until": 2027,
+          "option": 1,
+          "src": "kap-1391056",
+          "date": "2025-02-08"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name",
+           "born"
+          ],
+          "src": "kadro-18"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "born": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Fabinyo",
@@ -2688,7 +4662,42 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "pace"
-         ]
+         ],
+         "bd": "10-23",
+         "deal": {
+          "cur": "EUR",
+          "guaranteed": true,
+          "wage": 2600000,
+          "signing": 1400000,
+          "fee": 0,
+          "until": 2028,
+          "src": "kap-1654649",
+          "date": "2026-08-24"
+         },
+         "move": {
+          "date": "2026-08-24",
+          "free": true,
+          "src": "kap-1654649"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name",
+           "born"
+          ],
+          "src": "kadro-18"
+         },
+         "facts": {
+          "pos": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "born": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Tim",
@@ -2707,7 +4716,31 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "workrate",
           "tackling"
-         ]
+         ],
+         "bd": "12-06",
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name",
+           "born"
+          ],
+          "src": "kadro-18"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "born": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Batista",
@@ -2725,7 +4758,31 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "strength"
-         ]
+         ],
+         "bd": "01-12",
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name",
+           "born"
+          ],
+          "src": "kadro-18"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "born": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Okay",
@@ -2746,7 +4803,31 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "pace"
-         ]
+         ],
+         "bd": "03-09",
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name",
+           "born"
+          ],
+          "src": "kadro-18"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "born": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Benjamin",
@@ -2758,7 +4839,31 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 71,
          "pot": 75,
          "h": 175,
-         "foot": "R"
+         "foot": "R",
+         "bd": "11-13",
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name",
+           "born"
+          ],
+          "src": "kadro-18"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "born": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Ozan",
@@ -2773,7 +4878,31 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "longshots"
-         ]
+         ],
+         "bd": "03-23",
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name",
+           "born"
+          ],
+          "src": "kadro-18"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "born": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Ruslan",
@@ -2796,7 +4925,41 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "pace"
-         ]
+         ],
+         "bd": "05-04",
+         "deal": {
+          "cur": "EUR",
+          "guaranteed": true,
+          "wage": 1500000,
+          "signing": 500000,
+          "agentPct": 5,
+          "until": 2029,
+          "src": "kap-1614126",
+          "date": "2026-06-05"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name",
+           "born"
+          ],
+          "src": "kadro-18"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "born": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Ernest",
@@ -2815,7 +4978,40 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "longshots",
           "technique"
-         ]
+         ],
+         "bd": "03-19",
+         "deal": {
+          "cur": "EUR",
+          "guaranteed": true,
+          "wage": 2500000,
+          "until": 2029,
+          "option": 1,
+          "src": "kap-1614127",
+          "date": "2026-06-05"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name",
+           "born"
+          ],
+          "src": "kadro-18"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "born": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Mohamed",
@@ -2832,7 +5028,42 @@ export const DEFAULT_PACK: DataPack = {
           "finishing",
           "pace",
           "dribbling"
-         ]
+         ],
+         "bd": "06-15",
+         "deal": {
+          "cur": "EUR",
+          "net": false,
+          "guaranteed": true,
+          "wage": 10000000,
+          "signing": 7000000,
+          "agentPct": 5,
+          "until": 2028,
+          "src": "kap-1644289",
+          "date": "2026-08-06"
+         },
+         "move": {
+          "date": "2026-08-06",
+          "src": "kap-1644289"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name",
+           "born"
+          ],
+          "src": "kadro-18"
+         },
+         "facts": {
+          "pos": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "born": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Aral",
@@ -2844,7 +5075,31 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 69,
          "h": 176,
-         "foot": "R"
+         "foot": "R",
+         "bd": "06-19",
+         "move": {
+          "date": "2026-07-08",
+          "src": "kap-liste-53"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name",
+           "born"
+          ],
+          "src": "kadro-18"
+         },
+         "facts": {
+          "pos": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "born": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Noah",
@@ -2863,7 +5118,53 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "dribbling",
           "pace"
-         ]
+         ],
+         "bd": "03-07",
+         "deal": {
+          "cur": "EUR",
+          "guaranteed": true,
+          "wages": [
+           {
+            "season": 2026,
+            "wage": 1350000
+           },
+           {
+            "season": 2027,
+            "wage": 1200000
+           },
+           {
+            "season": 2028,
+            "wage": 1000000
+           }
+          ],
+          "agentPct": 5,
+          "until": 2031,
+          "src": "kap-1615081",
+          "date": "2026-06-08"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name",
+           "born"
+          ],
+          "src": "kadro-18"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "born": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Metehan",
@@ -2875,7 +5176,31 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 68,
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "bd": "07-07",
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name",
+           "born"
+          ],
+          "src": "kadro-18"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "born": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Paul",
@@ -2895,7 +5220,41 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "pace"
-         ]
+         ],
+         "bd": "05-28",
+         "deal": {
+          "cur": "EUR",
+          "guaranteed": true,
+          "wage": 2000000,
+          "agentPct": 5,
+          "until": 2028,
+          "option": 1,
+          "src": "kap-1456398",
+          "date": "2025-07-04"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name",
+           "born"
+          ],
+          "src": "kadro-18"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "born": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Umut",
@@ -2911,7 +5270,31 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "heading",
           "finishing"
-         ]
+         ],
+         "bd": "06-28",
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name",
+           "born"
+          ],
+          "src": "kadro-18"
+         },
+         "facts": {
+          "club": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "pos": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "born": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          }
+         }
         },
         {
          "first": "Franculino",
@@ -2923,13 +5306,77 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 72,
          "h": 186,
-         "foot": "R"
+         "foot": "R",
+         "bd": "06-28",
+         "deal": {
+          "cur": "EUR",
+          "guaranteed": true,
+          "wages": [
+           {
+            "season": 2026,
+            "wage": 2125000
+           },
+           {
+            "season": 2027,
+            "wage": 2125000
+           },
+           {
+            "season": 2028,
+            "wage": 2125000
+           },
+           {
+            "season": 2029,
+            "wage": 2125000
+           }
+          ],
+          "agentPct": 4.7,
+          "until": 2030,
+          "option": 1,
+          "src": "kap-1657704",
+          "date": "2026-09-02"
+         },
+         "move": {
+          "date": "2026-09-02",
+          "src": "kap-1657704"
+         },
+         "link": {
+          "by": [
+           "club",
+           "line",
+           "name",
+           "born"
+          ],
+          "src": "kadro-18"
+         },
+         "facts": {
+          "pos": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          },
+          "born": {
+           "src": "kadro-18",
+           "date": "2026-12-11"
+          }
+         }
         }
        ],
        "ground": "Şenol Günaş Stadı",
        "cap": 41061,
        "president": "Ertuğrul Doğen",
-       "rep": 7160
+       "rep": 7160,
+       "squad": {
+        "src": "kadro-18",
+        "date": "2026-12-11",
+        "listed": 30,
+        "missing": 5,
+        "missingByLine": {
+         "G": 2,
+         "M": 2,
+         "F": 1
+        },
+        "notInSource": 1,
+        "unlinked": 0
+       }
       },
       {
        "name": "Başakşahir",
@@ -3322,7 +5769,18 @@ export const DEFAULT_PACK: DataPack = {
        "ground": "Fatih Terem Stadı",
        "cap": 17067,
        "president": "Göksel Gümüşdeğ",
-       "rep": 6130
+       "rep": 6130,
+       "squad": {
+        "src": "kadro-12",
+        "date": "2026-12-11",
+        "listed": 28,
+        "missing": 4,
+        "missingByLine": {
+         "X": 4
+        },
+        "notInSource": 2,
+        "unlinked": 24
+       }
       },
       {
        "name": "Samsonspor",
@@ -3656,7 +6114,18 @@ export const DEFAULT_PACK: DataPack = {
        "ground": "19 Mayız Stadı",
        "cap": 33919,
        "president": "Yüksel Yıldırın",
-       "rep": 5970
+       "rep": 5970,
+       "squad": {
+        "src": "kadro-17",
+        "date": "2026-12-11",
+        "listed": 27,
+        "missing": 7,
+        "missingByLine": {
+         "X": 7
+        },
+        "notInSource": 2,
+        "unlinked": 20
+       }
       },
       {
        "name": "Göztepa",
@@ -3988,7 +6457,18 @@ export const DEFAULT_PACK: DataPack = {
        "ground": "Gürsel Aksal Stadı",
        "cap": 19713,
        "president": "Rasmus Ankarsen",
-       "rep": 5800
+       "rep": 5800,
+       "squad": {
+        "src": "kadro-10",
+        "date": "2026-12-11",
+        "listed": 28,
+        "missing": 9,
+        "missingByLine": {
+         "X": 9
+        },
+        "notInSource": 3,
+        "unlinked": 19
+       }
       },
       {
        "name": "Çorom FK",
@@ -4338,7 +6818,18 @@ export const DEFAULT_PACK: DataPack = {
        "ground": "Çorom Şehir Stadı",
        "cap": 13119,
        "president": "Oğuzhan Yalçan",
-       "rep": 4940
+       "rep": 4940,
+       "squad": {
+        "src": "kadro-04",
+        "date": "2026-12-11",
+        "listed": 28,
+        "missing": 5,
+        "missingByLine": {
+         "X": 5
+        },
+        "notInSource": 1,
+        "unlinked": 23
+       }
       },
       {
        "name": "Kocaalispor",
@@ -4664,7 +7155,18 @@ export const DEFAULT_PACK: DataPack = {
        "ground": "Kocaali Stadı",
        "cap": 34829,
        "president": "Recep Durol",
-       "rep": 5370
+       "rep": 5370,
+       "squad": {
+        "src": "kadro-14",
+        "date": "2026-12-11",
+        "listed": 28,
+        "missing": 8,
+        "missingByLine": {
+         "X": 8
+        },
+        "notInSource": 2,
+        "unlinked": 20
+       }
       },
       {
        "name": "Ammedspor",
@@ -4968,7 +7470,18 @@ export const DEFAULT_PACK: DataPack = {
        "ground": "Diyarbekır Stadı",
        "cap": 33000,
        "president": "Nahit Eran",
-       "rep": 5080
+       "rep": 5080,
+       "squad": {
+        "src": "kadro-02",
+        "date": "2026-12-11",
+        "listed": 26,
+        "missing": 6,
+        "missingByLine": {
+         "X": 6
+        },
+        "notInSource": 0,
+        "unlinked": 20
+       }
       },
       {
        "name": "Konyespor",
@@ -5293,7 +7806,18 @@ export const DEFAULT_PACK: DataPack = {
        "ground": "Konya Büyükşahir Stadı",
        "cap": 41135,
        "president": "Ömer Atikar",
-       "rep": 5510
+       "rep": 5510,
+       "squad": {
+        "src": "kadro-15",
+        "date": "2026-12-11",
+        "listed": 28,
+        "missing": 6,
+        "missingByLine": {
+         "X": 6
+        },
+        "notInSource": 0,
+        "unlinked": 22
+       }
       },
       {
        "name": "Gaziantap FK",
@@ -5636,7 +8160,18 @@ export const DEFAULT_PACK: DataPack = {
        "ground": "Gaziantap Stadı",
        "cap": 30320,
        "president": "Memik Yılmaç",
-       "rep": 5370
+       "rep": 5370,
+       "squad": {
+        "src": "kadro-09",
+        "date": "2026-12-11",
+        "listed": 28,
+        "missing": 6,
+        "missingByLine": {
+         "X": 6
+        },
+        "notInSource": 2,
+        "unlinked": 22
+       }
       },
       {
        "name": "Çaykur Rizaspor",
@@ -5951,7 +8486,18 @@ export const DEFAULT_PACK: DataPack = {
        "ground": "Rize Şehar Stadı",
        "cap": 14879,
        "president": "İbrahim Turgat",
-       "rep": 5370
+       "rep": 5370,
+       "squad": {
+        "src": "kadro-16",
+        "date": "2026-12-11",
+        "listed": 28,
+        "missing": 6,
+        "missingByLine": {
+         "X": 6
+        },
+        "notInSource": 0,
+        "unlinked": 22
+       }
       },
       {
        "name": "Alanyespor",
@@ -6223,7 +8769,18 @@ export const DEFAULT_PACK: DataPack = {
        "ground": "Alanya Uba Stadı",
        "cap": 9789,
        "president": "Hasan Çavuşoğla",
-       "rep": 5200
+       "rep": 5200,
+       "squad": {
+        "src": "kadro-01",
+        "date": "2026-12-11",
+        "listed": 28,
+        "missing": 10,
+        "missingByLine": {
+         "X": 10
+        },
+        "notInSource": 2,
+        "unlinked": 18
+       }
       },
       {
        "name": "Kasımpaşe",
@@ -6543,7 +9100,18 @@ export const DEFAULT_PACK: DataPack = {
        "ground": "Recep Tayyip Erdoğen Stadı",
        "cap": 14234,
        "president": "Mehmet Fatih Saraş",
-       "rep": 5320
+       "rep": 5320,
+       "squad": {
+        "src": "kadro-13",
+        "date": "2026-12-11",
+        "listed": 28,
+        "missing": 8,
+        "missingByLine": {
+         "X": 8
+        },
+        "notInSource": 3,
+        "unlinked": 20
+       }
       },
       {
        "name": "Eyipspor",
@@ -6807,7 +9375,18 @@ export const DEFAULT_PACK: DataPack = {
        "ground": "Recep Tayyip Erdoğen Stadı",
        "cap": 14234,
        "president": "Murat Özkayo",
-       "rep": 5200
+       "rep": 5200,
+       "squad": {
+        "src": "kadro-06",
+        "date": "2026-12-11",
+        "listed": 28,
+        "missing": 10,
+        "missingByLine": {
+         "X": 10
+        },
+        "notInSource": 0,
+        "unlinked": 18
+       }
       },
       {
        "name": "Gençlerbirliğe",
@@ -7113,7 +9692,18 @@ export const DEFAULT_PACK: DataPack = {
        "ground": "Eryamen Stadı",
        "cap": 20560,
        "president": "Mehmet Kayo",
-       "rep": 5080
+       "rep": 5080,
+       "squad": {
+        "src": "kadro-08",
+        "date": "2026-12-11",
+        "listed": 28,
+        "missing": 7,
+        "missingByLine": {
+         "X": 7
+        },
+        "notInSource": 1,
+        "unlinked": 21
+       }
       },
       {
        "name": "Erzurumspar FK",
@@ -7404,7 +9994,18 @@ export const DEFAULT_PACK: DataPack = {
        "ground": "Kazım Karabekar Stadı",
        "cap": 21374,
        "president": "Ahmet Dol",
-       "rep": 4790
+       "rep": 4790,
+       "squad": {
+        "src": "kadro-05",
+        "date": "2026-12-11",
+        "listed": 28,
+        "missing": 8,
+        "missingByLine": {
+         "X": 8
+        },
+        "notInSource": 0,
+        "unlinked": 20
+       }
       }
      ]
     },
@@ -13004,7 +15605,31 @@ export const DEFAULT_PACK: DataPack = {
     }
    ],
    "wealth": 1,
-   "foreignLimit": 16
+   "foreignLimit": 16,
+   "coefRank": 6,
+   "prev": {
+    "season": 2025,
+    "order": [
+     "Galatasaroy",
+     "Fenerbahça",
+     "Trabzanspor",
+     "Beşiktaç",
+     "Başakşahir",
+     "Göztepa",
+     "Samsonspor",
+     "Çaykur Rizaspor",
+     "Konyespor",
+     "Kocaalispor",
+     "Alanyespor",
+     "Gaziantap FK",
+     "Kasımpaşe",
+     "Gençlerbirliğe",
+     "Eyipspor"
+    ],
+    "cup": "Trabzanspor",
+    "src": "vikipedi-2026",
+    "date": "2026-12-11"
+   }
   },
   {
    "code": "ENG",
@@ -13644,6 +16269,28 @@ export const DEFAULT_PACK: DataPack = {
      "weekday": 5,
      "repTop": 9360,
      "repBottom": 7160,
+     "tie": 2,
+     "official": {
+      "src": "vikipedi-2026",
+      "date": "2026-12-11",
+      "clubs": 20,
+      "status": {
+       "tie": 0,
+       "down": 0,
+       "up": 1,
+       "playoff": 1,
+       "foreign": 1,
+       "subs": 1,
+       "list": 1,
+       "bans": 1
+      },
+      "notes": [
+       "clubs20",
+       "tieAway",
+       "homegrown",
+       "bansSeries"
+      ]
+     },
      "teams": [
       {
        "name": "Arsenel",
@@ -29845,7 +32492,33 @@ export const DEFAULT_PACK: DataPack = {
     }
    ],
    "wealth": 1.5,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 1,
+   "prev": {
+    "season": 2025,
+    "order": [
+     "Arsenel",
+     "Manchaster City",
+     "Manchaster Unitad",
+     "Astan Vila",
+     "Liverpoul",
+     "Bournemoth",
+     "Sunderlend",
+     "Brigton & Hove Albion",
+     "Brentfort",
+     "Chelsee",
+     "Fullham",
+     "Newcastel United",
+     "Evertan",
+     "Leads United",
+     "Cristal Palece",
+     "Notingham Forrest",
+     "Totenham Hotspar"
+    ],
+    "cup": "Manchaster City",
+    "src": "vikipedi-2026",
+    "date": "2026-12-11"
+   }
   },
   {
    "code": "GER",
@@ -30469,6 +33142,26 @@ export const DEFAULT_PACK: DataPack = {
      "weekday": 5,
      "repTop": 9650,
      "repBottom": 5840,
+     "tie": 2,
+     "official": {
+      "src": "vikipedi-2026",
+      "date": "2026-12-11",
+      "clubs": 18,
+      "status": {
+       "tie": 0,
+       "down": 0,
+       "up": 1,
+       "playoff": 0,
+       "foreign": 1,
+       "subs": 1,
+       "list": 1,
+       "bans": 1
+      },
+      "notes": [
+       "relPlayoff",
+       "tieAway"
+      ]
+     },
      "teams": [
       {
        "name": "FC Bayren Münchem",
@@ -46447,7 +49140,31 @@ export const DEFAULT_PACK: DataPack = {
     }
    ],
    "wealth": 1.25,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 4,
+   "prev": {
+    "season": 2025,
+    "order": [
+     "FC Bayren Münchem",
+     "Borusia Dortmond",
+     "RB Leibzig",
+     "VfB Stutgart",
+     "TSG Hofenheim",
+     "Bayer Leverkusan",
+     "SC Freiborg",
+     "Eintraht Frankfurd",
+     "FC Augsburk",
+     "FSV Meinz 05",
+     "Unyon Berlin",
+     "Borusia Mönchengladbah",
+     "Hamburgar SV",
+     "1. FC Kölm",
+     "Verder Bremen"
+    ],
+    "cup": "FC Bayren Münchem",
+    "src": "vikipedi-2026",
+    "date": "2026-12-11"
+   }
   },
   {
    "code": "ESP",
@@ -47072,6 +49789,27 @@ export const DEFAULT_PACK: DataPack = {
      "weekday": 5,
      "repTop": 9960,
      "repBottom": 5890,
+     "tie": 1,
+     "official": {
+      "src": "vikipedi-2026",
+      "date": "2026-12-11",
+      "clubs": 20,
+      "status": {
+       "tie": 0,
+       "down": 0,
+       "up": 1,
+       "playoff": 1,
+       "foreign": 1,
+       "subs": 1,
+       "list": 1,
+       "bans": 1
+      },
+      "notes": [
+       "clubs20",
+       "tieFairPlay",
+       "nonEu"
+      ]
+     },
      "teams": [
       {
        "name": "FC Barcelone",
@@ -62269,7 +65007,32 @@ export const DEFAULT_PACK: DataPack = {
     }
    ],
    "wealth": 1.2,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 3,
+   "prev": {
+    "season": 2025,
+    "order": [
+     "FC Barcelone",
+     "Real Madrit",
+     "Vilarreal CF",
+     "Atletiko Madrid",
+     "Real Bettis",
+     "Selta Vigo",
+     "Getafa CF",
+     "Rayo Valecano",
+     "Valensia CF",
+     "Real Sosiedad",
+     "RCD Espaniol",
+     "Athletik Bilbao",
+     "Sevila FC",
+     "Deportivo Alavez",
+     "Elce CF",
+     "CA Ossasuna"
+    ],
+    "cup": "Real Sosiedad",
+    "src": "vikipedi-2026",
+    "date": "2026-12-11"
+   }
   },
   {
    "code": "ITA",
@@ -62906,6 +65669,27 @@ export const DEFAULT_PACK: DataPack = {
      "weekday": 5,
      "repTop": 9000,
      "repBottom": 6150,
+     "tie": 1,
+     "official": {
+      "src": "vikipedi-2026",
+      "date": "2026-12-11",
+      "clubs": 20,
+      "status": {
+       "tie": 0,
+       "down": 0,
+       "up": 1,
+       "playoff": 1,
+       "foreign": 1,
+       "subs": 1,
+       "list": 1,
+       "bans": 1
+      },
+      "notes": [
+       "clubs20",
+       "tiePlayoff",
+       "nonEu"
+      ]
+     },
      "teams": [
       {
        "name": "Intar Milano",
@@ -78422,7 +81206,33 @@ export const DEFAULT_PACK: DataPack = {
     }
    ],
    "wealth": 1.2,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 2,
+   "prev": {
+    "season": 2025,
+    "order": [
+     "Intar Milano",
+     "SSC Napolli",
+     "AS Rona",
+     "Comu 1907",
+     "AC Milen",
+     "Juventos",
+     "Atalenta",
+     "Bologno FC",
+     "SS Lazzio",
+     "Udinesa",
+     "Sassuola",
+     "Torimo FC",
+     "Parna Calcio",
+     "Cagliaro",
+     "Fiorentino",
+     "Genoe CFC",
+     "US Lecca"
+    ],
+    "cup": "Intar Milano",
+    "src": "vikipedi-2026",
+    "date": "2026-12-11"
+   }
   },
   {
    "code": "FRA",
@@ -79056,6 +81866,26 @@ export const DEFAULT_PACK: DataPack = {
      "weekday": 5,
      "repTop": 9800,
      "repBottom": 5250,
+     "tie": 3,
+     "official": {
+      "src": "vikipedi-2026",
+      "date": "2026-12-11",
+      "clubs": 18,
+      "status": {
+       "tie": 0,
+       "down": 0,
+       "up": 1,
+       "playoff": 0,
+       "foreign": 1,
+       "subs": 1,
+       "list": 1,
+       "bans": 1
+      },
+      "notes": [
+       "relPlayoff",
+       "nonEu"
+      ]
+     },
      "teams": [
       {
        "name": "Paris Saint-Germein",
@@ -91610,7 +94440,32 @@ export const DEFAULT_PACK: DataPack = {
     }
    ],
    "wealth": 1.1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 5,
+   "prev": {
+    "season": 2025,
+    "order": [
+     "Paris Saint-Germein",
+     "RC Lenz",
+     "LOSC Lile",
+     "Olympique Lyonn",
+     "Olympique Marseile",
+     "Stade Rennas",
+     "AS Monako",
+     "RC Strasbourgh",
+     "Toulouze FC",
+     "FC Loriant",
+     "Parris FC",
+     "Stade Brast",
+     "Angiers SCO",
+     "Le Havra AC",
+     "AJ Auxere",
+     "OGC Nise"
+    ],
+    "cup": "RC Lenz",
+    "src": "vikipedi-2026",
+    "date": "2026-12-11"
+   }
   },
   {
    "code": "BRA",
@@ -103498,5 +106353,10 @@ export const DEFAULT_PACK: DataPack = {
    "wealth": 1,
    "foreignLimit": 0
   }
- ]
+ ],
+ "rates": {
+  "USD": 1.1383,
+  "TRY": 53.1266,
+  "GBP": 0.85973
+ }
 };

@@ -52,7 +52,9 @@ describe('EngineHost — oyun', () => {
     const result: AdvanceResult = await cmd('advance', { maxDays: 3 });
     expect(result).toMatchObject({ daysAdvanced: 3, stop: 'maxDays' });
     const shell = await query<ShellView>('shell');
-    expect(shell).toMatchObject({ managerName: 'Ayşe', daysPlayed: 3, unread: 1, club: { id: clubs[3]!.id, name: clubs[3]!.name } });
+    // Okunmamış iki kayıt: karşılama ve süper kupa kurası (dördüncü sıradaki kulüp, paketteki önceki sezon kaydına
+    // göre kupa şampiyonudur ve ilk sezonun süper kupasını oynar).
+    expect(shell).toMatchObject({ managerName: 'Ayşe', daysPlayed: 3, unread: 2, club: { id: clubs[3]!.id, name: clubs[3]!.name } });
     expect(pushes.filter((p) => p.kind === 'progress')).toEqual([
       { kind: 'progress', done: 1, total: 3 },
       { kind: 'progress', done: 2, total: 3 },

@@ -13,7 +13,7 @@ import { Diagnosis } from '../ui/Diagnosis';
 import { MatchCanvas } from '../ui/MatchCanvas';
 import { Scoreboard, StatCompare } from '../ui/MatchParts';
 import { POS_ROW } from '../ui/Pitch';
-import { frameKind, type Frame } from '../ui/pitchLayout';
+import { entryFrames, frameKind, type Frame } from '../ui/pitchLayout';
 import { Sheet } from '../ui/Sheet';
 import { Loading, SectionTitle } from '../ui/SubHeader';
 import { Segment, Tabs } from '../ui/Tabs';
@@ -113,9 +113,11 @@ function LiveMatch() {
   const stepping = useRef(false);
 
   const period = match?.period ?? 0;
-  const running = playing && (period === 0 || period === 1 || period === 3);
+  const running = playing && (period === 0 || period === 1 || period === 3 || period === 6 || period === 8);
+  // Aralar: devre arası (2), uzatma öncesi (5), uzatma arası (7). Sonraki devreyi kullanıcı başlatır.
+  const resumeKey = period === 2 ? 'match.secondHalf' : period === 5 ? 'match.extraStart' : period === 7 ? 'match.extraSecond' : null;
 
-  // Maç saati: aralıklarla motoru bir adım ilerletir. Devre arasında ve maç sonunda kendiliğinden durur.
+  // Maç saati: aralıklarla motoru bir adım ilerletir. Aralarda ve maç sonunda kendiliğinden durur.
   useEffect(() => {
     if (!running) return;
     const seconds = SPEEDS.find((s) => s.value === speed)?.seconds ?? 20;
@@ -141,10 +143,10 @@ function LiveMatch() {
   usePrimaryAction(
     period === 4
       ? { label: t('match.finish'), testId: 'match-finish', onClick: () => void finish() }
-      : period === 2
+      : resumeKey !== null
         ? {
-            label: t('match.secondHalf'),
-            testId: 'match-second-half',
+            label: t(resumeKey),
+            testId: period === 2 ? 'match-second-half' : 'match-extra',
             onClick: () => void cmd('matchStep', { seconds: 1 }, { quiet: true }).then(() => setPlaying(true)),
           }
         : { label: t(playing ? 'match.pause' : 'match.resume'), testId: 'match-toggle', onClick: () => setPlaying(!playing) },
@@ -161,26 +163,41 @@ function LiveMatch() {
       const kind = frameKind(catalog.events[event.t] ?? '');
       // Kendi kalesine gol: top, olayın tarafının kendi kalesine gider.
       const own = catalog.events[event.t] === 'ownGoal';
-      if (kind !== null) events.push({ index, zone: event.z, side: own ? 1 - event.s : event.s, carrier: event.p, kind });
+      if (kind === null) return;
+      const side = own ? 1 - event.s : event.s;
+      // Tehlikeli giriş, motorun kaydettiği çıkış ve varış bölgesiyle oynatılır (teşhisteki tekrarla aynı kayıt).
+      const frames = catalog.events[event.t] === 'entry'
+        ? entryFrames({ zone: event.z, side, runner: event.p, passer: event.q, from: event.f, to: event.e })
+        : [{ zone: event.z, side, carrier: event.p, kind }];
+      for (const frame of frames) events.push({ index, ...frame });
     });
     const now: Frame = { zone: match.ball.zone, side: match.ball.side, carrier: -1, kind: '' };
     return { dots, events, now, colors: kitColors(match.clubs) };
   }, [match, catalog]);
   if (!match || !catalog || !pitch) return <Loading />;
 
+  // Toplam skor (rövanşta ilk maçla birlikte): turu belirleyen maçta eşitse uzatma ve penaltılar gelir.
+  const first = match.cup && match.cup.leg === 2 && match.cup.first.length === 2 ? match.cup.first : null;
+  const agg = [match.score[0] + (first ? first[0]! : 0), match.score[1] + (first ? first[1]! : 0)];
   const status =
     period === 4
-      ? t('match.fullTime')
+      ? match.toPens
+        ? t('match.toPens')
+        : t(match.reg.length === 2 ? 'match.afterExtra' : 'match.fullTime')
       : period === 2
         ? t('match.halfTime')
-        : period === 0
+        : period === 5
+          ? t('match.normalEnd')
+          : period === 7
+            ? t('match.extraBreak')
+            : period === 0
           ? t('match.aboutToStart')
           : match.added > 0
             ? `${match.minute}+${match.added}'`
             : `${match.minute}'`;
 
-  const first = Math.max(0, match.events.length - SHOWN_EVENTS);
-  const feed = match.events.slice(first).map((event, i) => describeEvent(t, catalog, event, first + i, names, match.clubs)).reverse();
+  const shownFrom = Math.max(0, match.events.length - SHOWN_EVENTS);
+  const feed = match.events.slice(shownFrom).map((event, i) => describeEvent(t, catalog, event, shownFrom + i, names, match.clubs)).reverse();
   const mine = match.players.filter((p) => p.side === match.userSide);
   const onPitch = mine.filter((p) => p.slot >= 0).sort((a, b) => a.slot - b.slot);
   // Yedekler: çıkan oyuncunun mevkisine, sonra hattına uyanlar öne gelir.
@@ -192,6 +209,13 @@ function LiveMatch() {
   return (
     <div data-testid="live-match">
       <Scoreboard clubs={match.clubs} score={match.score} status={status} />
+      {(first || match.reg.length === 2 || (match.decider && period !== 4)) && (
+        <div className="border-b border-line bg-surface px-3 py-1.5 text-center text-[12px] leading-snug text-muted tabular-nums" data-testid="tie-live">
+          {first && <p>{t('tie.live.first', { home: first[0], away: first[1], aggHome: agg[0], aggAway: agg[1] })}</p>}
+          {match.reg.length === 2 && <p>{t('tie.live.normal', { home: match.reg[0], away: match.reg[1] })}</p>}
+          {match.decider && period !== 4 && match.reg.length === 0 && <p>{t('tie.live.decider')}</p>}
+        </div>
+      )}
       <div className="flex items-center gap-2 px-3 pt-3">
         <div className="min-w-0 flex-1">
           <Segment

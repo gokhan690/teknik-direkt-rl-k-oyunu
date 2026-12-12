@@ -6,9 +6,11 @@
 
 import { BALANCE } from '../balance';
 import { clamp, exp, pow } from '../core/detMath';
-import { ageOn, type Day } from '../core/gameDate';
-import type { GameState, Player } from '../model/state';
+import { ageOn, fromYmd, type Day } from '../core/gameDate';
+import { annualIncome } from '../finance/income';
+import type { GameState, Player, SeasonAvail } from '../model/state';
 import { GROUP_COUNT, groupOf } from './groups';
+import { SCOPE_LEAGUE } from './stats';
 
 const B = BALANCE.player;
 const E = BALANCE.economy;
@@ -23,6 +25,12 @@ export function roundMoney(amount: number): number {
   return Math.round(amount / unit) * unit;
 }
 
+/** Oyuncunun bu sezon bir kulüpteki dönemi: `from` gününden (dahil) bir sonraki dönemin başına kadar. */
+export interface Stint {
+  club: number | null;
+  from: Day;
+}
+
 /** Değerlemenin dünyadan aldığı bilgi: kulüplerin oynadığı maçlar ve mevki gruplarının emsal çarpanı. */
 export interface MarketContext {
   /** Kulüp kimliğiyle: bu sezon oynanan lig maçı ve sezonun toplam lig maçı. */
@@ -30,6 +38,15 @@ export interface MarketContext {
   total: readonly number[];
   /** Mevki grubuyla: emsal bedellerden gelen çarpan (1 = nötr). */
   heat: readonly number[];
+  /**
+   * Kulüp kimliğiyle: bu sezon oynanmış lig maçlarının ve (kupalar dahil) bütün maçların günleri, artan sırada.
+   * Verilmezse (tekil testler) oyuncunun bütün sezonu bugünkü kulübünde geçmiş ve yalnız `played` lig maçı
+   * oynanmış sayılır.
+   */
+  leagueDays?: readonly (readonly Day[])[];
+  allDays?: readonly (readonly Day[])[];
+  /** Bu sezon kulüp değiştiren oyuncuların dönemleri (oyuncu kimliğiyle); listede olmayan bütün sezonu bugünkü kulübünde geçirmiştir. */
+  stints?: ReadonlyMap<number, readonly Stint[]>;
 }
 
 const NEUTRAL: MarketContext = { played: [], total: [], heat: [] };
@@ -38,17 +55,88 @@ export function neutralHeat(): number[] {
   return new Array<number>(GROUP_COUNT).fill(1);
 }
 
-export function marketContext(state: GameState): MarketContext {
+/** Sezonun ilk günü (yeni sezon 1 Temmuz'da başlar). */
+function seasonStart(season: number): Day {
+  return fromYmd(season, 7, 1);
+}
+
+/** Dünyanın değerlemeye giren bilgisi; `season` verilirse o sezonun maçları ve dönemleri (sezon devrinde biten sezon). */
+export function marketContext(state: GameState, season = state.season): MarketContext {
   const played = new Array<number>(state.clubs.length).fill(0);
   const total = new Array<number>(state.clubs.length).fill(0);
   for (const comp of state.comps) {
     const games = Math.max(1, (comp.table.length - 1) * 2);
-    for (const row of comp.table) {
-      played[row.club] = row.p;
-      total[row.club] = games;
+    for (const row of comp.table) total[row.club] = games;
+  }
+  // Oynanan maçlar fikstürden sayılır (puan tablosu değil): sezon devrinde tablo yeni fikstür kurulana dek eski
+  // sezonu gösterir, fikstür ise gününe göre ayrılır; geçen sezonun maçları bu sezonun payına girmez.
+  const start = seasonStart(season);
+  const end = seasonStart(season + 1);
+  const leagueDays: Day[][] = state.clubs.map(() => []);
+  const allDays: Day[][] = state.clubs.map(() => []);
+  for (const f of state.fixtures) {
+    if (!f.played || f.day < start || f.day >= end) continue;
+    for (const club of [f.home, f.away]) {
+      if (club < 0 || club >= state.clubs.length) continue;
+      allDays[club]!.push(f.day);
+      if (f.cup < 0) {
+        leagueDays[club]!.push(f.day);
+        played[club]!++;
+      }
     }
   }
-  return { played, total, heat: state.transfers.heat };
+  for (const days of leagueDays) days.sort((a, b) => a - b);
+  for (const days of allDays) days.sort((a, b) => a - b);
+  return { played, total, heat: state.transfers.heat, leagueDays, allDays, stints: seasonStints(state, start, end) };
+}
+
+/** Sezonun kulüp değişikliklerinden oyuncu başına dönemler (transfer geçmişi sezon başında boşalır). */
+function seasonStints(state: GameState, start: Day, end: Day): Map<number, Stint[]> {
+  const out = new Map<number, Stint[]>();
+  for (const t of state.transfers.history) {
+    if (t.day < start || t.day >= end || t.from === t.to) continue;
+    let list = out.get(t.player);
+    if (!list) {
+      list = [{ club: t.from, from: start }];
+      out.set(t.player, list);
+    }
+    list.push({ club: t.to, from: t.day });
+  }
+  return out;
+}
+
+/** Sıralı günler içinde [from, to) aralığına düşenlerin sayısı. */
+function countBetween(days: readonly Day[], from: Day, to: Day): number {
+  let n = 0;
+  for (const d of days) if (d >= from && d < to) n++;
+  return n;
+}
+
+/**
+ * Oyuncunun bu sezon oynayabileceği maç sayısı: forma giydiği ya da kadrosunda bulunduğu kulüplerin, o kulüpte
+ * bulunduğu günlerde oynadığı lig maçları ve (kupalar dahil) bütün maçları. Bağlamda gün bilgisi yoksa null.
+ */
+export function availability(player: Player, ctx: MarketContext): { league: number; all: number } | null {
+  if (!ctx.leagueDays || !ctx.allDays) return null;
+  const stints = ctx.stints?.get(player.id) ?? [{ club: player.clubId, from: -Infinity }];
+  let league = 0;
+  let all = 0;
+  for (let i = 0; i < stints.length; i++) {
+    const st = stints[i]!;
+    if (st.club === null) continue;
+    const to = i + 1 < stints.length ? stints[i + 1]!.from : Infinity;
+    league += countBetween(ctx.leagueDays[st.club] ?? [], st.from, to);
+    all += countBetween(ctx.allDays[st.club] ?? [], st.from, to);
+  }
+  return { league, all };
+}
+
+/** Bu sezon lig maçlarında oynanan dakika (hangi kulüpte olursa olsun); satır ayrımı yoksa (eski veri) sezon toplamı. */
+function leagueMinutes(player: Player): number {
+  if (player.lines.length === 0) return player.stats.mins;
+  let mins = 0;
+  for (const line of player.lines) if (line.scope === SCOPE_LEAGUE) mins += line.stats.mins;
+  return mins;
 }
 
 function ageFactor(age: number, keeper: boolean): number {
@@ -64,49 +152,105 @@ export function promiseAt(age: number): number {
 }
 
 interface Track {
-  /** Süre payı 0..1; yeterli veri yoksa null. */
+  /** Lig süre payı 0..1 (lig dakikası / oynayabileceği lig maçı × 90); yeterli veri yoksa null. */
   share: number | null;
+  /** Bütün yarışmalarda süre payı (dakika / oynayabileceği bütün maçlar × 90); yeterli veri yoksa null. */
+  allShare: number | null;
   /** Performans çarpanındaki sapma (ör. +0,12). */
   perf: number;
 }
 
-/** Oyuncunun son bir sezona yayılan süre payı ve performansı: bu sezon ile geçen sezon, sezonun ilerleyişine göre harmanlanır. */
-export function trackRecord(player: Player, ctx: MarketContext = NEUTRAL): Track {
-  const club = player.clubId;
-  const played = club === null ? 0 : ctx.played[club] ?? 0;
-  const total = club === null ? 0 : ctx.total[club] ?? 0;
-  const progress = total > 0 ? clamp(played / total, 0, 1) : 0;
-  let lastSeason = -1;
-  for (const h of player.history) if (h.season > lastSeason) lastSeason = h.season;
-  let lastApps = 0;
-  let lastSum = 0;
-  let lastRated = 0;
-  if (lastSeason >= 0) {
-    for (const h of player.history) {
-      if (h.season !== lastSeason) continue;
-      lastApps += h.apps;
-      if (h.avg > 0) {
-        lastSum += h.avg * h.apps;
-        lastRated += h.apps;
-      }
+/** Geçen sezonun ligdeki ve bütün yarışmalardaki dakikası; satır dakikası bilinmiyorsa (v16 öncesi) maç × 90. */
+function lastMinutes(player: Player, season: number): { league: number; all: number; rated: number; sum: number } {
+  let league = 0;
+  let all = 0;
+  let rated = 0;
+  let sum = 0;
+  for (const h of player.history) {
+    if (h.season !== season) continue;
+    const mins = h.mins >= 0 ? h.mins : h.apps * 90;
+    all += mins;
+    if (h.scope === SCOPE_LEAGUE || h.scope < 0) league += mins;
+    if (h.avg > 0) {
+      sum += h.avg * h.apps;
+      rated += h.apps;
     }
   }
+  return { league, all, rated, sum };
+}
+
+/**
+ * Oyuncunun son bir sezona yayılan süre payı ve performansı: bu sezon ile geçen sezon, sezonun ilerleyişine göre
+ * harmanlanır. Pay, aynı yarışma ve aynı dönem üzerinden hesaplanır: lig payı = lig dakikası / (oyuncunun
+ * kulüplerinde bulunduğu günlerde oynanan lig maçı × 90); kupa dakikası lig payını şişirmez, bütün yarışmaların
+ * payı ayrıca tutulur. Sezon içinde kulüp değiştiren oyuncunun paydası kulüp dönemlerinin toplamıdır; geçen sezon
+ * gerçek dakika ve o sezon oynayabileceği maç sayısıyla girer (bir dakikalık on yedeklik on tam maç sayılmaz).
+ */
+export function trackRecord(player: Player, ctx: MarketContext = NEUTRAL): Track {
+  const club = player.clubId;
+  const clubPlayed = club === null ? 0 : ctx.played[club] ?? 0;
+  const total = club === null ? 0 : ctx.total[club] ?? 0;
+  const progress = total > 0 ? clamp(clubPlayed / total, 0, 1) : 0;
+  const avail = availability(player, ctx);
+  const leagueGames = avail ? avail.league : clubPlayed;
+  const allGames = avail ? avail.all : clubPlayed;
   const s = player.stats;
-  const cur = played > 0 ? clamp(s.mins / (played * 90), 0, 1) : 0;
+  const leagueMins = leagueMinutes(player);
+  const cur = leagueGames > 0 ? clamp(leagueMins / (leagueGames * 90), 0, 1) : 0;
+  const curAll = allGames > 0 ? clamp(s.mins / (allGames * 90), 0, 1) : 0;
+  // Geçen sezon: saklanan payda varsa o sezonun gerçek dakikasıyla; yoksa (eski kayıt) son geçmiş sezonu ve ligin
+  // maç sayısıyla tahmin edilir.
+  let lastSeason = -1;
+  let lastLeagueGames = 0;
+  let lastAllGames = 0;
+  const known = player.seasonAvail;
+  if (known) {
+    if (known.league > 0 || known.all > 0) {
+      lastSeason = known.season;
+      lastLeagueGames = known.league;
+      lastAllGames = known.all;
+    }
+  } else {
+    for (const h of player.history) if (h.season > lastSeason) lastSeason = h.season;
+    lastLeagueGames = Math.max(1, total > 0 ? total : 34);
+    lastAllGames = lastLeagueGames;
+  }
+  const last = lastSeason >= 0 ? lastMinutes(player, lastSeason) : { league: 0, all: 0, rated: 0, sum: 0 };
+  // Saklanan sezon özetinde puanlanan maç ve puan toplamı yuvarlamasızdır (geçmiş satırı maç başı ortalamayı ve
+  // puanlanmayan kısa süreleri de sayan maç sayısını tutar).
+  if (known && lastSeason >= 0) {
+    last.rated = known.rated;
+    last.sum = known.ratingSum;
+  }
+  const blend = (now: number, before: number) => now * progress + before * (1 - progress);
   let share: number | null;
-  if (lastSeason < 0) share = played >= E.minMatches ? cur : null;
-  else {
-    const last = clamp(lastApps / Math.max(1, total > 0 ? total : 34), 0, 1);
-    share = played >= E.minMatches || lastApps > 0 || s.mins > 0 ? cur * progress + last * (1 - progress) : null;
+  let allShare: number | null;
+  if (lastSeason < 0) {
+    share = leagueGames >= E.minMatches ? cur : null;
+    allShare = allGames >= E.minMatches ? curAll : null;
+  } else {
+    const lastShare = lastLeagueGames > 0 ? clamp(last.league / (lastLeagueGames * 90), 0, 1) : cur;
+    const lastAll = lastAllGames > 0 ? clamp(last.all / (lastAllGames * 90), 0, 1) : curAll;
+    // Geçen sezonu bütün maçları oynanabilir olduğu hâlde hiç forma giymeden geçiren oyuncunun payı 0'dır (bilinmez değil).
+    const any = leagueGames >= E.minMatches || last.all > 0 || s.mins > 0 || (known !== null && lastLeagueGames >= E.minMatches);
+    share = any ? blend(cur, lastShare) : null;
+    allShare = any ? blend(curAll, lastAll) : null;
   }
   const n1 = s.rated;
-  const n2 = lastRated * (1 - progress);
+  const n2 = last.rated * (1 - progress);
   let perf = 0;
   if (n1 + n2 > 0) {
-    const avg = (s.ratingSum + (lastRated > 0 ? (lastSum / lastRated) * n2 : 0)) / (n1 + n2);
+    const avg = (s.ratingSum + (last.rated > 0 ? (last.sum / last.rated) * n2 : 0)) / (n1 + n2);
     perf = clamp((avg - E.perfMid) * E.perfScale * Math.min(1, (n1 + n2) / E.perfGames), E.perfRange[0]!, E.perfRange[1]!);
   }
-  return { share, perf };
+  return { share, allShare, perf };
+}
+
+/** Sezon devrinde saklanan payda: oyuncunun biten sezonda oynayabileceği lig ve bütün maç sayısı. */
+export function seasonAvailOf(player: Player, ended: MarketContext, season: number): SeasonAvail | null {
+  const avail = availability(player, ended);
+  const s = player.stats;
+  return avail ? { season, league: avail.league, all: avail.all, rated: s.rated, ratingSum: s.ratingSum } : null;
 }
 
 /** Sözleşmenin kalan süresine göre çarpan: iki yıl ve üstü tam değer, bitime doğru kademesiz düşer. */
@@ -116,9 +260,20 @@ export function contractFactor(daysLeft: number): number {
   return 1 - (1 - E.contractFloor) * pow(gone, E.contractCurve);
 }
 
+/** Gelişme beklentisinin yetenek tavanına göre kalan payı: 0..1 (bkz. economy.promiseRoom). */
+export function promiseRoom(ca: number): number {
+  const [low, high] = E.promiseRoom;
+  return clamp((high! - ca) / (high! - low!), 0, 1);
+}
+
+/** Pazarın derinliği: en zengin kulübün yıllık gelirinin `valueDepth` payı (bkz. economy.valueDepth). */
+export function marketDepth(): number {
+  return E.valueDepth * annualIncome(10000, 1);
+}
+
 /** Değerlemeye giren "görünen yetenek": yetenek + (genç oyuncuda) yaşın, sürenin ve performansın biçtiği beklenti. */
 function publicAbility(player: Player, age: number, track: Track): number {
-  let promise = promiseAt(age);
+  let promise = promiseAt(age) * promiseRoom(player.ca);
   if (promise > 0 && age <= E.youngAge) {
     const byShare = track.share === null ? 1 : 1 + (track.share - E.promiseMid) * E.promiseSlope;
     promise *= Math.max(0.5, byShare + track.perf * E.promisePerf);
@@ -137,12 +292,33 @@ export function marketValue(player: Player, today: Day, ctx: MarketContext = NEU
   if (age > E.youngAge && track.share !== null) value *= 1 + E.minutes * (track.share - E.minutesMid);
   if (player.contract) value *= contractFactor(player.contract.end - today);
   value *= ctx.heat[group] ?? 1;
+  // Ödeme gücü: tahmin, alıcıların ödeyebileceği düzeye yumuşakça doyar (sert tavan yok, sıralama korunur).
+  const depth = marketDepth();
+  value = depth * (1 - exp(-value / depth));
   return Math.max(B.minValue, roundMoney(value));
 }
 
 /** Dünyanın bugünkü haliyle piyasa tahmini (tek oyuncu için; toplu güncellemede `marketContext` bir kez kurulur). */
 export function valueOf(state: GameState, player: Player): number {
-  return marketValue(player, state.today, marketContext(state));
+  return marketValue(player, state.today, held !== null && held.state === state ? held.ctx : marketContext(state));
+}
+
+let held: { state: GameState; ctx: MarketContext } | null = null;
+
+/**
+ * `fn` süresince `valueOf` bağlamı her çağrıda fikstür ve transfer geçmişi baştan taranarak kurulmaz, bir kez kurulur.
+ * Yalnızca bağlamı değiştirmeyen işler için: sezon devrinde yeni sezonun oynanmış maçı yoktur (gün listeleri boştur),
+ * bu yüzden devir sırasında eklenen transfer kayıtları (gençler, serbest kalanlar) hiçbir oyuncunun değerini
+ * değiştirmez. Altı ülkeli dünyada devir haftası bu taramalar yüzünden iki katına çıkıyordu.
+ */
+export function withHeldMarket<T>(state: GameState, fn: () => T): T {
+  const prev = held;
+  held = { state, ctx: marketContext(state) };
+  try {
+    return fn();
+  } finally {
+    held = prev;
+  }
 }
 
 /**
@@ -161,7 +337,7 @@ export function valueBand(player: Player, today: Day, ctx: MarketContext = NEUTR
 /** Oyuncunun yeni sözleşmede isteyeceği haftalık maaş. */
 export function wageDemand(player: Player, today: Day): number {
   const age = ageOn(player.birth, today);
-  const ability = player.ca + (age <= E.youngAge ? promiseAt(age) * E.wagePromise : 0);
+  const ability = player.ca + (age <= E.youngAge ? promiseAt(age) * promiseRoom(player.ca) * E.wagePromise : 0);
   let wage = B.wageBase * exp(B.wageGrowth * (ability - 100));
   if (age <= 19) wage *= 0.6;
   else if (age <= 21) wage *= 0.8;

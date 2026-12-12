@@ -69,6 +69,9 @@ describe('çeviri kapsamı', () => {
       ...catalog.injuries.map((key) => `injury.${key}`),
       ...catalog.ledger.map((key) => `ledger.${key}`),
       ...catalog.shots.map((key) => `ev.shotKind.${key}`),
+      ...catalog.outcomes.map((key) => `diag.outcome.${key}`),
+      ...catalog.coach.map((key) => `diag.coachMove.${key}`),
+      ...catalog.entries.map((key) => `diag.kind.${key}`),
     ];
     expect(missing(wanted)).toEqual([]);
   });

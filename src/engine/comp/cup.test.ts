@@ -137,34 +137,48 @@ describe('kıta kupaları', () => {
     expect(g.world.active).toEqual([0]);
     const ranking = nationRanking(g);
     expect(ranking).toHaveLength(6);
+    // Başlangıç sıralaması paketteki 2026/27 ülke sırasıdır: İngiltere, İtalya, İspanya, Almanya, Fransa, Türkiye.
+    expect(ranking.map((n) => g.nations[n]!.code)).toEqual(['ENG', 'ITA', 'ESP', 'GER', 'FRA', 'TUR']);
     const [upper, middle, lower] = continentalEntrants(g, undefined);
-    expect([upper!.direct.length, upper!.qual.length]).toEqual([12, 8]);
-    expect([middle!.direct.length, middle!.qual.length]).toEqual([8, 8]);
-    expect([lower!.direct.length, lower!.qual.length]).toEqual([8, 0]);
+    expect([upper!.direct.length, upper!.qual.length]).toEqual([21, 2]);
+    expect([middle!.direct.length, middle!.qual.length]).toEqual([10, 2]);
+    expect([lower!.direct.length, lower!.qual.length]).toEqual([6, 6]);
     const all = [upper!, middle!, lower!].flatMap((e) => [...e.direct, ...e.qual]);
-    expect(new Set(all).size).toBe(44);
+    expect(new Set(all).size).toBe(47);
     const count = (list: number[], nation: number) => list.filter((id) => g.clubs[id]!.nation === nation).length;
-    // Üst kupa: ilk iki ülke üç doğrudan + bir ön eleme, sonraki ikisi iki + iki, son ikisi bir + bir.
-    expect(ranking.map((n) => count(upper!.direct, n))).toEqual([3, 3, 2, 2, 1, 1]);
-    expect(ranking.map((n) => count(upper!.qual, n))).toEqual([1, 1, 2, 2, 1, 1]);
-    expect(ranking.map((n) => count(all, n))).toEqual([8, 8, 8, 8, 7, 5]);
-    // Son sıradaki ülke (2026/27'de Türkiye'nin yolları): şampiyon doğrudan üst kupanın lig aşamasına, ikinci üst
-    // kupanın ön elemesine, kupa şampiyonu ile sıradaki kulüp orta kupanın ön elemesine, bir kulüp alt kupaya.
+    // Üst kupa (2026/27 erişim listesi): ilk dört ülkenin ilk dört kulübü doğrudan lig aşamasında; beşinci ülke üç
+    // doğrudan + bir ön eleme, son ülke iki doğrudan + bir ön eleme.
+    expect(ranking.map((n) => count(upper!.direct, n))).toEqual([4, 4, 4, 4, 3, 2]);
+    expect(ranking.map((n) => count(upper!.qual, n))).toEqual([0, 0, 0, 0, 1, 1]);
+    expect(ranking.map((n) => count(all, n))).toEqual([8, 8, 8, 8, 8, 7]);
+    // İlk sezonda sıra, paketteki önceki sezon (2025/26) sonuçlarıdır. Son sıradaki ülke (Türkiye): ilk iki kulüp
+    // doğrudan üst kupada, üçüncü üst kupanın ön elemesinde; kupa şampiyonu üçüncü olduğundan yeri sıradaki kulübe
+    // geçer (orta kupa, doğrudan), sonraki orta kupanın ön elemesine, ardından iki kulüp alt kupaya girer.
     const last = ranking[5]!;
-    const order = [...g.comps.find((c) => c.nation === last && c.tier === 1)!.clubs].sort((a, b) => g.clubs[b]!.rep - g.clubs[a]!.rep || a - b);
-    expect(upper!.direct).toContain(order[0]);
-    expect(upper!.qual).toContain(order[1]);
-    expect(middle!.qual).toEqual(expect.arrayContaining([order[2], order[3]]));
-    expect(lower!.direct).toContain(order[4]);
+    const prev = g.world.prev.find((x) => x.nation === last)!;
+    const order = prev.order;
+    expect(order.slice(0, 3).map((id) => g.clubs[id]!.name)).toEqual(['Galatasaroy', 'Fenerbahça', 'Trabzanspor']);
+    expect(prev.cup).toBe(order[2]);
+    expect(upper!.direct).toEqual(expect.arrayContaining([order[0], order[1]]));
+    expect(upper!.qual).toContain(order[2]);
+    expect(middle!.direct).toContain(order[3]);
+    expect(middle!.qual).toContain(order[4]);
+    expect(lower!.direct).toContain(order[5]);
+    expect(lower!.qual).toContain(order[6]);
 
     // Kurulum: ön eleme kurası çekilmiş (çift maç), lig aşaması ve eleme turları yer tutucu.
     const [a, b, c] = continental(g);
     expect([a!.kind, b!.kind, c!.kind]).toEqual([CUP.contA, CUP.contB, CUP.contC]);
-    for (const cup of [a!, b!]) {
+    const ties = [1, 1, 3];
+    const phase = [22, 12, 10];
+    for (const cup of [a!, b!, c!]) {
+      const i = cup.kind - CUP.contA;
       expect(cup.qual!.legs).toBe(2);
-      expect(cup.qual!.ties).toHaveLength(4);
-      expect(cup.qual!.fixtures).toHaveLength(8);
+      expect(cup.qual!.ties).toHaveLength(ties[i]!);
+      expect(cup.qual!.fixtures).toHaveLength(2 * ties[i]!);
       for (const tie of cup.qual!.ties) {
+        // Ön elemede aynı ülkenin iki kulübü eşleşmez.
+        expect(g.clubs[tie.home]!.nation).not.toBe(g.clubs[tie.away]!.nation);
         const first = g.fixtures[tie.fixture]!;
         const second = g.fixtures[tie.second]!;
         expect([second.home, second.away]).toEqual([first.away, first.home]);
@@ -173,17 +187,21 @@ describe('kıta kupaları', () => {
         expect(g.clubs[second.home]!.rep).toBeGreaterThanOrEqual(g.clubs[second.away]!.rep);
       }
       expect(cup.groups).toEqual([]);
-      expect(cup.direct).toBe(4);
-      // Play-off, çeyrek final, yarı final çift maç; final tek maç.
-      expect(cup.rounds.map((r) => [r.fixtures.length, r.legs])).toEqual([[8, 2], [8, 2], [4, 2], [1, 1]]);
-      expect(g.fixtures.filter((f) => f.cup === cup.id && f.round >= 1 && f.round <= cup.groupRounds)).toHaveLength(6 * 8);
+      // Lig aşaması: üst ve orta kupada 8, alt kupada 6 maç günü (2026/27 düzeni).
+      expect(cup.groupRounds).toBe(i === 2 ? 6 : 8);
+      expect(g.fixtures.filter((f) => f.cup === cup.id && f.round >= 1 && f.round <= cup.groupRounds)).toHaveLength((cup.groupRounds * phase[i]!) / 2);
     }
-    expect(c!.qual).toBeNull();
-    expect(c!.rounds.map((r) => [r.fixtures.length, r.legs])).toEqual([[4, 2], [4, 2], [1, 1]]);
+    // Play-off, çeyrek final, yarı final çift maç; final tek maç.
+    expect(a!.direct).toBe(4);
+    expect(a!.rounds.map((r) => [r.fixtures.length, r.legs])).toEqual([[8, 2], [8, 2], [4, 2], [1, 1]]);
+    for (const cup of [b!, c!]) {
+      expect(cup.direct).toBe(2);
+      expect(cup.rounds.map((r) => [r.fixtures.length, r.legs])).toEqual([[4, 2], [4, 2], [1, 1]]);
+    }
     // Görünüm: ülke sıralaması yalnızca kıta kupalarında gelir.
     expect(runQuery(g, 'cup', { id: a!.id }).ranking.map((r) => r.nation)).toEqual(ranking);
     expect(runQuery(g, 'cup', { id: g.cups.find((x) => x.kind === CUP.national)!.id }).ranking).toEqual([]);
-    expect(runQuery(g, 'cup', { id: a!.id }).qual!.ties).toHaveLength(4);
+    expect(runQuery(g, 'cup', { id: a!.id }).qual!.ties).toHaveLength(1);
     expect(stateProblems(g)).toEqual([]);
   });
 
@@ -194,21 +212,24 @@ describe('kıta kupaları', () => {
     // Ön eleme bitene kadar oyna: kaybedenler bir alt kupanın lig aşamasına düşer.
     while (b!.groups.length === 0 || c!.groups.length === 0) play(g, 1);
     const losers = (cup: Cup) => cup.qual!.ties.map((t) => (t.winner === t.home ? t.away : t.home));
-    expect(a!.groups[0]!.clubs).toHaveLength(16);
-    expect(b!.groups[0]!.clubs).toHaveLength(16);
-    expect(c!.groups[0]!.clubs).toHaveLength(12);
+    expect(a!.groups[0]!.clubs).toHaveLength(22);
+    expect(b!.groups[0]!.clubs).toHaveLength(12);
+    expect(c!.groups[0]!.clubs).toHaveLength(10);
     for (const id of losers(a!)) {
       expect(a!.groups[0]!.clubs).not.toContain(id);
       expect(b!.groups[0]!.clubs).toContain(id);
     }
     for (const id of losers(b!)) expect(c!.groups[0]!.clubs).toContain(id);
-    // Lig aşamasında her takımın altı maçı vardır: üçü içeride.
+    // Lig aşamasında her takımın üst ve orta kupada sekiz, alt kupada altı maçı vardır: yarısı içeride. Aynı ülkenin
+    // kulüpleri lig aşamasında eşleşmez.
     for (const cup of [a!, b!, c!]) {
       const games = g.fixtures.filter((f) => f.cup === cup.id && f.round >= 1 && f.round <= cup.groupRounds && f.home >= 0);
+      const each = cup.kind === CUP.contC ? 6 : 8;
       for (const id of cup.groups[0]!.clubs) {
-        expect(games.filter((f) => f.home === id || f.away === id)).toHaveLength(6);
-        expect(games.filter((f) => f.home === id)).toHaveLength(3);
+        expect(games.filter((f) => f.home === id || f.away === id)).toHaveLength(each);
+        expect(games.filter((f) => f.home === id)).toHaveLength(each / 2);
       }
+      expect(games.filter((f) => g.clubs[f.home]!.nation === g.clubs[f.away]!.nation)).toEqual([]);
     }
     // Kıta listesi lig aşaması kurasında kurulur.
     const user = g.clubs[0]!;
@@ -216,7 +237,7 @@ describe('kıta kupaları', () => {
     expect(user.euro.length).toBeGreaterThanOrEqual(11);
     expect(user.euro.length).toBeLessThanOrEqual(25);
     const prizeEarly = user.fin.ledger[3]!;
-    expect(prizeEarly).toBeGreaterThanOrEqual(14_000_000);
+    expect(prizeEarly).toBeGreaterThanOrEqual(BALANCE.cup.moneyEntry[0]!);
 
     playUntilSeason(g, 2027);
     const archive = g.archive[0]!;
@@ -242,7 +263,7 @@ describe('kıta kupaları', () => {
     for (const summary of archive.cups) if (summary.kind === CUP.national) expect(entrants.has(summary.winner)).toBe(true);
     // Türkiye'nin beş kulübü: şampiyon ve ikinci üst kupada, kupa şampiyonu en az orta kupada.
     const tur = [...entrants].filter((id) => g.clubs[id]!.nation === 0);
-    expect(tur.length).toBe(nationRanking(g).indexOf(0) === 5 ? 5 : tur.length);
+    expect(tur.length).toBe(nationRanking(g).indexOf(0) === 5 ? 7 : 8);
     // Liste yeni sezonda sıfırlanır (yeni lig aşaması kurasına kadar kısıt yok).
     expect(g.clubs.every((club) => club.euro.length === 0)).toBe(true);
   }, 240000);
@@ -296,13 +317,13 @@ describe('kıta kupaları', () => {
         expect(cup.rounds[0]!.ties.map((t) => t.winner)).toContain(tie.home);
       }
     }
-    expect(twoLegged).toBe(4 + 4 + (4 + 4 + 2) * 2 + 2 + 2);
+    // Ön elemeler (1 + 1 + 3), üst kupada play-off + çeyrek + yarı final (4 + 4 + 2), orta ve alt kupada (2 + 2).
+    expect(twoLegged).toBe(1 + 1 + 3 + (4 + 4 + 2) + (2 + 2) * 2);
     expect(shootouts).toBeGreaterThanOrEqual(0);
     expect(stateProblems(h)).toEqual([]);
 
     // İtibar: aynı sezonun ikizi kurulur, tek farkı kıta maçlarının hepsinin 0-0 sayılmasıdır. Sezon devrinden sonra
     // kupayı kazanan kulübün itibarı, galibiyetleri sayılan asıl oyunda daha yüksektir.
-    const champion = h.cups.find((x) => x.kind === CUP.contC)!.winner;
     const twin = JSON.parse(JSON.stringify(h)) as GameState;
     for (const f of twin.fixtures) {
       if (f.cup >= 0 && f.played && twin.cups[f.cup]!.nation < 0) {
@@ -310,9 +331,17 @@ describe('kıta kupaları', () => {
         f.ag = 0;
       }
     }
-    const before = h.clubs[champion]!.rep;
     const probe = JSON.parse(JSON.stringify(h)) as GameState;
     applyEuropeReputation(probe);
+    const flat = JSON.parse(JSON.stringify(twin)) as GameState;
+    applyEuropeReputation(flat);
+    // Çift maçlı turlar toplam skorla geçildiği için bir şampiyonun kıta galibiyeti yenilgisinden çok olmayabilir
+    // (6 galibiyet 6 yenilgiyle kazanan görüldü); karşılaştırma, galibiyetleri en çok fark yaratan şampiyonla yapılır.
+    const winners = h.cups.filter((x) => x.nation < 0).map((x) => x.winner);
+    const edge = (club: number) => probe.clubs[club]!.rep - flat.clubs[club]!.rep;
+    const champion = winners.reduce((best, club) => (edge(club) > edge(best) ? club : best));
+    expect(edge(champion)).toBeGreaterThan(0);
+    const before = h.clubs[champion]!.rep;
     expect(probe.clubs[champion]!.rep).toBeGreaterThan(before);
     playUntilSeason(h, 2027);
     playUntilSeason(twin, 2027);

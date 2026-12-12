@@ -37,9 +37,15 @@ describe('taktik teşhis — sayım', () => {
     const d = diagnose(events, 0, 75, [3, -1, 4]);
     expect(d.against.map((f) => f.halves)).toEqual([[3, 1], [0, 0], [1, 0]]);
     expect(d.created.map((f) => f.halves)).toEqual([[0, 0], [0, 0], [1, 0]]);
-    expect(d.alert).toEqual({ lane: 0, count: 4, defender: 3 });
+    // Kanatta 3 numara oynuyor (kadro bilgisi); bu kayıtlarda motor kimseyi eşleştirmedi: `matched` ve `known` 0.
+    expect(d.alert).toEqual({ lane: 0, count: 4, defender: 3, minutes: [12, 20, 31, 60], behind: 1, matched: 0, known: 0 });
     expect(d.against[0]!.entries[0]).toEqual({ m: 12, a: 0, half: 0, kind: ENTRY.through, runner: 10, passer: 11, lane: 0, zone: 15 });
-    expect(d.change).toEqual({ m: 45, lane: 0, before: 3, after: 1, beforeMin: 45, afterMin: 30 });
+    expect(d.change).toEqual({
+      m: 45, lane: 0, before: 3, after: 1, beforeMin: 45, afterMin: 30,
+      shotsBefore: 0, shotsAfter: 0, xgBefore: 0, xgAfter: 0,
+      other: { lane: 2, before: 1, after: 0, shotsBefore: 0, shotsAfter: 0, xgBefore: 0, xgAfter: 0 },
+      shifted: false,
+    });
     // Yalnızca rakip hocanın hamleleri listelenir.
     expect(d.coach).toEqual([{ m: 62, a: 0, x: 1, p: 7 }]);
     // Deplasmandaysak aynı olaylar ters kanada yazılır.

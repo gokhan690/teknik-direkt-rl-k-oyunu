@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import type { CompRef, CupRef, CupRoundView, CupTieView, EuroListView, StatLine, TableRowView } from '../../engine';
+import type { CompRef, CupRef, CupRoundView, CupTieView, EuroListView, StatLine, TableRowView, TableView } from '../../engine';
 import { cupName, cupStage } from '../i18n/cup';
 import { currentLocale, formatRating, formatShortDate } from '../i18n/format';
 import { Intl } from './Intl';
@@ -126,6 +126,7 @@ function TieRow({ tie, userClub }: { tie: CupTieView; userClub: number }) {
             {tie.second.played ? t('cup.legScores', { h1: tie.hg, a1: tie.ag, h2: tie.second.hg, a2: tie.second.ag }) : t('cup.leg.first')}
           </span>
         )}
+        {tie.extra.length === 2 && <span className="text-[10px] text-muted" data-testid="cup-extra">{t('tie.short.extra')}</span>}
         {tie.pens.length === 2 && <span className="text-[10px] text-muted">{t('cup.pens', { home: tie.pens[0], away: tie.pens[1] })}</span>}
       </span>
       {side(tie.away, true)}
@@ -284,11 +285,73 @@ function CupScreen({ id, onComp }: { id: number; onComp: (id: number) => void })
   );
 }
 
+const RULE_STATUS = ['sourced', 'guess', 'unreached'] as const;
+const RULE_STATUS_CLASS = ['text-accent', 'text-warn', 'text-danger'] as const;
+
+/** Ligin o sezonki kuralları: her başlığın oyundaki değeri ve kaynaktan doğrulanıp doğrulanmadığı. */
+function RulesSheet({ view, open, onClose }: { view: TableView; open: boolean; onClose: () => void }) {
+  const { t } = useTranslation();
+  const r = view.rules;
+  const none = t('competition.rules.none');
+  const clubs = (count: number) => (count > 0 ? t('competition.rules.clubs', { count }) : none);
+  // Başlık sırası motorla aynıdır: eşitlik, düşme, yükselme, play-off, yabancı, değişiklik, kayıt listesi, kart cezası.
+  const rows: [string, string][] = [
+    ['tie', t(`competition.tie.${view.tie}`)],
+    ['down', clubs(view.relegated)],
+    ['up', clubs(view.promoted)],
+    ['playoff', clubs(view.playoff)],
+    ['foreign', r.foreign > 0 ? t('competition.rules.foreignValue', { count: r.foreign }) : t('competition.rules.foreignNone')],
+    ['subs', t('competition.rules.subsValue', { subs: r.subs, bench: r.bench })],
+    ['list', t('competition.rules.listValue', { count: r.squadMax })],
+    ['bans', t('competition.rules.bansValue', { count: r.yellowLimit })],
+  ];
+  return (
+    <Sheet open={open} title={t('competition.rules.title', { comp: view.comp.name })} onClose={onClose}>
+      <div className="flex flex-col gap-3 pb-2" data-testid="rules-sheet">
+        <p className="text-[12px] leading-snug text-muted">{t('competition.rules.hint')}</p>
+        <ul className="flex flex-col divide-y divide-line">
+          {rows.map(([key, value], i) => {
+            const status = Math.min(2, Math.max(0, r.status[i] ?? 1));
+            return (
+              <li key={key} className="py-2" data-testid="rule-row">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="min-w-0 text-[13px] font-semibold">{t(`competition.rules.head.${key}`)}</span>
+                  <span className={`shrink-0 text-[11px] font-semibold ${RULE_STATUS_CLASS[status]}`} data-testid="rule-status">
+                    {t(`competition.rules.status.${RULE_STATUS[status]}`)}
+                  </span>
+                </div>
+                <p className="text-[13px] leading-snug text-muted">{value}</p>
+              </li>
+            );
+          })}
+        </ul>
+        {(r.notes.length > 0 || (r.realClubs > 0 && r.realClubs !== view.rows.length)) && (
+          <div data-testid="rule-notes">
+            <p className="mb-1 text-[13px] font-semibold">{t('competition.rules.notesTitle')}</p>
+            <ul className="flex list-disc flex-col gap-1 pl-5 text-[12px] leading-snug text-muted">
+              {r.realClubs > 0 && r.realClubs !== view.rows.length && !r.notes.includes('clubs20') && (
+                <li>{t('competition.rules.realClubs', { real: r.realClubs, game: view.rows.length })}</li>
+              )}
+              {r.notes.map((note) => (
+                <li key={note}>{t(`competition.rules.note.${note}`, { real: r.realClubs, game: view.rows.length })}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <p className="text-[12px] leading-snug text-muted" data-testid="rule-source">
+          {r.source ? t('competition.rules.source', { source: r.source, date: r.date }) : t('competition.rules.noSource')}
+        </p>
+      </div>
+    </Sheet>
+  );
+}
+
 function Table({ comp, onComp }: { comp: number | undefined; onComp: (id: number) => void }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const view = useQuery('table', comp === undefined ? {} : { comp });
   const [open, setOpen] = useState<{ row: TableRowView; pos: number } | null>(null);
+  const [rules, setRules] = useState(false);
   if (!view) return <Loading />;
   return (
     <>
@@ -344,8 +407,14 @@ function Table({ comp, onComp }: { comp: number | undefined; onComp: (id: number
             {t('competition.zoneDown')}
           </span>
         )}
-        <span className="w-full" data-testid="table-tiebreak">{t(view.h2h ? 'competition.tieH2h' : 'competition.tieGd')}</span>
+        <span className="w-full" data-testid="table-tiebreak">{t(`competition.tie.${view.tie}`)}</span>
       </p>
+      <div className="px-3 pb-3">
+        <Button block className="h-11" onClick={() => setRules(true)} data-testid="rules-open">
+          {t('competition.rules.open')}
+        </Button>
+      </div>
+      <RulesSheet view={view} open={rules} onClose={() => setRules(false)} />
       <Sheet open={open !== null} title={open ? t('competition.rowTitle', { pos: open.pos, club: open.row.club.name }) : ''} onClose={() => setOpen(null)}>
         {open && (
           <div className="flex flex-col gap-3 pb-2">
@@ -469,7 +538,7 @@ function Stats({ comp, onComp }: { comp: number | undefined; onComp: (id: number
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px]">{line.name}</span>
                   <span className="block truncate text-[12px] text-muted">
-                    {line.club?.short ?? '–'} · {t('competition.apps', { count: line.apps })}
+                    {line.clubs.length > 0 ? line.clubs.map((c) => c.short).join(' / ') : '–'} · {t('competition.apps', { count: line.apps })}
                   </span>
                 </span>
                 <span className="shrink-0 text-base font-bold tabular-nums">{kind === 'ratings' ? formatRating(line.value) : line.value}</span>

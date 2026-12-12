@@ -39,10 +39,11 @@ export function AttrBadge({ value, hi }: { value: number; hi?: number }) {
 
 /** Genel güç (1..99) → aynı beş kademe. */
 export function ovrTier(value: number): number {
-  if (value >= 75) return 4;
-  if (value >= 65) return 3;
-  if (value >= 55) return 2;
-  if (value >= 45) return 1;
+  // Genel puan paket ölçeğindedir (1–20 ağırlıklı ortalama v için 4v + 24,8): eşikler v = 15 / 13 / 11 / 9'a karşılık gelir.
+  if (value >= 85) return 4;
+  if (value >= 77) return 3;
+  if (value >= 69) return 2;
+  if (value >= 61) return 1;
   return 0;
 }
 

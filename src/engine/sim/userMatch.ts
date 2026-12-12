@@ -5,10 +5,12 @@
 
 import { pressAfterMatch } from '../career/press';
 import { applyRotation } from '../career/rotation';
+import { closeRotationNote, openRotationNote } from '../career/rotationNote';
 import { expectedIncome } from '../finance/finance';
 import { EngineError } from '../model/errors';
 import type { Fixture, GameState, Tactic } from '../model/state';
 import { applyMatchTactic, isFinished, playToEnd, stepMatch, substitute } from '../match/engine';
+import { nextPeriod } from '../match/clock';
 import type { MatchReport, MatchState } from '../match/types';
 import { FORMATION_COUNT } from '../tactics/formations';
 import { pickLineup } from '../tactics/select';
@@ -16,8 +18,6 @@ import { changeFormation, cloneTactic, tacticProblems } from '../tactics/tactic'
 import { nextDisc } from '../player/stats';
 import { benchFor, canPlay, squadOf } from '../world/lookup';
 import { applyMatchResult, setupMatch } from './matchday';
-
-const HALF = 2700;
 
 function bad(reason: string): never {
   throw new EngineError('game.badCommand', { reason });
@@ -37,6 +37,7 @@ export function startUserMatch(state: GameState): MatchState {
   const fixture = pendingFixture(state);
   if (state.live === null) {
     const side = userSide(state, fixture);
+    openRotationNote(state, fixture);
     state.live = setupMatch(state, fixture, true, [side !== 0, side !== 1]);
   }
   return state.live;
@@ -47,12 +48,12 @@ function live(state: GameState): MatchState {
   return state.live;
 }
 
-/** Maçı `seconds` saniye (maç saatiyle) ilerletir. Devre arasında ve maç sonunda kendiliğinden durur. */
+/** Maçı `seconds` saniye (maç saatiyle) ilerletir. Devre arasında, uzatma aralarında ve maç sonunda kendiliğinden durur. */
 export function stepUserMatch(state: GameState, seconds: number): MatchState {
   const ms = live(state);
   if (!Number.isFinite(seconds) || seconds <= 0) bad('seconds');
   if (isFinished(ms)) return ms;
-  const base = ms.period === 2 ? HALF : ms.sec;
+  const base = nextPeriod(ms.period)?.start ?? ms.sec;
   stepMatch(ms, base + seconds);
   return ms;
 }
@@ -86,8 +87,14 @@ export function finishUserMatch(state: GameState): MatchReport {
   const report = applyMatchResult(state, fixture, ms, (club) => expectedIncome(state, club));
   const side = userSide(state, fixture);
   const starters = new Set<number>();
-  for (const p of ms.players) if (p.side === side && p.onAt === 0) starters.add(p.id);
-  pressAfterMatch(state, fixture, starters);
+  const sentOff: number[] = [];
+  for (const p of ms.players) {
+    if (p.side !== side) continue;
+    if (p.onAt === 0) starters.add(p.id);
+    if (p.red) sentOff.push(p.id);
+  }
+  pressAfterMatch(state, fixture, starters, sentOff);
+  closeRotationNote(state, fixture, report);
   state.live = null;
   state.pending = null;
   return report;

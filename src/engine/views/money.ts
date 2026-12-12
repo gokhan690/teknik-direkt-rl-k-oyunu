@@ -3,8 +3,9 @@
 import { BALANCE } from '../balance';
 import { debtLimit, debtPayment, expectedIncome, wageBill, wageRatio } from '../finance/finance';
 import { seatPrice } from '../finance/tickets';
+import { sellNeeded } from '../finance/owner';
 import { ledgerExpense, ledgerIncome } from '../finance/ledger';
-import type { ContractTerms, DealTerms, GameState, Offer, Sponsor, Talks, TransferRecord } from '../model/state';
+import type { ContractTerms, DealTerms, GameState, Offer, OwnerNote, Sponsor, Talks, TransferRecord } from '../model/state';
 import { careerGoal } from '../transfer/choice';
 import { installmentTotals } from '../transfer/deal';
 import { isWindowOpen, loansIn } from '../transfer/market';
@@ -207,6 +208,18 @@ export interface FinanceView {
   wageRatio: number;
   wageRule: number;
   warned: boolean;
+  /** A6: kulüp sahibinin tutumu (0 temkinli, 1 dengeli, 2 yatırımcı), mali durum (0 sağlam, 1 baskı, 2 kriz). */
+  owner: number;
+  stress: number;
+  /** Zorunlu satış hedefi ve bu sezon kalan kısmı. */
+  mustSell: number;
+  sellLeft: number;
+  /** Bu sezonun ve geçen sezonun kıta kupası geliri; geçen sezondan korunan satış kazancı. */
+  euro: number;
+  prevEuro: number;
+  reinvest: number;
+  /** Sahibin son sezon devrindeki kararı ve gerekçe kodları (bkz. finance/owner.ts OWNER_REASON). */
+  ownerNote: OwnerNote | null;
 }
 
 export function financeView(state: GameState): FinanceView {
@@ -246,5 +259,13 @@ export function financeView(state: GameState): FinanceView {
     wageRatio: Math.round(wageRatio(fin.ledger) * 100),
     wageRule: Math.round(F.wageRule * 100),
     warned: fin.warned,
+    owner: fin.owner,
+    stress: fin.stress,
+    mustSell: fin.mustSell,
+    sellLeft: sellNeeded(club),
+    euro: fin.euro,
+    prevEuro: fin.prevEuro,
+    reinvest: fin.reinvest,
+    ownerNote: fin.ownerNote ? { ...fin.ownerNote, reasons: [...fin.ownerNote.reasons] } : null,
   };
 }

@@ -6,11 +6,11 @@
 
 import { BALANCE } from '../balance';
 import { clamp } from '../core/detMath';
-import { ageOn, fromYmd } from '../core/gameDate';
-import { stableUnit } from '../core/rng';
+import { fromYmd } from '../core/gameDate';
 import { earn, L, spend } from '../finance/ledger';
 import type { Club, ContractTerms, DealTerms, GameState, Player, TransferKind } from '../model/state';
 import { pushDeal } from '../player/deals';
+import { changeFederation } from '../player/discipline';
 import { groupOf as groupOfPlayer, rankInSquad } from '../player/groups';
 import { roundMoney, valueOf } from '../player/value';
 import { addInboxItem } from '../sim/inbox';
@@ -35,32 +35,37 @@ export function ownerOf(player: Player): number | null {
   return player.loan ? player.loan.from : player.clubId;
 }
 
-/**
- * Sahibi kulübün genç oyuncusuna biçtiği prim. Kulüp kendi oyuncusunun potansiyelini bilir, ama bunu fiyata
- * kaba basamaklarla ve kendine özgü bir yanılgıyla yansıtır: yüksek bedel "kulüp ona güveniyor" der, potansiyeli
- * ele vermez (aynı basamağa çok farklı potansiyeller düşer).
- */
-export function ownerPremium(state: GameState, player: Player, owner: number): number {
-  if (ageOn(player.birth, state.today) > E.rateAge) return 1;
-  const noise = (stableUnit(state.meta.seed, 'rate', owner, player.id) * 2 - 1) * E.rateNoise;
-  const step = clamp(Math.floor((player.pa - player.ca + noise) / E.rateStep), 0, E.ratePremium.length - 1);
-  return E.ratePremium[step]!;
+/** İstenen bedelin bir bileşeni: anahtar (ekranda açıklanır) ve çarpan. */
+export interface AskPart {
+  key: 'markup' | 'listed' | 'key' | 'starter' | 'longContract' | 'shortContract';
+  factor: number;
 }
 
-/** Satıcı kulübün istediği bedel: piyasa tahmini × kadrodaki yeri × (gençse) kulübün ona biçtiği prim. */
-export function askingPrice(state: GameState, player: Player): number {
+/**
+ * Satıcının istediği bedelin dökümü: piyasa tahmini × satıcı payı × kadrodaki yeri × sözleşmenin kalan süresi.
+ * Hepsi herkesin gördüğü bilgidir; gizli potansiyel (PA) bedele girmez, gözlemci fiyattan potansiyel çözemez.
+ */
+export function askingBreakdown(state: GameState, player: Player): { value: number; parts: AskPart[]; price: number } {
   const owner = ownerOf(player);
-  if (owner === null) return 0;
-  const club = state.clubs[owner]!;
-  const rank = rankInSquad(squadOf(state, club), player);
-  let factor = T.asking;
-  if (player.listed) factor *= T.listedFactor;
+  if (owner === null) return { value: player.value, parts: [], price: 0 };
+  const parts: AskPart[] = [{ key: 'markup', factor: T.asking }];
+  if (player.listed) parts.push({ key: 'listed', factor: T.listedFactor });
   else {
-    if (rank < 4) factor *= T.keyFactor;
-    else if (rank < 11) factor *= 1.2;
-    factor *= ownerPremium(state, player, owner);
+    const rank = rankInSquad(squadOf(state, state.clubs[owner]!), player);
+    if (rank < 4) parts.push({ key: 'key', factor: T.keyFactor });
+    else if (rank < 11) parts.push({ key: 'starter', factor: E.askStarter });
+    const left = player.contract ? player.contract.end - state.today : 0;
+    if (left >= E.askLongYears * 365) parts.push({ key: 'longContract', factor: E.askLong });
+    else if (left < 365) parts.push({ key: 'shortContract', factor: E.askShort });
   }
-  return roundMoney(player.value * factor);
+  let factor = 1;
+  for (const part of parts) factor *= part.factor;
+  return { value: player.value, parts, price: roundMoney(player.value * factor) };
+}
+
+/** Satıcı kulübün istediği bedel (bkz. `askingBreakdown`). */
+export function askingPrice(state: GameState, player: Player): number {
+  return askingBreakdown(state, player).price;
 }
 
 /** Emsal: ödenen bonservis, oyuncunun mevki grubundaki piyasa çarpanını bedel / tahmin oranına doğru iter. */
@@ -141,6 +146,7 @@ export function executeTransfer(state: GameState, player: Player, to: Club, deal
   }
   player.clubId = to.id;
   to.squad.push(player.id);
+  changeFederation(state, player, fromId, to.id);
   player.contract = makeContract(state, terms);
   if (terms.signing > 0) spend(to, L.signing, Math.round(terms.signing));
   player.joined = state.today;
@@ -209,6 +215,7 @@ export function startLoan(state: GameState, player: Player, to: Club, deal: Deal
   from.loanedOut.push(player.id);
   player.clubId = to.id;
   to.squad.push(player.id);
+  changeFederation(state, player, from.id, to.id);
   player.loan = { from: from.id, until: fromYmd(state.season + 1, 6, 30), share: deal.share, option: Math.round(deal.option) };
   if (deal.fee > 0) {
     spend(to, L.purchases, deal.fee);
@@ -235,6 +242,7 @@ export function endLoan(state: GameState, player: Player, withRecord = true): vo
   owner.loanedOut = owner.loanedOut.filter((id) => id !== player.id);
   player.clubId = owner.id;
   owner.squad.push(player.id);
+  changeFederation(state, player, borrower.id, owner.id);
   player.loan = null;
   if (!withRecord) return;
   record(state, player, borrower.id, owner.id, 0, 'loanEnd');

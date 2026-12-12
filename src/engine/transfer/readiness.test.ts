@@ -77,6 +77,9 @@ describe('yedek hazırlığı', () => {
     expect(before.loss).toBe(Math.max(0, Math.round(before.rating - before.coverRating)));
     weakenBench(g, club);
     // Serbest piyasada uygun bir stoper varken kulüp yalnızca "riskli" sayılır: dönem kapansa da onu alabilir.
+    // Sahne dünyanın o günkü serbest piyasasına bağlı kalmasın: en iyi serbest stoper as stoper düzeyine getirilir.
+    const freeCb = g.players.filter((p) => p.clubId === null && groupOf(p) === CB).sort((a, b) => b.ca - a.ca || a.id - b.id)[0]!;
+    Object.assign(freeCb, { attrs: [...cb.attrs], pos: [...cb.pos], ca: cb.ca, nation: club.nation });
     const risky = replacementReadiness(g, club, cb);
     expect(risky.loss).toBeGreaterThan(T.exposedLoss);
     expect(risky.loss).toBeGreaterThan(before.loss);
@@ -96,6 +99,8 @@ describe('kayıtlı transfer: son gün as stopere gelen teklif', () => {
     const g = deadlineGame();
     const club = g.clubs[USER]!;
     weakenBench(g, club);
+    // Sahne cezaya bağlı kalmasın: as stoper 60. günde cezalıysa ilk 11'e hiç girmez, satışı 11'i değiştirmez.
+    for (const p of squadOf(g, club)) p.susp = p.susp.map(() => 0);
     autoPickUserLineup(g);
     const cb = topCentreBack(g, club);
     // Oyuncunun seviyesine denk bir kulüp: ortalaması stoperin gücünü aşmıyor ve oyuncu oraya gitmeye razı.
@@ -129,8 +134,9 @@ describe('kayıtlı transfer: son gün as stopere gelen teklif', () => {
     expect(view.cover!.cover).not.toBeNull();
     expect(view.cover!.cover!.ovr).toBeLessThan(view.cover!.ovr);
     expect(view.cover!.loss).toBeGreaterThan(T.exposedLoss / 2);
-    // Aynı oyuncuya ikinci teklif yapılmaz.
-    expect(aiDeadlineBid(g, deriveRng('songun', 'teklif', 2), buyer)).toBe(false);
+    // Aynı oyuncuya ikinci teklif yapılmaz (kulüp kadrodaki başka bir stopere teklif yapabilir; bu dünyaya bağlıdır).
+    aiDeadlineBid(g, deriveRng('songun', 'teklif', 2), buyer);
+    expect(g.transfers.offers.filter((o) => o.player === cb.id && o.from === buyer.id)).toHaveLength(1);
     expect(stateProblems(g)).toEqual([]);
   });
 

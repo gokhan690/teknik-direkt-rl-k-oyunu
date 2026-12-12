@@ -115,7 +115,7 @@ describe('kulüp finansı', () => {
     expect(prizes[0]! / prizes[prizes.length - 1]!).toBeCloseTo(BALANCE.finance.prizeTopRatio, 1);
   });
 
-  it('sezon devri: defter kapanır, kasa sahip sınırları içine çekilir', () => {
+  it('sezon devri: defter kapanır, sahip tavanı aşan parayı tutumuna göre çeker, açığı tutumuna göre kapatır', () => {
     const g = newGame('finans');
     const rich = g.clubs[0]!;
     const poor = g.clubs[1]!;
@@ -124,10 +124,20 @@ describe('kulüp finansı', () => {
     const third = g.clubs[2]!;
     const sold = third.fin.ledger[L.tickets]!;
     earn(third, L.tickets, 5000);
+    const F = BALANCE.finance;
+    const richCap = expectedIncome(g, rich) * F.ownerCap;
+    const poorFloor = expectedIncome(g, poor) * F.ownerFloor;
     rolloverFinance(g);
-    // Sınıra çekildikten sonra yeni sezonun kombine geliri eklenir.
-    expect(rich.fin.balance).toBe(Math.round(expectedIncome(g, rich) * BALANCE.finance.ownerCap) + rich.fin.ledger[L.tickets]!);
-    expect(poor.fin.balance).toBe(Math.round(expectedIncome(g, poor) * BALANCE.finance.ownerFloor) + poor.fin.ledger[L.tickets]!);
+    // A6: satış kazancı yoksa fazlanın sahibin tutumuna düşen payı çekilir; sonra yeni sezonun kombine geliri eklenir.
+    const take = Math.round((10_000_000_000 - richCap) * F.ownerTake[rich.fin.owner]!);
+    expect(rich.fin.ownerNote!.take).toBe(take);
+    expect(rich.fin.balance).toBe(10_000_000_000 - take + rich.fin.ledger[L.tickets]!);
+    // Açık: sahip payını koyar, kalanı kredi sınırına kadar krediye döner; kulüp krize girer ve satışa zorlanır.
+    const give = Math.round((poorFloor + 10_000_000_000) * F.ownerGive[poor.fin.owner]!);
+    expect(poor.fin.ownerNote!.give).toBe(give);
+    expect(poor.fin.balance).toBe(-10_000_000_000 + give + poor.fin.ownerNote!.loan + poor.fin.ledger[L.tickets]!);
+    expect(poor.fin.stress).toBe(2);
+    expect(poor.fin.mustSell).toBeGreaterThan(0);
     expect(third.fin.prev[L.tickets]).toBe(sold + 5000);
     expect(third.fin.ledger[L.tickets]).toBe(seasonTicketIncome(g, third, third.fin.seasonTickets, expectedIncome(g, third)));
     expect(third.fin.ledgerFrom).toBe(g.today);

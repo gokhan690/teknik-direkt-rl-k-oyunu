@@ -74,6 +74,7 @@ function nightly(state: GameState): void {
     }
     if (p.injury !== null && p.injury.until <= today) {
       p.injury = null;
+      p.back = today;
       if (p.clubId === user) addInboxItem(state, 'inbox.recovered', { player: fullName(p) }, { t: 'player', id: p.id });
     }
     if (p.cond < 100) {

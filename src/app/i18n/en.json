@@ -50,17 +50,20 @@
     "nation": "Nation",
     "worldButton": "Leagues: {{full}} detailed · {{quick}} quick-result nations",
     "worldTitle": "Leagues in the game",
-    "worldHint": "Matches in detailed leagues are played with the full match engine; quick-result leagues only produce scores. Clubs from nations switched off are not in the game. More detailed leagues mean slower weeks and bigger saves.",
+    "worldHint": "Matches in detailed leagues are played with the full match engine; quick-result leagues only produce scores. A cup-only nation brings just the top clubs that enter the continental cups; you cannot manage them and its domestic cup is not played. Clubs from nations switched off are not in the game. More detailed leagues mean slower weeks and bigger saves.",
     "worldOwn": "your club's nation, always detailed",
     "mode": {
       "off": "Off",
+      "cups": "Cups",
       "quick": "Quick",
       "full": "Detailed"
     },
-    "worldSolo": "My nation only",
+    "worldSolo": "My nation + continental cup opponents",
     "pack": "Using edited pack: {{name}}",
-    "worldEuropeOn": "Continental cups are played: clubs from detailed and quick-result countries enter them.",
-    "worldEuropeOff": "Continental cups need at least {{min}} enabled countries. With this selection there is no European football."
+    "worldEuropeOn": "Continental cups are played: clubs from detailed, quick-result and cup-only countries enter them.",
+    "worldEuropeOff": "Continental cups need at least {{min}} enabled countries. With this selection there is no European football.",
+    "worldOff": "My nation only (no continental cups)",
+    "worldButtonCups": "Leagues: {{full}} detailed · {{quick}} quick · {{cups}} cup-only"
   },
   "saves": {
     "title": "Saves",
@@ -510,6 +513,22 @@
     "contractEnd": "Contract expires",
     "asking": "Asking price",
     "wageDemand": "Wage demand",
+    "askBreakdown": "How the price is built",
+    "askFactor": "×{{factor}}",
+    "askToday": "Asked today",
+    "askPart": {
+      "markup": "Seller's margin",
+      "listed": "Transfer-listed",
+      "key": "Key player at the club",
+      "starter": "First-team regular",
+      "longContract": "Long contract (3+ years)",
+      "shortContract": "Under a year left on contract",
+      "cover": "No replacement ready"
+    },
+    "notForSale": {
+      "thin": "Not for sale: the club's squad can't spare this player.",
+      "noCover": "Not for sale: no time left in the window to find a replacement."
+    },
     "releaseCost": "Release cost",
     "freeAgent": "Free agent",
     "renew": "Renew contract",
@@ -595,7 +614,44 @@
       "until": "End year",
       "option": "Extension option",
       "hint": "Every field that is not verified is an estimate. Ability ratings, potential and market value are always the game's own estimate.",
-      "optionYears": "+{{count}} yr"
+      "optionYears": "+{{count}} yr",
+      "birthday": "Birthday ({{date}}). Only the birth year is known; month and day were generated once.",
+      "measured": "Measured attributes: {{list}}. The other attributes are a profile estimated from overall and position.",
+      "measuredMark": "Measured value from the data pack",
+      "attrsEstimated": "Attributes. Not measured one by one; a profile generated from overall and position.",
+      "unstated": "net/gross not stated",
+      "wageWeek": "Weekly wage",
+      "wages": "Season wages",
+      "seasonWage": "{{season}}: {{wage}}",
+      "guaranteed": "Guaranteed",
+      "yes": "yes",
+      "no": "no",
+      "appFee": "Appearance fee",
+      "goalBonus": "Goal bonus",
+      "agentFee": "Agent fee",
+      "agentPct": "{{value}}% of gross wage",
+      "fee": "Transfer fee",
+      "cost": "Budget cost (estimate)",
+      "costMethod": {
+        "gross": "{{amount}}/week · gross, converted at rate",
+        "netGrossUp": "{{amount}}/week · gross estimated from net",
+        "unstated": "{{amount}}/week · amount taken as gross",
+        "noRate": "{{amount}}/week",
+        "none": "{{amount}}/week"
+      },
+      "costApplied": "In-game wage (from disclosed amount)",
+      "costEstimate": "In-game budget cost (estimate)",
+      "perWeek": "{{amount}} / week",
+      "costHint": "The disclosed amount is net or its exchange rate is unknown, so the game does not convert it as is; the wage charged to the club budget is a separate estimate."
+    },
+    "rating": {
+      "overall": "Overall ({{pos}})",
+      "observe": "Observation",
+      "exact": "exact",
+      "range": "between {{lo}} and {{hi}} · knowledge {{known}}%",
+      "pack": "Rating in the data pack",
+      "roles": "Role fit",
+      "hint": "Overall is shown 1–99 and attributes 1–20, on the same scale in every league. Overall is the weighted average of the attributes the main position values: an average of 10 gives 65, 15 gives 85. Position fit and role fit are shown separately."
     },
     "awayDays": "International leave · days: {{count}}",
     "awayDetail": "On international leave · back in days: {{count}}"
@@ -789,7 +845,55 @@
     "noStats": "No stats yet.",
     "zonePlayoff": "Play-off places",
     "tieH2h": "Teams level on points are separated by their head-to-head results first.",
-    "tieGd": "Teams level on points are separated by goal difference."
+    "tieGd": "Teams level on points are separated by goal difference.",
+    "tie": {
+      "0": "Teams level on points are separated by goal difference, then goals scored, then wins.",
+      "1": "Teams level on points are separated head-to-head first: points in the matches between them, then goal difference in those matches; after that overall goal difference and goals scored.",
+      "2": "Teams level on points are separated by goal difference, then goals scored, then points in the matches between them.",
+      "3": "Teams level on points are separated by goal difference, then points and goal difference in the matches between them, then goals scored."
+    },
+    "rules": {
+      "open": "League rules and sources",
+      "title": "{{comp}} rules",
+      "hint": "The rules in force in the game this season. Each line says whether the rule was checked against a source; a guess is a game default with no source.",
+      "none": "None",
+      "clubs": "{{count}} clubs",
+      "head": {
+        "tie": "Level on points",
+        "down": "Relegation",
+        "up": "Automatic promotion",
+        "playoff": "Promotion play-off",
+        "foreign": "Foreign player limit",
+        "subs": "Substitutions",
+        "list": "Registration list",
+        "bans": "Card suspensions"
+      },
+      "status": {
+        "sourced": "Sourced",
+        "guess": "Guess",
+        "unreached": "Unreachable"
+      },
+      "foreignValue": "At most {{count}} foreign players in the squad.",
+      "foreignNone": "No foreign player limit.",
+      "subsValue": "{{subs}} substitutions per match, {{bench}} players on the bench.",
+      "listValue": "At most {{count}} players in the squad. The game has no separate league registration list.",
+      "bansValue": "{{count}} yellow cards bring a 1-match ban. Cards and bans count in this competition only.",
+      "notesTitle": "Differences from the real rule",
+      "realClubs": "The real league has {{real}} clubs; the game plays it with {{game}}.",
+      "note": {
+        "clubs20": "The real league has {{real}} clubs; the game plays it with {{game}}, with the same number going down and up.",
+        "relPlayoff": "In reality the third-from-bottom club plays a relegation play-off against the third of the lower league; in the game it goes down directly.",
+        "tiePlayoff": "In reality a play-off match decides a tie for the title or the last relegation place; the game uses the rest of the chain.",
+        "tieFairPlay": "The fair-play points and play-off at the end of the real chain are not in the game.",
+        "tieAway": "The away goals and play-off in the real chain are not in the game.",
+        "nonEu": "In reality the limit is on non-EU players; no source was found, so the number in the game is a guess.",
+        "homegrown": "In reality there is a home-grown quota instead of a foreign limit; the game does not apply it.",
+        "foreign14": "In reality the limit is 14 foreigners, at least 4 of them born on or after 1 January 2004. The pack's squads count dual nationals as foreign, so the game applies 16.",
+        "bansSeries": "In reality yellow-card bans are counted up to set matchweeks; the game uses one limit all season."
+      },
+      "source": "Source: {{source}} · {{date}}",
+      "noSource": "No source was found for this league; every line is a game default."
+    }
   },
   "form": {
     "0": "Defeat",
@@ -854,7 +958,19 @@
       "deals": "Disclosed contracts",
       "dealsValue": "{{verified}} verified · {{estimate}} estimate",
       "hint": "This career stays on the data version it started with; later data updates apply to new careers only.",
-      "hintNone": "No field in this pack is verified against an official source: all player details are estimates. The career stays on the data version it started with; updates apply to new careers only."
+      "hintNone": "No field in this pack is verified against an official source: all player details are estimates. The career stays on the data version it started with; updates apply to new careers only.",
+      "gen": "Estimate generation",
+      "genValue": "version {{gen}} · same in every career",
+      "genLegacy": "older save · specific to this career",
+      "coverage": "Squad coverage",
+      "coverageRow": "{{matched}}/{{listed}} matched · {{missing}} missing · {{generated}} generated",
+      "coverageMissing": "Missing: GK {{G}} · D {{D}} · M {{M}} · F {{F}}",
+      "coverageMissingOther": "Missing: GK {{G}} · D {{D}} · M {{M}} · F {{F}} · no position {{X}}",
+      "coverageDeals": "{{wages}} verified wages · {{ends}} known end dates · {{estimates}} estimated",
+      "coverageDate": "Source read on {{date}}; not a start-of-career (1 July) snapshot.",
+      "coverageDateStart": "Source dated {{date}}.",
+      "coverageNone": "{{name}}: no verified source, all squads are estimates.",
+      "coverageEurope": "European cups and other countries: no verified source, estimate."
     }
   },
   "finance": {
@@ -880,6 +996,37 @@
     },
     "wageRatio": "Wages / income (limit {{limit}}%)",
     "debt": "Loan debt",
+    "owner": {
+      "title": "Owner and financial health",
+      "kind": "Club owner",
+      "kinds": { "0": "Cautious: withdraws surplus, puts little in", "1": "Balanced", "2": "Investor: leaves most surplus, covers deficits" },
+      "stress": "Financial health",
+      "stresses": { "0": "Sound", "1": "Under pressure: wage budget frozen", "2": "Crisis: sales required" },
+      "mustSell": "Required sales still to raise",
+      "euro": "Continental cup income this season",
+      "prevEuro": "Last season's continental income (added to the wage budget)",
+      "reinvest": "Transfer profit kept from last season",
+      "last": "Owner's last decision ({{season}})",
+      "before": "Cash before the decision",
+      "limits": "Owner's ceiling / floor",
+      "take": "Withdrawn by the owner",
+      "kept": "Transfer profit left in the club",
+      "give": "Put in by the owner",
+      "loan": "Turned into a loan",
+      "sales": "Season's sales / purchases",
+      "reasons": {
+        "0": "Cash was above the owner's ceiling; part of the surplus not from sales was withdrawn.",
+        "1": "The season's net transfer profit was left in the club and added to the transfer budget.",
+        "2": "Cash fell below the owner's floor; the owner covered part of the deficit.",
+        "3": "The rest of the deficit was turned into a bank loan.",
+        "4": "The credit limit is used up; the club starts the season with negative cash.",
+        "5": "Wages went over the limit of operating income.",
+        "6": "Debt is over half of the credit limit.",
+        "7": "Continental cup income was added to this season's wage budget.",
+        "8": "Crisis: raising money from sales is required this season.",
+        "9": "Cash is within the owner's limits; no action taken."
+      }
+    },
     "warned": "The wage/income limit was exceeded last season: this season's transfer budget has been halved.",
     "months": "Monthly balance sheet",
     "noMonths": "This will appear once the first month has closed.",
@@ -947,7 +1094,13 @@
     "yellow": "Yellow",
     "injured": "Injured",
     "pitchLabel": "Pitch view: {{home}} attack from left to right, {{away}} from right to left",
-    "rival": "Opposing manager: {{name}}"
+    "rival": "Opposing manager: {{name}}",
+    "extraStart": "Start extra time",
+    "extraSecond": "Start second period of extra time",
+    "normalEnd": "End of normal time",
+    "extraBreak": "Extra-time break",
+    "toPens": "Going to penalties",
+    "afterExtra": "Finished after extra time"
   },
   "matchStat": {
     "possession": "Possession",
@@ -1236,8 +1389,56 @@
       "targetWeak": [
         "{{club}} start the match loading {{p}}'s flank.",
         "{{club}} show their plan early: the target is {{p}}'s flank."
+      ],
+      "dropLine": [
+        "{{club}} drop the defensive line; {{other}} are playing long.",
+        "The {{club}} bench has seen the balls over the top and pulls the line back."
+      ],
+      "pushLine": [
+        "{{club}} push the defensive line back up; the long balls they expected never came.",
+        "{{club}} move the line forward; {{other}} are keeping it on the ground."
+      ],
+      "easePress": [
+        "{{club}} ease off the press; the long balls were flying over it.",
+        "{{club}} give up pressing high."
+      ],
+      "planPress": [
+        "{{club}} start with a high press; {{other}} built up short in recent matches.",
+        "The {{club}} plan: press high against short build-up."
+      ],
+      "planLine": [
+        "{{club}} set the defensive line deep; {{other}} played long in recent matches.",
+        "The {{club}} plan: a deep line against long balls."
+      ],
+      "planLong": [
+        "{{club}} will play more direct; {{other}} pressed high in recent matches.",
+        "The {{club}} plan: longer passes to beat the press."
       ]
-    }
+    },
+    "normalEnd": [
+      "Normal time is over; the tie is level and we go to extra time.",
+      "Ninety minutes were not enough: extra time it is."
+    ],
+    "extraStart": [
+      "Extra time is under way.",
+      "The teams are back out for extra time; the first period begins."
+    ],
+    "extraHalf": [
+      "The first period of extra time is over.",
+      "The referee ends the first fifteen minutes of extra time."
+    ],
+    "extraSecond": [
+      "The second period of extra time is under way.",
+      "The final fifteen minutes begin."
+    ],
+    "cover": [
+      "{{p}} covers across and cuts out the pass played for {{q}}'s run.",
+      "The ball in behind is intercepted by {{p}}; {{q}} never gets on it."
+    ],
+    "claim": [
+      "Keeper {{p}} comes off the line and claims the ball sent in by {{q}}.",
+      "{{p}} comes out and gathers; the danger is over before it grows."
+    ]
   },
   "inbox": {
     "go": {
@@ -1389,6 +1590,22 @@
     "sponsorAuto": {
       "title": "Sponsorship deal signed",
       "body": "As you made no choice, the board signed the deal worth {{amount}} a year. Length in years: {{years}}."
+    },
+    "ownerTook": {
+      "title": "The owner stepped in on the club's cash",
+      "body": "At the end of the season the owner withdrew {{take}} of surplus cash. Last season's net transfer profit of {{kept}} stayed in the club and was added to this season's transfer budget."
+    },
+    "ownerCovered": {
+      "title": "The owner covered the deficit",
+      "body": "The club's cash went negative. The owner put in {{give}} and {{loan}} was turned into a loan. Details at Club › Finance."
+    },
+    "finPressure": {
+      "title": "The club is under financial pressure",
+      "body": "The wage bill or the debt is close to its limit. This season the wage budget is frozen at the current bill and the transfer budget is cut."
+    },
+    "finCrisis": {
+      "title": "The club is in a financial crisis",
+      "body": "The cash deficit was not closed. This season you need to raise at least {{amount}} from sales; the transfer budget is closed and the wage budget is below the current bill."
     },
     "wageRule": {
       "title": "Wage/income limit exceeded",
@@ -1553,6 +1770,22 @@
     "offerCounteredNoCover": {
       "title": "Counter offer received",
       "body": "{{club}} want {{fee}} in total for {{player}}. They are holding out for more because their cover is not ready."
+    },
+    "pledgePostponed": {
+      "title": "Your promise to the press was postponed",
+      "body": "{{player}} could not play on the promised day because of {{why}}. The promise has not lapsed: it moves to his first match back. {{journalist}} will ask about it at the next press conference."
+    },
+    "pledgesClosed": {
+      "title": "Your promises at the old club are closed",
+      "body": "{{count}} promise(s) you made to the press stay with your old club; they count as neither kept nor broken. The journalists still remember your earlier answers."
+    },
+    "stayBroken": {
+      "title": "The player you said was staying has left",
+      "body": "You told the press {{player}} was staying; he has left the club. {{journalist}} has lost trust in you and will ask about it at the next press conference."
+    },
+    "boardReview": {
+      "title": "The board's season review",
+      "body": "{{review}} Total {{total}}; board confidence is now {{confidence}}%."
     }
   },
   "error": {
@@ -1887,7 +2120,39 @@
     "take": "Accept job",
     "viewClub": "View club",
     "takeHint": "If you accept, you manage this club from today. Ongoing offers, the shortlist and scouting assignments stay with your old club.",
-    "closedHint": "This club is looking for a manager with a bigger reputation."
+    "closedHint": "This club is looking for a manager with a bigger reputation.",
+    "goals": "Season targets",
+    "euroGoal": "Continental target",
+    "euroGoalLine": "{{cup}} · {{stage}} or better",
+    "euroNow": "Continental progress",
+    "euroNowLine": "{{cup}} · {{stage}}",
+    "wageGoal": "Wage budget (weekly)",
+    "wageLine": "{{bill}} / {{goal}}",
+    "stageWinner": "Winners",
+    "notes": "Why confidence changed",
+    "noNotes": "Nothing has changed the board's confidence yet.",
+    "note": {
+      "0": "League form: target position {{target}} or better, team is {{pos}}",
+      "1": "League finish: target position {{target}} or better, finished {{pos}}",
+      "2": "{{cup}}: target {{goal}}, reached {{reached}}",
+      "3": "Cup won",
+      "4": {
+        "0": "Budget kept: wages at {{pct}}% of the budget set at the start of the season",
+        "1": "Budget exceeded: wages at {{pct}}% of the budget, or the balance is negative",
+        "2": "Wage-to-income rule broken: wages at {{pct}}% of income"
+      },
+      "5": "Your press conference answers",
+      "6": {
+        "1": "You kept your word to the press",
+        "2": "You broke your word to the press"
+      },
+      "7": {
+        "0": "Your pre-match claim: the match was not won",
+        "1": "Your pre-match claim: the match was won"
+      }
+    },
+    "reachedIn": "{{stage}} ({{cup}})",
+    "noteLine": "{{text}} ({{delta}})"
   },
   "press": {
     "title": "Press conference",
@@ -1913,7 +2178,13 @@
       "10": "That is {{n}} wins in a row. Has the target grown?",
       "11": "Will your new signing {{player}} live up to expectations?",
       "12": "{{player}} is said to want to leave. What is the situation?",
-      "13": "{{player}} is out for about {{n}} weeks. How will you play without him?"
+      "13": "{{player}} is out for about {{n}} weeks. How will you play without him?",
+      "15": "Before the {{club}} match you said you would win, and you did not. Do you stand by those words?",
+      "16": "You lost by {{n}} goals. How do you explain that scoreline?",
+      "17": "{{player}} was sent off and left the team a man short. What will you say to him?",
+      "18": "{{player}} was sold to {{club}}. The fans are asking: why did you let him go?",
+      "19": "You said {{player}} was staying, and he has left. What happened to your word?",
+      "20": "You gave your word on {{player}}; he could not play because of {{why}}. Does your promise still stand?"
     },
     "tone": {
       "0": {
@@ -1985,6 +2256,36 @@
         "0": "No excuses, others will play",
         "1": "We will miss him",
         "2": "He cannot be replaced"
+      },
+      "15": {
+        "0": "The players let my words down",
+        "1": "That is football",
+        "2": "I got it wrong, it is on me"
+      },
+      "16": {
+        "0": "That display is unacceptable",
+        "1": "It was a bad day",
+        "2": "The responsibility is mine"
+      },
+      "17": {
+        "0": "He let his team down",
+        "1": "We will talk in private",
+        "2": "I stand by him"
+      },
+      "18": {
+        "0": "It was a good offer, the club gained",
+        "1": "That is how football works",
+        "2": "I did not want him to go"
+      },
+      "19": {
+        "0": "I made no such promise",
+        "1": "Things changed",
+        "2": "I could not keep my word"
+      },
+      "20": {
+        "0": "The promise is off, I will decide as things stand",
+        "1": "We will see how he is",
+        "2": "He plays in his first match back"
       }
     },
     "replyHint": {
@@ -2027,6 +2328,36 @@
         "0": "The squad believes in itself; {{player}} is a little hurt.",
         "1": "Changes nothing.",
         "2": "{{player}} feels backed; the rest of the squad feels lesser."
+      },
+      "15": {
+        "0": "Squad morale drops; {{journalist}} does not like the excuse.",
+        "1": "{{journalist}} is not convinced but the subject closes.",
+        "2": "The squad sees you are behind them and {{journalist}} notes your honesty; the board dislikes the climbdown."
+      },
+      "16": {
+        "0": "Squad morale drops; the board approves of the hard line. Stars who were left out feel vindicated, the youngsters take it hard.",
+        "1": "Changes nothing.",
+        "2": "The squad sees you are behind them; the board puts the scoreline on you. The youngsters relax, stars who were left out do not like it."
+      },
+      "17": {
+        "0": "{{player}} takes it according to his personality; the board approves of the stress on discipline.",
+        "1": "Changes nothing.",
+        "2": "{{player}} feels backed; {{journalist}} sees it as brushing the matter aside."
+      },
+      "18": {
+        "0": "The board is pleased; the dressing-room leaders dislike hearing a team-mate spoken of this way.",
+        "1": "Changes nothing.",
+        "2": "The leaders appreciate it and {{journalist}} notes your candour; the board dislikes you questioning the sale."
+      },
+      "19": {
+        "0": "{{journalist}} has it on record: trust in you drops sharply, and the board dislikes the outburst too.",
+        "1": "{{journalist}} is not convinced but the subject closes.",
+        "2": "{{journalist}} notes your honesty."
+      },
+      "20": {
+        "0": "You withdraw the promise: it closes, {{player}} is hurt and {{journalist}} notes it.",
+        "1": "The promise stands as it is: {{player}} must start his first match back.",
+        "2": "You repeat the promise: {{player}} is reassured and {{journalist}} records it. He must start his first match back."
       }
     },
     "asks": "{{journalist}} asks",
@@ -2075,9 +2406,44 @@
         "10": "winning run",
         "11": "new signing {{player}}",
         "12": "{{player}} wants to leave",
-        "13": "{{player}} injured"
-      }
-    }
+        "13": "{{player}} injured",
+        "14": "your 'we will win' claim before the {{club}} match",
+        "15": "the {{club}} match you did not win",
+        "16": "the heavy defeat",
+        "17": "the red card for {{player}}",
+        "18": "the sale of {{player}}",
+        "19": "the broken 'he is staying' promise on {{player}}",
+        "20": "the postponed promise on {{player}}"
+      },
+      "postponed": "{{player}}: postponed because of {{why}}, in the starting eleven by {{date}} ({{journalist}})",
+      "claim": "Pre-match claim"
+    },
+    "story": {
+      "1": "The match ended level; you went through on penalties. The press counts it as a win.",
+      "2": "The match ended level; you went out on penalties. The press counts it as a defeat.",
+      "3": "Normal time ended level; you won it in extra time.",
+      "4": "Normal time ended level; you lost it in extra time.",
+      "5": "You lost this match but went through on aggregate. The press is talking about the tie, not the match.",
+      "6": "This match was a draw but you went out on aggregate. The press counts it as a defeat.",
+      "7": "You won this match but the aggregate was not enough; you are out. The press counts it as a defeat.",
+      "8": "This match was a draw; you went through on aggregate. The press counts it as a success."
+    },
+    "storyFinal": {
+      "won": "The cup is yours.",
+      "lost": "The cup goes to your opponents."
+    },
+    "why": {
+      "0": "injury",
+      "1": "suspension",
+      "2": "international duty"
+    },
+    "group": {
+      "0": "New signings",
+      "1": "Stars left out",
+      "2": "Young players"
+    },
+    "groupMore": "and {{count}} more",
+    "audienceHint": "New signings, stars left out of the eleven and young players each take an answer about the squad in their own way."
   },
   "news": {
     "title": "News",
@@ -2403,9 +2769,98 @@
       "cover": "Covered the gap after the red card ({{p}})",
       "targetBooked": "Targeted the booked {{p}}'s flank",
       "guardFlank": "Shut the flank the danger came from",
-      "targetWeak": "Started the match loading {{p}}'s flank"
+      "targetWeak": "Started the match loading {{p}}'s flank",
+      "dropLine": "Saw your long balls and dropped the defensive line",
+      "pushLine": "The long balls they expected never came; pushed the line back up",
+      "easePress": "Eased the press once your long balls were flying over it",
+      "planPress": "Match plan: high press because you build up short",
+      "planLine": "Match plan: deep defensive line because you play long",
+      "planLong": "Match plan: more direct play against your high press"
     },
-    "none": "No dangerous entries yet."
+    "none": "No dangerous entries yet.",
+    "minutes": "Minutes: {{list}}",
+    "behind": "{{count}} of them were through balls in behind.",
+    "alertMatched": "In {{matched}} of the {{known}} entries with a recorded matchup, {{name}} was the defender facing the move.",
+    "alertUnknown": "No matchup was recorded for these entries; there is no definite blame to assign.",
+    "pick": "Area whose entries are shown",
+    "entriesOf": "{{flank}} · {{count}} entries",
+    "replay": "Replay",
+    "replayHide": "Close",
+    "replayFrom": "From: {{band}} · {{flank}}",
+    "replayTo": "To: penalty area · {{flank}}",
+    "replayDefender": "Facing the move: {{name}}",
+    "replayNoDefender": "No facing defender was recorded.",
+    "replayOverlap": "The runner is a full-back: an overlap.",
+    "replayDuel": "Aerial matchup: target {{target}}, marker {{marker}}",
+    "replayNoTrace": "No positions were recorded for this move; only the minute and the players are known.",
+    "replayLegend": "Solid arrow is the pass or run, dashed arrow the shot. Dots are zone centres, not player coordinates.",
+    "band": {
+      "0": "own penalty area",
+      "1": "defensive third",
+      "2": "own half of midfield",
+      "3": "attacking half of midfield",
+      "4": "attacking third",
+      "5": "penalty area"
+    },
+    "outcomeLine": "Outcome: {{outcome}}",
+    "outcomeBy": "{{outcome}} ({{name}})",
+    "outcomeAt": "{{outcome}}, min {{m}}",
+    "outcome": {
+      "goal": "goal",
+      "saved": "shot saved",
+      "off": "shot off target",
+      "blocked": "shot blocked",
+      "lost": "possession lost",
+      "claimed": "claimed by the keeper",
+      "foul": "stopped by a foul",
+      "corner": "corner",
+      "whistle": "whistle",
+      "open": "not recorded"
+    },
+    "xg": "Shot quality: {{xg}} xG",
+    "xgCol": "xG",
+    "shotsCol": "Shots",
+    "changeTitle": "Before and after your change at {{m}}'",
+    "before": "Before ({{min}} min)",
+    "after": "After ({{min}} min)",
+    "row": {
+      "entries": "Entries",
+      "shots": "Ended in a shot",
+      "xg": "Shot quality (xG)"
+    },
+    "watched": "{{flank}} (watched)",
+    "opposite": "{{flank}} (opposite flank)",
+    "shifted": "After your change the opponent's entries moved to the other side: {{flank}}.",
+    "notShifted": "Nothing recorded suggests the opponent switched to the opposite flank.",
+    "changeCaveat": "This is one match's count; the same change does not give the same result every match.",
+    "side": {
+      "own": "Us",
+      "rival": "Them"
+    },
+    "behindTitle": "Runs in behind",
+    "behindLine": "{{count}} through balls were played in behind you; {{shots}} ended in a shot ({{xg}} xG).",
+    "behindCreated": "You played {{count}} through balls in behind them; {{shots}} ended in a shot ({{xg}} xG).",
+    "coverTitle": "Covering",
+    "coverLine": "{{defender}} cut out the ball in behind; the runner was {{runner}}.",
+    "overlapTitle": "Full-back overlaps",
+    "overlapLine": "{{name}} overlapped into the box · {{flank}}",
+    "claimTitle": "Keeper claims",
+    "claimLine": "{{keeper}} came out and claimed; delivery by {{from}}.",
+    "setPieceTitle": "Set-piece matchups",
+    "setPieceKind": {
+      "corner": "Corner",
+      "freeKick": "Free kick"
+    },
+    "setPieceTaker": "Taken by: {{name}}",
+    "setPieceDuel": "Target {{target}} · marker {{marker}}",
+    "setPieceNoDuel": "No matchup recorded (short routine, direct shot or claimed by the keeper).",
+    "sectionEmpty": "Nothing recorded.",
+    "observed": {
+      "match": "Observation: {{n}} of your {{of}} passes were long balls.",
+      "history": "Observation: {{n}} of your last {{of}} matches seen on the pitch.",
+      "flank": "Observation: {{n}} of the last {{of}} dangerous entries came down that flank.",
+      "profile": "No matches seen on the pitch; the decision rests on the manager's known style."
+    }
   },
   "brief": {
     "leg": {
@@ -2451,7 +2906,39 @@
       "hide": "Hide table",
       "row": "now {{cond}}% · if he plays {{plays}}% · if he rests {{rests}}%",
       "cover": "Cover: {{name}} ({{gap}} points lower)",
-      "note": "Next-match values are estimates: they assume 90 minutes played and an unchanged tempo."
+      "note": "Next-match values are estimates: they assume 90 minutes played and an unchanged tempo.",
+      "adviceTitle": "Assistant manager's note",
+      "noLoad": "None of your first-choice players has played a heavy match in recent days; the load is balanced.",
+      "load": "{{name}}: played his last match {{since}} days ago. If he plays this one too it is match no. {{run}} in {{span}} days.",
+      "benefit": "Rested, he starts the following match at {{rests}}% condition; if he plays, {{plays}}%. Fatigue injury risk: +{{riskPlays}}% if he plays, +{{riskRests}}% if rested.",
+      "role": "{{name}} would come in: natural position {{pos}}, familiarity here {{fam}}/20, {{gap}} points lower.",
+      "rolePlus": "Compared with the starter, better {{what}}.",
+      "roleMinus": "Compared with the starter, weaker {{what}}.",
+      "roleBoth": "Compared with the starter, better {{plus}} but weaker {{minus}}.",
+      "style": {
+        "0": "pace",
+        "1": "strength and aerial play",
+        "2": "passing",
+        "3": "defending",
+        "4": "finishing",
+        "5": "stamina"
+      },
+      "relapse": "{{name}} returned from injury {{days}} days ago, match sharpness {{sharp}}%. Lack of matches adds +{{risk}}% re-injury risk (separate from fatigue risk).",
+      "relapseShort": "Back from injury {{days}} days ago: re-injury risk +{{risk}}%",
+      "risk": "Fatigue injury risk in the following match: +{{plays}}% if he plays, +{{rests}}% if rested"
+    },
+    "payoff": {
+      "title": "What the rotation gave you",
+      "intro": "Your selection for {{first}} played out like this in {{second}} ({{us}}–{{them}}):",
+      "rested": "The {{count}} first-choice players you rested started this match at {{cond}}% condition on average; the forecast had they played was {{ifPlayed}}%.",
+      "played": "The {{count}} first-choice players you used in the first match started this one at {{cond}}% on average.",
+      "rating": "Average rating {{rating}} ({{count}} players).",
+      "none": "You rested none of your first-choice players in the first match.",
+      "rowRested": "Rested in the first match",
+      "rowPlayed": "Played {{mins}} min in the first match",
+      "rowCond": "started this one at {{cond}}% (forecast {{forecast}}%, other path {{other}}%)",
+      "rowGone": "not in the squad",
+      "rowMins": "{{mins}} min"
     }
   },
   "cover": {
@@ -2469,5 +2956,28 @@
     "market": "On the market there are {{free}} free and {{listed}} listed players better than your cover.",
     "noMarket": "There is no better option on the market you could sign in time.",
     "thin": "You would fall below the minimum number of players in this position."
+  },
+  "tie": {
+    "normal": "Normal time {{home}}–{{away}}",
+    "extra": "Extra-time goals {{home}}–{{away}}",
+    "first": "First leg {{home}}–{{away}}",
+    "agg": "Aggregate {{home}}–{{away}}",
+    "pens": "Penalties {{home}}–{{away}}",
+    "through": "Through: {{club}}",
+    "champion": "Cup winners: {{club}}",
+    "by": {
+      "1": "in normal time",
+      "2": "in extra time",
+      "3": "on penalties"
+    },
+    "short": {
+      "extra": "a.e.t.",
+      "agg": "agg {{home}}–{{away}}"
+    },
+    "live": {
+      "first": "First leg {{home}}–{{away}} · aggregate {{aggHome}}–{{aggAway}}",
+      "normal": "Normal time {{home}}–{{away}}",
+      "decider": "If it stays level: extra time, then penalties."
+    }
   }
 }

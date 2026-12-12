@@ -35,6 +35,16 @@ export const EV = {
   entry: 24,
   /** YZ menajerin maç içi hamlesi (`x` = COACH türü; p ilgili oyuncu). */
   coach: 25,
+  /** Normal süre bitti, uzatmaya gidiliyor (90. dakika). */
+  normalEnd: 26,
+  /** Uzatmanın ilk yarısı başladı / bitti, ikinci yarısı başladı. */
+  extraStart: 27,
+  extraHalf: 28,
+  extraSecond: 29,
+  /** Kademe: savunmanın arkasına atılan ara pasını kademeye giren savunmacı kesti (taraf savunan; p kesen, q koşan). */
+  cover: 30,
+  /** Kaleci çıkışı: kaleci ceza sahasına gelen yüksek topu havada aldı (taraf savunan; p kaleci, q topu gönderen). */
+  claim: 31,
 } as const;
 
 /** Tehlikeli girişin türü (olayın `x` alanında). */
@@ -45,7 +55,37 @@ export const ENTRY = { pass: 0, through: 1, dribble: 2, cross: 3 } as const;
  * giren oyuncu), rakibin sarı kartlı bekinin üstüne oynama (p o bek), tehlike gelen kanadı kapatma
  * (p o kanattaki savunmacı), rakibin zayıf kanadına yüklenme (maç planı; p o kanattaki rakip).
  */
-export const COACH = { cover: 0, targetBooked: 1, guardFlank: 2, targetWeak: 3 } as const;
+export const COACH = {
+  cover: 0, targetBooked: 1, guardFlank: 2, targetWeak: 3,
+  /**
+   * Gözleme dayanan kararlar (olayın `n` / `of` alanları kararı doğuran gözlemi taşır). Maç içi: rakibin uzun
+   * toplarını görüp hattı geri çekme, uzun top beklerken kısa pas görüp hattı yeniden öne alma, kısa pas
+   * beklerken uzun top görüp presi gevşetme (n uzun top, of toplam pas). Maç önü planı: rakibin son maçlarında
+   * görülen kısa pasa pres, uzun topa geri hat, yoğun prese uzun top (n görülen maç, of bakılan maç; of 0 ise
+   * gözlem yok, hocanın bilinen anlayışına bakılmıştır).
+   */
+  dropLine: 4, pushLine: 5, easePress: 6, planPress: 7, planLine: 8, planLong: 9,
+} as const;
+
+/**
+ * Pozisyonun sonucu (giriş, korner, serbest vuruş ve penaltı olaylarının `o` alanında). Motor sonucu yazana dek
+ * alan yoktur: sonucu bilinmeyen pozisyon için kesin hüküm kurulmaz.
+ */
+export const OUTCOME = {
+  /** Kaydedilmedi (olayda `o` alanı yoktur; yalnızca görünüm adları için). */
+  open: 0,
+  goal: 1, saved: 2, off: 3, blocked: 4,
+  /** Top kaybı: `w` topu kazanan savunmacı. */
+  lost: 5,
+  /** Kaleci çıkıp topu aldı. */
+  claimed: 6,
+  /** Faulle durduruldu. */
+  foul: 7,
+  /** Top kornere çıktı. */
+  corner: 8,
+  /** Sonuç alınamadan düdük çaldı. */
+  whistle: 9,
+} as const;
 
 /** Şut türleri (olayın `x` alanında taşınır). */
 export const SHOT = { close: 0, long: 1, header: 2, oneOnOne: 3, freeKick: 4, penalty: 5 } as const;
@@ -69,6 +109,28 @@ export interface MatchEvent {
   z: number;
   /** Türe özgü ek bilgi (şut türü, sakatlık türü…). */
   x: number;
+  // --- Aşağıdaki alanlar yalnızca izlenen maçta ve motor o değeri gerçekten hesapladıysa yazılır (bkz. trace.ts).
+  // Alanın yokluğu "bilinmiyor" demektir: görünüm, eksik alan için teşhis üretmez. Eski kayıtlarda hiçbiri yoktur.
+  /** Pozisyonun başladığı mutlak bölge (pasın, koşunun, ortanın çıktığı yer). */
+  f?: number;
+  /** Topun ulaştığı mutlak bölge. */
+  e?: number;
+  /** Motorun bu pozisyonda hücum oyuncusuyla eşleştirdiği savunmacı (pası kesmeye, koşuyu kapatmaya, ortayı engellemeye çalışan). */
+  d?: PlayerId;
+  /** Koşan / ortalayan oyuncunun o andaki mevkisi (POS indeksi; bek bindirmesi buradan anlaşılır). */
+  r?: number;
+  /** Ceza sahasındaki hava topunun hedefi ve onu tutan savunmacı (orta, korner, serbest vuruş). */
+  h?: PlayerId;
+  hm?: PlayerId;
+  /** Pozisyonun sonucu (OUTCOME), sonucu getiren oyuncu (şutu atan, topu kazanan, kaleci) ve sonucun dakikası. */
+  o?: number;
+  w?: PlayerId;
+  om?: number;
+  /** Şutun beklenen golü × 1000 (şut olaylarında ve şutla biten pozisyonlarda). */
+  g?: number;
+  /** Menajer kararını doğuran gözlem: `of` içinde `n` (ör. 31 pasın 9'u uzun; son 5 maçın 4'ü). */
+  n?: number;
+  of?: number;
 }
 
 export interface TeamStats {
@@ -110,6 +172,8 @@ export interface MatchPlayer {
   form: number;
   morale: number;
   injuryProne: number;
+  /** Sakatlıktan yeni dönmüş, maç eksiği olan oyuncunun tekrar sakatlanma çarpanı (1 = fazladan risk yok). */
+  relapse: number;
   temperament: number;
   /** Kondisyon 0..100; maç içinde düşer. */
   cond: number;
@@ -120,6 +184,14 @@ export interface MatchPlayer {
   offAt: number;
   /** Oyundan çıkarken oynadığı mevki (POS indeksi); sahadaysa ya da hiç oynamadıysa -1. */
   playedPos: number;
+  /**
+   * Mevkiye göre sahada kalınan süre (sn; indeks = POS). Maç puanı oyuncunun gerçekten oynadığı mevkilere
+   * ve sürelere göre hesaplanır (bkz. match/stints.ts). `stintPos`: o an oynadığı mevki (sahada değilse -1),
+   * `stintAt`: o mevkiye geçtiği an (`elapsed`).
+   */
+  posSec: number[];
+  stintPos: number;
+  stintAt: number;
   yellow: number;
   red: boolean;
   /** Maçta aldığı sakatlığın türü (-1 = yok). */
@@ -149,6 +221,16 @@ export interface MatchTeam {
   seen: number[];
   /** Kırmızı kartla boşalıp henüz ele alınmamış mevki (-1 = yok). */
   hole: number;
+  /** Oynadığı uzun top sayısı (rakip hoca sahada bunu görür; toplam pas `stats.passes`). */
+  longs: number;
+  /**
+   * Hocanın rakibin pas oyununa dair okuması: [maç önü tahmini, şimdiki kanı, hat kayması, pres kayması].
+   * Tahmin ve kanı 1 kısa, 2 karışık, 3 uzun; 0 bilinmiyor. Kaymalar bu okumaya dayanarak taktiğe eklenen
+   * adımlardır (hat -1 = geri çekildi, pres +1 = artırıldı); okuma değişince geri alınabilsin diye tutulur.
+   */
+  read: number[];
+  /** Maç önü planının gözleme dayanan kararları, üçlüler hâlinde [COACH türü, n, of, …] (başlama vuruşunda karar kaydına yazılır). */
+  log: number[];
   stats: TeamStats;
 }
 
@@ -170,6 +252,13 @@ export interface MatchState {
   /** Bu yarıda biriken duraklama (sn); uzatma süresini belirler. */
   stop: number;
   added: [number, number];
+  /**
+   * Turu belirleyen kupa maçında eşleşmenin bu maçtan önceki skoru [ev, deplasman] (tek maçta [0, 0]); 90 dakika
+   * sonunda toplam skor eşitse uzatma oynanır. Uzatma oynanmayan maçta (lig, grup, ilk maç, süper kupa) boş.
+   */
+  tieAgg: number[];
+  /** Uzatmaya gidildiyse normal sürenin skoru [ev, deplasman]; aksi halde boş. */
+  reg: number[];
   nextTick: number;
   score: [number, number];
   /** Topa sahip taraf ve topun yeri (hücum eden tarafın bakışıyla dilim 0..5, koridor 0..2). */
@@ -247,4 +336,6 @@ export interface MatchReport {
   att: number;
   /** Kupa maçı penaltılara gittiyse atışlar; gitmediyse null. Normal skor `score` içinde ayrı durur. */
   shootout: Shootout | null;
+  /** Uzatma oynandıysa normal sürenin (90 dk) skoru [ev, deplasman]; aksi halde boş. `score` uzatmayı da içerir. */
+  reg: number[];
 }

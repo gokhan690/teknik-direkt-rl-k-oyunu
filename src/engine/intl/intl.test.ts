@@ -163,7 +163,9 @@ describe('milli takımlar', () => {
           const late = new Set(onLeave.map((p) => p.id));
           const clubs = new Set(onLeave.filter((p) => p.clubId !== null).map((p) => p.clubId));
           until(kickoff);
-          const back = state.players.filter((p) => late.has(p.id) && p.clubId !== null && p.injury === null);
+          // Geçen sezondan kırmızı kart cezası taşıyan oyuncu izinden dönse de o cezayı çeker (kart kapsamı); burada
+          // sınanan izin olduğu için ceza taşıyanlar ayrı tutulur.
+          const back = state.players.filter((p) => late.has(p.id) && p.clubId !== null && p.injury === null && p.susp[0] === 0);
           const mates = state.players.filter((p) => !late.has(p.id) && p.clubId !== null && clubs.has(p.clubId) && p.injury === null);
           expect(back.every((p) => p.away === 0 && isAvailable(p, state.today))).toBe(true);
           expect(sharpOf(mates) - sharpOf(back)).toBeGreaterThan(5);

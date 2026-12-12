@@ -25,7 +25,13 @@ export function FixtureRow({ fixture, userClub, onClick }: { fixture: FixtureVie
         )}
         {fixture.cup && (
           <span className="max-w-full truncate text-[10px] text-muted" data-testid="fixture-cup">
-            {fixture.cup.pens.length === 2 ? t('cup.pens', { home: fixture.cup.pens[0], away: fixture.cup.pens[1] }) : t(`cup.short.${fixture.cup.kind}`)}
+            {fixture.cup.pens.length === 2
+              ? t('cup.pens', { home: fixture.cup.pens[0], away: fixture.cup.pens[1] })
+              : fixture.cup.tie && fixture.cup.tie.extra.length === 2
+                ? t('tie.short.extra')
+                : fixture.cup.tie && fixture.cup.leg === 2
+                  ? t('tie.short.agg', { home: fixture.cup.tie.agg[0], away: fixture.cup.tie.agg[1] })
+                  : t(`cup.short.${fixture.cup.kind}`)}
           </span>
         )}
       </span>

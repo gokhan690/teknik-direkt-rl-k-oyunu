@@ -3,6 +3,7 @@
 import { BALANCE } from '../balance';
 import { clamp } from '../core/detMath';
 import { POS_LINE } from '../model/attrs';
+import { lineShares, mainPosition, positionSeconds } from './stints';
 import { CT, type MatchPlayer, type MatchState } from './types';
 
 const R = BALANCE.rating;
@@ -14,45 +15,64 @@ export function minutesPlayed(ms: MatchState, p: MatchPlayer): number {
   return Math.max(1, Math.round((end - p.onAt) / 60));
 }
 
-/** Oyuncunun maçtaki mevkisi (POS indeksi); oynamadıysa -1. */
+/**
+ * Oyuncunun maçtaki mevkisi (POS indeksi): en uzun süre oynadığı yer; oynamadıysa -1. Maçı başka bir mevkide
+ * bitiren oyuncu (son dakikada kaleye geçen saha oyuncusu gibi) asıl oynadığı mevkiyle anılır.
+ */
 export function positionPlayed(ms: MatchState, index: number): number {
   const p = ms.players[index]!;
   if (p.onAt < 0) return -1;
+  const main = mainPosition(positionSeconds(ms, p));
+  if (main >= 0) return main;
   const team = ms.teams[p.side]!;
   if (p.slot >= 0) return team.tactic.slots[p.slot]!.pos;
-  // Oyundan çıktıysa çıkarken oynadığı mevki sayılır (yatkın olduğu mevki değil, gerçekten oynadığı yer).
+  // Süre kaydı yoksa (eski kayıttan süren maç) çıkarken oynadığı mevki, o da yoksa en yatkın olduğu mevki.
   if (p.playedPos >= 0) return p.playedPos;
   let best = 0;
   for (let i = 1; i < p.fam.length; i++) if (p.fam[i]! > p.fam[best]!) best = i;
   return best;
 }
 
+/** Hat katsayısı: oyuncunun her hatta geçirdiği süre payıyla ağırlıklı ortalama. */
+function blend(table: readonly number[], w: readonly number[]): number {
+  return table[0]! * w[0]! + table[1]! * w[1]! + table[2]! * w[2]! + table[3]! * w[3]!;
+}
+
+/**
+ * Maç puanı. Hat katsayıları (0 kaleci, 1 savunma, 2 orta saha, 3 hücum) oyuncunun gerçekten oynadığı mevkilere
+ * ve sürelere göre karışır: 70 dakika orta sahada, 20 dakika kalede duran oyuncu 7/9 orta saha, 2/9 kaleci
+ * katsayısıyla değerlendirilir (eskiden maçı bitirdiği mevkinin katsayıları bütün maça uygulanırdı).
+ */
 export function ratingOf(ms: MatchState, index: number): number {
   const p = ms.players[index]!;
   if (p.onAt < 0) return 0;
   const c = p.c;
-  const pos = positionPlayed(ms, index);
-  const line = pos < 0 ? 2 : POS_LINE[pos]!;
+  const seconds = positionSeconds(ms, p);
+  let w = lineShares(seconds);
+  if (w[0]! + w[1]! + w[2]! + w[3]! <= 0) {
+    const pos = positionPlayed(ms, index);
+    w = [0, 0, 0, 0];
+    w[pos < 0 ? 2 : POS_LINE[pos]!] = 1;
+  }
   const mine = ms.score[p.side]!;
   const theirs = ms.score[1 - p.side]!;
-  // Hat: 0 kaleci, 1 savunma, 2 orta saha, 3 hücum. Katsayı tabloları hatta göre seçilir.
-  const L = pos < 0 ? 2 : line;
   let r = 0;
-  r += c[CT.passOk]! * R.passOk[L]! - (c[CT.pass]! - c[CT.passOk]!) * R.passFail[L]!;
-  r += c[CT.key]! * R.key[L]!;
-  r += c[CT.dribOk]! * R.dribOk[L]! - (c[CT.drib]! - c[CT.dribOk]!) * R.dribFail[L]!;
-  r += c[CT.tackle]! * R.tackle[L]! + c[CT.intercept]! * R.intercept[L]! + c[CT.aerialWon]! * R.aerialWon[L]!;
-  r += c[CT.onTarget]! * R.onTarget[L]! - (c[CT.shot]! - c[CT.onTarget]!) * R.shotOff[L]!;
-  r += c[CT.goal]! * R.goal[L]! + c[CT.assist]! * R.assist[L]! + c[CT.save]! * R.save[L]!;
-  r -= c[CT.foul]! * R.foul + c[CT.lost]! * R.lost[L]!;
+  r += c[CT.passOk]! * blend(R.passOk, w) - (c[CT.pass]! - c[CT.passOk]!) * blend(R.passFail, w);
+  r += c[CT.key]! * blend(R.key, w);
+  r += c[CT.dribOk]! * blend(R.dribOk, w) - (c[CT.drib]! - c[CT.dribOk]!) * blend(R.dribFail, w);
+  r += c[CT.tackle]! * blend(R.tackle, w) + c[CT.intercept]! * blend(R.intercept, w) + c[CT.aerialWon]! * blend(R.aerialWon, w);
+  r += c[CT.onTarget]! * blend(R.onTarget, w) - (c[CT.shot]! - c[CT.onTarget]!) * blend(R.shotOff, w);
+  r += c[CT.goal]! * blend(R.goal, w) + c[CT.assist]! * blend(R.assist, w) + c[CT.save]! * blend(R.save, w);
+  r -= c[CT.foul]! * R.foul + c[CT.lost]! * blend(R.lost, w);
   r -= p.yellow > 0 ? R.yellow : 0;
   r -= p.red ? R.red : 0;
-  r -= c[CT.conceded]! * R.conceded[L]!;
+  r -= c[CT.conceded]! * blend(R.conceded, w);
   const minutes = minutesPlayed(ms, p);
-  if (c[CT.conceded] === 0 && minutes >= 60) r += R.cleanSheet[L]!;
+  if (c[CT.conceded] === 0 && minutes >= 60) r += blend(R.cleanSheet, w);
   // Kaleci, karşılaştığı pozisyonların kalitesine göre değerlendirilir: beklenenden az gol yediyse artı.
-  // Yalnızca kendisi kaledeyken gelen fırsatlar sayılır: değişen kaleciyi sonraki şutlar etkilemez.
-  if (L === 0 && minutes >= 60) r += clamp(c[CT.xgFaced]! - c[CT.conceded]!, -2, 2) * R.keeperXg;
+  // Yalnızca kendisi kaledeyken gelen fırsatlar sayılır: değişen kaleciyi sonraki şutlar etkilemez. Prim en az
+  // 60 dakika kalede duran oyuncuya verilir (kalede geçen süreye bakılır, sahada geçen toplam süreye değil).
+  if (seconds[0]! >= 3600) r += clamp(c[CT.xgFaced]! - c[CT.conceded]!, -2, 2) * R.keeperXg;
   if (mine > theirs) r += R.win;
   else if (mine < theirs) r -= R.loss;
   const weight = Math.min(1, minutes / R.fullMinutes);

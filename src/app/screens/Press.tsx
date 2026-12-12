@@ -9,6 +9,9 @@ import { FixtureRow } from '../ui/FixtureRow';
 import { Loading, SubHeader } from '../ui/SubHeader';
 import { Segment } from '../ui/Tabs';
 
+/** Kadro geneline dönük sorular (genel sorular, seriler, ağır mağlubiyet, tutmayan iddia): gruplar farklı karşılar. */
+const AUDIENCE_TOPICS = new Set([0, 1, 2, 3, 4, 5, 9, 10, 15, 16]);
+
 /** Basın toplantısı: maç önü/sonrası iki soru, her biri için yanıt tonu. Etki yanıttan sonra gösterilir. */
 export function Press() {
   const { t } = useTranslation();
@@ -34,6 +37,10 @@ export function Press() {
   };
   const signed = (value: number) => (value > 0 ? `+${value}` : String(value));
   const phase = view?.phase ?? 0;
+  // Tepkiler: doğrudan ilgili oyuncular tek tek; aynı açıklamayı kendi gözüyle dinleyen gruplar başlık altında.
+  const groups = [-1, 0, 1, 2]
+    .map((group) => ({ group, rows: (outcome?.reactions ?? []).filter((r) => r.group === group) }))
+    .filter((g) => g.rows.length > 0);
 
   return (
     <div data-testid="press">
@@ -43,6 +50,12 @@ export function Press() {
           <div className="overflow-hidden rounded-xl border border-line bg-surface">
             <FixtureRow fixture={view.fixture} userClub={userClub} />
           </div>
+        )}
+        {view && view.phase === 1 && view.story > 0 && (
+          <p className="rounded-xl border border-line bg-surface px-3 py-2 text-[13px] leading-snug" data-testid="press-story">
+            {t(`press.story.${view.story}`)}
+            {view.final && ` ${t(view.result === 2 ? 'press.storyFinal.won' : 'press.storyFinal.lost')}`}
+          </p>
         )}
         {outcome !== null ? (
           <div className="flex flex-col gap-3" data-testid="press-outcome">
@@ -63,11 +76,11 @@ export function Press() {
                 {t('press.pledgeMade', { player: outcome.pledge.name, date: formatDate(t, outcome.pledge.date, 'long') })}
               </p>
             )}
-            {outcome.reactions.length > 0 && (
-              <section data-testid="press-reactions">
-                <p className="mb-1 text-[13px] text-muted">{t('press.reactions')}</p>
+            {groups.map(({ group, rows }) => (
+              <section key={group} data-testid={group < 0 ? 'press-reactions' : 'press-group'}>
+                <p className="mb-1 text-[13px] text-muted">{group < 0 ? t('press.reactions') : t(`press.group.${group}`)}</p>
                 <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
-                  {outcome.reactions.map((r) => (
+                  {(group < 0 ? rows : rows.slice(0, 2)).map((r) => (
                     <li key={r.player} className="flex min-h-11 items-center gap-2 px-3 py-1.5">
                       <span className="min-w-0 flex-1 text-[14px] leading-snug">
                         {r.name}: {t(`press.reaction.${r.key}`)}
@@ -75,9 +88,12 @@ export function Press() {
                       <span className={`tabular-nums ${r.delta > 0 ? 'text-tier-3' : r.delta < 0 ? 'text-danger' : 'text-muted'}`}>{signed(r.delta)}</span>
                     </li>
                   ))}
+                  {group >= 0 && rows.length > 2 && (
+                    <li className="flex min-h-9 items-center px-3 text-[12px] text-muted">{t('press.groupMore', { count: rows.length - 2 })}</li>
+                  )}
                 </ul>
               </section>
-            )}
+            ))}
             <Button variant="primary" block className="h-12" onClick={() => navigate('/game/home', { replace: true })} data-testid="press-close">
               {t('common.close')}
             </Button>
@@ -90,7 +106,10 @@ export function Press() {
                 const q = view.questions[i];
                 const event = q?.event ?? false;
                 const tone = tones[i] ?? 1;
-                const params = { player: q?.player?.name ?? '', n: q?.n ?? 0, journalist: q?.journalist?.name ?? '' };
+                const params = {
+                  player: q?.player?.name ?? '', n: q?.n ?? 0, journalist: q?.journalist?.name ?? '', club: q?.club ?? '',
+                  why: q && q.why >= 0 ? t(`press.why.${q.why}`) : '',
+                };
                 const text = t(`press.topic.${topic}`, params);
                 return (
                   <section key={`${topic}-${i}`} className="rounded-xl border border-line bg-surface p-3" data-testid="press-question">
@@ -136,6 +155,9 @@ export function Press() {
               <Button variant="primary" block className="h-12" disabled={busy} onClick={() => void onAnswer()} data-testid="press-answer">
                 {t('press.answer')}
               </Button>
+              {view.topics.some((topic) => AUDIENCE_TOPICS.has(topic)) && (
+                <p className="text-center text-[12px] text-muted">{t('press.audienceHint')}</p>
+              )}
               <p className="text-center text-[12px] text-muted">{t('press.optional')}</p>
             </>
           )

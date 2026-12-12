@@ -13,8 +13,9 @@ import { MATCH_TICKS } from '../match/engine';
 import { WORKLOAD } from '../match/prepare';
 import { A, P } from '../model/attrs';
 import type { Club, Fixture, GameState, Player, Tactic } from '../model/state';
+import { relapseFactor } from '../player/injury';
 import { fixtureDisc } from '../player/stats';
-import { ratingAt } from '../player/rating';
+import { bestPosition, ratingAt } from '../player/rating';
 import { pickLineup, selectionScore } from '../tactics/select';
 import { cloneTactic } from '../tactics/tactic';
 import { benchFor, canPlay, squadOf } from '../world/lookup';
@@ -58,6 +59,84 @@ export interface RotationRow {
   /** Yerine en iyi oynayacak oyuncu (kadro dışı kalan en iyisi) ve o mevkideki puan farkı; yoksa null. */
   cover: number | null;
   gap: number;
+  /**
+   * Yük: son ağır maçından sıradaki maça kaç gün geçmiş olacak (yakın maç yoksa -1). 0..`gapDays` ise oyuncu bu
+   * maçla birlikte kısa aralıkla üst üste oynuyor demektir: `span` günde `run` maç (sonraki maç dahil).
+   */
+  since: number;
+  span: number;
+  run: number;
+  /**
+   * Sonraki maçtaki yorgunluk kaynaklı sakatlık riski, dinç oyuncuya göre yüzde fazlası: bu maçta oynarsa /
+   * dinlenirse (motorun yorgunluk çarpanının 90 dakikalık ortalaması; 0 = fazladan risk yok).
+   */
+  riskPlays: number;
+  riskRests: number;
+  /**
+   * Sakatlıktan yeni dönen oyuncu: döneli kaç gün oldu (yeni dönmediyse -1), maç hazırlığı ve bu maçtaki tekrar
+   * sakatlanma riskinin yüzde fazlası (maç eksiğinden; yorgunluk riskinden ayrıdır).
+   */
+  back: number;
+  sharp: number;
+  relapse: number;
+  /**
+   * Yedeğin rol farkı: asıl mevkisi, bu mevkiye yatkınlığı (0..20) ve asa göre en belirgin üstün / eksik yanı
+   * (STYLE indeksi; belirgin fark yoksa -1).
+   */
+  coverPos: number;
+  coverFam: number;
+  plus: number;
+  minus: number;
+}
+
+/** Oyun tarzı grupları (yedeğin asa göre farkı bu gruplarla anlatılır). Sıra arayüz anahtarıdır. */
+export const STYLE: readonly (readonly number[])[] = [
+  [A.pace, A.acceleration],
+  [A.strength, A.jumping, A.heading],
+  [A.passing, A.vision, A.firstTouch],
+  [A.tackling, A.marking, A.positioning],
+  [A.finishing, A.offTheBall, A.composure],
+  [A.stamina, A.workRate],
+];
+
+function styleOf(player: Player, group: readonly number[]): number {
+  let sum = 0;
+  for (const a of group) sum += player.attrs[a]!;
+  return sum / group.length;
+}
+
+/** Yedeğin asa göre en belirgin üstün ve eksik yanı [artı, eksi] (fark `styleGap` altındaysa -1). */
+export function styleDiff(starter: Player, cover: Player): [number, number] {
+  let plus = -1;
+  let minus = -1;
+  let top = R.styleGap;
+  let low = -R.styleGap;
+  STYLE.forEach((group, i) => {
+    const d = styleOf(cover, group) - styleOf(starter, group);
+    if (d >= top) {
+      top = d + 1e-9;
+      plus = i;
+    }
+    if (d <= low) {
+      low = d - 1e-9;
+      minus = i;
+    }
+  });
+  return [plus, minus];
+}
+
+/**
+ * `cond` kondisyonla başlayıp 90 dakikada `drain` kadar düşen oyuncunun yorgunluk kaynaklı sakatlık riskinin
+ * dinç oyuncuya göre yüzde fazlası: motorun dilim başına çarpanının (kondisyon 70'in altında 1 + (70 − k) / 40,
+ * bkz. match/engine.ts `fatigueTick`) maç boyunca ortalaması.
+ */
+export function fatigueRisk(cond: number, drain: number): number {
+  const end = cond - drain;
+  if (end >= 70 || drain <= 0) return cond >= 70 ? 0 : Math.round(((70 - cond) / 40) * 100);
+  const from = Math.max(0, Math.min(1, (cond - 70) / drain));
+  // [from, 1] aralığında (70 − cond + drain·t) / 40 integrali.
+  const area = ((70 - cond) * (1 - from) + (drain * (1 - from * from)) / 2) / 40;
+  return Math.round(area * 100);
 }
 
 export interface RotationOption {
@@ -166,10 +245,20 @@ export function rotationOf(state: GameState): Rotation | null {
         cover = q;
       }
     }
+    const ifPlays = plays(p, pos);
+    const ifRests = rests(p);
+    const drain = matchDrain(p, pos, club.tactic);
+    const since = p.played > 0 && next.day - p.played <= R.gapDays ? Math.max(0, next.day - p.played) : -1;
+    const returned = p.back > 0 && next.day - p.back < S.backDays ? Math.max(0, next.day - p.back) : -1;
+    const [plus, minus] = cover && pos !== P.GK ? styleDiff(p, cover) : [-1, -1];
     rows.push({
-      id: p.id, pos, cond: p.cond, ifPlays: plays(p, pos), ifRests: rests(p),
+      id: p.id, pos, cond: p.cond, ifPlays, ifRests,
       cover: cover ? cover.id : null,
       gap: cover ? Math.max(0, Math.round((ratingAt(p.attrs, p.pos, pos) - ratingAt(cover.attrs, cover.pos, pos)) / 2)) : 0,
+      since, span: since < 0 ? gap : since + gap, run: since < 0 ? 2 : 3,
+      riskPlays: fatigueRisk(ifPlays, drain), riskRests: fatigueRisk(ifRests, drain),
+      back: returned, sharp: Math.round(p.sharp), relapse: Math.round((relapseFactor(p.back, p.sharp, next.day) - 1) * 100),
+      coverPos: cover ? bestPosition(cover.attrs, cover.pos) : -1, coverFam: cover ? cover.pos[pos]! : 0, plus, minus,
     });
   });
 

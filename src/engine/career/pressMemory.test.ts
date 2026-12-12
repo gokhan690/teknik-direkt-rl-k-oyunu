@@ -115,12 +115,13 @@ describe('basın hafızası: kaptan senaryosu', () => {
     expect(outcome.reactions[0]).toMatchObject({ player: captain.id });
     expect(outcome.reactions[0]!.delta).toBeGreaterThan(0);
     expect(captain.morale).toBe(Math.min(100, morale + outcome.morale + outcome.reactions[0]!.delta));
-    expect(state.media.pledges).toEqual([{ player: captain.id, journalist: state.media.journalists.find((j) => j.outlet === OUTLET.local)!.id, made: state.today, due: outcome.pledge!.due, missed: 0 }]);
-    expect(state.media.log[state.media.log.length - 1]).toMatchObject({ topic: PRESS_EVENT.captainBenched, player: captain.id, tone: 2, pledge: PLEDGE.open });
+    expect(state.media.pledges).toEqual([{ player: captain.id, journalist: state.media.journalists.find((j) => j.outlet === OUTLET.local)!.id, made: state.today, due: outcome.pledge!.due, missed: 0, excuse: -1 }]);
+    // Aynı toplantıda başka konular da kaydedilebilir; kaptan sorusunun kaydı bugünün kayıtları arasındadır.
+    expect(state.media.log.find((m) => m.day === state.today && m.topic === PRESS_EVENT.captainBenched)).toMatchObject({ topic: PRESS_EVENT.captainBenched, player: captain.id, tone: 2, pledge: PLEDGE.open });
     const media = runQuery(state, 'media');
     expect(media.pledges).toHaveLength(1);
     expect(media.pledges[0]).toMatchObject({ player: { id: captain.id } });
-    expect(media.memory[0]).toMatchObject({ topic: PRESS_EVENT.captainBenched, tone: 2, pledge: PLEDGE.open });
+    expect(media.memory.find((m) => m.topic === PRESS_EVENT.captainBenched)).toMatchObject({ topic: PRESS_EVENT.captainBenched, tone: 2, pledge: PLEDGE.open });
     // Söz kayıttan sonra da durur.
     const copy = deserializeGame(serializeGame(state));
     expect(copy.media).toEqual(state.media);

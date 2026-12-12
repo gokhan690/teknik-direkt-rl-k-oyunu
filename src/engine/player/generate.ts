@@ -8,10 +8,10 @@ import { clamp } from '../core/detMath';
 import { fromYmd, toYmd, type Day } from '../core/gameDate';
 import type { Rng } from '../core/rng';
 import {
-  A, ATTR_COUNT, ATTR_MAX, ATTR_MIN, HIDDEN_COUNT, P, POS_AFFINITY, POS_COUNT, POS_MAX, POS_NATURAL, POS_WEIGHTS,
+  A, ATTR_COUNT, ATTR_MAX, ATTR_MIN, HIDDEN_COUNT, P, POS_AFFINITY, POS_COUNT, POS_MAX, POS_NATURAL, POS_WEIGHTS, POS_WEIGHT_SUMS,
 } from '../model/attrs';
 import type { Player, PlayerStats } from '../model/state';
-import { computeCa, positionRating } from './rating';
+import { bestPosition, computeCa, naturalPositions, positionRating } from './rating';
 
 export interface PlayerSpec {
   id: number;
@@ -85,6 +85,61 @@ export function generateAttrs(
   return attrs;
 }
 
+/**
+ * Özellikleri, oyuncunun görünen geneli hedefe otursun diye ayarlar: en yatkın mevkideki mevki puanı hedefe
+ * (±0,3) getirilir; ikinci bir doğal mevki hedefi aşıyorsa o mevkiye daha çok yarayan özellikler indirilir.
+ * `locked` özelliklere (pakette ölçülmüş değerler) dokunulmaz. Rastlantı kullanmaz.
+ */
+export function fitToTarget(attrs: number[], posFam: readonly number[], target: number, locked: readonly boolean[] | null = null): void {
+  const free = (i: number): boolean => locked === null || locked[i] !== true;
+  for (let pass = 0; pass < 24; pass++) {
+    const b = bestPosition(attrs, posFam);
+    const wb = POS_WEIGHTS[b]!;
+    let diff = target - positionRating(attrs, b);
+    if (diff <= -1 || diff >= 1) {
+      const step = diff > 0 ? Math.floor(diff) : Math.ceil(diff);
+      let moved = false;
+      for (let i = 0; i < ATTR_COUNT; i++) {
+        if (wb[i]! <= 0 || !free(i)) continue;
+        const next = clamp(attrs[i]! + step, ATTR_MIN, ATTR_MAX);
+        if (next !== attrs[i]) moved = true;
+        attrs[i] = next;
+      }
+      if (moved) continue;
+    }
+    // İnce ayar: tek tek özellik adımlarıyla ±0,3 içine.
+    for (let guard = 0; guard < 4 * ATTR_COUNT && (diff > 0.3 || diff < -0.3); guard++) {
+      const i = guard % ATTR_COUNT;
+      if (wb[i]! <= 0 || !free(i)) continue;
+      const next = attrs[i]! + (diff > 0 ? 1 : -1);
+      if (next < ATTR_MIN || next > ATTR_MAX) continue;
+      attrs[i] = next;
+      diff = target - positionRating(attrs, b);
+    }
+    let m = -1;
+    let top = target + 0.5;
+    for (const p of naturalPositions(posFam)) {
+      if (p === b) continue;
+      const r = positionRating(attrs, p);
+      if (r >= top) {
+        top = r;
+        m = p;
+      }
+    }
+    if (m < 0) return;
+    const wm = POS_WEIGHTS[m]!;
+    const cut = Math.max(1, Math.round((top - target) * 2));
+    let moved = false;
+    for (let i = 0; i < ATTR_COUNT; i++) {
+      if (!free(i) || wm[i]! / POS_WEIGHT_SUMS[m]! <= wb[i]! / POS_WEIGHT_SUMS[b]!) continue;
+      const next = clamp(attrs[i]! - cut, ATTR_MIN, ATTR_MAX);
+      if (next !== attrs[i]) moved = true;
+      attrs[i] = next;
+    }
+    if (!moved) return;
+  }
+}
+
 export function generatePositions(rng: Rng, natural: number, versatility: number): number[] {
   const row = POS_AFFINITY[natural]!;
   const out = new Array<number>(POS_COUNT);
@@ -105,49 +160,52 @@ export function generatePositions(rng: Rng, natural: number, versatility: number
   return out;
 }
 
-export function createPlayer(rng: Rng, spec: PlayerSpec): Player {
-  const hidden = new Array<number>(HIDDEN_COUNT);
-  for (let i = 0; i < HIDDEN_COUNT; i++) hidden[i] = clamp(Math.round(rng.normal(11, 3.6)), 1, 20);
-  const attrs = generateAttrs(rng, spec.pos, clamp(spec.ca, 15, 195), spec.plus, spec.minus);
-  const pos = generatePositions(rng, spec.pos, hidden[7]!);
-  for (const alt of spec.alt ?? []) if (alt !== spec.pos) pos[alt] = Math.max(pos[alt]!, POS_NATURAL);
-  const ca = computeCa(attrs, pos);
-  const today = toYmd(spec.today);
-  // Doğum günü yıl içine yayılır; yaş bugün itibarıyla `spec.age` olur.
-  const birthMonth = rng.int(1, 12);
-  const birthDom = rng.int(1, 28);
-  const hadBirthday = birthMonth < today.month || (birthMonth === today.month && birthDom <= today.day);
-  const birth = fromYmd(today.year - spec.age - (hadBirthday ? 0 : 1), birthMonth, birthDom);
-  const [hMin, hMax] = HEIGHT[spec.pos]!;
-  const footRoll = rng.float();
-  const rolledHeight = rng.int(hMin, hMax);
-  const generatedHeight = spec.height ?? rolledHeight;
-  const leftChance = LEFT_SIDED.has(spec.pos) ? 0.62 : 0.14;
+/** Hazır parçalardan oyuncu kaydı: kimlik, doğum günü, beden ve özellikler verilir; kalan alanlar başlangıç değerini alır. */
+export interface PlayerParts {
+  id: number;
+  first: string;
+  last: string;
+  nation: number;
+  birth: Day;
+  foot: 0 | 1 | 2;
+  height: number;
+  attrs: number[];
+  pos: number[];
+  hidden: number[];
+  /** Hedef potansiyel (yetenekten küçükse yeteneğe çekilir). */
+  pa: number;
+  today: Day;
+}
+
+export function assemblePlayer(parts: PlayerParts): Player {
+  const ca = computeCa(parts.attrs, parts.pos);
   return {
-    id: spec.id,
-    first: spec.first,
-    last: spec.last,
-    nation: spec.nation,
-    birth,
-    foot: spec.foot ?? (footRoll < 0.07 ? 2 : footRoll < 0.07 + leftChance ? 1 : 0),
-    height: generatedHeight,
-    attrs,
-    pos,
-    hidden,
+    id: parts.id,
+    first: parts.first,
+    last: parts.last,
+    nation: parts.nation,
+    birth: parts.birth,
+    foot: parts.foot,
+    height: parts.height,
+    attrs: parts.attrs,
+    pos: parts.pos,
+    hidden: parts.hidden,
     ca,
-    pa: clamp(Math.max(spec.pa, ca), 1, 200),
+    pa: clamp(Math.max(parts.pa, ca), 1, 200),
     cond: 100,
     sharp: 70,
     played: 0,
     away: 0,
+    back: 0,
     morale: 60,
     form: [],
     injury: null,
     susp: [0, 0, 0],
     yellowAcc: [0, 0, 0],
+    suspRed: [0, 0, 0],
     clubId: null,
     contract: null,
-    joined: spec.today,
+    joined: parts.today,
     focus: 0,
     retrain: -1,
     known: 0,
@@ -164,7 +222,41 @@ export function createPlayer(rng: Rng, spec: PlayerSpec): Player {
     stats: emptyStats(),
     lines: [],
     history: [],
+    seasonAvail: null,
     deals: [],
     data: null,
   };
+}
+
+/** Mevkiye göre boy aralığı (cm). */
+export function heightRange(pos: number): readonly [number, number] {
+  return HEIGHT[pos]!;
+}
+
+/** Mevkiye göre sol ayaklı olma olasılığı. */
+export function leftFootChance(pos: number): number {
+  return LEFT_SIDED.has(pos) ? 0.62 : 0.14;
+}
+
+export function createPlayer(rng: Rng, spec: PlayerSpec): Player {
+  const hidden = new Array<number>(HIDDEN_COUNT);
+  for (let i = 0; i < HIDDEN_COUNT; i++) hidden[i] = clamp(Math.round(rng.normal(11, 3.6)), 1, 20);
+  const attrs = generateAttrs(rng, spec.pos, clamp(spec.ca, 15, 195), spec.plus, spec.minus);
+  const pos = generatePositions(rng, spec.pos, hidden[7]!);
+  for (const alt of spec.alt ?? []) if (alt !== spec.pos) pos[alt] = Math.max(pos[alt]!, POS_NATURAL);
+  const today = toYmd(spec.today);
+  // Doğum günü yıl içine yayılır; yaş bugün itibarıyla `spec.age` olur.
+  const birthMonth = rng.int(1, 12);
+  const birthDom = rng.int(1, 28);
+  const hadBirthday = birthMonth < today.month || (birthMonth === today.month && birthDom <= today.day);
+  const birth = fromYmd(today.year - spec.age - (hadBirthday ? 0 : 1), birthMonth, birthDom);
+  const [hMin, hMax] = HEIGHT[spec.pos]!;
+  const footRoll = rng.float();
+  const rolledHeight = rng.int(hMin, hMax);
+  const leftChance = leftFootChance(spec.pos);
+  return assemblePlayer({
+    id: spec.id, first: spec.first, last: spec.last, nation: spec.nation, birth,
+    foot: spec.foot ?? (footRoll < 0.07 ? 2 : footRoll < 0.07 + leftChance ? 1 : 0),
+    height: spec.height ?? rolledHeight, attrs, pos, hidden, pa: spec.pa, today: spec.today,
+  });
 }

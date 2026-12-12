@@ -18,8 +18,11 @@ describe('görünüm ölçekleri', () => {
     expect(toAttr(135)).toBe(14);
     expect(toAttr(200)).toBe(20);
     expect(toAttr(999)).toBe(20);
-    expect(toOverall(124)).toBe(62);
-    expect(toOverall(0)).toBe(1);
+    // Genel puan paket ölçeğindedir: iç = −62 + 2,5 × genel (paket 88 ↔ iç 158).
+    expect(toOverall(158)).toBe(88);
+    expect(toOverall(124)).toBe(74);
+    expect(toOverall(-500)).toBe(1);
+    expect(toOverall(999)).toBe(99);
     expect(toStars(30)).toBe(1);
     expect(toStars(180)).toBe(10);
     expect(repStars(7600)).toBe(8);

@@ -294,8 +294,8 @@ describe('maç motoru — oyuncu talimatları ve hücum yönü', () => {
 
 describe('maç motoru — takım talimatları (kontra, karşı baskı, ofsayt tuzağı, zaman geçirme, genişlik)', () => {
   /** Ev sahibinin 30 maçtaki toplamı; `tune` her iki takımın taktiğini ayarlar. */
-  function total(tune: (ms: MatchState) => void, measure: (ms: MatchState) => number, verbose = false): number {
-    const g = newGame('takim-talimati');
+  function total(tune: (ms: MatchState) => void, measure: (ms: MatchState) => number, verbose = false, seed = 'takim-talimati'): number {
+    const g = newGame(seed);
     for (const m of g.managers) Object.assign(m, { risk: 3, adapt: 1 });
     let sum = 0;
     for (let i = 0; i < 120; i++) {
@@ -324,7 +324,14 @@ describe('maç motoru — takım talimatları (kontra, karşı baskı, ofsayt tu
 
   it('kontra atak takımı daha dikine oynatır: daha çok ara pası (ofsayt) ve daha az pas', () => {
     const counter = (ms: MatchState) => void (ms.teams[0].tactic.counter = 1);
-    expect(total(counter, (ms) => ms.teams[0].stats.offsides)).toBeGreaterThan(total(none, (ms) => ms.teams[0].stats.offsides));
+    // Ara pası denemesi = yerine ulaşan ara pası + ofsayta takılan. Yalnız ofsayt sayısı 120 maçta ±%5 oynar
+    // (ölçüm: altı tohumda fark −6 … +42); deneme sayısı etkiyi doğrudan ve kararlı gösterir.
+    const through = (ms: MatchState) =>
+      ms.events.filter((e) => e.t === EV.entry && e.s === 0 && e.x === ENTRY.through).length + ms.teams[0].stats.offsides;
+    // İki dünyada toplanır: tek tohumda etki dünyaya göre −2 … +68 oynar (A2 sonrası ölçüm: tohum `takim-talimati` 438/440,
+    // `b` 492/424, `a` 417/396, `c` 436/395); toplam yön kararlıdır.
+    const both = (tune: (ms: MatchState) => void) => total(tune, through, true) + total(tune, through, true, 'b');
+    expect(both(counter)).toBeGreaterThan(both(none));
     expect(total(counter, (ms) => ms.teams[0].stats.passes)).toBeLessThan(total(none, (ms) => ms.teams[0].stats.passes));
   });
 

@@ -1,7 +1,7 @@
 /** Taktik ekranının görünümü ve arayüzün ihtiyaç duyduğu sabit kataloglar (diziliş, rol, mevki adları). */
 
 import { LEDGER_INCOME_COUNT, LEDGER_KEYS } from '../finance/ledger';
-import { COACH, ENTRY, EV, SHOT } from '../match/types';
+import { COACH, ENTRY, EV, OUTCOME, SHOT } from '../match/types';
 import { ATTR_GROUPS, ATTR_KEYS, POS_COUNT, POS_KEYS, POS_LINE, POS_NATURAL } from '../model/attrs';
 import type { GameState, Tactic } from '../model/state';
 import { INJURIES } from '../player/injury';
@@ -35,6 +35,8 @@ export interface CatalogView {
   /** Tehlikeli giriş türleri (ENTRY) ve YZ menajer hamleleri (COACH): sayı → ad. */
   entries: string[];
   coach: string[];
+  /** Pozisyon sonuçları (OUTCOME): sayı → ad (0 boştur). */
+  outcomes: string[];
 }
 
 /** `{ ad: sayı }` tablosunu sayıya göre sıralı ad dizisine çevirir. */
@@ -60,6 +62,7 @@ export function catalogView(): CatalogView {
     shots: namesByIndex(SHOT),
     entries: namesByIndex(ENTRY),
     coach: namesByIndex(COACH),
+    outcomes: namesByIndex(OUTCOME),
   };
 }
 

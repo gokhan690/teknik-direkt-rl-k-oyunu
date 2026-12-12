@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next';
 import type { CatalogView, InboxItemView } from '../../engine';
+import { boardReviewText, signed } from './board';
 import { cupName, cupStage } from './cup';
 import { formatMoney } from './format';
 
@@ -20,6 +21,12 @@ export function inboxParams(t: TFunction, item: Pick<InboxItemView, 'params'>, c
   if (typeof out.cup === 'number') out.cup = cupName(t, { kind: out.cup, nationName: String(out.nation ?? '') });
   if (typeof out.left === 'number') out.stage = cupStage(t, out.left);
   if (typeof out.home === 'number') out.venue = t(`cup.venue.${out.home}`);
+  if (typeof out.why === 'number') out.why = t(`press.why.${out.why}`);
+  // Yönetimin sezon değerlendirmesi: lig, kıta kupası, kupa ve bütçe ayrı satırlarda, her biri kendi payıyla.
+  if (typeof out.league === 'number' && typeof out.total === 'number') {
+    out.review = boardReviewText(t, out);
+    out.total = signed(out.total);
+  }
   return out;
 }
 

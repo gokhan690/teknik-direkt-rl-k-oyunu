@@ -12,6 +12,9 @@ import { runQuery } from '../sim/queries';
 import { play } from '../testkit';
 import { toYmd } from '../core/gameDate';
 import { builtinPack, packOf } from './pack';
+import { executeTransfer } from '../transfer/market';
+import { cashDeal } from '../transfer/deal';
+import { standardTerms } from '../transfer/contract';
 
 type Raw = DataPack & { nations: DataPack['nations'] };
 const clone = () => JSON.parse(JSON.stringify(DEFAULT_PACK)) as Raw;
@@ -33,31 +36,56 @@ const byKey = (state: GameState, key: string): Player | undefined => state.playe
 /** Yerleşik paketin kopyası: resmî kaynak tanımlı, ilk takımın ilk iki oyuncusu belgeli. */
 function sourced(): { pack: Raw; a: PackSquadPlayer; b: PackSquadPlayer } {
   const pack = clone();
+  // Yerleşik paketin kendi kaynaklı kayıtları çıkarılır: sayımlar yalnız aşağıdaki iki oyuncuyu ölçer.
+  for (const nation of pack.nations) {
+    for (const league of nation.leagues) {
+      for (const t of league.teams ?? []) {
+        delete t.squad;
+        for (const p of t.players) {
+          delete p.facts;
+          delete p.deal;
+          delete p.link;
+          delete p.move;
+          delete p.loan;
+        }
+      }
+    }
+  }
   pack.id = 'test-belgeli';
   pack.dataVersion = '2027.01';
   pack.dataDate = '2027-01-15';
   pack.sources = [
-    { id: 'kap', name: 'KAP bildirimi', kind: 'kap' },
-    { id: 'tff', name: 'Federasyon lisans kaydı', kind: 'federation' },
+    { id: 'kap', name: 'KAP bildirimi', kind: 'kap', url: 'https://www.kap.org.tr/tr/Bildirim/1' },
+    { id: 'tff', name: 'Federasyon lisans kaydı', kind: 'federation', url: 'https://www.tff.org/' },
     { id: 'gazete', name: 'Basın haberi', kind: 'press' },
   ];
   pack.rates = { TRY: 50 };
   const [a, b] = team(pack).players as [PackSquadPlayer, PackSquadPlayer];
   a.id = 'tr:belgeli-bir';
   a.facts = { name: { src: 'tff', date: '2026-09-01' }, born: { src: 'tff', date: '2026-09-01' }, club: { src: 'kap', date: '2026-08-20' }, height: { src: 'gazete', date: '2026-08-21' } };
-  a.deal = { wage: 52_000_000, signing: 10_000_000, bonus: 5_000_000, cur: 'TRY', net: false, until: 2029, option: 1, src: 'kap', date: '2026-08-20' };
-  b.deal = { wage: 30_000_000, cur: 'TRY', net: false, until: 2030, src: 'gazete', date: '2026-08-22' };
+  // Sözleşmeler kariyer başlangıcından (1 Temmuz 2026) önce açıklanmıştır; sonra açıklanan başlangıçta uygulanmaz.
+  a.deal = { wage: 52_000_000, signing: 10_000_000, bonus: 5_000_000, cur: 'TRY', net: false, until: 2029, option: 1, src: 'kap', date: '2026-06-20' };
+  b.deal = { wage: 30_000_000, cur: 'TRY', net: false, until: 2030, src: 'gazete', date: '2026-06-22' };
   return { pack, a, b };
 }
 
 describe('veri paketi: sürüm, kaynak ve kimlik', () => {
-  it('yerleşik paket sürümlü ve tarihlidir; hiçbir alanı doğrulanmış değildir', () => {
-    expect(packDataInfo(DEFAULT_PACK)).toEqual({ version: '2026.12', date: '2026-12-10' });
+  it('yerleşik paket sürümlü ve tarihlidir; doğrulanmış alanlar yalnız kaynağa bağlanan Süper Lig oyuncularındadır', () => {
+    expect(packDataInfo(DEFAULT_PACK)).toEqual({ version: '2026.12', date: '2026-12-11' });
     const cover = packCoverage(DEFAULT_PACK);
     expect(cover.players).toBeGreaterThan(5000);
-    expect(cover.verified.every((n) => n === 0)).toBe(true);
-    expect(cover.deals + cover.dealsUnverified).toBe(0);
-    expect(cover.verifiedPct).toBe(0);
+    // Önceki sürüm: 0 doğrulanmış alan, 0 açıklanan sözleşme. Şimdi 74 oyuncu kulüp sitesine bağlı, 31 KAP sözleşmesi.
+    const at = (field: string) => ['name', 'born', 'nat', 'pos', 'height', 'foot', 'club'].indexOf(field);
+    expect(cover.verified[at('pos')]).toBe(74);
+    expect(cover.verified[at('club')]).toBe(61);
+    expect(cover.verified[at('name')]).toBe(0);
+    expect(cover.deals).toBe(31);
+    expect(cover.dealsUnverified).toBe(0);
+    expect(cover.verifiedPct).toBeGreaterThan(0);
+    expect(cover.verifiedPct).toBeLessThan(1);
+    for (const nation of DEFAULT_PACK.nations.slice(1)) {
+      for (const league of nation.leagues) for (const t of league.teams ?? []) for (const p of t.players) expect(p.facts ?? p.deal ?? p.link).toBeUndefined();
+    }
   });
 
   it('kalıcı kimlik: tekildir, kulübe bağlı değildir, paket sürümleri arasında aynı kalır', () => {
@@ -113,16 +141,17 @@ describe('veri paketi: kariyere uygulanışı', () => {
   it('paket oyuncusu künyesini taşır; üretilen oyuncunun künyesi yoktur', () => {
     const g = start(undefined);
     const keys = packKeys(DEFAULT_PACK);
-    const first = team(DEFAULT_PACK).players[0]!;
+    // Kaynağa bağlanmamış bir kulübün (paketin 2. takımı) ilk oyuncusu: künye var, doğrulanmış alan yok.
+    const first = team(DEFAULT_PACK, 1).players[0]!;
     const p = byKey(g, keys.get(first)!)!;
     expect(p.last).toBe(first.last);
-    expect(p.data).toEqual({ key: keys.get(first), facts: [], deal: null });
+    expect(p.data).toEqual({ key: keys.get(first), facts: [], deal: null, bdEst: true, measured: [] });
     expect(g.players.some((x) => x.data === null)).toBe(true);
     expect(stateProblems(g)).toEqual([]);
     const info = runQuery(g, 'dataInfo', {});
     expect(info.version).toBe('2026.12');
     expect(info.packPlayers + info.generated).toBe(g.players.length);
-    expect(info.verifiedPct).toBe(0);
+    expect(info.verifiedPct).toBeGreaterThan(0);
   });
 
   it('doğrulanmış açıklama sözleşmeye işlenir; doğrulanmayan yalnızca tahmin olarak görünür', () => {
@@ -152,12 +181,13 @@ describe('veri paketi: kariyere uygulanışı', () => {
     expect(info.custom).toBe(true);
   });
 
-  it('net açıklanan ya da kuru bilinmeyen ücret çevrilmez', () => {
+  it('net açıklanan ücretin brütü tahmin edilir (açıklanan tutar korunur); kuru bilinmeyen ücret çevrilmez', () => {
     const { pack, a } = sourced();
     a.deal = { ...a.deal!, net: true };
     const net = byKey(start(pack), 'tr:belgeli-bir')!;
-    expect(net.contract!.wage).not.toBe(20_000);
-    expect(net.data!.deal!.net).toBe(true);
+    // Yıllık 52 Mn TL net → brüt 65 Mn TL (stopaj %20) → kur 50 ile 1,3 Mn avro → haftalık 25 bin avro.
+    expect(net.contract!.wage).toBe(25_000);
+    expect(net.data!.deal).toMatchObject({ wage: 52_000_000, net: true, cost: 25_000, costMethod: 'netGrossUp' });
     const second = sourced();
     second.a.deal = { ...second.a.deal!, cur: 'USD' };
     const usd = byKey(start(second.pack), 'tr:belgeli-bir')!;
@@ -206,4 +236,45 @@ describe('veri güncellemesi yalnızca yeni kariyere uygulanır', () => {
     expect(byKey(fresh, key)!.clubId).not.toBe(byKey(start(undefined, 'guncelleme'), key)!.clubId);
     expect(packOf(fresh).nations[0]!.foreignLimit).toBe(8);
   });
+});
+
+describe('veri güncellemesi süren kariyerdeki satışı geri almaz', () => {
+  it('satılan kayıtlı oyuncu, paket güncellense de kaydı yüklenip sezon devrilince yeni kulübünde kalır', () => {
+    const g = start(undefined, 'guncelleme-satis');
+    const seller = g.clubs[0]!;
+    const buyer = g.clubs[1]!;
+    const sold = g.players.find((p) => p.clubId === seller.id && typeof p.data?.key === 'string')!;
+    const key = sold.data!.key;
+    executeTransfer(g, sold, buyer, cashDeal(5_000_000), standardTerms(g, sold, buyer, 3));
+    expect(sold.clubId).toBe(buyer.id);
+    const fee = g.transfers.history.find((t) => t.player === sold.id && t.kind === 'transfer')!;
+    expect(fee).toMatchObject({ from: seller.id, to: buyer.id });
+
+    const envelope = JSON.parse(JSON.stringify(serializeGame(g)));
+    // Yeni uygulama sürümü: yerleşik paket güncellenir ve oyuncuyu yine eski kulübünün kadrosunda listeler.
+    const saved = JSON.parse(JSON.stringify(DEFAULT_PACK)) as Raw;
+    const live = DEFAULT_PACK as Raw;
+    try {
+      live.dataVersion = '2027.07';
+      live.dataDate = '2027-07-01';
+      const loaded = deserializeGame(envelope);
+      const again = byKey(loaded, key)!;
+      expect(again.clubId).toBe(buyer.id);
+      expect(again.contract).toEqual(sold.contract);
+      expect(loaded.clubs[0]!.squad).not.toContain(again.id);
+      // Sezon devri paketi yeniden okur (lig kuralları); kadro ve satış kaydı yerinde kalır.
+      const season = loaded.season;
+      while (loaded.season === season) play(loaded, 30);
+      // Oyuncu sonradan başka yere gidebilir ya da emekli olabilir; eski kulübüne paket yüzünden dönmez.
+      const after = byKey(loaded, key);
+      if (after) {
+        expect(after.deals.some((d) => d.from === seller.id && d.to === buyer.id)).toBe(true);
+        expect(after.deals.filter((d) => d.to === seller.id && d.day > fee.day)).toEqual([]);
+      }
+      expect(stateProblems(loaded)).toEqual([]);
+    } finally {
+      Object.assign(live, { dataVersion: saved.dataVersion, dataDate: saved.dataDate });
+    }
+    expect(packDataInfo(DEFAULT_PACK).version).toBe(saved.dataVersion);
+  }, 60000);
 });

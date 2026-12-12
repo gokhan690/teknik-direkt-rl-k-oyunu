@@ -45,8 +45,8 @@ export interface Commands {
   defaultPack: { args: NoArgs; result: DataPack };
   /** Paketi doğrular; geçersizse `pack.invalid` hatası, geçerliyse özeti. */
   checkPack: { args: { pack: unknown }; result: PackStats };
-  /** `nations`: dünyaya alınacak ülkeler; `active`: maçları tam motorla oynanacaklar (verilmezse yalnızca kulübün ülkesi). */
-  newGame: { args: { seed: string; managerName: string; clubId: number; nations?: number[]; active?: number[]; pack?: unknown }; result: null };
+  /** `nations`: dünyaya alınacak ülkeler; `active`: maçları tam motorla oynanacaklar (verilmezse yalnızca kulübün ülkesi); `background`: yalnız kıta kupaları için hafif kadroyla katılan ülkeler. */
+  newGame: { args: { seed: string; managerName: string; clubId: number; nations?: number[]; active?: number[]; pack?: unknown; background?: number[] }; result: null };
   closeGame: { args: NoArgs; result: null };
   advance: { args: { maxDays?: number }; result: AdvanceResult };
   markInboxRead: { args: { id: number | 'all' }; result: null };

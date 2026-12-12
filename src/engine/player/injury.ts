@@ -1,5 +1,7 @@
 /** Sakatlık türleri. Sıra kayıt formatının parçasıdır; yeni tür sona eklenir. */
 
+import { BALANCE } from '../balance';
+import { clamp } from '../core/detMath';
 import type { Rng } from '../core/rng';
 
 export interface InjuryKind {
@@ -32,4 +34,18 @@ export function pickInjuryKind(rng: Rng): number {
 export function injuryDays(rng: Rng, kind: number): number {
   const injury = INJURIES[kind] ?? INJURIES[0]!;
   return rng.int(injury.min, injury.max);
+}
+
+/**
+ * Tekrar sakatlanma çarpanı (1 = fazladan risk yok). Sakatlıktan döneli `backDays` günden az olmuş ve maç
+ * eksiği olan (maç hazırlığı düşük) oyuncunun riski artar: dönüş gününde ve maç hazırlığı tabandayken en çok
+ * `1 + backRisk`. Yorgunluktan gelen risk bundan ayrıdır (kondisyona bakar, bkz. match/engine.ts `fatigueTick`).
+ */
+export function relapseFactor(back: number, sharp: number, today: number): number {
+  const S = BALANCE.sim;
+  if (back <= 0 || today < back) return 1;
+  const fresh = 1 - (today - back) / S.backDays;
+  if (fresh <= 0) return 1;
+  const deficit = clamp((100 - sharp) / (100 - S.sharpFloor), 0, 1);
+  return 1 + S.backRisk * fresh * deficit;
 }

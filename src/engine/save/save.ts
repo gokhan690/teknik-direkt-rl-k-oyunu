@@ -13,6 +13,7 @@ import { DEFAULT_PACK } from '../datapack/defaultPack';
 import { packDataInfo, packRules, type DataPack, type PackRules, type PackSquadPlayer } from '../datapack/schema';
 import { createTable } from '../comp/table';
 import { annualIncome } from '../finance/income';
+import { ownerKind } from '../finance/owner';
 import { EngineError } from '../model/errors';
 import { stateProblems } from '../model/integrity';
 import { ENGINE_VERSION, type GameState } from '../model/state';
@@ -20,7 +21,7 @@ import { initialKnown } from '../scout/scouting';
 import { playerDataOf } from '../world/packData';
 
 export const SAVE_FORMAT = 'tdsave';
-export const SCHEMA_VERSION = 15;
+export const SCHEMA_VERSION = 16;
 /** Açılabilen en eski şema sürümü. Daha eskisi `save.tooOld` ile reddedilir (v1 = Faz 0 iskeleti). */
 export const MIN_SUPPORTED_VERSION = 2;
 
@@ -388,7 +389,183 @@ function v14to15(chunks: SaveChunks): SaveChunks {
   };
 }
 
-export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14, v14to15];
+/**
+ * v15 → v16. Her iş parçası kendi bölümünü `// --- ad başlangıç ---` / `// --- ad son ---` arasında tutar.
+ */
+function v15to16(chunks: SaveChunks): SaveChunks {
+  let next: SaveChunks = chunks;
+  // --- a13 başlangıç ---
+  // Oyuncu kimliği ve tahmin işaretleri: eski kayıtta adlı oyuncuların doğum günü ve özellikleri kariyer tohumundan
+  // üretilmişti. Değerlere dokunulmaz (süren kariyerde yaş ve özellik değişmez); yalnızca "tahmin" işaretleri eklenir
+  // ve kariyerin tahmin üretim sürümü 0 (tohumlu eski yöntem) olarak damgalanır.
+  const tagged = (p: Raw): Raw => (p.data ? { ...p, data: { ...(p.data as Raw), bdEst: true, measured: [] } } : p);
+  next = {
+    ...next,
+    meta: { ...(next.meta as Raw), data: { ...((next.meta as Raw).data as Raw), gen: 0 } },
+    players: (next.players as Raw[]).map(tagged),
+  };
+  // --- a13 son ---
+  // --- b9 başlangıç ---
+  // Dünya kurulumu: arka plan ülkeleri (eski kayıtta yok) ve ilk sezonun önceki sezon kaydı (eski kayıtta boş:
+  // süren kariyerin katılımcıları zaten belirlenmiştir). Lig kurallarındaki `tie` alanı isteğe bağlıdır; eski
+  // kayıtlar `h2h` alanıyla aynı zinciri oynamayı sürdürür.
+  next = { ...next, world: { ...(next.world as Raw), background: [], prev: [] } };
+  // --- b9 son ---
+  // --- b8c12 başlangıç ---
+  {
+    const sim = next.sim as Raw;
+    const user = sim.user as Raw;
+    const live = next.live as Raw | null;
+    const last = next.lastMatch as Raw | null;
+    // Eşleşme: uzatmada atılan goller (eski kayıtta uzatma yok). Oyuncu: sakatlıktan dönüş günü (bilinmiyor = 0).
+    const round = (r: Raw | null): Raw | null => (r ? { ...r, ties: (r.ties as Raw[]).map((t) => ({ ...t, extra: [] })) } : r);
+    const player = (p: Raw): Raw => ({ ...p, back: 0 });
+    next = {
+      ...next,
+      // Süren maç: mevki süreleri sıfırdan sayılır (o ana kadar oynanan süre son mevkiye yazılır), uzatma
+      // bilgisi yoktur (eski kuralla biter), kimse sakatlıktan yeni dönmüş sayılmaz.
+      live: live
+        ? {
+          ...live,
+          tieAgg: [],
+          reg: [],
+          players: (live.players as Raw[]).map((p) => {
+            const slot = p.slot as number;
+            const tactic = (live.teams as Raw[])[p.side as number]!.tactic as Raw;
+            const pos = slot >= 0 ? ((tactic.slots as Raw[])[slot]!.pos as number) : -1;
+            return { ...p, relapse: 1, posSec: new Array<number>(14).fill(0), stintPos: pos, stintAt: slot >= 0 ? Math.max(0, p.onAt as number) : 0 };
+          }),
+        }
+        : live,
+      lastMatch: last ? { ...last, reg: [] } : last,
+      players: (next.players as Raw[]).map(player),
+      clubs: (next.clubs as Raw[]).map((c) => ({ ...c, u19: (c.u19 as Raw[]).map(player) })),
+      cups: (next.cups as Raw[]).map((c) => ({ ...c, qual: round(c.qual as Raw | null), rounds: (c.rounds as Raw[]).map((r) => round(r)!) })),
+      // Rotasyon kaydı boş başlar.
+      sim: { ...sim, user: { ...user, rotation: [] } },
+    };
+  }
+  // --- b8c12 son ---
+  // --- b7c13 başlangıç ---
+  // B7 (istatistikler, ödüller, kartlar): oyuncuda kırmızı karttan gelen ceza payı (eski kayıtta ayrım yok: süren
+  // cezalar sezonla biter, pay 0), geçmiş sezon satırlarında yarışma kimliği, dakika ve ilk 11 sayısı (bilinmiyor
+  // = -1), sezon ödüllerinde o ligde forma giyilen kulüpler listesi (eski ödülde tek kulüp biliniyor).
+  {
+    const player = (p: Raw): Raw => ({
+      ...p,
+      suspRed: [0, 0, 0],
+      history: ((p.history as Raw[]) ?? []).map((h) => ({ ...h, comp: -1, mins: -1, starts: -1 })),
+    });
+    next = {
+      ...next,
+      players: (next.players as Raw[]).map(player),
+      clubs: (next.clubs as Raw[]).map((c) => ({ ...c, u19: (c.u19 as Raw[]).map(player) })),
+      archive: (next.archive as Raw[]).map((a) => ({
+        ...a,
+        awards: ((a.awards as Raw[]) ?? []).map((w) => ({ ...w, clubs: w.club === null || w.club === undefined ? [] : [w.club] })),
+      })),
+    };
+  }
+  // C13 (basın, kaptan, yönetim): basın hafızası kayıtlarında maç, ilgili kulüp ve kapanış günü (eski kayıtta
+  // bilinmiyor: maç ve kulüp -1, kapanış = kayıt günü); bekleyen "aynı muhabir sorar" kuyruğu artık sözün
+  // sonucuna göre konu taşır; açık sözlerde erteleme nedeni (yok = -1); yönetimde kıta hedefi (süren sezonda
+  // konmamış: -1), maaş bütçesi hedefi (bugünkü bütçe) ve güven notları (boş).
+  {
+    const sim = next.sim as Raw;
+    const media = sim.media as Raw | undefined;
+    const memory = (m: Raw): Raw => ({ ...m, fixture: -1, ref: -1, at: m.day });
+    const follow = (m: Raw): Raw => {
+      const pledge = m.pledge as number;
+      return { ...memory(m), topic: m.topic === 6 && pledge === 1 ? 7 : m.topic === 6 && pledge === 2 ? 8 : m.topic };
+    };
+    next = {
+      ...next,
+      clubs: (next.clubs as Raw[]).map((c) => ({
+        ...c,
+        board: { ...(c.board as Raw), euroCup: -1, euroGoal: -1, wageGoal: ((c.fin as Raw | undefined)?.wageBudget as number) ?? 0, notes: [] },
+      })),
+      sim: media
+        ? {
+            ...sim,
+            media: {
+              ...media,
+              log: ((media.log as Raw[]) ?? []).map(memory),
+              follow: ((media.follow as Raw[]) ?? []).map(follow),
+              pledges: ((media.pledges as Raw[]) ?? []).map((x) => ({ ...x, excuse: -1 })),
+            },
+          }
+        : sim,
+    };
+  }
+  // --- b7c13 son ---
+  // --- c10c11 başlangıç ---
+  // Kulüpler "sahada gösterilen oyun" geçmişi kazanır (boş başlar; oynadıkça dolar). Süren maçın takımları
+  // gözlem alanlarını alır: oynanan uzun top sayısı bilinmediği için sıfırdan sayılır, hocanın kanısı boştur.
+  {
+    const live = next.live as Raw | null;
+    next = {
+      ...next,
+      clubs: (next.clubs as Raw[]).map((c) => ({ ...c, shown: [] })),
+      live: live ? { ...live, teams: (live.teams as Raw[]).map((t) => ({ ...t, longs: 0, read: [0, 0, 0, 0], log: [] })) } : live,
+    };
+  }
+  // --- c10c11 son ---
+  // --- a2v başlangıç ---
+  // Açıklanan sözleşmenin yeni kalemleri (sezon ücretleri, garanti, maç başı/gol bonusu, menajer ücreti, bonservis,
+  // bütçe maliyeti). Eski kayıtta yalnızca brüt ve kuru bilinen ücret uygulanmıştı: kalemler boş, maliyet
+  // "hesaplanmadı" olarak eklenir; sözleşmenin kendisine (ücret, bitiş) dokunulmaz.
+  const widened = (p: Raw): Raw => {
+    const data = p.data as Raw | null | undefined;
+    const deal = data?.deal as Raw | null | undefined;
+    if (!data || !deal) return p;
+    return {
+      ...p,
+      data: {
+        ...data,
+        deal: {
+          ...deal, wages: [], per: 'year', guaranteed: null, appFee: null, goalBonus: null, agentPct: null, fee: null, feeCur: null,
+          cost: null, costMethod: 'none',
+        },
+      },
+    };
+  };
+  next = { ...next, players: (next.players as Raw[]).map(widened) };
+  // --- a2v son ---
+  // --- a45 başlangıç ---
+  // A5 (süre payı): oyuncu geçen sezon oynayabileceği lig ve bütün maç sayısını taşır. Eski kayıtta bilinmiyor
+  // (null): değerleme o oyuncuda geçen sezonun payını eski yoldan (geçmiş satırları ve ligin maç sayısı) tahmin eder.
+  {
+    const player = (p: Raw): Raw => ({ ...p, seasonAvail: null });
+    next = {
+      ...next,
+      players: (next.players as Raw[]).map(player),
+      clubs: (next.clubs as Raw[]).map((c) => ({ ...c, u19: (c.u19 as Raw[]).map(player) })),
+    };
+  }
+  // --- a45 son ---
+  // --- a6 başlangıç ---
+  // A6 (kulüp maliyesi ve transfer kararları): kulübün sahip tipi yeni oyundaki kuralla (tohum, ülke, kulüp) verilir;
+  // kıta kupası geliri, korunan satış kazancı, mali baskı, zorunlu satış ve sahibin son kararı boş başlar (ilk
+  // sezon devrinde dolar).
+  {
+    const seed = (next.meta as Raw).seed as string;
+    next = {
+      ...next,
+      clubs: (next.clubs as Raw[]).map((c) => ({
+        ...c,
+        fin: {
+          ...(c.fin as Raw),
+          owner: ownerKind(seed, c.nation as number, c.id as number),
+          euro: 0, prevEuro: 0, reinvest: 0, stress: 0, mustSell: 0, ownerNote: null,
+        },
+      })),
+    };
+  }
+  // --- a6 son ---
+  return next;
+}
+
+export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14, v14to15, v15to16];
 
 function deepCopy<T>(value: T): T {
   return canonicalParse(canonicalStringify(value)) as T;
@@ -402,7 +579,42 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 const ARRAY_CHUNKS = ['inbox', 'nations', 'clubs', 'players', 'comps', 'fixtures', 'archive', 'cups', 'managers', 'news'] as const;
 
 /** Durumun kayıt zarfı. Dönen değer durumdan bağımsız bir kopyadır. */
+/**
+ * Oyuncu sezon geçmişi (`PlayerSeasonLine`) kayıtta anahtarsız dizi olarak yazılır: geçmiş satırları kaydın en büyük
+ * parçasıdır (on sezonda yarıdan fazlası) ve alan adları satırın üçte ikisini tutar. Sıra bu listedir; okurken iki
+ * biçim de kabul edilir (göçlerden nesne biçimi gelir).
+ */
+const HISTORY_KEYS = ['season', 'clubId', 'scope', 'apps', 'goals', 'assists', 'avg', 'comp', 'mins', 'starts'] as const;
+
+function packHistory(players: unknown): void {
+  if (!Array.isArray(players)) return;
+  for (const p of players as Raw[]) {
+    if (!Array.isArray(p.history)) continue;
+    p.history = (p.history as unknown[]).map((h) => (Array.isArray(h) ? h : HISTORY_KEYS.map((k) => (h as Raw)[k] ?? null)));
+  }
+}
+
+function unpackHistory(players: unknown): void {
+  if (!Array.isArray(players)) return;
+  for (const p of players as Raw[]) {
+    if (!p || typeof p !== 'object' || !Array.isArray(p.history)) continue;
+    p.history = (p.history as unknown[]).map((h) => {
+      if (!Array.isArray(h)) return h;
+      if (h.length !== HISTORY_KEYS.length) corrupt('players.history');
+      const line: Raw = {};
+      HISTORY_KEYS.forEach((k, i) => { line[k] = h[i]; });
+      return line;
+    });
+  }
+}
+
 export function serializeGame(state: GameState): SaveEnvelope {
+  const envelope = serializeRaw(state);
+  packHistory(envelope.chunks.players);
+  return envelope;
+}
+
+function serializeRaw(state: GameState): SaveEnvelope {
   return deepCopy<SaveEnvelope>({
     format: SAVE_FORMAT,
     schemaVersion: SCHEMA_VERSION,
@@ -514,6 +726,7 @@ function nullableRec(value: unknown, path: string): Record<string, unknown> | nu
 export function deserializeGame(input: unknown): GameState {
   assertEnvelope(input);
   const { chunks } = migrateEnvelope(input);
+  unpackHistory(chunks.players);
 
   const meta = rec(chunks.meta, 'meta');
   const sim = rec(chunks.sim, 'sim');
@@ -551,6 +764,8 @@ export function deserializeGame(input: unknown): GameState {
   num(scouting.nextId, 'scouting.nextId');
   const world = rec(chunks.world, 'world');
   arr(world.active, 'world.active');
+  arr(world.background, 'world.background');
+  arr(world.prev, 'world.prev');
 
   const state = {
     meta: {
@@ -561,6 +776,7 @@ export function deserializeGame(input: unknown): GameState {
       data: {
         version: str(rec(meta.data, 'meta.data').version, 'meta.data.version'),
         date: typeof rec(meta.data, 'meta.data').date === 'string' ? (rec(meta.data, 'meta.data').date as string) : '',
+        gen: num(rec(meta.data, 'meta.data').gen, 'meta.data.gen'),
         rules: Array.isArray(rec(meta.data, 'meta.data').rules) ? (rec(meta.data, 'meta.data').rules as PackRules[]) : null,
       },
     },
@@ -587,6 +803,7 @@ export function deserializeGame(input: unknown): GameState {
       presets: arr(user.presets, 'sim.user.presets'),
       history: arr(user.history, 'sim.user.history'),
       trainLog: arr(user.trainLog, 'sim.user.trainLog'),
+      rotation: arr(user.rotation, 'sim.user.rotation'),
     },
     managers: chunks.managers,
     nextManagerId: num(sim.nextManagerId, 'sim.nextManagerId'),

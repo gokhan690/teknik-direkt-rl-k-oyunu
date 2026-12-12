@@ -93,8 +93,9 @@ describe('gizli potansiyel: rakip kulüpler tahmin eder, izledikçe öğrenir', 
     const p = g.players
       .filter((x) => x.clubId !== null && g.clubs[x.clubId]!.comp !== club.comp && ageOn(x.birth, g.today) <= 20 && x.pa - x.ca >= 20)
       .filter((x) => estimatePa(g, club, x) !== x.pa)
-      // Kulübün gözünde en umut vadeden aday: liste dolunca düşürülen o olmaz.
-      .sort((a, b) => estimatePa(g, club, b) - estimatePa(g, club, a) || a.id - b.id)[0]!;
+      // Kulübün gözünde en umut vadeden aday: liste dolunca düşürülen o olmaz. Tahmin izledikçe gerçeğe
+      // indiği için sıralama ikisinin küçüğüne bakar (yalnız fazla tahmin edilen aday sonradan düşerdi).
+      .sort((a, b) => Math.min(estimatePa(g, club, b), b.pa) - Math.min(estimatePa(g, club, a), a.pa) || a.id - b.id)[0]!;
     expect(p).toBeDefined();
     club.watch = [{ player: p.id, know: 0 }];
     const errors = [Math.abs(estimatePa(g, club, p) - p.pa)];

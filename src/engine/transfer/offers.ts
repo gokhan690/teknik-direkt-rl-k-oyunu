@@ -23,7 +23,7 @@ import { budgetCost, cashDeal, cleanDeal, dealCost, dealValue, extrasValue, vali
 import {
   askingPrice, executeTransfer, fullName, hasForeignRoom, isWindowOpen, loansIn, ownerOf, releasePlayer, signRenewal, startLoan,
 } from './market';
-import { attachRivals, beatingTerms, chooseAmong, liveRivals, rivalSigns } from './rivals';
+import { attachRivals, beatingTerms, canPay, chooseAmong, liveRivals, rivalSigns } from './rivals';
 
 const T = BALANCE.transfer;
 const C = BALANCE.contract;
@@ -398,6 +398,12 @@ function completeIncoming(state: GameState, offer: Offer): void {
   const player = playerOf(state, offer.player);
   const buyer = state.clubs[offer.from]!;
   if (userClub(state).squad.length <= 14) bad('squadTooSmall');
+  // Teklif günler önce yapılmış olabilir: alıcının bugünkü ödeme gücü yetmiyorsa teklifini çeker.
+  if (!canPay(state, buyer, offer.terms)) {
+    offer.status = 'withdrawn';
+    addInboxItem(state, 'inbox.offerExpired', { player: fullName(player) }, { t: 'offer', id: offer.id });
+    return;
+  }
   if (offer.kind === 'loan') startLoan(state, player, buyer, offer.terms);
   else executeTransfer(state, player, buyer, offer.terms, offer.contract ?? standardTerms(state, player, buyer, 3));
   offer.status = 'done';

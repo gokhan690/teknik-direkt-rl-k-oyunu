@@ -7,7 +7,7 @@ import type { GameState, Player } from '../model/state';
 import { play, newGame } from '../testkit';
 import { deservedRole, standardTerms } from '../transfer/contract';
 import { cashDeal } from '../transfer/deal';
-import { askingPrice, coolHeat, executeTransfer, ownerPremium } from '../transfer/market';
+import { askingBreakdown, askingPrice, coolHeat, executeTransfer } from '../transfer/market';
 import { toOverall } from '../views/common';
 import { playerView } from '../views/squad';
 import { squadOf } from '../world/lookup';
@@ -47,28 +47,45 @@ describe('piyasa tahmini: herkesin gördüğü bilgiden doğar', () => {
     }
   });
 
-  it('istenen bedel potansiyeli sezdirir ama ele vermez: prim üç basamaklıdır ve basamaklar örtüşür', () => {
+  it('istenen bedel gizli potansiyeli sızdırmaz: yalnızca potansiyeli değişen oyuncunun bedeli, değeri ve maaş beklentisi aynı kalır', () => {
     const g = newGame('deger-prim', 0);
-    const byStep = new Map<number, number[]>();
+    let checked = 0;
     for (const p of g.players) {
-      if (p.clubId === null || p.clubId === g.user.clubId || ageOn(p.birth, g.today) > E.rateAge) continue;
-      const premium = ownerPremium(g, p, p.clubId);
-      expect(E.ratePremium).toContain(premium);
-      if (!byStep.has(premium)) byStep.set(premium, []);
-      byStep.get(premium)!.push(p.pa - p.ca);
+      if (p.clubId === null || p.clubId === g.user.clubId || ageOn(p.birth, g.today) > 23) continue;
+      const before = askingBreakdown(g, p);
+      const value = marketValue(p, g.today, marketContext(g));
+      const wage = wageDemand(p, g.today);
+      const pa = p.pa;
+      for (const other of [p.ca, Math.min(200, p.ca + 40)]) {
+        p.pa = other;
+        expect(askingBreakdown(g, p)).toEqual(before);
+        expect(marketValue(p, g.today, marketContext(g))).toBe(value);
+        expect(wageDemand(p, g.today)).toBe(wage);
+      }
+      p.pa = pa;
+      if (++checked >= 60) break;
     }
-    expect(byStep.size).toBe(E.ratePremium.length);
-    const range = (step: number) => {
-      const gaps = byStep.get(E.ratePremium[step]!)!;
-      return [Math.min(...gaps), Math.max(...gaps)] as const;
-    };
-    // Aynı basamağa en az 20 puan farklı potansiyeller düşer; komşu basamakların aralıkları iç içedir.
-    for (let step = 0; step < E.ratePremium.length; step++) expect(range(step)[1] - range(step)[0]).toBeGreaterThanOrEqual(20);
-    expect(range(0)[1]).toBeGreaterThan(range(1)[0]);
-    expect(range(1)[1]).toBeGreaterThan(range(2)[0]);
-    // Yaşı geçmiş oyuncuda prim yoktur.
-    const old = g.players.find((p) => p.clubId !== null && ageOn(p.birth, g.today) > E.rateAge)!;
-    expect(ownerPremium(g, old, old.clubId!)).toBe(1);
+    expect(checked).toBe(60);
+    // Bedel / tahmin oranı potansiyel farkıyla ilişkili değildir: gözlemci fiyattan potansiyeli çözemez.
+    const xs: number[] = [];
+    const ys: number[] = [];
+    for (const p of g.players) {
+      if (p.clubId === null || p.clubId === g.user.clubId || ageOn(p.birth, g.today) > 23 || p.value <= 0) continue;
+      xs.push(p.pa - p.ca);
+      ys.push(askingPrice(g, p) / p.value);
+    }
+    const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
+    const mx = mean(xs);
+    const my = mean(ys);
+    let sxy = 0;
+    let sxx = 0;
+    let syy = 0;
+    for (let i = 0; i < xs.length; i++) {
+      sxy += (xs[i]! - mx) * (ys[i]! - my);
+      sxx += (xs[i]! - mx) * (xs[i]! - mx);
+      syy += (ys[i]! - my) * (ys[i]! - my);
+    }
+    expect(Math.abs(sxy / Math.sqrt(sxx * syy))).toBeLessThan(0.15);
   });
 
   it('yaş, mevki, süre ve performans değeri değiştirir', () => {

@@ -70,12 +70,46 @@ function Game() {
             title={t('club.data.version')}
             trailing={<span data-testid="data-version">{data ? (data.date ? t('club.data.versionDate', { version: data.version, date: data.date }) : data.version) : '…'}</span>}
           />
+          <ListRow
+            title={t('club.data.gen')}
+            trailing={<span data-testid="data-gen">{data ? (data.gen > 0 ? t('club.data.genValue', { gen: data.gen }) : t('club.data.genLegacy')) : '…'}</span>}
+          />
           <ListRow title={t('club.data.packPlayers')} trailing={data?.packPlayers ?? '…'} />
           <ListRow title={t('club.data.generated')} trailing={data?.generated ?? '…'} />
           <ListRow title={t('club.data.verified')} trailing={<span data-testid="data-verified">{data ? t('club.data.percent', { value: data.verifiedPct }) : '…'}</span>} />
           <ListRow title={t('club.data.deals')} trailing={data ? t('club.data.dealsValue', { verified: data.deals, estimate: data.dealsUnverified }) : '…'} />
         </ListCard>
         <p className="mt-2 text-xs text-muted">{t(data && data.verifiedPct === 0 ? 'club.data.hintNone' : 'club.data.hint')}</p>
+        {data && data.coverage.clubs.length > 0 && (
+          <div className="mt-3" data-testid="data-coverage">
+            <SectionTitle>{t('club.data.coverage')}</SectionTitle>
+            <ListCard>
+              {data.coverage.clubs.map((c) => (
+                <ListRow
+                  key={c.club}
+                  title={c.name}
+                  subtitle={
+                    <span className="block text-xs">
+                      <span className="block">{t('club.data.coverageRow', { matched: c.matched, listed: c.listed, missing: c.missing, generated: c.generated })}</span>
+                      <span className="block">{t(c.missingByLine.X > 0 ? 'club.data.coverageMissingOther' : 'club.data.coverageMissing', c.missingByLine)}</span>
+                      <span className="block">{t('club.data.coverageDeals', { wages: c.wages, ends: c.ends, estimates: c.estimates })}</span>
+                    </span>
+                  }
+                />
+              ))}
+            </ListCard>
+            {data.coverage.clubs[0]?.date && (
+              <p className="mt-2 text-xs text-muted">
+                {t(data.coverage.clubs[0].atStart ? 'club.data.coverageDateStart' : 'club.data.coverageDate', { date: data.coverage.clubs[0].date })}
+              </p>
+            )}
+          </div>
+        )}
+        {data && (
+          <p className="mt-2 text-xs text-muted" data-testid="data-coverage-none">
+            {data.coverage.none.map((n) => t('club.data.coverageNone', { name: n.name })).concat(t('club.data.coverageEurope')).join(' ')}
+          </p>
+        )}
       </section>
       <section>
         <SectionTitle>{t('club.diagnostics')}</SectionTitle>

@@ -7,7 +7,7 @@
 import { BALANCE } from '../balance';
 import { ageOn } from '../core/gameDate';
 import { deriveRng } from '../core/rng';
-import { wageBill } from '../finance/finance';
+import { expectedIncome, wageBill } from '../finance/finance';
 import type { Club, ContractTerms, DealTerms, GameState, Offer, Player, RivalBid } from '../model/state';
 import { groupCounts, groupOf, GROUP_TARGET } from '../player/groups';
 import { roundMoney } from '../player/value';
@@ -15,13 +15,14 @@ import { addInboxItem } from '../sim/inbox';
 import { squadOf } from '../world/lookup';
 import { choose, type Choice } from './choice';
 import { isInterested, standardTerms, wageDemandFor } from './contract';
-import { budgetCost, cashDeal } from './deal';
+import { budgetCost, cashDeal, installmentTotals } from './deal';
 import { watchKnow } from './insight';
 import { askingPrice, executeTransfer, fullName, hasForeignRoom, isWindowOpen, ownerOf } from './market';
 import { yearsFor } from './policy';
 
 const T = BALANCE.transfer;
 const C = T.choice;
+const F = BALANCE.finance;
 
 export function squadAverage(squad: readonly Player[]): number {
   if (squad.length === 0) return 0;
@@ -32,6 +33,24 @@ export function squadAverage(squad: readonly Player[]): number {
 /** Kulübün harcayabileceği para: transfer bütçesi, kasadaki parayı aşamaz. */
 export function spendable(club: Club): number {
   return Math.min(club.fin.transferBudget, Math.max(0, club.fin.balance));
+}
+
+/**
+ * Kulübün taksitle üstlenebileceği tutar: gelecek sezonun beklenen transfer payı (beklenen gelirin
+ * `transferBudgetIncome` payı, mali baskıyla kısılır; krizde sıfır), süren taksit borcu düşülmüş. Taksitler gelecek
+ * bütçelerden düşüldüğü için (bkz. finance.ts setBudgets) bu odayı aşan vade, kulübün ödeyemeyeceği paradır.
+ */
+export function deferRoom(state: GameState, club: Club): number {
+  const next = expectedIncome(state, club) * F.transferBudgetIncome * F.stressBudget[club.fin.stress]!;
+  return Math.max(0, Math.round(next - installmentTotals(state, club.id).owed));
+}
+
+/**
+ * YZ alıcının ödeme gücü: anlaşmanın bütçeden düşülen payı bugün harcanabilecek paraya (transfer bütçesi, kasayla
+ * sınırlı), taksitli kısmı gelecek bütçelerin odasına sığmalı. Toplam bedel ikisinin toplamını aşamaz.
+ */
+export function canPay(state: GameState, club: Club, terms: DealTerms): boolean {
+  return budgetCost(terms) <= spendable(club) && terms.later <= deferRoom(state, club);
 }
 
 /** YZ kulübü bu oyuncuya bugün talip olabilir mi (kadro yeri, ilgi, yabancı sınırı, bütçe, maaş, kadro ihtiyacı). */
@@ -112,12 +131,13 @@ export function beatingTerms(state: GameState, p: Player, userClub: number, term
   return null;
 }
 
-function rivalDeal(club: Club, price: number): DealTerms {
-  const budget = spendable(club);
+/** Rakibin bedeli ödeme şekli: peşin, yetmezse yarısı bir yıla yayılır; ödeme gücü o da yetmiyorsa null. */
+function rivalDeal(state: GameState, club: Club, price: number): DealTerms | null {
   const cash = cashDeal(price);
-  if (budgetCost(cash) <= budget) return cash;
+  if (canPay(state, club, cash)) return cash;
   const later = roundMoney((price * 0.5) / T.laterWorth[0]);
-  return { ...cash, fee: roundMoney(price * 0.5), later, months: 12 };
+  const split = { ...cash, fee: roundMoney(price * 0.5), later, months: 12 };
+  return canPay(state, club, split) ? split : null;
 }
 
 /**
@@ -137,7 +157,9 @@ export function rivalSigns(state: GameState, offer: Offer, p: Player): Club | nu
     executeTransfer(state, p, club, cashDeal(0), pick.terms);
   } else {
     if (!isWindowOpen(state) || p.loan) return null;
-    executeTransfer(state, p, club, rivalDeal(club, askingPrice(state, p)), pick.terms);
+    const deal = rivalDeal(state, club, askingPrice(state, p));
+    if (!deal) return null;
+    executeTransfer(state, p, club, deal, pick.terms);
   }
   addInboxItem(state, 'inbox.rivalSigned', { player: fullName(p), club: club.name }, { t: 'club', id: club.id });
   return club;

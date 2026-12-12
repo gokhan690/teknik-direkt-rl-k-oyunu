@@ -2,9 +2,12 @@
  * YZ menajerin maç planı: kulübün (menajerin anlayışını taşıyan) taktiğinden o maça özel bir kopya çıkarır.
  *
  * Plan üç şeye bakar: menajerin kalıcı karakteri (risk iştahı, rakibe uyum), kendi kadrosu (ilk 11'in gücü ve
- * kondisyonu) ve rakip hakkındaki bilgi (ilk 11'in gücü, oyun anlayışı, beklerinin durumu). Uyumu düşük menajer
- * rakip kim olursa olsun kendi oyununu oynar; uyumu yüksek menajer güçlü rakibe kapanır, kısa paslı rakibe
- * basar, uzun oynayan rakibe karşı hattı geri çeker, rakibin zayıf bekinin kanadına yüklenir.
+ * kondisyonu) ve rakip hakkında BİLİNEBİLEN şeyler: açıklanan ilk 11 (gücü, beklerinin durumu) ve rakibin son
+ * maçlarda sahada gösterdiği oyun (bkz. observe.ts). Rakibin o maç için verdiği talimat gizlidir ve okunmaz:
+ * son anda değiştirilen bir talimat planı etkilemez, hoca onu ancak maç içinde gözleyerek öğrenir
+ * (match/engine.ts `aiReadPassing`). Uyumu düşük menajer rakip kim olursa olsun kendi oyununu oynar; uyumu
+ * yüksek menajer güçlü rakibe kapanır, kısa pasla oynadığı görülen rakibe basar, uzun oynadığı görülen rakibe
+ * karşı hattı geri çeker, rakibin zayıf bekinin kanadına yüklenir.
  *
  * Rövanşta plan ilk maça da bakar: gerideki menajer açılır, rahat öndeki skoru korur; uyumlu menajer ilk maçta
  * tehlike yediği kanadını maça kapalı başlatır, tehlike yarattığı kanada yüklenir (bkz. `returnLegOf`).
@@ -20,7 +23,9 @@ import type { Club, Duty, Fixture, GameState, Player, Tactic } from '../model/st
 import { ratingAt } from '../player/rating';
 import { cloneTactic } from '../tactics/tactic';
 import { findPlayer } from '../world/lookup';
+import { COACH } from '../match/types';
 import { managerOf } from './managers';
+import { estimateStyle, SOURCE, type StyleEstimate } from './observe';
 
 const K = BALANCE.plan;
 
@@ -35,6 +40,9 @@ export interface PlanNote {
    * rövanşta ayrıca 'chase' | 'protect' | 'lessonGuard' | 'lessonAttack'.
    */
   why: string;
+  /** Kararın dayandığı gözlem: bakılan `of` maçın `n` tanesinde görüldü (gözleme dayanmayan kararda yok). */
+  n?: number;
+  of?: number;
 }
 
 export interface MatchPlan {
@@ -42,6 +50,15 @@ export interface MatchPlan {
   notes: PlanNote[];
   /** Kadro gücü oranı − 1 (artı: biz güçlüyüz). */
   edge: number;
+  /** Rakip hakkındaki maç önü tahmini (menajersiz kulüpte null). */
+  estimate: StyleEstimate | null;
+  /**
+   * Maça taşınan okuma [beklenen pas oyunu, şimdiki kanı, hat kayması, pres kayması] (bkz. MatchTeam.read):
+   * hoca maç içinde gördüğüne göre bu plan kararlarını geri alabilir.
+   */
+  read: number[];
+  /** Karar kaydı: gözleme dayanan plan kararları [COACH türü, n, of, …]. */
+  log: number[];
 }
 
 function xiPlayers(state: GameState, tactic: Tactic): { p: Player; pos: number }[] {
@@ -121,15 +138,29 @@ export function planMatch(state: GameState, club: Club, opponent: Club, home: bo
   const manager = club.id === state.user.clubId ? undefined : managerOf(state, club);
   const edge = xiStrength(state, club.tactic) / xiStrength(state, opponent.tactic) - 1;
   const notes: PlanNote[] = [];
-  if (!manager) return { tactic, notes, edge };
+  if (!manager) return { tactic, notes, edge, estimate: null, read: [0, 0, 0, 0], log: [] };
   const a = (manager.adapt - 1) / 4;
   const r = (manager.risk - 3) / 2;
-  const ot = opponent.tactic;
-  const set = (field: 'mentality' | 'pressing' | 'defLine' | 'passing' | 'tempo' | 'flank' | 'counter' | 'guard', to: number, why: string): void => {
+  // Rakibin ilk 11'i açıklanmıştır (dizilişteki oyuncular ve mevkileri); talimatları gizlidir.
+  const lineup = opponent.tactic;
+  const seen = estimateStyle(state, club, opponent);
+  const read = [seen.passing, seen.passing, 0, 0];
+  const log: number[] = [];
+  const set = (field: 'mentality' | 'pressing' | 'defLine' | 'passing' | 'tempo' | 'flank' | 'counter' | 'guard', to: number, why: string): boolean => {
     const from = tactic[field];
-    if (from === to) return;
+    if (from === to) return false;
     tactic[field] = to;
     notes.push({ field, from, to, why });
+    return true;
+  };
+  /** Gözleme dayanan karar: nota ve karar kaydına hangi gözlemin (kaç maçın kaçında) etkili olduğu yazılır. */
+  const observed = (kind: number, n: number): void => {
+    const note = notes[notes.length - 1]!;
+    if (seen.source === SOURCE.matches) {
+      note.n = n;
+      note.of = seen.of;
+    }
+    log.push(kind, seen.source === SOURCE.matches ? n : 0, seen.of);
   };
 
   // Mentalite: uyumlu menajer güç farkına göre açılır ya da kapanır; risk iştahı ve saha her menajeri biraz iter.
@@ -154,18 +185,28 @@ export function planMatch(state: GameState, club: Club, opponent: Club, home: bo
   }
 
   if (manager.adapt >= K.adaptFrom) {
-    // Rakip kısa pasla çıkıyorsa ve kadro bunu kaldırırsa üstüne basılır.
-    if (ot.passing === 1 && edge > -K.closeEdge && manager.risk >= 2) set('pressing', Math.min(3, tactic.pressing + 1), 'shortPassing');
-    // Rakip uzun oynuyorsa hat geri çekilir (arkaya atılan toplar).
-    if (ot.passing === 3) set('defLine', Math.max(1, tactic.defLine - 1), 'direct');
+    // Rakibin kısa pasla çıktığı görüldüyse ve kadro bunu kaldırırsa üstüne basılır.
+    if (seen.passing === 1 && edge > -K.closeEdge && manager.risk >= 2 && set('pressing', Math.min(3, tactic.pressing + 1), 'shortPassing')) {
+      read[3] = 1;
+      observed(COACH.planPress, seen.seen[2]!);
+    }
+    // Rakibin uzun oynadığı görüldüyse hat geri çekilir (arkaya atılan toplar).
+    const deep = edge < -K.deepEdge && manager.risk <= 3;
+    if (seen.passing === 3 && set('defLine', Math.max(1, tactic.defLine - 1), 'direct')) {
+      // Hat yalnızca bu gözlem yüzünden gerideyse maç içinde geri alınabilir; güçlü rakibe zaten derindeyse alınmaz.
+      read[2] = deep ? 0 : -1;
+      observed(COACH.planLine, seen.seen[2]!);
+    }
     // Belirgin güçlü rakibe karşı temkinli menajer derine yerleşir.
-    if (edge < -K.deepEdge && manager.risk <= 3) {
+    if (deep) {
       set('defLine', Math.max(1, tactic.defLine - 1), 'deep');
       if (manager.risk <= 2) set('pressing', Math.max(1, tactic.pressing - 1), 'deep');
     }
   }
-  // Rakip yoğun pres yapıyorsa çok uyumlu menajer presi uzun topla aşar.
-  if (manager.adapt >= K.adaptFrom + 1 && ot.pressing === 3) set('passing', Math.min(3, tactic.passing + 1), 'highPress');
+  // Rakibin yoğun pres yaptığı görüldüyse çok uyumlu menajer presi uzun topla aşar.
+  if (manager.adapt >= K.adaptFrom + 1 && seen.pressing === 3 && set('passing', Math.min(3, tactic.passing + 1), 'highPress')) {
+    observed(COACH.planLong, seen.seen[1]!);
+  }
   // Kendi kadrosu yorgunsa tempo ve pres düşer.
   if (manager.adapt >= 2 && xiCondition(state, club.tactic) < K.tiredCond) {
     set('tempo', Math.max(1, tactic.tempo - 1), 'tired');
@@ -196,8 +237,8 @@ export function planMatch(state: GameState, club: Club, opponent: Club, home: bo
 
   // Rakibin zayıf beki: rakibin sol beki bizim sağ kanadımızdadır (yüklenilen kanat 2), sağ beki solumuzda (1).
   if (!learned && manager.adapt >= K.adaptFrom) {
-    const left = flankGuard(state, ot, 0);
-    const right = flankGuard(state, ot, 2);
+    const left = flankGuard(state, lineup, 0);
+    const right = flankGuard(state, lineup, 2);
     if (left > 0 && right > 0) {
       const gap = (left - right) / Math.max(left, right);
       const need = K.weakFlank[manager.adapt - 1]!;
@@ -206,5 +247,34 @@ export function planMatch(state: GameState, club: Club, opponent: Club, home: bo
       if (tactic.flank !== 0 && tactic.focus === 2) tactic.focus = 0;
     }
   }
-  return { tactic, notes, edge };
+  return { tactic, notes, edge, estimate: seen, read, log };
+}
+
+/** Rövanş beklentisi: rakibin ne yapmasının beklendiği. `to`: mentalitede yön (+1 açılır, −1 kapanır), kanatta taraf (1 sol, 2 sağ; rakibin bakışıyla). */
+export interface LegOutlook {
+  field: string;
+  to: number;
+  why: string;
+}
+
+/**
+ * `club` hocasının rövanşta ne yapmasının beklendiği; kullanıcıya gösterilen maç önü özeti için. Yalnızca
+ * herkesin bildiği şeylere bakar: ilk maçın skoru, ilk maçta kanatlardan gelen tehlike ve hocanın bilinen
+ * karakteri. Kulübün taktiğini ya da o maç için kurduğu planı OKUMAZ; bu yüzden bir beklentidir, kesinlik değil
+ * (örneğin zaten tam hücum oynayan hoca daha fazla açılamaz, beklenti yine "açılır" der).
+ */
+export function legOutlook(state: GameState, club: Club, fixture: Fixture): LegOutlook[] {
+  const manager = club.id === state.user.clubId ? undefined : managerOf(state, club);
+  const leg = returnLegOf(state, fixture, club.id);
+  const out: LegOutlook[] = [];
+  if (!manager || !leg) return out;
+  if (leg.lead < 0) out.push({ field: 'mentality', to: 1, why: 'chase' });
+  else if (leg.lead >= K.legProtect || (leg.lead === 1 && manager.risk <= 2)) out.push({ field: 'mentality', to: -1, why: 'protect' });
+  if (manager.adapt >= K.adaptFrom) {
+    const hurt = standoutLane(leg.conceded);
+    if (hurt >= 0) out.push({ field: 'guard', to: hurt === 0 ? 1 : 2, why: 'lessonGuard' });
+    const found = standoutLane(leg.created);
+    if (found >= 0) out.push({ field: 'flank', to: found === 0 ? 1 : 2, why: 'lessonAttack' });
+  }
+  return out;
 }

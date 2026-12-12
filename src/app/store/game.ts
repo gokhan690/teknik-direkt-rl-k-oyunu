@@ -44,7 +44,7 @@ export interface GameStoreState {
   cmd<K extends CommandName>(name: K, args: Commands[K]['args'], options?: CommandOptions): Promise<Commands[K]['result'] | undefined>;
   /** Görünümü ister ve önbelleğe yazar (aynı sürüm zaten varsa istemez). */
   fetch<K extends QueryType>(type: K, args?: QueryArgs<K>): Promise<QueryResult<K> | undefined>;
-  newGame(seed: string, managerName: string, clubId: number, nations?: number[], active?: number[], pack?: unknown): Promise<boolean>;
+  newGame(seed: string, managerName: string, clubId: number, nations?: number[], active?: number[], pack?: unknown, background?: number[]): Promise<boolean>;
   advance(): Promise<AdvanceResult | undefined>;
   saveGame(slotId?: string): Promise<SlotInfo | undefined>;
   loadGame(slotId: string): Promise<boolean>;
@@ -180,9 +180,9 @@ export function createGameStore(engine: () => EngineClient): StoreApi<GameStoreS
         return (await flight) as QueryResult<typeof type> | undefined;
       },
 
-      async newGame(seed, managerName, clubId, nations, active, pack) {
+      async newGame(seed, managerName, clubId, nations, active, pack, background) {
         const ok = await run(async (client) => {
-          await client.command('newGame', { seed, managerName, clubId, nations, active, pack });
+          await client.command('newGame', { seed, managerName, clubId, nations, active, pack, background });
           set({ cache: {} });
           await refreshShell();
           return true;

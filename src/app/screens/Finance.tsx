@@ -50,6 +50,7 @@ function Summary({ view }: { view: FinanceView }) {
         {view.installmentsDue > 0 && <Row label={t('finance.installmentsDue')} value={formatMoney(t, view.installmentsDue)} />}
       </div>
       {view.warned && <p className="rounded-xl border border-danger/50 bg-danger/10 px-3 py-2 text-sm text-danger">{t('finance.warned')}</p>}
+      <Owner view={view} />
       <section>
         <SectionTitle>{t('finance.months')}</SectionTitle>
         {months.length === 0 ? (
@@ -75,6 +76,46 @@ function Summary({ view }: { view: FinanceView }) {
         )}
       </section>
     </>
+  );
+}
+
+/** Kulüp sahibi, mali durum, kıta geliri ve sahibin son sezon devrindeki kararı (gerekçeleriyle). */
+function Owner({ view }: { view: FinanceView }) {
+  const { t } = useTranslation();
+  const note = view.ownerNote;
+  const stressTone = view.stress === 2 ? 'text-danger' : view.stress === 1 ? 'text-warn' : '';
+  const money = (amount: number) => formatMoney(t, amount);
+  return (
+    <section data-testid="finance-owner">
+      <SectionTitle>{t('finance.owner.title')}</SectionTitle>
+      <div className="overflow-hidden rounded-xl border border-line">
+        <Row label={t('finance.owner.kind')} value={t(`finance.owner.kinds.${view.owner}`)} />
+        <Row label={t('finance.owner.stress')} value={t(`finance.owner.stresses.${view.stress}`)} tone={stressTone} />
+        {view.mustSell > 0 && <Row label={t('finance.owner.mustSell')} value={`${money(view.sellLeft)} / ${money(view.mustSell)}`} tone="text-danger" />}
+        {view.reinvest > 0 && <Row label={t('finance.owner.reinvest')} value={money(view.reinvest)} tone="text-accent" />}
+        {view.prevEuro > 0 && <Row label={t('finance.owner.prevEuro')} value={money(view.prevEuro)} />}
+        {view.euro > 0 && <Row label={t('finance.owner.euro')} value={money(view.euro)} />}
+      </div>
+      {note && (
+        <div className="mt-2 overflow-hidden rounded-xl border border-line" data-testid="finance-owner-note">
+          <p className="bg-bg px-3 py-1.5 text-[12px] text-muted">
+            {t('finance.owner.last', { season: t('common.seasonShort', { from: (note.season - 1) % 100, to: note.season % 100 }) })}
+          </p>
+          <Row label={t('finance.owner.before')} value={money(note.before)} />
+          <Row label={t('finance.owner.limits')} value={`${money(note.cap)} / ${money(note.floor)}`} />
+          {note.take > 0 && <Row label={t('finance.owner.take')} value={money(-note.take)} tone="text-danger" />}
+          {note.kept > 0 && <Row label={t('finance.owner.kept')} value={money(note.kept)} tone="text-accent" />}
+          {note.give > 0 && <Row label={t('finance.owner.give')} value={money(note.give)} tone="text-accent" />}
+          {note.loan > 0 && <Row label={t('finance.owner.loan')} value={money(note.loan)} tone="text-warn" />}
+          <Row label={t('finance.owner.sales')} value={`${money(note.sales)} / ${money(note.purchases)}`} />
+          <ul className="border-t border-line px-3 py-2 text-[12px] text-muted">
+            {note.reasons.map((r) => (
+              <li key={r}>{t(`finance.owner.reasons.${r}`)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
   );
 }
 

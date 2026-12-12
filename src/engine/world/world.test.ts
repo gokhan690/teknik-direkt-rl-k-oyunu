@@ -34,7 +34,11 @@ describe('dünya üretimi', () => {
       expect(w.comps[club.comp]!.clubs).toContain(club.id);
     }
     const free = w.players.filter((p) => p.clubId === null);
-    expect(free).toHaveLength(BALANCE.world.freeAgents);
+    // Paketteki, başlangıçta kulüpsüz olduğu kaynakla bilinen oyuncular rastgele serbest oyunculara eklenir.
+    const namedFree = DEFAULT_PACK.nations[0]!.leagues.flatMap((l) => l.teams ?? []).flatMap((t) => t.players)
+      .filter((p) => p.move?.free === true && p.move.date > '2026-07-01').length;
+    expect(free.filter((p) => p.data)).toHaveLength(namedFree);
+    expect(free).toHaveLength(BALANCE.world.freeAgents + namedFree);
     expect(w.players).toHaveLength(36 * 26 + free.length);
     expect(w.nextPlayerId).toBe(w.players.length + 1);
   });
@@ -181,7 +185,12 @@ describe('hazır kadro adları', () => {
           const squad = w.players.filter((p) => p.clubId === club.id);
           const full = new Set(squad.map((p) => `${p.first} ${p.last}`));
           const keepers = team.players.filter((p) => p.pos === 'G').length;
-          const expected = team.players.filter((p, i) => p.pos !== 'G' || team.players.slice(0, i).filter((q) => q.pos === 'G').length < 3);
+          // Başlangıçtan (1 Temmuz) sonra bu kulübe gelen oyuncu başlangıçta burada değildir (eski kulübünde ya da serbesttir).
+          const expected = team.players.filter((p, i) => p.pos !== 'G' || team.players.slice(0, i).filter((q) => q.pos === 'G').length < 3)
+            .filter((p) => !(p.move && p.move.date > '2026-07-01'));
+          for (const p of team.players.filter((q) => q.move && q.move.date > '2026-07-01')) {
+            expect(full.has(`${p.first} ${p.last}`), `${team.name}: ${p.first} ${p.last}`).toBe(false);
+          }
           for (const p of expected) expect(full.has(`${p.first} ${p.last}`), `${team.name}: ${p.first} ${p.last}`).toBe(true);
           // Adlı oyuncu kendi uyruğuyla doğar: sınır dolsa da uyruk değişmez, bilinmeyen kod yoktur.
           const byName = new Map(squad.map((p) => [`${p.first} ${p.last}`, p]));

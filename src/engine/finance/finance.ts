@@ -13,6 +13,8 @@ import { findPlayer } from '../world/lookup';
 import { packNation } from '../world/pack';
 import { aiInvest, upkeep } from './facilities';
 import { annualIncome } from './income';
+import { settleOwner } from './owner';
+import { installmentTotals } from '../transfer/deal';
 import { earn, emptyLedger, L, ledgerExpense, ledgerIncome, spend } from './ledger';
 import { signPendingSponsor, sponsorOffers } from './sponsor';
 import { seasonTicketCount, seasonTicketIncome } from './tickets';
@@ -150,17 +152,17 @@ export function rolloverFinance(state: GameState): RolloverNotes {
     const user = club.id === state.user.clubId;
     const e = expectedIncome(state, club);
     if (!user) aiInvest(state, rng, club, e);
-    const cap = e * F.ownerCap;
-    const floor = e * F.ownerFloor;
-    if (club.fin.balance > cap) spend(club, L.otherOut, Math.round(club.fin.balance - cap));
-    else if (club.fin.balance < floor) earn(club, L.otherIn, Math.round(floor - club.fin.balance));
     const ratio = wageRatio(club.fin.ledger);
+    // Sahibin müdahalesi ve mali durum (bkz. owner.ts): satış kazancı korunur, açık sahibin tutumuna göre kapanır.
+    settleOwner(state, club, debtLimit(state, club), ratio);
     club.fin.warned = ratio > F.wageRule;
     if (user && club.fin.warned) notes.wageRule = Math.round(ratio * 100);
     closeMonth(state, club);
     club.fin.prev = club.fin.ledger;
     club.fin.ledger = emptyLedger();
     club.fin.ledgerFrom = state.today;
+    club.fin.prevEuro = club.fin.euro;
+    club.fin.euro = 0;
     if (signPendingSponsor(state, club)) notes.sponsorAuto = true;
     sellSeasonTickets(state, club);
     setBudgets(state, club);
@@ -175,13 +177,26 @@ export function sellSeasonTickets(state: GameState, club: Club): void {
   earn(club, L.tickets, seasonTicketIncome(state, club, count, expectedIncome(state, club)));
 }
 
+/**
+ * Sezonun bütçeleri. Transfer bütçesi: kasanın (önümüzdeki taksitler düşülmüş) payı, en çok beklenen gelirin payı
+ * (taksit borcunun alındığı sezonda düşülmemiş payı çıkarılmış)
+ * artı geçen sezonun korunan satış kazancı; maaş kuralı aşımı ve mali baskı bütçeyi kısar, krizde sıfırdır. Maaş
+ * bütçesi: beklenen gelirin payı, kasadaki birikimin payı ve geçen sezonun kıta kupası gelirinin payı; baskıda
+ * bugünkü yükte donar (yeni maaş yükü alınamaz), krizde yükün altına iner.
+ */
 export function setBudgets(state: GameState, club: Club): void {
+  const fin = club.fin;
   const e = expectedIncome(state, club);
   const bill = wageBill(state, club);
-  const cut = club.fin.warned ? F.wageRulePenalty : 1;
-  club.fin.transferBudget = Math.max(0, roundMoney(Math.min(club.fin.balance * F.transferBudgetCash, e * F.transferBudgetIncome) * cut));
+  const cut = (fin.warned ? F.wageRulePenalty : 1) * F.stressBudget[fin.stress]!;
+  const owed = installmentTotals(state, club.id).owed;
+  const cash = fin.balance - owed;
+  // Taksitin alındığı sezon bütçesinden düşülmeyen payı (bkz. transfer/deal.ts budgetCost) gelecek bütçelerden düşer.
+  const cap = e * F.transferBudgetIncome + fin.reinvest * F.reinvestShare - owed * (1 - BALANCE.transfer.laterBudgetShare);
+  fin.transferBudget = Math.max(0, roundMoney(Math.min(cash * F.transferBudgetCash, cap) * cut));
   // Kasasında birikmiş parası olan kulüp bunun bir kısmını maaşa ayırır: alt sıradaki kulüpler parayı
   // biriktirmek yerine kadroya yatırır, lig içi güç farkı açılmaz.
-  const reserve = Math.max(0, club.fin.balance) * F.reserveWageShare;
-  club.fin.wageBudget = roundMoney(Math.max((e * F.wageBudgetShare + reserve) / 52, bill * 1.02));
+  const reserve = Math.max(0, fin.balance) * F.reserveWageShare;
+  const normal = Math.max((e * F.wageBudgetShare + reserve + fin.prevEuro * F.euroWageShare) / 52, bill * 1.02);
+  fin.wageBudget = roundMoney(fin.stress === 2 ? Math.min(normal, bill * F.crisisWage) : fin.stress === 1 ? Math.min(normal, bill) : normal);
 }

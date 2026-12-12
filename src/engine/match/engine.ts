@@ -16,10 +16,14 @@ import { sigmoid } from '../core/detMath';
 import { deriveRng, Rng, type RngState } from '../core/rng';
 import { H, P, POS_LINE } from '../model/attrs';
 import type { ClubId, Player, Tactic } from '../model/state';
-import { pickInjuryKind } from '../player/injury';
+import { pickInjuryKind, relapseFactor } from '../player/injury';
 import { ratingAt } from '../player/rating';
 import { cloneTactic, tacticProblems } from '../tactics/tactic';
+import { clockMinute, isExtra, nextPeriod, periodBase } from './clock';
 import { cacheOf, invalidateCache, SK, SLOTS, WORKLOAD, type TeamCache } from './prepare';
+import { emptyPosSec, syncStints } from './stints';
+import { readPassing } from './reading';
+import { noteXg, traceDuel, traceEmit, traceEntry, traceLoss, traceObservation } from './trace';
 import { COACH, CT, CT_COUNT, ENTRY, EV, SHOT, type MatchEvent, type MatchPlayer, type MatchState, type MatchTeam, type TeamStats } from './types';
 
 const M = BALANCE.match;
@@ -46,7 +50,23 @@ export interface MatchSetup {
   coaches?: [number[] | null, number[] | null];
   /** Tarafsız saha: ev sahibi avantajı uygulanmaz. */
   neutral?: boolean;
+  /**
+   * Turu belirleyen kupa maçı: eşleşmenin bu maçtan önceki skoru [ev, deplasman] (tek maçta [0, 0]). Verilirse
+   * 90 dakika sonunda toplam skor eşitken uzatma oynanır.
+   */
+  tieAgg?: readonly number[];
+  /** Maç günü: sakatlıktan yeni dönenlerin tekrar sakatlanma riski buna göre hesaplanır (verilmezse risk yok). */
+  today?: number;
+  /**
+   * Maç planının rakip okuması [tahmin, kanı, hat kayması, pres kayması] ve gözleme dayanan plan kararları
+   * [COACH türü, n, of, …] (bkz. MatchTeam `read`, `log`); verilmezse okuma yok.
+   */
+  reads?: [readonly number[] | null, readonly number[] | null];
+  logs?: [readonly number[] | null, readonly number[] | null];
 }
+
+/** Rakip hakkında maç önü okuması olmayan takım. */
+export const NO_READ: readonly number[] = [0, 0, 0, 0];
 
 /** Menajersiz ya da kullanıcının takımı: ortalama risk ve sabır, talimatlara dokunmayan (uyum 0) yardımcı. */
 export const NEUTRAL_COACH: readonly number[] = [3, 3, 0];
@@ -73,8 +93,10 @@ export function createMatch(setup: MatchSetup): MatchState {
       const swing = (rng.float() + rng.float() - 1) * M.formSpread * ((21 - consistency) / 20);
       players.push({
         id: p.id, side, attrs: [...p.attrs], fam: [...p.pos], form: 1 + swing, morale: p.morale,
-        injuryProne: p.hidden[H.injuryProne]!, temperament: p.hidden[H.temperament]!, cond: p.cond, slot,
-        onAt: slot >= 0 ? 0 : -1, offAt: -1, playedPos: -1, yellow: 0, red: false, injury: -1,
+        injuryProne: p.hidden[H.injuryProne]!,
+        relapse: setup.today === undefined ? 1 : relapseFactor(p.back, p.sharp, setup.today), temperament: p.hidden[H.temperament]!, cond: p.cond, slot,
+        onAt: slot >= 0 ? 0 : -1, offAt: -1, playedPos: -1, posSec: emptyPosSec(),
+        stintPos: slot >= 0 ? tactic.slots[slot]!.pos : -1, stintAt: 0, yellow: 0, red: false, injury: -1,
         c: new Array<number>(CT_COUNT).fill(0),
       });
       return players.length - 1;
@@ -87,7 +109,8 @@ export function createMatch(setup: MatchSetup): MatchState {
     teams.push({
       club: setup.clubs[side]!, tactic, xi, subsLeft: setup.subsAllowed, vacant: -1, baseMentality: tactic.mentality,
       baseFlank: tactic.flank, drill: setup.drills?.[side] ?? 0, coach: [...(setup.coaches?.[side] ?? NEUTRAL_COACH)],
-      danger: [0, 0, 0], seen: [0, 0, 0], hole: -1, stats: emptyStats(),
+      danger: [0, 0, 0], seen: [0, 0, 0], hole: -1, longs: 0,
+      read: [...(setup.reads?.[side] ?? NO_READ)], log: [...(setup.logs?.[side] ?? [])], stats: emptyStats(),
     });
   }
   return {
@@ -95,6 +118,7 @@ export function createMatch(setup: MatchSetup): MatchState {
     clubs: [setup.clubs[0], setup.clubs[1]],
     rng: [...rng.getState()],
     period: 0, sec: 0, elapsed: 0, periodEnd: 0, stop: 0, added: [0, 0], nextTick: TICK,
+    tieAgg: setup.tieAgg ? [setup.tieAgg[0] ?? 0, setup.tieAgg[1] ?? 0] : [], reg: [],
     score: [0, 0],
     side: 0, band: 2, lane: 1, carrier: 9, assist: -1, via: 0, restart: -1,
     teams: [teams[0]!, teams[1]!],
@@ -118,15 +142,12 @@ const KEY_EVENTS = new Set<number>([
 
 function emit(ms: MatchState, t: number, side: number, p: number, q: number, x = 0, laneOverride = -1): void {
   if (!ms.verbose && !KEY_EVENTS.has(t)) return;
-  const second = ms.period >= 3;
-  const base = second ? HALF * 2 : HALF;
-  const over = ms.sec >= base;
-  const m = over ? (second ? 90 : 45) : Math.floor(ms.sec / 60) + 1;
-  const a = over ? Math.floor((ms.sec - base) / 60) + 1 : 0;
+  const [m, a] = clockMinute(ms.period, ms.sec, ms.reg.length > 0);
   const band = ms.side === 0 ? ms.band : 5 - ms.band;
   const own = laneOverride >= 0 ? laneOverride : ms.lane;
   const lane = ms.side === 0 ? own : 2 - own;
   ms.events.push({ m, a, t, s: side, p, q, z: band * 3 + lane, x });
+  if (ms.verbose) traceEmit(ms);
 }
 
 /**
@@ -134,10 +155,16 @@ function emit(ms: MatchState, t: number, side: number, p: number, q: number, x =
  * sayacı artar (YZ menajer buna bakar); izlenen maçta aynı an olay olarak da yazılır (anlatım, devre arası
  * teşhisi ve 2B canlandırma bu kaydı okur). Top sahibi hücum eden taraftır.
  */
-function entry(ms: MatchState, runner: number, passer: number, kind: number, lane: number): void {
+function entry(
+  ms: MatchState, runner: number, passer: number, kind: number, lane: number, fromBand: number, fromLane: number, marker: number,
+): void {
   const side = ms.side;
   ms.teams[1 - side]!.danger[2 - lane]!++;
-  if (ms.verbose) emit(ms, EV.entry, side, idAt(ms, side, runner), idAt(ms, side, passer), kind, lane);
+  if (ms.verbose) {
+    emit(ms, EV.entry, side, idAt(ms, side, runner), idAt(ms, side, passer), kind, lane);
+    // Aynı kayda motorun hesapladığı çıkış ve varış bölgesi, karşılayan savunmacı ve koşanın mevkisi eklenir.
+    traceEntry(ms, fromBand, fromLane, marker, runner);
+  }
 }
 
 /**
@@ -244,6 +271,7 @@ function setBall(ms: MatchState, side: number, band: number, lane: number, carri
 /** Top rakibe geçer: verilen bölge hücum edenin bakışındadır, rakibin bakışına çevrilir. */
 function turnover(ms: MatchState, slot: number, band: number, lane: number): void {
   const opp = 1 - ms.side;
+  if (ms.verbose) traceLoss(ms, slot);
   const carrier = slot >= 0 && ms.teams[opp]!.xi[slot]! >= 0 ? slot : anyOutfield(ms.teams[opp]!, -1);
   setBall(ms, opp, 5 - band, 2 - lane, carrier);
 }
@@ -270,6 +298,14 @@ function onPitch(team: MatchTeam): number {
 // ---------------------------------------------------------------------------------------------
 // Oyundan çıkma: kırmızı kart, sakatlık, değişiklik
 
+/**
+ * Sahadan çıkan oyuncunun verdiği son pas, yerine girene asist olarak yazılmasın: asist sırası mevki numarasıyla
+ * tutulur, o mevkideki oyuncu değişince sıra silinir (çıkan oyuncu da sonradan asist yapamaz).
+ */
+function dropAssist(ms: MatchState, side: number, slot: number): void {
+  if (ms.side === side && ms.assist === slot) ms.assist = -1;
+}
+
 function removeFromPitch(ms: MatchState, side: number, slot: number): MatchPlayer | undefined {
   const team = ms.teams[side]!;
   const index = team.xi[slot]!;
@@ -278,6 +314,7 @@ function removeFromPitch(ms: MatchState, side: number, slot: number): MatchPlaye
   player.slot = -2;
   player.offAt = ms.elapsed;
   player.playedPos = team.tactic.slots[slot]!.pos;
+  dropAssist(ms, side, slot);
   team.xi[slot] = -1;
   team.tactic.slots[slot]!.player = null;
   invalidateCache(ms);
@@ -310,6 +347,7 @@ function coverGoal(ms: MatchState, side: number): void {
     emit(ms, EV.sub, side, keeper.id, out.id);
   } else {
     const index = team.xi[moved]!;
+    dropAssist(ms, side, moved);
     team.xi[moved] = -1;
     team.tactic.slots[moved]!.player = null;
     team.xi[0] = index;
@@ -369,6 +407,7 @@ export function substitute(ms: MatchState, side: number, outSlot: number, inInde
     out.playedPos = team.tactic.slots[outSlot]!.pos;
     outId = out.id;
   }
+  dropAssist(ms, side, outSlot);
   incoming.slot = outSlot;
   incoming.onAt = ms.elapsed;
   team.xi[outSlot] = inIndex;
@@ -378,6 +417,8 @@ export function substitute(ms: MatchState, side: number, outSlot: number, inInde
   ms.stop += M.time.sub;
   emit(ms, EV.sub, side, incoming.id, outId);
   invalidateCache(ms);
+  // Mevki süreleri değişiklik anında kapanır / açılır (kullanıcı duraklamada değiştirirse de saniyesi doğru kalır).
+  syncStints(ms);
   return true;
 }
 
@@ -418,8 +459,11 @@ export function applyMatchTactic(ms: MatchState, side: number, next: Tactic): bo
     if (index >= 0) ms.players[index]!.slot = slot;
   });
   if (team.vacant >= 0 && xi[team.vacant]! >= 0) team.vacant = xi.indexOf(-1);
+  // Oyuncular yer değiştirmiş olabilir: asist sırası mevki numarasıyla tutulduğu için silinir.
+  if (ms.side === side) ms.assist = -1;
   emit(ms, EV.tactic, side, -1, -1);
   invalidateCache(ms);
+  syncStints(ms);
   return true;
 }
 
@@ -460,6 +504,7 @@ const K = M.coach;
 function moveSlot(ms: MatchState, side: number, from: number, to: number): void {
   const team = ms.teams[side]!;
   const index = team.xi[from]!;
+  dropAssist(ms, side, from);
   team.xi[to] = index;
   team.xi[from] = -1;
   team.tactic.slots[to]!.player = ms.players[index]!.id;
@@ -563,6 +608,7 @@ function aiGuardFlank(ms: MatchState, side: number): void {
     const fresh = team.danger[lane]! - team.seen[lane]!;
     const other = team.danger[2 - lane]! - team.seen[2 - lane]!;
     if (fresh < need || fresh < other + K.guardMargin) continue;
+    const freshAll = fresh + other + team.danger[1]! - team.seen[1]!;
     team.seen = [...team.danger];
     const back = wideDefender(team, lane);
     const wide: readonly number[] = lane === 0 ? [P.ML, P.AML] : [P.MR, P.AMR];
@@ -597,8 +643,85 @@ function aiGuardFlank(ms: MatchState, side: number): void {
     if (changed) {
       invalidateCache(ms);
       emit(ms, EV.coach, side, back >= 0 ? idAt(ms, side, back) : -1, -1, COACH.guardFlank, lane);
+      if (ms.verbose) traceObservation(ms, fresh, freshAll);
     }
     return;
+  }
+}
+
+/**
+ * Skora göre oyuncu değişikliği. Menajerin değişiklik planı skordan bağımsız değildir: gerideki menajer daha
+ * erken başlar, taze adamı orta sahaya ve hücuma sürer (savunmacıyı ancak tükendiyse değiştirir) ve iki farkla
+ * gerideyse aynı dilimde iki değişiklik yapabilir; öndeki menajer acele etmez, savunmada ve orta sahada
+ * yorulanı değiştirir, forveti ancak tükendiyse çıkarır. Skor eşitken en yorgun oyuncu değişir.
+ */
+function aiSubstitute(ms: MatchState, side: number, diff: number, minute: number, patience: number): void {
+  const team = ms.teams[side]!;
+  if (team.subsLeft <= 0) return;
+  const chase = diff < 0;
+  const hold = diff > 0 && minute >= K.planFrom;
+  const from = K.subFrom[patience - 1]! - (chase ? K.chaseSubEarly * Math.min(2, -diff) : 0);
+  if (minute < from) return;
+  const changes = chase && diff <= -2 && minute >= K.planFrom ? 2 : 1;
+  for (let n = 0; n < changes && team.subsLeft > 0; n++) {
+    // Dilim başına en yorgun oyuncu, yerine yakın değerde bir yedek varsa çıkar.
+    let worst = -1;
+    let worstCond = 101;
+    for (let s = 1; s < SLOTS; s++) {
+      const p = playerAt(ms, side, s);
+      if (!p) continue;
+      const line = POS_LINE[team.tactic.slots[s]!.pos]!;
+      const limit = chase ? (line >= 2 ? K.chaseCond : K.chaseKeepDef) : hold ? (line <= 2 ? K.subCond : K.holdKeepAtt) : K.subCond;
+      if (p.cond < limit && p.cond < worstCond) {
+        worstCond = p.cond;
+        worst = s;
+      }
+    }
+    if (worst < 0) return;
+    const pos = team.tactic.slots[worst]!.pos;
+    const index = bestBench(ms, side, pos);
+    const current = playerAt(ms, side, worst)!;
+    if (index < 0 || benchScore(ms.players[index]!, pos) < benchScore(current, pos) * (chase ? K.chaseBench : K.subBench)) return;
+    substitute(ms, side, worst, index);
+  }
+}
+
+/**
+ * Rakibin pas oyununu sahada okuma: hoca rakibin talimatını bilmez, oynanan uzun topları ve pasları sayar
+ * (bkz. reading.ts). Kanısı "uzun oynuyorlar"a dönerse hattı bir basamak geri çeker ve kısa pas beklediği için
+ * artırdığı presi geri alır; uzun top bekleyip hattı geri çekmişken rakip kısa oynuyorsa hattı yeniden öne
+ * alır. Karar kaydına hangi gözlemin (kaç pasın kaçı uzun) etkili olduğu yazılır.
+ */
+function aiReadPassing(ms: MatchState, side: number): void {
+  const team = ms.teams[side]!;
+  const other = ms.teams[1 - side]!;
+  const longs = other.longs;
+  const passes = other.stats.passes;
+  const belief = readPassing(longs, passes, team.coach[2]!, team.read[1]!);
+  if (belief === team.read[1]) return;
+  team.read[1] = belief;
+  const t = team.tactic;
+  const note = (kind: number): void => {
+    invalidateCache(ms);
+    emit(ms, EV.coach, side, -1, -1, kind);
+    if (ms.verbose) traceObservation(ms, longs, passes);
+  };
+  if (belief === 3) {
+    if (team.read[2] === 0 && t.defLine > 1) {
+      t.defLine--;
+      if (t.defLine === 1) t.offsideTrap = 0;
+      team.read[2] = -1;
+      note(COACH.dropLine);
+    }
+    if (team.read[3]! > 0 && t.pressing > 1) {
+      t.pressing--;
+      team.read[3] = 0;
+      note(COACH.easePress);
+    }
+  } else if (team.read[2]! < 0 && t.defLine < 3) {
+    t.defLine++;
+    team.read[2] = 0;
+    note(COACH.pushLine);
   }
 }
 
@@ -616,29 +739,10 @@ function aiTick(ms: MatchState, side: number): void {
   if (adapt >= K.reactAdapt) {
     aiTargetBooked(ms, side);
     aiGuardFlank(ms, side);
-  }
-  if (minute >= K.subFrom[patience - 1]! && team.subsLeft > 0) {
-    // Dilim başına en çok bir değişiklik: en yorgun oyuncu, yerine yakın değerde bir yedek varsa çıkar.
-    const threshold = 97;
-    let worst = -1;
-    let worstCond = threshold;
-    for (let s = 1; s < SLOTS; s++) {
-      const p = playerAt(ms, side, s);
-      if (p && p.cond < worstCond) {
-        worstCond = p.cond;
-        worst = s;
-      }
-    }
-    if (worst >= 0) {
-      const pos = team.tactic.slots[worst]!.pos;
-      const index = bestBench(ms, side, pos);
-      const current = playerAt(ms, side, worst)!;
-      if (index >= 0 && benchScore(ms.players[index]!, pos) >= benchScore(current, pos) * 0.84) {
-        substitute(ms, side, worst, index);
-      }
-    }
+    aiReadPassing(ms, side);
   }
   const diff = ms.score[side]! - ms.score[1 - side]!;
+  aiSubstitute(ms, side, diff, minute, patience);
   let adjust = 0;
   if (diff < 0 && minute >= K.chaseFrom[risk - 1]!) adjust = minute >= K.allInFrom[risk - 1]! ? 2 : 1;
   else if (diff > 0 && minute >= K.holdFrom[risk - 1]!) adjust = -1;
@@ -668,7 +772,7 @@ function fatigueTick(ms: MatchState, rng: Rng): void {
       const drain = M.fatigue * WORKLOAD[t.slots[s]!.pos]! * load * (1.45 - (stamina / 200) * 0.9);
       p.cond = Math.max(1, p.cond - drain);
       const tired = p.cond < 70 ? 1 + (70 - p.cond) / 40 : 1;
-      if (rng.float() < M.injuryTick * (0.5 + p.injuryProne / 20) * tired) injure(ms, rng, side, s);
+      if (rng.float() < M.injuryTick * (0.5 + p.injuryProne / 20) * tired * p.relapse) injure(ms, rng, side, s);
     }
   }
   invalidateCache(ms);
@@ -715,6 +819,7 @@ function shot(ms: MatchState, rng: Rng, C: [TeamCache, TeamCache], kind: number,
   // Kaydedilen beklenen gol, bloğun gerçek olasılığını yansıtır.
   const recorded = (xg * (1 - pBlock)) / (1 - blockBase);
   T.stats.xg += recorded;
+  if (ms.verbose) noteXg(recorded);
   // Kaleci puanı için: bu fırsat o an kalede duran oyuncunun hesabına yazılır.
   const facing = D.xi[0]!;
   if (facing >= 0) ms.players[facing]!.c[CT.xgFaced]! += recorded;
@@ -806,11 +911,13 @@ function aerialInBox(ms: MatchState, rng: Rng, C: [TeamCache, TeamCache], delive
   const D = ms.teams[opp]!;
   const keeperAir = D.xi[0]! >= 0 ? sk(dc, SK.gkAir, 0) : 40;
   if (rng.float() < M.keeperClaim * (1 + (keeperAir - 100) / 150)) {
+    if (ms.verbose) emit(ms, EV.claim, opp, idAt(ms, opp, 0), idAt(ms, side, deliverer));
     keeperBall(ms);
     return;
   }
   const target = pickBox(rng, tc, deliverer, tc.target);
   const marker = pick(rng, dc.defW, 16, dc.defSum[16]!, 0);
+  if (ms.verbose) traceDuel(ms, target, marker);
   count(ms, side, target, CT.aerial);
   count(ms, opp, marker, CT.aerial);
   const pWin = clampP(M.aerialBase + bonus + M.aerialSpread * (duel(sk(tc, SK.headA, target), sk(dc, SK.headD, marker)) - 0.5) * 2);
@@ -899,7 +1006,7 @@ function foul(ms: MatchState, rng: Rng, C: [TeamCache, TeamCache], fouler: numbe
     }
   }
   const hurt = playerAt(ms, side, victim);
-  if (hurt && rng.float() < M.injuryOnFoul * (0.5 + hurt.injuryProne / 20)) injure(ms, rng, side, victim);
+  if (hurt && rng.float() < M.injuryOnFoul * (0.5 + hurt.injuryProne / 20) * hurt.relapse) injure(ms, rng, side, victim);
 
   // Kadrolar değişmiş olabilir.
   const C2 = cacheOf(ms);
@@ -1072,7 +1179,7 @@ function act(ms: MatchState, rng: Rng): void {
       ms.assist = carrier;
       ms.carrier = recv;
       ms.via = tb === 5 ? 1 : 0;
-      if (tb === 5 && band === 4) entry(ms, recv, carrier, ENTRY.pass, tl);
+      if (tb === 5 && band === 4) entry(ms, recv, carrier, ENTRY.pass, tl, band, lane, marker);
       if (ms.verbose && tb === 4 && band === 3 && ms.steps % 3 === 0) emit(ms, EV.attack, side, idAt(ms, side, recv), -1);
       if (marker >= 0 && rng.float() < M.foulOnPass * aggression(marker) * (tb >= 2 ? 1 : 0.5)) {
         foul(ms, rng, C, marker, recv, false);
@@ -1106,6 +1213,7 @@ function act(ms: MatchState, rng: Rng): void {
     count(ms, side, recv, CT.aerial);
     count(ms, opp, marker, CT.aerial);
     T.stats.passes++;
+    T.longs++;
     spend(ms, M.time.long * tempo);
     if (rng.float() < p) {
       count(ms, side, carrier, CT.passOk);
@@ -1160,13 +1268,15 @@ function act(ms: MatchState, rng: Rng): void {
       ms.lane = 1;
       ms.assist = carrier;
       ms.carrier = recv;
-      entry(ms, recv, carrier, ENTRY.through, lane);
+      entry(ms, recv, carrier, ENTRY.through, lane, band, lane, marker);
       // Son adam faulü: kırmızı kart ve penaltı riski.
       if (marker >= 0 && rng.float() < 0.05 * aggression(marker)) foul(ms, rng, C, marker, recv, true);
       else shot(ms, rng, C, SHOT.oneOnOne, recv, 1);
     } else {
       count(ms, opp, marker, CT.intercept);
       count(ms, side, carrier, CT.lost);
+      // Kademe: koşuyu kapatan savunmacı pası kesti (izlenen maçta kayda geçer).
+      if (ms.verbose) emit(ms, EV.cover, opp, idAt(ms, opp, marker), idAt(ms, side, recv));
       turnover(ms, marker, 5, 1);
     }
     return;
@@ -1180,7 +1290,7 @@ function act(ms: MatchState, rng: Rng): void {
     spend(ms, M.time.cross * tempo);
     const p = clampP(M.crossBase + M.crossSpread * (duel(sk(tc, SK.cross, carrier), sk(dc, SK.intc, closer)) - 0.5) * 2 + guardShift(dt, lane, band));
     if (rng.float() < p) {
-      entry(ms, carrier, -1, ENTRY.cross, lane);
+      entry(ms, carrier, -1, ENTRY.cross, lane, band, lane, closer);
       aerialInBox(ms, rng, C, carrier, 0);
     }
     else if (rng.float() < M.crossBlockedCorner) corner(ms, rng, C);
@@ -1227,7 +1337,7 @@ function dribble(
     } else {
       ms.band = band + 1;
       ms.via = band + 1 === 5 ? 2 : 0;
-      if (band + 1 === 5) entry(ms, carrier, -1, ENTRY.dribble, lane);
+      if (band + 1 === 5) entry(ms, carrier, -1, ENTRY.dribble, lane, band, lane, marker);
       if (ms.verbose && band + 1 === 4 && ms.steps % 3 === 0) emit(ms, EV.attack, side, idAt(ms, side, carrier), -1);
     }
   } else {
@@ -1255,6 +1365,7 @@ function addedMinutes(ms: MatchState, second: boolean): number {
 export function stepMatch(ms: MatchState, untilSec: number): void {
   if (ms.period === 4) return;
   const rng = Rng.fromState(ms.rng as unknown as RngState);
+  const resume = nextPeriod(ms.period);
   if (ms.period === 0) {
     ms.period = 1;
     ms.sec = 0;
@@ -1267,27 +1378,60 @@ export function stepMatch(ms: MatchState, untilSec: number): void {
       const slot = wideDefender(ms.teams[1 - side]!, flank === 1 ? 2 : 0);
       if (slot >= 0) emit(ms, EV.coach, side, idAt(ms, 1 - side, slot), -1, COACH.targetWeak);
     }
-  } else if (ms.period === 2) {
-    ms.period = 3;
-    ms.sec = HALF;
+    // Maç önü planının gözleme dayanan kararları (karar kaydı: hangi gözlem, kaç maçta görüldü).
+    if (ms.verbose) {
+      for (let side = 0; side < 2; side++) {
+        const log = ms.teams[side]!.log;
+        for (let i = 0; ms.auto[side] && i + 2 < log.length; i += 3) {
+          emit(ms, EV.coach, side, -1, -1, log[i]!);
+          traceObservation(ms, log[i + 1]!, log[i + 2]!);
+        }
+      }
+    }
+  } else if (resume) {
+    // Aradan dönüş: ikinci yarı, uzatmanın ilk ya da ikinci devresi.
+    const extra = isExtra(resume.period);
+    if (resume.period === 6) {
+      // Uzatmada her takıma ek değişiklik hakkı tanınır.
+      for (const team of ms.teams) team.subsLeft += BALANCE.cup.extraSubs;
+      ms.subsAllowed += BALANCE.cup.extraSubs;
+    }
+    ms.period = resume.period;
+    ms.sec = resume.start;
     ms.periodEnd = 0;
     ms.stop = 0;
-    ms.nextTick = HALF + TICK;
+    ms.nextTick = resume.start + TICK;
     ms.restart = -1;
-    kickoff(ms, rng, 1);
-    emit(ms, EV.secondHalf, 1, -1, -1);
+    kickoff(ms, rng, resume.period === 6 ? 0 : 1);
+    emit(ms, !extra ? EV.secondHalf : resume.period === 6 ? EV.extraStart : EV.extraSecond, resume.period === 6 ? 0 : 1, -1, -1);
   }
   while (ms.sec < untilSec) {
-    const second = ms.period === 3;
-    const base = second ? HALF * 2 : HALF;
+    const period = ms.period;
+    const second = period === 3;
+    const base = periodBase(period, false);
     if (ms.periodEnd === 0 && ms.sec >= base) {
+      // Uzatma devrelerinde ilk yarının sınırları geçerlidir (kısa devre, az duraklama).
       const added = addedMinutes(ms, second);
-      ms.added[second ? 1 : 0] = added;
+      if (!isExtra(period)) ms.added[second ? 1 : 0] = added;
       ms.periodEnd = base + added * 60;
     }
     if (ms.periodEnd > 0 && ms.sec >= ms.periodEnd && (ms.band < 4 || ms.sec >= ms.periodEnd + 40)) {
-      emit(ms, second ? EV.fullTime : EV.halfTime, 0, -1, -1);
-      ms.period = second ? 4 : 2;
+      if (period === 1) {
+        emit(ms, EV.halfTime, 0, -1, -1);
+        ms.period = 2;
+      } else if (second && ms.tieAgg.length === 2 && ms.score[0]! + ms.tieAgg[0]! === ms.score[1]! + ms.tieAgg[1]!) {
+        // Turu belirleyen maçta toplam skor eşit: uzatma oynanır. Normal sürenin skoru ayrıca saklanır.
+        emit(ms, EV.normalEnd, 0, -1, -1);
+        ms.reg = [ms.score[0]!, ms.score[1]!];
+        ms.period = 5;
+      } else if (period === 6) {
+        emit(ms, EV.extraHalf, 0, -1, -1);
+        ms.period = 7;
+      } else {
+        emit(ms, EV.fullTime, 0, -1, -1);
+        ms.period = 4;
+      }
+      syncStints(ms);
       break;
     }
     if (ms.sec >= ms.nextTick) {
@@ -1300,6 +1444,7 @@ export function stepMatch(ms: MatchState, untilSec: number): void {
       kickoff(ms, rng, side);
     }
     act(ms, rng);
+    syncStints(ms);
   }
   ms.rng = [...rng.getState()];
 }

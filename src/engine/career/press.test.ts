@@ -32,11 +32,15 @@ describe('basın toplantısı', () => {
     expect(effect(1)).toBeLessThan(effect(2));
     expect(pressEffect(state, [1, 1])).toEqual({ morale: 0, board: 0, promised: 0, reactions: [], pledge: null });
 
-    const before = state.players.filter((p) => p.clubId === 0).map((p) => p.morale);
+    const squad = state.players.filter((p) => p.clubId === 0);
+    const before = squad.map((p) => p.morale);
     const outcome = answerPress(state, [2, 2]);
     expect(outcome.promised).toBe(2);
-    const after = state.players.filter((p) => p.clubId === 0).map((p) => p.morale);
-    after.forEach((m, i) => expect(m).toBe(Math.min(100, before[i]! + outcome.morale)));
+    // Ton herkese aynı payı verir; üstüne yalnızca açıklamayı kendi gözüyle dinleyenlerin (yeni transfer, kadro
+    // dışı kalan yıldız, genç) kişisel tepkisi biner.
+    const own = new Map(outcome.reactions.map((r) => [r.player, r.delta]));
+    squad.forEach((p, i) => expect(p.morale).toBe(Math.max(0, Math.min(100, before[i]! + outcome.morale + (own.get(p.id) ?? 0)))));
+    expect(outcome.reactions.every((r) => r.group >= 0)).toBe(true);
     // Yanıtlanan toplantı ikinci kez yanıtlanamaz.
     expect(() => answerPress(state, [1, 1])).toThrow();
     expect(runQuery(state, 'press')!.topics).toEqual([]);

@@ -37,7 +37,9 @@ export function PressMemory() {
         <ul className="flex flex-col gap-1">
           {media.pledges.map((p) => (
             <li key={`${p.player.id}-${p.due.dayNumber}`} className="text-[13px] text-warn" data-testid="press-pledge-row">
-              {t('press.memory.pledgeLine', { player: p.player.name, date: formatShortDate(t, p.due), journalist: p.journalist })}
+              {p.excuse >= 0
+                ? t('press.memory.postponed', { player: p.player.name, date: formatShortDate(t, p.due), journalist: p.journalist, why: t(`press.why.${p.excuse}`) })
+                : t('press.memory.pledgeLine', { player: p.player.name, date: formatShortDate(t, p.due), journalist: p.journalist })}
             </li>
           ))}
         </ul>
@@ -50,10 +52,10 @@ export function PressMemory() {
           {media.memory.map((m, i) => (
             <li key={i} className="px-3 py-2" data-testid="press-memory-row">
               <p className="text-[14px] leading-snug">
-                {t('press.memory.line', { journalist: m.journalist, topic: t(`press.memory.topic.${m.topic}`, { player: m.player?.name ?? '' }) })}
+                {t('press.memory.line', { journalist: m.journalist, topic: t(`press.memory.topic.${m.topic}`, { player: m.player?.name ?? '', club: m.club ?? '' }) })}
               </p>
               <p className="text-[12px] text-muted">
-                {formatShortDate(t, m.date)} · {t(`press.reply.${m.topic}.${m.tone}`)}
+                {formatShortDate(t, m.date)} · {m.reply ? t(`press.reply.${m.topic}.${m.tone}`) : t('press.memory.claim')}
                 {m.pledge >= 0 && (
                   <span className={m.pledge === 2 ? ' text-danger' : m.pledge === 1 ? ' text-tier-3' : ''}> · {t(`press.memory.state.${m.pledge}`)}</span>
                 )}

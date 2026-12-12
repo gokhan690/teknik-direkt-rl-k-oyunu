@@ -6,13 +6,22 @@
  *
  * Hafıza: gazeteciler kalıcıdır. "Gelecek hafta oynayacak" yanıtı oyuncuya ve tarihe bağlı bir sözdür; tutulup
  * tutulmadığını oyuncu, takım arkadaşları ve soruyu soran gazeteci hatırlar (aynı gazeteci sonraki toplantıda sorar).
- * Toplantıya katılmak isteğe bağlıdır; yanıtlanmayan toplantının etkisi yoktur.
+ * Toplantıya katılmak isteğe bağlıdır; yanıtlanmayan toplantının etkisi yoktur, ama gazetecinin takip sorusu
+ * yanıtlanana (ya da süresi dolana) kadar sırada bekler.
+ *
+ * Gerçek maç ve transfer olayları: maç önü iddiası ("kazanacağız") hafızaya yazılır, maç kazanılamazsa iddiayı
+ * duyan gazeteci sorar; kırmızı kart ve ağır mağlubiyet maç sonunda, satılan oyuncu sonraki maç önünde sorulur;
+ * "kalacak" denen oyuncu satılırsa söz tutulmamış sayılır. Söz günü maçına sakatlık, ceza ya da milli takım
+ * yüzünden çıkamayan oyuncunun sözü tutulmamış sayılmaz: yakında dönecekse dönüşündeki ilk maça ertelenir ve
+ * gazeteci bu bağlamla sorar. Kadro geneline dönük açıklamayı yeni transfer, kadro dışı kalan yıldız ve genç
+ * oyuncu farklı karşılar.
  */
 
 import { BALANCE } from '../balance';
 import { fixtureOutcome } from '../comp/cup';
+import { stakeOutcome } from '../comp/tie';
 import { clamp } from '../core/detMath';
-import { toYmd, weekdayOf, type Weekday, type Ymd } from '../core/gameDate';
+import { ageOn, toYmd, weekdayOf, type Weekday, type Ymd } from '../core/gameDate';
 import { deriveRng } from '../core/rng';
 import { clubMood, influence } from '../dynamics/dynamics';
 import { H } from '../model/attrs';
@@ -26,6 +35,7 @@ import { addInboxItem } from '../sim/inbox';
 import { addNews } from '../sim/news';
 import { canPlay, findPlayer, squadOf } from '../world/lookup';
 import { packNation } from '../world/pack';
+import { BOARD_NOTE, logBoard } from './board';
 
 const P = BALANCE.press;
 
@@ -34,8 +44,15 @@ export const PRESS_TOPICS = 6;
 /** Olaya bağlı konular (genel konulardan sonra gelir). */
 export const PRESS_EVENT = {
   captainBenched: 6, pledgeKept: 7, pledgeBroken: 8, winless: 9, winning: 10, signing: 11, wantAway: 12, injured: 13,
+  /** Maç önü iddiası: yalnızca hafıza kaydıdır, soru olarak sorulmaz. */
+  matchPromise: 14,
+  promiseLost: 15, heavyDefeat: 16, redCard: 17, sold: 18, soldAfterStay: 19, pledgeExcused: 20,
 } as const;
-export const PRESS_TOPIC_COUNT = 14;
+export const PRESS_TOPIC_COUNT = 21;
+/** Sözün ertelenme nedeni (`PressPledge.excuse`). */
+export const EXCUSE = { none: -1, injury: 0, suspension: 1, national: 2 } as const;
+/** Kadro geneline dönük açıklamayı farklı karşılayan gruplar (`PressReaction.group`). */
+export const AUDIENCE = { none: -1, signing: 0, outcast: 1, youth: 2 } as const;
 /** Yanıt tonları: 0 sert/temkinli, 1 sakin, 2 iddialı/sahiplenen. */
 export const PRESS_TONES = 3;
 /** Gazetecinin çalıştığı yer. */
@@ -125,7 +142,7 @@ export function resultRun(state: GameState, clubId: number): { wins: number; win
 export function brokenPledgesTo(state: GameState, playerId: number): number {
   let n = 0;
   for (const m of state.media.log) {
-    if (m.player === playerId && m.pledge === PLEDGE.broken && state.today - m.day <= P.memoryDays) n++;
+    if (m.topic === PRESS_EVENT.captainBenched && m.player === playerId && m.pledge === PLEDGE.broken && state.today - m.day <= P.memoryDays) n++;
   }
   return n;
 }
@@ -166,33 +183,80 @@ interface Question {
   ask: PressAsk;
 }
 
+/** Maç sonu toplantısının maçtan gelen bağlamı. */
+interface MatchContext {
+  /** Kullanıcının bu maçta kırmızı kart gören oyuncuları. */
+  sentOff: readonly number[];
+}
+
+/** Sıradaki takip sorusu hâlâ geçerli mi (oyuncu ayrıldıysa, söz çoktan kapandıysa ya da süresi dolduysa düşer). */
+function followValid(state: GameState, f: PressMemory): boolean {
+  if (state.today - f.at > P.followDays) return false;
+  const club = state.user.clubId;
+  const p = f.player >= 0 ? findPlayer(state, f.player) : undefined;
+  switch (f.topic) {
+    case PRESS_EVENT.pledgeKept:
+    case PRESS_EVENT.pledgeBroken:
+      return p !== undefined && p.clubId === club;
+    case PRESS_EVENT.pledgeExcused:
+      return p !== undefined && p.clubId === club && state.media.pledges.some((x) => x.player === f.player && x.excuse >= 0);
+    case PRESS_EVENT.soldAfterStay:
+      return p !== undefined && p.clubId !== club;
+    default:
+      return true;
+  }
+}
+
+/** Kadronun en güçlü `top` oyuncusunun alt sınırı (o kadar oyuncu yoksa 0). */
+function topAbility(squad: readonly Player[], top: number): number {
+  const sorted = squad.map((p) => p.ca).sort((a, b) => b - a);
+  return sorted[top - 1] ?? 0;
+}
+
 /** O günün gerçek olaylarından doğan sorular, önem sırasıyla. */
-function eventQuestions(state: GameState, fixture: Fixture, phase: 0 | 1): Question[] {
+function eventQuestions(state: GameState, fixture: Fixture, phase: 0 | 1, match?: MatchContext): Question[] {
   const media = state.media;
   const club = state.clubs[state.user.clubId]!;
   const out: Question[] = [];
-  // Sonucu belli olan sözü, sözü alan gazeteci sorar.
-  const follow = media.follow.shift();
+  // Sonucu belli olan sözü, sözü alan gazeteci sorar. Soru yanıtlanana kadar sırada kalır: toplantıya
+  // çıkılmazsa aynı gazeteci sonraki toplantıda sorar.
+  media.follow = media.follow.filter((f) => followValid(state, f));
+  const follow = media.follow[0];
   if (follow) {
-    const p = findPlayer(state, follow.player);
-    if (p && p.clubId === club.id) {
-      out.push({
-        topic: follow.pledge === PLEDGE.kept ? PRESS_EVENT.pledgeKept : PRESS_EVENT.pledgeBroken,
-        ask: { journalist: follow.journalist, player: p.id, n: Math.max(1, state.today - follow.day) },
-      });
-    }
+    out.push({
+      topic: follow.topic,
+      ask: {
+        journalist: follow.journalist, player: follow.player,
+        n: follow.topic === PRESS_EVENT.pledgeExcused ? follow.ref : Math.max(1, state.today - follow.day),
+      },
+    });
   }
-  if (phase === 1) return out;
-
   const local = journalistOf(state, OUTLET.local).id;
   const national = journalistOf(state, OUTLET.national).id;
   const tv = journalistOf(state, OUTLET.tv).id;
+  if (phase === 1) {
+    // Maçın kendisi: kırmızı kart ve ağır mağlubiyet.
+    let sentOff: Player | null = null;
+    for (const id of match ? match.sentOff : []) {
+      const p = findPlayer(state, id);
+      if (p && p.clubId === club.id && (sentOff === null || p.ca > sentOff.ca)) sentOff = p;
+    }
+    if (sentOff) out.push({ topic: PRESS_EVENT.redCard, ask: { journalist: local, player: sentOff.id, n: match!.sentOff.length } });
+    const margin = fixture.home === club.id ? fixture.ag - fixture.hg : fixture.hg - fixture.ag;
+    if (fixture.played && margin >= P.heavyMargin) out.push({ topic: PRESS_EVENT.heavyDefeat, ask: { journalist: national, player: -1, n: margin } });
+    return out;
+  }
+
   const squad = squadOf(state, club);
   const pledged = new Set(media.pledges.map((x) => x.player));
 
   const bench = media.bench;
   const captain = captainOf(state, club);
-  if (captain && bench.player === captain.id && bench.missed >= P.benchMatches && bench.missed - bench.asked >= P.benchMatches && !pledged.has(captain.id)) {
+  // Kaptan bugün sakat, cezalı ya da milli takımdaysa "neden kesiyorsunuz" sorulmaz: soru sağlam olduğu güne kalır.
+  if (
+    captain && bench.player === captain.id && bench.missed >= P.benchMatches && bench.missed - bench.asked >= P.benchMatches &&
+    !pledged.has(captain.id) && canPlay(state, club, captain, fixtureDisc(state, fixture))
+  ) {
     out.push({ topic: PRESS_EVENT.captainBenched, ask: { journalist: local, player: captain.id, n: bench.missed } });
   }
 
@@ -213,28 +277,54 @@ function eventQuestions(state: GameState, fixture: Fixture, phase: 0 | 1): Quest
   if (injured) {
     out.push({ topic: PRESS_EVENT.injured, ask: { journalist: local, player: injured.id, n: Math.ceil((injured.injury!.until - state.today) / 7) } });
   }
-  const signing = pick(PRESS_EVENT.signing, (p) => {
-    const deal = p.deals[p.deals.length - 1];
-    return deal !== undefined && deal.to === club.id && deal.kind !== 'youth' && deal.kind !== 'loanEnd' && state.today - deal.day <= P.signingDays;
-  }, P.memoryDays);
+  // Satılan oyuncu: bu menajerin döneminde bonservisle giden, kadronun önde gelenlerinden biri.
+  const floor = topAbility(squad, P.soldTop);
+  let sold: Player | null = null;
+  for (const p of state.players) {
+    if (p.clubId === club.id || p.deals.length === 0) continue;
+    const deal = p.deals[p.deals.length - 1]!;
+    if (deal.kind !== 'transfer' || deal.from !== club.id || deal.day < state.user.since || state.today - deal.day > P.signingDays) continue;
+    if (deal.fee < BALANCE.news.feeMin && p.ca < floor) continue;
+    if (askedRecently(state, PRESS_EVENT.sold, p.id, P.memoryDays) || media.follow.some((f) => f.topic === PRESS_EVENT.soldAfterStay && f.player === p.id)) continue;
+    if (sold === null || p.ca > sold.ca || (p.ca === sold.ca && p.id < sold.id)) sold = p;
+  }
+  if (sold) out.push({ topic: PRESS_EVENT.sold, ask: { journalist: tv, player: sold.id, n: 0 } });
+  const signing = pick(PRESS_EVENT.signing, (p) => isNewSigning(state, club, p, P.signingDays), P.memoryDays);
   if (signing) out.push({ topic: PRESS_EVENT.signing, ask: { journalist: tv, player: signing.id, n: 0 } });
 
   const run = resultRun(state, club.id);
   const due = (n: number, from: number) => n >= from && (n - from) % P.runEvery === 0;
   if (due(run.winless, P.runWinless)) out.push({ topic: PRESS_EVENT.winless, ask: { journalist: national, player: -1, n: run.winless } });
   else if (due(run.wins, P.runWins)) out.push({ topic: PRESS_EVENT.winning, ask: { journalist: national, player: -1, n: run.wins } });
-  void fixture;
   return out;
 }
 
+/** Oyuncu bu kulübe son `days` gün içinde dışarıdan mı geldi (altyapıdan çıkan ve kiralıktan dönen sayılmaz). */
+function isNewSigning(state: GameState, club: Club, p: Player, days: number): boolean {
+  const deal = p.deals[p.deals.length - 1];
+  return deal !== undefined && deal.to === club.id && deal.kind !== 'youth' && deal.kind !== 'loanEnd' && state.today - deal.day <= days;
+}
+
+/**
+ * Oyuncunun kadro geneline dönük açıklamayı hangi gözle dinlediği: yeni transfer, kadro dışı kalan yıldız
+ * (sağlam olduğu hâlde ilk 11'de olmayan as oyuncu), genç oyuncu ya da hiçbiri. `floor`: yıldız sayılmanın
+ * yetenek alt sınırı; `lineup`: kurulu ilk 11 (eksikse kimse kadro dışı sayılmaz).
+ */
+export function audienceOf(state: GameState, club: Club, p: Player, floor: number, lineup: ReadonlySet<number>, disc: number): number {
+  if (isNewSigning(state, club, p, P.newDays)) return AUDIENCE.signing;
+  const star = (p.contract?.role ?? 4) <= 1 || p.ca >= floor;
+  if (star && lineup.size >= 11 && !lineup.has(p.id) && canPlay(state, club, p, disc)) return AUDIENCE.outcast;
+  return ageOn(p.birth, state.today) <= P.youthAge ? AUDIENCE.youth : AUDIENCE.none;
+}
+
 /** Kullanıcının maçı için toplantı açar (`phase` 0 maç önü, 1 maç sonu). */
-export function openPress(state: GameState, fixture: Fixture, phase: 0 | 1): void {
+export function openPress(state: GameState, fixture: Fixture, phase: 0 | 1, match?: MatchContext): void {
   ensureJournalists(state);
   const rng = deriveRng(state.meta.seed, 'press', fixture.id, phase);
   const skip = rng.int(0, 2);
   const generic = [0, 1, 2].filter((t) => t !== skip).map((t) => t + phase * 3);
   const journalists = [OUTLET.local, OUTLET.national, OUTLET.tv].map((o) => journalistOf(state, o).id);
-  const questions = eventQuestions(state, fixture, phase).slice(0, 2);
+  const questions = eventQuestions(state, fixture, phase, match).slice(0, 2);
   for (const topic of generic) {
     if (questions.length >= 2) break;
     questions.push({ topic, ask: { journalist: journalists[rng.int(0, 2)]!, player: -1, n: 0 } });
@@ -264,20 +354,39 @@ export function openPress(state: GameState, fixture: Fixture, phase: 0 | 1): voi
 
 function remember(state: GameState, entry: PressMemory): void {
   const log = state.media.log;
+  if (entry.topic === PRESS_EVENT.matchPromise) {
+    // Maç önü iddiaları hafızayı doldurmasın: yalnızca son birkaçı tutulur.
+    let kept = 1;
+    for (let i = log.length - 1; i >= 0; i--) {
+      if (log[i]!.topic === PRESS_EVENT.matchPromise && ++kept > P.promiseKeep) log.splice(i, 1);
+    }
+  }
   log.push(entry);
   if (log.length > MAX_PRESS_MEMORY) log.splice(0, log.length - MAX_PRESS_MEMORY);
+}
+
+/** Sözü kapatır: bekleyenlerden düşer, hafızadaki kaydı sonuçlanır. */
+function closePledge(state: GameState, pledge: PressPledge, result: number): void {
+  const media = state.media;
+  media.pledges = media.pledges.filter((x) => x !== pledge);
+  for (let i = media.log.length - 1; i >= 0; i--) {
+    const m = media.log[i]!;
+    if (m.topic !== PRESS_EVENT.captainBenched || m.pledge !== PLEDGE.open || m.player !== pledge.player || m.journalist !== pledge.journalist) continue;
+    m.pledge = result;
+    m.at = state.today;
+    break;
+  }
+}
+
+/** Gazetecinin soracağı takip sorusunu sıraya koyar. */
+function queueFollow(state: GameState, topic: number, journalist: number, player: number, day: number, pledge: number, fixture: number, ref: number): void {
+  state.media.follow.push({ day, journalist, topic, player, tone: 2, pledge, fixture, ref, at: state.today });
 }
 
 /** Sözün sonucu: oyuncu, soyunma odası, gazeteci ve yönetim payını alır; gazeteci bir sonraki toplantıda sorar. */
 function settlePledge(state: GameState, pledge: PressPledge, result: number): void {
   const media = state.media;
-  media.pledges = media.pledges.filter((x) => x !== pledge);
-  let entry: PressMemory | undefined;
-  for (let i = media.log.length - 1; i >= 0 && !entry; i--) {
-    const m = media.log[i]!;
-    if (m.pledge === PLEDGE.open && m.player === pledge.player && m.journalist === pledge.journalist) entry = m;
-  }
-  if (entry) entry.pledge = result;
+  closePledge(state, pledge, result);
   const p = findPlayer(state, pledge.player);
   const club = state.clubs[state.user.clubId]!;
   if (!p || p.clubId !== club.id) return;
@@ -301,30 +410,105 @@ function settlePledge(state: GameState, pledge: PressPledge, result: number): vo
     mate.morale = clamp(mate.morale + d, 0, 100);
     mates++;
   }
-  club.board.confidence = clamp(club.board.confidence + row[3]! * (journalistMood(journalist) === 2 && row[3]! < 0 ? 2 : 1), 0, 100);
+  const boardDelta = row[3]! * (journalistMood(journalist) === 2 && row[3]! < 0 ? 2 : 1);
+  club.board.confidence = clamp(club.board.confidence + boardDelta, 0, 100);
+  logBoard(state, club, BOARD_NOTE.pledge, boardDelta, result);
   journalist.trust = clamp(journalist.trust + row[4]!, 0, 100);
   const broken = result === PLEDGE.broken;
   if (broken && p.loan === null && (delta <= P.wantAwayAt || brokenPledgesTo(state, p.id) >= 2)) p.wantAway = true;
-  media.follow.push({ day: pledge.made, journalist: pledge.journalist, topic: PRESS_EVENT.captainBenched, player: p.id, tone: 2, pledge: result });
+  queueFollow(state, broken ? PRESS_EVENT.pledgeBroken : PRESS_EVENT.pledgeKept, pledge.journalist, p.id, pledge.made, result, -1, -1);
   const params = { player: nameOf(p), journalist: journalistName(journalist), reaction: reactionKey(p, delta), mates, away: broken && p.wantAway ? 1 : 0 };
   addInboxItem(state, broken ? 'inbox.pledgeBroken' : 'inbox.pledgeKept', params, ref);
   if (broken) addNews(state, 'news.pledgeBroken', { club: club.name, player: nameOf(p), journalist: journalistName(journalist) }, ref);
 }
 
+/** Kullanıcının `after` gününden sonraki oynanmamış maçları, gün sırasıyla. */
+function upcomingFixtures(state: GameState, after: number): Fixture[] {
+  const club = state.user.clubId;
+  return state.fixtures.filter((f) => !f.played && f.day > after && (f.home === club || f.away === club));
+}
+
+/**
+ * Söz günü maçına çıkamayan oyuncunun gerekçesi: sakatlık, milli takım ya da ceza. Kıta kupası listesine
+ * alınmamak menajerin kendi seçimidir, gerekçe sayılmaz (`EXCUSE.none`).
+ */
+function excuseOf(state: GameState, club: Club, p: Player, fixture: Fixture): number {
+  if (p.injury !== null && p.injury.until > fixture.day) return EXCUSE.injury;
+  if (p.away > fixture.day) return EXCUSE.national;
+  const listed = club.euro.length === 0 || club.euro.includes(p.id) || ageOn(p.birth, fixture.day) <= BALANCE.cup.listYouthAge;
+  return fixtureDisc(state, fixture) === 2 && !listed ? EXCUSE.none : EXCUSE.suspension;
+}
+
+/** Oyuncunun yeniden oynayabileceği ilk maçın günü; görünürde yoksa -1. */
+function returnDay(state: GameState, p: Player, fixture: Fixture, reason: number): number {
+  const next = upcomingFixtures(state, fixture.day);
+  if (reason === EXCUSE.suspension) {
+    // Ceza yalnızca kendi kapsamındaki maçlarda biter: kalan maç sayısı kapsam kapsam düşülür.
+    const left = [...p.susp];
+    for (const f of next) {
+      const disc = fixtureDisc(state, f);
+      if (left[disc]! === 0) return f.day;
+      left[disc] = left[disc]! - 1;
+    }
+    return -1;
+  }
+  const back = reason === EXCUSE.injury ? p.injury!.until : p.away;
+  for (const f of next) if (f.day >= back) return f.day;
+  return -1;
+}
+
+/**
+ * Söz günü geldi, oyuncu oynayacak durumda değildi. Yakında dönecekse söz dönüşündeki ilk maça ertelenir ve
+ * sözü alan gazeteci bu bağlamla sorar; uzun süre yoksa söz düşer. Kimse suçlanmaz.
+ */
+function excusePledge(state: GameState, pledge: PressPledge, p: Player, fixture: Fixture, reason: number): void {
+  const due = returnDay(state, p, fixture, reason);
+  if (due < 0 || due - fixture.day > P.pledgeExcuseDays) {
+    settlePledge(state, pledge, PLEDGE.void);
+    return;
+  }
+  const first = pledge.excuse < 0;
+  pledge.due = due;
+  pledge.missed = 0;
+  pledge.excuse = reason;
+  if (!first) return;
+  queueFollow(state, PRESS_EVENT.pledgeExcused, pledge.journalist, p.id, pledge.made, PLEDGE.open, fixture.id, reason);
+  const journalist = state.media.journalists[pledge.journalist]!;
+  addInboxItem(state, 'inbox.pledgePostponed', { player: nameOf(p), journalist: journalistName(journalist), why: reason }, { t: 'player', id: p.id });
+}
+
+/** Maç önü iddiası hesaplaşır: iddiayı duyan gazeteci sonucu not eder; maç kazanılamadıysa bir sonraki toplantıda sorar. */
+function settleMatchPromise(state: GameState, fixture: Fixture, promised: number): void {
+  if (promised <= 0) return;
+  const club = state.clubs[state.user.clubId]!;
+  const won = pressResult(state, fixture) === 2;
+  logBoard(state, club, BOARD_NOTE.promise, promised * (won ? P.promiseKept : P.promiseBroken), won ? 1 : 0);
+  const media = state.media;
+  const entry = media.log.find((m) => m.topic === PRESS_EVENT.matchPromise && m.pledge === PLEDGE.open && m.fixture === fixture.id);
+  if (!entry) return;
+  entry.pledge = won ? PLEDGE.kept : PLEDGE.broken;
+  entry.at = state.today;
+  const journalist = media.journalists[entry.journalist];
+  if (journalist) journalist.trust = clamp(journalist.trust + P.promiseTrust[won ? 0 : 1]!, 0, 100);
+  if (!won) queueFollow(state, PRESS_EVENT.promiseLost, entry.journalist, -1, entry.day, PLEDGE.broken, fixture.id, entry.ref);
+}
+
 /**
  * Maç bitti: maç önünde verilen söz hesaplaşır, kaptanın ve söz verilen oyuncuların ilk 11 durumu işlenir,
- * maç sonu toplantısı açılır. `starters`: kullanıcının maça ilk 11'de başlayan oyuncuları.
+ * maç sonu toplantısı açılır. `starters`: kullanıcının maça ilk 11'de başlayan oyuncuları; `sentOff`: kırmızı
+ * kart gören oyuncuları.
  */
-export function pressAfterMatch(state: GameState, fixture: Fixture, starters: ReadonlySet<number> = new Set()): void {
+export function pressAfterMatch(state: GameState, fixture: Fixture, starters: ReadonlySet<number> = new Set(), sentOff: readonly number[] = []): void {
   const current = state.press !== null && state.press.fixture === fixture.id ? state.press : null;
   const promised = current ? current.promised : 0;
   const club = state.clubs[state.user.clubId]!;
   if (promised > 0) {
-    // Penaltılarla tur atlamak da sözü tutmaktır.
-    const won = fixtureOutcome(state, fixture, state.user.clubId) === 2;
+    // Turu belirleyen maçta söz, turu geçmekle tutulur: penaltılarla ya da rövanşı kaybedip toplamda geçmek de sayılır.
+    const won = stakeOutcome(state, fixture, state.user.clubId) === 2;
     const board = club.board;
     board.confidence = clamp(board.confidence + promised * (won ? P.promiseKept : P.promiseBroken), 0, 100);
   }
+  settleMatchPromise(state, fixture, promised);
   const fit = new Set(current ? current.fit : []);
   const media = state.media;
   const captain = captainOf(state, club);
@@ -339,34 +523,93 @@ export function pressAfterMatch(state: GameState, fixture: Fixture, starters: Re
     if (!p || p.clubId !== club.id) settlePledge(state, pledge, PLEDGE.void);
     else if (starters.has(p.id)) settlePledge(state, pledge, PLEDGE.kept);
     else {
-      if (fit.has(p.id)) pledge.missed++;
-      if (fixture.day >= pledge.due) settlePledge(state, pledge, pledge.missed > 0 ? PLEDGE.broken : PLEDGE.void);
+      // Oynayabilir durumdayken (ya da yalnızca kıta kupası listesine alınmadığı için) ilk 11'de yok: söz aleyhine işler.
+      const reason = fit.has(p.id) ? EXCUSE.none : excuseOf(state, club, p, fixture);
+      if (reason === EXCUSE.none) pledge.missed++;
+      if (fixture.day < pledge.due) continue;
+      if (reason === EXCUSE.none) settlePledge(state, pledge, PLEDGE.broken);
+      else excusePledge(state, pledge, p, fixture, reason);
     }
   }
-  openPress(state, fixture, 1);
+  openPress(state, fixture, 1, { sentOff });
 }
 
-/** Gece: eski maçın toplantısı kapanır; günü geçen sözler hesaplaşır. */
-export function expirePress(state: GameState): void {
-  for (const pledge of [...state.media.pledges]) {
-    if (pledge.due < state.today) settlePledge(state, pledge, pledge.missed > 0 ? PLEDGE.broken : PLEDGE.void);
+/** "Kalacak" denen oyuncular: ayrıldıysa söz tutulmamıştır (sözü alan gazeteci sorar), yeterince kaldıysa tutulmuştur. */
+function settleStayPromises(state: GameState): void {
+  const media = state.media;
+  const club = state.user.clubId;
+  for (const m of media.log) {
+    if (m.topic !== PRESS_EVENT.wantAway || m.pledge !== PLEDGE.open) continue;
+    const p = findPlayer(state, m.player);
+    const journalist = media.journalists[m.journalist];
+    if (!p) {
+      m.pledge = PLEDGE.void;
+      m.at = state.today;
+    } else if (p.clubId !== club && !(p.loan !== null && p.loan.from === club)) {
+      m.pledge = PLEDGE.broken;
+      m.at = state.today;
+      m.ref = p.clubId ?? -1;
+      if (journalist) journalist.trust = clamp(journalist.trust + P.stayTrust[1]!, 0, 100);
+      queueFollow(state, PRESS_EVENT.soldAfterStay, m.journalist, p.id, m.day, PLEDGE.broken, -1, m.ref);
+      addInboxItem(state, 'inbox.stayBroken', { player: nameOf(p), journalist: journalist ? journalistName(journalist) : '' }, { t: 'player', id: p.id });
+    } else if (state.today - m.day >= P.stayDays) {
+      m.pledge = PLEDGE.kept;
+      m.at = state.today;
+      if (journalist) journalist.trust = clamp(journalist.trust + P.stayTrust[0]!, 0, 100);
+    }
   }
+}
+
+/** Gece: eski maçın toplantısı kapanır; günü geçen sözler ve süresi dolan takip soruları hesaplaşır. */
+export function expirePress(state: GameState): void {
+  const media = state.media;
+  const club = state.clubs[state.user.clubId]!;
+  for (const pledge of [...media.pledges]) {
+    const p = findPlayer(state, pledge.player);
+    if (!p || p.clubId !== club.id) settlePledge(state, pledge, PLEDGE.void);
+    else if (pledge.due < state.today) {
+      // Söz günü maç oynanmadan geçti: oyuncu oynayacak durumda değilse söz düşer.
+      settlePledge(state, pledge, pledge.missed > 0 && isFit(p, state.today) ? PLEDGE.broken : PLEDGE.void);
+    }
+  }
+  settleStayPromises(state);
+  if (media.follow.length > 0) media.follow = media.follow.filter((f) => state.today - f.at <= P.followDays);
   const press = state.press;
   if (press === null) return;
   const fixture = state.fixtures[press.fixture];
   if (!fixture || (press.phase === 1 && fixture.day < state.today)) state.press = null;
 }
 
-/** Kulüp değişti: eski kulübün oyuncularına verilen sözler ve kaptan takibi geride kalır (gazeteciler hatırlamayı sürdürür). */
-export function resetPressForNewClub(state: GameState): void {
-  state.media.pledges = [];
-  state.media.follow = [];
-  state.media.bench = { player: -1, missed: 0, since: state.today, asked: 0 };
+function isFit(p: Player, today: number): boolean {
+  return (p.injury === null || p.injury.until <= today) && p.away <= today;
 }
 
-/** 0 mağlubiyet, 1 beraberlik, 2 galibiyet (kullanıcı açısından). Penaltılarla tur atlamak galibiyettir. */
+/**
+ * Kulüp değişti: eski kulübün oyuncularına ve taraftarına verilen sözler kapanır (tutulmuş da tutulmamış da
+ * sayılmaz), bekleyen takip soruları ve kaptan takibi geride kalır. Gazeteciler eski yanıtları hatırlamayı sürdürür.
+ */
+export function resetPressForNewClub(state: GameState): void {
+  const media = state.media;
+  let closed = 0;
+  for (const m of media.log) {
+    if (m.pledge !== PLEDGE.open) continue;
+    m.pledge = PLEDGE.void;
+    m.at = state.today;
+    closed++;
+  }
+  media.pledges = [];
+  media.follow = [];
+  media.bench = { player: -1, missed: 0, since: state.today, asked: 0 };
+  if (closed > 0) addInboxItem(state, 'inbox.pledgesClosed', { count: closed });
+}
+
+/**
+ * 0 mağlubiyet, 1 beraberlik, 2 galibiyet (kullanıcı açısından). Turu belirleyen eleme maçında sonuç turun
+ * sonucudur: penaltılarla, uzatmada ya da rövanşı kaybedip toplamda tur atlamak galibiyet; rövanşta berabere
+ * kalıp (ya da kazanıp) elenmek mağlubiyettir (bkz. comp/tie.ts `stakeOutcome`).
+ */
 export function pressResult(state: GameState, fixture: Fixture): number {
-  return fixtureOutcome(state, fixture, state.user.clubId);
+  return stakeOutcome(state, fixture, state.user.clubId);
 }
 
 export function isFavourite(state: GameState, fixture: Fixture): boolean {
@@ -380,6 +623,8 @@ export interface PressReaction {
   delta: number;
   /** `press.reaction.<anahtar>`. */
   key: string;
+  /** Açıklamayı hangi gözle dinledi (`AUDIENCE`): -1 doğrudan ilgili, 0 yeni transfer, 1 kadro dışı kalan yıldız, 2 genç oyuncu. */
+  group: number;
 }
 
 export interface PressOutcome {
@@ -410,6 +655,16 @@ interface Plan {
   trust: Map<number, number>;
   memories: PressMemory[];
   pledge: PressPledge | null;
+  /** Yanıtla kapanan (geri alınan) söz: oyuncu kimliği ya da -1. */
+  withdrawn: number;
+}
+
+/** Kadro geneline dönük açıklamanın tonu hangi tabloyla okunur: maç önü (temkinli … iddialı) ya da maç sonu (eleştir … sahiplen); kişiye dönük soruda null. */
+function audienceTable(topic: number, phase: number): readonly (readonly number[])[] | null {
+  if (topic < PRESS_TOPICS) return phase === 0 ? P.audiencePre : P.audiencePost;
+  if (topic === PRESS_EVENT.winning) return P.audiencePre;
+  if (topic === PRESS_EVENT.winless || topic === PRESS_EVENT.heavyDefeat || topic === PRESS_EVENT.promiseLost) return P.audiencePost;
+  return null;
 }
 
 function plan(state: GameState, tones: readonly number[]): Plan {
@@ -421,20 +676,30 @@ function plan(state: GameState, tones: readonly number[]): Plan {
   let board = 0;
   let promised = 0;
   let pledge: PressPledge | null = null;
+  let withdrawn = -1;
+  /** İddiayı ilk duyan gazeteci (maç önü). */
+  let claimTo = -1;
   const personal = new Map<number, number>();
   const keys = new Map<number, string>();
+  const groups = new Map<number, number>();
   const trust = new Map<number, number>();
   const memories: PressMemory[] = [];
+  const audience = [0, 0, 0];
   const bump = (map: Map<number, number>, id: number, by: number) => map.set(id, (map.get(id) ?? 0) + by);
   let captainId: number | undefined;
   let leaders: Set<number> | undefined;
 
   tones.forEach((tone, i) => {
     const topic = press.topics[i]!;
+    const table = audienceTable(topic, press.phase);
+    if (table) for (let g = 0; g < audience.length; g++) audience[g] = audience[g]! + table[g]![tone]!;
     if (topic < PRESS_TOPICS) {
       if (press.phase === 0) {
         morale += P.preMorale[tone]![isFavourite(state, fixture) ? 0 : 1]!;
-        if (tone === 2) promised++;
+        if (tone === 2) {
+          promised++;
+          if (claimTo < 0) claimTo = press.asks[i]?.journalist ?? -1;
+        }
       } else {
         const result = pressResult(state, fixture);
         morale += P.postMorale[tone]![result]!;
@@ -452,42 +717,83 @@ function plan(state: GameState, tones: readonly number[]): Plan {
       let delta = personalDelta(subject, row[0]!, captainId === subject.id);
       if (topic === PRESS_EVENT.captainBenched && tone === 2) {
         made = PLEDGE.open;
-        pledge = { player: subject.id, journalist: ask.journalist, made: state.today, due: pledgeDue(state, fixture), missed: 0 };
+        pledge = { player: subject.id, journalist: ask.journalist, made: state.today, due: pledgeDue(state, fixture), missed: 0, excuse: EXCUSE.none };
         // Daha önce sözü tutulmamış oyuncu yeni söze inanmaz.
         if (brokenPledgesTo(state, subject.id) > 0) {
           delta = 0;
           keys.set(subject.id, 'sceptical');
         }
       }
+      // "Kalacak": oyuncu satılırsa aynı gazeteci sorar.
+      if (topic === PRESS_EVENT.wantAway && tone === 2) made = PLEDGE.open;
+      // Ertelenen söz geri alınırsa kapanır.
+      if (topic === PRESS_EVENT.pledgeExcused && tone === 0) withdrawn = subject.id;
       bump(personal, subject.id, delta);
-      if (row[1] !== 0) {
-        leaders ??= clubMood(state, club).leaders;
-        for (const id of leaders) {
-          if (id === subject.id) continue;
-          const mate = findPlayer(state, id);
-          if (mate) bump(personal, id, personalDelta(mate, row[1]!, captainId === id));
-        }
+    }
+    // Soyunma odasının liderleri: oyuncu kulüpten ayrılmış olsa da (satış) söze tepki verirler.
+    if (row[1] !== 0) {
+      leaders ??= clubMood(state, club).leaders;
+      for (const id of leaders) {
+        if (subject && id === subject.id) continue;
+        const mate = findPlayer(state, id);
+        if (mate) bump(personal, id, personalDelta(mate, row[1]!, captainId === id));
       }
     }
     morale += row[2]!;
-    board += row[3]! * (journalist && row[3]! < 0 && journalistMood(journalist) === 2 ? 2 : 1);
+    const boardDelta = row[3]! * (journalist && row[3]! < 0 && journalistMood(journalist) === 2 ? 2 : 1);
+    board += boardDelta;
     if (journalist && row[4] !== 0) bump(trust, journalist.id, row[4]!);
-    if (topic === PRESS_EVENT.winning && tone === 2 && press.phase === 0) promised++;
-    memories.push({ day: state.today, journalist: ask.journalist, topic, player: subject ? subject.id : -1, tone, pledge: made });
+    if (topic === PRESS_EVENT.winning && tone === 2 && press.phase === 0) {
+      promised++;
+      if (claimTo < 0) claimTo = ask.journalist;
+    }
+    // Takip sorusunun bağlamı (rakip, karşı kulüp, gerekçe) hafıza kaydına taşınır.
+    const follow = state.media.follow.find((f) => f.topic === topic && f.journalist === ask.journalist && f.player === ask.player);
+    const ref = follow ? follow.ref : topic === PRESS_EVENT.sold && subject && subject.clubId !== null ? subject.clubId : -1;
+    memories.push({
+      day: state.today, journalist: ask.journalist, topic, player: subject ? subject.id : -1, tone, pledge: made,
+      fixture: follow ? follow.fixture : -1, ref, at: state.today,
+    });
   });
+  if (promised > 0 && claimTo >= 0) {
+    // Maç önü iddiası: iddiayı duyan gazeteci maçın sonucuyla birlikte hatırlar.
+    memories.unshift({
+      day: state.today, journalist: claimTo, topic: PRESS_EVENT.matchPromise, player: -1, tone: 2, pledge: PLEDGE.open,
+      fixture: fixture.id, ref: opponentOf(state, fixture), at: state.today,
+    });
+  }
+
+  // Aynı açıklamayı yeni transfer, kadro dışı kalan yıldız ve genç oyuncu farklı karşılar.
+  if (audience.some((x) => x !== 0)) {
+    const squad = squadOf(state, club);
+    const floor = topAbility(squad, P.starTop);
+    const lineup = new Set<number>();
+    for (const slot of club.tactic.slots) if (slot.player !== null) lineup.add(slot.player);
+    const disc = fixtureDisc(state, fixture);
+    if (captainId === undefined) captainId = captainOf(state, club)?.id ?? -1;
+    for (const p of squad) {
+      const group = audienceOf(state, club, p, floor, lineup, disc);
+      if (group === AUDIENCE.none || audience[group] === 0) continue;
+      const delta = personalDelta(p, clamp(audience[group]!, -P.audienceMax, P.audienceMax), captainId === p.id);
+      if (delta === 0) continue;
+      if (!personal.has(p.id)) groups.set(p.id, group);
+      bump(personal, p.id, delta);
+    }
+  }
 
   const reactions: PressReaction[] = [];
   for (const [id, delta] of personal) {
     const p = findPlayer(state, id)!;
     if (delta === 0 && !keys.has(id)) continue;
-    reactions.push({ player: id, name: nameOf(p), delta, key: keys.get(id) ?? reactionKey(p, delta) });
+    reactions.push({ player: id, name: nameOf(p), delta, key: keys.get(id) ?? reactionKey(p, delta), group: groups.get(id) ?? AUDIENCE.none });
   }
-  reactions.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta) || a.player - b.player);
+  // Doğrudan ilgili oyuncular başta, ardından gruplar; içlerinde en güçlü tepki önce.
+  reactions.sort((a, b) => a.group - b.group || Math.abs(b.delta) - Math.abs(a.delta) || a.player - b.player);
   const made = pledge as PressPledge | null;
   const promise = made
     ? { player: made.player, name: nameOf(findPlayer(state, made.player)!), due: made.due, date: { ...toYmd(made.due), dayNumber: made.due, weekday: weekdayOf(made.due) } }
     : null;
-  return { outcome: { morale, board, promised, reactions, pledge: promise }, personal, trust, memories, pledge: made };
+  return { outcome: { morale, board, promised, reactions, pledge: promise }, personal, trust, memories, pledge: made, withdrawn };
 }
 
 /** Yanıtların toplam etkisi (durumu değiştirmez). */
@@ -502,7 +808,7 @@ export function answerPress(state: GameState, tones: readonly number[]): PressOu
   if (state.live !== null) bad('matchInProgress');
   if (!Array.isArray(tones) || tones.length !== press.topics.length || tones.some((t) => !Number.isInteger(t) || t < 0 || t >= PRESS_TONES)) bad('pressAnswer');
   if (press.topics.length === 0) bad('noPress');
-  const { outcome, personal, trust, memories, pledge } = plan(state, tones);
+  const { outcome, personal, trust, memories, pledge, withdrawn } = plan(state, tones);
   const club = state.clubs[state.user.clubId]!;
   for (const p of state.players) {
     if (p.clubId !== club.id) continue;
@@ -510,13 +816,25 @@ export function answerPress(state: GameState, tones: readonly number[]): PressOu
     if (delta !== 0) p.morale = clamp(p.morale + delta, 0, 100);
   }
   club.board.confidence = clamp(club.board.confidence + outcome.board, 0, 100);
+  logBoard(state, club, BOARD_NOTE.press, outcome.board);
   for (const [id, delta] of trust) {
     const j = state.media.journalists[id]!;
     j.trust = clamp(j.trust + delta, 0, 100);
   }
+  // Yanıtlanan takip sorusu sıradan düşer.
+  const media = state.media;
+  press.topics.forEach((topic, i) => {
+    const ask = press.asks[i]!;
+    const at = media.follow.findIndex((f) => f.topic === topic && f.journalist === ask.journalist && f.player === ask.player);
+    if (at >= 0) media.follow.splice(at, 1);
+  });
+  if (withdrawn >= 0) {
+    const open = media.pledges.find((x) => x.player === withdrawn);
+    if (open) closePledge(state, open, PLEDGE.void);
+  }
   for (const m of memories) remember(state, m);
   if (pledge) {
-    state.media.pledges.push(pledge);
+    media.pledges.push(pledge);
     if (!press.fit.includes(pledge.player)) {
       // Söz maç sabahı verildi: oyuncu bugün oynayabilir durumdaysa bugünkü maç da sayılır.
       const p = findPlayer(state, pledge.player)!;

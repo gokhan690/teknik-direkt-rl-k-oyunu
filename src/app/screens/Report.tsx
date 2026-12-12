@@ -11,6 +11,8 @@ import { Scoreboard, StatCompare } from '../ui/MatchParts';
 import { Loading, SubHeader } from '../ui/SubHeader';
 import { Segment, Tabs } from '../ui/Tabs';
 import { TeamTalk } from '../ui/TeamTalk';
+import { TieNote } from '../ui/TieNote';
+import { PayoffCard } from '../ui/MatchBrief';
 
 /** Maç raporu: skor, goller, istatistikler ve oyuncu puanları. */
 export function Report() {
@@ -42,7 +44,12 @@ export function Report() {
   return (
     <div data-testid="report">
       <SubHeader title={t('report.title')} subtitle={`${matchMeta(t, report)} · ${formatDate(t, report.date)}`} backTo="/game/home" />
-      <Scoreboard clubs={report.clubs} score={report.score} status={report.cup && report.cup.pens.length === 2 ? `${t('match.fullTime')} · ${t('cup.pens', { home: report.cup.pens[0], away: report.cup.pens[1] })}` : t('match.fullTime')} />
+      <Scoreboard
+        clubs={report.clubs}
+        score={report.score}
+        status={`${t(report.reg.length === 2 ? 'match.afterExtra' : 'match.fullTime')}${report.cup && report.cup.pens.length === 2 ? ` · ${t('cup.pens', { home: report.cup.pens[0], away: report.cup.pens[1] })}` : ''}`}
+      />
+      <TieNote cup={report.cup} clubs={report.clubs} />
       <Tabs
         label={t('report.title')}
         value={tab}
@@ -57,6 +64,7 @@ export function Report() {
       {tab === 'summary' && (
         <div className="flex flex-col gap-3 p-3">
           <TeamTalk />
+          <PayoffCard fixture={report.fixture} />
           {keyEvents.length === 0 ? (
             <p className="py-4 text-center text-muted">{t('report.noGoals')}</p>
           ) : (

@@ -1,0 +1,144 @@
+/**
+ * Kulüp sahibi ve mali durum. Sezon sonunda sahip kasaya müdahale eder: tavanı aşan parayı (satış kazancı hariç)
+ * tutumuna göre çeker, tabanın altındaki açığı tutumuna göre kapatır; kapatmadığı kısım banka kredisine, kredi
+ * sınırı da yetmezse eksi kasaya kalır. Müdahaleden sonra kulübün mali durumu (sağlam / baskı / kriz) belirlenir:
+ * baskıda maaş bütçesi bugünkü yükte donar ve transfer bütçesi kısılır, krizde kulüp satış yapmak zorundadır.
+ * Her karar gerekçe kodlarıyla `club.fin.ownerNote`'a yazılır (finans ekranı bunları gösterir).
+ */
+
+import { BALANCE } from '../balance';
+import { stableUnit } from '../core/rng';
+import type { Club, GameState, OwnerNote } from '../model/state';
+import { roundMoney } from '../player/value';
+import { annualIncome } from './income';
+import { earn, L, spend } from './ledger';
+import { packNation } from '../world/pack';
+import { addInboxItem } from '../sim/inbox';
+
+const F = BALANCE.finance;
+
+/** Sahibin kararının gerekçe kodları (sıra kayıt biçiminin parçasıdır; yalnızca sona eklenir). */
+export const OWNER_REASON = {
+  /** Kasa tavanı aştı, fazlanın bir kısmı çekildi. */
+  surplus: 0,
+  /** Sezonun net satış kazancı kasada bırakıldı. */
+  salesKept: 1,
+  /** Açık sahibin cebinden kapatıldı. */
+  covered: 2,
+  /** Açığın kalanı krediye çevrildi. */
+  loan: 3,
+  /** Kredi sınırı doldu: kulüp eksi kasayla sezona giriyor. */
+  noCredit: 4,
+  /** Maaş / gelir oranı kural sınırını aştı. */
+  wageRule: 5,
+  /** Borç kredi sınırına yaklaştı. */
+  debt: 6,
+  /** Kıta kupası geliri maaş bütçesine katıldı. */
+  euro: 7,
+  /** Kriz: bu sezon satış zorunlu. */
+  mustSell: 8,
+  /** Kasa tavan ile taban arasında: müdahale yok. */
+  none: 9,
+} as const;
+
+/** Kulüp sahibinin tutumu (0 temkinli, 1 dengeli, 2 yatırımcı); kariyer tohumu ve kulüpten türer. */
+export function ownerKind(seed: string, nation: number, clubId: number): number {
+  const u = stableUnit(seed, 'owner', nation, clubId);
+  return u < F.ownerMix[0]! ? 0 : u < F.ownerMix[1]! ? 1 : 2;
+}
+
+function income(state: GameState, club: Club): number {
+  return annualIncome(club.rep, packNation(state, club.nation).wealth);
+}
+
+/** Kıta kupası geliri: ödül kalemine yazılır ve ayrıca sayılır (ertesi sezonun maaş bütçesine katılır). */
+export function earnEuro(club: Club, amount: number): void {
+  earn(club, L.prize, amount);
+  club.fin.euro += amount;
+}
+
+/** Krizdeki kulübün bu sezon hâlâ satıştan toplaması gereken tutar (yoksa 0). */
+export function sellNeeded(club: Club): number {
+  if (club.fin.mustSell <= 0) return 0;
+  return Math.max(0, club.fin.mustSell - (club.fin.ledger[L.sales] ?? 0));
+}
+
+/**
+ * Sezon sonu (defter kapanmadan önce): sahibin müdahalesi ve kulübün yeni mali durumu. `debtLimit` kulübün
+ * kredi sınırıdır; `ratio` sezonun maaş / işletme geliri oranı.
+ */
+export function settleOwner(state: GameState, club: Club, debtLimit: number, ratio: number): OwnerNote {
+  const fin = club.fin;
+  const e = income(state, club);
+  const cap = e * F.ownerCap;
+  const floor = e * F.ownerFloor;
+  const sales = fin.ledger[L.sales] ?? 0;
+  const purchases = fin.ledger[L.purchases] ?? 0;
+  const note: OwnerNote = {
+    season: state.season, before: Math.round(fin.balance), cap: Math.round(cap), floor: Math.round(floor),
+    take: 0, kept: 0, give: 0, loan: 0, sales, purchases, euro: fin.euro, wageRatio: Math.round(ratio * 100), reasons: [],
+  };
+  const kind = Math.max(0, Math.min(2, fin.owner));
+  fin.reinvest = 0;
+  if (fin.balance > cap) {
+    const excess = fin.balance - cap;
+    // Başarılı satışın kazancı kasada kalır: sahip yalnızca satış dışı birikimden pay çeker.
+    const kept = Math.min(excess, Math.max(0, sales - purchases) * F.ownerKeepSales);
+    const take = Math.round((excess - kept) * F.ownerTake[kind]!);
+    if (take > 0) {
+      spend(club, L.otherOut, take);
+      note.take = take;
+      note.reasons.push(OWNER_REASON.surplus);
+    }
+    if (kept > 0) {
+      note.kept = Math.round(kept);
+      fin.reinvest = note.kept;
+      note.reasons.push(OWNER_REASON.salesKept);
+    }
+  } else if (fin.balance < floor) {
+    const deficit = floor - fin.balance;
+    const give = Math.round(deficit * F.ownerGive[kind]!);
+    if (give > 0) {
+      earn(club, L.otherIn, give);
+      note.give = give;
+      note.reasons.push(OWNER_REASON.covered);
+    }
+    const rest = deficit - give;
+    const room = Math.max(0, debtLimit - fin.debt);
+    const loan = Math.round(Math.min(rest, room));
+    if (loan > 0) {
+      fin.debt += loan;
+      fin.balance += loan;
+      note.loan = loan;
+      note.reasons.push(OWNER_REASON.loan);
+    }
+    if (rest - loan > 1) note.reasons.push(OWNER_REASON.noCredit);
+  } else note.reasons.push(OWNER_REASON.none);
+
+  // Mali durum.
+  const debtShare = debtLimit > 0 ? fin.debt / debtLimit : 0;
+  const overRule = ratio > F.wageRule;
+  let stress = 0;
+  if (overRule || debtShare > F.stressDebt[0]!) stress = 1;
+  if (fin.balance < floor || (overRule && debtShare > F.stressDebt[1]!)) stress = 2;
+  fin.stress = stress;
+  if (overRule) note.reasons.push(OWNER_REASON.wageRule);
+  if (debtShare > F.stressDebt[0]!) note.reasons.push(OWNER_REASON.debt);
+  if (fin.euro > 0) note.reasons.push(OWNER_REASON.euro);
+  fin.mustSell = stress === 2 ? roundMoney(Math.max(0, -fin.balance) + e * F.crisisSell) : 0;
+  if (fin.mustSell > 0) note.reasons.push(OWNER_REASON.mustSell);
+  fin.ownerNote = note;
+  return note;
+}
+
+/** Sezon devrinde kullanıcıya sahibin kararı ve kulübün mali durumu (yalnızca bir şey olduysa). */
+export function ownerInbox(state: GameState): void {
+  const fin = state.clubs[state.user.clubId]!.fin;
+  const note = fin.ownerNote;
+  if (!note || note.season !== state.season) return;
+  const link = { t: 'finance', id: 0 } as const;
+  if (note.take > 0 || note.kept > 0) addInboxItem(state, 'inbox.ownerTook', { take: note.take, kept: note.kept }, link);
+  if (note.give > 0 || note.loan > 0) addInboxItem(state, 'inbox.ownerCovered', { give: note.give, loan: note.loan }, link);
+  if (fin.stress === 2) addInboxItem(state, 'inbox.finCrisis', { amount: fin.mustSell }, link);
+  else if (fin.stress === 1) addInboxItem(state, 'inbox.finPressure', {}, link);
+}

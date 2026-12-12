@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { dotTarget, frameKind, goalPoint, MAX_FRAMES, trimFrames, zonePoint, type Frame } from './pitchLayout';
+import {
+  attackingSide, dotTarget, entryFrames, frameKind, goalPoint, MAX_FRAMES, replayShape, trimFrames, zonePoint, type Frame,
+} from './pitchLayout';
 
 describe('pitchLayout', () => {
   it('bölgeleri saha içine, ev sahibinin kalesinden başlayarak yerleştirir', () => {
@@ -53,11 +55,43 @@ describe('pitchLayout', () => {
     expect(frameKind('shotSaved')).toBe('shot');
     expect(frameKind('yellow')).toBe('foul');
     expect(frameKind('attack')).toBe('');
+    expect(frameKind('cover')).toBe('');
+    expect(frameKind('claim')).toBe('');
     expect(frameKind('sub')).toBeNull();
     expect(frameKind('halfTime')).toBeNull();
     const frames: Frame[] = Array.from({ length: 10 }, (_, i) => ({ zone: i, side: 0, carrier: -1, kind: '' }));
     const cut = trimFrames(frames);
     expect(cut).toHaveLength(MAX_FRAMES);
     expect(cut[cut.length - 1]!.zone).toBe(9);
+  });
+
+  it('giriş tekrarını yalnızca kaydedilen bölgelerden kurar; kayıt yoksa nokta üretmez', () => {
+    // Deplasman (taraf 1) sola hücum eder: giriş bölgesi ev sahibinin ceza sahası bandındadır (bant 0).
+    expect(attackingSide(1)).toBe(1);
+    expect(attackingSide(16)).toBe(0);
+    const shape = replayShape({ zone: 0, from: 7, to: 0, shot: true });
+    expect(shape.side).toBe(1);
+    expect(shape.from).toEqual(zonePoint(7));
+    expect(shape.to).toEqual(zonePoint(0));
+    expect(shape.goal).toEqual(goalPoint(1));
+    // Şutla bitmeyen pozisyonda kaleye çizgi yoktur.
+    expect(replayShape({ zone: 0, from: 7, to: 0, shot: false }).goal).toBeNull();
+    // Konum kaydedilmediyse çizilecek nokta da yoktur (uydurma konum yok).
+    expect(replayShape({ zone: 0, shot: true })).toEqual({ side: 1, from: null, to: null, goal: null });
+    // Aynı bölgede başlayıp biten hamle üst üste binmez: varış kaleye doğru kayar.
+    const same = replayShape({ zone: 16, from: 16, to: 16, shot: false });
+    expect(same.to!.x).toBeGreaterThan(same.from!.x);
+    expect(same.to!.y).toBe(same.from!.y);
+  });
+
+  it('2B sahada giriş, kaydedilen çıkış bölgesinden varış bölgesine oynatılır', () => {
+    expect(entryFrames({ zone: 16, side: 0, runner: 9, passer: 8, from: 10, to: 16 })).toEqual([
+      { zone: 10, side: 0, carrier: 8, kind: '' },
+      { zone: 16, side: 0, carrier: 9, kind: '' },
+    ]);
+    // Dripling: pası veren yok, top taşıyanla başlar.
+    expect(entryFrames({ zone: 15, side: 0, runner: 9, passer: -1, from: 12, to: 15 })[0]).toEqual({ zone: 12, side: 0, carrier: 9, kind: '' });
+    // Kayıt yoksa tek kare: olayın kendi bölgesi.
+    expect(entryFrames({ zone: 16, side: 0, runner: 9, passer: 8 })).toEqual([{ zone: 16, side: 0, carrier: 9, kind: '' }]);
   });
 });

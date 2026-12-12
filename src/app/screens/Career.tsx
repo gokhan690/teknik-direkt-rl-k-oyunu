@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { JobRow } from '../../engine';
-import { formatDate } from '../i18n/format';
+import { boardNoteText, boardStage, signed } from '../i18n/board';
+import { cupName } from '../i18n/cup';
+import { formatDate, formatMoney, formatShortDate } from '../i18n/format';
 import { useGame, useQuery } from '../store';
 import { Button } from '../ui/Button';
 import { ClubBadge, Stars } from '../ui/badges';
@@ -66,6 +68,55 @@ export function Career() {
             {board.warned && <p className="mt-2 text-[13px] text-warn">{t('career.warned')}</p>}
           </div>
         </div>
+      </section>
+      {(board.europe || board.wages) && (
+        <section data-testid="career-goals">
+          <SectionTitle>{t('career.goals')}</SectionTitle>
+          <div className="divide-y divide-line rounded-xl border border-line bg-surface px-3">
+            {board.europe && (
+              <>
+                <div className="flex min-h-11 items-center justify-between gap-3 py-1.5">
+                  <span className="shrink-0 text-[13px] text-muted">{t('career.euroGoal')}</span>
+                  <span className="text-right text-[14px] leading-snug" data-testid="career-euro-goal">
+                    {t('career.euroGoalLine', { cup: cupName(t, { kind: board.europe.cup, nationName: '' }), stage: boardStage(t, board.europe.goal) })}
+                  </span>
+                </div>
+                <div className="flex min-h-11 items-center justify-between gap-3 py-1.5">
+                  <span className="shrink-0 text-[13px] text-muted">{t('career.euroNow')}</span>
+                  <span className="text-right text-[14px] leading-snug">
+                    {t('career.euroNowLine', { cup: cupName(t, { kind: board.europe.nowCup, nationName: '' }), stage: boardStage(t, board.europe.now) })}
+                  </span>
+                </div>
+              </>
+            )}
+            {board.wages && (
+              <div className="flex min-h-11 items-center justify-between gap-3 py-1.5">
+                <span className="shrink-0 text-[13px] text-muted">{t('career.wageGoal')}</span>
+                <span className={`text-right text-[14px] tabular-nums ${board.wages.bill > board.wages.goal ? 'text-danger' : ''}`} data-testid="career-wage-goal">
+                  {t('career.wageLine', { bill: formatMoney(t, board.wages.bill), goal: formatMoney(t, board.wages.goal) })}
+                </span>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+      <section data-testid="career-notes">
+        <SectionTitle>{t('career.notes')}</SectionTitle>
+        {board.notes.length === 0 ? (
+          <p className="rounded-xl border border-line bg-surface px-3 py-3 text-[13px] text-muted">{t('career.noNotes')}</p>
+        ) : (
+          <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+            {board.notes.map((note, i) => (
+              <li key={i} className="flex min-h-11 items-center gap-3 px-3 py-1.5" data-testid="career-note">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[14px] leading-snug">{boardNoteText(t, note)}</span>
+                  <span className="block text-[12px] text-muted">{formatShortDate(t, note.date)}</span>
+                </span>
+                <span className={`shrink-0 tabular-nums ${note.delta > 0 ? 'text-tier-3' : note.delta < 0 ? 'text-danger' : 'text-muted'}`}>{signed(note.delta)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
       <section>
         <SectionTitle>{t('career.manager')}</SectionTitle>

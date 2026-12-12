@@ -18,7 +18,7 @@ import { BALANCE } from '../balance';
 import { penSideOfPlayers, runShootout, type PenSide } from '../match/shootout';
 import type { Shootout } from '../match/types';
 import { EngineError } from '../model/errors';
-import { earn, L } from '../finance/ledger';
+import { earnEuro } from '../finance/owner';
 import { P } from '../model/attrs';
 import { fixtureDisc } from '../player/stats';
 import type {
@@ -26,8 +26,9 @@ import type {
 } from '../model/state';
 import { addInboxItem } from '../sim/inbox';
 import { addNews } from '../sim/news';
+import { wipeCupYellows, wipesAfterRound } from '../player/discipline';
 import { canPlay, squadOf } from '../world/lookup';
-import { doubleRoundRobin, leaguePhase, roundDays } from './schedule';
+import { doubleRoundRobin, leaguePhaseBy, roundDays } from './schedule';
 import { applyHeadToHead, applyResult, createTable, positionOf } from './table';
 
 
@@ -43,7 +44,9 @@ const NATIONAL_WEEKDAY = 2;
 const SUPER_WEEK = 0;
 /** Kıta kupaları: ön eleme (ilk maç, rövanş), lig aşaması ve eleme turları (son tur final, tek maç). */
 const CONT_QUAL_WEEKS = [1, 2];
-const CONT_PHASE_WEEKS = [6, 8, 11, 13, 16, 18];
+const CONT_PHASE_WEEKS = [6, 8, 11, 13, 16, 18, 24, 25];
+/** Lig aşamasında takım başına maç sayısı, kupaya göre [üst, orta, alt] (2026/27 düzeni: 8, 8, 6). */
+const CONT_PHASE_MATCHES = [8, 8, 6];
 const CONT_KO_WEEKS: readonly (readonly number[])[] = [[27, 28], [31, 32], [37, 38], [42]];
 const CONT_WEEKDAY = [1, 3, 3];
 const CONT_KINDS = [CUP.contA, CUP.contB, CUP.contC] as const;
@@ -201,7 +204,7 @@ function emptyFixture(cup: number, round: number, day: Day, home: ClubId, away: 
 }
 
 function emptyTie(home: ClubId, away: ClubId): CupTie {
-  return { fixture: -1, second: -1, home, away, winner: -1, pens: [], memo: [] };
+  return { fixture: -1, second: -1, home, away, winner: -1, pens: [], extra: [], memo: [] };
 }
 
 function byRep(state: GameState, ids: readonly ClubId[]): ClubId[] {
@@ -217,11 +220,31 @@ function lastOrder(state: GameState, nation: number, archive: SeasonArchive | un
   const comp = tierOne(state, nation);
   if (!comp) return [];
   const summary = archive?.comps.find((c) => c.comp === comp.id);
-  return summary ? [...summary.order] : byRep(state, comp.clubs);
+  if (summary) return [...summary.order];
+  return prevOrder(state, nation, comp.clubs);
 }
 
-function lastWinner(archive: SeasonArchive | undefined, kind: number, nation: number): ClubId {
-  return archive?.cups.find((c) => c.kind === kind && c.nation === nation)?.winner ?? -1;
+// --- b9 başlangıç ---
+/**
+ * İlk sezon: paketteki önceki sezon sırası (kaynağı gösterilen gerçek sonuçlar) önce gelir; sırada olmayan
+ * kulüpler (yeni yükselenler) itibar sırasıyla sona eklenir. Kayıt yoksa bütün lig itibar sırasındadır.
+ */
+function prevOrder(state: GameState, nation: number, clubs: readonly ClubId[]): ClubId[] {
+  const prev = state.world.prev.find((p) => p.nation === nation);
+  const head = prev ? prev.order.filter((id) => clubs.includes(id)) : [];
+  return [...head, ...byRep(state, clubs.filter((id) => !head.includes(id)))];
+}
+
+/** Kulübün ülkesi arka plan ülkesi mi (yalnızca kıta kupası rakibi olarak dünyada). */
+export function isBackground(state: GameState, nation: number): boolean {
+  return state.world.background.includes(nation);
+}
+// --- b9 son ---
+
+function lastWinner(state: GameState, archive: SeasonArchive | undefined, kind: number, nation: number): ClubId {
+  // İlk sezonda ulusal kupanın şampiyonu paketteki önceki sezon kaydından gelir.
+  if (!archive) return kind === CUP.national ? (state.world.prev.find((p) => p.nation === nation)?.cup ?? -1) : -1;
+  return archive.cups.find((c) => c.kind === kind && c.nation === nation)?.winner ?? -1;
 }
 
 /** Katsayı sırasına göre ülkeler (toplam katsayı büyükten küçüğe). */
@@ -272,7 +295,7 @@ export function continentalEntrants(state: GameState, archive: SeasonArchive | u
   const out: ContEntry[] = CONT_KINDS.map(() => ({ direct: [], qual: [] }));
   ranking.forEach((nation, rank) => {
     const row = C.access[Math.min(rank, C.access.length - 1)]!;
-    const winner = lastWinner(archive, CUP.national, nation);
+    const winner = lastWinner(state, archive, CUP.national, nation);
     nationSlots(row, lastOrder(state, nation, archive), winner >= 0 && state.clubs[winner]?.nation === nation ? winner : -1, out);
   });
   const held: ContEntry[] = [];
@@ -303,6 +326,31 @@ function draftKnockout(state: GameState, kind: number, nation: number, clubs: Cl
   };
 }
 
+// --- b9 başlangıç ---
+/**
+ * Ön eleme kurasında aynı ülkenin iki kulübü eşleşmez: çakışan eşleşmenin seri başı olmayan kulübü, takası iki
+ * eşleşmeyi de farklı ülkeli yapan ilk eşleşmeninkiyle yer değiştirir. Çözüm yoksa (ör. bütün kulüpler aynı
+ * ülkedense) kura olduğu gibi kalır.
+ */
+function separateNations(state: GameState, seeded: readonly ClubId[], others: ClubId[]): void {
+  const nation = (id: ClubId) => state.clubs[id]!.nation;
+  for (let i = 0; i < seeded.length; i++) {
+    if (nation(seeded[i]!) !== nation(others[i]!)) continue;
+    for (let j = 0; j < seeded.length; j++) {
+      if (j === i || nation(seeded[i]!) === nation(others[j]!) || nation(seeded[j]!) === nation(others[i]!)) continue;
+      [others[i], others[j]] = [others[j]!, others[i]!];
+      break;
+    }
+  }
+}
+
+/** Lig aşamasında takım başına maç: kupanın maç sayısı, katılımcı sayısının elverdiği en büyük çift sayıyla sınırlı. */
+function phaseMatches(kind: number, size: number): number {
+  const most = Math.min(CONT_PHASE_MATCHES[kind - CUP.contA] ?? CONT_PHASE_WEEKS.length, CONT_PHASE_WEEKS.length, size - 1);
+  return most > 2 && most % 2 === 1 ? most - 1 : most;
+}
+// --- b9 son ---
+
 function draftContinental(state: GameState, kind: number, entry: ContEntry, dropIn: number): Draft {
   const weekday = CONT_WEEKDAY[kind - CUP.contA]!;
   const size = entry.direct.length + entry.qual.length / 2 + dropIn;
@@ -319,12 +367,13 @@ function draftContinental(state: GameState, kind: number, entry: ContEntry, drop
     const ranked = byRep(state, entry.qual);
     const seeded = ranked.slice(0, ranked.length / 2);
     const others = rng.shuffle(ranked.slice(ranked.length / 2));
+    separateNations(state, seeded, others);
     qual = { day: qualDays[0]!, legs: 2, fixtures: [], ties: seeded.map((club, i) => emptyTie(others[i]!, club)) };
   }
   return {
     cup: {
       id: 0, kind, nation: -1, clubs: [...entry.direct, ...entry.qual].sort((a, b) => a - b), byes: [], groups: [],
-      groupRounds: Math.min(CONT_PHASE_WEEKS.length, size - 1), direct: bracket / 2, qual, rounds: [], winner: -1,
+      groupRounds: phaseMatches(kind, size), direct: bracket / 2, qual, rounds: [], winner: -1,
       yellowLimit: C.yellowLimit[kind]!,
     },
     days: slots.map((weeks) => cupDay(state.season, weeks[0]!, weekday)),
@@ -412,6 +461,8 @@ export function buildCups(state: GameState, archive: SeasonArchive | undefined):
   for (const comp of state.comps) if (!nations.includes(comp.nation)) nations.push(comp.nation);
   nations.sort((a, b) => a - b);
   for (const nation of nations) {
+    // Arka plan ülkesi yalnızca kıta kupası rakibidir: ulusal kupası ve süper kupası kurulmaz.
+    if (isBackground(state, nation)) continue;
     const clubs: ClubId[] = [];
     for (const comp of state.comps) if (comp.nation === nation) clubs.push(...comp.clubs);
     if (clubs.length >= 2) drafts.push(draftKnockout(state, CUP.national, nation, clubs, NATIONAL_WEEKS, NATIONAL_WEEKDAY));
@@ -419,7 +470,7 @@ export function buildCups(state: GameState, archive: SeasonArchive | undefined):
     const order = lastOrder(state, nation, archive);
     if (order.length >= 2) {
       const champion = order[0]!;
-      let rival = lastWinner(archive, CUP.national, nation);
+      let rival = lastWinner(state, archive, CUP.national, nation);
       if (rival < 0 || rival === champion || !state.clubs[rival]) rival = order[1]!;
       drafts.push(draftKnockout(state, CUP.super, nation, [champion, rival], [SUPER_WEEK], NATIONAL_WEEKDAY));
     }
@@ -501,6 +552,20 @@ export function tieOf(state: GameState, fixture: Fixture): CupTie | undefined {
   const cup = fixture.cup >= 0 ? state.cups[fixture.cup] : undefined;
   if (!cup) return undefined;
   return roundOf(cup, fixture)?.ties.find((t) => t.fixture === fixture.id || t.second === fixture.id);
+}
+
+/**
+ * Turu belirleyen eleme maçında (tek maç ya da rövanş) eşleşmenin o maçtan önceki skoru, o maçın [ev, deplasman]
+ * sırasıyla (tek maçta [0, 0]). Maç bu bilgiyle oynanır: 90 dakika sonunda toplam skor eşitse uzatmaya gidilir.
+ * Tur belirlemeyen maçta (lig, grup, ilk maç) ve uzatma oynanmayan kupada (süper kupa) null.
+ */
+export function tieContext(state: GameState, fixture: Fixture): number[] | null {
+  const tie = tieOf(state, fixture);
+  if (!tie || C.extraTime[state.cups[fixture.cup]!.kind] === false) return null;
+  if (tie.second < 0) return [0, 0];
+  if (tie.second !== fixture.id) return null;
+  const first = state.fixtures[tie.fixture];
+  return first && first.played ? [first.ag, first.hg] : null;
 }
 
 /** İlk maçın dersi: iki takımın kendi koridorlarından yediği tehlikeli girişler eşleşmeye yazılır. */
@@ -663,7 +728,8 @@ function drawLeaguePhase(state: GameState, cup: Cup): void {
   const clubs = cup.clubs.filter((id) => !losers.has(id));
   if (clubs.length % 2 === 1) clubs.pop();
   cup.groups = [{ clubs, table: createTable(clubs) }];
-  const pairings = leaguePhase(clubs, cup.groupRounds, deriveRng(state.meta.seed, 'cupphase', state.season, cup.id));
+  // Kura: aynı ülkenin kulüpleri eşleşmez, bir kulüp aynı ülkeden en çok iki rakiple oynar (olabildiğince).
+  const pairings = leaguePhaseBy(clubs, cup.groupRounds, deriveRng(state.meta.seed, 'cupphase', state.season, cup.id), (id) => state.clubs[id]!.nation);
   const user = state.user.clubId;
   const opponents: string[] = [];
   for (let round = 1; round <= cup.groupRounds; round++) {
@@ -712,6 +778,8 @@ function afterQualifying(state: GameState, cup: Cup): void {
     else addInboxItem(state, 'inbox.cupOut', { cup: cup.kind, nation: '', left: STAGE_QUAL, opp }, { t: 'cup', id: cup.id });
   }
   if (lower) lower.clubs.sort((a, b) => a - b);
+  // Ön eleme bitti: ön elemede görülen tek sarılar asıl turnuvaya taşınmaz.
+  wipeCupYellows(state, cup.qual!.ties.flatMap((t) => [t.home, t.away]));
   drawLeaguePhases(state);
 }
 
@@ -780,9 +848,9 @@ function payMatchMoney(state: GameState, cup: Cup, fixture: Fixture): void {
   const away = state.clubs[fixture.away]!;
   if (fixture.round < 1 || fixture.round > cup.groupRounds || cup.direct === 0) return;
   if (fixture.hg === fixture.ag) {
-    earn(home, L.prize, C.moneyDraw[k]!);
-    earn(away, L.prize, C.moneyDraw[k]!);
-  } else earn(fixture.hg > fixture.ag ? home : away, L.prize, C.moneyWin[k]!);
+    earnEuro(home, C.moneyDraw[k]!);
+    earnEuro(away, C.moneyDraw[k]!);
+  } else earnEuro(fixture.hg > fixture.ag ? home : away, C.moneyWin[k]!);
 }
 
 /** Kıta kupasında tur atlayanın primi (tur ilerledikçe büyür); finali kazanan şampiyonluk primini alır. */
@@ -790,13 +858,13 @@ function payRoundMoney(state: GameState, cup: Cup, index: number, winner: ClubId
   if (!isContinental(cup)) return;
   const k = cup.kind - CUP.contA;
   const last = index === cup.rounds.length - 1;
-  earn(state.clubs[winner]!, L.prize, last ? C.moneyWinner[k]! : C.moneyRound[k]! * (index + 1));
+  earnEuro(state.clubs[winner]!, last ? C.moneyWinner[k]! : C.moneyRound[k]! * (index + 1));
 }
 
 /** Kıta kupasına katılım primi: ön elemeye girene küçük, lig aşamasına girene büyük pay. */
 function payEntryMoney(state: GameState, cup: Cup, clubs: readonly ClubId[], qualifying: boolean): void {
   const k = cup.kind - CUP.contA;
-  for (const id of clubs) earn(state.clubs[id]!, L.prize, qualifying ? C.moneyQual[k]! : C.moneyEntry[k]!);
+  for (const id of clubs) earnEuro(state.clubs[id]!, qualifying ? C.moneyQual[k]! : C.moneyEntry[k]!);
 }
 
 /**
@@ -832,9 +900,13 @@ export function europeAppeal(state: GameState, club: ClubId): number {
  * Eşleşmenin sonucu: tek maçta maçın, çift maçta iki maçın toplam skoru; eşitlikte penaltılar. İlk maçtan sonra
  * tur atlayan belli olmaz (null döner, `tie.winner` -1 kalır).
  */
-function settleTie(state: GameState, round: CupRound, fixture: Fixture, sides?: readonly [PenSide, PenSide]): Shootout | null {
+function settleTie(
+  state: GameState, round: CupRound, fixture: Fixture, sides?: readonly [PenSide, PenSide], extra?: readonly number[],
+): Shootout | null {
   const tie = round.ties.find((t) => t.fixture === fixture.id || t.second === fixture.id)!;
   if (round.legs === 2 && tie.fixture === fixture.id) return null;
+  // Uzatma oynandıysa golleri ayrıca saklanır (fikstürün skoru uzatmayı içerir).
+  tie.extra = extra && extra.length === 2 ? [extra[0]!, extra[1]!] : [];
   let home = fixture.hg;
   let away = fixture.ag;
   if (round.legs === 2) {
@@ -856,14 +928,16 @@ function settleTie(state: GameState, round: CupRound, fixture: Fixture, sides?: 
  * Oynanan kupa maçını kupaya işler: ön eleme, grup / lig aşaması tablosu ya da eleme sonucu (gerekirse
  * penaltılar). Tur bittiyse sonraki turun kurası çekilir. Lig maçında hiçbir şey yapmaz.
  */
-export function applyCupResult(state: GameState, fixture: Fixture, sides?: readonly [PenSide, PenSide]): Shootout | null {
+export function applyCupResult(
+  state: GameState, fixture: Fixture, sides?: readonly [PenSide, PenSide], extra?: readonly number[],
+): Shootout | null {
   if (fixture.cup < 0) return null;
   const cup = state.cups[fixture.cup]!;
   const user = state.user.clubId;
   payMatchMoney(state, cup, fixture);
   if (fixture.round === 0) {
     if (!cup.qual) return null;
-    const pens = settleTie(state, cup.qual, fixture, sides);
+    const pens = settleTie(state, cup.qual, fixture, sides, extra);
     if (cup.qual.ties.every((t) => t.winner >= 0)) afterQualifying(state, cup);
     return pens;
   }
@@ -884,7 +958,7 @@ export function applyCupResult(state: GameState, fixture: Fixture, sides?: reado
   }
   const index = fixture.round - cup.groupRounds - 1;
   const round = cup.rounds[index]!;
-  const pens = settleTie(state, round, fixture, sides);
+  const pens = settleTie(state, round, fixture, sides, extra);
   const tie = round.ties.find((t) => t.fixture === fixture.id || t.second === fixture.id)!;
   if (tie.winner < 0) return pens;
   payRoundMoney(state, cup, index, tie.winner);
@@ -897,6 +971,8 @@ export function applyCupResult(state: GameState, fixture: Fixture, sides?: reado
     );
   }
   if (round.ties.some((t) => t.winner < 0)) return pens;
+  // Kıta kupasında çeyrek finalden sonra tek sarılar silinir (yarı finale kart birikimi taşınmaz).
+  if (isContinental(cup) && wipesAfterRound(round.ties.length)) wipeCupYellows(state, round.ties.map((t) => t.winner));
   if (last) finishCup(state, cup, tie);
   else drawRound(state, cup, index + 1);
   return pens;

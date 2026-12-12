@@ -1,6 +1,8 @@
 /** Maç görünümleri: oynanan maç (canlı) ve biten maçın raporu. */
 
 import type { GameState, Tactic } from '../model/state';
+import { tieOf } from '../comp/cup';
+import { periodBase } from '../match/clock';
 import { ratingOf } from '../match/rating';
 import type { MatchEvent, MatchReport, MatchState, ReportPlayer, Shootout, TeamStats } from '../match/types';
 import { FORMATIONS } from '../tactics/formations';
@@ -37,12 +39,21 @@ export interface MatchView {
   cup: CupTag | null;
   round: number;
   clubs: [ClubRef, ClubRef];
-  /** 0 başlamadı, 1 ilk yarı, 2 devre arası, 3 ikinci yarı, 4 bitti. */
+  /**
+   * 0 başlamadı, 1 ilk yarı, 2 devre arası, 3 ikinci yarı, 4 bitti, 5 uzatma öncesi ara, 6 uzatmanın ilk devresi,
+   * 7 uzatma arası, 8 uzatmanın ikinci devresi.
+   */
   period: number;
   /** Maç saati: dakika ve uzatma dakikası. */
   minute: number;
   added: number;
   score: [number, number];
+  /** Uzatmaya gidildiyse normal sürenin (90 dk) skoru; aksi halde boş. */
+  reg: number[];
+  /** Turu belirleyen eleme maçı mı (toplam skor eşit biterse uzatma ve penaltılara gidilir). İlk maçın skoru `cup.first`. */
+  decider: boolean;
+  /** Maç bitti ve tur penaltılarla belirlenecek (uzatma oynanmayan kupada 90 dakika, diğerlerinde uzatma sonunda eşitlik). */
+  toPens: boolean;
   stats: [TeamStats, TeamStats];
   /** `from` indeksinden itibaren olaylar ve toplam olay sayısı. */
   events: MatchEvent[];
@@ -92,18 +103,22 @@ export function matchView(state: GameState, from = 0): MatchView | null {
   const fixture = state.fixtures[ms.fixture]!;
   const userSide = fixture.home === state.user.clubId ? 0 : 1;
   const playerNames = names(state, ms);
-  const second = ms.period >= 3;
-  const base = second ? 5400 : 2700;
+  const base = periodBase(ms.period, ms.reg.length > 0);
   const clock = Math.min(ms.sec, base);
   const start = Math.max(0, Math.min(ms.events.length, Math.floor(from)));
   const band = ms.side === 0 ? ms.band : 5 - ms.band;
   const lane = ms.side === 0 ? ms.lane : 2 - ms.lane;
-  const minute = ms.period === 0 ? 0 : Math.min(second ? 90 : 45, Math.floor(clock / 60) + (clock < base ? 1 : 0));
+  const minute = ms.period === 0 ? 0 : Math.min(base / 60, Math.floor(clock / 60) + (clock < base ? 1 : 0));
   const mine = ms.teams[userSide]!;
   const onPitch: { id: number; pos: number }[] = [];
   mine.xi.forEach((index, slot) => {
     if (index >= 0) onPitch.push({ id: ms.players[index]!.id, pos: mine.tactic.slots[slot]!.pos });
   });
+  // Penaltılara gidiş: turu belirleyen eleme maçı (tek maç ya da rövanş) bitti ve toplam skor eşit.
+  const tie = tieOf(state, fixture);
+  const firstLeg = tie && tie.second === fixture.id ? state.fixtures[tie.fixture] : undefined;
+  const deciding = tie !== undefined && (tie.second < 0 || tie.second === fixture.id);
+  const level = ms.score[0] + (firstLeg ? firstLeg.ag : 0) === ms.score[1] + (firstLeg ? firstLeg.hg : 0);
   return {
     fixture: ms.fixture,
     comp: state.comps[fixture.comp]?.short ?? '',
@@ -114,6 +129,9 @@ export function matchView(state: GameState, from = 0): MatchView | null {
     minute,
     added: ms.sec > base ? Math.floor((ms.sec - base) / 60) + 1 : 0,
     score: [ms.score[0], ms.score[1]],
+    reg: [...ms.reg],
+    decider: ms.tieAgg.length === 2,
+    toPens: ms.period === 4 && deciding && level,
     stats: [{ ...ms.teams[0].stats }, { ...ms.teams[1].stats }],
     events: ms.events.slice(start).map((e) => ({ ...e })),
     eventCount: ms.events.length,
@@ -154,6 +172,8 @@ export interface ReportView {
   motm: number;
   att: number;
   userSide: number;
+  /** Uzatma oynandıysa normal sürenin (90 dk) skoru; aksi halde boş. `score` uzatmayı içerir, penaltıları içermez. */
+  reg: number[];
   /** Penaltı atışları (yoksa null): sonuç ve sırayla vuruşlar. Normal skor `score` içinde ayrı durur. */
   shootout: Shootout | null;
   /** Taktik teşhis: kanat kanat tehlikeli girişler (maçın olay kayıtlarından). */
@@ -183,13 +203,14 @@ export function reportView(state: GameState, report: MatchReport | null = state.
     date: dateView(report.day),
     clubs: [clubRef(home), clubRef(away)],
     score: [report.score[0], report.score[1]],
+    reg: [...report.reg],
     stats: [{ ...report.stats[0] }, { ...report.stats[1] }],
     players: report.players.map((p) => ({ ...p })),
     events: report.events.map((e) => ({ ...e })),
     motm: report.motm,
     att: report.att,
     userSide,
-    diagnosis: diagnose(report.events, userSide, 90, wideDefenders(backs)),
+    diagnosis: diagnose(report.events, userSide, report.reg.length === 2 ? 120 : 90, wideDefenders(backs)),
     shootout: report.shootout ? { score: [report.shootout.score[0], report.shootout.score[1]], kicks: report.shootout.kicks.map((k) => ({ ...k })) } : null,
   };
 }

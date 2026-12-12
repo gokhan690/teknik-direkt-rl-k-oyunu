@@ -13,11 +13,11 @@ import { managerOf } from './managers';
 import { LEG_WHYS, planMatch } from './matchPlan';
 
 /**
- * Kayıtlı senaryo: kullanıcı (kulüp 1) kıta kupası ön eleme turunda iki ayaklı eşleşme oynar. İlk maçta sol
+ * Kayıtlı senaryo: kullanıcı (kulüp 3) kıta kupası ön eleme turunda iki ayaklı eşleşme oynar. İlk maçta sol
  * kanada yüklenir; rakip hoca ilk maçtan ders çıkaran biridir (uyum 5). Rövanş bekleyen durumda durulur.
  */
 const ALL = [0, 1, 2, 3, 4, 5];
-const USER = 1;
+const USER = 3; // Trabzanspor: 2025/26 sırasıyla üst kupanın ön elemesinde (b9 erişimi); dünya üretiminden bağımsız iki ayaklı eşleşme
 const K = BALANCE.plan;
 
 interface Scene {
@@ -86,7 +86,7 @@ describe('rövanş: rakip ilk maça uyum sağlar', () => {
     const mine = returnLegOf(s.g, s.fixture, USER)!;
     const theirs = returnLegOf(s.g, s.fixture, s.opp)!;
     expect(mine.created).toEqual([theirs.conceded![2], theirs.conceded![1], theirs.conceded![0]]);
-    expect(mine.lead).toBe(-theirs.lead);
+    expect(mine.lead + theirs.lead).toBe(0); // ilk maç berabereyse -0 ile +0 ayrışmasın
   });
 
   it('ders çıkaran hoca rövanşta çok gelinen kanadını kapatır; kulübün kayıtlı taktiği değişmez', () => {

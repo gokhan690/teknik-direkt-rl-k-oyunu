@@ -59,6 +59,29 @@ export function leagueStats(p: Player, comp: number): PlayerStats | null {
   return out;
 }
 
+/**
+ * Oyuncunun bir ligde bu sezon forma giydiği kulüpler, ilk maç sırasıyla. Ödül ve istatistik listeleri oyuncunun
+ * bugünkü kulübüne değil buna bakar: sezon içinde başka lige giden ya da serbest kalan oyuncu, o ligdeki payını
+ * oynadığı kulüp(ler)le birlikte korur.
+ */
+export function leagueClubs(p: Player, comp: number): ClubId[] {
+  const out: ClubId[] = [];
+  for (const line of p.lines) {
+    if (line.scope !== SCOPE_LEAGUE || line.comp !== comp || line.stats.apps + line.stats.subs === 0) continue;
+    if (!out.includes(line.club)) out.push(line.club);
+  }
+  return out;
+}
+
+/** Oyuncunun bu sezon (bütün yarışmalarda) forma giydiği kulüpler, ilk maç sırasıyla. */
+export function seasonClubs(p: Player): ClubId[] {
+  const out: ClubId[] = [];
+  for (const line of p.lines) {
+    if (line.stats.apps + line.stats.subs > 0 && !out.includes(line.club)) out.push(line.club);
+  }
+  return out;
+}
+
 export function addStats(into: PlayerStats, from: PlayerStats): void {
   into.apps += from.apps;
   into.subs += from.subs;
@@ -87,30 +110,50 @@ export function recordMatch(
   st.shots += shots;
   st.yellows += yellows;
   if (red) st.reds++;
-  st.ratingSum += rating;
-  st.rated++;
+  // Puanlanmayan maç (`rating` 0: birkaç dakikalık oyun) ortalamaya girmez; `rated` puanlanan maç sayısıdır.
+  if (rating > 0) {
+    st.ratingSum += rating;
+    st.rated++;
+  }
   if (cleanSheet) st.cleanSheets++;
 }
 
 /**
  * Maçta görülen kartları cezaya çevirir (tam motor ve hızlı sonuç aynı kuralı kullanır): kırmızı kart doğrudan
- * ceza getirir, sarılar o kapsamda birikir ve yarışmanın sınırına ulaşınca bir maç ceza olur. Dönüş: 2
+ * ceza getirir, sarılar o kapsamda birikir ve yarışmanın o sezonki sınırına ulaşınca bir maç ceza olur. İkinci
+ * sarıdan gelen kırmızıda iki sarı birikime yazılmaz; sarı kartı olan oyuncu doğrudan kırmızı görürse sarısı
+ * birikimde kalır. Kırmızıdan gelen ceza ayrıca `suspRed`e yazılır (sezon devrinde taşınan pay). Dönüş: 2
  * kırmızıdan ceza, 1 sarı birikiminden ceza, 0 ceza yok.
  */
 export function bookCards(p: Player, yellows: number, red: boolean, disc: number, yellowLimit: number, redBan: readonly number[]): number {
+  let out = 0;
   if (red) {
-    p.susp[disc]! += yellows >= 2 ? redBan[0]! : redBan[1]!;
-    return 2;
+    const ban = yellows >= 2 ? redBan[0]! : redBan[1]!;
+    p.susp[disc]! += ban;
+    p.suspRed[disc]! += ban;
+    out = 2;
+    if (yellows !== 1) return out;
   }
   if (yellows > 0) {
     p.yellowAcc[disc]! += yellows;
     if (p.yellowAcc[disc]! >= yellowLimit) {
       p.yellowAcc[disc]! -= yellowLimit;
       p.susp[disc]! += 1;
-      return 1;
+      if (out === 0) out = 1;
     }
   }
-  return 0;
+  return out;
+}
+
+/**
+ * Cezalı oyuncu, kulübünün o kapsamdaki bir maçını kaçırdı: cezası bir maç azalır. Başka kapsamdaki maç (ör. lig
+ * cezalısı için Avrupa maçı) cezadan düşmez; çağıran yalnızca fikstürün kendi kapsamını verir. Önce sarı
+ * birikiminden gelen ceza çekilmiş sayılır, kırmızıdan gelen pay en sona kalır.
+ */
+export function serveBan(p: Player, disc: number): void {
+  if (p.susp[disc]! <= 0) return;
+  p.susp[disc]!--;
+  if (p.suspRed[disc]! > p.susp[disc]!) p.suspRed[disc] = p.susp[disc]!;
 }
 
 /** Kulübün oynanmamış ilk maçı; kalmadıysa null. Fikstür dizisi güne göre sıralıdır. */

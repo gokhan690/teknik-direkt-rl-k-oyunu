@@ -155,6 +155,45 @@ describe('serializeGame / deserializeGame', () => {
   });
 });
 
+describe('oyuncu geçmişi kayıtta sıkıştırılır', () => {
+  // Geçmiş satırları kayıttaki en büyük parçadır: dosyada alan adı tekrar etmeden dizi olarak durur.
+  const g = newGame('kayıt-geçmiş', 3);
+  playUntilSeason(g, 2027);
+  const envelope = serializeGame(g);
+  type Raw = Record<string, unknown>;
+  const players = envelope.chunks.players as Raw[];
+  const withHistory = players.find((p) => (p.history as unknown[]).length > 0)!;
+
+  it('geçmiş satırı dizi olarak yazılır ve aynı duruma geri açılır', () => {
+    expect(withHistory).toBeDefined();
+    expect(Array.isArray((withHistory.history as unknown[])[0])).toBe(true);
+    expect(((withHistory.history as unknown[])[0] as unknown[]).length).toBe(10);
+    const restored = deserializeGame(envelope);
+    expect(restored).toEqual(g);
+    expect(hashGame(restored)).toBe(hashGame(g));
+  });
+
+  it('nesne biçimli geçmiş (eski kayıt, göç çıktısı) de okunur', () => {
+    const objects = JSON.parse(JSON.stringify(envelope)) as SaveEnvelope;
+    for (const p of objects.chunks.players as Raw[]) p.history = g.players.find((x) => x.id === p.id)!.history.map((h) => ({ ...h }));
+    const restored = deserializeGame(objects);
+    expect(hashGame(restored)).toBe(hashGame(g));
+  });
+
+  it('eksik alanlı geçmiş dizisi bozuk kayıt sayılır', () => {
+    const broken = JSON.parse(JSON.stringify(envelope)) as SaveEnvelope;
+    const target = (broken.chunks.players as Raw[]).find((p) => p.id === withHistory.id)!;
+    (target.history as unknown[][])[0] = [2026, 3];
+    expect(() => deserializeGame(broken)).toThrow(EngineError);
+  });
+
+  it('sıkıştırma kayıt boyutunu belirgin biçimde küçültür', () => {
+    const objects = JSON.parse(JSON.stringify(envelope)) as SaveEnvelope;
+    for (const p of objects.chunks.players as Raw[]) p.history = g.players.find((x) => x.id === p.id)!.history.map((h) => ({ ...h }));
+    expect(encodeSaveFile(envelope).length).toBeLessThan(encodeSaveFile(objects).length);
+  });
+});
+
 describe('bozuk girdiler', () => {
   const codeOf = (fn: () => unknown) => {
     try {
@@ -284,7 +323,8 @@ describe('migration zinciri', () => {
     for (const club of loaded.clubs) for (const y of club.u19) expect(y.deals).toEqual([]);
     expect(loaded.transfers.heat).toEqual([1, 1, 1, 1, 1, 1]);
     // Veri künyesi: kariyer güncel paket sürümüyle damgalanır; paketteki adlı oyuncular kimliğine kavuşur, üretilenler boş kalır.
-    expect(loaded.meta.data).toEqual(g.meta.data);
+    // Eski kayıt tahmin üretim sürümü 0 ile damgalanır: adlı oyuncularının tahminleri kariyer tohumundan üretilmişti.
+    expect(loaded.meta.data).toEqual({ ...g.meta.data, gen: 0 });
     expect(loaded.players.map((p) => p.data?.key ?? null)).toEqual(g.players.map((p) => p.data?.key ?? null));
     expect(loaded.players.filter((p) => p.data !== null).length).toBeGreaterThan(300);
     for (const club of loaded.clubs) for (const y of club.u19) expect(y.data).toBeNull();

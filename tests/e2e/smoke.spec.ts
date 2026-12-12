@@ -20,7 +20,7 @@ async function startGame(page: Page, name: string, seed: string, club = 4, world
   await page.getByTestId('club-choice').nth(club).click();
   if (world === 'solo') {
     await page.getByTestId('world-open').click();
-    await page.getByTestId('world-solo').click();
+    await page.getByTestId('world-off').click();
     await page.getByTestId('world-done').click();
   }
   await page.getByTestId('start-game').click();
@@ -110,7 +110,7 @@ test('yeni oyun → kulüp seç → kaydet → yenile → yükle: durum birebir 
   // Altı ülke seçilebilir; bu test yalnızca kendi ülkesiyle (küçük dünya) oynar.
   await expect(page.getByTestId('nation-choice')).toHaveCount(6);
   await page.getByTestId('world-open').click();
-  await page.getByTestId('world-solo').click();
+  await page.getByTestId('world-off').click();
   await page.getByTestId('world-done').click();
   // 18 + 18 kulüp, hepsi seçilebilir.
   await expect(page.getByTestId('club-choice')).toHaveCount(36);
@@ -253,6 +253,10 @@ test('telefon arayüzü kuralları: yatay kaydırma yok, Devam et sabit, dokunma
   await page.getByRole('button', { name: 'Kapat' }).click();
   await page.getByTestId('player-row').first().click();
   await expect(page.getByTestId('player-attrs')).toBeVisible();
+  // Genel güç kartı: genel (1–99), gözlem durumu ve rol uyumu ayrı satırlarda.
+  await expect(page.getByTestId('player-rating')).toBeVisible();
+  await expect(page.getByTestId('player-rating-observe')).toBeVisible();
+  await expect(page.getByTestId('player-rating-roles')).toBeVisible();
   await check('Oyuncu · özellikler');
   await shot(page, '08-oyuncu');
   // Karşılaştırma: kadrodan seçilen ikinci oyuncunun özellikleri yan yana gelir.
@@ -323,6 +327,8 @@ test('telefon arayüzü kuralları: yatay kaydırma yok, Devam et sabit, dokunma
   await expect(page.getByTestId('career')).toBeVisible();
   await expect(page.getByTestId('career-target')).toContainText('sıra');
   await expect(page.getByTestId('career-mood')).toContainText('%');
+  // C13: sezon başı hedefleri (maaş bütçesi her kulüpte, kıta kupası varsa o da) ayrı bölümde görünür.
+  await expect(page.getByTestId('career-wage-goal')).toBeVisible();
   await check('Kulüp · yönetim');
   await shot(page, '64-yonetim');
   await page.getByTestId('tab-finance').click();
@@ -577,6 +583,14 @@ test('canlı maç: anlatım akar, oyuncu değişir, devre arası ve maç sonu ge
   await expect(page.getByTestId('team-talk-open')).toHaveCount(0);
   await page.getByTestId('tab-ratings').click();
   await expect(page.getByTestId('report-ratings').locator('li')).not.toHaveCount(0);
+  // C11: maç tanısı telefonda okunur (yatay kaydırma yok, kanat tablosu ve uyarı görünür).
+  await page.getByTestId('tab-diag').click();
+  await expect(page.getByTestId('diagnosis')).toBeVisible();
+  await expect(page.getByTestId('diagnosis-alert')).toBeVisible();
+  await expect(page.getByTestId('diagnosis-against')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expectTouchTargets(page, 'Maç tanısı');
+  await shot(page, '18b-mac-tanisi');
   await expect(page.getByTestId('continue')).toHaveText('Devam et');
 });
 
@@ -692,6 +706,18 @@ test('kupalar: müsabaka seçici ligleri ve kupaları listeler; kıta kupasını
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await expect(page.getByTestId('nation-rank-row')).toHaveCount(6);
   await shot(page, '62-kita-kupasi');
+
+  // B9: kıta kupası kadro listesi telefonda açılır, oyuncu listeye alınıp çıkarılabilir.
+  await expect(page.getByTestId('euro-list')).toBeVisible();
+  await page.getByTestId('euro-list').getByRole('button').first().click();
+  await expect(page.getByTestId('euro-list-row')).not.toHaveCount(0);
+  const toggle = page.getByTestId('euro-list-toggle').first();
+  const before = await toggle.getAttribute('aria-pressed');
+  await toggle.click();
+  await expect(toggle).not.toHaveAttribute('aria-pressed', before ?? '');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expectTouchTargets(page, 'Kıta kupası kadro listesi');
+  await shot(page, '62b-kita-kadro-listesi');
 
   await page.getByTestId('comp-picker').click();
   await page.getByTestId('cup-option').filter({ hasText: /^Türkiye Kupası$/ }).click();
@@ -869,7 +895,7 @@ test('ayarlar ve editör: İngilizce, yazı boyutu, renk paleti, rehber; düzenl
   await expect(page.getByText('Deneme Ligi').first()).toBeVisible();
   await page.getByTestId('club-choice').nth(2).click();
   await page.getByTestId('world-open').click();
-  await page.getByTestId('world-solo').click();
+  await page.getByTestId('world-off').click();
   await page.getByTestId('world-done').click();
   await page.getByTestId('start-game').click();
   await expect(page.getByTestId('manager')).toHaveText('Alex');
@@ -888,4 +914,51 @@ test('ayarlar ve editör: İngilizce, yazı boyutu, renk paleti, rehber; düzenl
   }
   await page.getByRole('link', { name: 'Squad' }).click();
   await shot(page, '85-ingilizce-kadro');
+});
+
+test('yalnız kendi ülkem + kıta kupası rakipleri: kıta kupaları kurulur; lig kuralları kaynak durumuyla görünür', async ({ page }) => {
+  await page.goto('./');
+  await page.getByTestId('menu-new').click();
+  await page.getByTestId('manager-name').fill('Avrupa');
+  await page.getByTestId('seed').fill('E2E-KUPA');
+  await page.getByTestId('to-clubs').click();
+  await page.getByTestId('club-choice').nth(0).click();
+  // Öbür beş ülke "Kupa" kipinde: yalnızca kıta kupasına girecek kulüpleri oluşturulur.
+  await page.getByTestId('world-open').click();
+  await page.getByTestId('world-solo').click();
+  await expect(page.getByTestId('world-nation').getByRole('radio', { name: 'Kupa', checked: true })).toHaveCount(5);
+  await expect(page.getByTestId('world-europe')).toContainText('Kıta kupaları oynanır');
+  await expectNoHorizontalScroll(page);
+  await shot(page, '90-dunya-kupa-kipi');
+  await page.getByTestId('world-done').click();
+  await expect(page.getByTestId('world-open')).toContainText('5 kupa ülkesi');
+  await page.getByTestId('start-game').click();
+  await expect(page.getByTestId('manager')).toHaveText('Avrupa');
+
+  await page.getByRole('link', { name: 'Müsabaka' }).click();
+  // Türkiye'de puan eşitliğinde önce ikili averaja bakılır.
+  await expect(page.getByTestId('table-tiebreak')).toContainText('önce ikili averaja');
+  await page.getByTestId('rules-open').click();
+  await expect(page.getByTestId('rules-sheet')).toBeVisible();
+  await expect(page.getByTestId('rule-row')).toHaveCount(8);
+  await expect(page.getByTestId('rule-row').nth(0).getByTestId('rule-status')).toHaveText('Kaynaklı');
+  await expect(page.getByTestId('rule-row').nth(4)).toContainText('en çok 16 yabancı');
+  await expect(page.getByTestId('rule-row').nth(4).getByTestId('rule-status')).toHaveText('Tahmin');
+  await expect(page.getByTestId('rule-notes')).toContainText('Gerçekte sınır 14 yabancıdır');
+  await expect(page.getByTestId('rule-source')).toContainText('Kaynak:');
+  await expectNoHorizontalScroll(page);
+  await shot(page, '91-lig-kurallari');
+  await page.getByRole('button', { name: 'Kapat' }).click();
+
+  // Müsabaka seçici: iki Türkiye ligi + beş arka plan ligi; Türkiye'nin kupaları ve üç kıta kupası.
+  await page.getByTestId('comp-picker').click();
+  await expect(page.getByTestId('comp-option')).toHaveCount(7);
+  await expect(page.getByTestId('cup-option').filter({ hasText: /^Kıta / })).toHaveCount(3);
+  await page.getByTestId('cup-option').filter({ hasText: /^Kıta Yıldızlar Kupası$/ }).click();
+  await expect(page.getByTestId('cup-view')).toBeVisible();
+  await expect(page.getByTestId('cup-round').first()).toContainText('Ön eleme turu');
+  await expect(page.getByTestId('cup-round').first().getByTestId('cup-tie')).toHaveCount(1);
+  await expect(page.getByTestId('nation-rank-row')).toHaveCount(6);
+  await expectNoHorizontalScroll(page);
+  await shot(page, '92-kita-kupasi-arka-plan');
 });
