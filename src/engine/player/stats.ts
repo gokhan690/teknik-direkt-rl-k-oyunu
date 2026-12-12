@@ -6,7 +6,7 @@
  * göre ayrıdır: ligde görülen kart ligde, kupada görülen kupada cezaya döner.
  */
 
-import type { ClubId, Fixture, GameState, Player, PlayerStats } from '../model/state';
+import type { CardRules, ClubId, Fixture, GameState, Player, PlayerStats } from '../model/state';
 import { emptyStats } from './generate';
 
 /** Yarışma kapsamı: 0 lig; kupalarda kupa türü + 1 (1 ulusal kupa, 2 süper kupa, 3–5 kıta kupaları, 6 play-off). */
@@ -38,6 +38,11 @@ export function fixtureDisc(state: GameState, fixture: Fixture): number {
 /** O yarışmada (o sezon) kaç sarı kartın bir maç ceza getirdiği. */
 export function yellowLimitOf(state: GameState, fixture: Fixture): number {
   return fixture.cup < 0 ? state.comps[fixture.comp]!.rules.yellowLimit : state.cups[fixture.cup]!.yellowLimit;
+}
+
+/** O yarışmanın (o sezon) kart kuralları: kırmızı kart cezası, taşınma, sıfırlanma. */
+export function cardRulesOf(state: GameState, fixture: Fixture): CardRules {
+  return fixture.cup < 0 ? state.comps[fixture.comp]!.rules.cards : state.cups[fixture.cup]!.cards;
 }
 
 /** Oyuncunun verilen kulüp + yarışma satırı; yoksa açılır. */
@@ -122,21 +127,25 @@ export function recordMatch(
  * Maçta görülen kartları cezaya çevirir (tam motor ve hızlı sonuç aynı kuralı kullanır): kırmızı kart doğrudan
  * ceza getirir, sarılar o kapsamda birikir ve yarışmanın o sezonki sınırına ulaşınca bir maç ceza olur. İkinci
  * sarıdan gelen kırmızıda iki sarı birikime yazılmaz; sarı kartı olan oyuncu doğrudan kırmızı görürse sarısı
- * birikimde kalır. Kırmızıdan gelen ceza ayrıca `suspRed`e yazılır (sezon devrinde taşınan pay). Dönüş: 2
- * kırmızıdan ceza, 1 sarı birikiminden ceza, 0 ceza yok.
+ * birikimde kalır. Kırmızının kaç maç getirdiği (`redBan`) ve cezanın yeni sezona taşınıp taşınmayacağı (`carryRed`)
+ * maçın oynandığı yarışmanın o sezonki kuralıdır: taşınacak pay `suspRed`e yazılır. Dönüş: 2 kırmızıdan ceza,
+ * 1 sarı birikiminden ceza, 0 ceza yok.
  */
-export function bookCards(p: Player, yellows: number, red: boolean, disc: number, yellowLimit: number, redBan: readonly number[]): number {
+export function bookCards(
+  p: Player, yellows: number, red: boolean, disc: number, yellowLimit: number, redBan: readonly number[], carryRed = true,
+): number {
   let out = 0;
   if (red) {
     const ban = yellows >= 2 ? redBan[0]! : redBan[1]!;
     p.susp[disc]! += ban;
-    p.suspRed[disc]! += ban;
+    if (carryRed) p.suspRed[disc]! += ban;
     out = 2;
     if (yellows !== 1) return out;
   }
   if (yellows > 0) {
     p.yellowAcc[disc]! += yellows;
-    if (p.yellowAcc[disc]! >= yellowLimit) {
+    // Sınırı olmayan yarışmada (0) sarılar cezaya dönmez.
+    if (yellowLimit > 0 && p.yellowAcc[disc]! >= yellowLimit) {
       p.yellowAcc[disc]! -= yellowLimit;
       p.susp[disc]! += 1;
       if (out === 0) out = 1;

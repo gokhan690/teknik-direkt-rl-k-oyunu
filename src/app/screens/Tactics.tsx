@@ -6,6 +6,9 @@ import { Chip, OvrBadge, ovrTier, pctClass, PosTag } from '../ui/badges';
 import { Button } from '../ui/Button';
 import { CloseIcon } from '../ui/icons';
 import { Pitch } from '../ui/Pitch';
+import { ActorList, ConflictList, PhaseOverlay, PhaseSwitch, phaseSpot, PlanGrid, SlotPlanInfo, type Phase } from '../ui/PlanParts';
+import { PlanSheet } from '../ui/PlanSheet';
+import { layoutSlots, planStatusText, presetText, shapeName, variantDiff, variantName } from '../ui/planText';
 import { Sheet } from '../ui/Sheet';
 import { Loading, SectionTitle } from '../ui/SubHeader';
 import { Segment } from '../ui/Tabs';
@@ -26,31 +29,67 @@ const TOGGLES = ['counter', 'counterPress', 'offsideTrap'] as const;
 
 const INS = ['shoot', 'dribble', 'risk'] as const;
 
+/** Hareket talimatları [ileri koşu, genişlik, geri dönüş, pres] (TacticSlot.mv sırası). */
+const MV = ['run', 'width', 'back', 'press'] as const;
+
+/** Kayıtlı düzen yuvalarının adları. */
+const PRESET_LETTERS = ['A', 'B', 'C'];
+
 const SET_PIECES = ['captain', 'pens', 'freeKicks', 'corners'] as const;
 
 const selectClass = 'h-11 w-full rounded-xl border border-line bg-surface-2 px-3 text-[15px] text-ink focus:border-accent focus:outline-none';
 
 function clone(tactic: Tactic): Tactic {
-  return { ...tactic, slots: tactic.slots.map((s) => ({ ...s, ins: [...s.ins] })), bench: [...tactic.bench] };
+  return { ...tactic, slots: tactic.slots.map((s) => ({ ...s, ins: [...s.ins], mv: [...s.mv] })), bench: [...tactic.bench] };
 }
 
-/** Taktik ekranı: diziliş, ilk 11 (sahada), roller, yedekler, takım talimatları ve duran top görevlileri. */
+/**
+ * Taktik ekranı: diziliş, varyant ve oyun planı (üç bağımsız seçim), faz görünümleri (top bizde / rakipte / geçiş),
+ * ilk 11 (sahada), roller ve kilitli görevler, yedekler, takım talimatları, kayıtlı düzenler ve duran top görevlileri.
+ */
 export function Tactics() {
   const { t } = useTranslation();
   const view = useQuery('tactic');
   const catalog = useQuery('catalog');
   const cmd = useGame((s) => s.cmd);
+  const busy = useGame((s) => s.busy);
   const live = useGame((s) => s.shell?.live === true);
   const [slotIndex, setSlotIndex] = useState<number | null>(null);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [phase, setPhase] = useState<Phase>('base');
   const [benchOpen, setBenchOpen] = useState(false);
+  const [previewPlan, setPreviewPlan] = useState<number | null>(null);
 
   if (!view || !catalog) return <Loading />;
 
-  const { tactic, players } = view;
+  const { tactic, players, plan: panel } = view;
   const byId = new Map<number, TacticPlayerView>(players.map((p) => [p.id, p]));
   const formation = catalog.formations[tactic.formation]!;
+  const layout = layoutSlots(catalog, tactic.formation, tactic.variant);
   const apply = (next: Tactic) => void cmd('setTactic', { tactic: next }, { quiet: true });
   const name = (p: TacticPlayerView | undefined) => (p ? `${p.first.charAt(0)}. ${p.last}` : t('tactic.emptySlot'));
+  const slotName = (i: number): string => {
+    const s = tactic.slots[i];
+    if (!s) return '';
+    return `${name(s.player === null ? undefined : byId.get(s.player))} (${t(`pos.${catalog.positions[s.pos]!}`)})`;
+  };
+  // İlk dokunuş oyuncuyu seçer (sahada hücum hedefi ve kapattığı bölge görünür); ikinci dokunuş görev ve oyuncu seçimini açar.
+  const tapSlot = (i: number) => {
+    if (selected === i) setSlotIndex(i);
+    else setSelected(i);
+  };
+  const oneOff = panel.oneOff;
+  const twin = formation.twin >= 0 ? catalog.formations[formation.twin] : undefined;
+  const picked = selected === null ? null : (tactic.slots[selected] ?? null);
+  const pickedPlayer = picked && picked.player !== null ? byId.get(picked.player) : undefined;
+
+  const slot = slotIndex === null ? null : tactic.slots[slotIndex]!;
+  const slotFit = slotIndex === null ? undefined : view.fits[slotIndex];
+  const candidates = slot ? [...players].sort((a, b) => b.posOvr[slot.pos]! - a.posOvr[slot.pos]! || a.id - b.id) : [];
+  const inEleven = new Set(tactic.slots.map((s) => s.player));
+  const onBench = new Set(tactic.bench);
+  const reserves = players.filter((p) => !inEleven.has(p.id) && !onBench.has(p.id)).sort((a, b) => b.posOvr[b.bestPos]! - a.posOvr[a.bestPos]! || a.id - b.id);
+  const eleven = tactic.slots.map((s) => (s.player === null ? undefined : byId.get(s.player))).filter((p): p is TacticPlayerView => p !== undefined);
 
   const assign = (index: number, playerId: number) => {
     const next = clone(tactic);
@@ -68,14 +107,6 @@ export function Tactics() {
     setSlotIndex(null);
   };
 
-  const slot = slotIndex === null ? null : tactic.slots[slotIndex]!;
-  const slotFit = slotIndex === null ? undefined : view.fits[slotIndex];
-  const candidates = slot ? [...players].sort((a, b) => b.posOvr[slot.pos]! - a.posOvr[slot.pos]! || a.id - b.id) : [];
-  const inEleven = new Set(tactic.slots.map((s) => s.player));
-  const onBench = new Set(tactic.bench);
-  const reserves = players.filter((p) => !inEleven.has(p.id) && !onBench.has(p.id)).sort((a, b) => b.posOvr[b.bestPos]! - a.posOvr[a.bestPos]! || a.id - b.id);
-  const eleven = tactic.slots.map((s) => (s.player === null ? undefined : byId.get(s.player))).filter((p): p is TacticPlayerView => p !== undefined);
-
   return (
     <div className="flex flex-col gap-4 p-3" data-testid="tactics">
       {live && <p className="rounded-xl border border-warn/50 bg-warn/10 px-3 py-2 text-sm text-warn">{t('tactic.liveNote')}</p>}
@@ -87,70 +118,218 @@ export function Tactics() {
         </div>
       )}
 
-      <div className="flex gap-2">
-        <label className="min-w-0 flex-1">
-          <span className="sr-only">{t('tactic.formation')}</span>
-          <select
-            className={selectClass}
-            value={tactic.formation}
-            disabled={live}
-            onChange={(e) => void cmd('setFormation', { formation: Number(e.target.value) }, { quiet: true })}
-            data-testid="formation"
-          >
-            {['4', '3', '5'].map((back) => (
-              <optgroup key={back} label={t(`tactic.back.${back}`)}>
-                {catalog.formations.map((f, i) =>
-                  f.key.startsWith(back) ? (
-                    <option key={f.key} value={i}>
-                      {f.key}
-                    </option>
-                  ) : null,
-                )}
-              </optgroup>
-            ))}
-          </select>
-        </label>
-        <Button className="shrink-0" disabled={live} onClick={() => void cmd('autoPick', {}, { quiet: true })} data-testid="auto-pick">
-          {t('tactic.autoPick')}
-        </Button>
-      </div>
+      <section className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3" data-testid="plan-card">
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <p className="text-[12px] text-muted">{t('tactic.plan.title')}</p>
+            <p className="truncate text-[16px] font-semibold" data-testid="plan-status">
+              {shapeName(t, catalog, tactic.formation, tactic.variant)} · {planStatusText(t, catalog, panel.plan, panel.custom)}
+            </p>
+          </div>
+          <Button className="shrink-0" disabled={live || busy || !panel.canUndo} onClick={() => void cmd('undoTactic', {}, { quiet: true })} data-testid="plan-undo">
+            {t('tactic.plan.undo')}
+          </Button>
+        </div>
+        {oneOff && (
+          <div className="flex flex-col gap-2 rounded-lg bg-accent/10 px-3 py-2 text-[13px] leading-snug" data-testid="plan-once-note">
+            <p>{t('tactic.plan.onceNote', { plan: presetText(t, catalog, oneOff) })}</p>
+            <Button disabled={live} onClick={() => void cmd('clearOneOff', {}, { quiet: true })} data-testid="plan-clear-once">
+              {t('tactic.plan.clearOnce')}
+            </Button>
+          </div>
+        )}
+        {panel.conflicts.length > 0 && (
+          <ConflictList
+            catalog={catalog}
+            conflicts={panel.conflicts}
+            slots={tactic.slots}
+            label={slotName}
+            disabled={live || busy}
+            onFix={(index) => void cmd('fixPlan', { index }, { quiet: true })}
+          />
+        )}
+      </section>
 
-      <Pitch
-        spots={tactic.slots.map((s, i) => {
-          const p = s.player === null ? undefined : byId.get(s.player);
-          const ovr = p ? p.posOvr[s.pos]! : 0;
-          const misfit = p ? (view.fits[i]?.fam ?? 2) : 2;
-          return {
-            key: i,
-            pos: s.pos,
-            x: formation.slots[i]!.x,
-            node: (
-              <button
-                type="button"
-                disabled={live}
-                onClick={() => setSlotIndex(i)}
-                className="flex w-[4.5rem] flex-col items-center gap-0.5"
-                data-testid="tactic-slot"
-                aria-label={`${t(`posName.${catalog.positions[s.pos]!}`)}: ${name(p)}`}
-              >
-                <span
-                  className={`flex size-9 items-center justify-center rounded-full border-2 bg-bg/80 text-[13px] font-bold tabular-nums ${p ? TIER_RING[ovrTier(ovr)] : 'border-danger text-danger'} ${p && !p.available ? 'opacity-50' : ''}`}
+      <section className="flex flex-col gap-2">
+        <SectionTitle>{t('tactic.formation')}</SectionTitle>
+        <div className="flex gap-2">
+          <label className="min-w-0 flex-1">
+            <span className="sr-only">{t('tactic.formation')}</span>
+            <select
+              className={selectClass}
+              value={tactic.formation}
+              disabled={live}
+              onChange={(e) => void cmd('setFormation', { formation: Number(e.target.value) }, { quiet: true })}
+              data-testid="formation"
+            >
+              {['4', '3', '5'].map((back) => (
+                <optgroup key={back} label={t(`tactic.back.${back}`)}>
+                  {catalog.formations.map((f, i) =>
+                    f.key.startsWith(back) ? (
+                      <option key={f.key} value={i}>
+                        {f.key}
+                      </option>
+                    ) : null,
+                  )}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          <Button className="shrink-0" disabled={live} onClick={() => void cmd('autoPick', {}, { quiet: true })} data-testid="auto-pick">
+            {t('tactic.autoPick')}
+          </Button>
+        </div>
+        {twin && (
+          <p className="rounded-lg bg-surface-2 px-3 py-2 text-[13px] leading-snug" data-testid="plan-twin">
+            {t('tactic.plan.twin', { a: formation.key, b: twin.key })}
+          </p>
+        )}
+      </section>
+
+      {formation.variants.length > 1 && (
+        <section>
+          <SectionTitle>{t('tactic.plan.variantFamily', { formation: formation.key })}</SectionTitle>
+          <div className="flex flex-col gap-1.5" role="radiogroup" aria-label={t('tactic.plan.variant')} data-testid="variant">
+            {formation.variants.map((v, vi) => {
+              const active = vi === tactic.variant;
+              const diff = variantDiff(catalog, tactic.formation, vi);
+              const fits = diff.changed
+                .map((c) => {
+                  const id = tactic.slots[c.slot]?.player;
+                  const p = id === null || id === undefined ? undefined : byId.get(id);
+                  return p ? t('tactic.plan.variantFit', { name: p.last, a: p.posOvr[c.from], b: p.posOvr[c.to] }) : null;
+                })
+                .filter((x): x is string => x !== null);
+              return (
+                <button
+                  key={`${v.key}-${vi}`}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  disabled={live}
+                  onClick={() => !active && void cmd('setVariant', { variant: vi }, { quiet: true })}
+                  className={`flex min-h-12 w-full flex-col items-start gap-0.5 rounded-xl border px-3 py-2 text-left text-[13px] leading-snug ${active ? 'border-accent bg-accent/10' : 'border-line bg-surface active:bg-surface-2'}`}
+                  data-testid="variant-option"
                 >
-                  {p ? ovr : '?'}
-                </span>
-                <span className="max-w-full truncate rounded bg-bg/70 px-1 text-[11px] leading-4">{p ? p.last : t('tactic.emptySlot')}</span>
-                <span
-                  className={`text-[9px] leading-3 ${misfit === 0 ? 'font-bold text-danger' : misfit === 1 ? 'text-warn' : 'text-white/60'}`}
-                  data-testid={misfit < 2 ? 'slot-misfit' : undefined}
+                  <span className={`text-[15px] ${active ? 'font-semibold text-accent' : ''}`}>{variantName(t, catalog, tactic.formation, vi)}</span>
+                  <span className="text-muted">{t(`tactic.plan.variantDesc.${v.key}`)}</span>
+                  {diff.changed.length > 0 && (
+                    <span>
+                      {t('tactic.plan.variantPos', {
+                        list: diff.changed.map((c) => `${t(`pos.${catalog.positions[c.from]!}`)} → ${t(`pos.${catalog.positions[c.to]!}`)}`).join(', '),
+                      })}
+                    </span>
+                  )}
+                  {fits.length > 0 && (
+                    <span className="text-muted" data-testid="variant-fit">
+                      {t('tactic.plan.variantFitTitle')}: {fits.join(' · ')}
+                    </span>
+                  )}
+                  {vi > 0 && diff.changed.length === 0 && <span className="text-muted">{t('tactic.plan.variantShift', { count: diff.shifted })}</span>}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <section>
+        <SectionTitle>{t('tactic.plan.pick')}</SectionTitle>
+        <PlanGrid catalog={catalog} plan={panel.plan} custom={panel.custom} disabled={live} onPick={setPreviewPlan} />
+        <div className="mt-3">
+          <p className="mb-1 text-[13px] text-muted">{t('tactic.plan.mirror.label')}</p>
+          <Segment
+            label={t('tactic.plan.mirror.label')}
+            value={panel.mirror}
+            testId="plan-mirror"
+            onChange={(mirror) => !live && void cmd('setMirror', { mirror }, { quiet: true })}
+            options={[0, 1].map((value) => ({ value, label: t(`tactic.plan.mirror.${value}`) }))}
+          />
+          <p className="mt-1 text-[12px] leading-snug text-muted">{t('tactic.plan.mirrorHint')}</p>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <PhaseSwitch value={phase} onChange={setPhase} />
+        <p className="text-[12px] leading-snug text-muted">{t(`tactic.plan.phaseHint.${phase}`)}</p>
+        <Pitch
+          overlay={<PhaseOverlay panel={panel} slot={selected} />}
+          spots={tactic.slots.map((s, i) => {
+            const p = s.player === null ? undefined : byId.get(s.player);
+            const ovr = p ? p.posOvr[s.pos]! : 0;
+            const misfit = p ? (view.fits[i]?.fam ?? 2) : 2;
+            const at = phaseSpot(panel, phase, i);
+            const isSel = selected === i;
+            return {
+              key: i,
+              pos: s.pos,
+              x: at ? at.x : (layout[i]?.x ?? 0.5),
+              ...(at ? { row: at.row } : {}),
+              node: (
+                <button
+                  type="button"
+                  disabled={live}
+                  onClick={() => tapSlot(i)}
+                  className="flex w-[4.5rem] flex-col items-center gap-0.5"
+                  data-testid="tactic-slot"
+                  aria-pressed={isSel}
+                  aria-label={`${t(`posName.${catalog.positions[s.pos]!}`)}: ${name(p)}`}
                 >
-                  {t(`pos.${catalog.positions[s.pos]!}`)}
-                  {misfit < 2 ? ' !' : ''}
-                </span>
-              </button>
-            ),
-          };
-        })}
-      />
+                  <span
+                    className={`relative flex size-9 items-center justify-center rounded-full border-2 bg-bg/80 text-[13px] font-bold tabular-nums ${p ? TIER_RING[ovrTier(ovr)] : 'border-danger text-danger'} ${p && !p.available ? 'opacity-50' : ''} ${isSel ? 'ring-2 ring-accent ring-offset-1 ring-offset-[#12331f]' : ''}`}
+                  >
+                    {p ? ovr : '?'}
+                    {s.lock === 1 && <span className="absolute -top-1 -right-1 size-3 rounded-full border border-bg bg-warn" aria-hidden="true" data-testid="slot-locked" />}
+                  </span>
+                  <span className="max-w-full truncate rounded bg-bg/70 px-1 text-[11px] leading-4">{p ? p.last : t('tactic.emptySlot')}</span>
+                  <span
+                    className={`text-[9px] leading-3 ${misfit === 0 ? 'font-bold text-danger' : misfit === 1 ? 'text-warn' : 'text-white/60'}`}
+                    data-testid={misfit < 2 ? 'slot-misfit' : undefined}
+                  >
+                    {t(`pos.${catalog.positions[s.pos]!}`)}
+                    {misfit < 2 ? ' !' : ''}
+                  </span>
+                </button>
+              ),
+            };
+          })}
+        />
+        {picked && selected !== null && (
+          <div className="flex flex-col gap-2 rounded-xl border border-accent/50 bg-surface p-3" data-testid="slot-info">
+            <div className="flex items-center gap-2">
+              <PosTag pos={catalog.positions[picked.pos]!} line={catalog.posLine[picked.pos]!} />
+              <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{name(pickedPlayer)}</span>
+              <span className="max-w-[45%] shrink-0 truncate text-[12px] text-muted">
+                {t(`role.${catalog.roles[picked.role]!.key}`)} · {t(`duty.${picked.duty}`)}
+              </span>
+            </div>
+            <SlotPlanInfo panel={panel} slot={selected} />
+            <div className="flex gap-2">
+              <Button className="min-w-0 flex-1" disabled={live} onClick={() => setSlotIndex(selected)} data-testid="slot-edit">
+                {t('tactic.plan.slotEdit')}
+              </Button>
+              {selected > 0 && (
+                <Button
+                  className="shrink-0"
+                  disabled={live || busy}
+                  onClick={() => void cmd('setLock', { slot: selected, lock: picked.lock !== 1 }, { quiet: true })}
+                  data-testid="slot-lock-toggle"
+                >
+                  {t(picked.lock === 1 ? 'tactic.plan.unlock' : 'tactic.plan.lock')}
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+        <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3">
+          <p className="text-[13px] font-semibold">{t('tactic.plan.actor.title')}</p>
+          <ActorList actors={panel.actors} label={slotName} />
+          <p className="text-[13px] leading-snug" data-testid="plan-top-risk">
+            <span className="font-semibold text-danger">{t('tactic.plan.topRisk')}: </span>
+            {t(`tactic.plan.risk.${panel.topRisk}`)}
+          </p>
+        </div>
+      </section>
 
       <section>
         <SectionTitle trailing={<span className="text-[12px] text-muted">{t('tactic.benchCount', { count: tactic.bench.length, max: view.benchSize })}</span>}>
@@ -262,30 +441,64 @@ export function Tactics() {
             />
             <p className="mt-1 text-[12px] leading-snug text-muted">{t('tactic.guard.hint')}</p>
           </div>
+          <div>
+            <p className="mb-1 text-[13px] text-muted">{t('tactic.plan.riskDial.label')}</p>
+            <Segment
+              label={t('tactic.plan.riskDial.label')}
+              value={tactic.risk}
+              testId="instruction-risk"
+              onChange={(value) => !live && apply({ ...clone(tactic), risk: value })}
+              options={[1, 2, 3].map((value) => ({ value, label: t(`tactic.plan.riskDial.${value}`) }))}
+            />
+          </div>
+          <div>
+            <p className="mb-1 text-[13px] text-muted">{t('tactic.plan.outlet.label')}</p>
+            <Segment
+              label={t('tactic.plan.outlet.label')}
+              value={tactic.outlet}
+              testId="instruction-outlet"
+              onChange={(value) => !live && apply({ ...clone(tactic), outlet: value })}
+              options={[0, 1, 2].map((value) => ({ value, label: t(`tactic.plan.outlet.${value}`) }))}
+            />
+          </div>
         </div>
       </section>
 
       <section>
         <SectionTitle>{t('tactic.presets')}</SectionTitle>
         <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
-          {view.presets.map((preset, i) => (
-            <div key={i} className="flex min-h-14 items-center gap-2 px-3" data-testid="preset-row">
-              <span className="min-w-0 flex-1">
-                <span className="block text-[15px]">{t('tactic.presetName', { n: i + 1 })}</span>
-                <span className="block truncate text-[12px] text-muted" data-testid="preset-state">
-                  {preset ?? t('tactic.presetEmpty')}
+          {view.presets.map((preset, i) => {
+            const planned = view.presetPlans[i] ?? null;
+            return (
+              <div key={i} className="flex flex-col gap-2 px-3 py-2" data-testid="preset-row">
+                <span className="min-w-0">
+                  <span className="block text-[15px]">{t('tactic.presetName', { n: PRESET_LETTERS[i] ?? i + 1 })}</span>
+                  <span className="block truncate text-[12px] text-muted" data-testid="preset-state">
+                    {preset === null ? t('tactic.presetEmpty') : planned ? presetText(t, catalog, planned) : preset}
+                  </span>
                 </span>
-              </span>
-              <Button className="shrink-0" disabled={live || preset === null} onClick={() => void cmd('loadPreset', { slot: i }, { quiet: true })} data-testid="preset-load">
-                {t('tactic.presetLoad')}
-              </Button>
-              <Button className="shrink-0" onClick={() => void cmd('savePreset', { slot: i }, { quiet: true })} data-testid="preset-save">
-                {t('tactic.presetSave')}
-              </Button>
-            </div>
-          ))}
+                <div className="flex gap-2">
+                  <Button className="min-w-0 flex-1 px-2" disabled={live || preset === null} onClick={() => void cmd('loadPreset', { slot: i }, { quiet: true })} data-testid="preset-load">
+                    {t('tactic.presetLoad')}
+                  </Button>
+                  <Button
+                    className="min-w-0 flex-1 px-2"
+                    disabled={live || preset === null}
+                    onClick={() => void cmd('loadPreset', { slot: i, once: true }, { quiet: true })}
+                    data-testid="preset-once"
+                  >
+                    {t('tactic.presetOnce')}
+                  </Button>
+                  <Button className="min-w-0 flex-1 px-2" onClick={() => void cmd('savePreset', { slot: i }, { quiet: true })} data-testid="preset-save">
+                    {t('tactic.presetSave')}
+                  </Button>
+                </div>
+              </div>
+            );
+          })}
         </div>
         <p className="mt-2 text-[12px] leading-snug text-muted">{t('tactic.presetHint')}</p>
+        <p className="mt-1 text-[12px] leading-snug text-muted">{t('tactic.plan.presetNote')}</p>
       </section>
 
       <section>
@@ -377,6 +590,36 @@ export function Tactics() {
                   />
                 </div>
               ))}
+            {slotIndex > 0 && (
+              <section className="flex flex-col gap-3" data-testid="slot-moves">
+                <p className="text-[13px] font-semibold">{t('tactic.plan.mv.title')}</p>
+                {MV.map((key, k) => (
+                  <div key={key}>
+                    <p className="mb-1 text-[13px] text-muted">{t(`tactic.plan.mv.${key}`)}</p>
+                    <Segment
+                      label={t(`tactic.plan.mv.${key}`)}
+                      value={slot.mv[k] ?? 1}
+                      testId={`mv-${key}`}
+                      onChange={(value) => {
+                        const next = clone(tactic);
+                        next.slots[slotIndex]!.mv[k] = value;
+                        apply(next);
+                      }}
+                      options={[0, 1, 2].map((value) => ({ value, label: t(`tactic.plan.mv.${key}Level.${value}`) }))}
+                    />
+                  </div>
+                ))}
+                <SlotPlanInfo panel={panel} slot={slotIndex} />
+                <Button
+                  disabled={busy}
+                  onClick={() => void cmd('setLock', { slot: slotIndex, lock: slot.lock !== 1 }, { quiet: true })}
+                  data-testid="slot-lock"
+                >
+                  {t(slot.lock === 1 ? 'tactic.plan.unlock' : 'tactic.plan.lock')}
+                </Button>
+                {slot.lock === 1 && <p className="text-[12px] leading-snug text-warn">{t('tactic.plan.locked')}</p>}
+              </section>
+            )}
             <p className="text-[13px] text-muted">{t('tactic.pickPlayer')}</p>
             <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
               {candidates.map((p) => {
@@ -435,6 +678,15 @@ export function Tactics() {
           {reserves.length === 0 && <li className="px-3 py-4 text-center text-muted">{t('tactic.noReserves')}</li>}
         </ul>
       </Sheet>
+
+      <PlanSheet
+        plan={previewPlan}
+        outlet={previewPlan !== null && previewPlan === tactic.plan ? tactic.outlet : 0}
+        catalog={catalog}
+        slots={tactic.slots}
+        label={slotName}
+        onClose={() => setPreviewPlan(null)}
+      />
     </div>
   );
 }

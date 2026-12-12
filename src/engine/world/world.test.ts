@@ -29,7 +29,9 @@ describe('dünya üretimi', () => {
     expect(w.clubs).toHaveLength(36);
     expect(w.comps.map((c) => c.clubs.length)).toEqual([18, 18]);
     for (const club of w.clubs) {
-      expect(club.squad).toHaveLength(BALANCE.world.squadSize);
+      // Kadro 26'dır; başlangıçta eski kulübüne dönen kayıtlı oyuncu dolu kadroyu aşabilir (adlı oyuncu düşmez).
+      const named = club.squad.filter((id) => w.players.find((p) => p.id === id)!.data !== null).length;
+      expect(club.squad).toHaveLength(Math.max(BALANCE.world.squadSize, named));
       expect(club.id).toBe(w.clubs.indexOf(club));
       expect(w.comps[club.comp]!.clubs).toContain(club.id);
     }
@@ -39,7 +41,8 @@ describe('dünya üretimi', () => {
       .filter((p) => p.move?.free === true && p.move.date > '2026-07-01').length;
     expect(free.filter((p) => p.data)).toHaveLength(namedFree);
     expect(free).toHaveLength(BALANCE.world.freeAgents + namedFree);
-    expect(w.players).toHaveLength(36 * 26 + free.length);
+    expect(w.players).toHaveLength(w.clubs.reduce((n, c) => n + c.squad.length, 0) + free.length);
+    expect(w.clubs.reduce((n, c) => n + c.squad.length, 0) - 36 * 26).toBeLessThanOrEqual(3);
     expect(w.nextPlayerId).toBe(w.players.length + 1);
   });
 
@@ -252,9 +255,22 @@ describe('hazır kadro adları', () => {
     // Mevki dengesi: şablondaki hat sayıları korunur (8 savunma, 8 orta saha, 7 hücum).
     const count = (from: number, to: number) => slots.filter((x) => x.pos >= from && x.pos <= to).length;
     expect([count(P.DL, P.WBR), count(P.DM, P.MR), count(P.AML, P.ST)]).toEqual([8, 8, 7]);
-    // Fazla kaleci ve fazla saha oyuncusu yerleşmez.
+    // Şablonun üç kaleci yuvasını aşan kayıtlı kaleci düşmez, sondaki boş saha yuvasını alır; kadro boyunu aşan yerleşmez.
     const many = Array.from({ length: 30 }, (_, i) => ({ first: 'X', last: `Y${i}`, pos: 'G' as const, p: 'GK' }));
-    expect(planSquad(many, 26).filter((x) => x.named)).toHaveLength(3);
+    expect(planSquad(many, 26)).toHaveLength(26);
+    expect(planSquad(many, 26).filter((x) => x.named)).toHaveLength(26);
+    const four = Array.from({ length: 4 }, (_, i) => ({ first: 'X', last: `K${i}`, pos: 'G' as const, p: 'GK' }));
+    const planned = planSquad(four, 26);
+    expect(planned.filter((x) => x.named)).toHaveLength(4);
+    expect(planned.filter((x) => x.pos === P.GK)).toHaveLength(4);
+    // İki kaleci + 24 saha oyuncusu: kullanılmayan üçüncü kaleci yuvası saha yuvası olur, kimse düşmez.
+    const outfield = [
+      ...Array.from({ length: 2 }, (_, i) => ({ first: 'X', last: `G${i}`, pos: 'G' as const, p: 'GK' })),
+      ...Array.from({ length: 24 }, (_, i) => ({ first: 'X', last: `M${i}`, pos: 'M' as const, p: 'MC' })),
+    ];
+    const filled = planSquad(outfield, 26);
+    expect(filled.filter((x) => x.named)).toHaveLength(26);
+    expect(filled.filter((x) => x.pos === P.GK)).toHaveLength(2);
   });
 
   it('adlı oyuncu: paketteki mevki, yaş ve uyrukla doğar; en güçlü ad kadronun en yeteneklilerindendir', () => {

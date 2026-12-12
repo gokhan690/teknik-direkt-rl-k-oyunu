@@ -5,7 +5,7 @@
 
 import { SCOPE_COUNT } from '../player/stats';
 import { intlNationCount } from '../world/pack';
-import { MAX_BOARD_NOTES, type GameState, type Player } from './state';
+import { EXTERNAL_OWNER, MAX_BOARD_NOTES, type GameState, type Player } from './state';
 
 /** Bulunan sorunların listesi (boş = tutarlı). En fazla `limit` sorun döner. */
 export function stateProblems(state: GameState, limit = 20): string[] {
@@ -19,7 +19,7 @@ export function stateProblems(state: GameState, limit = 20): string[] {
   let last = 0;
   for (const p of state.players) {
     byId.set(p.id, p);
-    if (p.loan && (p.clubId === null || !state.clubs[p.loan.from]?.loanedOut.includes(p.id))) add(`oyuncu ${p.id}: kiralama kaydı`);
+    if (p.loan && (p.clubId === null || (p.loan.from !== EXTERNAL_OWNER && !state.clubs[p.loan.from]?.loanedOut.includes(p.id)))) add(`oyuncu ${p.id}: kiralama kaydı`);
     if (!Number.isInteger(p.id) || p.id <= last) add(`oyuncu sırası: ${p.id}`);
     last = p.id;
     if (p.clubId !== null && (p.clubId < 0 || p.clubId >= clubCount)) add(`oyuncu ${p.id}: kulüp ${p.clubId}`);
@@ -161,9 +161,15 @@ export function stateProblems(state: GameState, limit = 20): string[] {
   if (!Number.isInteger(state.intl.cycle) || state.intl.cycle > state.intl.season) add('milli döngü');
   for (const p of state.players) if (p.caps < 0 || p.intGoals < 0) add(`oyuncu ${p.id}: milli sayaç`);
   for (const p of state.players) if (!(p.away >= 0)) add(`oyuncu ${p.id}: milli izin`);
+  // Kart kuralları her yarışmanın (lig / kupa) o sezonki kuralıdır: eksik ya da bozuk olamaz.
+  const badCards = (c: { redBan: number[]; wipeAfterTies: number } | undefined): boolean =>
+    !c || c.redBan.length !== 2 || c.redBan.some((n) => !Number.isInteger(n) || n < 1) || !(c.wipeAfterTies >= 0);
+  for (const comp of state.comps) if (badCards(comp.rules.cards)) add(`lig ${comp.id}: kart kuralları`);
+  for (const cup of state.cups) if (badCards(cup.cards)) add(`kupa ${cup.id}: kart kuralları`);
   for (const p of state.players) {
     if (p.susp.length !== 3 || p.yellowAcc.length !== 3 || p.susp.some((n) => n < 0) || p.yellowAcc.some((n) => n < 0)) add(`oyuncu ${p.id}: ceza kapsamı`);
     if (p.suspRed.length !== 3 || p.suspRed.some((n, d) => n < 0 || n > p.susp[d]!)) add(`oyuncu ${p.id}: kırmızı kart cezası payı`);
+    if (!Number.isInteger(p.ill) || p.ill < 0 || p.ill > state.today) add(`oyuncu ${p.id}: hastalık dönüşü`);
     // Yarışma satırlarının toplamı sezon toplamını verir (dakika ve gol üzerinden denetlenir).
     let mins = 0;
     let goals = 0;

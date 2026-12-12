@@ -36,7 +36,9 @@ export function describeEvent(
         ? `ev.entry.${catalog.entries[event.x] ?? 'pass'}`
         : kind === 'coach'
           ? `ev.coach.${catalog.coach[event.x] ?? 'cover'}`
-          : `ev.${kind}`;
+          : kind === 'tactic' && event.x > 0
+            ? 'ev.planChange'
+            : `ev.${kind}`;
   // Olayın koridoru hücum edenin bakışıyla (mutlak bölge ev sahibinin solundan sayılır).
   const lane = event.s === 1 ? 2 - (event.z % 3) : event.z % 3;
   const variants = t(key, { returnObjects: true }) as unknown;
@@ -48,6 +50,8 @@ export function describeEvent(
     other: clubs[event.s === 1 ? 0 : 1].short,
     shot: isShot ? t(`ev.shotKind.${catalog.shots[event.x] ?? 'close'}`) : '',
     flank: kind === 'entry' ? t(`ev.flank.${lane}`) : '',
+    // Plan değişikliği olayı: x = plan + 1 (0: plan dışı bir taktik değişikliği).
+    plan: kind === 'tactic' && event.x > 0 ? t(`tactic.plan.name.${catalog.plans[event.x - 1] ?? 'balanced'}`) : '',
   };
   let text = list.length > 0 ? t(`${key}.${index % list.length}`, params) : '';
   if (kind === 'goal' && event.q >= 0 && names.has(event.q)) text += ` ${t('ev.assist', params)}`;

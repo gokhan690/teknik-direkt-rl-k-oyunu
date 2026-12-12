@@ -2,7 +2,7 @@
 
 import { intlNationCount } from '../world/pack';
 import { BALANCE } from '../balance';
-import { callUp, intlPhase, intlWinner, isFinalsSeason } from '../intl/intl';
+import { callUp, intlKind, intlPhase, intlWinner, isFinalsSeason, summerKind } from '../intl/intl';
 import type { GameState } from '../model/state';
 import { clubRef, dateView, playerRow, type ClubRef, type DateView } from './common';
 
@@ -15,7 +15,7 @@ export interface NationRef {
 export interface IntlFixtureView {
   id: number;
   date: DateView;
-  /** 0 grup, 1 yarı final, 2 final. */
+  /** 0 grup, 1 yarı final, 2 final, 3 çeyrek final (dünya turnuvası). */
   stage: number;
   home: NationRef | null;
   away: NationRef | null;
@@ -39,14 +39,19 @@ export interface IntlSquadRow {
 export interface IntlView {
   season: number;
   /** Eleme döngüsü: başladığı sezon, turnuvanın oynanacağı yıl, döngünün kaçıncı sezonu (1'den), bu yaz turnuva var mı. */
-  cycle: { from: number; finalsYear: number; phase: number; phases: number; finals: boolean };
+  cycle: {
+    from: number; finalsYear: number; phase: number; phases: number; finals: boolean;
+    /** Döngünün çıktığı turnuva (0 kıta, 1 dünya) ve bu sezonun yazı (0 dinlenme yazı, 1 kıta turnuvası, 2 dünya turnuvası). */
+    kind: number; summer: number;
+  };
   nations: NationRef[];
   table: { nation: NationRef; p: number; w: number; d: number; l: number; gf: number; ga: number; pts: number }[];
   fixtures: IntlFixtureView[];
   /** Seçili ülke ve aday kadrosu (maç oynanmadıysa bugünkü en iyi kadro). */
   nation: number;
   squad: IntlSquadRow[];
-  history: { season: number; winner: NationRef; runnerUp: NationRef }[];
+  /** `kind`: 0 kıta turnuvası, 1 dünya turnuvası. */
+  history: { season: number; kind: number; winner: NationRef; runnerUp: NationRef }[];
   /** Kullanıcının kulübünden çağrılan oyuncu sayısı (bütün ülkeler). */
   called: number;
 }
@@ -75,7 +80,7 @@ export function intlView(state: GameState, nationArg?: number): IntlView {
     season: intl.season,
     cycle: {
       from: intl.cycle, finalsYear: intl.cycle + BALANCE.intl.cycle, phase: intlPhase(state) + 1, phases: BALANCE.intl.cycle,
-      finals: isFinalsSeason(state),
+      finals: isFinalsSeason(state), kind: intlKind(state), summer: summerKind(state),
     },
     nations: state.nations.slice(0, intlNationCount(state)).map((n) => ref(n.id)),
     table: rows.map((r) => ({ nation: ref(r.nation), p: r.p, w: r.w, d: r.d, l: r.l, gf: r.gf, ga: r.ga, pts: r.pts })),
@@ -85,7 +90,9 @@ export function intlView(state: GameState, nationArg?: number): IntlView {
     })),
     nation,
     squad,
-    history: [...intl.history].reverse().map((h) => ({ season: h.season, winner: ref(h.winner), runnerUp: ref(h.runnerUp) })),
+    history: [...intl.history].reverse().map((h) => ({
+      season: h.season, kind: intlKind(state, h.season - (BALANCE.intl.cycle - 1)), winner: ref(h.winner), runnerUp: ref(h.runnerUp),
+    })),
     called,
   };
 }

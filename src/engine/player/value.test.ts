@@ -66,26 +66,21 @@ describe('piyasa tahmini: herkesin gördüğü bilgiden doğar', () => {
       if (++checked >= 60) break;
     }
     expect(checked).toBe(60);
-    // Bedel / tahmin oranı potansiyel farkıyla ilişkili değildir: gözlemci fiyattan potansiyeli çözemez.
-    const xs: number[] = [];
+    // Bedel / tahmin oranı, herkesin gördüğü güç ve yaşla açıklanmayan potansiyelle ilişkili değildir: gözlemci fiyattan
+    // potansiyeli çözemez. (Ham "pa − ca" korelasyonu ca üzerinden görünür güce bağlıdır; kaynaklı kadrolarla genç
+    // üretilmiş oyuncu oranı değişince ham değer ~0.10'dan ~0.15'e çıkar, kısmi korelasyon ise ~0.08'den ~0.02'ye iner.)
+    const pas: number[] = [];
+    const cas: number[] = [];
+    const ages: number[] = [];
     const ys: number[] = [];
     for (const p of g.players) {
       if (p.clubId === null || p.clubId === g.user.clubId || ageOn(p.birth, g.today) > 23 || p.value <= 0) continue;
-      xs.push(p.pa - p.ca);
+      pas.push(p.pa);
+      cas.push(p.ca);
+      ages.push(ageOn(p.birth, g.today));
       ys.push(askingPrice(g, p) / p.value);
     }
-    const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
-    const mx = mean(xs);
-    const my = mean(ys);
-    let sxy = 0;
-    let sxx = 0;
-    let syy = 0;
-    for (let i = 0; i < xs.length; i++) {
-      sxy += (xs[i]! - mx) * (ys[i]! - my);
-      sxx += (xs[i]! - mx) * (xs[i]! - mx);
-      syy += (ys[i]! - my) * (ys[i]! - my);
-    }
-    expect(Math.abs(sxy / Math.sqrt(sxx * syy))).toBeLessThan(0.15);
+    expect(Math.abs(correlation(residual(pas, [cas, ages]), residual(ys, [cas, ages])))).toBeLessThan(0.1);
   });
 
   it('yaş, mevki, süre ve performans değeri değiştirir', () => {
@@ -135,7 +130,7 @@ describe('piyasa tahmini: herkesin gördüğü bilgiden doğar', () => {
     }
     expect(seen.size).toBeGreaterThan(15);
     const p = make(P.MC, 26, 120);
-    const withEnd = (days: number): Player => ({ ...p, contract: { wage: 1000, start: TODAY - 100, end: TODAY + days, role: 1, clause: null, signing: 0, appFee: 0, goalBonus: 0 } });
+    const withEnd = (days: number): Player => ({ ...p, contract: { wage: 1000, start: TODAY - 100, end: TODAY + days, role: 1, clause: null, signing: 0, appFee: 0, goalBonus: 0, steps: [], wageSeason: 2026, agentBp: 0, option: 0, disclosed: false } });
     expect(marketValue(withEnd(900), TODAY)).toBeGreaterThan(marketValue(withEnd(400), TODAY));
     expect(marketValue(withEnd(400), TODAY)).toBeGreaterThan(marketValue(withEnd(120), TODAY));
   });
@@ -321,3 +316,45 @@ describe('1–99 profil', () => {
     expect(minusOk / minus).toBeGreaterThan(0.97);
   });
 });
+
+/** Pearson korelasyonu. */
+function correlation(xs: number[], ys: number[]): number {
+  const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
+  const mx = mean(xs);
+  const my = mean(ys);
+  let sxy = 0;
+  let sxx = 0;
+  let syy = 0;
+  for (let i = 0; i < xs.length; i++) {
+    sxy += (xs[i]! - mx) * (ys[i]! - my);
+    sxx += (xs[i]! - mx) * (xs[i]! - mx);
+    syy += (ys[i]! - my) * (ys[i]! - my);
+  }
+  return sxy / Math.sqrt(sxx * syy);
+}
+
+/** `y`nin sabit + `cols` üzerine en küçük kareler doğrusundan artığı (Gauss–Jordan, küçük boyut). */
+function residual(y: number[], cols: number[][]): number[] {
+  const rows = y.map((_, i) => [1, ...cols.map((c) => c[i]!)]);
+  const k = cols.length + 1;
+  const a = Array.from({ length: k }, () => new Array<number>(k).fill(0));
+  const b = new Array<number>(k).fill(0);
+  for (let i = 0; i < y.length; i++) {
+    for (let r = 0; r < k; r++) {
+      b[r]! += rows[i]![r]! * y[i]!;
+      for (let c = 0; c < k; c++) a[r]![c]! += rows[i]![r]! * rows[i]![c]!;
+    }
+  }
+  for (let r = 0; r < k; r++) {
+    const pivot = a[r]![r]!;
+    for (let c = 0; c < k; c++) a[r]![c]! /= pivot;
+    b[r]! /= pivot;
+    for (let q = 0; q < k; q++) {
+      if (q === r) continue;
+      const f = a[q]![r]!;
+      for (let c = 0; c < k; c++) a[q]![c]! -= f * a[r]![c]!;
+      b[q]! -= f * b[r]!;
+    }
+  }
+  return y.map((v, i) => v - rows[i]!.reduce((s, x, j) => s + x * b[j]!, 0));
+}

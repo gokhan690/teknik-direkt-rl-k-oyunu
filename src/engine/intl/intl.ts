@@ -4,6 +4,11 @@
  * Döngünün ikinci yazında ilk dört turnuvaya çıkar: yarı final ve final. Maçlar hızlı sonuç modeliyle oynanır;
  * çağrılan oyuncular yorulur, seyrek olarak sakatlanır, milli maç ve gol sayıları işlenir. Yaz maçlarından sonra
  * kadro izne çıkar: eleme yazında sezon başlamadan döner, turnuva yazında kampın ilk haftalarını kaçırır.
+ *
+ * Dört sezonluk dönem (ligler): eleme döngüleri sırayla kıta turnuvasına ve dünya turnuvasına çıkar (`intlKind`).
+ * Yazlar dört türdür: dinlenme yazı (yalnız eleme maç günleri, kısa izin), kıta turnuvası (ilk dört: yarı final ve
+ * final), dinlenme yazı, dünya turnuvası (ilk dört + kıta dışından dört konuk: çeyrek final, yarı final, final;
+ * daha erken başlar, izni daha uzundur).
  */
 
 import { intlNationCount, packOf } from '../world/pack';
@@ -25,7 +30,60 @@ const I = BALANCE.intl;
 const Q = BALANCE.quick;
 
 /** Aşamalar. */
-export const STAGE = { group: 0, semi: 1, final: 2 } as const;
+export const STAGE = { group: 0, semi: 1, final: 2, quarter: 3 } as const;
+
+// --- ligler başlangıç ---
+/** Eleme döngüsünün çıktığı turnuva. */
+export const INTL_KIND = { continental: 0, world: 1 } as const;
+/** Yazın türü: dinlenme yazı (yalnız eleme maçları), kıta turnuvası, dünya turnuvası. */
+export const SUMMER = { rest: 0, continental: 1, world: 2 } as const;
+
+/**
+ * `cycle` sezonunda başlayan eleme döngüsünün turnuvası: kariyerin ilk döngüsü kıta turnuvasına, sonraki dünya
+ * turnuvasına çıkar ve böyle sırayla sürer (2026 başlangıcında 2028 kıta, 2030 dünya, 2032 kıta ...).
+ */
+export function intlKind(state: GameState, cycle: number = state.intl.cycle): number {
+  const start = toYmd(state.meta.startDay).year;
+  return Math.abs(Math.floor((cycle - start) / I.cycle)) % 2 === 1 ? INTL_KIND.world : INTL_KIND.continental;
+}
+
+/** Bu sezonun yazı: dinlenme yazı mı, kıta turnuvası mı, dünya turnuvası mı. */
+export function summerKind(state: GameState): number {
+  if (!isFinalsSeason(state)) return SUMMER.rest;
+  return intlKind(state) === INTL_KIND.world ? SUMMER.world : SUMMER.continental;
+}
+
+/**
+ * Dünya turnuvasının konuk adayları: eleme grubunda olmayan ve kıta sıralaması (`coefRank`) bulunmayan ülkeler,
+ * yani başka kıtaların takımları. Paket indeksi sırasıyla döner.
+ */
+function guestPool(state: GameState): number[] {
+  const nations = packOf(state).nations;
+  const out: number[] = [];
+  for (let n = intlNationCount(state); n < Math.min(nations.length, state.nations.length); n++) {
+    if (nations[n]!.coefRank === undefined && nations[n]!.leagues.length === 0) out.push(n);
+  }
+  return out;
+}
+
+/**
+ * Dünya turnuvasının konukları: adaylar arasında dünyadaki oyuncularıyla en güçlü kadroyu kuranlar (ilk on bir
+ * oyuncunun yetenek toplamı; eşitlikte paket sırası). Kadroda eksik kalan yerler `missingLevel` ile sayılır.
+ */
+export function worldGuests(state: GameState): number[] {
+  const pool = guestPool(state);
+  if (pool.length < I.worldGuests) return [];
+  const best = new Map<number, number[]>();
+  for (const n of pool) best.set(n, []);
+  for (const p of state.players) {
+    const list = p.clubId === null ? undefined : best.get(p.nation);
+    if (list) list.push(p.ca);
+  }
+  const score = (n: number) => best.get(n)!.sort((a, b) => b - a).slice(0, 11).reduce((sum, ca) => sum + ca, 0);
+  const scores = new Map(pool.map((n) => [n, score(n)]));
+  return [...pool].sort((a, b) => scores.get(b)! - scores.get(a)! || a - b).slice(0, I.worldGuests);
+}
+// --- ligler son ---
 
 export function emptyIntl(): GameState['intl'] {
   return { season: 0, cycle: 0, table: [], fixtures: [], squads: [], history: [], called: false };
@@ -77,8 +135,13 @@ function freeDay(state: GameState, from: number, taken: ReadonlySet<number>): nu
   };
   let best = from;
   let bestScore = -1;
+  // Aynı aranın iki maç günü arasında en az üç gün kalır (eylül – ekim uzun arası).
+  const near = (day: number) => {
+    for (const other of taken) if (Math.abs(other - day) < 3) return true;
+    return false;
+  };
   for (let day = from; day < from + 14; day++) {
-    if (busy(day) || taken.has(day)) continue;
+    if (busy(day) || near(day)) continue;
     let after = 0;
     while (after < I.restAfter && !busy(day + 1 + after)) after++;
     const score = after * 2 + (busy(day - 1) ? 0 : 1);
@@ -154,9 +217,12 @@ export function intlNewSeason(state: GameState): void {
     days.push(day);
   }
   const finals = phase === I.cycle - 1 ? (n >= 4 ? 2 : 1) : 0;
+  // Dünya turnuvası: ilk dört + dört konuk, çeyrek finalle başlar ve kıta turnuvasından erken açılır.
+  const world = finals === 2 && intlKind(state) === INTL_KIND.world && guestPool(state).length >= I.worldGuests;
+  const opening = world ? I.worldFinals : I.finals;
   const limit = fromYmd(year + 1, 6, 28);
   const base = Math.max(lastClub + 3, fromYmd(year + 1, I.summer[0]!, I.summer[1]!));
-  const finalsBase = Math.max(lastClub + 3, fromYmd(year + 1, I.finals[0]!, I.finals[1]!));
+  const finalsBase = Math.max(lastClub + 3, fromYmd(year + 1, opening[0]!, opening[1]!));
   // Yaz elemeleri baştan, turnuva sondan yerleşir; aradaki süre daralırsa maç arası kısalır.
   const qualLimit = finals > 0 ? finalsBase - 3 : limit;
   const qualGap = Math.max(1, Math.min(I.summerGap, Math.floor((qualLimit - base) / Math.max(1, summer - 1))));
@@ -169,7 +235,13 @@ export function intlNewSeason(state: GameState): void {
   }
   if (finals === 0) return;
   const lastQual = summer > 0 ? days[days.length - 1]! : 0;
-  const semiDay = Math.max(finalsBase, lastQual + 3);
+  let semiDay = Math.max(finalsBase, lastQual + 3);
+  if (world) {
+    // Çeyrek final, yarı final ve final sezon devrinden önce biter; süre daralırsa maç arası kısalır.
+    const gap = Math.max(2, Math.min(I.summerGap, Math.floor((limit - semiDay) / 2)));
+    for (let k = 0; k < 4; k++) intl.fixtures.push({ id: id++, day: semiDay, stage: STAGE.quarter, home: -1, away: -1, hg: 0, ag: 0, pens: -1, played: false });
+    semiDay += gap;
+  }
   const finalDay = finals === 2 ? Math.min(limit, semiDay + I.summerGap) : semiDay;
   if (finals === 2) {
     for (let k = 0; k < 2; k++) intl.fixtures.push({ id: id++, day: semiDay, stage: STAGE.semi, home: -1, away: -1, hg: 0, ag: 0, pens: -1, played: false });
@@ -211,7 +283,8 @@ function strength(xi: readonly Player[], missing: number): number {
 export function missingLevel(state: GameState, nation: number): number {
   for (const club of state.clubs) if (club.nation === nation) return I.missingCa;
   const league = packOf(state).nations[nation]?.leagues[0];
-  if (!league) return I.missingCa;
+  // Ligi pakette olmayan ülke (dünya turnuvasının konuğu): eksikleri sabit bir itibar düzeyinden sayılır (tahmin).
+  if (!league) return nation >= intlNationCount(state) ? BALANCE.world.caBase + I.guestRep * BALANCE.world.caPerRep : I.missingCa;
   return BALANCE.world.caBase + ((league.repTop + league.repBottom) / 2) * BALANCE.world.caPerRep;
 }
 
@@ -260,7 +333,8 @@ function playFixture(state: GameState, f: IntlFixture): void {
   // Yaz maçı (kulüp sezonu bitti): kadro maçtan sonra izne çıkar; turnuva oynayan daha geç döner.
   const month = toYmd(f.day).month;
   if (month === 5 || month === 6) {
-    const back = f.day + (f.stage === STAGE.group ? I.restQual : I.restFinals);
+    const worldCup = intl.fixtures.some((x) => x.stage === STAGE.quarter);
+    const back = f.day + (f.stage === STAGE.group ? I.restQual : worldCup ? I.restWorld : I.restFinals);
     let count = 0;
     for (const squad of squads) {
       for (const p of squad) {
@@ -313,6 +387,27 @@ function progress(state: GameState): void {
   const final = intl.fixtures.find((f) => f.stage === STAGE.final);
   // Turnuvasız yaz: elemeler sürer, tablo sonraki sezona taşınır.
   if (!final) return;
+  const quarters = intl.fixtures.filter((f) => f.stage === STAGE.quarter);
+  if (quarters.length === 4 && semis.length === 2) {
+    // Dünya turnuvası: elemenin ilk dördü seri başıdır, konuklarla ters sırayla eşleşir.
+    if (quarters[0]!.home < 0) {
+      const guests = worldGuests(state);
+      if (guests.length < 4) return;
+      quarters.forEach((f, k) => {
+        f.home = order[k]!;
+        f.away = guests[3 - k]!;
+      });
+      return;
+    }
+    if (quarters.some((f) => !f.played)) return;
+    if (semis[0]!.home < 0) {
+      semis[0]!.home = intlWinner(quarters[0]!);
+      semis[0]!.away = intlWinner(quarters[3]!);
+      semis[1]!.home = intlWinner(quarters[1]!);
+      semis[1]!.away = intlWinner(quarters[2]!);
+      return;
+    }
+  }
   if (semis.length === 2) {
     if (semis[0]!.home < 0) {
       semis[0]!.home = order[0]!;
@@ -337,7 +432,7 @@ function progress(state: GameState): void {
   intl.history.push({ season: intl.season, winner, runnerUp: winner === final.home ? final.away : final.home });
   if (intl.history.length > I.historyKept) intl.history.shift();
   updateIntlRecords(state);
-  addNews(state, 'news.intlChampion', { nation: state.nations[winner]!.name }, null);
+  addNews(state, quarters.length > 0 ? 'news.intlWorldChampion' : 'news.intlChampion', { nation: state.nations[winner]!.name }, null);
 }
 
 /** Günün milli maçlarını oynatır. Sezonun ilk milli arasında kullanıcıya çağrılan oyuncuları bildirilir. */

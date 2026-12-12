@@ -4,6 +4,7 @@ import type { DataPack, PackSquadPlayer, PackTeam } from '../datapack/schema';
 import type { GameState, Player } from '../model/state';
 import { createGame } from '../sim/newGame';
 import { askingBreakdown } from '../transfer/market';
+import { isExternalLoan } from '../transfer/owner';
 import { askView } from './price';
 import { playerDataView } from './data';
 
@@ -35,6 +36,11 @@ describe('oyuncu ekranı: istenen bedelin dökümü', () => {
     let checked = 0;
     for (const p of g.players) {
       if (p.clubId === null || p.clubId === g.user.clubId) continue;
+      // Sahibi dünyada olmayan kiralığın satıcısı yoktur: bedel dökümü gösterilmez.
+      if (isExternalLoan(p)) {
+        expect(askView(g, p)).toBeNull();
+        continue;
+      }
       const view = askView(g, p)!;
       const ask = askingBreakdown(g, p);
       expect(view.value).toBe(p.value);
@@ -60,7 +66,7 @@ describe('açıklanan ücret ve oyundaki bütçe maliyeti ayrı gösterilir', ()
     const g = createGame({ seed: 'ucret', managerName: 'Test', clubId: 0, pack: packWith(false) });
     const p = byKey(g, 'tr:ucretli');
     expect(p.contract!.wage).toBe(20_000);
-    expect(playerDataView(p, g)!.dealWage).toEqual({ applied: true, weekly: 20_000 });
+    expect(playerDataView(p, g)!.dealWage).toEqual({ applied: true, weekly: 20_000, inForce: true, season: 2026, disclosed: 52_000_000 });
   });
 
   it('net açıklanan ya da kuru bilinmeyen ücret küçültülmez; oyundaki ücret ayrı tahmin olarak işaretlenir', () => {
@@ -70,7 +76,7 @@ describe('açıklanan ücret ve oyundaki bütçe maliyeti ayrı gösterilir', ()
       const view = playerDataView(p, g)!;
       // Açıklanan tutar olduğu gibi (para birimi ve net/brüt bilgisiyle) kalır.
       expect(view.deal).toMatchObject({ wage: 52_000_000, cur, net });
-      expect(view.dealWage).toEqual({ applied: false, weekly: p.contract!.wage });
+      expect(view.dealWage).toEqual({ applied: false, weekly: p.contract!.wage, inForce: true, season: 2026, disclosed: 52_000_000 });
     }
   });
 });

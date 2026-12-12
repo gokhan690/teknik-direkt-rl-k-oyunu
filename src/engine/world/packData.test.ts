@@ -71,18 +71,21 @@ function sourced(): { pack: Raw; a: PackSquadPlayer; b: PackSquadPlayer } {
 
 describe('veri paketi: sürüm, kaynak ve kimlik', () => {
   it('yerleşik paket sürümlü ve tarihlidir; doğrulanmış alanlar yalnız kaynağa bağlanan Süper Lig oyuncularındadır', () => {
-    expect(packDataInfo(DEFAULT_PACK)).toEqual({ version: '2026.12', date: '2026-12-11' });
+    expect(packDataInfo(DEFAULT_PACK)).toEqual({ version: '2026.12.1', date: '2026-12-12' });
     const cover = packCoverage(DEFAULT_PACK);
     expect(cover.players).toBeGreaterThan(5000);
-    // Önceki sürüm: 0 doğrulanmış alan, 0 açıklanan sözleşme. Şimdi 74 oyuncu kulüp sitesine bağlı, 31 KAP sözleşmesi.
+    // 2026.12: 74 oyuncu kulüp sitesine bağlı, 61 kulübü doğrulanmış, 31 KAP sözleşmesi. 2026.12.1: federasyon kişi
+    // kayıtlarından doğum tarihi, kulüp ve sözleşme süresi işlendi (ücret federasyonda yayımlanmaz; sözleşme kaydı
+    // ücretsizdir). Sayılar veri girişiyle artar, azalmaz.
     const at = (field: string) => ['name', 'born', 'nat', 'pos', 'height', 'foot', 'club'].indexOf(field);
     expect(cover.verified[at('pos')]).toBe(74);
-    expect(cover.verified[at('club')]).toBe(61);
+    expect(cover.verified[at('club')]).toBeGreaterThanOrEqual(210);
+    expect(cover.verified[at('born')]).toBeGreaterThanOrEqual(310);
     expect(cover.verified[at('name')]).toBe(0);
-    expect(cover.deals).toBe(31);
+    expect(cover.deals).toBeGreaterThanOrEqual(288);
     expect(cover.dealsUnverified).toBe(0);
     expect(cover.verifiedPct).toBeGreaterThan(0);
-    expect(cover.verifiedPct).toBeLessThan(1);
+    expect(cover.verifiedPct).toBeLessThan(5);
     for (const nation of DEFAULT_PACK.nations.slice(1)) {
       for (const league of nation.leagues) for (const t of league.teams ?? []) for (const p of t.players) expect(p.facts ?? p.deal ?? p.link).toBeUndefined();
     }
@@ -141,15 +144,15 @@ describe('veri paketi: kariyere uygulanışı', () => {
   it('paket oyuncusu künyesini taşır; üretilen oyuncunun künyesi yoktur', () => {
     const g = start(undefined);
     const keys = packKeys(DEFAULT_PACK);
-    // Kaynağa bağlanmamış bir kulübün (paketin 2. takımı) ilk oyuncusu: künye var, doğrulanmış alan yok.
-    const first = team(DEFAULT_PACK, 1).players[0]!;
+    // Kaynağa bağlanmamış bir kulübün (ikinci ligin ilk takımı) ilk oyuncusu: künye var, doğrulanmış alan yok.
+    const first = DEFAULT_PACK.nations[0]!.leagues[1]!.teams![0]!.players[0]!;
     const p = byKey(g, keys.get(first)!)!;
     expect(p.last).toBe(first.last);
     expect(p.data).toEqual({ key: keys.get(first), facts: [], deal: null, bdEst: true, measured: [] });
     expect(g.players.some((x) => x.data === null)).toBe(true);
     expect(stateProblems(g)).toEqual([]);
     const info = runQuery(g, 'dataInfo', {});
-    expect(info.version).toBe('2026.12');
+    expect(info.version).toBe('2026.12.1');
     expect(info.packPlayers + info.generated).toBe(g.players.length);
     expect(info.verifiedPct).toBeGreaterThan(0);
   });

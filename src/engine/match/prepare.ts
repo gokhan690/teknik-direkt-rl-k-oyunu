@@ -11,10 +11,10 @@
  */
 
 import { BALANCE } from '../balance';
-import { A, P } from '../model/attrs';
+import { A, P, POS_LINE } from '../model/attrs';
 import { familiarity } from '../player/rating';
-import { FORMATIONS } from '../tactics/formations';
-import { DUTY_SHIFT, ROLES } from '../tactics/roles';
+import { ROLES } from '../tactics/roles';
+import { pressFreshness, slotShape } from '../tactics/shape';
 import type { MatchState } from './types';
 
 export const ZONES = 18;
@@ -27,12 +27,8 @@ export const SK = {
 } as const;
 export const SK_COUNT = 18;
 
-const ATK_Y = [0.2, 2.0, 1.3, 2.0, 2.7, 2.7, 2.3, 3.3, 3.0, 3.3, 4.1, 3.9, 4.1, 4.6];
-const DEF_Y = [0.0, 0.8, 0.5, 0.8, 1.1, 1.1, 1.2, 1.8, 1.8, 1.8, 2.4, 2.4, 2.4, 3.0];
 /** Mevkinin iş yükü (kondisyon kaybı çarpanı). */
 export const WORKLOAD = [0.3, 1.0, 0.8, 1.0, 1.15, 1.15, 1.0, 1.1, 1.05, 1.1, 1.0, 0.98, 1.0, 0.95];
-/** Savunma hattı ayarının mevkiye etkisi. */
-const LINE_EFFECT = [0, 1, 1, 1, 0.8, 0.8, 0.6, 0.4, 0.4, 0.4, 0.2, 0.2, 0.2, 0.1];
 
 export interface TeamCache {
   /** Beceri × mevki: sk[beceri * 11 + mevki]. */
@@ -51,6 +47,30 @@ export interface TeamCache {
   target: Float64Array;
   /** Ceza sahasında top bekleyen oyuncuların ağırlığı (bölge ağırlığından daha yayvan) ve toplamı. */
   box: Float64Array;
+  /**
+   * Top kaybının hemen ardındaki savunma varlığı: ileride yakalanan oyuncular (koşu talimatı) eksik sayılır.
+   * `transSum` bölge toplamıdır; hareket talimatı olmayan takımda `defSum` ile aynıdır.
+   */
+  transSum: Float64Array;
+  /**
+   * Presi kırılmış takımın savunma varlığı: basan oyuncular orta ve geri alanda eksik sayılır. Pres talimatı
+   * olmayan takımda `defSum` ile aynıdır. `pressers`: pres talimatlı oyuncu sayısı.
+   */
+  brokenSum: Float64Array;
+  pressers: number;
+  /**
+   * Son üçte bire koşu çarpanı (1 = etkisiz): ileri koşu talimatlı oyuncular artırır, geriye gelen hücumcular
+   * (koşu 0) azaltır. Son iki dilimdeki ileri pas, ara pası ve orta isteği bununla çarpılır.
+   */
+  runPull: number;
+  /**
+   * Ceza sahası çevresinin korunması (0 = etkisiz): orta saha ve hücum hattından geri dönüş talimatlı oyuncular
+   * artırır, yukarıda kalanlar azaltır. Rakibin şut kalitesi ve ceza sahasına pası bununla düşer.
+   */
+  guard: number;
+  /** Mevki başına hücum konumunun dilimi (ölçümler için) ve top kaybında açıkta kalma payı. */
+  ay: Float64Array;
+  expo: Float64Array;
 }
 
 const caches = new WeakMap<MatchState, [TeamCache, TeamCache]>();
@@ -86,7 +106,6 @@ function build(ms: MatchState, side: number): TeamCache {
   const M = BALANCE.match;
   const team = ms.teams[side]!;
   const t = team.tactic;
-  const formation = FORMATIONS[t.formation]!;
   const cache: TeamCache = {
     sk: new Float64Array(SK_COUNT * SLOTS),
     atkW: new Float64Array(ZONES * SLOTS),
@@ -100,10 +119,19 @@ function build(ms: MatchState, side: number): TeamCache {
     long: new Float64Array(SLOTS).fill(1),
     target: new Float64Array(SLOTS).fill(1),
     box: new Float64Array(SLOTS),
+    transSum: new Float64Array(ZONES),
+    brokenSum: new Float64Array(ZONES),
+    pressers: 0,
+    runPull: 1,
+    guard: 0,
+    ay: new Float64Array(SLOTS),
+    expo: new Float64Array(SLOTS),
   };
-  const mentality = t.mentality - 3;
-  const widen = 1 + 0.14 * (t.width - 2);
+  const V = M.move;
+  const T = M.trans;
   const press = 1 + M.pressWeight * (t.pressing - 2);
+  let runners = 0;
+  let trackers = 0;
 
   for (let slot = 0; slot < SLOTS; slot++) {
     const index = team.xi[slot]!;
@@ -138,30 +166,45 @@ function build(ms: MatchState, side: number): TeamCache {
       continue;
     }
 
-    const fx = formation.slots[slot]!.x;
-    let ax = 1 + (fx * 2 - 1) * widen;
-    ax += (1 - ax) * role.inside;
-    const dx = 1 + (fx * 2 - 1) * (0.86 + 0.07 * (t.width - 2));
-    const duty = DUTY_SHIFT[ts.duty]!;
-    const ay = Math.max(0.4, Math.min(5.2, ATK_Y[pos]! + role.adv + duty + mentality * 0.18));
-    const dy = Math.max(0.2, Math.min(4, DEF_Y[pos]! + role.back + duty * 0.4 + mentality * 0.1 + (t.defLine - 2) * 0.3 * LINE_EFFECT[pos]!));
+    const shape = slotShape(t, slot);
+    const { ax, ay, dx, dy } = shape;
     const stamina = 0.6 + 0.4 * cond;
+    // Ek pres yalnızca dinç oyuncuda işe yarar; az basan oyuncunun varlığı kondisyondan bağımsız düşer.
+    const extra = shape.press > 0 ? V.press * shape.press * pressFreshness(player.cond) : V.press * shape.press;
+    const lost = T.expose * shape.expo;
+    // Kırılan pres: basan oyuncu topun arkasında kalır; hızlı stoper ve libero kaleci açığı kapatır (aşağıda).
+    const gone = shape.press > 0 ? T.brokenGap * shape.press : 0;
+    if (shape.press > 0) cache.pressers++;
+    // Koşanlar: ileri koşu talimatlı her oyuncu; hücum hattında koşmayan (geriye gelen) oyuncu eksi sayılır.
+    const run = ts.mv[0]! - 1;
+    if (run > 0) runners += run;
+    else if (run < 0 && POS_LINE[pos]! >= 3) runners += run;
+    // Geri dönenler: orta saha ve hücum hattında geri dönüş talimatı (yukarıda kalan eksi sayılır).
+    if (POS_LINE[pos]! >= 2) trackers += ts.mv[2]! - 1;
+    cache.ay[slot] = ay;
+    cache.expo[slot] = shape.expo;
 
     for (let band = 0; band < 6; band++) {
       for (let lane = 0; lane < 3; lane++) {
         const zone = band * 3 + lane;
         const ddx = ax - lane;
         const ddy = ay - band;
-        const da = 1 + M.falloffX * ddx * ddx + M.falloffY * ddy * ddy;
+        const da = 1 + M.falloffX * ddx * ddx + M.falloffY * (ddy > 0 ? shape.trail : 1) * ddy * ddy;
         cache.atkW[zone * SLOTS + slot] = stamina / da;
         // Savunma: rakibin hücum bölgesi (lane, band) bu takımın bakışında (2 − lane, 5 − band).
         const ex = dx - (2 - lane);
         const ey = dy - (5 - band);
-        const dd = 1 + M.falloffX * ex * ex + M.falloffY * ey * ey;
+        // Geri dönen oyuncunun dikey erimi geniştir: yerinden geriye doğru daha çok alanı kapatır.
+        const dd = 1 + M.falloffX * ex * ex + M.falloffY * (ey > 0 ? shape.reach : 1) * ey * ey;
         // Rakip yarı sahadaki (rakibin dilimi ≤ 2) varlık baskı ayarıyla artar.
-        cache.defW[zone * SLOTS + slot] = (stamina * role.press * (band <= 2 ? press : 1)) / dd;
+        const w = (stamina * role.press * (band <= 2 ? press * (1 + extra) : 1)) / dd;
+        cache.defW[zone * SLOTS + slot] = w;
+        // Eksilen varlık biriktirilir; toplamdan aşağıda düşülür (talimatsız takımda eksik 0, toplamlar aynı kalır).
+        cache.transSum[zone] = cache.transSum[zone]! + w * lost;
+        if (band >= 3) cache.brokenSum[zone] = cache.brokenSum[zone]! + w * gone;
       }
     }
+    cache.box[slot] = 1 + V.runBox * (ts.mv[0]! - 1);
   }
   for (let zone = 0; zone < ZONES; zone++) {
     let a = 0;
@@ -173,7 +216,30 @@ function build(ms: MatchState, side: number): TeamCache {
     cache.atkSum[zone] = a;
     cache.defSum[zone] = d;
   }
-  for (let slot = 1; slot < SLOTS; slot++) cache.box[slot] = Math.sqrt(cache.atkW[16 * SLOTS + slot]!);
+  cache.guard = Math.max(0, Math.min(V.guard[1]!, V.guard[0]! * trackers));
+  cache.runPull = Math.max(V.runPull[1]!, Math.min(V.runPull[2]!, 1 + V.runPull[0]! * runners));
+  // Ceza sahası varlığı: koşu talimatı çarpanı yukarıda `box` içine yazıldı (talimatsız oyuncuda 1).
+  for (let slot = 1; slot < SLOTS; slot++) {
+    cache.box[slot] = Math.sqrt(cache.atkW[16 * SLOTS + slot]!) * cache.box[slot]!;
+  }
+  // Kırılan presin açığını stoperlerin kapama becerisi ve libero kaleci daraltır.
+  if (cache.pressers > 0) {
+    let cover = 0;
+    let n = 0;
+    for (let slot = 1; slot < SLOTS; slot++) {
+      if (team.xi[slot]! < 0 || t.slots[slot]!.pos !== P.DC) continue;
+      cover += cache.sk[SK.cover * SLOTS + slot]!;
+      n++;
+    }
+    let close = n > 0 ? Math.max(0, Math.min(1, 0.5 + (cover / n - T.coverMid) / T.coverScale)) : 0;
+    if (team.xi[0]! >= 0 && t.slots[0]!.role === 1) close = Math.min(1, close + T.sweeper);
+    const open = 1 - T.brokenCover * close;
+    for (let zone = 0; zone < ZONES; zone++) cache.brokenSum[zone] = cache.brokenSum[zone]! * open;
+  }
+  for (let zone = 0; zone < ZONES; zone++) {
+    cache.transSum[zone] = cache.defSum[zone]! - cache.transSum[zone]!;
+    cache.brokenSum[zone] = cache.defSum[zone]! - cache.brokenSum[zone]!;
+  }
   return cache;
 }
 

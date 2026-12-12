@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PACK } from '../datapack/defaultPack';
 import { packKeys, type DataPack } from '../datapack/schema';
-import { P } from '../model/attrs';
+import { A, P } from '../model/attrs';
 import type { Player } from '../model/state';
 import { ratingAt } from '../player/rating';
 import { shownOverall } from '../player/scale';
@@ -21,7 +21,10 @@ import { createMatch, playToEnd } from './engine';
 import { CT, ENTRY, EV, SHOT } from './types';
 
 const CLUB = 8;
-const REPS = 8;
+// Tekrar sayısı (her tekrar 17 rakip). Birleşik dünyanın on birinde 8 tekrar (136 maç) plan etkisini gürültüden
+// ayıramıyordu: hava topçusunda ara/orta planı başarılı ara pası oranı 32 tekrarda 846/807 = 1.05 iken 8 tekrarda
+// 197/212, 16 tekrarda 407/413 çıkıyor. 24, 32, 40 ve 48 tekrarda bütün sınamalar geçer; eşikler değişmedi.
+const REPS = 32;
 const ROLE_TARGET = 18;
 const ROLE_ADVANCED = 17;
 
@@ -43,7 +46,8 @@ interface Tally {
 function scene() {
   const pack = JSON.parse(JSON.stringify(DEFAULT_PACK)) as DataPack;
   pack.id = 'test-iki-forvet';
-  const forwards = pack.nations[0]!.leagues[0]!.teams![CLUB]!.players.filter((p) => p.pos === 'F');
+  // Başlangıçta kulüpte olan forvetler (1 Temmuz 2026'dan sonra gelen oyuncu başlangıç kadrosunda yoktur).
+  const forwards = pack.nations[0]!.leagues[0]!.teams![CLUB]!.players.filter((p) => p.pos === 'F' && (p.move === undefined || p.move.date <= '2026-07-01'));
   const air = forwards[0]!;
   const run = forwards[1]!;
   for (const e of [air, run]) {
@@ -67,6 +71,13 @@ function scene() {
   const base = createTactic(3);
   pickLineup(base, squad, (p) => p.id !== aerial.id && p.id !== runner.id, 9, false);
   const stSlot = base.slots.findIndex((s) => s.pos === P.ST);
+  // Korner atıcısı dört bileşimde aynı oyuncudur. Tercih boşsa motor her kornerde o anki en iyi orta yapanı seçer;
+  // kaynaklı kadroda (veri 2026.12.1) denenen hava topçusu bu sayede kornerlerin yarısını kendisi kullanıp kafa
+  // vuramıyordu (186 kornerin 87'si), ölçülen fark profil değil atıcı seçimi oluyordu. Forvet yuvası dışındaki
+  // saha oyuncularından en iyi orta yapan (motorun `cross` karışımı) atıcı yapılır.
+  const crossValue = (p: Player) => p.attrs[A.crossing]! * 0.6 + p.attrs[A.vision]! * 0.2 + p.attrs[A.decisions]! * 0.2;
+  const others = base.slots.filter((s, i) => i !== stSlot && s.pos !== P.GK && s.player !== null).map((s) => squad.find((p) => p.id === s.player)!);
+  base.corners = others.reduce((a, b) => (crossValue(b) > crossValue(a) ? b : a)).id;
   const rivals = g.clubs.filter((c) => c.comp === club.comp && c.id !== club.id);
   for (const c of rivals) prepareLineup(g, c);
 

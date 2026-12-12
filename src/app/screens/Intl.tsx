@@ -53,7 +53,7 @@ export function Intl() {
             <SectionTitle>{t('intl.league', { season: view.season })}</SectionTitle>
             <p className="px-1 pb-2 text-[12px] text-muted" data-testid="intl-cycle">
               {t('intl.cycle', { from: view.cycle.from, to: view.cycle.finalsYear, phase: view.cycle.phase, phases: view.cycle.phases })}{' '}
-              {t(view.cycle.finals ? 'intl.summerFinals' : 'intl.summerQual', { year: view.season + 1 })}
+              {t(view.cycle.summer === 2 ? 'intl.summerWorld' : view.cycle.summer === 1 ? 'intl.summerFinals' : 'intl.summerQual', { year: view.season + 1 })}
             </p>
             <div className="overflow-hidden rounded-xl border border-line bg-surface">
               <div className="flex items-center gap-2 border-b border-line px-3 py-1.5 text-[11px] text-muted">
@@ -92,8 +92,11 @@ export function Intl() {
               <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
                 {view.history.map((h) => (
                   <li key={h.season} className="flex min-h-11 items-center gap-2 px-3" data-testid="intl-champion">
-                    <span className="w-12 text-[13px] tabular-nums text-muted">{h.season}</span>
-                    <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{h.winner.name}</span>
+                    <span className="w-12 text-[13px] tabular-nums text-muted">{h.season + 1}</span>
+                    <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">
+                      {h.winner.name}
+                      <span className="block truncate text-[11px] font-normal text-muted" data-testid="intl-champion-kind">{t(`intl.kind.${h.kind}`)}</span>
+                    </span>
                     <span className="truncate text-[12px] text-muted">{t('intl.runnerUp', { nation: h.runnerUp.name })}</span>
                   </li>
                 ))}

@@ -1,7 +1,12 @@
 /**
  * 2D maç görünümünün yerleşim hesabı (saf fonksiyonlar; çizim MatchCanvas içinde).
  * Koordinatlar saha oranıdır: x 0 ev sahibinin kalesi … 1 deplasmanın kalesi, y 0 üst çizgi … 1 alt çizgi.
- * Motor oyuncu koordinatı üretmez; noktalar dizilişten ve topun bölgesinden türetilen bir canlandırmadır.
+ *
+ * Oyuncunun yeri motorun o mevki için hesapladığı konumdur (`MatchPlayerView.spot`: takımı topa sahipken hücum,
+ * değilken savunma konumu; plan, rol, görev ve hareket talimatı buradan görünür). Çizimin eklediği tek şey
+ * takım bloğunun topla birlikte hafifçe kaymasıdır (`BLOCK_SHIFT`); konum kaydı olmayan eski görünümde
+ * nokta dizilişten türetilir. Kritik anlarda (giriş, kademe, ofsayt, kaleci çıkışı) koşanın ve savunmacının
+ * yeri olay kaydındaki konumdur; kaydedilmeyen oyuncu yerinden oynatılmaz.
  */
 
 export interface Point {
@@ -15,6 +20,14 @@ export interface DotInput {
   row: number;
   /** Dizilişteki yatay konum: 0 sol … 1 sağ. */
   lateral: number;
+  /** Motorun hesapladığı konum (binde bir mutlak [x, y]): topa sahipken ve değilken. */
+  spot?: { atk: readonly number[]; def: readonly number[] };
+}
+
+/** Kritik anda kayıttan yerleştirilen oyuncu. */
+export interface FrameMove {
+  id: number;
+  at: Point;
 }
 
 /** Bir anın özeti: topun bölgesi, topa sahip taraf ve olayın türü. */
@@ -24,9 +37,17 @@ export interface Frame {
   /** Topla oynayan oyuncunun kimliği (yoksa -1). */
   carrier: number;
   kind: FrameKind;
+  /** Topun bölge merkezi yerine kayıttaki noktası (kesen savunmacı, topu alan kaleci). */
+  ball?: Point;
+  /** Olay kaydındaki konumlarına yerleştirilen oyuncular (koşan, eşleşen savunmacı, kaleci). */
+  moves?: FrameMove[];
+  /** Kayıttaki savunma hattı (ofsayt çizgisi), saha oranı x. */
+  line?: number;
+  /** Markaj: savunmacı → koşan (kimlikler). */
+  link?: [number, number];
 }
 
-export type FrameKind = '' | 'goal' | 'shot' | 'foul';
+export type FrameKind = '' | 'goal' | 'shot' | 'foul' | 'offside';
 
 const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
 
@@ -69,6 +90,29 @@ export function dotTarget(dot: DotInput, ball: Point, possession: number): Point
   return own ? { x: depth, y: width } : { x: 1 - depth, y: 1 - width };
 }
 
+/** Binde bir mutlak konum → saha oranı. */
+export function spotPoint(spot: readonly number[]): Point {
+  return { x: clamp(spot[0]! / 1000, 0.01, 0.99), y: clamp(spot[1]! / 1000, 0.02, 0.98) };
+}
+
+/** Takım bloğunun topla kayması (çizim yaklaşımı; motor konumunun üstüne eklenir): topun yarı sahadan uzaklığı başına. */
+export const BLOCK_SHIFT = 0.16;
+const LATERAL_PULL = 0.12;
+
+/**
+ * Oyuncunun hedef noktası: motor konumu varsa o (topa sahip takımda hücum, öbüründe savunma konumu), takım
+ * bloğu topla birlikte `BLOCK_SHIFT` kadar kayar; kaleci kalesinde kalır. Konum yoksa dizilişten türetilir.
+ */
+export function spotTarget(dot: DotInput, ball: Point, possession: number): Point {
+  if (!dot.spot) return dotTarget(dot, ball, possession);
+  const base = spotPoint(possession === dot.side ? dot.spot.atk : dot.spot.def);
+  if (dot.row <= 0) return { x: base.x, y: clamp(base.y + (ball.y - 0.5) * 0.1, 0.35, 0.65) };
+  return {
+    x: clamp(base.x + (ball.x - 0.5) * BLOCK_SHIFT, 0.02, 0.98),
+    y: clamp(base.y + (ball.y - base.y) * LATERAL_PULL, 0.03, 0.97),
+  };
+}
+
 /** Olay türünün (katalogdaki adıyla) canlandırma sınıfı; sahada gösterilmeyenler `null`. */
 export function frameKind(event: string): FrameKind | null {
   switch (event) {
@@ -86,10 +130,11 @@ export function frameKind(event: string): FrameKind | null {
     case 'red':
     case 'secondYellow':
       return 'foul';
+    case 'offside':
+      return 'offside';
     case 'kickoff':
     case 'corner':
     case 'penalty':
-    case 'offside':
     case 'attack':
     case 'entry':
     case 'tackle':
@@ -152,4 +197,79 @@ export function entryFrames(input: { zone: number; side: number; runner: number;
   const end: Frame = { zone: input.to ?? input.zone, side: input.side, carrier: input.runner, kind: '' };
   if (input.from === undefined || input.from === end.zone) return [end];
   return [{ zone: input.from, side: input.side, carrier: input.passer >= 0 ? input.passer : input.runner, kind: '' }, end];
+}
+
+/** Olayın 2B sahadaki karelerinin girdisi: olay kaydının alanları (yazılmayan alan yoktur). */
+export interface SceneEvent {
+  /** Katalogdaki olay adı. */
+  name: string;
+  kind: FrameKind;
+  /** Topa sahip (canlandırmada hücum eden) taraf. */
+  side: number;
+  zone: number;
+  p: number;
+  q: number;
+  /** Çıkış / varış bölgesi, eşleşen savunmacı, koşanın ve savunmacının konumu, savunma hattı. */
+  f?: number;
+  e?: number;
+  d?: number;
+  rp?: readonly number[];
+  dp?: readonly number[];
+  l?: number;
+}
+
+/**
+ * Bir olayın kareleri. Giriş: top pası verenin bölgesinde, koşan ve eşleşen savunmacı kayıttaki yerinde; sonra
+ * top ve koşan varış bölgesinde (savunmacı kayıttaki yerinden oynatılmaz, markaj çizgisiyle koşana bağlanır).
+ * Kademe: koşan ve kesen savunmacı yerinde, top savunmacıya geçer. Ofsayt: koşan yerinde, hat çizilir. Kaleci
+ * çıkışı: kaleci topun indiği bölgeye çıkar. Kaydı olmayan alan için oyuncu yerleştirilmez.
+ */
+export function sceneFrames(ev: SceneEvent): Frame[] {
+  const line = ev.l === undefined ? undefined : clamp(ev.l / 1000, 0, 1);
+  const withLine = (frame: Frame): Frame => (line === undefined ? frame : { ...frame, line });
+  const moves = (list: (FrameMove | null)[]): FrameMove[] | undefined => {
+    const out = list.filter((m): m is FrameMove => m !== null);
+    return out.length > 0 ? out : undefined;
+  };
+  const at = (id: number, spot: readonly number[] | undefined): FrameMove | null => (id >= 0 && spot ? { id, at: spotPoint(spot) } : null);
+  if (ev.name === 'entry') {
+    const frames = entryFrames({ zone: ev.zone, side: ev.side, runner: ev.p, passer: ev.q, from: ev.f, to: ev.e });
+    const start = moves([at(ev.p, ev.rp), at(ev.d ?? -1, ev.dp)]);
+    const link: [number, number] | undefined = ev.d !== undefined && ev.dp ? [ev.d, ev.p] : undefined;
+    return frames.map((frame, i) => {
+      const last = i === frames.length - 1;
+      // Son karede koşan topla birlikte varış bölgesindedir (taşıyan oyuncu topun yanına çizilir).
+      const list = last ? moves([at(ev.d ?? -1, ev.dp)]) : start;
+      const out: Frame = withLine({ ...frame });
+      if (list) out.moves = list;
+      if (link) out.link = link;
+      return out;
+    });
+  }
+  if (ev.name === 'cover') {
+    // Olayın tarafı kesen (savunan) takımdır; pas hücum eden takımın.
+    const attacking = 1 - ev.side;
+    const start: Frame = withLine({ zone: ev.zone, side: attacking, carrier: -1, kind: '' });
+    const list = moves([at(ev.q, ev.rp), at(ev.p, ev.dp)]);
+    if (list) start.moves = list;
+    if (ev.dp) start.link = [ev.p, ev.q];
+    if (!ev.dp) return [start];
+    const won: Frame = withLine({ zone: ev.e ?? ev.zone, side: ev.side, carrier: ev.p, kind: '', ball: spotPoint(ev.dp) });
+    const end = moves([at(ev.p, ev.dp), at(ev.q, ev.rp)]);
+    if (end) won.moves = end;
+    return [start, won];
+  }
+  if (ev.name === 'offside') {
+    const frame: Frame = withLine({ zone: ev.zone, side: ev.side, carrier: -1, kind: 'offside' });
+    const list = moves([at(ev.p, ev.rp)]);
+    if (list) frame.moves = list;
+    return [frame];
+  }
+  if (ev.name === 'claim') {
+    const to = ev.e ?? ev.zone;
+    const frame: Frame = { zone: to, side: ev.side, carrier: ev.p, kind: '', ball: zonePoint(to) };
+    frame.moves = [{ id: ev.p, at: zonePoint(to) }];
+    return [frame];
+  }
+  return [{ zone: ev.zone, side: ev.side, carrier: ev.p, kind: ev.kind }];
 }

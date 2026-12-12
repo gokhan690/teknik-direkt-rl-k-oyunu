@@ -3,7 +3,7 @@
 import { isVerifiedSource, packKeys, packSource, PACK_FACTS, type DataPack, type PackDeal, type PackSquadPlayer } from '../datapack/schema';
 import { ATTR_KEYS } from '../model/attrs';
 import type { DisclosedDeal, PlayerData } from '../model/state';
-import { dealAmount, dealCost, dealWageFor } from './dealCost';
+import { dealAmount, dealCost, dealWageFor, rateOf } from './dealCost';
 import { statMeasured } from './statAttrs';
 
 /**
@@ -28,6 +28,7 @@ export function playerDataOf(pack: DataPack, entry: PackSquadPlayer, asOf?: stri
       date: d.date, verified: isVerifiedSource(pack, d.src), wages: (d.wages ?? []).map((w) => ({ ...w })), per: d.per ?? 'year',
       guaranteed: d.guaranteed ?? null, appFee: d.appFee ?? null, goalBonus: d.goalBonus ?? null, agentPct: d.agentPct ?? null,
       fee: d.fee ?? null, feeCur: d.fee === undefined ? null : (d.feeCur ?? d.cur), cost: cost.weekly, costMethod: cost.method,
+      rate: rateOf(pack.rates, d.cur) ?? null, rateDate: d.cur === 'EUR' ? null : (pack.ratesDate ?? null),
     };
   }
   return { key: packKeys(pack).get(entry) ?? '', facts, deal, bdEst: entry.bd === undefined, measured: measuredAttrs(entry) };

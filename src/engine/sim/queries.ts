@@ -27,7 +27,8 @@ import { financeView, offersView, type FinanceView, type OffersView } from '../v
 import {
   playerView, searchView, squadView, type PlayerView, type SearchArgs, type SearchView, type SquadView,
 } from '../views/squad';
-import { catalogView, tacticView, type CatalogView, type TacticView } from '../views/tacticView';
+import { catalogView, planPreviewView, tacticView, type CatalogView, type TacticView } from '../views/tacticView';
+import type { PlanPreview } from '../tactics/plans';
 
 /** Geliştirici/tanılama bilgisi. Özet hesabı bütün durumu dolaştığı için ayrı sorgudur. */
 export interface DebugView {
@@ -52,6 +53,8 @@ export interface Queries {
   player: { args: { id: number }; result: PlayerView };
   search: { args: SearchArgs; result: SearchView };
   tactic: { args: NoArgs; result: TacticView };
+  /** Planı uygulamadan önce neyin değişeceği (görevler, ayarlar, kilit oyuncular, en büyük risk, çakışmalar). */
+  planPreview: { args: { plan: number; mirror?: number; outlet?: number; inMatch?: boolean }; result: PlanPreview | null };
   table: { args: { comp?: number }; result: TableView };
   fixtures: { args: FixturesArgs; result: FixturesView };
   stats: { args: { comp?: number }; result: StatsView };
@@ -84,7 +87,7 @@ export type QueryResult<K extends QueryType> = Queries[K]['result'];
 export type QueryResults = { [K in QueryType]: Queries[K]['result'] };
 
 export const QUERY_TYPES: readonly QueryType[] = [
-  'shell', 'home', 'inbox', 'debug', 'dataInfo', 'catalog', 'squad', 'player', 'search', 'tactic', 'table', 'fixtures', 'stats',
+  'shell', 'home', 'inbox', 'debug', 'dataInfo', 'catalog', 'squad', 'player', 'search', 'tactic', 'planPreview', 'table', 'fixtures', 'stats',
   'cups', 'cup', 'club', 'career', 'press', 'media', 'brief', 'dynamics', 'personnel', 'intl', 'records', 'news', 'offers', 'finance', 'facilities', 'training', 'youth', 'scouting', 'match', 'report', 'seasonSummary',
 ];
 
@@ -124,6 +127,8 @@ export function runQuery(state: GameState, type: QueryType, rawArgs: unknown = {
       return searchView(state, a as AnyArgs['search']);
     case 'tactic':
       return tacticView(state);
+    case 'planPreview':
+      return planPreviewView(state, a as AnyArgs['planPreview']);
     case 'table':
       return tableView(state, (a as AnyArgs['table']).comp);
     case 'fixtures':

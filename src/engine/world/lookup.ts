@@ -4,7 +4,7 @@
  */
 
 import { BALANCE } from '../balance';
-import { ageOn } from '../core/gameDate';
+import { fromYmd } from '../core/gameDate';
 import type { Club, GameState, Player, PlayerId } from '../model/state';
 
 const indexes = new WeakMap<Player[], Map<PlayerId, Player>>();
@@ -69,8 +69,19 @@ export function isAvailable(player: Player, today: number, disc = 0): boolean {
 export function canPlay(state: GameState, club: Club, player: Player, disc = 0): boolean {
   if (!isAvailable(player, state.today, disc)) return false;
   if (disc !== 2 || club.euro.length === 0) return true;
-  return club.euro.includes(player.id) || ageOn(player.birth, state.today) <= BALANCE.cup.listYouthAge;
+  return club.euro.includes(player.id) || isListYouth(state, player);
 }
+
+// --- ligler başlangıç ---
+/**
+ * Kıta kupasında listeye yazılmadan oynayabilen genç (UEFA B listesi): sezonun başladığı yıldan
+ * `BALANCE.cup.listYouthAge` yıl önceki 1 Ocak'ta ya da sonra doğmuş oyuncu (2026/27: 1 Ocak 2005 ve sonrası).
+ * Sınır sezon boyunca değişmez; gerçek kuraldaki "kulüpte iki yıl" koşulu oyunda aranmaz.
+ */
+export function isListYouth(state: GameState, player: Pick<Player, 'birth'>): boolean {
+  return player.birth >= fromYmd(state.season - BALANCE.cup.listYouthAge, 1, 1);
+}
+// --- ligler son ---
 
 /** Bu kapsamdaki maçta yedek kulübesinin büyüklüğü (kıta kupasının kendi kuralı vardır). */
 export function benchFor(state: GameState, club: Club, disc = 0): number {

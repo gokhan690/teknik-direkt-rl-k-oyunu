@@ -87,7 +87,7 @@ describe('yeni oyun', () => {
     expect(hashGame(a)).toBe(hashGame(b));
     expect(hashGame(newGame('altin', 1))).not.toBe(hashGame(a));
     // Dondurulmuş altın değer: dünya üretimi değişirse kırılır (bilerek).
-    expect(hashGame(a)).toMatchInlineSnapshot(`"fdf2fe20c95a3b3dd62c8dd14d3d6b33"`);
+    expect(hashGame(a)).toMatchInlineSnapshot(`"2f7a1c5577cdcd7f297934738eae1d47"`);
   });
 });
 
@@ -123,7 +123,7 @@ describe('gün ilerletme', () => {
     };
     const first = run();
     expect(run()).toBe(first);
-    expect(first).toMatchInlineSnapshot(`"52e7b657c35f8fd43908a7085bd65303"`);
+    expect(first).toMatchInlineSnapshot(`"b05c41232f4b34cf9a33c4f1699181c0"`);
   });
 
   it('adım büyüklüğü sonucu değiştirmez', () => {
@@ -153,7 +153,11 @@ describe('gün ilerletme', () => {
     play(g, 40);
     expect(club.fin.balance).not.toBe(balance);
     expect(club.fin.ledger[6]!).toBeGreaterThan(0);
-    for (const p of squadOf(g, club)) expect(p.cond).toBe(100);
+    // Bir maçın yorgunluğu ancak bir haftada atılır (BALANCE.sim.recovery): son yedi gecede maç oynayan hariç herkes tam kondisyonda.
+    const rested = squadOf(g, club).filter((p) => !(p.played > 0 && g.today - p.played < 7));
+    expect(rested.length).toBeGreaterThan(5);
+    for (const p of rested) expect(p.cond).toBe(100);
+    for (const p of squadOf(g, club)) expect(p.cond).toBeGreaterThan(60);
     expect(g.queue.length).toBeLessThanOrEqual(8);
     expect(stateProblems(g)).toEqual([]);
   });

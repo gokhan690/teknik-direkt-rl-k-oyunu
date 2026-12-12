@@ -6,6 +6,7 @@ import { useGame, useQuery } from '../store';
 import { Button } from '../ui/Button';
 import { formatDate } from '../i18n/format';
 import { FixtureRow } from '../ui/FixtureRow';
+import { planParams, PressPlanNote } from '../ui/PressPlanNote';
 import { Loading, SubHeader } from '../ui/SubHeader';
 import { Segment } from '../ui/Tabs';
 
@@ -38,7 +39,7 @@ export function Press() {
   const signed = (value: number) => (value > 0 ? `+${value}` : String(value));
   const phase = view?.phase ?? 0;
   // Tepkiler: doğrudan ilgili oyuncular tek tek; aynı açıklamayı kendi gözüyle dinleyen gruplar başlık altında.
-  const groups = [-1, 0, 1, 2]
+  const groups = [-1, 0, 1, 2, 3]
     .map((group) => ({ group, rows: (outcome?.reactions ?? []).filter((r) => r.group === group) }))
     .filter((g) => g.rows.length > 0);
 
@@ -108,7 +109,7 @@ export function Press() {
                 const tone = tones[i] ?? 1;
                 const params = {
                   player: q?.player?.name ?? '', n: q?.n ?? 0, journalist: q?.journalist?.name ?? '', club: q?.club ?? '',
-                  why: q && q.why >= 0 ? t(`press.why.${q.why}`) : '',
+                  why: q && q.why >= 0 ? t(`press.why.${q.why}`) : '', ...planParams(t, q?.plan ?? null),
                 };
                 const text = t(`press.topic.${topic}`, params);
                 return (
@@ -120,6 +121,7 @@ export function Press() {
                       </p>
                     )}
                     <p className="mb-3 text-[15px] leading-snug">{text}</p>
+                    {q?.plan && <PressPlanNote plan={q.plan} journalist={q.journalist?.name ?? ''} />}
                     {event ? (
                       <div className="flex flex-col gap-2" role="radiogroup" aria-label={text}>
                         {[0, 1, 2].map((value) => (

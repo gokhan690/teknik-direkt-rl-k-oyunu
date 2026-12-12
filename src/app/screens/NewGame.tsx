@@ -1,12 +1,13 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import type { ClubChoice } from '../../engine';
+import type { ClubChoice, WorldPreview } from '../../engine';
 import { formatMoney, formatNumber } from '../i18n/format';
 import { usePrefs } from '../store/prefs';
 import { useGame } from '../store';
 import { ClubBadge, Stars } from '../ui/badges';
 import { Button } from '../ui/Button';
+import { CheckRow } from '../ui/CheckRow';
 import { Screen } from '../ui/Screen';
 import { Sheet } from '../ui/Sheet';
 import { Segment } from '../ui/Tabs';
@@ -30,9 +31,19 @@ function randomSeed(): string {
   return out;
 }
 
-/** Yeni oyun: önce menajer adı ve dünya tohumu, sonra o tohumdan çıkan kulüplerden biri seçilir. */
 /** Kıta kupalarının kurulması için oyunda bulunması gereken ülke sayısı (motor: comp/cup.ts, CONT_MIN_NATIONS). */
 const EUROPE_MIN_NATIONS = 4;
+/** Kıta kupalarının sırası: üst, orta, alt (motor: comp/cup.ts, CUP.contA..contC). */
+const CONT_KINDS = [2, 3, 4] as const;
+
+/** Dünya seçiminin sonucu: şimdiki seçim ve iki hazır seçenek (motorun `previewWorld` hesabı). */
+interface WorldOutcome {
+  current: WorldPreview;
+  solo: WorldPreview;
+  off: WorldPreview;
+}
+
+/** Yeni oyun: önce menajer adı ve dünya tohumu, sonra o tohumdan çıkan kulüplerden biri seçilir. */
 
 export function NewGame() {
   const { t } = useTranslation();
@@ -50,6 +61,9 @@ export function NewGame() {
   const [nation, setNation] = useState(0);
   const [modes, setModes] = useState<Record<number, LeagueMode>>({});
   const [worldOpen, setWorldOpen] = useState(false);
+  /** Kıta havuzu (ligi olmayan Avrupa ülkelerinin kupa kulüpleri) açık mı. */
+  const [pool, setPool] = useState(true);
+  const [outcome, setOutcome] = useState<WorldOutcome | null>(null);
   const nameId = useId();
   const seedId = useId();
   const formId = useId();
@@ -65,8 +79,29 @@ export function NewGame() {
       setClubId(null);
       setNation(list[0]?.nation ?? 0);
       setModes({});
+      setPool(true);
     }
   };
+
+  // Dünya seçiminin sonucu her değişiklikte motordan yeniden hesaplanır (kulüp sayısı, kıta kupalarının biçimi).
+  useEffect(() => {
+    if (clubs === null) return;
+    let stale = false;
+    const all = [...new Set(clubs.map((c) => c.nation))];
+    const own = clubs.find((c) => c.id === clubId)?.nation ?? nation;
+    const modeOf = (n: number): LeagueMode => (n === own ? 'full' : (modes[n] ?? 'quick'));
+    const loaded = all.filter((n) => modeOf(n) === 'quick' || modeOf(n) === 'full');
+    const background = all.filter((n) => modeOf(n) === 'cups');
+    void (async () => {
+      const current = await cmd('previewWorld', { pack, nations: loaded, background, light: pool }, { quiet: true });
+      const solo = await cmd('previewWorld', { pack, nations: [own], background: all.filter((n) => n !== own), light: true }, { quiet: true });
+      const off = await cmd('previewWorld', { pack, nations: [own], background: [], light: false }, { quiet: true });
+      if (!stale && current && solo && off) setOutcome({ current, solo, off });
+    })();
+    return () => {
+      stale = true;
+    };
+  }, [clubs, clubId, nation, modes, pool, pack, cmd]);
 
   const onStart = async () => {
     if (clubId === null || clubs === null) return;
@@ -76,7 +111,7 @@ export function NewGame() {
     const loaded = all.filter((n) => modeOf(n) === 'quick' || modeOf(n) === 'full');
     const active = all.filter((n) => modeOf(n) === 'full');
     const background = all.filter((n) => modeOf(n) === 'cups');
-    if (await newGame(seed, name, clubId, loaded, active, pack, background)) {
+    if (await newGame(seed, name, clubId, loaded, active, pack, background, pool)) {
       // Kayıtların tarayıcı tarafından kendiliğinden silinmemesi için kalıcı depolama istenir.
       void navigator.storage?.persist?.();
       navigate('/game', { replace: true });
@@ -93,6 +128,14 @@ export function NewGame() {
     const own = clubs.find((c) => c.id === clubId)?.nation ?? nation;
     const modeOf = (n: number): LeagueMode => (n === own ? 'full' : (modes[n] ?? 'quick'));
     const count = (mode: LeagueMode) => nations.filter((n) => modeOf(n.id) === mode).length;
+    /** Hazır seçeneğin tek satırlık sonucu: kulüp sayısı ve üç kupanın takım × maç biçimi. */
+    const resultLine = (preview: WorldPreview | undefined) => {
+      if (!preview) return '';
+      if (preview.cups.length === 0) return t('newGame.worldResultNone', { clubs: preview.clubs });
+      return t('newGame.worldResult', { clubs: preview.clubs, cups: preview.cups.map((c) => t('newGame.worldResultCup', { teams: c.teams, matches: c.matches })).join(' · ') });
+    };
+    const current = outcome?.current;
+    const europeOn = current ? current.cups.length > 0 : nations.length - count('off') >= EUROPE_MIN_NATIONS;
     return (
       <Screen
         title={t('newGame.pickClub')}
@@ -131,9 +174,27 @@ export function NewGame() {
             <Sheet open={worldOpen} title={t('newGame.worldTitle')} onClose={() => setWorldOpen(false)}>
               <div className="flex flex-col gap-3 pb-2">
                 <p className="text-[13px] leading-snug text-muted">{t('newGame.worldHint')}</p>
-                <p className="text-[13px] leading-snug text-muted" data-testid="world-europe">
-                  {t(nations.length - count('off') >= EUROPE_MIN_NATIONS ? 'newGame.worldEuropeOn' : 'newGame.worldEuropeOff', { min: EUROPE_MIN_NATIONS })}
-                </p>
+                <div className="rounded-xl bg-surface-2 px-3 py-2 text-[13px] leading-snug" data-testid="world-europe">
+                  <p>{t(europeOn ? 'newGame.worldEuropeOn' : 'newGame.worldEuropeOff', { min: EUROPE_MIN_NATIONS })}</p>
+                  {current && current.cups.length > 0 && (
+                    <ul className="mt-1 text-muted">
+                      {current.cups.map((cup, i) => (
+                        <li key={CONT_KINDS[i]} data-testid="world-cup">
+                          {t(cup.ties > 0 ? 'newGame.worldCupQual' : 'newGame.worldCup', { name: t(`cup.name.${CONT_KINDS[i]!}`), teams: cup.teams, matches: cup.matches, ties: cup.ties })}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {current && <p className="mt-1 text-muted" data-testid="world-clubs">{t('newGame.worldClubs', { clubs: current.clubs })}</p>}
+                </div>
+                {current && current.poolNations > 0 && (
+                  <div>
+                    <CheckRow checked={pool} onChange={setPool} testId="world-pool">
+                      {t('newGame.worldPool', { nations: current.poolNations, clubs: current.poolClubs })}
+                    </CheckRow>
+                    <p className="text-[13px] leading-snug text-muted">{t('newGame.worldPoolHint')}</p>
+                  </div>
+                )}
                 {nations.map((n) => (
                   <div key={n.id} data-testid="world-nation">
                     <p className="mb-1 text-[14px]">
@@ -153,19 +214,27 @@ export function NewGame() {
                 <Button
                   block
                   className="min-h-12"
-                  onClick={() => setModes(Object.fromEntries(nations.map((n) => [n.id, 'cups' as LeagueMode])))}
+                  onClick={() => {
+                    setModes(Object.fromEntries(nations.map((n) => [n.id, 'cups' as LeagueMode])));
+                    setPool(true);
+                  }}
                   data-testid="world-solo"
                 >
                   {t('newGame.worldSolo')}
                 </Button>
+                <p className="-mt-2 text-[13px] leading-snug text-muted" data-testid="world-solo-result">{resultLine(outcome?.solo)}</p>
                 <Button
                   block
                   className="min-h-12"
-                  onClick={() => setModes(Object.fromEntries(nations.map((n) => [n.id, 'off' as LeagueMode])))}
+                  onClick={() => {
+                    setModes(Object.fromEntries(nations.map((n) => [n.id, 'off' as LeagueMode])));
+                    setPool(false);
+                  }}
                   data-testid="world-off"
                 >
                   {t('newGame.worldOff')}
                 </Button>
+                <p className="-mt-2 text-[13px] leading-snug text-muted" data-testid="world-off-result">{resultLine(outcome?.off)}</p>
                 <Button variant="primary" block className="h-12" onClick={() => setWorldOpen(false)} data-testid="world-done">
                   {t('common.apply')}
                 </Button>

@@ -66,7 +66,9 @@ export function settleDeal(state: GameState, player: Player, buyerId: number, se
   if (terms.fee > 0) {
     spend(buyer, L.purchases, terms.fee);
     earn(seller, L.sales, terms.fee);
-    seller.fin.transferBudget += Math.round(terms.fee * 0.7);
+    // Satış gelirinin bütçeye dönen payı mali baskıda kısılır, krizde sıfırdır (sezon bütçesiyle aynı çarpan, bkz.
+    // finance.ts `setBudgets`): krizdeki kulübün zorunlu satışı ona yeniden alım bütçesi açmaz.
+    seller.fin.transferBudget += Math.round(terms.fee * 0.7 * BALANCE.finance.stressBudget[seller.fin.stress]!);
   }
   buyer.fin.transferBudget = Math.max(0, buyer.fin.transferBudget - budgetCost(terms));
   if (terms.later > 0 && terms.months > 0) {

@@ -23,7 +23,12 @@ export const INJURIES: readonly InjuryKind[] = [
   { key: 'cruciate', weight: 1, min: 180, max: 270 },
   { key: 'concussion', weight: 3, min: 7, max: 14 },
   { key: 'back', weight: 4, min: 7, max: 25 },
+  // Hastalık: maçta ya da antrenmanda "sakatlık" olarak seçilmez (ağırlık 0); haftalık ayrı bir olasılıkla gelir.
+  { key: 'illness', weight: 0, min: 3, max: 9 },
 ];
+
+/** Hastalığın tür numarası. Oyuncu oynayamaz; dönüşünde tekrar sakatlanma riski artmaz (bkz. sim/advance.ts). */
+export const ILLNESS = 10;
 
 const WEIGHTS = INJURIES.map((i) => i.weight);
 

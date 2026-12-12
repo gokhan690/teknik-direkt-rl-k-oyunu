@@ -5,7 +5,7 @@
 
 import { watchMatch } from '../scout/scouting';
 import { BALANCE } from '../balance';
-import { applyCupResult, applyLeagueResult, fixtureRules, isNeutral, noteFirstLeg, tieContext } from '../comp/cup';
+import { applyCupResult, applyLeagueResult, fixtureRules, isNeutral, noteFirstLeg, tieContext, wipeYellowsAfter } from '../comp/cup';
 import { stakeOutcome } from '../comp/tie';
 import { coachOf } from '../career/managers';
 import { planMatch } from '../career/matchPlan';
@@ -14,17 +14,18 @@ import { deriveRng } from '../core/rng';
 import { earn, L, spend } from '../finance/ledger';
 import { attendance, matchdayIncome } from '../finance/tickets';
 import { POS_LINE } from '../model/attrs';
-import type { Club, Fixture, GameState, Player } from '../model/state';
+import type { Club, Fixture, GameState, Player, Tactic } from '../model/state';
 import { createMatch, playToEnd } from '../match/engine';
 import { matchRatings, minutesPlayed, positionPlayed } from '../match/rating';
+import { planLog } from '../match/planLog';
 import { penSideOfMatch } from '../match/shootout';
 import { CT, EV, SHOT, type MatchReport, type MatchState, type ReportPlayer } from '../match/types';
 import { injuryDays } from '../player/injury';
 import { pickLineup } from '../tactics/select';
-import { tacticProblems } from '../tactics/tactic';
+import { cloneTactic, tacticProblems } from '../tactics/tactic';
 import { physioFactor } from '../staff/staff';
 import { noteAppearance } from '../transfer/deal';
-import { bookCards, fixtureComp, fixtureDisc, fixtureScope, recordMatch, serveBan, statLine, yellowLimitOf } from '../player/stats';
+import { bookCards, cardRulesOf, fixtureComp, fixtureDisc, fixtureScope, recordMatch, serveBan, statLine, yellowLimitOf } from '../player/stats';
 import { benchFor, canPlay, findPlayer, squadOf } from '../world/lookup';
 import { addInboxItem } from './inbox';
 
@@ -56,6 +57,34 @@ export function prepareLineup(state: GameState, club: Club, disc = 0): void {
   if (club.tactic.bench.length > bench) club.tactic.bench.length = bench;
 }
 
+/**
+ * Kullanıcının bu maçta sahaya çıkacağı taktik: "yalnızca bu maç" için kurulmuş plan varsa o, yoksa kalıcı
+ * taktik. Tek maçlık plan kalıcı taktikle aynı dizilişteyse ilk 11, yedekler, kaptan ve duran top oyuncuları
+ * kalıcı taktikten alınır (plan kurulduktan sonra yapılan kadro değişiklikleri geçerli kalsın); diziliş farklıysa
+ * ve tek maçlık planın kadrosu artık geçerli değilse plan yok sayılır.
+ */
+function userTacticFor(state: GameState, club: Club, disc: number): Tactic {
+  const once = state.user.oneOff;
+  const base = club.tactic;
+  if (!once) return cloneTactic(base);
+  const next = cloneTactic(once);
+  if (next.formation === base.formation && next.variant === base.variant) {
+    next.slots.forEach((slot, i) => (slot.player = base.slots[i]!.player));
+    next.bench = [...base.bench];
+    next.captain = base.captain;
+    next.pens = base.pens;
+    next.freeKicks = base.freeKicks;
+    next.corners = base.corners;
+    return next;
+  }
+  const ids = new Set(club.squad);
+  const problems = tacticProblems(next, ids, (id) => {
+    const p = findPlayer(state, id);
+    return p !== undefined && canPlay(state, club, p, disc);
+  });
+  return problems.length > 0 ? cloneTactic(base) : next;
+}
+
 export function setupMatch(state: GameState, fixture: Fixture, verbose: boolean, auto: [boolean, boolean]): MatchState {
   const home = state.clubs[fixture.home]!;
   const away = state.clubs[fixture.away]!;
@@ -66,6 +95,9 @@ export function setupMatch(state: GameState, fixture: Fixture, verbose: boolean,
   const homePlan = planMatch(state, home, away, true, fixture);
   const awayPlan = planMatch(state, away, home, false, fixture);
   const tieAgg = fixture.cup >= 0 ? tieContext(state, fixture) : null;
+  // Kullanıcının tarafı: yardımcı hoca orada yalnızca zorunlu işleri yapar, oyun planına dokunmaz (bkz. aiTick).
+  const hands = home.id === state.user.clubId ? 0 : away.id === state.user.clubId ? 1 : -1;
+  if (hands >= 0) (hands === 0 ? homePlan : awayPlan).tactic = userTacticFor(state, hands === 0 ? home : away, disc);
   return createMatch({
     fixture: fixture.id,
     seed: state.meta.seed,
@@ -82,6 +114,7 @@ export function setupMatch(state: GameState, fixture: Fixture, verbose: boolean,
     drills: [home.regime.focus, away.regime.focus],
     neutral: isNeutral(state, fixture),
     today: state.today,
+    hands,
     // Turu belirleyen kupa maçı: toplam skor eşit biterse uzatma oynanır.
     ...(tieAgg ? { tieAgg } : {}),
   });
@@ -101,6 +134,8 @@ export function applyMatchResult(
   const [hg, ag] = ms.score;
   const userClub = state.user.clubId;
   const involvesUser = home.id === userClub || away.id === userClub;
+  // Yalnızca bu maç için kurulan plan maçla birlikte biter.
+  if (involvesUser) state.user.oneOff = null;
 
   fixture.played = true;
   fixture.hg = hg;
@@ -128,6 +163,8 @@ export function applyMatchResult(
   const compKey = fixtureComp(fixture);
   const disc = fixtureDisc(state, fixture);
   const yellowLimit = yellowLimitOf(state, fixture);
+  // Kırmızı kart cezası ve taşınma kuralı maçın oynandığı yarışmanın o sezonki kuralıdır.
+  const cards = cardRulesOf(state, fixture);
   // Maça çıkmayan cezalıların o kapsamdaki cezası bir maç azalır (yeni cezalar eklenmeden önce).
   const played = new Set<number>();
   for (const mp of ms.players) if (mp.onAt >= 0) played.add(mp.id);
@@ -151,8 +188,8 @@ export function applyMatchResult(
     const rating = ratings[index]!;
     if (mp.onAt >= 0) {
       // İstatistik hem sezon toplamına hem de o gün forması giyilen kulüp + yarışma satırına yazılır.
-      const conceded = mp.side === 0 ? ag : hg;
-      const clean = conceded === 0 && mins >= 45 && pos >= 0 && POS_LINE[pos]! <= 1;
+      // Gol yememe hanesi oyuncunun sahada olduğu süreye bakar: çıkan kaleciyi / savunmacıyı sonraki goller etkilemez.
+      const clean = mp.c[CT.conceded] === 0 && mins >= 45 && pos >= 0 && POS_LINE[pos]! <= 1;
       const line = statLine(p, mp.side === 0 ? home.id : away.id, scope, compKey);
       // Birkaç dakika oynayan yedeğin puanı sezon ortalamasına ve form listesine yazılmaz (bkz. rating.minRated).
       const counted = mins >= BALANCE.rating.minRated;
@@ -178,7 +215,7 @@ export function applyMatchResult(
       p.morale = Math.max(0, Math.min(100, p.morale + delta + (rating >= 75 ? 1 : rating < 60 ? -1 : 0)));
 
       // Kartlar ve ceza.
-      const ban = bookCards(p, mp.yellow, mp.red, disc, yellowLimit, S.redBan);
+      const ban = bookCards(p, mp.yellow, mp.red, disc, yellowLimit, cards.redBan, cards.carryRed);
       if (ban === 2 && p.clubId === userClub) addInboxItem(state, 'inbox.suspended', { player: `${p.first} ${p.last}`, matches: p.susp[disc]! }, { t: 'player', id: p.id });
       if (ban === 1 && p.clubId === userClub) addInboxItem(state, 'inbox.suspendedYellows', { player: `${p.first} ${p.last}` }, { t: 'player', id: p.id });
       if (mp.injury >= 0) {
@@ -199,6 +236,8 @@ export function applyMatchResult(
       });
     }
   });
+  // Kartlar işlendikten sonra: bu maç kupanın kuralındaki turu bitirdiyse tek sarılar silinir.
+  wipeYellowsAfter(state, fixture);
 
   const report: MatchReport = {
     fixture: fixture.id,
@@ -214,6 +253,7 @@ export function applyMatchResult(
     att: fixture.att,
     shootout: pens && involvesUser ? { score: [pens.score[0], pens.score[1]], kicks: pens.kicks.map((k) => ({ ...k })) } : null,
     reg: ms.reg.length === 2 ? [ms.reg[0]!, ms.reg[1]!] : [],
+    plans: involvesUser ? planLog(ms) : [],
   };
   if (involvesUser) state.lastMatch = report;
   return report;

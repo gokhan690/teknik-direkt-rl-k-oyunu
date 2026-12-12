@@ -358,7 +358,7 @@ describe('C13 maç ve transfer olayları basın hafızasına bağlanır', () => 
     pick(state, star.id, false);
     // Yeni transfer: on gün önce bonservisle gelmiş, ilk 11'de.
     const signing = all.find((p) => p.id !== star.id && lineup().has(p.id) && ageOn(p.birth, state.today) > P.youthAge)!;
-    signing.deals.push({ day: state.today - 10, from: 1, to: 0, fee: 1_500_000, kind: 'transfer', value: signing.value });
+    signing.deals.push({ day: state.today - 10, from: 1, to: 0, fee: 1_500_000, kind: 'transfer', value: signing.value, later: 0, months: 0, bonus: 0, sellOn: 0 });
     // Genç oyuncu: 21 yaşını geçmemiş, yıldız değil.
     const young = all.slice(P.starTop).find((p) => ageOn(p.birth, state.today) <= P.youthAge && p.deals.every((d) => d.to !== 0 || d.kind === 'youth'))!;
     for (const p of [star, signing, young]) neutral(p);

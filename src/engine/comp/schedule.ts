@@ -215,3 +215,210 @@ export function roundDays(year: number, weekday: number, rounds: number): Day[] 
   }
   return days;
 }
+
+// --- ligler başlangıç ---
+/**
+ * Hafif ligin fikstürü: kulüp sayısı tek olabilir (her turda bir kulüp boş geçer). Çift devre, kulüp başına en az
+ * `target` maç olana dek tekrarlanır. Dönen `rounds` takvimdeki tur sayısıdır (boş geçilen turlar dahil).
+ */
+export function lightRoundRobin(teams: readonly number[], rng: Rng, target: number): { pairings: Pairing[]; rounds: number } {
+  const n = teams.length;
+  if (n < 2) return { pairings: [], rounds: 0 };
+  const slots = n % 2 === 0 ? [...teams] : [...teams, -1];
+  const cycle = doubleRoundRobin(slots, rng);
+  const perCycle = (slots.length - 1) * 2;
+  const cycles = Math.max(1, Math.ceil(target / ((n - 1) * 2)));
+  const pairings: Pairing[] = [];
+  for (let c = 0; c < cycles; c++) {
+    for (const p of cycle) if (p.home >= 0 && p.away >= 0) pairings.push({ round: p.round + c * perCycle, home: p.home, away: p.away });
+  }
+  return { pairings, rounds: perCycle * cycles };
+}
+
+/** Hafif ligin tur günleri: tam bir lig takvimine (`calendar` tur) eşit aralıklarla yayılır. */
+export function spreadDays(year: number, weekday: number, rounds: number, calendar = 34): Day[] {
+  const days = roundDays(year, weekday, Math.max(rounds, calendar));
+  const out: Day[] = [];
+  for (let r = 0; r < rounds; r++) out.push(days[Math.floor((r * days.length) / rounds)]!);
+  return out;
+}
+
+interface PotEdge {
+  round: number;
+  /** Ev sahibi ve deplasman yuvası: torba * büyüklük + sıra. */
+  home: number;
+  away: number;
+}
+
+/**
+ * Torbalı lig aşamasının iskeleti (yuvalar arasında). Yalnızca resmî iki düzen kurulur:
+ *  - 4 torba × 9 takım, 8 maç: her takım her torbadan (kendi torbası dahil) iki rakiple, birine içeride birine
+ *    dışarıda oynar. Beş maç günü torbalar arası tam eşleşmedir; üç karma maç gününde her torbanın altı takımı
+ *    kendi torbasında, üç takımı karşı torbayla oynar.
+ *  - 6 torba × 6 takım, 6 maç: her takım her torbadan (kendi torbası dahil) bir rakiple oynar.
+ * Başka ölçüde null döner (kura torbasız çekilir).
+ */
+function potSkeleton(pots: number, size: number, matches: number, rng: Rng): PotEdge[] | null {
+  const at = (pot: number, index: number) => pot * size + (((index % size) + size) % size);
+  const edges: PotEdge[] = [];
+  if (pots === 4 && size === 9 && matches === 8) {
+    const role = rng.shuffle([0, 1, 2, 3]);
+    const rounds = rng.shuffle([1, 2, 3, 4, 5, 6, 7, 8]);
+    const p = (r: number) => role[r]!;
+    // Çift maçlı torba çiftleri: (0,1) ile (2,3) ve (0,2) ile (1,3). İki kayma farklı rakip verecek biçimde seçilir.
+    const double = (round1: number, round2: number, x: number, y: number) => {
+      const a = rng.int(0, size - 1);
+      let b = rng.int(0, size - 1);
+      if ((a + b) % size === 0) b = (b + 1) % size;
+      for (let i = 0; i < size; i++) {
+        edges.push({ round: round1, home: at(p(x), i), away: at(p(y), i + a) });
+        edges.push({ round: round2, home: at(p(y), i), away: at(p(x), i + b) });
+      }
+    };
+    double(rounds[0]!, rounds[1]!, 0, 1);
+    double(rounds[0]!, rounds[1]!, 2, 3);
+    double(rounds[2]!, rounds[3]!, 0, 2);
+    double(rounds[2]!, rounds[3]!, 1, 3);
+    // Tek tam eşleşmeli çiftler: (0,3) ve (1,2); ikinci rakip karma maç günlerinden gelir (kayma 3'ün katı değildir).
+    const single = (x: number, y: number) => {
+      const a = rng.int(0, 2) * 3 + rng.int(1, 2);
+      for (let i = 0; i < size; i++) edges.push({ round: rounds[4]!, home: at(p(x), i), away: at(p(y), i + a) });
+      for (let r = 0; r < 3; r++) {
+        const c = rng.int(0, 2) * 3;
+        for (let i = r; i < size; i += 3) edges.push({ round: rounds[5 + r]!, home: at(p(y), i + c), away: at(p(x), i) });
+      }
+    };
+    single(0, 3);
+    single(1, 2);
+    for (let r = 0; r < 3; r++) {
+      for (let pot = 0; pot < 4; pot++) for (let i = (r + 1) % 3; i < size; i += 3) edges.push({ round: rounds[5 + r]!, home: at(pot, i), away: at(pot, i + 1) });
+    }
+    return edges;
+  }
+  if (pots === 6 && size === 6 && matches === 6) {
+    const role = rng.shuffle([0, 1, 2, 3, 4, 5]);
+    const rounds = rng.shuffle([1, 2, 3, 4, 5, 6]);
+    for (let r = 0; r < 5; r++) {
+      const pairs: [number, number][] = [[5, r], [(r + 1) % 5, (r + 4) % 5], [(r + 2) % 5, (r + 3) % 5]];
+      for (const [x, y] of pairs) {
+        const a = rng.int(0, size - 1);
+        for (let i = 0; i < size; i++) edges.push({ round: rounds[r]!, home: at(role[x]!, i), away: at(role[y]!, i + a) });
+      }
+    }
+    for (let pot = 0; pot < 6; pot++) for (let i = 0; i < 3; i++) edges.push({ round: rounds[5]!, home: at(pot, i), away: at(pot, i + 3) });
+    return edges;
+  }
+  return null;
+}
+
+/**
+ * Torbalı lig aşaması kurası (2026/27 düzeni). `pots`: torbalar, güçlüden zayıfa; her torba eşit büyüklüktedir.
+ * Takımlar torbalarının yuvalarına rastgele oturur; aynı kümeden (ülkeden) iki takım eşleşmesin ve bir takım
+ * aynı kümeden en çok `cap` rakiple oynasın diye torba içinde yer değiştirilerek aranır (`search` adım). Kısıtlar
+ * olabildiğince tutulur. 8 maçlı düzende ev/deplasman dengesi iskeletten gelir (her torbaya karşı bir iç, bir dış
+ * saha); 6 maçlı düzende eşleşmeler yarı yarıya yönlendirilir. Desteklenmeyen ölçüde null döner.
+ */
+export function pottedPhase(
+  pots: readonly (readonly number[])[], matches: number, rng: Rng, groupOf: (team: number) => number, cap = 2, search = 400,
+): Pairing[] | null {
+  const size = pots[0]?.length ?? 0;
+  if (pots.some((pot) => pot.length !== size)) return null;
+  let bestOut: Pairing[] | null = null;
+  let bestCost = -1;
+  // Birkaç bağımsız deneme (yeni iskelet, yeni oturma düzeni): yerel arama çabuk durulur, yeniden başlamak daha etkilidir.
+  const tries = 6;
+  for (let attempt = 0; attempt < tries && bestCost !== 0; attempt++) {
+    const edges = potSkeleton(pots.length, size, matches, rng);
+    if (!edges) return null;
+    const seat: number[] = [];
+    for (const pot of pots) seat.push(...rng.shuffle([...pot]));
+    const found = seatSearch(edges, seat, size, rng, groupOf, cap, Math.ceil(search / tries));
+    if (bestCost >= 0 && found >= bestCost) continue;
+    bestCost = found;
+    bestOut = edges.map((e) => ({ round: e.round, home: seat[e.home]!, away: seat[e.away]! }));
+    if (matches === 6) orientPairings(seat, seat, bestOut);
+  }
+  bestOut?.sort((a, b) => a.round - b.round);
+  return bestOut;
+}
+
+/** Torba içi yer değiştirmelerle kısıt ihlalini azaltır; `seat` en iyi yerleşimle güncellenir, kalan maliyet döner. */
+function seatSearch(
+  edges: readonly PotEdge[], seat: number[], size: number, rng: Rng, groupOf: (team: number) => number, cap: number, steps: number,
+): number {
+  // Kümeler 0..G-1 olarak numaralanır; sayaçlar düz dizide tutulur (kura sezonda üç kez çekilir, hızlı olmalıdır).
+  const ids = new Map<number, number>();
+  const groupAt: number[] = seat.map((team) => {
+    const key = groupOf(team);
+    if (!ids.has(key)) ids.set(key, ids.size);
+    return ids.get(key)!;
+  });
+  const groups = ids.size;
+  const versus = new Uint8Array(seat.length * groups);
+  const bad = new Uint8Array(seat.length);
+  const cost = (mark: boolean): number => {
+    let sum = 0;
+    versus.fill(0);
+    if (mark) bad.fill(0);
+    for (const e of edges) {
+      const gh = groupAt[e.home]!;
+      const ga = groupAt[e.away]!;
+      if (gh === ga) {
+        sum += 100;
+        if (mark) bad[e.home] = bad[e.away] = 1;
+      }
+      // Sınırı aşan eşleşmenin iki ucu da aday olur: fazlalık çoğu kez rakibin yeri değişince çözülür.
+      if (++versus[e.home * groups + ga]! > cap) {
+        sum += 1;
+        if (mark) bad[e.home] = bad[e.away] = 1;
+      }
+      if (++versus[e.away * groups + gh]! > cap) {
+        sum += 1;
+        if (mark) bad[e.home] = bad[e.away] = 1;
+      }
+    }
+    return sum;
+  };
+  const swap = (a: number, b: number) => {
+    const t = seat[a]!;
+    seat[a] = seat[b]!;
+    seat[b] = t;
+    const g = groupAt[a]!;
+    groupAt[a] = groupAt[b]!;
+    groupAt[b] = g;
+  };
+  let current = cost(true);
+  let best = [...seat];
+  let bestCost = current;
+  for (let step = 0; step < steps && bestCost > 0; step++) {
+    const list: number[] = [];
+    for (let i = 0; i < bad.length; i++) if (bad[i]) list.push(i);
+    const slot = list[rng.int(0, list.length - 1)]!;
+    const base = Math.floor(slot / size) * size;
+    let pick = -1;
+    let pickCost = -1;
+    const first = rng.int(0, size - 1);
+    for (let n = 0; n < size; n++) {
+      const k = base + ((first + n) % size);
+      if (k === slot) continue;
+      swap(slot, k);
+      const c = cost(false);
+      swap(slot, k);
+      if (pick < 0 || c < pickCost) {
+        pick = k;
+        pickCost = c;
+      }
+    }
+    // Kötüleştiren takas çoğunlukla yapılmaz; ara sıra yapılır (yerel en iyiden çıkmak için). En iyi yerleşim saklanır.
+    if (pickCost > current && rng.float() >= 0.2) continue;
+    swap(slot, pick);
+    current = cost(true);
+    if (current < bestCost) {
+      bestCost = current;
+      best = [...seat];
+    }
+  }
+  for (let i = 0; i < seat.length; i++) seat[i] = best[i]!;
+  return bestCost;
+}
+// --- ligler son ---

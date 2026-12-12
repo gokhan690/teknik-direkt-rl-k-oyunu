@@ -98,7 +98,7 @@ function buildSample(): GameState {
   game.clubs[0]!.loanedOut.push(loaned.id);
   loaned.clubId = 1;
   club.squad.push(loaned.id);
-  loaned.loan = { from: 0, until: game.today + 200, share: 60, option: 250_000 };
+  loaned.loan = { from: 0, owner: null, until: game.today + 200, share: 60, option: 250_000 };
   others[2]!.pre = { club: 1, terms: { ...terms } };
   game.transfers.installments.push({ from: 1, to: 0, amount: 100, left: 6 });
   game.transfers.clauses.push({ kind: 0, player: others[3]!.id, payer: 0, to: 2, value: 10, left: 0 });

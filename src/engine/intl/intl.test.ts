@@ -8,6 +8,7 @@ import { runQuery } from '../sim/queries';
 import type { GameState } from '../model/state';
 import { newGame, newWorldGame, play, playUntilSeason, resolveStop } from '../testkit';
 import { isAvailable } from '../world/lookup';
+import { packOf } from '../world/pack';
 import { callUp, missingLevel, qualifierPlan, qualifierRounds, roundRobin, STAGE } from './intl';
 
 const I = BALANCE.intl;
@@ -80,7 +81,7 @@ describe('milli takımlar', () => {
     expect(days.filter((d) => d < lastClub)).toHaveLength(I.breaks.length);
     expect(days).toHaveLength(6);
     const view = runQuery(state, 'intl', {});
-    expect(view.cycle).toEqual({ from: state.season, finalsYear: state.season + 2, phase: 1, phases: 2, finals: false });
+    expect(view.cycle).toEqual({ from: state.season, finalsYear: state.season + 2, phase: 1, phases: 2, finals: false, kind: 0, summer: 0 });
     for (let n = 0; n < 6; n++) {
       const squad = callUp(state, n);
       expect(squad).toHaveLength(I.squad);
@@ -198,26 +199,48 @@ describe('milli takımlar', () => {
         expect(last.season).toBe(season);
         expect(last.winner).not.toBe(last.runnerUp);
         const semis = played.filter((f) => f.stage === STAGE.semi);
+        const quarters = played.filter((f) => f.stage === STAGE.quarter);
         const final = played.find((f) => f.stage === STAGE.final)!;
         const top = [...state.intl.table].sort((a, b) => b.pts - a.pts || b.gf - b.ga - (a.gf - a.ga) || b.gf - a.gf || a.nation - b.nation).slice(0, 4).map((r) => r.nation);
-        expect(semis.flatMap((f) => [f.home, f.away]).sort()).toEqual([...top].sort());
+        // Dört sezonluk dönem: ilk döngü kıta turnuvasına (yarı final + final), ikincisi dünya turnuvasına çıkar
+        // (ilk dört + kıta dışından dört konuk: çeyrek final, yarı final, final).
+        const world = k === 3;
+        expect(runQuery(state, 'intl', {}).cycle).toMatchObject({ kind: world ? 1 : 0, summer: world ? 2 : 1 });
+        expect(quarters).toHaveLength(world ? 4 : 0);
+        const field = [...top];
+        if (world) {
+          expect(quarters.map((f) => f.home)).toEqual(top);
+          const guests = quarters.map((f) => f.away);
+          expect(new Set(guests).size).toBe(4);
+          for (const guest of guests) {
+            expect(guest).toBeGreaterThanOrEqual(6);
+            expect(packOf(state).nations[guest]!.coefRank).toBeUndefined();
+          }
+          field.push(...guests);
+          const winners = quarters.map((f) => (f.hg !== f.ag ? (f.hg > f.ag ? f.home : f.away) : f.pens === 1 ? f.away : f.home));
+          expect(semis.flatMap((f) => [f.home, f.away]).sort((a, b) => a - b)).toEqual([...winners].sort((a, b) => a - b));
+          expect(quarters[0]!.day).toBeLessThan(semis[0]!.day - 2);
+          expect(last.season).toBe(season);
+        } else expect(semis.flatMap((f) => [f.home, f.away]).sort()).toEqual([...top].sort());
+        const rest = world ? I.restWorld : I.restFinals;
         // Turnuva oynayan kadrolar izindedir ve sezon açıldıktan sonra döner; turnuvaya çıkamayan ülkelerin oyuncusu izinde değildir.
         expect(leave.length).toBeGreaterThan(60);
-        expect(leave.every((p) => top.includes(p.nation))).toBe(true);
-        // Final kadrosundakiler finalden, yarı finalden sonra kadrodan çıkanlar (sakatlık) yarı finalden itibaren izinlidir.
+        expect(leave.every((p) => field.includes(p.nation))).toBe(true);
+        // Final kadrosundakiler finalden, daha önce elenenler ya da kadrodan çıkanlar (sakatlık) son maçlarından itibaren izinlidir.
         const inFinal = new Set([...state.intl.squads[final.home]!, ...state.intl.squads[final.away]!]);
         const finalists = leave.filter((p) => inFinal.has(p.id));
         expect(finalists.length).toBeGreaterThan(30);
-        expect(finalists.every((p) => p.away === final.day + I.restFinals)).toBe(true);
+        expect(finalists.every((p) => p.away === final.day + rest)).toBe(true);
         expect(finalists[0]!.away).toBeGreaterThan(newYear + 14);
-        const semiDay = semis[0]!.day;
-        expect(leave.filter((p) => !inFinal.has(p.id)).every((p) => p.away === semiDay + I.restFinals)).toBe(true);
+        const earlier = new Set([semis[0]!.day + rest, ...(world ? [quarters[0]!.day + rest] : [])]);
+        expect(leave.filter((p) => !inFinal.has(p.id)).every((p) => earlier.has(p.away))).toBe(true);
       }
       expect(stateProblems(state)).toEqual([]);
       const loaded = deserializeGame(serializeGame(state));
       expect(loaded.players.map((p) => p.away)).toEqual(state.players.map((p) => p.away));
       until(newYear);
     }
-    expect(state.news.filter((n) => n.key === 'news.intlChampion').length).toBeGreaterThanOrEqual(1);
+    expect(state.news.filter((n) => n.key === 'news.intlChampion').length + state.news.filter((n) => n.key === 'news.intlWorldChampion').length).toBeGreaterThanOrEqual(1);
+    expect(state.intl.history.map((h) => h.season)).toEqual([first + 1, first + 3]);
   }, 480000);
 });

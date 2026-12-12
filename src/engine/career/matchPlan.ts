@@ -21,6 +21,8 @@ import { A, P } from '../model/attrs';
 import { returnLegOf } from '../comp/cup';
 import type { Club, Duty, Fixture, GameState, Player, Tactic } from '../model/state';
 import { ratingAt } from '../player/rating';
+import { layoutOf } from '../tactics/formations';
+import { applyPlan, PLAN, planOfDials } from '../tactics/plans';
 import { cloneTactic } from '../tactics/tactic';
 import { findPlayer } from '../world/lookup';
 import { COACH } from '../match/types';
@@ -57,6 +59,18 @@ export interface MatchPlan {
    * hoca maç içinde gördüğüne göre bu plan kararlarını geri alabilir.
    */
   read: number[];
+  /**
+   * Maça çıkılan oyun planı (bkz. tactics/plans.ts PLAN): menajerin o maç için vardığı takım ayarlarından
+   * okunur ve oyuncu görevleriyle hareketlerine aynı plan kurucuyla yazılır. Kullanıcının kulübünde ve
+   * menajersiz kulüpte taktikte ne yazıyorsa odur (dokunulmaz).
+   */
+  plan: number;
+  /**
+   * Rakibin hangi planla çıkacağına dair tahmin (PLAN; tahmin yoksa -1). Yalnızca rakibin geçmiş maçlarda
+   * sahada gösterdiği oyundan (ya da hocasının bilinen anlayışından) çıkarılır; rakibin bu maç için seçtiği
+   * plan okunmaz.
+   */
+  guess: number;
   /** Karar kaydı: gözleme dayanan plan kararları [COACH türü, n, of, …]. */
   log: number[];
 }
@@ -138,7 +152,7 @@ export function planMatch(state: GameState, club: Club, opponent: Club, home: bo
   const manager = club.id === state.user.clubId ? undefined : managerOf(state, club);
   const edge = xiStrength(state, club.tactic) / xiStrength(state, opponent.tactic) - 1;
   const notes: PlanNote[] = [];
-  if (!manager) return { tactic, notes, edge, estimate: null, read: [0, 0, 0, 0], log: [] };
+  if (!manager) return { tactic, notes, edge, estimate: null, read: [0, 0, 0, 0], plan: tactic.plan, guess: -1, log: [] };
   const a = (manager.adapt - 1) / 4;
   const r = (manager.risk - 3) / 2;
   // Rakibin ilk 11'i açıklanmıştır (dizilişteki oyuncular ve mevkileri); talimatları gizlidir.
@@ -219,10 +233,11 @@ export function planMatch(state: GameState, club: Club, opponent: Club, home: bo
   // Rövanş dersi (uyumlu menajer): ilk maçta tehlike yediği kanadı maça kapalı başlatır, tehlike yarattığı
   // kanada yüklenir. Ders, kâğıt üstündeki zayıf bek hesabından önce gelir: sahada görülen daha değerlidir.
   let learned = false;
+  let guarded = -1;
   if (leg && manager.adapt >= K.adaptFrom) {
     const hurt = standoutLane(leg.conceded);
     if (hurt >= 0) {
-      guardLane(tactic, hurt);
+      guarded = hurt;
       set('guard', hurt === 0 ? 1 : 2, 'lessonGuard');
     }
     const found = standoutLane(leg.created);
@@ -247,7 +262,63 @@ export function planMatch(state: GameState, club: Club, opponent: Club, home: bo
       if (tactic.flank !== 0 && tactic.focus === 2) tactic.focus = 0;
     }
   }
-  return { tactic, notes, edge, estimate: seen, read, log };
+
+  // Oyun planı: menajerin bu maç için vardığı takım ayarları hangi plana denk geliyorsa oyuncu görevleri ve
+  // hareketleri o planın kurucusundan yazılır (takım ayarlarına dokunulmaz; kullanıcıyla aynı kurucu). Güçlü
+  // kanat yüklenilen kanattır, yoksa kanat oyuncusu daha iyi olan taraf; kontrada ilk hedef santrforun
+  // yapısına göre seçilir (güçlü ve hava topuna hâkim: ayağa, hızlı: arkaya).
+  const plan = planOfDials(tactic);
+  const mirror = tactic.flank === 2 ? 1 : tactic.flank === 1 ? 0 : strongSide(state, tactic);
+  applyPlan(tactic, plan, { dials: false, mirror, outlet: plan === PLAN.counter ? outletFor(state, tactic) : -1, force: true });
+  // Rövanş dersi plandan sonra uygulanır: kapatılan kanadın beki ve kanadı plan ne derse desin geride başlar.
+  if (guarded >= 0) guardLane(tactic, guarded);
+  // Rakibin planına dair tahmin: yalnızca sahada görülenlerden.
+  const guess = guessPlan(seen);
+  if (guess >= 0 && seen.source === SOURCE.matches) log.push(COACH.planGuess, Math.max(seen.seen[1]!, seen.seen[2]!), seen.of);
+  return { tactic, notes, edge, estimate: seen, read, plan, guess, log };
+}
+
+/** İlk 11'de sağ kanat oyuncuları soldakilerden belirgin iyiyse 1 (plan sağa çevrilir), değilse 0. */
+function strongSide(state: GameState, tactic: Tactic): number {
+  const layout = layoutOf(tactic);
+  let left = 0;
+  let right = 0;
+  for (let i = 1; i < tactic.slots.length; i++) {
+    const slot = tactic.slots[i]!;
+    const at = layout[i];
+    if (!at || slot.player === null || at.x === 0.5) continue;
+    const p = findPlayer(state, slot.player);
+    if (!p) continue;
+    const wide = Math.abs(at.x - 0.5) >= 0.25 ? ratingAt(p.attrs, p.pos, slot.pos) : 0;
+    if (at.x < 0.5) left += wide;
+    else right += wide;
+  }
+  return right > left * K.sideMargin ? 1 : 0;
+}
+
+/** Kontrada ilk hedef: santrfor güç ve hava topuyla öne çıkıyorsa 2 (ayağa), hızıyla öne çıkıyorsa 1 (arkaya). */
+function outletFor(state: GameState, tactic: Tactic): number {
+  let best: Player | undefined;
+  for (const slot of tactic.slots) {
+    if (slot.pos !== P.ST || slot.player === null) continue;
+    const p = findPlayer(state, slot.player);
+    if (p && (!best || p.ca > best.ca)) best = p;
+  }
+  if (!best) return 1;
+  const hold = best.attrs[A.strength]! + best.attrs[A.jumping]! + best.attrs[A.firstTouch]!;
+  const run = best.attrs[A.pace]! + best.attrs[A.acceleration]! + best.attrs[A.offTheBall]!;
+  return hold > run ? 2 : 1;
+}
+
+/**
+ * Rakibin geçmişte gösterdiği oyundan plan tahmini: yoğun pres → önde baskı; kısa pas ve düşük pres → rölanti;
+ * uzun pas ve düşük pres → kontra; belirgin bir şey görülmediyse -1.
+ */
+function guessPlan(seen: StyleEstimate): number {
+  if (seen.pressing === 3) return PLAN.press;
+  if (seen.passing === 1 && seen.pressing === 1) return PLAN.hold;
+  if (seen.passing === 3 && seen.pressing === 1) return PLAN.counter;
+  return -1;
 }
 
 /** Rövanş beklentisi: rakibin ne yapmasının beklendiği. `to`: mentalitede yön (+1 açılır, −1 kapanır), kanatta taraf (1 sol, 2 sağ; rakibin bakışıyla). */

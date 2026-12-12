@@ -7,7 +7,7 @@
  */
 
 import { BALANCE } from '../balance';
-import { ageOn, fromYmd } from '../core/gameDate';
+import { ageOn, fromYmd, toYmd } from '../core/gameDate';
 import { deriveRng } from '../core/rng';
 import { H } from '../model/attrs';
 import type { Club, Contract, ContractTerms, GameState, Offer, Player, SquadRole } from '../model/state';
@@ -19,6 +19,7 @@ import { packNation } from '../world/pack';
 
 export { splitDemand };
 import { squadOf } from '../world/lookup';
+import { contractClubOf } from './owner';
 
 const C = BALANCE.contract;
 const T = BALANCE.transfer;
@@ -53,7 +54,7 @@ export function clubAppeal(state: GameState, club: Club): number {
 /** Oyuncu bu kulübe gitmeyi düşünür mü (çekicilik farkı). */
 export function isInterested(state: GameState, player: Player, club: Club): boolean {
   if (player.clubId === null) return true;
-  const current = state.clubs[player.loan ? player.loan.from : player.clubId]!;
+  const current = state.clubs[contractClubOf(player)!]!;
   return current.id === club.id || clubAppeal(state, club) >= clubAppeal(state, current) * T.minRepRatio;
 }
 
@@ -61,7 +62,7 @@ export function isInterested(state: GameState, player: Player, club: Club): bool
 export function wageDemandFor(state: GameState, player: Player, club: Club): number {
   const pay = clubPay(state, club);
   let demand = wageDemand(player, state.today) * pay;
-  const owner = player.loan ? player.loan.from : player.clubId;
+  const owner = contractClubOf(player);
   if (player.contract) {
     const veteran = ageOn(player.birth, state.today) >= 31;
     const floor = veteran ? C.veteranFloor : owner === club.id ? C.renewFloor : C.moveRaise;
@@ -90,13 +91,98 @@ export function standardTerms(state: GameState, player: Player, club: Club, year
   return { wage: split.wage, years, role: r, signing: 0, appFee: split.appFee, goalBonus: split.goalBonus, clause: 0 };
 }
 
-/** Şartlardan sözleşme kaydı. `extraYears`: sezonun ikinci yarısında yapılan yenilemede süre bir yıl ileri sayılır. */
+/**
+ * Şartlardan sözleşme kaydı. `extraYears`: sezonun ikinci yarısında yapılan yenilemede süre bir yıl ileri sayılır.
+ * Yeni sözleşme sabit ücretlidir ve kendi kaydıdır: önceki sözleşmenin tarifesi, menajer payı, opsiyonu ve
+ * "açıklanan sözleşme" işareti taşınmaz.
+ */
 export function makeContract(state: GameState, terms: ContractTerms, extraYears = 0): Contract {
   return {
     wage: Math.round(terms.wage), start: state.today, end: contractEnd(state, terms.years + extraYears), role: terms.role,
     clause: terms.clause > 0 ? Math.round(terms.clause) : null, signing: Math.round(terms.signing),
     appFee: Math.round(terms.appFee), goalBonus: Math.round(terms.goalBonus),
+    steps: [], wageSeason: state.season, agentBp: 0, option: 0, disclosed: false,
   };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Sezona göre ücret, menajer payı, opsiyon
+
+/**
+ * Sözleşmenin `season` sezonundaki haftalık ücreti: tarifede o sezonun, yoksa en yakın önceki (o da yoksa ilk)
+ * basamağı. Tarifesi olmayan (sabit ücretli) sözleşmede bugünkü ücret.
+ */
+export function wageInSeason(contract: Contract, season: number): number {
+  if (contract.steps.length === 0) return contract.wage;
+  let wage = contract.steps[0]!.wage;
+  for (const step of contract.steps) if (step.season <= season) wage = step.wage;
+  return wage;
+}
+
+/** Sözleşmenin son sezonu (başladığı yıl): 30 Haziran 2030'da biten sözleşmenin son sezonu 2029'dur. */
+export function lastSeasonOf(contract: Contract): number {
+  const end = toYmd(contract.end);
+  return end.month >= 7 ? end.year : end.year - 1;
+}
+
+/** Bugünkü sezondan sonra yürürlüğe girecek ilk farklı ücret (sözleşme o sezonda sürüyorsa); yoksa null. */
+export function nextWageStep(contract: Contract, season: number): { season: number; wage: number } | null {
+  const last = lastSeasonOf(contract);
+  for (const step of contract.steps) {
+    if (step.season > season && step.season <= last && step.wage !== wageInSeason(contract, step.season - 1)) return { ...step };
+  }
+  return null;
+}
+
+/**
+ * Sezon devri: yürürlükte kalan her sözleşmenin ücreti yeni sezonun basamağına geçer. Ücret tarifeden **atanır**
+ * (üstüne eklenmez) ve sözleşme hangi sezonun ücretini taşıdığını tutar (`wageSeason`): aynı sezon için ikinci kez
+ * çağrılırsa hiçbir şey değişmez. Sabit ücretli sözleşmenin ücretine dokunulmaz. Değişen sözleşme sayısı ve
+ * kullanıcının kulübündeki haftalık yük farkı döner.
+ */
+export function applySeasonWages(state: GameState): { changed: number; userCount: number; userDelta: number } {
+  const out = { changed: 0, userCount: 0, userDelta: 0 };
+  for (const p of state.players) {
+    const c = p.contract;
+    if (!c || c.wageSeason >= state.season) continue;
+    c.wageSeason = state.season;
+    if (c.steps.length === 0) continue;
+    const wage = wageInSeason(c, state.season);
+    if (wage === c.wage) continue;
+    const owner = p.loan ? p.loan.from : p.clubId;
+    out.changed++;
+    if (owner === state.user.clubId) {
+      out.userCount++;
+      out.userDelta += wage - c.wage;
+    }
+    c.wage = wage;
+  }
+  return out;
+}
+
+/** Kalan sözleşme süresinde (yarından son güne kadar) ödenecek toplam ücret: tarifeye göre, sezon sezon. */
+export function remainingWages(state: GameState, contract: Contract): number {
+  let sum = 0;
+  let from = state.today + 1;
+  for (let season = state.season; from <= contract.end; season++) {
+    const until = Math.min(contract.end, fromYmd(season + 1, 6, 30));
+    if (until >= from) sum += (wageInSeason(contract, season) * (until - from + 1)) / 7;
+    from = fromYmd(season + 1, 7, 1);
+  }
+  return sum;
+}
+
+/** Menajer ücretinin haftalık karşılığı (brüt ücretin payı). */
+export function agentFee(contract: Contract): number {
+  return contract.agentBp <= 0 ? 0 : Math.round((contract.wage * contract.agentBp) / 10000);
+}
+
+/** Kulüp uzatma opsiyonunu kullanır: bitiş `option` yıl ileri gider, aynı sözleşme (ücret, tarife, primler) sürer. */
+export function exerciseOption(contract: Contract): void {
+  if (contract.option <= 0) return;
+  const end = toYmd(contract.end);
+  contract.end = fromYmd(end.year + contract.option, end.month, end.day);
+  contract.option = 0;
 }
 
 function money(value: number): boolean {

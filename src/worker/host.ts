@@ -6,9 +6,10 @@
 
 import {
   acceptCounter, acknowledgeSeasonEnd, answerPress, talkToPlayer, teamTalk, hireStaff, fireStaff, loadPreset, savePreset, takeJob, advance, autoPickUserLineup, chooseRotation, counterOffer, createGame, dateView, deserializeGame, EngineError,
-  finishUserMatch, makeOffer, DEFAULT_PACK, packStats, markInboxRead, previewClubs, proposeContract, releaseOwnPlayer, renewContract,
+  finishUserMatch, extendByOption, makeOffer, DEFAULT_PACK, packStats, markInboxRead, previewClubs, previewWorld, proposeContract, releaseOwnPlayer, renewContract,
   cancelScouting, chooseSponsor, promoteUserYouth, releaseUserYouth, repayLoan, setPlayerFocus, setPlayerRetrain, setTraining, startScouting, respondOffer, reviseOffer, runQuery, serializeGame, setForLoan, setListed, setTicketPrice, startUserProject, takeLoan, setEuroList, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
-  userMatchTactic, userSubstitute, withdrawOffer, type GameState, type SaveEnvelope,
+  userMatchTactic, userSubstitute, withdrawOffer,
+  clearUserOneOff, fixUserPlan, setUserLock, setUserMirror, setUserPlan, setUserVariant, undoUserTactic, userMatchCover, userMatchPlan, userMatchShape, type GameState, type SaveEnvelope,
 } from '../engine';
 import { packSaveFile, unpackSaveFile, type SaveStore, type SlotRecord, type SlotTarget } from './persistence';
 import type {
@@ -130,6 +131,8 @@ export class EngineHost {
     switch (request.name) {
       case 'previewClubs':
         return previewClubs(request.args.seed, request.args.pack);
+      case 'previewWorld':
+        return previewWorld(request.args.pack, request.args.nations, request.args.background, request.args.light);
       case 'defaultPack':
         return DEFAULT_PACK;
       case 'checkPack':
@@ -171,6 +174,12 @@ export class EngineHost {
         return this.mutate((g) => userSubstitute(g, request.args.outSlot, request.args.inPlayerId)) ?? null;
       case 'matchTactic':
         return this.mutate((g) => userMatchTactic(g, request.args.tactic)) ?? null;
+      case 'matchPlan':
+        return this.mutate((g) => userMatchPlan(g, request.args.plan, request.args.permanent === true, request.args.mirror ?? -1, request.args.outlet ?? -1)) ?? null;
+      case 'matchShape':
+        return this.mutate((g) => userMatchShape(g, request.args.formation, request.args.variant ?? 0, request.args.permanent === true)) ?? null;
+      case 'matchCover':
+        return this.mutate((g) => userMatchCover(g, request.args.mode)) ?? null;
       case 'matchFinish': {
         const game = this.requireGame();
         finishUserMatch(game);
@@ -183,7 +192,7 @@ export class EngineHost {
       case 'savePreset':
         return this.mutate((g) => savePreset(g, request.args.slot)) ?? null;
       case 'loadPreset':
-        return this.mutate((g) => loadPreset(g, request.args.slot)) ?? null;
+        return this.mutate((g) => loadPreset(g, request.args.slot, request.args.once === true)) ?? null;
       case 'answerPress':
         return this.mutate((g) => answerPress(g, request.args.tones));
       case 'talkToPlayer':
@@ -199,7 +208,21 @@ export class EngineHost {
       case 'setTactic':
         return this.mutate((g) => setUserTactic(g, request.args.tactic)) ?? null;
       case 'setFormation':
-        return this.mutate((g) => setUserFormation(g, request.args.formation)) ?? null;
+        return this.mutate((g) => setUserFormation(g, request.args.formation, request.args.variant ?? 0)) ?? null;
+      case 'setVariant':
+        return this.mutate((g) => setUserVariant(g, request.args.variant)) ?? null;
+      case 'setPlan':
+        return this.mutate((g) => setUserPlan(g, request.args.plan, request.args.once === true, request.args.mirror ?? -1, request.args.outlet ?? -1));
+      case 'clearOneOff':
+        return this.mutate((g) => clearUserOneOff(g)) ?? null;
+      case 'setMirror':
+        return this.mutate((g) => setUserMirror(g, request.args.mirror));
+      case 'setLock':
+        return this.mutate((g) => setUserLock(g, request.args.slot, request.args.lock));
+      case 'fixPlan':
+        return this.mutate((g) => fixUserPlan(g, request.args.index));
+      case 'undoTactic':
+        return this.mutate((g) => undoUserTactic(g)) ?? null;
       case 'autoPick':
         return this.mutate((g) => autoPickUserLineup(g)) ?? null;
       case 'chooseRotation':
@@ -250,6 +273,8 @@ export class EngineHost {
         return this.mutate((g) => releaseOwnPlayer(g, request.args.playerId)) ?? null;
       case 'renewContract':
         return this.mutate((g) => renewContract(g, request.args.playerId, request.args.terms));
+      case 'extendOption':
+        return this.mutate((g) => extendByOption(g, request.args.playerId)) ?? null;
       case 'toggleShortlist':
         return this.mutate((g) => toggleShortlist(g, request.args.playerId));
       case 'setEuroList':

@@ -6,6 +6,9 @@
  * kulüp + mevki grubu + ad (kaynakta varsa doğum yılı) birlikte tutan oyuncular kaynağına bağlıdır. Açıklanan
  * sözleşmeler KAP bildirimlerinden, kur ECB 1 Temmuz 2026 referansından gelir. Öteki alanlar ve öteki ülkeler
  * tahmindir ve oyunda öyle görünür. Pakette kaynak kimliği (bildirim no, liste) tutulur; gerçek kişi adı tutulmaz.
+ * 12.12.2026: TFF futbolcu bilgileri sayfasından (kişi numarasıyla) doğum tarihi, kulüp ve sözleşme başlangıç/bitişi
+ * işlendi (`sid`, `bd`, `facts.born`, `facts.club`, ücretsiz `deal`). TFF ücret yayımlamaz: bu oyuncuların ücreti
+ * tahmindir. Sözleşmesi 1 Temmuz 2026'dan sonra başlayan geliş `move` ile, kiralık `loan` ile tutulur.
  * Dosya düz JSON verisidir (editör çıktısıyla aynı biçim); elle düzenlenebilir.
  */
 
@@ -16,8 +19,8 @@ export const DEFAULT_PACK: DataPack = {
  "version": 2,
  "id": "default",
  "name": "Varsayılan paket",
- "dataVersion": "2026.12",
- "dataDate": "2026-12-11",
+ "dataVersion": "2026.12.1",
+ "dataDate": "2026-12-12",
  "sources": [
   {
    "id": "derleme",
@@ -442,6 +445,177 @@ export const DEFAULT_PACK: DataPack = {
    "kind": "kap",
    "url": "https://kap.org.tr/tr/bildirim-sorgu-sonuc?member=4028e4a141da49e50141e0852f272b80",
    "date": "2026-12-11"
+  },
+  {
+   "id": "vikipedi-uefa-2627",
+   "name": "Vikipedi (en): 2026–27 UEFA kupa sayfaları (ülke sırası, katılımcılar)",
+   "kind": "press",
+   "date": "2026-12-07"
+  },
+  {
+   "id": "uefa-ucl-yon-2627",
+   "name": "UEFA Şampiyonlar Ligi Yönetmeliği 2026/27, madde 16–17",
+   "kind": "federation",
+   "url": "https://documents.uefa.com/r/Regulations-of-the-UEFA-Champions-League-2026/27/Article-16-Draw-system-league-phase-Online",
+   "date": "2026-07-29",
+   "ref": "UCL 2026/27 md. 16, 17"
+  },
+  {
+   "id": "uefa-ucl-torba-2627",
+   "name": "UEFA: Şampiyonlar Ligi lig aşaması torbaları (2026/27)",
+   "kind": "federation",
+   "url": "https://www.uefa.com/uefachampionsleague/news/02a8-21717d0c6cb5-03a9a5ff1552-1000--champions-league-league-phase-draw-pots-confirmed/",
+   "date": "2026-08-27"
+  },
+  {
+   "id": "uefa-uecl-torba-2627",
+   "name": "UEFA: Konferans Ligi lig aşaması torbaları ve takvimi (2026/27)",
+   "kind": "federation",
+   "url": "https://www.uefa.com/uefaconferenceleague/news/02a8-21737b647a3a-5340384ad5f6-1000--conference-league-league-phase-draw-pots-confirmed/",
+   "date": "2026-08-28"
+  },
+  {
+   "id": "tff-yabanci-2627",
+   "name": "TFF açıklaması (basından): 2026-27 Süper Lig yabancı kuralı 10+4",
+   "kind": "press",
+   "url": "https://www.yeniasir.com.tr/spor/2026/07/01/yabanci-kurali-degismedi",
+   "date": "2026-07-01"
+  },
+  {
+   "id": "fifa-takvim-2530",
+   "name": "FIFA: Erkekler Uluslararası Maç Takvimi 2025–2030 (Konsey kararı)",
+   "kind": "federation",
+   "url": "https://inside.fifa.com/news/fifa-council-approves-international-match-calendars",
+   "date": "2023-03-14"
+  },
+  {
+   "id": "uefa-euro28-eleme",
+   "name": "UEFA: EURO 2028 eleme grupları kurası ve maç günleri",
+   "kind": "federation",
+   "url": "https://www.uefa.com/euro2028/news/02ab-222391e639b1-eada623fd7a9-1000--uefa-euro-2028-qualifying-group-stage-draw-all-you-need-to/",
+   "date": "2026-12-06"
+  },
+  {
+   "id": "tff-yabanci-2627b",
+   "name": "TFF duyurusu (basından): 2026-27 A takım listesi ve yabancı kuralı",
+   "kind": "press",
+   "url": "https://www.haberturk.com/tff-yabanci-kuralini-resmen-acikladi-3886310-spor",
+   "date": "2026-05-21"
+  },
+  {
+   "id": "tff-1lig-statu-2627",
+   "name": "TFF: 2026-2027 Sezonu TFF 1. Lig Müsabakaları Statüsü",
+   "kind": "federation",
+   "url": "https://www.tff.org/Resources/TFF/Documents/STATULER/2026-2027/2026-2027-sezonu-tff-1-lig-musabakalari-statusu.pdf",
+   "date": "2026-12-12"
+  },
+  {
+   "id": "uefa-ucl-liste-2627",
+   "name": "UEFA: 2026/27 üst kupa lig aşaması oyuncu listeleri (A ve B listesi)",
+   "kind": "federation",
+   "url": "https://www.uefa.com/uefachampionsleague/news/02a8-216c54c7cf25-c163bc643149-1000--uefa-champions-league-league-phase-player-lists-registration/",
+   "date": "2026-09-03"
+  },
+  {
+   "id": "tff-oyuncu",
+   "name": "TFF futbolcu bilgileri sayfası (doğum tarihi, kulüp, sözleşme süresi)",
+   "kind": "federation",
+   "url": "https://www.tff.org/Default.aspx?pageId=30",
+   "item": "&kisiId=",
+   "date": "2026-12-12",
+   "ref": "TFF pageId=30"
+  },
+  {
+   "id": "tff-mac",
+   "name": "TFF maç sayfaları, 2026–27 13. ve 14. hafta kadroları (kişi numaraları)",
+   "kind": "federation",
+   "url": "https://www.tff.org/default.aspx?pageID=198",
+   "date": "2026-12-12",
+   "ref": "TFF pageId=29"
+  },
+  {
+   "id": "kap-1484752",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1484752",
+   "date": "2025-09-02"
+  },
+  {
+   "id": "kap-1552536",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1552536",
+   "date": "2026-02-04"
+  },
+  {
+   "id": "kap-1633934",
+   "name": "KAP özel durum açıklaması",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1633934",
+   "date": "2026-07-14"
+  },
+  {
+   "id": "bas-lukaku",
+   "name": "ESPN haberi: Lukaku Napoli'den transfer (12.08.2026)",
+   "kind": "press",
+   "url": "https://www.espn.com/soccer/story/_/id/49591252/fenerbahce-sign-romelu-lukaku-napoli",
+   "date": "2026-08-12"
+  },
+  {
+   "id": "bas-ake",
+   "name": "beIN Sports haberi: Aké Manchester City'den (04.07.2026)",
+   "kind": "press",
+   "url": "https://www.beinsports.com/en-us/soccer/premier-league/articles/fenerbahce-confirm-agreement-to-sign-man-citys-ake-2026-07-04",
+   "date": "2026-07-04"
+  },
+  {
+   "id": "kulup-bayern-2026-07",
+   "name": "Kulüp duyurusu (eski kulüp): kaleci transferi, Temmuz 2026",
+   "kind": "club",
+   "url": "https://fcbayern.com/en/news/2026/07/alexander-nubel-joins-besiktas",
+   "date": "2026-07-08"
+  },
+  {
+   "id": "bas-miretti",
+   "name": "beIN Sports haberi: Juventus kiralık (28.08.2026)",
+   "kind": "press",
+   "url": "https://prod.beinsports.com/en-us/soccer/serie-a/articles/juventus-loan-miretti-to-besiktas-2026-08-28",
+   "date": "2026-08-28"
+  },
+  {
+   "id": "kulup-nice-2026-08",
+   "name": "Kulüp duyurusu (eski kulüp): savunma oyuncusu transferi, Ağustos 2026",
+   "kind": "club",
+   "url": "https://www.ogcnice.com/en/article/130742/oppong-signs-for-fenerbahce.html",
+   "date": "2026-08-28"
+  },
+  {
+   "id": "bas-skov",
+   "name": "Flashscore haberi: Wolfsburg'dan kiralık (Temmuz 2026)",
+   "kind": "press",
+   "url": "https://www.flashscore.com/news/soccer-2-bundesliga-danish-international-winger-leaves-wolfsburg-for-another-loan-spell-in-turkey/xGGBR9wA/",
+   "date": "2026-07-30"
+  },
+  {
+   "id": "bas-dompe",
+   "name": "Basın haberi: HSV'den ayrılık (28.08.2026)",
+   "kind": "press",
+   "url": "https://ms-aktuell.de/welt/dompe-hsv-konyaspor-28-08-2026/",
+   "date": "2026-08-28"
+  },
+  {
+   "id": "bas-salah",
+   "name": "CBS Sports haberi: sözleşmesi biten oyuncu olarak ayrıldı",
+   "kind": "press",
+   "url": "https://new.cbssports.com/soccer/news/mohamed-salah-trabzonspor-liverpool-free-agent/",
+   "date": "2026-08-06"
+  },
+  {
+   "id": "bas-vlahovic",
+   "name": "beIN Sports haberi: sözleşmesi biten oyuncu olarak geldi (14.08.2026)",
+   "kind": "press",
+   "url": "https://www.beinsports.com/en-us/soccer/sper-lig/articles/dusan-vlahovic-is-a-new-besiktas-player-2026-08-14",
+   "date": "2026-08-14"
   }
  ],
  "nations": [
@@ -1613,20 +1787,28 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-11"
          },
          "facts": {
           "club": {
-           "src": "kadro-11",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-09-29"
           },
           "pos": {
            "src": "kadro-11",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-09-29"
           }
-         }
+         },
+         "sid": "tff:1136213",
+         "bd": "04-05"
         },
         {
          "first": "Günay",
@@ -1646,19 +1828,33 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-11"
          },
          "facts": {
           "club": {
-           "src": "kadro-11",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
           },
           "pos": {
            "src": "kadro-11",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
           }
+         },
+         "sid": "tff:1592195",
+         "bd": "06-25",
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
          }
         },
         {
@@ -1679,19 +1875,33 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-11"
          },
          "facts": {
           "club": {
-           "src": "kadro-11",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-11",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
+         },
+         "sid": "tff:1790244",
+         "bd": "08-16",
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-08-05"
          }
         },
         {
@@ -1717,19 +1927,33 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-11"
          },
          "facts": {
           "club": {
-           "src": "kadro-11",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-09-26"
           },
           "pos": {
            "src": "kadro-11",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-09-26"
           }
+         },
+         "sid": "tff:2556114",
+         "bd": "06-12",
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2023-09-04"
          }
         },
         {
@@ -1764,20 +1988,28 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-11"
          },
          "facts": {
           "club": {
-           "src": "kadro-11",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-11",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
-         }
+         },
+         "sid": "tff:2822689",
+         "bd": "12-25"
         },
         {
          "first": "Abdülkerim",
@@ -1805,19 +2037,33 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-11"
          },
          "facts": {
           "club": {
-           "src": "kadro-11",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-11-21"
           },
           "pos": {
            "src": "kadro-11",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-11-21"
           }
+         },
+         "sid": "tff:1048397",
+         "bd": "09-07",
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
          }
         },
         {
@@ -1868,7 +2114,9 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-11"
          },
@@ -1876,8 +2124,14 @@ export const DEFAULT_PACK: DataPack = {
           "pos": {
            "src": "kadro-11",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-10"
           }
-         }
+         },
+         "sid": "tff:2938137",
+         "bd": "05-16"
         },
         {
          "first": "Kaan",
@@ -1904,19 +2158,33 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-11"
          },
          "facts": {
           "club": {
-           "src": "kadro-11",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-11",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
+         },
+         "sid": "tff:1281707",
+         "bd": "11-10",
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-16"
          }
         },
         {
@@ -1937,7 +2205,34 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "workrate",
           "crossing"
-         ]
+         ],
+         "sid": "tff:2698504",
+         "bd": "05-22",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2024-09-13"
+         }
         },
         {
          "first": "Ismail",
@@ -1961,19 +2256,33 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-11"
          },
          "facts": {
           "club": {
-           "src": "kadro-11",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-10-25"
           },
           "pos": {
            "src": "kadro-11",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-25"
           }
+         },
+         "sid": "tff:2689292",
+         "bd": "08-17",
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2024-09-02"
          }
         },
         {
@@ -2019,20 +2328,28 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-11"
          },
          "facts": {
           "club": {
-           "src": "kadro-11",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-03"
           },
           "pos": {
            "src": "kadro-11",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-03"
           }
-         }
+         },
+         "sid": "tff:1445693",
+         "bd": "07-07"
         },
         {
          "first": "Kazımcan",
@@ -2049,19 +2366,33 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-11"
          },
          "facts": {
           "club": {
-           "src": "kadro-11",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-10"
           },
           "pos": {
            "src": "kadro-11",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-10"
           }
+         },
+         "sid": "tff:1564936",
+         "bd": "01-16",
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2022-07-01"
          }
         },
         {
@@ -2090,19 +2421,33 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-11"
          },
          "facts": {
           "club": {
-           "src": "kadro-11",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-11",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
+         },
+         "sid": "tff:2419707",
+         "bd": "02-11",
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-06-01"
          }
         },
         {
@@ -2127,19 +2472,33 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-11"
          },
          "facts": {
           "club": {
-           "src": "kadro-11",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-11-20"
           },
           "pos": {
            "src": "kadro-11",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-11-20"
           }
+         },
+         "sid": "tff:2217526",
+         "bd": "09-01",
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-21"
          }
         },
         {
@@ -2192,7 +2551,9 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-11"
          },
@@ -2200,8 +2561,14 @@ export const DEFAULT_PACK: DataPack = {
           "pos": {
            "src": "kadro-11",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
-         }
+         },
+         "sid": "tff:2935082",
+         "bd": "03-26"
         },
         {
          "first": "Eyüp",
@@ -2256,19 +2623,33 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-11"
          },
          "facts": {
           "club": {
-           "src": "kadro-11",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-11",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
+         },
+         "sid": "tff:2685640",
+         "bd": "06-26",
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2024-08-03"
          }
         },
         {
@@ -2316,20 +2697,28 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-11"
          },
          "facts": {
           "club": {
-           "src": "kadro-11",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
           },
           "pos": {
            "src": "kadro-11",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
           }
-         }
+         },
+         "sid": "tff:1344465",
+         "bd": "10-24"
         },
         {
          "first": "Renato",
@@ -2376,20 +2765,28 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-11"
          },
          "facts": {
           "club": {
-           "src": "kadro-11",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-11",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
-         }
+         },
+         "sid": "tff:2885667",
+         "bd": "03-27"
         },
         {
          "first": "Aleksey",
@@ -2431,7 +2828,9 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-11"
          },
@@ -2439,8 +2838,14 @@ export const DEFAULT_PACK: DataPack = {
           "pos": {
            "src": "kadro-11",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
-         }
+         },
+         "sid": "tff:2935561",
+         "bd": "06-09"
         },
         {
          "first": "Leroi",
@@ -2475,20 +2880,28 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-11"
          },
          "facts": {
           "club": {
-           "src": "kadro-11",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-11",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
-         }
+         },
+         "sid": "tff:2820494",
+         "bd": "01-11"
         },
         {
          "first": "Yunus",
@@ -2513,19 +2926,33 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-11"
          },
          "facts": {
           "club": {
-           "src": "kadro-11",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-03"
           },
           "pos": {
            "src": "kadro-11",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-03"
           }
+         },
+         "sid": "tff:1442892",
+         "bd": "07-07",
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-06-01"
          }
         },
         {
@@ -2604,19 +3031,33 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-11"
          },
          "facts": {
           "club": {
-           "src": "kadro-11",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-11-27"
           },
           "pos": {
            "src": "kadro-11",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-11-27"
           }
+         },
+         "sid": "tff:1462850",
+         "bd": "05-23",
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-06-01"
          }
         },
         {
@@ -2653,20 +3094,28 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-11"
          },
          "facts": {
           "club": {
-           "src": "kadro-11",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-11",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
-         }
+         },
+         "sid": "tff:2690888",
+         "bd": "12-29"
         },
         {
          "first": "Deniz",
@@ -2701,7 +3150,9 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-11"
          },
@@ -2709,8 +3160,14 @@ export const DEFAULT_PACK: DataPack = {
           "pos": {
            "src": "kadro-11",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-11"
           }
-         }
+         },
+         "sid": "tff:2739287",
+         "bd": "07-02"
         }
        ],
        "ground": "Ali Sami Yan Park",
@@ -2755,7 +3212,50 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "distribution",
           "reflexes"
-         ]
+         ],
+         "sid": "tff:2824021",
+         "bd": "08-17",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "EUR",
+          "net": true,
+          "wages": [
+           {
+            "season": 2025,
+            "wage": 11000000
+           },
+           {
+            "season": 2026,
+            "wage": 11000000
+           },
+           {
+            "season": 2027,
+            "wage": 11000000
+           }
+          ],
+          "until": 2028,
+          "option": 1,
+          "src": "kap-1484752",
+          "date": "2025-09-02"
+         }
         },
         {
          "first": "Mert",
@@ -2770,7 +3270,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "reflexes"
-         ]
+         ],
+         "sid": "tff:773485",
+         "bd": "03-01",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-11-19"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-11-19"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-01-06"
+         }
         },
         {
          "first": "Tarık",
@@ -2782,7 +3309,15 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 66,
          "h": 191,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1139550",
+         "bd": "01-08",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         }
         },
         {
          "first": "Milan",
@@ -2799,7 +3334,34 @@ export const DEFAULT_PACK: DataPack = {
           "tackling",
           "positioning",
           "strength"
-         ]
+         ],
+         "sid": "tff:2766836",
+         "bd": "02-11",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2025-07-31"
+         }
         },
         {
          "first": "Nathan",
@@ -2819,7 +3381,35 @@ export const DEFAULT_PACK: DataPack = {
           "positioning",
           "passing",
           "tackling"
-         ]
+         ],
+         "sid": "tff:2935069",
+         "bd": "02-18",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-07-04",
+          "src": "bas-ake",
+          "from": "Manchaster City"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-07-04"
+         }
         },
         {
          "first": "Jayden",
@@ -2856,7 +3446,35 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "strength"
-         ]
+         ],
+         "sid": "tff:2936570",
+         "bd": "06-04",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-28",
+          "src": "kulup-nice-2026-08",
+          "from": "OGC Nise"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2026-08-28"
+         }
         },
         {
          "first": "Yiğit Efe",
@@ -2868,7 +3486,25 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 67,
          "pot": 74,
          "h": 190,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1638398",
+         "bd": "08-02",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2025-07-01"
+         }
         },
         {
          "first": "Nelson",
@@ -2884,7 +3520,34 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "pace",
           "crossing"
-         ]
+         ],
+         "sid": "tff:2820853",
+         "bd": "11-16",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-07-31"
+         }
         },
         {
          "first": "Mert",
@@ -2902,7 +3565,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "workrate"
-         ]
+         ],
+         "sid": "tff:2552335",
+         "bd": "04-03",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2023-08-02"
+         }
         },
         {
          "first": "Ognjen",
@@ -2942,7 +3632,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 69,
          "pot": 71,
          "h": 185,
-         "foot": "L"
+         "foot": "L",
+         "sid": "tff:2294174",
+         "bd": "12-10",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2024-06-24"
+         }
         },
         {
          "first": "N'Golo",
@@ -2962,7 +3679,49 @@ export const DEFAULT_PACK: DataPack = {
           "tackling",
           "workrate",
           "positioning"
-         ]
+         ],
+         "sid": "tff:2885268",
+         "bd": "03-29",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "EUR",
+          "wages": [
+           {
+            "season": 2025,
+            "wage": 5500000
+           },
+           {
+            "season": 2026,
+            "wage": 11000000
+           },
+           {
+            "season": 2027,
+            "wage": 11000000
+           }
+          ],
+          "signing": 14400000,
+          "until": 2028,
+          "src": "kap-1552536",
+          "date": "2026-02-04"
+         }
         },
         {
          "first": "İsmail",
@@ -2982,7 +3741,34 @@ export const DEFAULT_PACK: DataPack = {
           "workrate",
           "aggression",
           "tackling"
-         ]
+         ],
+         "sid": "tff:1427164",
+         "bd": "01-26",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2023-01-20"
+         }
         },
         {
          "first": "Bartuğ",
@@ -2994,7 +3780,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 72,
          "pot": 76,
          "h": 179,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1571223",
+         "bd": "02-19",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-03"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-03"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Mateo",
@@ -3014,7 +3827,34 @@ export const DEFAULT_PACK: DataPack = {
           "workrate",
           "passing",
           "aggression"
-         ]
+         ],
+         "sid": "tff:2878935",
+         "bd": "04-14",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2026-01-08"
+         }
         },
         {
          "first": "Mert Hakan",
@@ -3030,7 +3870,34 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "aggression",
           "workrate"
-         ]
+         ],
+         "sid": "tff:976675",
+         "bd": "08-19",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-09-15"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-09-15"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Marko",
@@ -3053,7 +3920,25 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "workrate"
-         ]
+         ],
+         "sid": "tff:2823881",
+         "bd": "01-21",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-09-01"
+         }
         },
         {
          "first": "Mason",
@@ -3073,7 +3958,35 @@ export const DEFAULT_PACK: DataPack = {
           "finishing",
           "longshots",
           "dribbling"
-         ]
+         ],
+         "sid": "tff:2935081",
+         "bd": "10-01",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-07-08",
+          "src": "kap-1633934",
+          "from": "Olympique Marseile"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2026-07-08"
+         }
         },
         {
          "first": "Dorgeles",
@@ -3092,7 +4005,34 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "pace",
           "dribbling"
-         ]
+         ],
+         "sid": "tff:2821428",
+         "bd": "12-23",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2025-08-19"
+         }
         },
         {
          "first": "İrfan Can",
@@ -3112,7 +4052,34 @@ export const DEFAULT_PACK: DataPack = {
           "longshots",
           "technique",
           "setpieces"
-         ]
+         ],
+         "sid": "tff:942622",
+         "bd": "07-15",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-03"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-03"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-06-01"
+         }
         },
         {
          "first": "Oğuz",
@@ -3130,7 +4097,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "pace"
-         ]
+         ],
+         "sid": "tff:1884156",
+         "bd": "10-27",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2024-07-13"
+         }
         },
         {
          "first": "Kerem",
@@ -3147,7 +4141,34 @@ export const DEFAULT_PACK: DataPack = {
           "pace",
           "dribbling",
           "finishing"
-         ]
+         ],
+         "sid": "tff:1404693",
+         "bd": "10-21",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-03"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-03"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2025-09-01"
+         }
         },
         {
          "first": "Romelu",
@@ -3167,7 +4188,35 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "pace"
-         ]
+         ],
+         "sid": "tff:2935298",
+         "bd": "05-13",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-12",
+          "src": "bas-lukaku",
+          "from": "SSC Napolli"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-08-12"
+         }
         },
         {
          "first": "Vedat",
@@ -3187,7 +4236,34 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "pace"
-         ]
+         ],
+         "sid": "tff:1724350",
+         "bd": "04-24",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         }
        ],
        "ground": "Şükrü Sarıcoğlu Stadı",
@@ -3203,7 +4279,7 @@ export const DEFAULT_PACK: DataPack = {
          "X": 4
         },
         "notInSource": 2,
-        "unlinked": 24
+        "unlinked": 4
        }
       },
       {
@@ -3234,7 +4310,9 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-03"
          },
@@ -3246,7 +4324,24 @@ export const DEFAULT_PACK: DataPack = {
           "pos": {
            "src": "kadro-03",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
+         },
+         "sid": "tff:2935071",
+         "bd": "09-30",
+         "move": {
+          "date": "2026-07-08",
+          "src": "kulup-bayern-2026-07",
+          "from": "FC Bayren Münchem"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-07-08"
          }
         },
         {
@@ -3264,7 +4359,9 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-03"
          },
@@ -3276,7 +4373,24 @@ export const DEFAULT_PACK: DataPack = {
           "pos": {
            "src": "kadro-03",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-11-29"
           }
+         },
+         "sid": "tff:1587237",
+         "bd": "10-29",
+         "move": {
+          "date": "2026-07-08",
+          "src": "tff-oyuncu",
+          "from": "Başakşahir"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2026-07-08"
          }
         },
         {
@@ -3306,20 +4420,28 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-03"
          },
          "facts": {
           "club": {
-           "src": "kadro-03",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-03",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
-         }
+         },
+         "sid": "tff:2886163",
+         "bd": "06-17"
         },
         {
          "first": "Emirhan",
@@ -3339,19 +4461,33 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-03"
          },
          "facts": {
           "club": {
-           "src": "kadro-03",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-09-18"
           },
           "pos": {
            "src": "kadro-03",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-09-18"
           }
+         },
+         "sid": "tff:1529926",
+         "bd": "10-11",
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2024-08-02"
          }
         },
         {
@@ -3372,19 +4508,33 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-03"
          },
          "facts": {
           "club": {
-           "src": "kadro-03",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-03",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
+         },
+         "sid": "tff:2822260",
+         "bd": "04-09",
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-08-27"
          }
         },
         {
@@ -3405,19 +4555,32 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-03"
          },
          "facts": {
           "club": {
-           "src": "kadro-03",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-03",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
+         },
+         "sid": "tff:2312869",
+         "bd": "10-06",
+         "move": {
+          "date": "2026-09-02",
+          "src": "tff-oyuncu",
+          "from": "Alanyespor"
          }
         },
         {
@@ -3443,19 +4606,33 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-03"
          },
          "facts": {
           "club": {
-           "src": "kadro-03",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-03",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
+         },
+         "sid": "tff:2886165",
+         "bd": "02-11",
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-02-06"
          }
         },
         {
@@ -3473,19 +4650,33 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-03"
          },
          "facts": {
           "club": {
-           "src": "kadro-03",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
           },
           "pos": {
            "src": "kadro-03",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
           }
+         },
+         "sid": "tff:2821155",
+         "bd": "01-19",
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2025-08-16"
          }
         },
         {
@@ -3506,19 +4697,33 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-03"
          },
          "facts": {
           "club": {
-           "src": "kadro-03",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-11-03"
           },
           "pos": {
            "src": "kadro-03",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-11-03"
           }
+         },
+         "sid": "tff:1576784",
+         "bd": "05-21",
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-08-23"
          }
         },
         {
@@ -3543,7 +4748,9 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-03"
          },
@@ -3555,7 +4762,23 @@ export const DEFAULT_PACK: DataPack = {
           "pos": {
            "src": "kadro-03",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
+         },
+         "sid": "tff:2935002",
+         "bd": "10-14",
+         "move": {
+          "date": "2026-07-02",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2026-07-02"
          }
         },
         {
@@ -3586,20 +4809,28 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-03"
          },
          "facts": {
           "club": {
-           "src": "kadro-03",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-03",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
-         }
+         },
+         "sid": "tff:2820920",
+         "bd": "12-16"
         },
         {
          "first": "Salih",
@@ -3623,7 +4854,9 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-03"
          },
@@ -3635,7 +4868,23 @@ export const DEFAULT_PACK: DataPack = {
           "pos": {
            "src": "kadro-03",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
+         },
+         "sid": "tff:2376178",
+         "bd": "01-11",
+         "move": {
+          "date": "2026-07-09",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-07-09"
          }
         },
         {
@@ -3670,20 +4919,28 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-03"
          },
          "facts": {
           "club": {
-           "src": "kadro-03",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-11-21"
           },
           "pos": {
            "src": "kadro-03",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-11-21"
           }
-         }
+         },
+         "sid": "tff:2217597",
+         "bd": "12-29"
         },
         {
          "first": "Fabio",
@@ -3707,7 +4964,9 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-03"
          },
@@ -3719,7 +4978,24 @@ export const DEFAULT_PACK: DataPack = {
           "pos": {
            "src": "kadro-03",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
+         },
+         "sid": "tff:2936514",
+         "bd": "08-03",
+         "move": {
+          "date": "2026-08-28",
+          "src": "bas-miretti",
+          "from": "Juventos"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-08-28"
          }
         },
         {
@@ -3737,19 +5013,33 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-03"
          },
          "facts": {
           "club": {
-           "src": "kadro-03",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
           },
           "pos": {
            "src": "kadro-03",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
           }
+         },
+         "sid": "tff:1444464",
+         "bd": "11-04",
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-09-10"
          }
         },
         {
@@ -3774,19 +5064,33 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-03"
          },
          "facts": {
           "club": {
-           "src": "kadro-03",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-09-19"
           },
           "pos": {
            "src": "kadro-03",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-09-19"
           }
+         },
+         "sid": "tff:2820847",
+         "bd": "05-09",
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-02-03"
          }
         },
         {
@@ -3808,19 +5112,33 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-03"
          },
          "facts": {
           "club": {
-           "src": "kadro-03",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-03",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
+         },
+         "sid": "tff:2824343",
+         "bd": "10-17",
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-09-02"
          }
         },
         {
@@ -3845,7 +5163,9 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-03"
          },
@@ -3857,7 +5177,23 @@ export const DEFAULT_PACK: DataPack = {
           "pos": {
            "src": "kadro-03",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
+         },
+         "sid": "tff:2936053",
+         "bd": "01-28",
+         "move": {
+          "date": "2026-08-26",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-08-26"
          }
         },
         {
@@ -3899,7 +5235,9 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-03"
          },
@@ -3907,8 +5245,14 @@ export const DEFAULT_PACK: DataPack = {
           "pos": {
            "src": "kadro-03",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
-         }
+         },
+         "sid": "tff:2935080",
+         "bd": "12-04"
         },
         {
          "first": "Milot",
@@ -3931,19 +5275,33 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-03"
          },
          "facts": {
           "club": {
-           "src": "kadro-03",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-03",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
+         },
+         "sid": "tff:2426494",
+         "bd": "06-28",
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2023-08-16"
          }
         },
         {
@@ -3961,7 +5319,9 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-03"
          },
@@ -3973,7 +5333,23 @@ export const DEFAULT_PACK: DataPack = {
           "pos": {
            "src": "kadro-03",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-19"
           }
+         },
+         "sid": "tff:2929168",
+         "bd": "01-20",
+         "move": {
+          "date": "2026-07-05",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2026-07-05"
          }
         },
         {
@@ -4005,13 +5381,16 @@ export const DEFAULT_PACK: DataPack = {
          },
          "move": {
           "date": "2026-08-13",
-          "src": "kap-1649384"
+          "src": "bas-vlahovic",
+          "free": true
          },
          "link": {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-03"
          },
@@ -4019,8 +5398,14 @@ export const DEFAULT_PACK: DataPack = {
           "pos": {
            "src": "kadro-03",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-21"
           }
-         }
+         },
+         "sid": "tff:2935333",
+         "bd": "01-28"
         },
         {
          "first": "Semih",
@@ -4045,19 +5430,33 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-03"
          },
          "facts": {
           "club": {
-           "src": "kadro-03",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-03",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
+         },
+         "sid": "tff:1741130",
+         "bd": "08-15",
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2024-01-11"
          }
         },
         {
@@ -4075,19 +5474,33 @@ export const DEFAULT_PACK: DataPack = {
           "by": [
            "club",
            "line",
-           "name"
+           "name",
+           "born",
+           "id"
           ],
           "src": "kadro-03"
          },
          "facts": {
           "club": {
-           "src": "kadro-03",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-03",
            "date": "2026-12-11"
+          },
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
+         },
+         "sid": "tff:2885470",
+         "bd": "04-12",
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-02-04"
          }
         }
        ],
@@ -4161,7 +5574,8 @@ export const DEFAULT_PACK: DataPack = {
            "club",
            "line",
            "name",
-           "born"
+           "born",
+           "id"
           ],
           "src": "kadro-18"
          },
@@ -4171,10 +5585,11 @@ export const DEFAULT_PACK: DataPack = {
            "date": "2026-12-11"
           },
           "born": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
-         }
+         },
+         "sid": "tff:2827326"
         },
         {
          "first": "Onuralp",
@@ -4193,23 +5608,31 @@ export const DEFAULT_PACK: DataPack = {
            "club",
            "line",
            "name",
-           "born"
+           "born",
+           "id"
           ],
           "src": "kadro-18"
          },
          "facts": {
           "club": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-18",
            "date": "2026-12-11"
           },
           "born": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
+         },
+         "sid": "tff:1879107",
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
          }
         },
         {
@@ -4218,11 +5641,29 @@ export const DEFAULT_PACK: DataPack = {
          "pos": "G",
          "nat": "TUR",
          "p": "GK",
-         "born": 2005,
+         "born": 2006,
          "ovr": 58,
          "pot": 68,
          "h": 190,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1971123",
+         "bd": "11-01",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2024-08-07"
+         }
         },
         {
          "first": "Stefan",
@@ -4258,24 +5699,26 @@ export const DEFAULT_PACK: DataPack = {
            "club",
            "line",
            "name",
-           "born"
+           "born",
+           "id"
           ],
           "src": "kadro-18"
          },
          "facts": {
           "club": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-18",
            "date": "2026-12-11"
           },
           "born": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
-         }
+         },
+         "sid": "tff:2685595"
         },
         {
          "first": "Arseniy",
@@ -4363,23 +5806,31 @@ export const DEFAULT_PACK: DataPack = {
            "club",
            "line",
            "name",
-           "born"
+           "born",
+           "id"
           ],
           "src": "kadro-18"
          },
          "facts": {
           "club": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-18",
            "date": "2026-12-11"
           },
           "born": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
+         },
+         "sid": "tff:2878392",
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2026-01-07"
          }
         },
         {
@@ -4416,7 +5867,8 @@ export const DEFAULT_PACK: DataPack = {
            "club",
            "line",
            "name",
-           "born"
+           "born",
+           "id"
           ],
           "src": "kadro-18"
          },
@@ -4426,10 +5878,11 @@ export const DEFAULT_PACK: DataPack = {
            "date": "2026-12-11"
           },
           "born": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
-         }
+         },
+         "sid": "tff:1458942"
         },
         {
          "first": "Samet",
@@ -4451,23 +5904,31 @@ export const DEFAULT_PACK: DataPack = {
            "club",
            "line",
            "name",
-           "born"
+           "born",
+           "id"
           ],
           "src": "kadro-18"
          },
          "facts": {
           "club": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-18",
            "date": "2026-12-11"
           },
           "born": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
+         },
+         "sid": "tff:867128",
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
          }
         },
         {
@@ -4520,24 +5981,26 @@ export const DEFAULT_PACK: DataPack = {
            "club",
            "line",
            "name",
-           "born"
+           "born",
+           "id"
           ],
           "src": "kadro-18"
          },
          "facts": {
           "club": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-18",
            "date": "2026-12-11"
           },
           "born": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
-         }
+         },
+         "sid": "tff:2820461"
         },
         {
          "first": "Sidny",
@@ -4565,24 +6028,26 @@ export const DEFAULT_PACK: DataPack = {
            "club",
            "line",
            "name",
-           "born"
+           "born",
+           "id"
           ],
           "src": "kadro-18"
          },
          "facts": {
           "club": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-18",
            "date": "2026-12-11"
           },
           "born": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
-         }
+         },
+         "sid": "tff:2933333"
         },
         {
          "first": "Mustafa",
@@ -4622,24 +6087,26 @@ export const DEFAULT_PACK: DataPack = {
            "club",
            "line",
            "name",
-           "born"
+           "born",
+           "id"
           ],
           "src": "kadro-18"
          },
          "facts": {
           "club": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-03"
           },
           "pos": {
            "src": "kadro-18",
            "date": "2026-12-11"
           },
           "born": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-03"
           }
-         }
+         },
+         "sid": "tff:1025518"
         },
         {
          "first": "Fabinyo",
@@ -4723,23 +6190,31 @@ export const DEFAULT_PACK: DataPack = {
            "club",
            "line",
            "name",
-           "born"
+           "born",
+           "id"
           ],
           "src": "kadro-18"
          },
          "facts": {
           "club": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-18",
            "date": "2026-12-11"
           },
           "born": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
+         },
+         "sid": "tff:2771396",
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2025-02-11"
          }
         },
         {
@@ -4846,23 +6321,31 @@ export const DEFAULT_PACK: DataPack = {
            "club",
            "line",
            "name",
-           "born"
+           "born",
+           "id"
           ],
           "src": "kadro-18"
          },
          "facts": {
           "club": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-18",
            "date": "2026-12-11"
           },
           "born": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
+         },
+         "sid": "tff:2824807",
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-09-04"
          }
         },
         {
@@ -4885,23 +6368,31 @@ export const DEFAULT_PACK: DataPack = {
            "club",
            "line",
            "name",
-           "born"
+           "born",
+           "id"
           ],
           "src": "kadro-18"
          },
          "facts": {
           "club": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-18",
            "date": "2026-12-11"
           },
           "born": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
+         },
+         "sid": "tff:914769",
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2024-07-01"
          }
         },
         {
@@ -4942,24 +6433,26 @@ export const DEFAULT_PACK: DataPack = {
            "club",
            "line",
            "name",
-           "born"
+           "born",
+           "id"
           ],
           "src": "kadro-18"
          },
          "facts": {
           "club": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-18",
            "date": "2026-12-11"
           },
           "born": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
-         }
+         },
+         "sid": "tff:2933339"
         },
         {
          "first": "Ernest",
@@ -4994,24 +6487,26 @@ export const DEFAULT_PACK: DataPack = {
            "club",
            "line",
            "name",
-           "born"
+           "born",
+           "id"
           ],
           "src": "kadro-18"
          },
          "facts": {
           "club": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-18",
            "date": "2026-12-11"
           },
           "born": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
-         }
+         },
+         "sid": "tff:2630419"
         },
         {
          "first": "Mohamed",
@@ -5043,14 +6538,16 @@ export const DEFAULT_PACK: DataPack = {
          },
          "move": {
           "date": "2026-08-06",
-          "src": "kap-1644289"
+          "src": "bas-salah",
+          "free": true
          },
          "link": {
           "by": [
            "club",
            "line",
            "name",
-           "born"
+           "born",
+           "id"
           ],
           "src": "kadro-18"
          },
@@ -5060,10 +6557,11 @@ export const DEFAULT_PACK: DataPack = {
            "date": "2026-12-11"
           },
           "born": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
-         }
+         },
+         "sid": "tff:2935154"
         },
         {
          "first": "Aral",
@@ -5147,24 +6645,26 @@ export const DEFAULT_PACK: DataPack = {
            "club",
            "line",
            "name",
-           "born"
+           "born",
+           "id"
           ],
           "src": "kadro-18"
          },
          "facts": {
           "club": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-18",
            "date": "2026-12-11"
           },
           "born": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
-         }
+         },
+         "sid": "tff:2933347"
         },
         {
          "first": "Metehan",
@@ -5183,23 +6683,31 @@ export const DEFAULT_PACK: DataPack = {
            "club",
            "line",
            "name",
-           "born"
+           "born",
+           "id"
           ],
           "src": "kadro-18"
          },
          "facts": {
           "club": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-18",
            "date": "2026-12-11"
           },
           "born": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
+         },
+         "sid": "tff:913017",
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-06-22"
          }
         },
         {
@@ -5237,24 +6745,26 @@ export const DEFAULT_PACK: DataPack = {
            "club",
            "line",
            "name",
-           "born"
+           "born",
+           "id"
           ],
           "src": "kadro-18"
          },
          "facts": {
           "club": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-18",
            "date": "2026-12-11"
           },
           "born": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
-         }
+         },
+         "sid": "tff:2559994"
         },
         {
          "first": "Umut",
@@ -5277,23 +6787,31 @@ export const DEFAULT_PACK: DataPack = {
            "club",
            "line",
            "name",
-           "born"
+           "born",
+           "id"
           ],
           "src": "kadro-18"
          },
          "facts": {
           "club": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           },
           "pos": {
            "src": "kadro-18",
            "date": "2026-12-11"
           },
           "born": {
-           "src": "kadro-18",
-           "date": "2026-12-11"
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
           }
+         },
+         "sid": "tff:1172718",
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-01-29"
          }
         },
         {
@@ -5400,7 +6918,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "reflexes"
-         ]
+         ],
+         "sid": "tff:1021203",
+         "bd": "01-05",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-03"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-03"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-06-01"
+         }
         },
         {
          "first": "Volkan",
@@ -5424,7 +6969,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 75,
          "h": 188,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1742470",
+         "bd": "06-05",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2024-06-01"
+         }
         },
         {
          "first": "Jerome",
@@ -5440,7 +7012,34 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "strength",
           "heading"
-         ]
+         ],
+         "sid": "tff:2562580",
+         "bd": "10-14",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2023-09-15"
+         }
         },
         {
          "first": "Ousseynu",
@@ -5455,7 +7054,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "strength"
-         ]
+         ],
+         "sid": "tff:2554457",
+         "bd": "11-11",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2024-07-15"
+         }
         },
         {
          "first": "Emin",
@@ -5467,7 +7093,29 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 70,
          "pot": 74,
          "h": 190,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1571990",
+         "bd": "04-02",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2026-07-14"
+         },
+         "move": {
+          "date": "2026-07-14",
+          "src": "tff-oyuncu"
+         }
         },
         {
          "first": "Hamza",
@@ -5479,7 +7127,25 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 69,
          "pot": 78,
          "h": 190,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1842053",
+         "bd": "04-10",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Efe",
@@ -5509,7 +7175,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "workrate"
-         ]
+         ],
+         "sid": "tff:654953",
+         "bd": "01-02",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Onur",
@@ -5521,7 +7214,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 69,
          "pot": 69,
          "h": 181,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1540683",
+         "bd": "04-16",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-07-01"
+         }
         },
         {
          "first": "Kristofer",
@@ -5533,7 +7253,25 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 71,
          "pot": 71,
          "h": 178,
-         "foot": "L"
+         "foot": "L",
+         "sid": "tff:2755821",
+         "bd": "04-29",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-01-13"
+         }
         },
         {
          "first": "Michal",
@@ -5548,7 +7286,34 @@ export const DEFAULT_PACK: DataPack = {
           "DR"
          ],
          "h": 175,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2934392",
+         "bd": "03-13",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Umut",
@@ -5563,7 +7328,34 @@ export const DEFAULT_PACK: DataPack = {
           "MC"
          ],
          "h": 183,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2214981",
+         "bd": "03-16",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-02-11"
+         }
         },
         {
          "first": "Olivier",
@@ -5578,7 +7370,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "strength"
-         ]
+         ],
+         "sid": "tff:2294103",
+         "bd": "07-20",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2024-01-30"
+         }
         },
         {
          "first": "Jakub",
@@ -5590,7 +7409,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 70,
          "pot": 74,
          "h": 180,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2552446",
+         "bd": "10-31",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-11-17"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-11-17"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2025-09-11"
+         }
         },
         {
          "first": "Onur",
@@ -5602,7 +7448,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 69,
          "pot": 69,
          "h": 185,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:877168",
+         "bd": "11-15",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Abbosbek",
@@ -5626,7 +7499,25 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "strength"
-         ]
+         ],
+         "sid": "tff:2820875",
+         "bd": "10-03",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2025-07-30"
+         }
         },
         {
          "first": "Berkay",
@@ -5647,7 +7538,34 @@ export const DEFAULT_PACK: DataPack = {
           "technique",
           "vision",
           "setpieces"
-         ]
+         ],
+         "sid": "tff:2217525",
+         "bd": "02-15",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2024-06-01"
+         }
         },
         {
          "first": "Andreas",
@@ -5659,7 +7577,35 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 71,
          "pot": 72,
          "h": 187,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935177",
+         "bd": "12-29",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-07-30",
+          "src": "bas-skov",
+          "from": "VfL Wolfsburk"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-30"
+         }
         },
         {
          "first": "Yusuf",
@@ -5674,7 +7620,25 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "L",
          "plus": [
           "dribbling"
-         ]
+         ],
+         "sid": "tff:2089857",
+         "bd": "11-20",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-01-13"
+         }
         },
         {
          "first": "Edin",
@@ -5686,7 +7650,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 70,
          "pot": 70,
          "h": 172,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1429942",
+         "bd": "02-17",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Ivan",
@@ -5701,7 +7692,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "pace"
-         ]
+         ],
+         "sid": "tff:2770769",
+         "bd": "08-23",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-02-08"
+         }
         },
         {
          "first": "Eldor",
@@ -5717,7 +7735,34 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "finishing",
           "heading"
-         ]
+         ],
+         "sid": "tff:2820747",
+         "bd": "06-29",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-07-08"
+         }
         },
         {
          "first": "Davie",
@@ -5736,7 +7781,34 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "pace"
-         ]
+         ],
+         "sid": "tff:2820758",
+         "bd": "01-20",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-07-11"
+         }
         },
         {
          "first": "Bertuğ",
@@ -5748,7 +7820,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 70,
          "pot": 74,
          "h": 190,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1611609",
+         "bd": "07-12",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2025-09-11"
+         }
         },
         {
          "first": "Umut",
@@ -5763,7 +7862,35 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "finishing"
-         ]
+         ],
+         "sid": "tff:1556340",
+         "bd": "09-19",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-07-29",
+          "src": "tff-oyuncu",
+          "free": true
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-29"
+         }
         }
        ],
        "ground": "Fatih Terem Stadı",
@@ -5779,7 +7906,7 @@ export const DEFAULT_PACK: DataPack = {
          "X": 4
         },
         "notInSource": 2,
-        "unlinked": 24
+        "unlinked": 5
        }
       },
       {
@@ -5804,7 +7931,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "reflexes"
-         ]
+         ],
+         "sid": "tff:977639",
+         "bd": "07-27",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-07-14"
+         }
         },
         {
          "first": "Bilal",
@@ -5820,7 +7974,34 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "reflexes",
           "oneonones"
-         ]
+         ],
+         "sid": "tff:2294104",
+         "bd": "04-08",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Strahinya",
@@ -5832,7 +8013,33 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 73,
          "pot": 76,
          "h": 185,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2938470",
+         "bd": "01-22",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-09-04",
+          "src": "tff-oyuncu"
+         },
+         "loan": {
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-09-04"
+         }
         },
         {
          "first": "Gabriele",
@@ -5844,7 +8051,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 69,
          "pot": 76,
          "h": 190,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935178",
+         "bd": "04-14",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-06",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2031,
+          "src": "tff-oyuncu",
+          "date": "2026-08-06"
+         }
         },
         {
          "first": "Yunus Emre",
@@ -5883,7 +8117,25 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "pace"
-         ]
+         ],
+         "sid": "tff:2820741",
+         "bd": "12-31",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2025-07-11"
+         }
         },
         {
          "first": "Logi",
@@ -5898,7 +8150,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "L",
          "plus": [
           "crossing"
-         ]
+         ],
+         "sid": "tff:2820610",
+         "bd": "09-13",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2025-07-01"
+         }
         },
         {
          "first": "Samed",
@@ -5910,7 +8189,35 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 70,
          "h": 182,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2174557",
+         "bd": "07-15",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-07-06",
+          "src": "tff-oyuncu",
+          "free": true
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-07-06"
+         }
         },
         {
          "first": "Celil",
@@ -5928,7 +8235,15 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "workrate"
-         ]
+         ],
+         "sid": "tff:1040716",
+         "bd": "01-01",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         }
         },
         {
          "first": "Yalçın",
@@ -5943,7 +8258,34 @@ export const DEFAULT_PACK: DataPack = {
           "DM"
          ],
          "h": 180,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1346885",
+         "bd": "01-30",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-01-09"
+         }
         },
         {
          "first": "Elliot",
@@ -5955,7 +8297,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 69,
          "h": 175,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935086",
+         "bd": "03-11",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-07-18",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2026-07-18"
+         }
         },
         {
          "first": "Oskar",
@@ -5967,7 +8336,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 70,
          "h": 184,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935873",
+         "bd": "04-19",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-24",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2031,
+          "src": "tff-oyuncu",
+          "date": "2026-08-24"
+         }
         },
         {
          "first": "Anto",
@@ -5979,7 +8375,29 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 63,
          "pot": 68,
          "h": 180,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935155",
+         "bd": "06-13",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2031,
+          "src": "tff-oyuncu",
+          "date": "2026-08-04"
+         },
+         "move": {
+          "date": "2026-08-04",
+          "src": "tff-oyuncu"
+         }
         },
         {
          "first": "Afonso",
@@ -5997,7 +8415,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "technique"
-         ]
+         ],
+         "sid": "tff:2821032",
+         "bd": "05-03",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2025-08-15"
+         }
         },
         {
          "first": "Elayis",
@@ -6015,7 +8460,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "L",
          "plus": [
           "dribbling"
-         ]
+         ],
+         "sid": "tff:2880795",
+         "bd": "04-30",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2026-01-16"
+         }
         },
         {
          "first": "Jaures",
@@ -6034,7 +8506,34 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "pace",
           "dribbling"
-         ]
+         ],
+         "sid": "tff:2882656",
+         "bd": "10-17",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2026-01-21"
+         }
         },
         {
          "first": "Saikuba",
@@ -6065,7 +8564,34 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "pace",
           "dribbling"
-         ]
+         ],
+         "sid": "tff:2824222",
+         "bd": "02-18",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-09-02"
+         }
         },
         {
          "first": "Emre",
@@ -6080,7 +8606,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "crossing"
-         ]
+         ],
+         "sid": "tff:1071537",
+         "bd": "08-23",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-07-01"
+         }
         },
         {
          "first": "Mohamed",
@@ -6096,7 +8649,34 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "finishing",
           "strength"
-         ]
+         ],
+         "sid": "tff:2824819",
+         "bd": "06-04",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-09-04",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2026-09-04"
+         }
         },
         {
          "first": "Fatih",
@@ -6108,7 +8688,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 69,
          "h": 183,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2934996",
+         "bd": "11-13",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2026-06-22"
+         }
         }
        ],
        "ground": "19 Mayız Stadı",
@@ -6124,7 +8731,7 @@ export const DEFAULT_PACK: DataPack = {
          "X": 7
         },
         "notInSource": 2,
-        "unlinked": 20
+        "unlinked": 4
        }
       },
       {
@@ -6161,7 +8768,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 62,
          "pot": 66,
          "h": 190,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1512295",
+         "bd": "01-08",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-06-01"
+         }
         },
         {
          "first": "Taha",
@@ -6176,7 +8810,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "tackling"
-         ]
+         ],
+         "sid": "tff:1618261",
+         "bd": "08-22",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Malkom",
@@ -6191,7 +8852,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "L",
          "plus": [
           "strength"
-         ]
+         ],
+         "sid": "tff:2685818",
+         "bd": "02-12",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2024-08-13"
+         }
         },
         {
          "first": "Allan",
@@ -6215,7 +8903,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 69,
          "pot": 69,
          "h": 187,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2685671",
+         "bd": "06-06",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-07-03",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-03"
+         }
         },
         {
          "first": "Furkan",
@@ -6242,7 +8957,34 @@ export const DEFAULT_PACK: DataPack = {
           "WBR"
          ],
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1315144",
+         "bd": "10-10",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Arda",
@@ -6260,7 +9002,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "workrate"
-         ]
+         ],
+         "sid": "tff:1670365",
+         "bd": "11-19",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-11"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-11"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2025-06-30"
+         }
         },
         {
          "first": "Richard",
@@ -6272,7 +9041,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 70,
          "h": 185,
-         "foot": "L"
+         "foot": "L",
+         "sid": "tff:2935623",
+         "bd": "02-06",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-20",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-08-20"
+         }
         },
         {
          "first": "Novatus",
@@ -6290,7 +9086,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "L",
          "plus": [
           "tackling"
-         ]
+         ],
+         "sid": "tff:2685592",
+         "bd": "09-02",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2024-07-22"
+         }
         },
         {
          "first": "Tino",
@@ -6324,7 +9147,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "passing"
-         ]
+         ],
+         "sid": "tff:2820764",
+         "bd": "11-20",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-07-12"
+         }
         },
         {
          "first": "Alex",
@@ -6336,7 +9186,33 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 69,
          "pot": 75,
          "h": 183,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935006",
+         "bd": "10-03",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "loan": {
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Alexis",
@@ -6354,7 +9230,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "technique"
-         ]
+         ],
+         "sid": "tff:2878029",
+         "bd": "07-31",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-25"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-25"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-01-05"
+         }
         },
         {
          "first": "Efkan",
@@ -6366,7 +9269,25 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 68,
          "h": 180,
-         "foot": "L"
+         "foot": "L",
+         "sid": "tff:2292519",
+         "bd": "09-14",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-08-04"
+         }
         },
         {
          "first": "Gökdeniz",
@@ -6378,7 +9299,35 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 69,
          "h": 181,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1574588",
+         "bd": "11-23",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-05",
+          "src": "tff-oyuncu",
+          "from": "Bodrom FK"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-08-05"
+         }
         },
         {
          "first": "Jandersan",
@@ -6396,7 +9345,25 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "pace"
-         ]
+         ],
+         "sid": "tff:2820756",
+         "bd": "05-06",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-06-30"
+         }
         },
         {
          "first": "Sinclair",
@@ -6412,7 +9379,34 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "pace",
           "strength"
-         ]
+         ],
+         "sid": "tff:2934998",
+         "bd": "06-22",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2026-06-24"
+         }
         },
         {
          "first": "André",
@@ -6427,7 +9421,34 @@ export const DEFAULT_PACK: DataPack = {
           "AMR"
          ],
          "h": 189,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935003",
+         "bd": "12-17",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2026-06-22"
+         }
         },
         {
          "first": "Juan",
@@ -6439,7 +9460,25 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 67,
          "pot": 68,
          "h": 177,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2685880",
+         "bd": "03-07",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2025-08-24"
+         }
         },
         {
          "first": "İbrahim",
@@ -6467,7 +9506,7 @@ export const DEFAULT_PACK: DataPack = {
          "X": 9
         },
         "notInSource": 3,
-        "unlinked": 19
+        "unlinked": 5
        }
       },
       {
@@ -6492,7 +9531,35 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "reflexes"
-         ]
+         ],
+         "sid": "tff:2821114",
+         "bd": "04-13",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-07",
+          "src": "tff-oyuncu",
+          "from": "Eyipspor"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-08-07"
+         }
         },
         {
          "first": "Erhan",
@@ -6504,7 +9571,30 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 68,
          "h": 190,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1134978",
+         "bd": "05-30",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-10"
+         }
         },
         {
          "first": "Çağlar",
@@ -6520,7 +9610,35 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "strength",
           "tackling"
-         ]
+         ],
+         "sid": "tff:953200",
+         "bd": "05-23",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-03"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-09-04",
+          "src": "tff-oyuncu",
+          "from": "Fenerbahça"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-09-04"
+         }
         },
         {
          "first": "Hrvoje",
@@ -6532,7 +9650,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 72,
          "pot": 75,
          "h": 185,
-         "foot": "L"
+         "foot": "L",
+         "sid": "tff:2824649",
+         "bd": "08-17",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-07-02",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-02"
+         }
         },
         {
          "first": "Serdar",
@@ -6544,7 +9689,35 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 69,
          "pot": 74,
          "h": 190,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1612907",
+         "bd": "02-14",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-07-09",
+          "src": "tff-oyuncu",
+          "from": "Trabzanspor"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-07-09"
+         }
         },
         {
          "first": "Alexandre",
@@ -6559,7 +9732,33 @@ export const DEFAULT_PACK: DataPack = {
           "DR"
          ],
          "h": 184,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935142",
+         "bd": "09-09",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-01",
+          "src": "tff-oyuncu"
+         },
+         "loan": {
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-08-01"
+         }
         },
         {
          "first": "Gökhan",
@@ -6586,7 +9785,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "L",
          "plus": [
           "pace"
-         ]
+         ],
+         "sid": "tff:2935118",
+         "bd": "11-12",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-07-25",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2026-07-25"
+         }
         },
         {
          "first": "Cemali",
@@ -6598,7 +9824,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 67,
          "pot": 68,
          "h": 186,
-         "foot": "L"
+         "foot": "L",
+         "sid": "tff:1592710",
+         "bd": "01-06",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-08-06"
+         }
         },
         {
          "first": "Ylber",
@@ -6617,7 +9870,34 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "tackling",
           "workrate"
-         ]
+         ],
+         "sid": "tff:2935083",
+         "bd": "04-12",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-07-08",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-08"
+         }
         },
         {
          "first": "Berat",
@@ -6632,7 +9912,15 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "strength"
-         ]
+         ],
+         "sid": "tff:1145571",
+         "bd": "05-23",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         }
         },
         {
          "first": "Mohamed",
@@ -6647,7 +9935,29 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "workrate"
-         ]
+         ],
+         "sid": "tff:2935238",
+         "bd": "10-30",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-08-11"
+         },
+         "move": {
+          "date": "2026-08-11",
+          "src": "tff-oyuncu"
+         }
         },
         {
          "first": "Markus",
@@ -6659,7 +9969,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 69,
          "h": 180,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935189",
+         "bd": "05-07",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-10",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-08-10"
+         }
         },
         {
          "first": "Fredy",
@@ -6686,7 +10023,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 67,
          "pot": 68,
          "h": 180,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1684680",
+         "bd": "01-05",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Ahmed",
@@ -6698,7 +10062,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 65,
          "pot": 65,
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1928323",
+         "bd": "11-28",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-01-07"
+         }
         },
         {
          "first": "Göktan",
@@ -6713,7 +10104,35 @@ export const DEFAULT_PACK: DataPack = {
           "MC"
          ],
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2167262",
+         "bd": "01-22",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-11-06"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-27",
+          "src": "tff-oyuncu",
+          "from": "Trabzanspor"
+         },
+         "loan": {
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-08-27",
+          "owner": "Trabzanspor"
+         }
         },
         {
          "first": "Ermin",
@@ -6725,7 +10144,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 64,
          "pot": 68,
          "h": 182,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2936650",
+         "bd": "03-14",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-29",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-08-29"
+         }
         },
         {
          "first": "Cengiz",
@@ -6757,7 +10203,34 @@ export const DEFAULT_PACK: DataPack = {
           "AMR"
          ],
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935208",
+         "bd": "09-16",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-10",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-08-10"
+         }
         },
         {
          "first": "Emircan",
@@ -6769,7 +10242,29 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 70,
          "h": 180,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1742706",
+         "bd": "10-15",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-05"
+         },
+         "move": {
+          "date": "2026-07-05",
+          "src": "tff-oyuncu"
+         }
         },
         {
          "first": "Mame",
@@ -6785,7 +10280,34 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "heading",
           "strength"
-         ]
+         ],
+         "sid": "tff:2213372",
+         "bd": "10-09",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-01-07"
+         }
         },
         {
          "first": "Jesus",
@@ -6800,7 +10322,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "finishing"
-         ]
+         ],
+         "sid": "tff:2935187",
+         "bd": "05-04",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-07",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-08-07"
+         }
         },
         {
          "first": "Youssoufa",
@@ -6812,7 +10361,33 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 70,
          "h": 179,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2938052",
+         "bd": "11-20",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-09-01",
+          "src": "tff-oyuncu"
+         },
+         "loan": {
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-09-01"
+         }
         }
        ],
        "ground": "Çorom Şehir Stadı",
@@ -6828,7 +10403,7 @@ export const DEFAULT_PACK: DataPack = {
          "X": 5
         },
         "notInSource": 1,
-        "unlinked": 23
+        "unlinked": 5
        }
       },
       {
@@ -6865,7 +10440,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 61,
          "pot": 61,
          "h": 188,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:908175",
+         "bd": "09-28",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Serhat",
@@ -6873,11 +10475,29 @@ export const DEFAULT_PACK: DataPack = {
          "pos": "G",
          "nat": "TUR",
          "p": "GK",
-         "born": 2005,
+         "born": 2004,
          "ovr": 60,
          "pot": 68,
          "h": 190,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1656775",
+         "bd": "12-09",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-08-01"
+         }
         },
         {
          "first": "Tanguy",
@@ -6889,7 +10509,33 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 67,
          "pot": 72,
          "h": 187,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935007",
+         "bd": "05-07",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-07-06",
+          "src": "tff-oyuncu"
+         },
+         "loan": {
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-06"
+         }
         },
         {
          "first": "Matej",
@@ -6908,7 +10554,34 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "pace"
-         ]
+         ],
+         "sid": "tff:2935667",
+         "bd": "09-25",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-23",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-08-23"
+         }
         },
         {
          "first": "Emir",
@@ -6920,7 +10593,35 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 70,
          "h": 185,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1799966",
+         "bd": "06-22",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-11-28"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-07-07",
+          "src": "tff-oyuncu",
+          "from": "Çaykur Rizaspor"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-07"
+         }
         },
         {
          "first": "Anferne",
@@ -6935,7 +10636,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "pace"
-         ]
+         ],
+         "sid": "tff:2820817",
+         "bd": "10-27",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-07-28"
+         }
         },
         {
          "first": "Uğur",
@@ -6947,7 +10675,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 67,
          "pot": 68,
          "h": 181,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1555402",
+         "bd": "08-06",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Masadio",
@@ -6962,7 +10717,25 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "L",
          "plus": [
           "pace"
-         ]
+         ],
+         "sid": "tff:2820495",
+         "bd": "12-02",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-07-09"
+         }
         },
         {
          "first": "Manuel",
@@ -6980,7 +10753,29 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "workrate"
-         ]
+         ],
+         "sid": "tff:2820478",
+         "bd": "03-06",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-07-22"
+         },
+         "move": {
+          "date": "2026-07-22",
+          "src": "tff-oyuncu"
+         }
         },
         {
          "first": "Mahamadou",
@@ -6992,7 +10787,25 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 64,
          "pot": 68,
          "h": 175,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2884049",
+         "bd": "01-20",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-01-31"
+         }
         },
         {
          "first": "Berkan",
@@ -7010,7 +10823,35 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "workrate"
-         ]
+         ],
+         "sid": "tff:2292522",
+         "bd": "01-25",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-12",
+          "src": "tff-oyuncu",
+          "free": true
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-08-12"
+         }
         },
         {
          "first": "Tobias",
@@ -7028,7 +10869,33 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "technique"
-         ]
+         ],
+         "sid": "tff:2936889",
+         "bd": "07-09",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-09-01",
+          "src": "tff-oyuncu"
+         },
+         "loan": {
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-09-01"
+         }
         },
         {
          "first": "Rigoberto",
@@ -7043,7 +10910,34 @@ export const DEFAULT_PACK: DataPack = {
           "MC"
          ],
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2557239",
+         "bd": "07-31",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-09-19"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-09-19"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-02-10"
+         }
         },
         {
          "first": "Tayfur",
@@ -7055,7 +10949,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 68,
          "h": 177,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:649160",
+         "bd": "01-11",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-08-22"
+         }
         },
         {
          "first": "Gonçalo",
@@ -7067,7 +10988,33 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 61,
          "pot": 69,
          "h": 186,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935399",
+         "bd": "06-30",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-19",
+          "src": "tff-oyuncu"
+         },
+         "loan": {
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-08-19"
+         }
         },
         {
          "first": "Haydar",
@@ -7079,7 +11026,24 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 59,
          "pot": 67,
          "h": 176,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1965682",
+         "bd": "03-13",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "move": {
+          "date": "2026-08-01",
+          "src": "tff-oyuncu",
+          "free": true
+         }
         },
         {
          "first": "Dan",
@@ -7094,7 +11058,25 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "pace"
-         ]
+         ],
+         "sid": "tff:2820473",
+         "bd": "06-01",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-07-01"
+         }
         },
         {
          "first": "Makana",
@@ -7106,7 +11088,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 68,
          "h": 177,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2293996",
+         "bd": "04-08",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Bruno",
@@ -7125,7 +11134,34 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "pace"
-         ]
+         ],
+         "sid": "tff:2820752",
+         "bd": "09-16",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-07-17"
+         }
         },
         {
          "first": "Florian",
@@ -7137,7 +11173,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 68,
          "h": 184,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2936249",
+         "bd": "01-19",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-28",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-08-28"
+         }
         },
         {
          "first": "Metehan",
@@ -7149,7 +11212,35 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 71,
          "h": 184,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1539855",
+         "bd": "01-07",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-07",
+          "src": "tff-oyuncu",
+          "from": "Eyipspor"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-08-07"
+         }
         }
        ],
        "ground": "Kocaali Stadı",
@@ -7165,7 +11256,7 @@ export const DEFAULT_PACK: DataPack = {
          "X": 8
         },
         "notInSource": 2,
-        "unlinked": 20
+        "unlinked": 5
        }
       },
       {
@@ -7191,7 +11282,34 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "reflexes",
           "oneonones"
-         ]
+         ],
+         "sid": "tff:2935101",
+         "bd": "01-23",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-07-21",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-07-21"
+         }
         },
         {
          "first": "Burak",
@@ -7203,7 +11321,35 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 69,
          "h": 190,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1506181",
+         "bd": "08-23",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-12",
+          "src": "tff-oyuncu",
+          "from": "Gaziantap FK"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-08-12"
+         }
         },
         {
          "first": "Lumbardh",
@@ -7211,11 +11357,33 @@ export const DEFAULT_PACK: DataPack = {
          "pos": "D",
          "nat": "KOS",
          "p": "DC",
-         "born": 1998,
+         "born": 1999,
          "ovr": 69,
          "pot": 69,
          "h": 190,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935108",
+         "bd": "01-01",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-07-09"
+         },
+         "move": {
+          "date": "2026-07-09",
+          "src": "tff-oyuncu"
+         }
         },
         {
          "first": "David",
@@ -7230,7 +11398,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "heading"
-         ]
+         ],
+         "sid": "tff:2935076",
+         "bd": "10-13",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Kahraman",
@@ -7242,7 +11437,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 65,
          "pot": 65,
          "h": 184,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2114900",
+         "bd": "05-01",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-08-05"
+         }
         },
         {
          "first": "Amadou",
@@ -7254,7 +11476,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 59,
          "pot": 67,
          "h": 183,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935078",
+         "bd": "02-27",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Mehmet",
@@ -7266,7 +11515,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 64,
          "pot": 64,
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1320726",
+         "bd": "05-31",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2024-07-30"
+         }
         },
         {
          "first": "Ali",
@@ -7293,7 +11569,30 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "L",
          "plus": [
           "crossing"
-         ]
+         ],
+         "sid": "tff:1179524",
+         "bd": "12-20",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-02"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-15"
+         }
         },
         {
          "first": "Rayan",
@@ -7311,7 +11610,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "workrate"
-         ]
+         ],
+         "sid": "tff:2935079",
+         "bd": "01-16",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Gökhan",
@@ -7326,7 +11652,34 @@ export const DEFAULT_PACK: DataPack = {
           "DC"
          ],
          "h": 180,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2294100",
+         "bd": "07-17",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-09-19"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-10",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-08-10"
+         }
         },
         {
          "first": "Furkan",
@@ -7338,7 +11691,30 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 68,
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1053172",
+         "bd": "06-12",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-10"
+         }
         },
         {
          "first": "Cem",
@@ -7350,7 +11726,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 67,
          "pot": 71,
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2820489",
+         "bd": "01-20",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-02-05"
+         }
         },
         {
          "first": "Rayan",
@@ -7362,7 +11765,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 64,
          "pot": 68,
          "h": 170,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935205",
+         "bd": "01-16",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-09-30"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-10",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-08-10"
+         }
         },
         {
          "first": "Dia",
@@ -7377,7 +11807,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "technique"
-         ]
+         ],
+         "sid": "tff:2420938",
+         "bd": "11-18",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-08-04"
+         }
         },
         {
          "first": "Yira",
@@ -7399,7 +11856,34 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "finishing"
-         ]
+         ],
+         "sid": "tff:2935204",
+         "bd": "07-24",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-09-19"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-09",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-08-09"
+         }
         },
         {
          "first": "Samuel",
@@ -7417,7 +11901,35 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "pace"
-         ]
+         ],
+         "sid": "tff:2828089",
+         "bd": "03-12",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-10",
+          "src": "tff-oyuncu",
+          "from": "Antalyespor"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-08-10"
+         }
         },
         {
          "first": "Ermal",
@@ -7429,7 +11941,25 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 66,
          "h": 188,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935075",
+         "bd": "09-07",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Gift",
@@ -7445,7 +11975,33 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "finishing",
           "pace"
-         ]
+         ],
+         "sid": "tff:2935123",
+         "bd": "07-17",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-07-27",
+          "src": "tff-oyuncu"
+         },
+         "loan": {
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-27"
+         }
         },
         {
          "first": "Mbaye",
@@ -7464,7 +12020,25 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "pace"
-         ]
+         ],
+         "sid": "tff:2067517",
+         "bd": "10-28",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-08-13"
+         }
         }
        ],
        "ground": "Diyarbekır Stadı",
@@ -7480,7 +12054,7 @@ export const DEFAULT_PACK: DataPack = {
          "X": 6
         },
         "notInSource": 0,
-        "unlinked": 20
+        "unlinked": 4
        }
       },
       {
@@ -7505,7 +12079,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "reflexes"
-         ]
+         ],
+         "sid": "tff:1772551",
+         "bd": "03-20",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-09-19"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-09-19"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2024-06-01"
+         }
         },
         {
          "first": "Bahadır",
@@ -7513,11 +12114,19 @@ export const DEFAULT_PACK: DataPack = {
          "pos": "G",
          "nat": "TUR",
          "p": "GK",
-         "born": 1997,
+         "born": 1996,
          "ovr": 66,
          "pot": 66,
          "h": 190,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1268896",
+         "bd": "01-16",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         }
         },
         {
          "first": "Adil",
@@ -7529,7 +12138,15 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 69,
          "pot": 69,
          "h": 187,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1196555",
+         "bd": "12-10",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         }
         },
         {
          "first": "Rayyan",
@@ -7541,7 +12158,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 69,
          "pot": 70,
          "h": 190,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2294020",
+         "bd": "02-18",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-11"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-11"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2026-02-04"
+         }
         },
         {
          "first": "Chidozie",
@@ -7553,7 +12197,29 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 69,
          "pot": 69,
          "h": 192,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2166587",
+         "bd": "01-01",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-31"
+         },
+         "move": {
+          "date": "2026-07-31",
+          "src": "tff-oyuncu"
+         }
         },
         {
          "first": "Uğurcan",
@@ -7568,7 +12234,34 @@ export const DEFAULT_PACK: DataPack = {
           "DR"
          ],
          "h": 184,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1161328",
+         "bd": "04-09",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Yoan",
@@ -7580,7 +12273,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 68,
          "h": 176,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2820674",
+         "bd": "12-13",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-10"
+         }
         },
         {
          "first": "Ahmet",
@@ -7592,7 +12312,30 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 67,
          "pot": 67,
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:654985",
+         "bd": "01-16",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-09-04"
+         }
         },
         {
          "first": "Arthur",
@@ -7613,7 +12356,34 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "pace"
-         ]
+         ],
+         "sid": "tff:2419666",
+         "bd": "11-07",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-18"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-11",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-08-11"
+         }
         },
         {
          "first": "Arif",
@@ -7625,7 +12395,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 65,
          "pot": 69,
          "h": 183,
-         "foot": "L"
+         "foot": "L",
+         "sid": "tff:1663187",
+         "bd": "06-06",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Marko",
@@ -7640,7 +12437,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "tackling"
-         ]
+         ],
+         "sid": "tff:2115471",
+         "bd": "07-24",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-08-07"
+         }
         },
         {
          "first": "Melih",
@@ -7652,7 +12476,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 70,
          "h": 180,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2292950",
+         "bd": "07-17",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2024-07-23"
+         }
         },
         {
          "first": "Rajmund",
@@ -7664,7 +12515,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 65,
          "pot": 69,
          "h": 182,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935421",
+         "bd": "04-09",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-18",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2026-08-18"
+         }
         },
         {
          "first": "Emir",
@@ -7676,7 +12554,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 63,
          "pot": 67,
          "h": 180,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2298588",
+         "bd": "04-11",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2025-08-20"
+         }
         },
         {
          "first": "Enis",
@@ -7693,7 +12598,34 @@ export const DEFAULT_PACK: DataPack = {
           "setpieces",
           "longshots",
           "technique"
-         ]
+         ],
+         "sid": "tff:2419765",
+         "bd": "07-02",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-07-14"
+         }
         },
         {
          "first": "Ebrima",
@@ -7705,7 +12637,29 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 69,
          "h": 179,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2419893",
+         "bd": "02-01",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-22"
+         },
+         "move": {
+          "date": "2026-07-22",
+          "src": "tff-oyuncu"
+         }
         },
         {
          "first": "Deniz",
@@ -7723,7 +12677,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "L",
          "plus": [
           "setpieces"
-         ]
+         ],
+         "sid": "tff:1822311",
+         "bd": "01-29",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-01-02"
+         }
         },
         {
          "first": "Jean-Luc",
@@ -7743,7 +12724,35 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "workrate"
-         ]
+         ],
+         "sid": "tff:2936408",
+         "bd": "08-12",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-27",
+          "src": "bas-dompe",
+          "from": "Hamburgar SV"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-08-27"
+         }
         },
         {
          "first": "Diogo",
@@ -7761,7 +12770,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "dribbling"
-         ]
+         ],
+         "sid": "tff:2885917",
+         "bd": "02-06",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-02-05"
+         }
         },
         {
          "first": "Jakson",
@@ -7776,7 +12812,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "pace"
-         ]
+         ],
+         "sid": "tff:2350774",
+         "bd": "10-05",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-08-20"
+         }
         },
         {
          "first": "Mostafa",
@@ -7788,7 +12851,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 70,
          "pot": 70,
          "h": 185,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2293395",
+         "bd": "11-28",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-09-16"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-09-01",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-09-01"
+         }
         },
         {
          "first": "Enis",
@@ -7800,7 +12890,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 67,
          "h": 186,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1534180",
+         "bd": "06-15",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-14",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-08-14"
+         }
         }
        ],
        "ground": "Konya Büyükşahir Stadı",
@@ -7816,7 +12933,7 @@ export const DEFAULT_PACK: DataPack = {
          "X": 6
         },
         "notInSource": 0,
-        "unlinked": 22
+        "unlinked": 4
        }
       },
       {
@@ -7841,7 +12958,29 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "reflexes"
-         ]
+         ],
+         "sid": "tff:2935107",
+         "bd": "11-04",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-07-22"
+         },
+         "move": {
+          "date": "2026-07-22",
+          "src": "tff-oyuncu"
+         }
         },
         {
          "first": "Ataberk",
@@ -7853,7 +12992,30 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 67,
          "h": 194,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1389269",
+         "bd": "08-05",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-09-04"
+         }
         },
         {
          "first": "Myenti",
@@ -7868,7 +13030,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "L",
          "plus": [
           "strength"
-         ]
+         ],
+         "sid": "tff:2820644",
+         "bd": "12-12",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-07-01"
+         }
         },
         {
          "first": "Arda",
@@ -7880,7 +13069,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 69,
          "pot": 69,
          "h": 188,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1145552",
+         "bd": "10-15",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-09-14"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-09-14"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Ulrich",
@@ -7895,7 +13111,34 @@ export const DEFAULT_PACK: DataPack = {
           "DM"
          ],
          "h": 179,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935121",
+         "bd": "05-24",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-07-25",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-25"
+         }
         },
         {
          "first": "Abakar",
@@ -7922,7 +13165,34 @@ export const DEFAULT_PACK: DataPack = {
           "DL"
          ],
          "h": 185,
-         "foot": "L"
+         "foot": "L",
+         "sid": "tff:1744905",
+         "bd": "11-30",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-09-30"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-09-04",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-09-04"
+         }
         },
         {
          "first": "Deyan",
@@ -7938,7 +13208,34 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "pace",
           "dribbling"
-         ]
+         ],
+         "sid": "tff:2621729",
+         "bd": "08-29",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2024-08-09"
+         }
         },
         {
          "first": "Luis",
@@ -7950,7 +13247,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 69,
          "pot": 69,
          "h": 175,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2821509",
+         "bd": "02-04",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-08-20"
+         }
         },
         {
          "first": "Nazım",
@@ -7974,7 +13298,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 69,
          "h": 178,
-         "foot": "L"
+         "foot": "L",
+         "sid": "tff:2042004",
+         "bd": "08-26",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-07-15",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-15"
+         }
         },
         {
          "first": "Kacper",
@@ -7993,7 +13344,34 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "technique",
           "passing"
-         ]
+         ],
+         "sid": "tff:2685549",
+         "bd": "10-16",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2024-07-19"
+         }
         },
         {
          "first": "Drisa",
@@ -8005,7 +13383,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 70,
          "pot": 74,
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2824816",
+         "bd": "02-18",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-08-31"
+         }
         },
         {
          "first": "Juninyo",
@@ -8023,7 +13428,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "workrate"
-         ]
+         ],
+         "sid": "tff:2820748",
+         "bd": "08-07",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-07-10"
+         }
         },
         {
          "first": "Ogün",
@@ -8047,7 +13479,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 72,
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2878302",
+         "bd": "07-14",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-01-08"
+         }
         },
         {
          "first": "Karamba",
@@ -8059,7 +13518,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 63,
          "pot": 67,
          "h": 185,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2879304",
+         "bd": "01-02",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-01-08"
+         }
         },
         {
          "first": "Alexandru",
@@ -8079,7 +13565,34 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "pace"
-         ]
+         ],
+         "sid": "tff:2275329",
+         "bd": "07-08",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Mirza",
@@ -8091,7 +13604,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 67,
          "h": 175,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1438077",
+         "bd": "10-26",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Sontje",
@@ -8127,7 +13667,35 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 69,
          "h": 183,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2088215",
+         "bd": "12-08",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-13",
+          "src": "tff-oyuncu",
+          "from": "Galatasaroy"
+         },
+         "loan": {
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-08-13",
+          "owner": "Galatasaroy"
+         }
         },
         {
          "first": "Serdar",
@@ -8142,7 +13710,35 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "heading"
-         ]
+         ],
+         "sid": "tff:1432128",
+         "bd": "10-19",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-11-27"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-07",
+          "src": "tff-oyuncu",
+          "free": true
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-08-07"
+         }
         },
         {
          "first": "Trivante",
@@ -8154,7 +13750,29 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 67,
          "h": 191,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935116",
+         "bd": "03-22",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-22"
+         },
+         "move": {
+          "date": "2026-07-22",
+          "src": "tff-oyuncu"
+         }
         }
        ],
        "ground": "Gaziantap Stadı",
@@ -8170,7 +13788,7 @@ export const DEFAULT_PACK: DataPack = {
          "X": 6
         },
         "notInSource": 2,
-        "unlinked": 22
+        "unlinked": 5
        }
       },
       {
@@ -8188,14 +13806,32 @@ export const DEFAULT_PACK: DataPack = {
          "pos": "G",
          "nat": "CIV",
          "p": "GK",
-         "born": 1999,
+         "born": 2000,
          "ovr": 72,
          "pot": 74,
          "h": 194,
          "foot": "R",
          "plus": [
           "reflexes"
-         ]
+         ],
+         "sid": "tff:2824239",
+         "bd": "08-21",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-09-02"
+         }
         },
         {
          "first": "Zafer",
@@ -8207,7 +13843,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 72,
          "h": 190,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1562254",
+         "bd": "06-21",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-06-01"
+         }
         },
         {
          "first": "Husniddin",
@@ -8219,7 +13882,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 70,
          "pot": 71,
          "h": 188,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2552375",
+         "bd": "04-04",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2023-08-05"
+         }
         },
         {
          "first": "Attila",
@@ -8231,7 +13921,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 70,
          "pot": 73,
          "h": 189,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2553765",
+         "bd": "05-29",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2023-08-25"
+         }
         },
         {
          "first": "Modibo",
@@ -8243,7 +13960,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 70,
          "pot": 71,
          "h": 187,
-         "foot": "L"
+         "foot": "L",
+         "sid": "tff:2820886",
+         "bd": "04-14",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-08"
+         }
         },
         {
          "first": "Tayyip",
@@ -8255,7 +13999,30 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 69,
          "h": 188,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1366112",
+         "bd": "12-17",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-19"
+         }
         },
         {
          "first": "Siaka",
@@ -8267,7 +14034,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 64,
          "pot": 68,
          "h": 188,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2934810",
+         "bd": "05-26",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-06-24"
+         }
         },
         {
          "first": "Taha",
@@ -8279,7 +14073,25 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 71,
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1475919",
+         "bd": "10-22",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2023-07-22"
+         }
         },
         {
          "first": "Mithat",
@@ -8294,7 +14106,34 @@ export const DEFAULT_PACK: DataPack = {
           "DL"
          ],
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1530486",
+         "bd": "08-15",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-06-01"
+         }
         },
         {
          "first": "Taylan",
@@ -8309,7 +14148,34 @@ export const DEFAULT_PACK: DataPack = {
           "MC"
          ],
          "h": 190,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:964772",
+         "bd": "01-08",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-08-20"
+         }
         },
         {
          "first": "Qazim",
@@ -8328,7 +14194,34 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "longshots",
           "workrate"
-         ]
+         ],
+         "sid": "tff:2820768",
+         "bd": "01-19",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-07-19"
+         }
         },
         {
          "first": "Dal",
@@ -8343,7 +14236,34 @@ export const DEFAULT_PACK: DataPack = {
           "AMC"
          ],
          "h": 180,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2552503",
+         "bd": "05-23",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Moussa",
@@ -8355,7 +14275,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 70,
          "h": 189,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935320",
+         "bd": "11-04",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-14",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-08-14"
+         }
         },
         {
          "first": "Can",
@@ -8385,7 +14332,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "dribbling"
-         ]
+         ],
+         "sid": "tff:2294158",
+         "bd": "12-01",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-06-01"
+         }
         },
         {
          "first": "Adedire",
@@ -8397,7 +14371,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 70,
          "h": 189,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2881514",
+         "bd": "05-28",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2026-01-14"
+         }
         },
         {
          "first": "Ahmed",
@@ -8409,7 +14410,35 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 67,
          "h": 181,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2042328",
+         "bd": "03-01",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-07-19",
+          "src": "tff-oyuncu",
+          "from": "Galatasaroy"
+         },
+         "loan": {
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-19",
+          "owner": "Galatasaroy"
+         }
         },
         {
          "first": "Iustin",
@@ -8421,7 +14450,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 58,
          "pot": 66,
          "h": 180,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935892",
+         "bd": "02-07",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-25",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2031,
+          "src": "tff-oyuncu",
+          "date": "2026-08-25"
+         }
         },
         {
          "first": "Valentin",
@@ -8448,7 +14504,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 65,
          "pot": 70,
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1802328",
+         "bd": "11-26",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2024-08-05"
+         }
         },
         {
          "first": "Ali",
@@ -8464,7 +14547,34 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "pace",
           "finishing"
-         ]
+         ],
+         "sid": "tff:2419602",
+         "bd": "06-14",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-07-17"
+         }
         },
         {
          "first": "Gennaro",
@@ -8480,7 +14590,34 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "strength",
           "heading"
-         ]
+         ],
+         "sid": "tff:2938435",
+         "bd": "03-10",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-09-04",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-09-04"
+         }
         }
        ],
        "ground": "Rize Şehar Stadı",
@@ -8496,7 +14633,7 @@ export const DEFAULT_PACK: DataPack = {
          "X": 6
         },
         "notInSource": 0,
-        "unlinked": 22
+        "unlinked": 4
        }
       },
       {
@@ -8518,7 +14655,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 65,
          "pot": 65,
          "h": 187,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1973862",
+         "bd": "01-12",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-25"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-25"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Mert Furkan",
@@ -8526,11 +14690,29 @@ export const DEFAULT_PACK: DataPack = {
          "pos": "G",
          "nat": "TUR",
          "p": "GK",
-         "born": 2004,
+         "born": 2005,
          "ovr": 60,
          "pot": 67,
          "h": 190,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1780378",
+         "bd": "01-02",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2024-07-18"
+         }
         },
         {
          "first": "Nuno",
@@ -8542,7 +14724,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 70,
          "pot": 74,
          "h": 186,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2561880",
+         "bd": "03-16",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2023-09-14"
+         }
         },
         {
          "first": "Fidan",
@@ -8554,7 +14763,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 70,
          "pot": 70,
          "h": 186,
-         "foot": "L"
+         "foot": "L",
+         "sid": "tff:2552290",
+         "bd": "10-03",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Fatih",
@@ -8566,7 +14802,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 68,
          "h": 190,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1156013",
+         "bd": "11-06",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-07-21"
+         }
         },
         {
          "first": "Florent",
@@ -8578,7 +14841,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 69,
          "pot": 69,
          "h": 182,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2276643",
+         "bd": "07-31",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-07-01"
+         }
         },
         {
          "first": "Yusuf",
@@ -8590,7 +14880,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 72,
          "h": 178,
-         "foot": "L"
+         "foot": "L",
+         "sid": "tff:1610142",
+         "bd": "01-10",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-06-01"
+         }
         },
         {
          "first": "Mario",
@@ -8617,7 +14934,25 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "workrate"
-         ]
+         ],
+         "sid": "tff:2685589",
+         "bd": "07-25",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2024-07-23"
+         }
         },
         {
          "first": "İzzet",
@@ -8629,7 +14964,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 74,
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1661867",
+         "bd": "06-20",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2025-07-01"
+         }
         },
         {
          "first": "Enes",
@@ -8641,7 +15003,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 67,
          "h": 185,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1593233",
+         "bd": "06-04",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2025-01-30"
+         }
         },
         {
          "first": "Baran",
@@ -8653,7 +15042,35 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 62,
          "pot": 66,
          "h": 182,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1725864",
+         "bd": "08-26",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-09-29"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-10",
+          "src": "tff-oyuncu",
+          "from": "Kayserispar"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2026-08-10"
+         }
         },
         {
          "first": "Yanis",
@@ -8670,7 +15087,34 @@ export const DEFAULT_PACK: DataPack = {
           "technique",
           "longshots",
           "setpieces"
-         ]
+         ],
+         "sid": "tff:2825130",
+         "bd": "10-22",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-09-05"
+         }
         },
         {
          "first": "Emre",
@@ -8697,7 +15141,15 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 67,
          "pot": 71,
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1546895",
+         "bd": "03-09",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         }
         },
         {
          "first": "Paolo",
@@ -8712,7 +15164,34 @@ export const DEFAULT_PACK: DataPack = {
           "AMC"
          ],
          "h": 167,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935747",
+         "bd": "08-09",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-24",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-08-24"
+         }
         },
         {
          "first": "Elia",
@@ -8739,7 +15218,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 70,
          "pot": 70,
          "h": 185,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2628540",
+         "bd": "08-28",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-07-02"
+         }
         },
         {
          "first": "Ivan",
@@ -8751,7 +15257,35 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 71,
          "h": 185,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2820932",
+         "bd": "12-22",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-21",
+          "src": "tff-oyuncu",
+          "from": "Vanspar FK"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2026-08-21"
+         }
         },
         {
          "first": "Ruan",
@@ -8763,7 +15297,25 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 62,
          "pot": 66,
          "h": 172,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2827470",
+         "bd": "05-03",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2025-09-12"
+         }
         }
        ],
        "ground": "Alanya Uba Stadı",
@@ -8779,7 +15331,7 @@ export const DEFAULT_PACK: DataPack = {
          "X": 10
         },
         "notInSource": 2,
-        "unlinked": 18
+        "unlinked": 5
        }
       },
       {
@@ -8804,7 +15356,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "reflexes"
-         ]
+         ],
+         "sid": "tff:2552383",
+         "bd": "12-18",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-07-01"
+         }
         },
         {
          "first": "Ali Emre",
@@ -8816,7 +15395,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 63,
          "pot": 63,
          "h": 190,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1056541",
+         "bd": "05-15",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Kevin",
@@ -8836,11 +15442,29 @@ export const DEFAULT_PACK: DataPack = {
          "pos": "D",
          "nat": "ROU",
          "p": "DC",
-         "born": 2003,
+         "born": 2002,
          "ovr": 68,
          "pot": 74,
          "h": 190,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2934255",
+         "bd": "12-11",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2026-06-22"
+         }
         },
         {
          "first": "Adem",
@@ -8852,7 +15476,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 65,
          "pot": 69,
          "h": 188,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2824703",
+         "bd": "07-17",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-09-02"
+         }
         },
         {
          "first": "Ayberk",
@@ -8864,7 +15515,24 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 65,
          "pot": 69,
          "h": 186,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1689339",
+         "bd": "07-21",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "move": {
+          "date": "2026-07-09",
+          "src": "tff-oyuncu",
+          "from": "Manissa FK"
+         }
         },
         {
          "first": "Klaudio",
@@ -8876,7 +15544,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 69,
          "pot": 69,
          "h": 183,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2552001",
+         "bd": "04-15",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-07-01"
+         }
         },
         {
          "first": "Kamil",
@@ -8900,7 +15595,25 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 70,
          "pot": 70,
          "h": 180,
-         "foot": "L"
+         "foot": "L",
+         "sid": "tff:2293982",
+         "bd": "07-02",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-07-01"
+         }
         },
         {
          "first": "Ömer",
@@ -8912,7 +15625,35 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 66,
          "h": 173,
-         "foot": "L"
+         "foot": "L",
+         "sid": "tff:1243376",
+         "bd": "07-27",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-09-03",
+          "src": "tff-oyuncu",
+          "free": true
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-09-03"
+         }
         },
         {
          "first": "Godfried",
@@ -8936,7 +15677,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 65,
          "pot": 69,
          "h": 184,
-         "foot": "L"
+         "foot": "L",
+         "sid": "tff:2935084",
+         "bd": "03-05",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-07-12",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2026-07-12"
+         }
         },
         {
          "first": "Andri",
@@ -8951,7 +15719,34 @@ export const DEFAULT_PACK: DataPack = {
           "MC"
          ],
          "h": 180,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2820839",
+         "bd": "01-10",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-07-29"
+         }
         },
         {
          "first": "Atakan",
@@ -8983,7 +15778,34 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "pace"
-         ]
+         ],
+         "sid": "tff:1435043",
+         "bd": "07-03",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-01-15"
+         }
         },
         {
          "first": "Haris",
@@ -9000,7 +15822,34 @@ export const DEFAULT_PACK: DataPack = {
           "setpieces",
           "longshots",
           "passing"
-         ]
+         ],
+         "sid": "tff:2163261",
+         "bd": "02-18",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-06-01"
+         }
         },
         {
          "first": "Marcus",
@@ -9015,7 +15864,25 @@ export const DEFAULT_PACK: DataPack = {
           "MC"
          ],
          "h": 180,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935004",
+         "bd": "10-01",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Fuseni",
@@ -9031,7 +15898,25 @@ export const DEFAULT_PACK: DataPack = {
          "plus": [
           "pace",
           "dribbling"
-         ]
+         ],
+         "sid": "tff:2163361",
+         "bd": "10-18",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-09-08"
+         }
         },
         {
          "first": "Jesurun",
@@ -9043,7 +15928,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 67,
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2828311",
+         "bd": "10-05",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-09-04",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-09-04"
+         }
         },
         {
          "first": "Ali Yavuz",
@@ -9055,7 +15967,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 70,
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1558884",
+         "bd": "01-29",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-09-27"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-09-27"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-07-01"
+         }
         },
         {
          "first": "Thiemoko",
@@ -9067,7 +16006,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 65,
          "pot": 69,
          "h": 176,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935085",
+         "bd": "04-19",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-07-09",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2026-07-09"
+         }
         },
         {
          "first": "Adrian",
@@ -9082,7 +16048,34 @@ export const DEFAULT_PACK: DataPack = {
           "AML"
          ],
          "h": 185,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2885423",
+         "bd": "11-24",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-07-27",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2030,
+          "src": "tff-oyuncu",
+          "date": "2026-07-27"
+         }
         },
         {
          "first": "Güven",
@@ -9094,7 +16087,35 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 69,
          "h": 184,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1826853",
+         "bd": "01-18",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-07-28",
+          "src": "tff-oyuncu",
+          "from": "Alanyespor"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-28"
+         }
         }
        ],
        "ground": "Recep Tayyip Erdoğen Stadı",
@@ -9110,7 +16131,7 @@ export const DEFAULT_PACK: DataPack = {
          "X": 8
         },
         "notInSource": 3,
-        "unlinked": 20
+        "unlinked": 6
        }
       },
       {
@@ -9147,7 +16168,35 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 64,
          "pot": 72,
          "h": 190,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1638358",
+         "bd": "02-26",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-15",
+          "src": "tff-oyuncu",
+          "from": "Beşiktaç"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-08-15"
+         }
         },
         {
          "first": "Jawad",
@@ -9166,7 +16215,28 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "pace"
-         ]
+         ],
+         "sid": "tff:2935151",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-15"
+         },
+         "move": {
+          "date": "2026-07-15",
+          "src": "tff-oyuncu"
+         }
         },
         {
          "first": "Zak",
@@ -9181,7 +16251,34 @@ export const DEFAULT_PACK: DataPack = {
           "DL"
          ],
          "h": 191,
-         "foot": "L"
+         "foot": "L",
+         "sid": "tff:2935153",
+         "bd": "02-07",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-07-06",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-06"
+         }
         },
         {
          "first": "Anıl",
@@ -9193,7 +16290,35 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 65,
          "pot": 66,
          "h": 192,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1616083",
+         "bd": "07-01",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-07-27",
+          "src": "tff-oyuncu",
+          "from": "Çaykur Rizaspor"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-27"
+         }
         },
         {
          "first": "Talha",
@@ -9217,7 +16342,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 71,
          "h": 183,
-         "foot": "L"
+         "foot": "L",
+         "sid": "tff:2935646",
+         "bd": "12-21",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-21",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-08-21"
+         }
         },
         {
          "first": "Taşkın",
@@ -9229,7 +16381,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 66,
          "h": 182,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1928722",
+         "bd": "07-05",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Chandrel",
@@ -9244,7 +16423,34 @@ export const DEFAULT_PACK: DataPack = {
           "DM"
          ],
          "h": 180,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2554605",
+         "bd": "08-17",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-07",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-08-07"
+         }
         },
         {
          "first": "Hamza",
@@ -9256,7 +16462,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 64,
          "pot": 68,
          "h": 170,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1746344",
+         "bd": "09-27",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-01-17"
+         }
         },
         {
          "first": "Abdelhamid",
@@ -9279,7 +16512,29 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "workrate"
-         ]
+         ],
+         "sid": "tff:2935190",
+         "bd": "11-28",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-08-01"
+         },
+         "move": {
+          "date": "2026-08-01",
+          "src": "tff-oyuncu"
+         }
         },
         {
          "first": "David",
@@ -9291,7 +16546,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 64,
          "pot": 68,
          "h": 170,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935152",
+         "bd": "01-12",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-07-06",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-07-06"
+         }
         },
         {
          "first": "Billal",
@@ -9306,7 +16588,29 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "L",
          "plus": [
           "dribbling"
-         ]
+         ],
+         "sid": "tff:2689540",
+         "bd": "08-29",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-08-03"
+         },
+         "move": {
+          "date": "2026-08-03",
+          "src": "tff-oyuncu"
+         }
         },
         {
          "first": "Konrad",
@@ -9321,7 +16625,29 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "pace"
-         ]
+         ],
+         "sid": "tff:2276692",
+         "bd": "09-19",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-03"
+         },
+         "move": {
+          "date": "2026-07-03",
+          "src": "tff-oyuncu"
+         }
         },
         {
          "first": "Leny",
@@ -9333,7 +16659,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 67,
          "pot": 69,
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2879750",
+         "bd": "08-05",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-01-09"
+         }
         },
         {
          "first": "Mete Kaan",
@@ -9345,7 +16698,35 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 65,
          "pot": 65,
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1936972",
+         "bd": "05-13",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-03",
+          "src": "tff-oyuncu",
+          "free": true
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-08-03"
+         }
         },
         {
          "first": "Yusuf",
@@ -9357,7 +16738,35 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 64,
          "pot": 70,
          "h": 184,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2293096",
+         "bd": "03-31",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-13",
+          "src": "tff-oyuncu",
+          "from": "Kasımpaşe"
+         },
+         "loan": {
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-08-13",
+          "owner": "Kasımpaşe"
+         }
         },
         {
          "first": "Ahmed",
@@ -9369,7 +16778,29 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 64,
          "pot": 68,
          "h": 180,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935191",
+         "bd": "06-19",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-08-03"
+         },
+         "move": {
+          "date": "2026-08-03",
+          "src": "tff-oyuncu"
+         }
         }
        ],
        "ground": "Recep Tayyip Erdoğen Stadı",
@@ -9385,7 +16816,7 @@ export const DEFAULT_PACK: DataPack = {
          "X": 10
         },
         "notInSource": 0,
-        "unlinked": 18
+        "unlinked": 7
        }
       },
       {
@@ -9410,7 +16841,35 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "reflexes"
-         ]
+         ],
+         "sid": "tff:1074861",
+         "bd": "06-30",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-17"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-10",
+          "src": "tff-oyuncu",
+          "from": "Fenerbahça"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-08-10"
+         }
         },
         {
          "first": "Gökhan",
@@ -9422,7 +16881,15 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 67,
          "pot": 67,
          "h": 190,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:945473",
+         "bd": "01-01",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         }
         },
         {
          "first": "Dimitris",
@@ -9437,7 +16904,25 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "heading"
-         ]
+         ],
+         "sid": "tff:2294001",
+         "bd": "04-04",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-07-11"
+         }
         },
         {
          "first": "Talisson",
@@ -9449,7 +16934,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 69,
          "pot": 69,
          "h": 188,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2685630",
+         "bd": "05-07",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-07-04"
+         }
         },
         {
          "first": "Metehan",
@@ -9461,7 +16973,35 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 67,
          "h": 189,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1541465",
+         "bd": "11-03",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-21",
+          "src": "tff-oyuncu",
+          "from": "Galatasaroy"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-08-21"
+         }
         },
         {
          "first": "Pedro",
@@ -9473,7 +17013,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 69,
          "pot": 69,
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2420216",
+         "bd": "01-22",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-07-25"
+         }
         },
         {
          "first": "Kevin",
@@ -9500,7 +17067,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 67,
          "pot": 67,
          "h": 178,
-         "foot": "L"
+         "foot": "L",
+         "sid": "tff:1316684",
+         "bd": "12-01",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-08-01"
+         }
         },
         {
          "first": "Rafael",
@@ -9515,7 +17109,34 @@ export const DEFAULT_PACK: DataPack = {
           "MC"
          ],
          "h": 190,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2938586",
+         "bd": "02-18",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-09-04",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-09-04"
+         }
         },
         {
          "first": "Cheikh",
@@ -9527,7 +17148,33 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 67,
          "h": 188,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935506",
+         "bd": "01-19",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-19",
+          "src": "tff-oyuncu"
+         },
+         "loan": {
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-08-19"
+         }
         },
         {
          "first": "Ousmane",
@@ -9539,7 +17186,33 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 58,
          "pot": 66,
          "h": 182,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2867372",
+         "bd": "09-24",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-26",
+          "src": "tff-oyuncu"
+         },
+         "loan": {
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-08-26"
+         }
         },
         {
          "first": "Peter",
@@ -9551,7 +17224,25 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 69,
          "pot": 69,
          "h": 176,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2292589",
+         "bd": "11-09",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Oğulcan",
@@ -9563,7 +17254,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 68,
          "pot": 68,
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1087701",
+         "bd": "05-11",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-08-04"
+         }
         },
         {
          "first": "Salih",
@@ -9575,7 +17293,30 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 67,
          "pot": 67,
          "h": 182,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:884378",
+         "bd": "01-06",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-09-17"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-08-10"
+         }
         },
         {
          "first": "Fıratcan",
@@ -9587,7 +17328,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 67,
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1374667",
+         "bd": "06-04",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Franco",
@@ -9605,7 +17373,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "L",
          "plus": [
           "dribbling"
-         ]
+         ],
+         "sid": "tff:2824818",
+         "bd": "03-13",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-09-05"
+         }
         },
         {
          "first": "Adama",
@@ -9620,7 +17415,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "L",
          "plus": [
           "pace"
-         ]
+         ],
+         "sid": "tff:2821140",
+         "bd": "06-05",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-08-15"
+         }
         },
         {
          "first": "Tiago",
@@ -9632,7 +17454,33 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 67,
          "h": 176,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935507",
+         "bd": "06-18",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-19",
+          "src": "tff-oyuncu"
+         },
+         "loan": {
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-08-19"
+         }
         },
         {
          "first": "Sekou",
@@ -9647,7 +17495,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "strength"
-         ]
+         ],
+         "sid": "tff:2821506",
+         "bd": "11-28",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-08-19"
+         }
         },
         {
          "first": "Pedro",
@@ -9659,7 +17534,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 67,
          "pot": 68,
          "h": 187,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2938588",
+         "bd": "08-01",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-09-04",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-09-04"
+         }
         },
         {
          "first": "Victor",
@@ -9671,7 +17573,33 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 60,
          "pot": 68,
          "h": 195,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2938457",
+         "bd": "01-14",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-09-03",
+          "src": "tff-oyuncu"
+         },
+         "loan": {
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-09-03"
+         }
         },
         {
          "first": "Prince",
@@ -9686,7 +17614,25 @@ export const DEFAULT_PACK: DataPack = {
           "AMR"
          ],
          "h": 183,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2821063",
+         "bd": "07-09",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2025-08-13"
+         }
         }
        ],
        "ground": "Eryamen Stadı",
@@ -9702,7 +17648,7 @@ export const DEFAULT_PACK: DataPack = {
          "X": 7
         },
         "notInSource": 1,
-        "unlinked": 21
+        "unlinked": 4
        }
       },
       {
@@ -9727,7 +17673,30 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "reflexes"
-         ]
+         ],
+         "sid": "tff:717596",
+         "bd": "11-05",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-16"
+         }
         },
         {
          "first": "Matija",
@@ -9739,7 +17708,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 69,
          "h": 190,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2820671",
+         "bd": "05-29",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-07-05"
+         }
         },
         {
          "first": "Nihad",
@@ -9751,7 +17747,29 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 69,
          "pot": 69,
          "h": 187,
-         "foot": "L"
+         "foot": "L",
+         "sid": "tff:2419656",
+         "bd": "04-15",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-07-15"
+         },
+         "move": {
+          "date": "2026-07-15",
+          "src": "tff-oyuncu"
+         }
         },
         {
          "first": "Amar",
@@ -9763,7 +17781,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 64,
          "pot": 68,
          "h": 188,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2347115",
+         "bd": "04-26",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-07-21"
+         }
         },
         {
          "first": "Mustafa",
@@ -9781,7 +17826,34 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "pace"
-         ]
+         ],
+         "sid": "tff:226925",
+         "bd": "09-25",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Yakup",
@@ -9793,7 +17865,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 62,
          "pot": 67,
          "h": 188,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1942444",
+         "bd": "07-16",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-10"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-10"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2022-08-12"
+         }
         },
         {
          "first": "Festy",
@@ -9811,7 +17910,24 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "pace"
-         ]
+         ],
+         "sid": "tff:2766741",
+         "bd": "08-02",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "move": {
+          "date": "2026-08-09",
+          "src": "tff-oyuncu",
+          "from": "Başakşahir"
+         }
         },
         {
          "first": "Orhan",
@@ -9823,7 +17939,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 62,
          "pot": 62,
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:328900",
+         "bd": "11-23",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Guram",
@@ -9835,7 +17978,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 66,
          "pot": 66,
          "h": 178,
-         "foot": "L"
+         "foot": "L",
+         "sid": "tff:2690031",
+         "bd": "02-25",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-07-07"
+         }
         },
         {
          "first": "Elisha",
@@ -9850,7 +18020,34 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "tackling"
-         ]
+         ],
+         "sid": "tff:2935424",
+         "bd": "11-07",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-18",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-08-18"
+         }
         },
         {
          "first": "Brandon",
@@ -9865,7 +18062,34 @@ export const DEFAULT_PACK: DataPack = {
           "MC"
          ],
          "h": 180,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2820669",
+         "bd": "12-27",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2025-07-08"
+         }
         },
         {
          "first": "Sefa",
@@ -9877,7 +18101,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 63,
          "pot": 65,
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1505135",
+         "bd": "06-30",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-04"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Martín",
@@ -9889,7 +18140,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 63,
          "pot": 63,
          "h": 171,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2294122",
+         "bd": "08-05",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-07"
+         }
         },
         {
          "first": "Lawrence",
@@ -9901,7 +18179,33 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 61,
          "pot": 65,
          "h": 174,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2938735",
+         "bd": "11-23",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-09-04",
+          "src": "tff-oyuncu"
+         },
+         "loan": {
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-09-04"
+         }
         },
         {
          "first": "Mustafa",
@@ -9913,7 +18217,34 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 65,
          "pot": 68,
          "h": 178,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:1557436",
+         "bd": "01-02",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2024-08-13"
+         }
         },
         {
          "first": "Gyrano",
@@ -9928,7 +18259,34 @@ export const DEFAULT_PACK: DataPack = {
           "ST"
          ],
          "h": 184,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935227",
+         "bd": "12-02",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-07-30",
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2029,
+          "src": "tff-oyuncu",
+          "date": "2026-07-30"
+         }
         },
         {
          "first": "Miguel",
@@ -9943,7 +18301,35 @@ export const DEFAULT_PACK: DataPack = {
          "foot": "R",
          "plus": [
           "dribbling"
-         ]
+         ],
+         "sid": "tff:2294101",
+         "bd": "06-19",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-10-16"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-18",
+          "src": "tff-oyuncu",
+          "from": "Kayserispar"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2028,
+          "src": "tff-oyuncu",
+          "date": "2026-08-18"
+         }
         },
         {
          "first": "Nariman",
@@ -9958,7 +18344,33 @@ export const DEFAULT_PACK: DataPack = {
           "AML"
          ],
          "h": 180,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935226",
+         "bd": "04-23",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-06",
+          "src": "tff-oyuncu"
+         },
+         "loan": {
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-08-06"
+         }
         },
         {
          "first": "Eren",
@@ -9976,7 +18388,34 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "minus": [
           "pace"
-         ]
+         ],
+         "sid": "tff:860287",
+         "bd": "12-27",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          },
+          "club": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "deal": {
+          "cur": "TRY",
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-07-01"
+         }
         },
         {
          "first": "Ibrahim",
@@ -9988,7 +18427,33 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 63,
          "pot": 64,
          "h": 185,
-         "foot": "R"
+         "foot": "R",
+         "sid": "tff:2935965",
+         "bd": "11-17",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "born",
+           "id"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "move": {
+          "date": "2026-08-26",
+          "src": "tff-oyuncu"
+         },
+         "loan": {
+          "until": 2027,
+          "src": "tff-oyuncu",
+          "date": "2026-08-26"
+         }
         }
        ],
        "ground": "Kazım Karabekar Stadı",
@@ -10004,7 +18469,7 @@ export const DEFAULT_PACK: DataPack = {
          "X": 8
         },
         "notInSource": 0,
-        "unlinked": 20
+        "unlinked": 2
        }
       }
      ]
@@ -15606,7 +24071,7 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "wealth": 1,
    "foreignLimit": 16,
-   "coefRank": 6,
+   "coefRank": 10,
    "prev": {
     "season": 2025,
     "order": [
@@ -33139,13 +41604,14 @@ export const DEFAULT_PACK: DataPack = {
      "clubs": 18,
      "promoted": 0,
      "relegated": 3,
+     "relPlayoff": 1,
      "weekday": 5,
      "repTop": 9650,
      "repBottom": 5840,
      "tie": 2,
      "official": {
       "src": "vikipedi-2026",
-      "date": "2026-12-11",
+      "date": "2026-12-12",
       "clubs": 18,
       "status": {
        "tie": 0,
@@ -33158,7 +41624,6 @@ export const DEFAULT_PACK: DataPack = {
        "bans": 1
       },
       "notes": [
-       "relPlayoff",
        "tieAway"
       ]
      },
@@ -81863,13 +90328,14 @@ export const DEFAULT_PACK: DataPack = {
      "clubs": 18,
      "promoted": 0,
      "relegated": 3,
+     "relPlayoff": 1,
      "weekday": 5,
      "repTop": 9800,
      "repBottom": 5250,
      "tie": 3,
      "official": {
       "src": "vikipedi-2026",
-      "date": "2026-12-11",
+      "date": "2026-12-12",
       "clubs": 18,
       "status": {
        "tie": 0,
@@ -81882,8 +90348,8 @@ export const DEFAULT_PACK: DataPack = {
        "bans": 1
       },
       "notes": [
-       "relPlayoff",
-       "nonEu"
+       "nonEu",
+       "relPlayoffPath"
       ]
      },
      "teams": [
@@ -94855,7 +103321,76 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "leagues": [],
    "wealth": 1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 6,
+   "light": {
+    "name": "Hollanda Birinci Ligi",
+    "short": "NED 1",
+    "teams": [
+     {
+      "name": "PSW Eindhovan",
+      "short": "Eindhovan",
+      "city": "Eindhoven",
+      "colors": [
+       "#e30613",
+       "#ffffff"
+      ],
+      "rep": 8000
+     },
+     {
+      "name": "Feyenord",
+      "short": "Feyenord",
+      "city": "Rotterdam",
+      "colors": [
+       "#e2001a",
+       "#ffffff"
+      ],
+      "rep": 7900
+     },
+     {
+      "name": "AZ Alkmar",
+      "short": "Alkmar",
+      "city": "Alkmaar",
+      "colors": [
+       "#e2001a",
+       "#ffffff"
+      ],
+      "rep": 7100
+     },
+     {
+      "name": "NEC Nijmegan",
+      "short": "Nijmegan",
+      "city": "Nijmegen",
+      "colors": [
+       "#00843d",
+       "#e2001a"
+      ],
+      "rep": 6200
+     },
+     {
+      "name": "Ajaks Amsterdam",
+      "short": "Ajaks",
+      "city": "Amsterdam",
+      "colors": [
+       "#ffffff",
+       "#d2122e"
+      ],
+      "rep": 7900
+     },
+     {
+      "name": "FC Twenta",
+      "short": "Twenta",
+      "city": "Enschede",
+      "colors": [
+       "#e2001a",
+       "#ffffff"
+      ],
+      "rep": 6800
+     }
+    ],
+    "src": "vikipedi-uefa-2627",
+    "date": "2026-12-12"
+   }
   },
   {
    "code": "POR",
@@ -94985,7 +103520,66 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "leagues": [],
    "wealth": 1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 7,
+   "light": {
+    "name": "Portekiz Birinci Ligi",
+    "short": "POR 1",
+    "teams": [
+     {
+      "name": "Sportin Lizbon",
+      "short": "Sportin",
+      "city": "Lizbon",
+      "colors": [
+       "#008057",
+       "#ffffff"
+      ],
+      "rep": 8300
+     },
+     {
+      "name": "FC Portu",
+      "short": "Portu",
+      "city": "Porto",
+      "colors": [
+       "#00428c",
+       "#ffffff"
+      ],
+      "rep": 8200
+     },
+     {
+      "name": "Benfika Lizbon",
+      "short": "Benfika",
+      "city": "Lizbon",
+      "colors": [
+       "#e83030",
+       "#ffffff"
+      ],
+      "rep": 8400
+     },
+     {
+      "name": "SC Braka",
+      "short": "Braka",
+      "city": "Braga",
+      "colors": [
+       "#d81e05",
+       "#ffffff"
+      ],
+      "rep": 7300
+     },
+     {
+      "name": "SC Torrense",
+      "short": "Torrense",
+      "city": "Torres Vedras",
+      "colors": [
+       "#1d3f8f",
+       "#e2001a"
+      ],
+      "rep": 5200
+     }
+    ],
+    "src": "vikipedi-uefa-2627",
+    "date": "2026-12-12"
+   }
   },
   {
    "code": "SEN",
@@ -95248,7 +103842,66 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "leagues": [],
    "wealth": 1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 8,
+   "light": {
+    "name": "Belçika Birinci Ligi",
+    "short": "BEL 1",
+    "teams": [
+     {
+      "name": "Club Brugga",
+      "short": "Brugga",
+      "city": "Brugge",
+      "colors": [
+       "#0057a6",
+       "#000000"
+      ],
+      "rep": 7900
+     },
+     {
+      "name": "Unyon Saint-Gilloise",
+      "short": "Unyon SG",
+      "city": "Brüksel",
+      "colors": [
+       "#ffd100",
+       "#1c3f94"
+      ],
+      "rep": 7400
+     },
+     {
+      "name": "RSC Anderleht",
+      "short": "Anderleht",
+      "city": "Brüksel",
+      "colors": [
+       "#51318f",
+       "#ffffff"
+      ],
+      "rep": 7100
+     },
+     {
+      "name": "KAA Gant",
+      "short": "Gant",
+      "city": "Gent",
+      "colors": [
+       "#0054a4",
+       "#ffffff"
+      ],
+      "rep": 6800
+     },
+     {
+      "name": "Sint-Truidan",
+      "short": "Truidan",
+      "city": "Sint-Truiden",
+      "colors": [
+       "#ffe500",
+       "#0033a0"
+      ],
+      "rep": 6000
+     }
+    ],
+    "src": "vikipedi-uefa-2627",
+    "date": "2026-12-12"
+   }
   },
   {
    "code": "DEN",
@@ -95378,7 +104031,46 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "leagues": [],
    "wealth": 1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 16,
+   "light": {
+    "name": "Danimarka Birinci Ligi",
+    "short": "DEN 1",
+    "teams": [
+     {
+      "name": "FC Kopenhak",
+      "short": "Kopenhak",
+      "city": "Kopenhag",
+      "colors": [
+       "#ffffff",
+       "#0054a4"
+      ],
+      "rep": 7200
+     },
+     {
+      "name": "FC Midtjyland",
+      "short": "Midtjyland",
+      "city": "Herning",
+      "colors": [
+       "#000000",
+       "#d6001c"
+      ],
+      "rep": 6900
+     },
+     {
+      "name": "FC Nordsjaland",
+      "short": "Nordsjaland",
+      "city": "Farum",
+      "colors": [
+       "#d6001c",
+       "#ffd500"
+      ],
+      "rep": 6200
+     }
+    ],
+    "src": "vikipedi-uefa-2627",
+    "date": "2026-12-12"
+   }
   },
   {
    "code": "CRO",
@@ -95508,7 +104200,46 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "leagues": [],
    "wealth": 1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 21,
+   "light": {
+    "name": "Hırvatistan Birinci Ligi",
+    "short": "CRO 1",
+    "teams": [
+     {
+      "name": "Dinamo Zagrep",
+      "short": "Zagrep",
+      "city": "Zagreb",
+      "colors": [
+       "#0054a4",
+       "#ffffff"
+      ],
+      "rep": 7000
+     },
+     {
+      "name": "Hayduk Split",
+      "short": "Hayduk",
+      "city": "Split",
+      "colors": [
+       "#ffffff",
+       "#0054a4"
+      ],
+      "rep": 6200
+     },
+     {
+      "name": "HNK Riyeka",
+      "short": "Riyeka",
+      "city": "Rijeka",
+      "colors": [
+       "#ffffff",
+       "#6cace4"
+      ],
+      "rep": 6200
+     }
+    ],
+    "src": "vikipedi-uefa-2627",
+    "date": "2026-12-12"
+   }
   },
   {
    "code": "MAR",
@@ -95768,7 +104499,46 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "leagues": [],
    "wealth": 1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 17,
+   "light": {
+    "name": "İsviçre Birinci Ligi",
+    "short": "SUI 1",
+    "teams": [
+     {
+      "name": "FC Tun",
+      "short": "Tun",
+      "city": "Thun",
+      "colors": [
+       "#d6001c",
+       "#ffffff"
+      ],
+      "rep": 5600
+     },
+     {
+      "name": "FC Luganu",
+      "short": "Luganu",
+      "city": "Lugano",
+      "colors": [
+       "#000000",
+       "#ffffff"
+      ],
+      "rep": 6100
+     },
+     {
+      "name": "FC Bazel",
+      "short": "Bazel",
+      "city": "Basel",
+      "colors": [
+       "#d6001c",
+       "#0054a4"
+      ],
+      "rep": 6800
+     }
+    ],
+    "src": "vikipedi-uefa-2627",
+    "date": "2026-12-12"
+   }
   },
   {
    "code": "CIV",
@@ -96030,7 +104800,46 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "leagues": [],
    "wealth": 1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 20,
+   "light": {
+    "name": "İsveç Birinci Ligi",
+    "short": "SWE 1",
+    "teams": [
+     {
+      "name": "Mjalby AIF",
+      "short": "Mjalby",
+      "city": "Hallevik",
+      "colors": [
+       "#ffd500",
+       "#000000"
+      ],
+      "rep": 5600
+     },
+     {
+      "name": "Hamarby IF",
+      "short": "Hamarby",
+      "city": "Stockholm",
+      "colors": [
+       "#00843d",
+       "#ffffff"
+      ],
+      "rep": 5900
+     },
+     {
+      "name": "Malmu FF",
+      "short": "Malmu",
+      "city": "Malmö",
+      "colors": [
+       "#6cace4",
+       "#ffffff"
+      ],
+      "rep": 6500
+     }
+    ],
+    "src": "vikipedi-uefa-2627",
+    "date": "2026-12-12"
+   }
   },
   {
    "code": "NGA",
@@ -96550,7 +105359,66 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "leagues": [],
    "wealth": 1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 11,
+   "light": {
+    "name": "Norveç Birinci Ligi",
+    "short": "NOR 1",
+    "teams": [
+     {
+      "name": "Vikink Stavanger",
+      "short": "Vikink",
+      "city": "Stavanger",
+      "colors": [
+       "#0b2a6f",
+       "#ffffff"
+      ],
+      "rep": 6200
+     },
+     {
+      "name": "Bodo/Glemt",
+      "short": "Bodo/Glemt",
+      "city": "Bodo",
+      "colors": [
+       "#ffd500",
+       "#000000"
+      ],
+      "rep": 7400
+     },
+     {
+      "name": "Lilestrom SK",
+      "short": "Lilestrom",
+      "city": "Lillestrom",
+      "colors": [
+       "#ffd500",
+       "#000000"
+      ],
+      "rep": 5600
+     },
+     {
+      "name": "SK Bran",
+      "short": "Bran",
+      "city": "Bergen",
+      "colors": [
+       "#d6001c",
+       "#ffffff"
+      ],
+      "rep": 6400
+     },
+     {
+      "name": "Rosenbork BK",
+      "short": "Rosenbork",
+      "city": "Trondheim",
+      "colors": [
+       "#ffffff",
+       "#000000"
+      ],
+      "rep": 6100
+     }
+    ],
+    "src": "vikipedi-uefa-2627",
+    "date": "2026-12-12"
+   }
   },
   {
    "code": "SCO",
@@ -96680,7 +105548,56 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "leagues": [],
    "wealth": 1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 14,
+   "light": {
+    "name": "İskoçya Birinci Ligi",
+    "short": "SCO 1",
+    "teams": [
+     {
+      "name": "Seltic Glasgow",
+      "short": "Seltic",
+      "city": "Glasgow",
+      "colors": [
+       "#00843d",
+       "#ffffff"
+      ],
+      "rep": 7600
+     },
+     {
+      "name": "Heartz Edinburgh",
+      "short": "Heartz",
+      "city": "Edinburgh",
+      "colors": [
+       "#8b0e2b",
+       "#ffffff"
+      ],
+      "rep": 6200
+     },
+     {
+      "name": "Rangerz Glasgow",
+      "short": "Rangerz",
+      "city": "Glasgow",
+      "colors": [
+       "#1b458f",
+       "#ffffff"
+      ],
+      "rep": 7300
+     },
+     {
+      "name": "Hibernien",
+      "short": "Hibernien",
+      "city": "Edinburgh",
+      "colors": [
+       "#00843d",
+       "#ffffff"
+      ],
+      "rep": 5700
+     }
+    ],
+    "src": "vikipedi-uefa-2627",
+    "date": "2026-12-12"
+   }
   },
   {
    "code": "AUT",
@@ -96810,7 +105727,56 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "leagues": [],
    "wealth": 1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 13,
+   "light": {
+    "name": "Avusturya Birinci Ligi",
+    "short": "AUT 1",
+    "teams": [
+     {
+      "name": "LASG Linz",
+      "short": "LASG",
+      "city": "Linz",
+      "colors": [
+       "#000000",
+       "#ffffff"
+      ],
+      "rep": 6500
+     },
+     {
+      "name": "Sturm Gratz",
+      "short": "Sturm",
+      "city": "Graz",
+      "colors": [
+       "#000000",
+       "#ffffff"
+      ],
+      "rep": 6900
+     },
+     {
+      "name": "RB Salzburk",
+      "short": "Salzburk",
+      "city": "Salzburg",
+      "colors": [
+       "#d6001c",
+       "#ffffff"
+      ],
+      "rep": 7200
+     },
+     {
+      "name": "Rapit Viyana",
+      "short": "Rapit",
+      "city": "Viyana",
+      "colors": [
+       "#00843d",
+       "#ffffff"
+      ],
+      "rep": 6600
+     }
+    ],
+    "src": "vikipedi-uefa-2627",
+    "date": "2026-12-12"
+   }
   },
   {
    "code": "POL",
@@ -96940,7 +105906,56 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "leagues": [],
    "wealth": 1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 15,
+   "light": {
+    "name": "Polonya Birinci Ligi",
+    "short": "POL 1",
+    "teams": [
+     {
+      "name": "Leh Poznan",
+      "short": "Leh",
+      "city": "Poznan",
+      "colors": [
+       "#0054a4",
+       "#ffffff"
+      ],
+      "rep": 6700
+     },
+     {
+      "name": "Yagiellonia",
+      "short": "Yagiellonia",
+      "city": "Bialystok",
+      "colors": [
+       "#ffd500",
+       "#d6001c"
+      ],
+      "rep": 6300
+     },
+     {
+      "name": "Legiya Varşova",
+      "short": "Legiya",
+      "city": "Varşova",
+      "colors": [
+       "#ffffff",
+       "#00843d"
+      ],
+      "rep": 6700
+     },
+     {
+      "name": "Rakov Czestochowa",
+      "short": "Rakov",
+      "city": "Czestochowa",
+      "colors": [
+       "#d6001c",
+       "#0054a4"
+      ],
+      "rep": 6400
+     }
+    ],
+    "src": "vikipedi-uefa-2627",
+    "date": "2026-12-12"
+   }
   },
   {
    "code": "JPN",
@@ -97200,7 +106215,46 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "leagues": [],
    "wealth": 1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 22,
+   "light": {
+    "name": "Sırbistan Birinci Ligi",
+    "short": "SRB 1",
+    "teams": [
+     {
+      "name": "Kızılyıldıs Belgrad",
+      "short": "Kızılyıldıs",
+      "city": "Belgrad",
+      "colors": [
+       "#d6001c",
+       "#ffffff"
+      ],
+      "rep": 7100
+     },
+     {
+      "name": "Partizen Belgrad",
+      "short": "Partizen",
+      "city": "Belgrad",
+      "colors": [
+       "#000000",
+       "#ffffff"
+      ],
+      "rep": 6300
+     },
+     {
+      "name": "Voyvodina Novi Sad",
+      "short": "Voyvodina",
+      "city": "Novi Sad",
+      "colors": [
+       "#d6001c",
+       "#ffffff"
+      ],
+      "rep": 5400
+     }
+    ],
+    "src": "vikipedi-uefa-2627",
+    "date": "2026-12-12"
+   }
   },
   {
    "code": "MLI",
@@ -98119,7 +107173,36 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "leagues": [],
    "wealth": 1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 34,
+   "light": {
+    "name": "Bosna-Hersek Birinci Ligi",
+    "short": "BIH 1",
+    "teams": [
+     {
+      "name": "Borats Banya Luka",
+      "short": "Borats",
+      "city": "Banya Luka",
+      "colors": [
+       "#d6001c",
+       "#0054a4"
+      ],
+      "rep": 5400
+     },
+     {
+      "name": "Zrinyski Mostar",
+      "short": "Zrinyski",
+      "city": "Mostar",
+      "colors": [
+       "#ffffff",
+       "#d6001c"
+      ],
+      "rep": 5500
+     }
+    ],
+    "src": "vikipedi-uefa-2627",
+    "date": "2026-12-12"
+   }
   },
   {
    "code": "KOS",
@@ -98379,7 +107462,66 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "leagues": [],
    "wealth": 1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 12,
+   "light": {
+    "name": "Yunanistan Birinci Ligi",
+    "short": "GRE 1",
+    "teams": [
+     {
+      "name": "AEG Atina",
+      "short": "AEG",
+      "city": "Atina",
+      "colors": [
+       "#ffd500",
+       "#000000"
+      ],
+      "rep": 7000
+     },
+     {
+      "name": "Olimpiakoz Pire",
+      "short": "Olimpiakoz",
+      "city": "Pire",
+      "colors": [
+       "#d6001c",
+       "#ffffff"
+      ],
+      "rep": 7700
+     },
+     {
+      "name": "OFE Girit",
+      "short": "OFE",
+      "city": "Kandiye",
+      "colors": [
+       "#000000",
+       "#ffffff"
+      ],
+      "rep": 5500
+     },
+     {
+      "name": "Panatinaykoz",
+      "short": "Panatinaykoz",
+      "city": "Atina",
+      "colors": [
+       "#00843d",
+       "#ffffff"
+      ],
+      "rep": 7000
+     },
+     {
+      "name": "PAOG Selanik",
+      "short": "PAOG",
+      "city": "Selanik",
+      "colors": [
+       "#000000",
+       "#ffffff"
+      ],
+      "rep": 7200
+     }
+    ],
+    "src": "vikipedi-uefa-2627",
+    "date": "2026-12-12"
+   }
   },
   {
    "code": "HUN",
@@ -98509,7 +107651,46 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "leagues": [],
    "wealth": 1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 24,
+   "light": {
+    "name": "Macaristan Birinci Ligi",
+    "short": "HUN 1",
+    "teams": [
+     {
+      "name": "Ferensvaroş",
+      "short": "Ferensvaroş",
+      "city": "Budapeşte",
+      "colors": [
+       "#00843d",
+       "#ffffff"
+      ],
+      "rep": 6800
+     },
+     {
+      "name": "Puşkaş Akademi",
+      "short": "Puşkaş",
+      "city": "Felcsut",
+      "colors": [
+       "#0054a4",
+       "#ffd500"
+      ],
+      "rep": 5500
+     },
+     {
+      "name": "Györ ETU",
+      "short": "Györ",
+      "city": "Györ",
+      "colors": [
+       "#00843d",
+       "#ffffff"
+      ],
+      "rep": 5300
+     }
+    ],
+    "src": "vikipedi-uefa-2627",
+    "date": "2026-12-12"
+   }
   },
   {
    "code": "COL",
@@ -98769,7 +107950,66 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "leagues": [],
    "wealth": 1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 9,
+   "light": {
+    "name": "Çekya Birinci Ligi",
+    "short": "CZE 1",
+    "teams": [
+     {
+      "name": "Slavya Prag",
+      "short": "Slavya",
+      "city": "Prag",
+      "colors": [
+       "#d6001c",
+       "#ffffff"
+      ],
+      "rep": 7400
+     },
+     {
+      "name": "Sparte Prag",
+      "short": "Sparte",
+      "city": "Prag",
+      "colors": [
+       "#8b0e2b",
+       "#f5c400"
+      ],
+      "rep": 7200
+     },
+     {
+      "name": "Viktorya Plzen",
+      "short": "Plzen",
+      "city": "Plzen",
+      "colors": [
+       "#d6001c",
+       "#0d47a1"
+      ],
+      "rep": 6900
+     },
+     {
+      "name": "FK Jablonets",
+      "short": "Jablonets",
+      "city": "Jablonec",
+      "colors": [
+       "#00843d",
+       "#ffffff"
+      ],
+      "rep": 5800
+     },
+     {
+      "name": "Banik Ostrova",
+      "short": "Ostrova",
+      "city": "Ostrava",
+      "colors": [
+       "#1e90d6",
+       "#ffffff"
+      ],
+      "rep": 5900
+     }
+    ],
+    "src": "vikipedi-uefa-2627",
+    "date": "2026-12-12"
+   }
   },
   {
    "code": "KOR",
@@ -99305,7 +108545,46 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "leagues": [],
    "wealth": 1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 27,
+   "light": {
+    "name": "Slovakya Birinci Ligi",
+    "short": "SVK 1",
+    "teams": [
+     {
+      "name": "Slovan Bratislova",
+      "short": "Slovan",
+      "city": "Bratislava",
+      "colors": [
+       "#6cace4",
+       "#ffffff"
+      ],
+      "rep": 6400
+     },
+     {
+      "name": "DAK Dunayska Streda",
+      "short": "DAK",
+      "city": "Dunayska Streda",
+      "colors": [
+       "#ffd500",
+       "#0054a4"
+      ],
+      "rep": 5300
+     },
+     {
+      "name": "MSK Jilina",
+      "short": "Jilina",
+      "city": "Zilina",
+      "colors": [
+       "#ffd500",
+       "#00843d"
+      ],
+      "rep": 5200
+     }
+    ],
+    "src": "vikipedi-uefa-2627",
+    "date": "2026-12-12"
+   }
   },
   {
    "code": "UKR",
@@ -99435,7 +108714,46 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "leagues": [],
    "wealth": 1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 23,
+   "light": {
+    "name": "Ukrayna Birinci Ligi",
+    "short": "UKR 1",
+    "teams": [
+     {
+      "name": "Şahter Donetsk",
+      "short": "Şahter",
+      "city": "Donetsk",
+      "colors": [
+       "#f58220",
+       "#000000"
+      ],
+      "rep": 7300
+     },
+     {
+      "name": "Dinamo Kiyef",
+      "short": "Kiyef",
+      "city": "Kiev",
+      "colors": [
+       "#ffffff",
+       "#0054a4"
+      ],
+      "rep": 6800
+     },
+     {
+      "name": "Polisya Jitomir",
+      "short": "Polisya",
+      "city": "Jitomir",
+      "colors": [
+       "#00843d",
+       "#ffd500"
+      ],
+      "rep": 5600
+     }
+    ],
+    "src": "vikipedi-uefa-2627",
+    "date": "2026-12-12"
+   }
   },
   {
    "code": "GEO",
@@ -99643,7 +108961,46 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "leagues": [],
    "wealth": 1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 25,
+   "light": {
+    "name": "Romanya Birinci Ligi",
+    "short": "ROU 1",
+    "teams": [
+     {
+      "name": "Univ. Krayova",
+      "short": "Krayova",
+      "city": "Krayova",
+      "colors": [
+       "#0054a4",
+       "#ffffff"
+      ],
+      "rep": 6000
+     },
+     {
+      "name": "FCZB Bükreş",
+      "short": "FCZB",
+      "city": "Bükreş",
+      "colors": [
+       "#d6001c",
+       "#0054a4"
+      ],
+      "rep": 6600
+     },
+     {
+      "name": "CFR Kluj",
+      "short": "Kluj",
+      "city": "Cluj",
+      "colors": [
+       "#8b0e2b",
+       "#ffffff"
+      ],
+      "rep": 6100
+     }
+    ],
+    "src": "vikipedi-uefa-2627",
+    "date": "2026-12-12"
+   }
   },
   {
    "code": "CAN",
@@ -99955,7 +109312,36 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "leagues": [],
    "wealth": 1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 28,
+   "light": {
+    "name": "Slovenya Birinci Ligi",
+    "short": "SVN 1",
+    "teams": [
+     {
+      "name": "NK Tselye",
+      "short": "Tselye",
+      "city": "Celje",
+      "colors": [
+       "#ffd500",
+       "#0054a4"
+      ],
+      "rep": 5800
+     },
+     {
+      "name": "NK Maribur",
+      "short": "Maribur",
+      "city": "Maribor",
+      "colors": [
+       "#51318f",
+       "#ffd500"
+      ],
+      "rep": 5700
+     }
+    ],
+    "src": "vikipedi-uefa-2627",
+    "date": "2026-12-12"
+   }
   },
   {
    "code": "FIN",
@@ -100033,7 +109419,36 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "leagues": [],
    "wealth": 1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 38,
+   "light": {
+    "name": "Finlandiya Birinci Ligi",
+    "short": "FIN 1",
+    "teams": [
+     {
+      "name": "KuBS Kuopio",
+      "short": "KuBS",
+      "city": "Kuopio",
+      "colors": [
+       "#ffd500",
+       "#000000"
+      ],
+      "rep": 5300
+     },
+     {
+      "name": "HYK Helsinki",
+      "short": "HYK",
+      "city": "Helsinki",
+      "colors": [
+       "#0054a4",
+       "#ffffff"
+      ],
+      "rep": 5400
+     }
+    ],
+    "src": "vikipedi-uefa-2627",
+    "date": "2026-12-12"
+   }
   },
   {
    "code": "ISL",
@@ -100501,7 +109916,46 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "leagues": [],
    "wealth": 1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 18,
+   "light": {
+    "name": "İsrail Birinci Ligi",
+    "short": "ISR 1",
+    "teams": [
+     {
+      "name": "Hapoel Ber Şeva",
+      "short": "Ber Şeva",
+      "city": "Beerşeba",
+      "colors": [
+       "#d6001c",
+       "#ffffff"
+      ],
+      "rep": 6100
+     },
+     {
+      "name": "Makabi Tel Avif",
+      "short": "Tel Avif",
+      "city": "Tel Aviv",
+      "colors": [
+       "#ffd500",
+       "#0054a4"
+      ],
+      "rep": 6600
+     },
+     {
+      "name": "Makabi Hayfa",
+      "short": "Hayfa",
+      "city": "Hayfa",
+      "colors": [
+       "#00843d",
+       "#ffffff"
+      ],
+      "rep": 6200
+     }
+    ],
+    "src": "vikipedi-uefa-2627",
+    "date": "2026-12-12"
+   }
   },
   {
    "code": "ECU",
@@ -102061,7 +111515,36 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "leagues": [],
    "wealth": 1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 30,
+   "light": {
+    "name": "Azerbaycan Birinci Ligi",
+    "short": "AZE 1",
+    "teams": [
+     {
+      "name": "Sebah Bakü",
+      "short": "Sebah",
+      "city": "Bakü",
+      "colors": [
+       "#0054a4",
+       "#ffffff"
+      ],
+      "rep": 5600
+     },
+     {
+      "name": "Karabak Ağdam",
+      "short": "Karabak",
+      "city": "Bakü",
+      "colors": [
+       "#000000",
+       "#ffffff"
+      ],
+      "rep": 6600
+     }
+    ],
+    "src": "vikipedi-uefa-2627",
+    "date": "2026-12-12"
+   }
   },
   {
    "code": "HAI",
@@ -102529,7 +112012,36 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "leagues": [],
    "wealth": 1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 29,
+   "light": {
+    "name": "Bulgaristan Birinci Ligi",
+    "short": "BUL 1",
+    "teams": [
+     {
+      "name": "Levsky Sofya",
+      "short": "Levsky",
+      "city": "Sofya",
+      "colors": [
+       "#0054a4",
+       "#ffffff"
+      ],
+      "rep": 5900
+     },
+     {
+      "name": "TSSKA Sofya",
+      "short": "TSSKA",
+      "city": "Sofya",
+      "colors": [
+       "#d6001c",
+       "#ffffff"
+      ],
+      "rep": 5800
+     }
+    ],
+    "src": "vikipedi-uefa-2627",
+    "date": "2026-12-12"
+   }
   },
   {
    "code": "PER",
@@ -103465,7 +112977,46 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "leagues": [],
    "wealth": 1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 19,
+   "light": {
+    "name": "Kıbrıs Birinci Ligi",
+    "short": "CYP 1",
+    "teams": [
+     {
+      "name": "Omonya Lefkoşa",
+      "short": "Omonya",
+      "city": "Lefkoşa",
+      "colors": [
+       "#00843d",
+       "#ffffff"
+      ],
+      "rep": 5900
+     },
+     {
+      "name": "Pafoz FC",
+      "short": "Pafoz",
+      "city": "Baf",
+      "colors": [
+       "#0054a4",
+       "#ffffff"
+      ],
+      "rep": 6300
+     },
+     {
+      "name": "AEG Larnaka",
+      "short": "Larnaka",
+      "city": "Larnaka",
+      "colors": [
+       "#ffd500",
+       "#00843d"
+      ],
+      "rep": 5800
+     }
+    ],
+    "src": "vikipedi-uefa-2627",
+    "date": "2026-12-12"
+   }
   },
   {
    "code": "SLE",
@@ -103699,7 +113250,36 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "leagues": [],
    "wealth": 1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 35,
+   "light": {
+    "name": "Ermenistan Birinci Ligi",
+    "short": "ARM 1",
+    "teams": [
+     {
+      "name": "Ararad-Armenya",
+      "short": "Ararad",
+      "city": "Erivan",
+      "colors": [
+       "#d6001c",
+       "#0054a4"
+      ],
+      "rep": 5200
+     },
+     {
+      "name": "FC Noa Erivan",
+      "short": "Noa",
+      "city": "Erivan",
+      "colors": [
+       "#000000",
+       "#ffffff"
+      ],
+      "rep": 5400
+     }
+    ],
+    "src": "vikipedi-uefa-2627",
+    "date": "2026-12-12"
+   }
   },
   {
    "code": "LTU",
@@ -105103,7 +114683,36 @@ export const DEFAULT_PACK: DataPack = {
    ],
    "leagues": [],
    "wealth": 1,
-   "foreignLimit": 0
+   "foreignLimit": 0,
+   "coefRank": 36,
+   "light": {
+    "name": "Letonya Birinci Ligi",
+    "short": "LVA 1",
+    "teams": [
+     {
+      "name": "Rika FC",
+      "short": "Rika",
+      "city": "Riga",
+      "colors": [
+       "#6cace4",
+       "#ffffff"
+      ],
+      "rep": 5300
+     },
+     {
+      "name": "RFZ Riga",
+      "short": "RFZ",
+      "city": "Riga",
+      "colors": [
+       "#0054a4",
+       "#d6001c"
+      ],
+      "rep": 5400
+     }
+    ],
+    "src": "vikipedi-uefa-2627",
+    "date": "2026-12-12"
+   }
   },
   {
    "code": "MDA",
@@ -106358,5 +115967,6 @@ export const DEFAULT_PACK: DataPack = {
   "USD": 1.1383,
   "TRY": 53.1266,
   "GBP": 0.85973
- }
+ },
+ "ratesDate": "2026-07-01"
 };

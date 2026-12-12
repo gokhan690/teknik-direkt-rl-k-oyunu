@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react';
-import { dotTarget, goalPoint, trimFrames, zonePoint, type Frame, type Point } from './pitchLayout';
+import { goalPoint, spotTarget, trimFrames, zonePoint, type Frame, type Point } from './pitchLayout';
 
 export interface CanvasDot {
   id: number;
   side: number;
   row: number;
   lateral: number;
+  /** Motorun hesapladığı konum (binde bir): topa sahipken / değilken. */
+  spot?: { atk: readonly number[]; def: readonly number[] };
 }
 
 interface Props {
@@ -70,8 +72,10 @@ function drawPitch(ctx: CanvasRenderingContext2D, w: number, h: number) {
 }
 
 /**
- * Üstten 2D maç sahası: 22 nokta ve top. Motorun olay akışındaki bölge bilgisinden canlandırılır;
- * maçın sonucuna hiçbir etkisi yoktur (yalnızca çizer).
+ * Üstten 2D maç sahası: 22 nokta ve top. Oyuncular motorun hesapladığı konumda (topa sahip takım hücum,
+ * öbürü savunma konumunda) durur, takım bloğu topla kayar; kritik anlarda koşan, eşleşen savunmacı ve kaleci
+ * olay kaydındaki yerine gider, markaj çizgisi ve kayıttaki savunma hattı çizilir. Topa sahip olmayan takımın
+ * en gerideki saha oyuncusundan ince bir ofsayt çizgisi geçer. Maçın sonucuna hiçbir etkisi yoktur (yalnızca çizer).
  */
 export function MatchCanvas({ dots, events, count, now, stepMs, colors, label }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -139,8 +143,8 @@ export function MatchCanvas({ dots, events, count, now, stepMs, colors, label }:
 
       const frame = state.current;
       const shooting = frame.kind === 'goal' || frame.kind === 'shot';
-      const ballTarget = shooting ? goalPoint(frame.side) : zonePoint(frame.zone);
-      const origin = zonePoint(frame.zone);
+      const ballTarget = shooting ? goalPoint(frame.side) : frame.ball ?? zonePoint(frame.zone);
+      const origin = frame.ball ?? zonePoint(frame.zone);
       const ease = still ? 1 : Math.min(1, dt / 170);
       const fast = still ? 1 : Math.min(1, dt / (shooting ? 90 : 130));
       state.ball.x += (ballTarget.x - state.ball.x) * fast;
@@ -148,8 +152,10 @@ export function MatchCanvas({ dots, events, count, now, stepMs, colors, label }:
 
       const { dots: list, colors: kit } = props.current;
       for (const dot of list) {
-        let target = dotTarget(dot, origin, frame.side);
-        if (dot.id === frame.carrier && dot.row > 0) {
+        let target = spotTarget(dot, origin, frame.side);
+        const placed = frame.moves?.find((m) => m.id === dot.id);
+        if (placed) target = placed.at;
+        else if (dot.id === frame.carrier && dot.row > 0) {
           target = { x: origin.x + (dot.side === 0 ? -0.012 : 0.012), y: origin.y };
         }
         const at = state.pos.get(dot.id);
@@ -174,6 +180,44 @@ export function MatchCanvas({ dots, events, count, now, stepMs, colors, label }:
         ctx.arc(px(g), py(g), 10 + (1 - k) * 46, 0, Math.PI * 2);
         ctx.stroke();
       }
+      // Ofsayt çizgisi: topa sahip olmayan takımın en gerideki saha oyuncusu (çizilen konumundan); kritik anda kayıttaki hat.
+      const defending = 1 - frame.side;
+      let deepest: number | null = null;
+      for (const dot of list) {
+        if (dot.side !== defending || dot.row <= 0) continue;
+        const at = state.pos.get(dot.id);
+        if (!at) continue;
+        if (deepest === null || (defending === 0 ? at.x < deepest : at.x > deepest)) deepest = at.x;
+      }
+      const recorded = frame.line !== undefined;
+      const lineX = recorded ? frame.line! : deepest;
+      if (lineX !== null) {
+        const x = PAD + lineX * (cssW - PAD * 2);
+        ctx.save();
+        ctx.setLineDash(recorded ? [5, 4] : [2, 5]);
+        ctx.strokeStyle = recorded ? 'rgba(253,224,71,0.85)' : 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = recorded ? 1.5 : 1;
+        ctx.beginPath();
+        ctx.moveTo(x, PAD);
+        ctx.lineTo(x, cssH - PAD);
+        ctx.stroke();
+        ctx.restore();
+      }
+      if (frame.link) {
+        const a = state.pos.get(frame.link[0]);
+        const b = state.pos.get(frame.link[1]);
+        if (a && b) {
+          ctx.save();
+          ctx.setLineDash([3, 3]);
+          ctx.strokeStyle = 'rgba(248,113,113,0.85)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(px(a), py(a));
+          ctx.lineTo(px(b), py(b));
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
       if (state.trail > 0) {
         ctx.strokeStyle = `rgba(255,255,255,${(state.trail / 420) * 0.7})`;
         ctx.lineWidth = 1.5;
@@ -191,8 +235,9 @@ export function MatchCanvas({ dots, events, count, now, stepMs, colors, label }:
         ctx.arc(px(at), py(at), r, 0, Math.PI * 2);
         ctx.fillStyle = dot.row <= 0 ? '#d4d4d8' : kit[dot.side === 1 ? 1 : 0];
         ctx.fill();
-        ctx.lineWidth = dot.id === frame.carrier ? 2 : 1;
-        ctx.strokeStyle = dot.id === frame.carrier ? '#fde047' : dot.side === 0 ? 'rgba(255,255,255,0.9)' : 'rgba(0,0,0,0.85)';
+        const marked = frame.moves?.some((m) => m.id === dot.id) ?? false;
+        ctx.lineWidth = dot.id === frame.carrier || marked ? 2 : 1;
+        ctx.strokeStyle = dot.id === frame.carrier ? '#fde047' : marked ? '#f87171' : dot.side === 0 ? 'rgba(255,255,255,0.9)' : 'rgba(0,0,0,0.85)';
         ctx.stroke();
       }
       ctx.beginPath();
@@ -208,6 +253,7 @@ export function MatchCanvas({ dots, events, count, now, stepMs, colors, label }:
         canvas.dataset.dots = String(list.length);
       }
       canvas.dataset.zone = String(frame.zone);
+      canvas.dataset.line = lineX === null ? '' : lineX.toFixed(3);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);

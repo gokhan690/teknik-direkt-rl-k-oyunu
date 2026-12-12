@@ -14,6 +14,7 @@ import { WORKLOAD } from '../match/prepare';
 import { A, P } from '../model/attrs';
 import type { Club, Fixture, GameState, Player, Tactic } from '../model/state';
 import { relapseFactor } from '../player/injury';
+import { staminaDrain, tacticLoad } from '../sim/planLoad';
 import { fixtureDisc } from '../player/stats';
 import { bestPosition, ratingAt } from '../player/rating';
 import { pickLineup, selectionScore } from '../tactics/select';
@@ -27,8 +28,7 @@ const R = BALANCE.rotation;
 
 /** 90 dakikanın kondisyon maliyeti (bkz. match/engine.ts `fatigueTick`). */
 export function matchDrain(player: Player, pos: number, tactic: Tactic): number {
-  const load = 1 + M.fatigueTempo * (tactic.tempo - 2) + M.fatiguePress * (tactic.pressing - 2) + M.fatigueCounterPress * tactic.counterPress;
-  return MATCH_TICKS * M.fatigue * WORKLOAD[pos]! * load * (1.45 - (player.attrs[A.stamina]! / 200) * 0.9);
+  return MATCH_TICKS * M.fatigue * WORKLOAD[pos]! * tacticLoad(tactic) * staminaDrain(player);
 }
 
 /**
@@ -80,6 +80,11 @@ export interface RotationRow {
   sharp: number;
   relapse: number;
   /**
+   * Hastalıktan yeni dönen oyuncu: döneli kaç gün oldu (yeni dönmediyse -1). Hastalık tekrar sakatlanma riskini
+   * artırmaz; oyuncunun sağlığı (kondisyon, `cond`) ve maç eksiği (`sharp`) ayrı ayrı okunur.
+   */
+  ill: number;
+  /**
    * Yedeğin rol farkı: asıl mevkisi, bu mevkiye yatkınlığı (0..20) ve asa göre en belirgin üstün / eksik yanı
    * (STYLE indeksi; belirgin fark yoksa -1).
    */
@@ -87,6 +92,9 @@ export interface RotationRow {
   coverFam: number;
   plus: number;
   minus: number;
+  /** Yedeğin hazırlığı: maç hazırlığı (0..100) ve bu mevkiyi şu an antrenmanda öğrenmeye çalışıp çalışmadığı. */
+  coverSharp: number;
+  coverLearning: boolean;
 }
 
 /** Oyun tarzı grupları (yedeğin asa göre farkı bu gruplarla anlatılır). Sıra arayüz anahtarıdır. */
@@ -163,6 +171,11 @@ export interface Rotation {
   options: RotationOption[];
   /** Şimdiki ilk 11'in denk geldiği seçenek; hiçbiri değilse -1. */
   current: number;
+  /**
+   * Seçili planın (tempo, pres, karşı baskı) yorgunluk yükü, dengeli plana göre yüzde (+ daha yorucu). `ifPlays`
+   * bu yükle hesaplanır: yoğun planın maliyeti ertesi maçın giriş kondisyonunda görünür.
+   */
+  load: number;
 }
 
 interface Pick {
@@ -250,6 +263,7 @@ export function rotationOf(state: GameState): Rotation | null {
     const drain = matchDrain(p, pos, club.tactic);
     const since = p.played > 0 && next.day - p.played <= R.gapDays ? Math.max(0, next.day - p.played) : -1;
     const returned = p.back > 0 && next.day - p.back < S.backDays ? Math.max(0, next.day - p.back) : -1;
+    const sick = p.ill > 0 && next.day - p.ill < S.illDays ? Math.max(0, next.day - p.ill) : -1;
     const [plus, minus] = cover && pos !== P.GK ? styleDiff(p, cover) : [-1, -1];
     rows.push({
       id: p.id, pos, cond: p.cond, ifPlays, ifRests,
@@ -258,7 +272,9 @@ export function rotationOf(state: GameState): Rotation | null {
       since, span: since < 0 ? gap : since + gap, run: since < 0 ? 2 : 3,
       riskPlays: fatigueRisk(ifPlays, drain), riskRests: fatigueRisk(ifRests, drain),
       back: returned, sharp: Math.round(p.sharp), relapse: Math.round((relapseFactor(p.back, p.sharp, next.day) - 1) * 100),
+      ill: sick,
       coverPos: cover ? bestPosition(cover.attrs, cover.pos) : -1, coverFam: cover ? cover.pos[pos]! : 0, plus, minus,
+      coverSharp: cover ? Math.round(cover.sharp) : 0, coverLearning: cover ? cover.retrain === pos : false,
     });
   });
 
@@ -315,6 +331,7 @@ export function rotationOf(state: GameState): Rotation | null {
     next, following, gap,
     continental: disc === 2 ? 1 : disc2 === 2 ? 2 : 0,
     rows, options, current,
+    load: Math.round((tacticLoad(club.tactic) - 1) * 100),
   };
 }
 

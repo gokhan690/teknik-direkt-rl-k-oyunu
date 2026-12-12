@@ -120,28 +120,36 @@ describe('sorgular', () => {
   });
 
   it('arama: "bütçeme uyanlar" bonservisi ve maaş beklentisini birlikte süzer; serbest oyuncuda bonservis yoktur', () => {
-    const club = game.clubs[8]!;
-    const room = club.fin.wageBudget - wageBill(game, club);
+    // Maaş payı, bonservisi bütçeye sığan oyuncuların maaş beklentisinin ortancasına indirilir: iki süzgecin ayrı ayrı
+    // işlediği kadroya bakılmaksızın görülür (kulübün kendi kalan payı veri sürümüne göre bütçeye sığan herkese yetebilir).
+    const local = JSON.parse(JSON.stringify(game)) as typeof game;
+    const club = local.clubs[8]!;
+    const demands = local.players
+      .filter((p) => p.clubId !== null && p.clubId !== 8 && p.value <= Math.max(0, club.fin.transferBudget))
+      .map((p) => wageDemandFor(local, p, club))
+      .sort((a, b) => a - b);
+    club.fin.wageBudget = wageBill(local, club) + demands[demands.length >> 1]!;
+    const room = club.fin.wageBudget - wageBill(local, club);
     const budget = Math.max(0, club.fin.transferBudget);
-    const wageFits = (p: Player) => wageDemandFor(game, p, club) <= room;
+    const wageFits = (p: Player) => wageDemandFor(local, p, club) <= room;
     const fits = (p: Player) => (p.clubId === null || p.value <= budget) && wageFits(p);
-    const others = game.players.filter((p) => p.clubId !== 8);
+    const others = local.players.filter((p) => p.clubId !== 8);
 
-    const result = runQuery(game, 'search', { affordable: true, limit: 100 });
+    const result = runQuery(local, 'search', { affordable: true, limit: 100 });
     expect(result.total).toBeGreaterThan(0);
     expect(result.total).toBe(others.filter(fits).length);
-    const byId = new Map(game.players.map((p) => [p.id, p]));
+    const byId = new Map(local.players.map((p) => [p.id, p]));
     expect(result.rows.every((r) => fits(byId.get(r.id)!))).toBe(true);
 
     // Maaşı maaş payına sığmayan oyuncu, bonservisi bütçeye sığsa da listeye girmez.
     expect(others.some((p) => p.clubId !== null && p.value <= budget && !wageFits(p))).toBe(true);
-    const free = game.players.filter((p) => p.clubId === null);
-    const freeResult = runQuery(game, 'search', { scope: 'free', affordable: true, limit: 100 });
+    const free = local.players.filter((p) => p.clubId === null);
+    const freeResult = runQuery(local, 'search', { scope: 'free', affordable: true, limit: 100 });
     expect(freeResult.total).toBe(free.filter(wageFits).length);
     expect(free.some((p) => !wageFits(p))).toBe(true);
     // Değeri transfer bütçesini aşan serbest oyuncu, maaşı sığıyorsa listededir.
     const rich = free.find((p) => p.value > budget && wageFits(p));
-    if (rich) expect(runQuery(game, 'search', { scope: 'free', affordable: true, text: `${rich.first} ${rich.last}` }).rows.some((r) => r.id === rich.id)).toBe(true);
+    if (rich) expect(runQuery(local, 'search', { scope: 'free', affordable: true, text: `${rich.first} ${rich.last}` }).rows.some((r) => r.id === rich.id)).toBe(true);
   });
 
   it('taktik ve katalog', () => {
@@ -223,7 +231,7 @@ describe('sorgular', () => {
     expect(mine.renewal!.ask.years).toBe(3);
 
     const finance = runQuery(game, 'finance');
-    expect(finance.ledger).toHaveLength(13);
+    expect(finance.ledger).toHaveLength(14);
     expect(finance.ticketPrices).toHaveLength(5);
     expect(finance.ticketPrices[4]!).toBeGreaterThan(finance.ticketPrices[0]!);
     expect(finance.seasonTickets).toBeGreaterThan(0);

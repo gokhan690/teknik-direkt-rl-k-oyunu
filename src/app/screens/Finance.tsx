@@ -48,6 +48,13 @@ function Summary({ view }: { view: FinanceView }) {
         {view.debt > 0 && <Row label={t('finance.debt')} value={formatMoney(t, view.debt)} tone="text-warn" />}
         {view.installmentsOwed > 0 && <Row label={t('finance.installmentsOwed')} value={formatMoney(t, view.installmentsOwed)} />}
         {view.installmentsDue > 0 && <Row label={t('finance.installmentsDue')} value={formatMoney(t, view.installmentsDue)} />}
+        {(view.debt > 0 || view.installmentsOwed > 0 || view.installmentsDue > 0) && (
+          <Row
+            label={t('finance.netPosition')}
+            value={<span data-testid="net-position">{formatMoney(t, view.netPosition)}</span>}
+            tone={view.netPosition < 0 ? 'text-danger' : ''}
+          />
+        )}
       </div>
       {view.warned && <p className="rounded-xl border border-danger/50 bg-danger/10 px-3 py-2 text-sm text-danger">{t('finance.warned')}</p>}
       <Owner view={view} />
@@ -107,6 +114,8 @@ function Owner({ view }: { view: FinanceView }) {
           {note.kept > 0 && <Row label={t('finance.owner.kept')} value={money(note.kept)} tone="text-accent" />}
           {note.give > 0 && <Row label={t('finance.owner.give')} value={money(note.give)} tone="text-accent" />}
           {note.loan > 0 && <Row label={t('finance.owner.loan')} value={money(note.loan)} tone="text-warn" />}
+          {note.owed > 0 && <Row label={t('finance.owner.owed')} value={money(note.owed)} />}
+          {note.due > 0 && <Row label={t('finance.owner.due')} value={money(note.due)} />}
           <Row label={t('finance.owner.sales')} value={`${money(note.sales)} / ${money(note.purchases)}`} />
           <ul className="border-t border-line px-3 py-2 text-[12px] text-muted">
             {note.reasons.map((r) => (

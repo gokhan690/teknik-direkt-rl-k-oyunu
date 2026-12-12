@@ -150,7 +150,7 @@ function EuroList({ list }: { list: EuroListView }) {
         <span className="font-semibold">{t('cup.list.title', { count: list.count, max: list.max })}</span>
         <span className="text-accent">{t(open ? 'cup.list.hide' : 'cup.list.show')}</span>
       </button>
-      <p className="px-3 pt-2 text-[12px] leading-snug text-muted">{t(list.open ? 'cup.list.hintOpen' : 'cup.list.hintClosed', { max: list.max, age: list.youthAge })}</p>
+      <p className="px-3 pt-2 text-[12px] leading-snug text-muted">{t(list.open ? 'cup.list.hintOpen' : 'cup.list.hintClosed', { max: list.max, age: list.youthAge, year: list.youthYear })}</p>
       {open && (
         <ul className="mt-1 divide-y divide-line">
           {list.players.map((p) => (
@@ -299,11 +299,11 @@ function RulesSheet({ view, open, onClose }: { view: TableView; open: boolean; o
     ['tie', t(`competition.tie.${view.tie}`)],
     ['down', clubs(view.relegated)],
     ['up', clubs(view.promoted)],
-    ['playoff', clubs(view.playoff)],
+    ['playoff', view.relPlayoff > 0 ? t('competition.rules.relPlayoffValue') : view.playoffVsUpper ? t('competition.rules.playoffVsUpperValue') : clubs(view.playoff)],
     ['foreign', r.foreign > 0 ? t('competition.rules.foreignValue', { count: r.foreign }) : t('competition.rules.foreignNone')],
     ['subs', t('competition.rules.subsValue', { subs: r.subs, bench: r.bench })],
     ['list', t('competition.rules.listValue', { count: r.squadMax })],
-    ['bans', t('competition.rules.bansValue', { count: r.yellowLimit })],
+    ['bans', `${t('competition.rules.bansValue', { count: r.yellowLimit })} ${t('competition.rules.redValue', { second: r.redBan[0], direct: r.redBan[1] })} ${t(r.carryRed ? 'competition.rules.carryYes' : 'competition.rules.carryNo')}`],
   ];
   return (
     <Sheet open={open} title={t('competition.rules.title', { comp: view.comp.name })} onClose={onClose}>
@@ -367,7 +367,7 @@ function Table({ comp, onComp }: { comp: number | undefined; onComp: (id: number
       <ul className="divide-y divide-line" data-testid="league-table">
         {view.rows.map((row, i) => {
           const pos = i + 1;
-          const zone = pos <= view.promoted ? 'border-l-accent' : pos <= view.promoted + view.playoff ? 'border-l-sky' : pos > view.rows.length - view.relegated ? 'border-l-danger' : 'border-l-transparent';
+          const zone = pos <= view.promoted ? 'border-l-accent' : pos <= view.promoted + view.playoff ? 'border-l-sky' : pos > view.rows.length - view.relegated ? 'border-l-danger' : pos > view.rows.length - view.relegated - view.relPlayoff ? 'border-l-warn' : 'border-l-transparent';
           const own = row.club.id === view.userClub;
           return (
             <li key={row.club.id}>
@@ -399,6 +399,12 @@ function Table({ comp, onComp }: { comp: number | undefined; onComp: (id: number
           <span className="flex items-center gap-1.5" data-testid="zone-playoff">
             <span className="h-3 w-1 rounded bg-sky" />
             {t('competition.zonePlayoff')}
+          </span>
+        )}
+        {view.relPlayoff > 0 && (
+          <span className="flex items-center gap-1.5" data-testid="zone-rel-playoff">
+            <span className="h-3 w-1 rounded bg-warn" />
+            {t('competition.zoneRelPlayoff')}
           </span>
         )}
         {view.relegated > 0 && (

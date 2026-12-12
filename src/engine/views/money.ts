@@ -1,5 +1,6 @@
 /** Transfer ve finans görünümleri. */
 
+import { medicalOf, medicalPasses } from '../transfer/medical';
 import { BALANCE } from '../balance';
 import { debtLimit, debtPayment, expectedIncome, wageBill, wageRatio } from '../finance/finance';
 import { seatPrice } from '../finance/tickets';
@@ -63,6 +64,12 @@ export interface OfferView {
   goal: number;
   /** Gelen, yanıt bekleyen teklifte: oyuncu giderse yerine kim oynar. */
   cover: CoverView | null;
+  /**
+   * Sağlık kontrolü (bonservis ve kiralamada; gelen yanıt bekleyen teklifte alıcının, bedelde anlaşılmış giden teklifte
+   * bizim muayenemiz): `result` 0 temiz, 1 şüpheli, 2 kaldı; `passes`: bugün imzaya gidilirse kontrol engel olur mu
+   * (şüpheli sonuçta dönemin son günlerinde ikinci muayeneye vakit kalmaz). Muayene aşamasında değilse null.
+   */
+  medical: { result: number; passes: boolean } | null;
 }
 
 export interface TransferRecordView extends Omit<TransferRecord, 'from' | 'to' | 'day'> {
@@ -116,6 +123,10 @@ function offerView(state: GameState, offer: Offer, outgoing: boolean): OfferView
     rivals: outgoing ? offer.rivals.map((r) => clubRefById(state, r.club)).filter((c): c is ClubRef => c !== null) : [],
     goal: outgoing && knownOf(state, p) >= BALANCE.scouting.knownLeague ? careerGoal(state, p) : -1,
     cover: outgoing ? null : coverView(state, offer),
+    medical:
+      (offer.kind === 'transfer' || offer.kind === 'loan') && p.clubId !== null && (outgoing ? offer.status === 'agreed' : offer.status === 'pending')
+        ? { result: medicalOf(state, p), passes: medicalPasses(state, p) }
+        : null,
   };
 }
 
@@ -187,6 +198,11 @@ export interface FinanceView {
   /** Kalan transfer taksitleri: ödenecek ve alınacak. */
   installmentsOwed: number;
   installmentsDue: number;
+  /**
+   * Net konum: kasa − kredi borcu − ödenecek taksitler + alınacak taksitler. Mali denge kasanın tek başına
+   * bugünkü (ya da sezon başındaki) tutarından değil bundan okunur; sahibin kararı da taksitleri hesaba katar.
+   */
+  netPosition: number;
   /** Bilet: fiyat düzeyi 0..4, her düzeyin koltuk fiyatı, bu sezonun kombine sayısı ve kapasite. */
   ticket: number;
   ticketPrices: number[];
@@ -242,6 +258,7 @@ export function financeView(state: GameState): FinanceView {
     prevExpense: ledgerExpense(fin.prev),
     installmentsOwed: installments.owed,
     installmentsDue: installments.due,
+    netPosition: Math.round(fin.balance - fin.debt - installments.owed + installments.due),
     ticket: fin.ticket,
     ticketPrices: F.ticketPrice.map((_, level) => Math.round(seatPrice(state, { ...club, fin: { ...fin, ticket: level } }, expected))),
     seasonTickets: fin.seasonTickets,

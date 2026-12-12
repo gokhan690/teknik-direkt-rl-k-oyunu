@@ -118,6 +118,13 @@ export const BALANCE = {
     /** Dünya kurulurken bir kulübün maaş yükü beklenen gelirinin en çok bu payı olur (fazlası orantılı kırpılır). */
     startWageShare: 0.5,
     importsPerSeason: 8,
+    /**
+     * Paketteki bütün ligli ülkeler yüklüyken (altı ülkeli / havuzlu dünya) dünyanın geri kalanından sezonda gelen
+     * oyuncu (`importPlayers`). Başlangıç dünyasında CA ≥ 150 oyuncuların yarısı (~40) bu ülkelerde doğmuştur;
+     * gelenler en büyük kulüplerin düzeyindedir ve ~9-10 sezon CA ≥ 150 kalır. 4 ile 10. sezonda CA ≥ 150 sayısı
+     * 80'den 95-104'e çıktı (yerli yükselişle birlikte fazla); 2 ile istanbul/ankara/izmir 92/86/88 (düzeltmesiz 83/63/79).
+     */
+    importsWorld: 2,
     importClubs: 6,
     importCaShift: 7,
     importCaSpread: 7,
@@ -162,7 +169,7 @@ export const BALANCE = {
       [0.78, 0.13, 0.08, 0, 0, 0],
       [0.72, 0.08, 0.12, 0.03, 0, 0],
       [0.6, 0.04, 0.15, 0.03, 0.05, 0.016],
-      [0.4, 0, 0.16, 0.04, 0.3, 0.04],
+      [0.4, 0, 0.16, 0.04, 0.3, 0.034],
     ],
     /** Ceza sahasında: [şut, geri pas (kesme), dripling]. */
     boxActions: [0.6, 0.22, 0.18],
@@ -292,7 +299,7 @@ export const BALANCE = {
     /** Fırsat kalitesi çarpanları: pasla, driplingle, kesme pasla, dönen topla, dar açıdan. */
     quality: { pass: 1, dribble: 1.12, cutback: 1.3, rebound: 1.35, angle: 0.5 },
     /** Faul olasılıkları. */
-    foulOnPass: 0.024,
+    foulOnPass: 0.0255,
     foulOnDribble: 0.15,
     foulAggression: 0.5,
     cautionedFoul: 0.3,
@@ -317,6 +324,115 @@ export const BALANCE = {
     fatiguePress: 0.14,
     /** Baskı ayarının savunma varlığına etkisi (rakip yarı sahada). */
     pressWeight: 0.14,
+    /**
+     * Hareket talimatları (taktikte mevki başına `mv` = [ileri koşu, genişlik, geri dönüş, pres], 0..2; 1 etkisizdir,
+     * yani eski taktikler aynen oynar). `run`: koşu basamağı başına hücum konumunun ileri kayması (dilim), `runBox`:
+     * ceza sahasında top bekleme ağırlığına etkisi. `inside` / `wide`: genişlik 0'da merkeze, 2'de çizgiye kayma.
+     * `back`: geri dönüş basamağı başına savunma konumunun geri kayması (dilim). `press`: pres basamağı başına rakip
+     * yarı sahadaki savunma varlığı; `pressLine`: presçinin savunma konumu ileri kayar. `pressFresh`: kondisyon ilk
+     * değerin altındayken ek presin katkısı sıfır, ikincinin üstünde tamdır (yorgun pres işe yaramaz). `fatigue`:
+     * koşu, geri dönüş ve presin 5 dakikalık yorgunluk payı (basamak başına; az yapan dinlenir). `expose`: top
+     * kaybında açıkta kalma payı (koşu basamağı başına artar, geri dönüş basamağı başına azalır; 0..1).
+     */
+    move: {
+      run: 0.3,
+      runBox: 0.25,
+      /**
+       * Son üçte bire koşu: [koşan başına çarpan artışı, en düşük, en yüksek]. Koşan sayısı = ileri koşu talimatlı
+       * oyuncular − koşmayan hücum hattı oyuncuları; dilim 3–4'te ileri pas, ara pası ve orta isteği çarpılır.
+       */
+      runPull: [0.06, 0.7, 1.3],
+      /**
+       * Geri dönüşün savunmadaki dikey erimi: [geri dönen, yukarıda kalan] oyuncunun kendi kalesine doğru düşüş
+       * katsayısı çarpanı (1 etkisiz; küçük = yerinden geriye doğru daha geniş alanı kapatır).
+       */
+      reach: [0.55, 1.25],
+      /**
+       * İleri koşunun hücumdaki geriye doğru erimi: koşan oyuncunun (koşu talimatı 2) bulunduğu yerin gerisindeki
+       * bölgelerde düşüş katsayısı çarpanı (1 etkisiz). Geç koşu hem ceza sahası önünde hem içinde pas seçeneği verir.
+       */
+      trail: 0.5,
+      /**
+       * Ortanın ceza sahasındaki sayı üstünlüğüne bağlılığı: başarı olasılığına
+       * `boxPresence × (hücum payı − boxPresenceMid)` eklenir; hücum payı = ceza sahası ortasında hücum varlığı /
+       * (hücum + savunma varlığı). Orta değer tipik bir maçtaki paya yakın seçildi: ortalama takımda etkisiz.
+       */
+      boxPresence: 0.8,
+      boxPresenceMid: 0.4,
+      /**
+       * Ceza sahası çevresinin korunması: [geri dönen oyuncu başına pay, en çok]. Geri dönenler = orta saha ve hücum
+       * hattında geri dönüş talimatı 2 olanlar − 0 olanlar. Pay rakibin şut kalitesini (penaltı hariç) bu oranda,
+       * ceza sahasına pas isabetini `guardPass` katıyla düşürür.
+       */
+      guard: [0.035, 0.18],
+      guardPass: 0.5,
+      /**
+       * Kanada açılan pasın yönü iki yandaki hücum varlığına göre eğilir: sol payı × (1 + laneLean × (sol − sağ) /
+       * (sol + sağ)). Genişliği veren oyuncunun olduğu kanat daha çok top alır; simetrik yerleşimde etkisizdir.
+       */
+      laneLean: 1,
+      inside: 0.45,
+      wide: 0.2,
+      back: 0.3,
+      press: 0.2,
+      pressLine: 0.15,
+      pressFresh: [55, 80],
+      fatigue: [0.07, 0.04, 0.08],
+      expose: [0.5, 0.3],
+    },
+    /**
+     * Geçiş anı. `window`: top kaybından sonra rakibin bu kadar eylemi boyunca açıkta kalan oyuncular savunmaya
+     * katılamaz (`expose`: tam açıkta kalanın savunma varlığından düşen pay). Kırılan pres: önde basan takımın
+     * (pres talimatlı oyuncu sayısı `brokenFrom` ve üstü) rakibi, kendi üçüncü bölgesinde başladığı atağı top
+     * kaybetmeden orta çizginin ötesine (dilim 3+) taşırsa
+     * `brokenWindow` eylem boyunca basan oyuncuların orta ve geri alandaki varlığı `brokenGap` kadar düşer;
+     * hızlı stoperler ve libero kaleci açığın `brokenCover` kadarını kapatır (kapama becerisi `coverMid`
+     * çevresinde ölçülür, `coverScale` başına tam etki).
+     */
+    trans: {
+      window: 2,
+      /** Top kazanıldıktan sonraki ilerlemenin ölçüldüğü süre (oyun saniyesi). */
+      breakSecs: 10,
+      expose: 0.45,
+      brokenFrom: 3,
+      brokenWindow: 3,
+      brokenGap: 0.3,
+      brokenCover: 0.6,
+      coverMid: 95,
+      coverScale: 60,
+      sweeper: 0.25,
+    },
+    /**
+     * Pas riski ayarı (taktikte `risk`: 1 güvenli, 2 dengeli, 3 riskli; 2 etkisizdir). Sıra [güvenli, riskli].
+     * `forward`: ileri pas isteği çarpanı; `through`: ara pası ağırlığı; `longShot`: uzak şut ağırlığı; `pass`:
+     * kısa pas isabetine ek; `escape`: güvenli oyunda baskı altındayken (bölgedeki savunma payı `escapeAt`
+     * üstünde) uzun topa kaçış çarpanı. `outletRun` / `outletFeet`: kontrada ilk hedef seçimi (taktikte `outlet`):
+     * arkaya koşuda ara pası ve uzun top ağırlığı ile alıcının koşu becerisi öne çıkar, ayağa oyunda uzun top
+     * hedef oyuncuya gider ve tutulursa kontra penceresi `outletHold` eylem uzar.
+     */
+    riskDial: {
+      forward: [0.8, 1.12],
+      through: [0.55, 1.3],
+      longShot: [0.6, 1.0],
+      pass: [0.012, -0.012],
+      escape: 1.8,
+      escapeAt: 0.56,
+      outletRun: 1.25,
+      outletTarget: 1.5,
+      outletHold: 1,
+    },
+    /**
+     * Rakibin "top saklama" oyununu sahada okuma: rakip en az `passes` pas yaptıysa ve bunların içinde yana ve
+     * geriye oynanan kısa pasların payı `short` ve üstündeyse hoca bunu rölanti sayar. Gözü kara hoca (risk
+     * `pressRisk`+) takımı dinçse (ortalama kondisyon `pressCond`+) önde basar, diğerleri yerinde bekler.
+     */
+    holdRead: { passes: 60, short: 0.42, pressRisk: 3, pressCond: 62 },
+    /**
+     * YZ hocasının maç içi plan kararları: önde baskı için en az `pressCond` ortalama kondisyon ve `pressRisk`
+     * risk iştahı gerekir; öndeyken sabrı `holdPatience` ve üstü olan hoca top saklar (rölanti), riski
+     * `defendRisk` ve altı olan kapanır (defans), diğerleri kontraya çekilir.
+     */
+    coachPlan: { pressCond: 62, pressRisk: 3, holdPatience: 4, defendRisk: 2 },
     /** Uzatma dakikası sınırları: [ilk yarı en az, en çok, ikinci yarı en az, en çok]. */
     addedTime: [1, 4, 2, 9],
     /** Biriken duraklamanın uzatmaya yansıyan payı. */
@@ -511,6 +627,16 @@ export const BALANCE = {
     redBan: [1, 2],
     /** Antrenman sakatlığı: oyuncu başına haftalık olasılık (yatkınlık 10 için). */
     trainingInjury: 0.0045,
+    /**
+     * Hastalık (grip, mide üşütmesi…): kulüplü oyuncu başına haftalık olasılık. Hasta oyuncu 3–9 gün oynayamaz;
+     * döndüğünde kondisyonu en çok `illnessCond` olur (zayıf düşer), maç hazırlığı `illnessSharp` azalır. Hastalık
+     * sakatlık değildir: tekrar sakatlanma riskini (`backRisk`) artırmaz. Yardımcı antrenör dönüşten sonraki
+     * `illDays` gün oyuncuyu ayrıca anar.
+     */
+    illness: 0.003,
+    illnessCond: 78,
+    illnessSharp: 6,
+    illDays: 10,
     /** Sonuca göre moral değişimi: galibiyet, beraberlik, mağlubiyet. */
     moraleResult: [4, 0, -4],
     moraleDrift: 0.08,
@@ -543,7 +669,10 @@ export const BALANCE = {
      * Konu sırası: kaptan yedek, tutulan söz, tutulmayan söz, galibiyetsiz seri, galibiyet serisi, yeni transfer,
      * ayrılmak isteyen oyuncu, sakat yıldız; ardından gerçek maç ve transfer olayları: maç önü iddiası (yalnızca
      * hafıza kaydı, sorulmaz), tutulmayan maç iddiası, ağır mağlubiyet, kırmızı kart, satılan oyuncu, "kalacak"
-     * denen oyuncunun satılması, söz günü oynayamayan oyuncu. Oyuncuya düşen pay kişiliğe ve kadro rolüne göre ölçeklenir.
+     * denen oyuncunun satılması, söz günü oynayamayan oyuncu; maç içi plan değişikliği: öndeyken koruyan plana
+     * geçip gol yemek (oyuncuları sorumlu tut, değerlendireceğiz, karar benimdi) ve geride/berabereyken hücum
+     * planına geçip gol atmak (oyuncuların işi, değerlendireceğiz, değişiklik işe yaradı). Oyuncuya düşen pay
+     * kişiliğe ve kadro rolüne göre ölçeklenir.
      */
     events: [
       [[-3, -1, 0, 1, 0], [-1, 0, 0, 0, 0], [3, 0, 0, 0, 0]],
@@ -561,6 +690,8 @@ export const BALANCE = {
       [[0, -1, 0, 1, 0], [0, 0, 0, 0, 0], [0, 1, 0, -1, 1]],
       [[0, 0, 0, -2, -3], [0, 0, 0, 0, -1], [0, 0, 0, 0, 2]],
       [[-2, 0, 0, 0, -2], [0, 0, 0, 0, 0], [1, 0, 0, 0, 1]],
+      [[0, -1, -1, 0, 0], [0, 0, 0, 0, 0], [0, 1, 1, -1, 1]],
+      [[0, 1, 1, 0, 0], [0, 0, 0, 0, 0], [0, -1, 0, 1, -1]],
     ],
     /**
      * Kaptan sözü: söz günü maçına sakatlık, ceza ya da milli takım yüzünden çıkamayan oyuncu en çok bu kadar gün
@@ -581,15 +712,17 @@ export const BALANCE = {
     stayTrust: [3, -6],
     /**
      * Aynı açıklamayı farklı dinleyen gruplar: yeni transfer (`newDays` gün), kadro dışı kalan yıldız (rolü ≤ 1 ya da
-     * kadronun en güçlü `starTop` oyuncusundan biri; sağlam olduğu hâlde ilk 11'de yok), genç oyuncu (en çok `youthAge` yaş).
+     * kadronun en güçlü `starTop` oyuncusundan biri; sağlam olduğu hâlde ilk 11'de yok), genç oyuncu (en çok `youthAge` yaş),
+     * kaptan (yeni transfer değilse; soyunma odası adına dinler: iddiayı sahiplenir, temkine aldırmaz; maç sonunda
+     * takımı eleştiren yanıtı ağır alır, sahiplenmeyi olağan sayar).
      * Kadro geneline dönük yanıtın tonu başına ek moral, [grup][ton]: maç önü (temkinli, sakin, iddialı) ve maç
      * sonu (eleştir, sakin, sahiplen). Pay kişiliğe ve role göre ölçeklenir.
      */
     newDays: 45,
     starTop: 5,
     youthAge: 21,
-    audiencePre: [[-1, 0, 2], [0, 0, -2], [1, 0, -1]],
-    audiencePost: [[-1, 0, 1], [2, 0, -2], [-2, 0, 2]],
+    audiencePre: [[-1, 0, 2], [0, 0, -2], [1, 0, -1], [0, 0, 1]],
+    audiencePost: [[-1, 0, 1], [2, 0, -2], [-2, 0, 2], [-2, 0, 0]],
     /** Bir toplantıda bir grubun toplam payı (ölçeklenmeden önce) en çok bu kadar olur. */
     audienceMax: 3,
     /** Sözün sonucu: [oyuncu, öteki liderler, profesyonelliği düşük takım arkadaşları, yönetim, gazetecinin güveni]. */
@@ -623,10 +756,13 @@ export const BALANCE = {
     cycle: 2,
     /** Bu sayıya kadar ülke elemeyi çift devreli oynar; daha kalabalık gruplar tek devreli. */
     doubleMax: 6,
-    /** Sezon içindeki milli aralar: [ay, gün]; her arada bir eleme maç günü oynanır. */
-    breaks: [[9, 5], [10, 13], [11, 14], [3, 24]],
-    /** Aralara sığmayan eleme maç günleri turnuvasız yazın oynanır: en erken başlangıç [ay, gün]. */
-    summer: [6, 3],
+    /**
+     * Sezon içindeki milli aralar: [ay, gün]; her arada bir eleme maç günü oynanır. 2026'dan başlayan resmî takvim
+     * (ligler): eylül sonu – ekim başında tek uzun ara (iki maç günü buraya düşer), kasım ve mart araları.
+     */
+    breaks: [[9, 23], [10, 1], [11, 11], [3, 25]],
+    /** Aralara sığmayan eleme maç günleri turnuvasız yazın oynanır: en erken başlangıç [ay, gün] (resmî haziran arası). */
+    summer: [6, 10],
     /** Turnuva yazı: yarı finallerin en erken günü [ay, gün]; final bir maç arası sonra. */
     finals: [6, 16],
     /** Yaz maç günleri arası en çok gün. */
@@ -634,6 +770,14 @@ export const BALANCE = {
     /** Yaz maçından sonra milli oyuncunun izni (gün): eleme maçı / turnuva maçı. İzin bitene kadar kulübünde oynayamaz, çalışamaz. */
     restQual: 14,
     restFinals: 28,
+    // --- ligler başlangıç ---
+    /** Dünya turnuvası: konuk sayısı, çeyrek finallerin en erken günü [ay, gün], turnuva maçından sonraki izin (gün). */
+    worldGuests: 4,
+    worldFinals: [6, 10],
+    restWorld: 31,
+    /** Konuk ülkenin kadrosunda dünyada bulunmayan oyuncuların sayıldığı itibar düzeyi (tahmin: güçlü bir üst lig ortası). */
+    guestRep: 7600,
+    // --- ligler son ---
     /** Milli aradaki maç gününden sonra aranan en çok boş gün. */
     restAfter: 3,
     injury: 0.006,
@@ -765,6 +909,8 @@ export const BALANCE = {
     deepEdge: 0.07,
     tiredCond: 86,
     weakFlank: [9, 9, 0.1, 0.07, 0.045],
+    /** Oyun planı sağa çevrilir: sağ kanat oyuncuları soldakilerden bu oranda iyiyse (yüklenilen kanat yoksa). */
+    sideMargin: 1.05,
     /**
      * Rövanş: ilk maçta bu kadar farkla öndeki menajer skoru korur (temkinli menajer tek farkta da);
      * gerideki menajer fark kadar (en çok legChaseMax) açılır. lessonDanger: ilk maçta bir kanattan en az bu
@@ -873,6 +1019,45 @@ export const BALANCE = {
     access: ['AAAAKBCc', 'AAAAKBCc', 'AAAAKBCc', 'AAAAKBCc', 'AAAaKbCc', 'AAaKbCc'],
     /** Arka plan ülkesinden dünyaya alınan kulüp sayısı (erişim satırındaki yer sayısı kadar). */
     backgroundClubs: 8,
+    // --- ligler başlangıç ---
+    /**
+     * Kıta havuzu (hafif kıta ülkeleri) dünyadayken kullanılan erişim tablosu, ülke sırasına göre: 2026/27 erişim
+     * listesinin tek play-off turuna indirgenmiş hâli. Harfler: A üst kupanın lig aşaması; a üst kupa play-off'u
+     * (lig yolu), m üst kupa play-off'u (şampiyonlar yolu); B orta kupanın lig aşaması, K ulusal kupa şampiyonunun
+     * orta kupadaki lig aşaması yeri; b orta kupa play-off'u, k kupa şampiyonunun orta kupa play-off yeri; c alt
+     * kupa play-off'u. Toplamlar resmî düzendeki gibidir: üst kupa 29 doğrudan + 14 play-off (7 kazanan), orta kupa
+     * 17 doğrudan + 24 play-off (12 kazanan) + üst kupadan düşen 7, alt kupa 48 play-off (24 kazanan) + orta kupadan
+     * düşen 12; her lig aşaması 36 takımdır. Ara eleme turları oynanmaz: erken turlardan başlayan şampiyonlar
+     * (23. sıradan sonrası) alt kupa play-off'undan girer. Sıradan sonraki ülkeler son satırı kullanır.
+     */
+    accessFull: [
+      'AAAAAKBc', 'AAAAAKBc', 'AAAAKBc', 'AAAAKBc', 'AAAaKBc', 'AAaKBc', 'AaKBc', 'AaKbc', 'AKbcc', 'AKbcc',
+      'Akbcc', 'Akbcc', 'mkbc', 'mkbc', 'mkbc', 'mkc', 'mkc', 'mkc', 'mkc', 'mkc', 'mkc', 'mkc',
+      'kcc', 'kcc', 'kcc', 'kcc', 'cc',
+    ],
+    /** Kıta havuzlu dünyada lig aşamasının takım sayısı (yeterli kulüp yoksa en büyük çift sayıya iner). */
+    phaseSize: 36,
+    /** Hafif kıta ülkesinin kısa liginde kulüp başına en az maç (çift devre bu sayıya varana dek tekrarlanır). */
+    lightMatches: 10,
+    /** Kıta havuzu kulübündeki oyuncunun saklanan sezon geçmişi satırı (öbür oyuncularda 80). */
+    lightHistory: 6,
+    /**
+     * Kıta havuzlu dünyada başlangıç ülke katsayısı: gerçek sıraya (paketteki `coefRank`) göre sezonluk değer,
+     * [sıra, değer] noktaları arasında doğrusal. Beş sezonluk geçmiş bu değerle doldurulur; böylece tek sezonun
+     * sonucu sıralamayı altüst etmez. Ölçek oyunun sezonluk katsayı ölçeğidir (2025 sıralamasındaki puanların
+     * oranı korunur: 1. sıra 115,2; 10. sıra 43,9; 30. sıra 19,6).
+     */
+    coefSeed: [[1, 1650], [5, 1050], [10, 630], [15, 500], [25, 335], [30, 280], [38, 170], [55, 40]],
+    /**
+     * Kıta havuzlu dünyada katsayı puanı: ön eleme maçlarının puanı bu oranla sayılır; üst kupanın lig aşamasına
+     * katılan kulüp başına ek puan (galibiyet 2 puan ölçeğinde).
+     */
+    coefQualShare: 0.5,
+    coefTopBonus: 6,
+    /** Lig aşaması kurasında torbalar: aynı ülkeden rakip sayısı sınırı ve yerel arama adımı. */
+    potCap: 2,
+    potSearch: 400,
+    // --- ligler son ---
     /** Kıta kupası maç kuralları: değişiklik hakkı ve yedek kulübesi. */
     contSubs: 5,
     contBench: 12,
@@ -922,15 +1107,29 @@ export const BALANCE = {
   },
   /** Hızlı sonuç modeli (tam motorla oynanmayan ligler): gol sayısı takım gücünden Poisson dağılımıyla çıkar. */
   quick: {
-    /** Takım başına ortalama gol, CA farkı başına etki (üstel), ev sahibi avantajı. */
+    /**
+     * Takım başına ortalama gol, CA farkı başına etki (üstel), ev sahibi avantajı. `level`: iki takımın ortalama
+     * gücü `levelMid`'in üstündeyse gol beklentisi artar (CA başına, üstel). Tam motorla aynı fikstürlerde ölçülen
+     * eğilime göre ayarlıdır (3672 maç): tam motorda gol farkı CA farkı başına 0,076, toplam gol ortalama CA başına
+     * +0,011 değişir, ev / deplasman gol oranı 1,40'tır. Eski değerlerle (strength 0,024, home 0,22, düzey etkisi
+     * yok) hızlı motor güç farkına yarı yarıya duyarlıydı (eğim 0,036) ve üst liglerde maç başına ~0,3 gol eksik
+     * üretiyordu. Tam eşleşme strength 0,05 ister; o değerde altı ülkeli denge koşusunda maaş / gelir oranı
+     * 44,5'e (alt sınır 45) düştüğü için 0,04'te bırakıldı (eğim ~0,06; kadro gücü ↔ puan korelasyonu 0,62 → 0,73).
+     */
     goals: 1.28,
-    strength: 0.024,
-    home: 0.22,
+    strength: 0.04,
+    level: 0.004,
+    levelMid: 115,
+    home: 0.27,
     /** Kadro seçiminde kondisyonun ağırlığı (0..1). */
     condWeight: 0.4,
-    /** Maçın kondisyon maliyeti [en az, en çok], maç başı sakatlık ve sarı kart olasılığı (oyuncu başına). */
+    /**
+     * Maçın kondisyon maliyeti [en az, en çok] (planın yüküyle ve dayanıklılıkla çarpılır, bkz. sim/planLoad.ts), maç
+     * başı sakatlık ve sarı kart olasılığı (oyuncu başına). `injury` 0,022 iken aynı 900 fikstürde hızlı sonuç maç
+     * başına 0,49, tam motor 0,57 sakatlık üretiyordu (bkz. tests/balance/engineCompare.test.ts); oranla yükseltildi.
+     */
     cond: [22, 32],
-    injury: 0.022,
+    injury: 0.025,
     /**
      * Zaman dilimli akış. `halfGoals`: ilk / ikinci yarının gol çarpanı. `planFrom`: bu dakikadan sonra skor
      * duruşu belirler; geride olan yüklenir (`chaseFor` kendi golü, `chaseAgainst` kontradan yediği; logaritmik,
@@ -940,6 +1139,26 @@ export const BALANCE = {
      * oyuncusu varken rakibe eklenen. `fresh`: giren oyuncunun `freshFor` dakika boyunca güç artışı.
      */
     halfGoals: [0.95, 1.05],
+    /**
+     * Oyun planının hızlı maçtaki karşılığı (bkz. sim/quick.ts `quickStyle`). Plan adına değil taktiğin ayarlarına
+     * bakar; etkiler logaritmiktir ve iki kaleye birlikte işler (kimseye güç primi yok). `mix`: üç ölçünün
+     * karışımı [mentalite, koşu talimatı, risk → açıklık | tempo, pas, risk → hız | pres, hat, pres talimatı,
+     * karşı pres → baskı]. `open` / `pace`: tam açık ya da tam hızlı oyunun iki kaledeki gol beklentisine etkisi.
+     * `press`: diri önde baskının kazandırdığı ve arkada bıraktığı; yorgun takımda kazanç düşer, açık büyür
+     * (`tire`: maç içinde dakika başına kondisyon kaybı varsayımı). `counter`: kontra bekleyen takımın açılan
+     * rakibe karşı kazancı. `cond`: planın kondisyon maliyetine en çok etkisi; `effort`: bu etkinin karışımı
+     * [baskı, açıklık, hız].
+     */
+    style: {
+      mix: [0.5, 0.35, 0.15, 0.5, 0.25, 0.25, 0.5, 0.2, 0.15, 0.15],
+      open: 0.07,
+      pace: 0.06,
+      press: 0.05,
+      counter: 0.06,
+      tire: 0.2,
+      cond: 0.12,
+      effort: [0.6, 0.2, 0.2],
+    },
     planFrom: 60,
     chaseFor: 0.12,
     chaseAgainst: 0.16,
@@ -957,18 +1176,37 @@ export const BALANCE = {
     /**
      * Mevkiye göre 90 dakika başına ağırlıklar (sıra POS sabitleriyle aynı: GK, DL, DC, DR, WBL, WBR, DM, ML, MC,
      * MR, AML, AMC, AMR, ST). Tam motorlu liglerin ölçülen dağılımından alınır: gol ve asist payı (göreli), şut ve
-     * sarı kart (mutlak).
+     * sarı kart (mutlak). `goalPos` yalnızca akan oyun gollerini dağıtır: penaltı ve serbest vuruş golleri (bkz.
+     * `penGoal`, `freeKickGoal`) ayrıca atıcıya yazıldığı için santrforun payı buradan düşülmüştür (tam motorda duran
+     * top gollerinin %69'unu santrforlar atar). Birleşik motorda (planlar + ödüller, veri 2026.12.1 kadroları) aynı
+     * 1800 fikstürde iki motorun akan oyun gol / asist payları mevki mevki eşitlenerek ölçüldü (bir yineleme; kalan fark
+     * gol ≤0,4, asist ≤0,6 puan): tam motorda akan oyun gollerinin hat payı savunma 20 / orta saha 23 / hücum 56,
+     * santrfor %34; asistlerin savunma 29 / orta saha 38 / hücum 33.
      */
-    goalPos: [0.0005, 0.075, 0.067, 0.075, 0.084, 0.084, 0.073, 0.098, 0.116, 0.098, 0.168, 0.153, 0.168, 0.193],
-    assistPos: [0.002, 0.09, 0.05, 0.09, 0.099, 0.099, 0.092, 0.134, 0.125, 0.134, 0.142, 0.132, 0.142, 0.137],
+    goalPos: [0.0005, 0.092, 0.074, 0.092, 0.102, 0.102, 0.061, 0.105, 0.13, 0.105, 0.191, 0.204, 0.191, 0.157],
+    assistPos: [0.0031, 0.096, 0.043, 0.096, 0.101, 0.101, 0.066, 0.134, 0.123, 0.134, 0.143, 0.133, 0.143, 0.147],
     shotPos: [0, 0.86, 0.6, 0.86, 0.9, 0.9, 0.72, 1.19, 1.36, 1.19, 1.61, 1.8, 1.61, 2.2],
     yellowPos: [0.012, 0.195, 0.188, 0.195, 0.207, 0.207, 0.233, 0.268, 0.257, 0.268, 0.271, 0.292, 0.271, 0.31],
     /** Beceri etkisi: (beceri − skillMid) / bölen kadar çarpan artışı (gol: bitiricilik ağırlıklı, asist: pas ağırlıklı). */
     skillMid: 120,
     goalSkill: 30,
     assistSkill: 70,
-    /** Golün asistli olma olasılığı. */
-    assistRate: 0.82,
+    /**
+     * Duran top golleri: gollerin penaltıdan ve doğrudan serbest vuruştan gelen payı (tam motorun 300 maçlık
+     * ölçümü: %7,5 ve %3,1). Bu goller takımın penaltıcısına / serbest vuruşçusuna yazılır, asistsizdir.
+     */
+    penGoal: 0.075,
+    freeKickGoal: 0.031,
+    /**
+     * Golün asistli olma olasılığı (duran top golleri hariç akan oyun golleri için; tam motorda bütün gollerin
+     * 0,84'ü asistlidir: 0,84 / (1 − 0,106) ≈ 0,94).
+     */
+    assistRate: 0.94,
+    /**
+     * İstatistiğe yazılan dakikaya eklenen uzatma dakikaları: [ilk yarının sonunda sahada olan, normal süreyi sahada
+     * bitiren] (tam motorun ölçülen ortalaması 3,3 ve 4,1 dakika).
+     */
+    added: [3, 4],
     /** Sarı kart görenin ikinci sarıyı da görme olasılığı; 90 dakika başına doğrudan kırmızı; kırmızının puan cezası (×10). */
     secondYellow: 0.03,
     red: 0.0045,
@@ -1199,7 +1437,23 @@ export const BALANCE = {
       upgradeCap: 6,
       nowWeight: [0.12, 0, 0, 0.12],
       shortTerm: 0.35,
+      /**
+       * Hocanın oyununa uygunluk (bkz. transfer/fit.ts): topa sahip olan takım merkez orta sahada baskı altında pas
+       * yapabilen oyuncuyu, kontra oynayan takım orta saha / kanat / forvette koşucuyu öne alır. Profil özelliklerinin
+       * oyuncunun kendi saha özellikleri ortalamasından farkı (özellik puanı, 10..200 ölçeği) × `styleFit` = aday
+       * puanına eklenen CA puanı; `styleCap` ile iki yönde sınırlanır. Uygunluk yeteneğin yerini tutmaz: en çok
+       * birkaç CA puanlık farkı çevirir.
+       */
+      styleFit: 0.25,
+      styleCap: 4,
     },
+    /**
+     * Sağlık kontrolü (bkz. transfer/medical.ts). Sakatlığının bitmesine `failDays` günden çok kalan oyuncu
+     * kontrolden kalır (alıcı çekilir); `doubtDays` günden çok kalan ya da sakatlığa yatkın (`proneFrom`+, 1..20) ve
+     * `proneAge` yaşını geçmiş oyuncu "şüpheli" çıkar: ikinci muayene `secondOpinionDays` gün sürer, dönemin bitmesine
+     * bundan az kaldıysa alıcı riski almaz ve çekilir.
+     */
+    medical: { failDays: 45, doubtDays: 10, proneFrom: 17, proneAge: 31, secondOpinionDays: 2 },
     /**
      * Çok talipli transferde oyuncunun seçimi. Kariyer hedefi: 0 kazanç, 1 forma süresi, 2 üst düzey kulüp.
      * `weights[hedef]` = [maaş, forma süresi, kulüp düzeyi] ağırlıkları. `roleShare`: vaat edilen role göre forma

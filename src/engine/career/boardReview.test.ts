@@ -64,7 +64,10 @@ describe('C13 yönetim: hedefler ayrı ayrı değerlendirilir, güvenin gerekçe
   let run: Run;
   beforeAll(() => {
     // Tohum, Avrupa sonucunun hedeften ayrıştığı (gerekçe kalemi sıfırdan farklı) bir sezon verir; dünya üretimi değişince yeniden seçilir.
-    run = playSeason('yonetim-4', 0);
+    // Birleşik ağaç (planlar+sözleşme+ligler+ödüller+veri 2026.12.1, geç gelenlerin yerine üretilen oyuncularla):
+    // `yonetim-1`…`12` içinde kulüp 0'ın hedefi hep aşama 1; 9 tohumda tam hedefte kaldı, `yonetim-2` (aşama 3),
+    // `yonetim-10` (aşama 2) ve `yonetim-11` (aşama 5) ayrıştı; bütçe hedefi hepsinde tutuldu.
+    run = playSeason('yonetim-2', 0);
   }, 120_000);
 
   it('sezon başında lig, kıta kupası ve maaş bütçesi hedefi ayrı ayrı konur ve kariyer ekranına gider', () => {

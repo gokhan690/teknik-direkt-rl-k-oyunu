@@ -37,6 +37,11 @@ function Fact({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
+/** Sezon etiketi: 2027 → "2027/28". */
+function seasonLabel(season: number): string {
+  return `${season}/${String((season + 1) % 100).padStart(2, '0')}`;
+}
+
 /** Açıklanan sözleşme: tutarlar açıklandığı para biriminde ve net/brüt etiketiyle; doğrulanmamışsa tahmin olarak. */
 function DisclosedDealBlock({ deal, cost }: {
   deal: NonNullable<NonNullable<PlayerView['data']>['deal']>;
@@ -50,13 +55,19 @@ function DisclosedDealBlock({ deal, cost }: {
     <div className="border-t border-line pt-1" data-testid="player-data-deal">
       <div className="flex items-baseline justify-between gap-2 py-1 text-sm">
         <span className={deal.verified ? '' : 'text-warn'}>{t(deal.verified ? 'player.data.dealVerified' : 'player.data.dealEstimate')}</span>
-        <span className="shrink-0 text-[12px] text-muted">{t('player.data.source', { source: deal.source, date: deal.date })}</span>
+        <span className="shrink-0 text-[12px] text-muted">
+          {deal.url ? (
+            <a className="underline" href={deal.url} target="_blank" rel="noreferrer">{t('player.data.source', { source: deal.source, date: deal.date })}</a>
+          ) : (
+            t('player.data.source', { source: deal.source, date: deal.date })
+          )}
+        </span>
       </div>
       {deal.wage !== null && <Fact label={t(deal.per === 'week' ? 'player.data.wageWeek' : 'player.data.wage')} value={amount(deal.wage)} />}
       {deal.wages.length > 1 && (
         <Fact
           label={t('player.data.wages')}
-          value={deal.wages.map((w) => t('player.data.seasonWage', { season: `${w.season}/${String((w.season + 1) % 100).padStart(2, '0')}`, wage: formatDisclosed(w.wage, deal.cur) })).join(' · ')}
+          value={deal.wages.map((w) => t('player.data.seasonWage', { season: seasonLabel(w.season), wage: formatDisclosed(w.wage, deal.cur) })).join(' · ')}
         />
       )}
       {deal.guaranteed !== null && <Fact label={t('player.data.guaranteed')} value={yesNo(deal.guaranteed)} />}
@@ -68,18 +79,30 @@ function DisclosedDealBlock({ deal, cost }: {
       {deal.fee !== null && <Fact label={t('player.data.fee')} value={formatDisclosed(deal.fee, deal.feeCur ?? deal.cur)} />}
       {deal.until !== null && <Fact label={t('player.data.until')} value={deal.until} />}
       {deal.option !== null && <Fact label={t('player.data.option')} value={t('player.data.optionYears', { count: deal.option })} />}
-      {cost && (
+      {deal.rate !== null && deal.cur !== 'EUR' && (
+        <div data-testid="player-data-rate">
+          <Fact
+            label={t('player.data.rate')}
+            value={t(deal.rateDate ? 'player.data.rateValue' : 'player.data.rateUndated', { rate: formatNumber(deal.rate, 4), cur: deal.cur, date: deal.rateDate ?? '' })}
+          />
+        </div>
+      )}
+      {cost && cost.inForce && (
         <div data-testid="player-data-cost">
+          {cost.disclosed !== null && deal.wages.length > 1 && (
+            <Fact label={t('player.data.seasonDisclosed', { season: seasonLabel(cost.season) })} value={amount(cost.disclosed)} />
+          )}
           <Fact
             label={t(cost.applied ? 'player.data.costApplied' : 'player.data.costEstimate')}
             value={t('player.data.perWeek', { amount: formatMoney(t, cost.weekly) })}
           />
-          {cost.applied === false && deal.cost !== null && (
-            <Fact label={t('player.data.cost')} value={t(`player.data.costMethod.${deal.costMethod}`, { amount: formatMoney(t, deal.cost) })} />
+          {cost.applied === false && (
+            <Fact label={t('player.data.cost')} value={t(`player.data.costMethod.${deal.costMethod}`, { amount: formatMoney(t, cost.weekly) })} />
           )}
           {cost.applied === false && <p className="py-1 text-[12px] text-muted">{t('player.data.costHint')}</p>}
         </div>
       )}
+      {cost && !cost.inForce && <p className="py-1 text-[12px] text-warn" data-testid="player-data-not-in-force">{t('player.data.notInForce')}</p>}
     </div>
   );
 }
@@ -223,7 +246,13 @@ function PlayerScreen() {
           {player.bans.map((n, disc) => n > 0 && <Chip key={disc} tone="warn">{t(`player.bannedIn.${disc}`, { count: n })}</Chip>)}
           {player.listed && <Chip tone="warn">{t('player.listed')}</Chip>}
           {player.forLoan && <Chip tone="warn">{t('player.forLoan')}</Chip>}
-          {player.loan && <Chip tone="accent">{t('player.onLoanFrom', { club: player.loan.from?.name ?? '' })}</Chip>}
+          {player.loan && (
+            <Chip tone="accent">
+              {player.loan.from ?? player.loan.owner
+                ? t('player.onLoanFrom', { club: player.loan.from?.name ?? player.loan.owner ?? '' })
+                : t('player.onLoanExternal')}
+            </Chip>
+          )}
           {player.pre && <Chip tone="warn">{t('player.preTo', { club: player.pre.name })}</Chip>}
         </div>
       )}
@@ -508,18 +537,56 @@ function PlayerScreen() {
                 </span>
               }
             />
-            <Fact label={t('player.wage')} value={player.contract ? t('player.wagePerWeek', { wage: formatMoney(t, player.contract.wage) }) : '–'} />
+            <Fact
+              label={player.contract && player.contract.steps.length > 0 ? t('contract.wageSeason', { season: seasonLabel(player.contract.wageSeason) }) : t('player.wage')}
+              value={player.contract ? <span data-testid="contract-wage">{t('player.wagePerWeek', { wage: formatMoney(t, player.contract.wage) })}</span> : '–'}
+            />
+            {player.contract?.next && (
+              <Fact
+                label={t('contract.nextWage', { season: seasonLabel(player.contract.next.season) })}
+                value={<span data-testid="contract-next-wage">{t('player.wagePerWeek', { wage: formatMoney(t, player.contract.next.wage) })}</span>}
+              />
+            )}
             <Fact label={t('player.contractEnd')} value={player.contract ? formatDate(t, player.contract.end) : '–'} />
+            {player.contract && player.contract.option > 0 && (
+              <Fact label={t('contract.option')} value={t('contract.optionYears', { count: player.contract.option })} />
+            )}
             {player.contract && <Fact label={t('contract.role')} value={t(`squadRole.${player.contract.role}`)} />}
+            {player.contract && player.contract.signing > 0 && <Fact label={t('contract.signingPaid')} value={formatMoney(t, player.contract.signing)} />}
             {player.contract && player.contract.appFee > 0 && <Fact label={t('contract.appFee')} value={formatMoney(t, player.contract.appFee)} />}
             {player.contract && player.contract.goalBonus > 0 && <Fact label={t('contract.goalBonus')} value={formatMoney(t, player.contract.goalBonus)} />}
+            {player.contract && player.contract.agentBp > 0 && (
+              <Fact
+                label={t('contract.agentFee')}
+                value={t('contract.agentValue', { pct: formatNumber(player.contract.agentBp / 100, 1), amount: formatMoney(t, player.contract.agentFee) })}
+              />
+            )}
             {player.contract && player.contract.clause > 0 && <Fact label={t('contract.clause')} value={formatMoney(t, player.contract.clause)} />}
             {player.loan && <Fact label={t('player.loanUntil')} value={formatDate(t, player.loan.until)} />}
             {player.loan && <Fact label={t('deal.share')} value={t('deal.percent', { share: player.loan.share })} />}
             {player.loan && player.loan.option > 0 && <Fact label={t('deal.option')} value={formatMoney(t, player.loan.option)} />}
             {market && player.club && <Fact label={t('player.asking')} value={formatMoney(t, market.asking)} />}
             {market && <Fact label={t('player.wageDemand')} value={t('player.wagePerWeek', { wage: formatMoney(t, market.wageDemand) })} />}
+            {player.renewal && player.own && (
+              <Fact label={t('player.renewDemand')} value={t('player.wagePerWeek', { wage: formatMoney(t, player.renewal.demand) })} />
+            )}
             {player.renewal && <Fact label={t('player.releaseCost')} value={formatMoney(t, player.renewal.releaseCost)} />}
+            {player.contract && player.contract.steps.length > 0 && (
+              <div className="border-t border-line py-1.5 text-[13px]" data-testid="contract-steps">
+                <div className="text-muted">{t('contract.steps')}</div>
+                <div className="tabular-nums">
+                  {player.contract.steps
+                    .map((step) => t('contract.step', { season: seasonLabel(step.season), wage: formatMoney(t, step.wage) }))
+                    .join(' · ')}
+                </div>
+              </div>
+            )}
+            {player.contract?.disclosed && (
+              <p className="border-t border-line py-1.5 text-[12px] text-muted" data-testid="contract-disclosed">
+                {t('contract.fromDisclosure')}
+                {!player.contract.bonusDisclosed && (player.contract.appFee > 0 || player.contract.goalBonus > 0) ? ` ${t('contract.bonusEstimate')}` : ''}
+              </p>
+            )}
           </div>
 
           {market?.price && player.club && <AskBreakdown price={market.price} />}
@@ -528,7 +595,7 @@ function PlayerScreen() {
             <div className="rounded-xl border border-line bg-surface px-3 py-2" data-testid="player-deals">
               <div className="text-[11px] uppercase tracking-wide text-muted">{t('player.deals')}</div>
               {player.deals.map((d, i) => (
-                <div key={i} className="flex items-baseline justify-between gap-2 py-1 text-sm">
+                <div key={i} className="flex flex-wrap items-baseline justify-between gap-x-2 py-1 text-sm">
                   <span className="min-w-0 truncate">
                     {formatDate(t, d.day)} · {d.from?.name ?? t('player.dealNone')} → {d.to?.name ?? t('player.dealNone')}
                   </span>
@@ -536,6 +603,16 @@ function PlayerScreen() {
                     {d.fee > 0 ? formatMoney(t, d.fee) : t(`player.dealKind.${d.kind}`)}
                     {d.fee > 0 && d.kind === 'transfer' && <span className="ml-1 text-[11px] text-muted">{t('player.dealEstimate', { value: formatMoney(t, d.value) })}</span>}
                   </span>
+                  {(d.later > 0 || d.bonus > 0 || d.sellOn > 0) && (
+                    <span className="basis-full text-[11px] text-muted" data-testid="player-deal-parts">
+                      {[
+                        d.later > 0 ? t('player.dealParts.upfront', { amount: formatMoney(t, d.upfront) }) : '',
+                        d.later > 0 ? t('player.dealParts.later', { amount: formatMoney(t, d.later), count: d.months }) : '',
+                        d.bonus > 0 ? t('player.dealParts.bonus', { amount: formatMoney(t, d.bonus) }) : '',
+                        d.sellOn > 0 ? t('player.dealParts.sellOn', { share: d.sellOn }) : '',
+                      ].filter((part) => part !== '').join(' · ')}
+                    </span>
+                  )}
                 </div>
               ))}
             </div>
@@ -559,12 +636,38 @@ function PlayerScreen() {
                 <span className="text-[11px] uppercase tracking-wide text-muted">{t('player.data.title')}</span>
                 <span className="truncate font-mono text-[11px] text-muted" data-testid="player-data-key">{player.data.key}</span>
               </div>
+              {player.data.sid && (
+                <p className="truncate font-mono text-[11px] text-muted" data-testid="player-data-sid">{t('player.data.sid', { sid: player.data.sid })}</p>
+              )}
               {player.data.verified.map((f) => (
-                <div key={f.field} className="flex items-baseline justify-between gap-2 py-1 text-sm">
-                  <span className="min-w-0 truncate">{t(`player.data.field.${f.field}`)} · {t('player.data.verified')}</span>
-                  <span className="shrink-0 text-[12px] text-muted">{t('player.data.source', { source: f.source, date: f.date })}</span>
+                <div key={f.field} className="py-1 text-sm" data-testid={`player-data-${f.field}`}>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="min-w-0 truncate">{t(`player.data.field.${f.field}`)} · {t('player.data.verified')}</span>
+                    {f.kind && <span className="shrink-0 text-[12px] text-accent">{t(`player.data.kind.${f.kind}`)}</span>}
+                  </div>
+                  <div className="truncate text-[12px] text-muted">
+                    {f.url ? (
+                      <a className="underline" href={f.url} target="_blank" rel="noreferrer">{t('player.data.source', { source: f.source, date: f.date })}</a>
+                    ) : (
+                      t('player.data.source', { source: f.source, date: f.date })
+                    )}
+                  </div>
                 </div>
               ))}
+              {player.data.terms && (
+                <div className="py-1 text-sm" data-testid="player-data-terms">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span>{t('player.data.terms.end')}</span>
+                    <span className={player.data.terms.end === 'estimate' ? 'text-warn' : 'text-muted'}>
+                      {t(`player.data.terms.${player.data.terms.end === 'estimate' ? 'endEstimate' : player.data.terms.end}`)}
+                    </span>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span>{t('player.data.terms.wage')}</span>
+                    <span className={player.data.terms.wage === 'estimate' ? 'text-warn' : 'text-muted'}>{t(`player.data.terms.${player.data.terms.wage}`)}</span>
+                  </div>
+                </div>
+              )}
               {player.data.estimated.length > 0 && (
                 <p className="py-1 text-sm" data-testid="player-data-estimated">
                   <span className="text-warn">{t('player.data.estimate')}</span>{' '}
@@ -606,6 +709,14 @@ function PlayerScreen() {
                   <Button variant="primary" block className="h-12" disabled={player.renewal.cooldown || player.pre !== null} onClick={() => setSheet('renew')} data-testid="renew">
                     {t('player.renew')}
                   </Button>
+                  {player.contract && player.contract.option > 0 && !player.loan && (
+                    <>
+                      <Button block className="h-12" onClick={() => void cmd('extendOption', { playerId: player.id })} data-testid="use-option">
+                        {t('contract.useOption', { count: player.contract.option })}
+                      </Button>
+                      <p className="text-[12px] text-muted">{t('contract.optionHint', { count: player.contract.option })}</p>
+                    </>
+                  )}
                   <Button
                     block
                     className="h-12"
@@ -647,6 +758,7 @@ function PlayerScreen() {
               {!market.interested && <p className="text-sm text-warn">{t('player.notInterested')}</p>}
               {market.cooldown && <p className="text-sm text-warn">{t('player.cooldown')}</p>}
               {market.foreignFull && <p className="text-sm text-warn" data-testid="foreign-full">{t('player.foreignFull')}</p>}
+              {market.euro > 0 && <p className="text-sm text-warn" data-testid="euro-registration">{t(`player.euroRegistration.${market.euro}`)}</p>}
               {player.club && !market.windowOpen && <p className="text-sm text-warn">{t('player.windowClosed')}</p>}
               {player.offerId > 0 ? (
                 <Button variant="primary" block className="h-12" onClick={() => navigate('/game/transfers?tab=offers')} data-testid="view-offer">

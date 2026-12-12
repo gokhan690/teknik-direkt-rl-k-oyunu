@@ -11,7 +11,7 @@ import { CUP, playoffCupOf } from './cup';
 import { leagueRules } from './rules';
 import { applyHeadToHead, applyResult, compareRows, createTable } from './table';
 
-const base: LeagueRules = { pointsWin: 3, pointsDraw: 1, promoted: 0, relegated: 0, subs: 5, bench: 9, yellowLimit: 4, h2h: true, playoff: 0 };
+const base: LeagueRules = { pointsWin: 3, pointsDraw: 1, promoted: 0, relegated: 0, subs: 5, bench: 9, yellowLimit: 4, h2h: true, playoff: 0, cards: { redBan: [1, 2], carryRed: true, wipeAfterTies: 0, wipeAfterQual: false } };
 
 function fixture(id: number, home: number, away: number, hg: number, ag: number): Fixture {
   return { id, comp: 0, cup: -1, round: 1, day: id, home, away, played: true, hg, ag, att: 0, goals: [] };
@@ -95,7 +95,7 @@ describe('lig kuralları', () => {
     expect(leagueRules(changing, 2027)).toMatchObject({ promoted: 3, playoff: 4, h2h: false, yellowLimit: 4, subs: 5, bench: 9 });
     expect(leagueRules(changing, 2028)).toMatchObject({ playoff: 0, h2h: true, yellowLimit: 4 });
     expect(leagueRules(changing, 2031)).toMatchObject({ playoff: 0, h2h: true, yellowLimit: 5 });
-    expect(leagueSeasonRules(league, 2026)).toEqual({ promoted: 3, relegated: 0, h2h: false, playoff: 4 });
+    expect(leagueSeasonRules(league, 2026)).toEqual({ promoted: 3, relegated: 0, h2h: false, playoff: 4, relPlayoff: 0 });
   });
 
   it('paket doğrulaması tutarsız play-off ve sezon değişikliğini reddeder', () => {
@@ -127,11 +127,14 @@ describe('lig kuralları', () => {
     expect(['ENG', 'GER', 'FRA'].map((c) => rules(c, 1).h2h)).toEqual([false, false, false]);
     expect(['TUR', 'ENG', 'ESP', 'ITA', 'GER', 'FRA'].map((c) => rules(c, 2).playoff)).toEqual([4, 4, 4, 4, 0, 0]);
     expect(['TUR', 'ENG'].map((c) => rules(c, 1).playoff)).toEqual([0, 0]);
-    // Play-off kupaları en sonda kurulur ve lig bitene kadar boştur.
+    // Play-off kupaları en sonda kurulur ve lig bitene kadar boştur. Almanya ve Fransa'da (ligler) yükselme
+    // play-off'u yerine düşme play-off'u vardır: tek eşleşme, çift maç.
     const playoffs = g.cups.filter((c) => c.kind === CUP.playoff);
-    expect(playoffs.map((c) => g.nations[c.nation]!.code)).toEqual(['TUR', 'ENG', 'ESP', 'ITA']);
-    expect(playoffs.every((c) => c.clubs.length === 0 && c.rounds.length === 2 && c.rounds.every((r) => r.legs === 1 && r.ties.length === 0))).toBe(true);
-    expect(playoffs.map((c) => c.id)).toEqual(g.cups.slice(-4).map((c) => c.id));
+    expect(playoffs.map((c) => g.nations[c.nation]!.code)).toEqual(['TUR', 'ENG', 'GER', 'ESP', 'ITA', 'FRA']);
+    const relegation = (c: (typeof playoffs)[number]) => ['GER', 'FRA'].includes(g.nations[c.nation]!.code);
+    expect(playoffs.filter((c) => !relegation(c)).every((c) => c.clubs.length === 0 && c.rounds.length === 2 && c.rounds.every((r) => r.legs === 1 && r.ties.length === 0))).toBe(true);
+    expect(playoffs.filter(relegation).every((c) => c.clubs.length === 0 && c.rounds.length === 1 && c.rounds[0]!.legs === 2 && c.rounds[0]!.ties.length === 0)).toBe(true);
+    expect(playoffs.map((c) => c.id)).toEqual(g.cups.slice(-6).map((c) => c.id));
   });
 });
 
@@ -235,8 +238,9 @@ describe('sezon: ikili averaj ve yükselme play-off\'u', () => {
 
   it('kayıtlı senaryo: kullanıcı play-off\'a kalır, yarı finali ve finali kazanıp üst lige çıkar', () => {
     // Tohum aranır: kullanıcının kulübü ligi 3–6. sırada bitirsin (kovulmadan). Bulunan oyun olduğu gibi kullanılır.
+    // Arama, maç motoru en son değiştiğinde bulunan tohumdan başlar (oyun planları: 'playoff-kullanici' dizisinin 16.'sı).
     let found: GameState | null = null;
-    findSeed('playoff-kullanici', (seed) => {
+    findSeed('playoff-kullanici-16', (seed) => {
       const game = newGame(seed, 18);
       const league = game.comps.find((c) => c.tier === 2)!;
       let guard = 0;

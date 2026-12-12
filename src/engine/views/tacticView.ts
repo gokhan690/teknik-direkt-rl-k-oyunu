@@ -7,7 +7,11 @@ import type { GameState, Tactic } from '../model/state';
 import { INJURIES } from '../player/injury';
 import { ratingAt } from '../player/rating';
 import { nextDisc } from '../player/stats';
-import { FORMATIONS } from '../tactics/formations';
+import { FORMATIONS, layoutOf } from '../tactics/formations';
+import {
+  actorsOf, buildPlan, PLAN_KEYS, planConflicts, planStatus, previewPlan, type PlanActors, type PlanConflict, type PlanPreview,
+} from '../tactics/plans';
+import { slotShape } from '../tactics/shape';
 import { ROLES, ROLES_BY_POS } from '../tactics/roles';
 import { cloneTactic, tacticProblems, type TacticProblem } from '../tactics/tactic';
 import { benchFor, canPlay, findPlayer, squadOf } from '../world/lookup';
@@ -23,7 +27,13 @@ export interface CatalogView {
   positions: string[];
   /** Mevkinin hattı: 0 kaleci, 1 savunma, 2 orta saha, 3 hücum. */
   posLine: number[];
-  formations: { key: string; slots: { pos: number; x: number }[] }[];
+  /**
+   * Dizilişler. `variants`: varyantlar ([0] temel yerleşim; `code` varsa ekranda o gösterilir, ör. "6-8-8").
+   * `twin`: yerleşimi bu dizilişe çok benzeyen başka bir diziliş (yoksa -1); ekran benzerliği açıkça söyler.
+   */
+  formations: { key: string; slots: { pos: number; x: number }[]; variants: { key: string; code: string | null; slots: { pos: number; x: number }[] }[]; twin: number }[];
+  /** Oyun planlarının adları (PLAN sayısı → ad): dengeli, atak, defans, rölanti, kontra, önde baskı. */
+  plans: string[];
   roles: { key: string; positions: number[]; keyAttrs: number[] }[];
   rolesByPos: number[][];
   injuries: string[];
@@ -52,7 +62,13 @@ export function catalogView(): CatalogView {
     attrGroups: ATTR_GROUPS.map((g) => ({ ...g })),
     positions: [...POS_KEYS],
     posLine: [...POS_LINE],
-    formations: FORMATIONS.map((f) => ({ key: f.key, slots: f.slots.map((s) => ({ ...s })) })),
+    formations: FORMATIONS.map((f) => ({
+      key: f.key,
+      slots: f.slots.map((s) => ({ ...s })),
+      variants: f.variants.map((v) => ({ key: v.key, code: v.code ?? null, slots: v.slots.map((s) => ({ ...s })) })),
+      twin: f.twin ?? -1,
+    })),
+    plans: [...PLAN_KEYS],
     roles: ROLES.map((r) => ({ key: r.key, positions: [...r.positions], keyAttrs: [...r.keyAttrs] })),
     rolesByPos: ROLES_BY_POS.map((list) => [...list]),
     injuries: INJURIES.map((i) => i.key),
@@ -83,6 +99,110 @@ export interface TacticPlayerView {
   available: boolean;
 }
 
+/** Bir mevkinin sahadaki yeri: koridor 0 (sol) … 2 (sağ), dilim 0 (kendi ceza sahası) … 5 (rakip ceza sahası). */
+export type PitchSpot = [number, number];
+
+/** Plan paneli: taktiğin hangi plana denk geldiği, üç faz görünümü, kilit oyuncular, en büyük risk, çakışmalar. */
+export interface PlanPanelView {
+  formation: number;
+  variant: number;
+  /** Taktiğin başlangıç planı (PLAN; hiç plan seçilmemiş eski taktikte -1) ve elle değiştirilip değiştirilmediği ("Özel"). */
+  plan: number;
+  custom: boolean;
+  /** Güçlü kanat: 0 sol, 1 sağ (plan ayna görüntüsüyle kurulur). */
+  mirror: number;
+  /** Pas riski 1..3 ve kontrada ilk hedef (0 belirsiz, 1 arkaya, 2 ayağa). */
+  risk: number;
+  outlet: number;
+  /**
+   * Üç faz: top bizde (`own`), top rakipte (`opp`), top kaybı anı (`trans`). Her biri mevki sırasıyla sahadaki yer.
+   * Motorun hesapladığı yerleşimin kendisidir (bkz. tactics/shape.ts).
+   */
+  phases: { own: PitchSpot[]; opp: PitchSpot[]; trans: PitchSpot[] };
+  /**
+   * Mevki başına: hücumda gittiği yer (`attack`), top kaybında kapatacağı bölge (`cover`), top kaybında açıkta
+   * kalma payı (0 yerinde … 100 tamamen ileride) ve görev kilidi.
+   */
+  slots: { attack: PitchSpot; cover: PitchSpot; exposed: number; lock: boolean }[];
+  /** Kilit oyuncular (mevki indeksleri): ilk presçi, top kazanınca ilk hedef, koşan, genişlik verenler, geride kalanlar. */
+  actors: PlanActors;
+  /** Planın en büyük riski (anahtar: even, behindBack, pinned, blunt, closed, broken). */
+  topRisk: string;
+  /** Çakışmalar (kilitli görev plana uymuyor, iki bek birlikte çıkıyor …) ve önerilen çözümleri. */
+  conflicts: PlanConflict[];
+  /** Geri alınabilecek değişiklik var mı. */
+  canUndo: boolean;
+  /** Yalnızca sıradaki maç için kurulmuş plan (yoksa null). */
+  oneOff: { plan: number; custom: boolean; formation: number; variant: number } | null;
+}
+
+/** Kayıtlı düzenin özeti: diziliş, varyant, plan ve elle değiştirilmiş mi. */
+export interface PresetPlanView {
+  formation: number;
+  variant: number;
+  plan: number;
+  custom: boolean;
+}
+
+const round2 = (v: number): number => Math.round(v * 100) / 100;
+
+/** Taktiğin plan paneli (kullanıcının kalıcı taktiği ya da maç içindeki taktiği için). */
+export function planPanel(tactic: Tactic, canUndo = false, oneOff: Tactic | null = null): PlanPanelView {
+  const status = planStatus(tactic);
+  const own: PitchSpot[] = [];
+  const opp: PitchSpot[] = [];
+  const trans: PitchSpot[] = [];
+  const slots: PlanPanelView['slots'] = [];
+  tactic.slots.forEach((slot, i) => {
+    const shape = slotShape(tactic, i);
+    const attack: PitchSpot = [round2(shape.ax), round2(shape.ay)];
+    const cover: PitchSpot = [round2(shape.dx), round2(shape.dy)];
+    own.push(attack);
+    opp.push(cover);
+    // Top kaybı anı: yerinde kalan oyuncu savunma yerine dönmüştür, açıkta kalan hâlâ ileridedir.
+    trans.push([round2(shape.dx + (shape.ax - shape.dx) * shape.expo), round2(shape.dy + (shape.ay - shape.dy) * shape.expo)]);
+    slots.push({ attack, cover, exposed: Math.round(shape.expo * 100), lock: slot.lock === 1 });
+  });
+  const base = status.plan >= 0 ? status.plan : 0;
+  const once = oneOff ? planStatus(oneOff) : null;
+  return {
+    formation: tactic.formation,
+    variant: tactic.variant,
+    plan: status.plan,
+    custom: status.custom,
+    mirror: tactic.mirror,
+    risk: tactic.risk,
+    outlet: tactic.outlet,
+    phases: { own, opp, trans },
+    slots,
+    actors: actorsOf(layoutOf(tactic), tactic.slots, base, tactic.mirror === 1 ? 1 : -1),
+    topRisk: buildPlan(tactic.formation, tactic.variant, base, tactic.mirror).risk,
+    conflicts: planConflicts(tactic),
+    canUndo,
+    oneOff: once && oneOff ? { plan: once.plan, custom: once.custom, formation: oneOff.formation, variant: oneOff.variant } : null,
+  };
+}
+
+/**
+ * Planı uygulamadan önceki önizleme: hangi mevkilerin görevi değişecek, hangi takım ayarları değişecek, kilit
+ * oyuncular, en büyük risk ve çakışmalar. `inMatch`: maç içindeki taktik üzerinden (canlı maç varsa).
+ */
+export function planPreviewView(state: GameState, args: { plan: number; mirror?: number; outlet?: number; inMatch?: boolean }): PlanPreview | null {
+  const club = state.clubs[state.user.clubId]!;
+  let tactic = club.tactic;
+  if (args.inMatch) {
+    const ms = state.live;
+    if (ms === null) return null;
+    const fixture = state.fixtures[ms.fixture]!;
+    tactic = ms.teams[fixture.home === state.user.clubId ? 0 : 1]!.tactic;
+  }
+  if (!Number.isInteger(args.plan) || args.plan < 0 || args.plan >= PLAN_KEYS.length) return null;
+  return previewPlan(tactic, args.plan, {
+    ...(args.mirror === 0 || args.mirror === 1 ? { mirror: args.mirror } : {}),
+    ...(args.outlet === 1 || args.outlet === 2 ? { outlet: args.outlet } : {}),
+  });
+}
+
 export interface TacticView {
   tactic: Tactic;
   players: TacticPlayerView[];
@@ -92,6 +212,10 @@ export interface TacticView {
   fits: { role: number; fam: number }[];
   /** Kayıtlı düzen yuvaları: doluysa dizilişin adı, boşsa null. */
   presets: (string | null)[];
+  /** Kayıtlı düzenlerin planı (yuva boşsa null): ör. A 4-3-3 Atak, B 4-3-3 Rölanti, C 5-4-1 Defans. */
+  presetPlans: (PresetPlanView | null)[];
+  /** Oyun planı paneli. */
+  plan: PlanPanelView;
 }
 
 export function tacticPlayers(state: GameState, clubId: number): TacticPlayerView[] {
@@ -136,5 +260,12 @@ export function tacticView(state: GameState): TacticView {
       const preset = state.user.presets[i];
       return preset ? FORMATIONS[preset.formation]?.key ?? '' : null;
     }),
+    presetPlans: [0, 1, 2].map((i) => {
+      const preset = state.user.presets[i];
+      if (!preset) return null;
+      const status = planStatus(preset);
+      return { formation: preset.formation, variant: preset.variant, plan: status.plan, custom: status.custom };
+    }),
+    plan: planPanel(club.tactic, state.user.undo.length > 0, state.user.oneOff),
   };
 }

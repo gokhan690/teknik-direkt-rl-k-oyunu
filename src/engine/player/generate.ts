@@ -197,6 +197,7 @@ export function assemblePlayer(parts: PlayerParts): Player {
     played: 0,
     away: 0,
     back: 0,
+    ill: 0,
     morale: 60,
     form: [],
     injury: null,

@@ -14,6 +14,7 @@ import { packNation } from '../world/pack';
 import { aiInvest, upkeep } from './facilities';
 import { annualIncome } from './income';
 import { settleOwner } from './owner';
+import { agentFee } from '../transfer/contract';
 import { installmentTotals } from '../transfer/deal';
 import { earn, emptyLedger, L, ledgerExpense, ledgerIncome, spend } from './ledger';
 import { signPendingSponsor, sponsorOffers } from './sponsor';
@@ -37,6 +38,23 @@ export function wageBill(state: GameState, club: Club): number {
   for (const id of club.loanedOut) {
     const p = findPlayer(state, id);
     if (p?.contract && p.loan) sum += p.contract.wage - Math.round((p.contract.wage * p.loan.share) / 100);
+  }
+  return sum;
+}
+
+/**
+ * Kulübün haftalık menajer ücreti yükü: sözleşmesinde menajer payı yazan oyuncularda brüt ücretin o payı. Maaştan
+ * ayrı kalemdir (maaş yüküne ve maaş bütçesine girmez); sözleşmenin sahibi öder (kiralık gönderilende de).
+ */
+export function agentBill(state: GameState, club: Club): number {
+  let sum = 0;
+  for (const id of club.squad) {
+    const p = findPlayer(state, id);
+    if (p?.contract && !p.loan) sum += agentFee(p.contract);
+  }
+  for (const id of club.loanedOut) {
+    const p = findPlayer(state, id);
+    if (p?.contract) sum += agentFee(p.contract);
   }
   return sum;
 }
@@ -89,6 +107,8 @@ export function monthlyFinance(state: GameState): void {
       spend(club, L.operations, Math.round((e * F.operationsShare) / 12));
       spend(club, L.facilities, Math.round(upkeep(club, e) / 12));
       spend(club, L.wages, Math.round(((wageBill(state, club) + staffWages(club)) * 52) / 12));
+      const agents = agentBill(state, club);
+      if (agents > 0) spend(club, L.agent, Math.round((agents * 52) / 12));
       const due = debtPayment(state, club);
       if (due.interest > 0) spend(club, L.interest, due.interest);
       club.fin.debt -= due.principal;
@@ -196,7 +216,8 @@ export function setBudgets(state: GameState, club: Club): void {
   fin.transferBudget = Math.max(0, roundMoney(Math.min(cash * F.transferBudgetCash, cap) * cut));
   // Kasasında birikmiş parası olan kulüp bunun bir kısmını maaşa ayırır: alt sıradaki kulüpler parayı
   // biriktirmek yerine kadroya yatırır, lig içi güç farkı açılmaz.
-  const reserve = Math.max(0, fin.balance) * F.reserveWageShare;
+  // Birikim ödenecek taksitler düşülerek sayılır: taksitle alım yapmış kulübün kasası maaşa ayrılacak birikim değildir.
+  const reserve = Math.max(0, cash) * F.reserveWageShare;
   const normal = Math.max((e * F.wageBudgetShare + reserve + fin.prevEuro * F.euroWageShare) / 52, bill * 1.02);
   fin.wageBudget = roundMoney(fin.stress === 2 ? Math.min(normal, bill * F.crisisWage) : fin.stress === 1 ? Math.min(normal, bill) : normal);
 }

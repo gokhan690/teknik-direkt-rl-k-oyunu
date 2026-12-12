@@ -750,7 +750,9 @@ test('basın, haberler ve taktik derinliği: oyuncu talimatı, kayıtlı düzen,
   // Oyuncu talimatı ve hücum yönü.
   await page.getByRole('link', { name: 'Kadro' }).click();
   await page.getByTestId('tab-tactic').click();
+  // İlk dokunuş oyuncuyu seçer (plan bilgisi), "Görev ve oyuncu" talimat sayfasını açar.
   await page.getByTestId('tactic-slot').nth(9).click();
+  await page.getByTestId('slot-edit').click();
   await page.getByTestId('ins-shoot').getByRole('radio', { name: 'Çok' }).click();
   await expect(page.getByTestId('ins-shoot').getByRole('radio', { name: 'Çok' })).toHaveAttribute('aria-checked', 'true');
   await shot(page, '65-oyuncu-talimati');

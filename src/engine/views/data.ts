@@ -2,13 +2,22 @@
 
 import { DEFAULT_PACK } from '../datapack/defaultPack';
 import { PACK_FACTS, packDataInfo, packKeys, type DataPack, type PackSquadPlayer } from '../datapack/schema';
+import { toYmd } from '../core/gameDate';
 import type { DisclosedDeal, GameState, Player } from '../model/state';
 import { coverageView, type CoverageView } from './coverage';
 
 export interface PlayerDataView {
   key: string;
-  /** Doğrulanmış alanlar: kaynak adı ve verinin tarihi. */
-  verified: { field: string; source: string; date: string }[];
+  /** Kaynak kimliği (dış kayıttaki kişi numarası); görünen addan ayrıdır. Eşleşmemiş oyuncuda null. */
+  sid: string | null;
+  /** Doğrulanmış alanlar: kaynak adı, verinin tarihi, kaynağın bağlantısı ve türü (güven düzeyi). */
+  verified: { field: string; source: string; date: string; url?: string; kind?: string }[];
+  /**
+   * Bugünkü sözleşmenin bitişi ve ücreti nereden geliyor: `verified` doğrulanmış kaynaktan (kulübü doğrulanmış olması
+   * yetmez; ikisi ayrı ayrı kaynak ister), `estimate` oyunun tahmini (kulübün ödeme gücü, rol ve emsal ücretler),
+   * `career` kariyer içinde imzalandı. Sözleşmesiz oyuncuda null.
+   */
+  terms: { end: TermSource; wage: TermSource } | null;
   /** Kaynağı doğrulanmamış alanlar: oyunda tahmin olarak görünür. */
   estimated: string[];
   /** Açıklanan sözleşme (kalemler açıklandığı para biriminde; açıklanmayan kalem null). */
@@ -27,11 +36,29 @@ export interface PlayerDataView {
    * false: tutar net ya da kuru bilinmiyor, oyundaki ücret ayrı bir bütçe maliyeti tahminidir; null: kariyerin
    * başladığı paket artık elde değil, hangisi olduğu bilinmiyor. `weekly`: oyuncunun bugünkü haftalık sözleşme
    * ücreti (oyundaki bütçe maliyeti). Açıklanan ücret yoksa ya da oyuncu sözleşmesizse null.
+   * `inForce`: açıklanan sözleşme hâlâ yürürlükte mi; false ise oyuncu transfer olmuş ya da yeni sözleşme imzalamıştır,
+   * açıklama geçmiş bilgisidir ve `weekly` başka bir sözleşmenin ücretidir. `season`: `weekly` ücretinin sezonu;
+   * `disclosed`: o sezon için açıklanan tutar (açıklandığı para biriminde ve döneminde; yürürlükte değilse null).
    */
-  dealWage: { applied: boolean | null; weekly: number } | null;
+  dealWage: { applied: boolean | null; weekly: number; inForce: boolean; season: number; disclosed: number | null } | null;
 }
 
+export type TermSource = 'verified' | 'estimate' | 'career';
+
 const entryCache = new WeakMap<DataPack, Map<string, PackSquadPlayer>>();
+
+function termsOf(p: Player, state: GameState | undefined): PlayerDataView['terms'] {
+  const c = p.contract;
+  if (!c || !p.data) return null;
+  // Başlangıç sözleşmesi kariyerin ilk günü yazılır; sonradan başlayan her sözleşme kariyerde imzalanmıştır.
+  if (state && c.start !== state.meta.startDay) return { end: 'career', wage: 'career' };
+  const deal = p.data.deal;
+  const sure = deal !== null && deal.verified;
+  return {
+    end: sure && deal.until !== null && toYmd(c.end).year === deal.until ? 'verified' : 'estimate',
+    wage: sure && deal.cost !== null && deal.cost === c.wage ? 'verified' : 'estimate',
+  };
+}
 
 /**
  * Kariyerin başladığı veri: özel paket ya da kariyerle aynı sürümdeki yerleşik paket. Yerleşik paket sonradan
@@ -54,6 +81,15 @@ function packEntry(pack: DataPack, key: string): PackSquadPlayer | undefined {
   return map.get(key);
 }
 
+/** Açıklanan sözleşmenin `season` sezonu için açıkladığı tutar (açıklandığı dönemde): sezon sezon verildiyse o sezonun. */
+function disclosedWageIn(deal: DisclosedDeal, season: number): number | null {
+  if (deal.wages.length === 0) return deal.wage;
+  const sorted = [...deal.wages].sort((a, b) => a.season - b.season);
+  let wage = sorted[0]!.wage;
+  for (const w of sorted) if (w.season <= season) wage = w.wage;
+  return wage;
+}
+
 /** Pakette kaydı olan oyuncunun veri künyesi; üretilen oyuncuda null (onun her alanı oyunun ürettiği değerdir). */
 export function playerDataView(p: Player, state?: GameState): PlayerDataView | null {
   if (!p.data) return null;
@@ -62,10 +98,14 @@ export function playerDataView(p: Player, state?: GameState): PlayerDataView | n
   const pack = state ? sourcePack(state) : null;
   const entry = pack ? packEntry(pack, p.data.key) : undefined;
   return {
-    key: p.data.key, verified, estimated: PACK_FACTS.filter((f) => !seen.has(f)), deal: p.data.deal ? { ...p.data.deal } : null,
+    key: p.data.key, sid: p.data.sid ?? null, terms: termsOf(p, state), verified, estimated: PACK_FACTS.filter((f) => !seen.has(f)), deal: p.data.deal ? { ...p.data.deal } : null,
     birthdayEstimated: p.data.bdEst, measured: [...p.data.measured], packOvr: entry?.ovr ?? null,
     dealWage: p.data.deal?.wage != null && p.contract
-      ? { applied: p.data.deal.costMethod === 'none' ? null : p.data.deal.costMethod === 'gross', weekly: p.contract.wage }
+      ? {
+          applied: p.data.deal.costMethod === 'none' ? null : p.data.deal.costMethod === 'gross', weekly: p.contract.wage,
+          inForce: p.contract.disclosed, season: p.contract.wageSeason,
+          disclosed: p.contract.disclosed ? disclosedWageIn(p.data.deal, p.contract.wageSeason) : null,
+        }
       : null,
   };
 }

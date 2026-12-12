@@ -55,7 +55,9 @@ describe('uzatma (tam motor)', () => {
   it('turu belirleyen maçta 90 dakika eşit biterse iki 15 dakikalık devre oynanır; eşit değilse oynanmaz', () => {
     let extra = 0;
     let plain = 0;
-    for (let fixture = 0; fixture < 40; fixture++) {
+    // Eşikler en az kaç maçın iki dalı da sınadığını söyler. 40 fikstürde birleşik dünyada yalnız 3 maç berabere
+    // bitiyordu (200 fikstürde 42 = %21; önceki dünyada 43 = %21.5, ilk 40'ta 7): oran aynı, örnek küçük. 60 fikstür.
+    for (let fixture = 0; fixture < 60; fixture++) {
       const ms = match(fixture, [0, 0], true);
       playToEnd(ms);
       expect(isFinished(ms)).toBe(true);

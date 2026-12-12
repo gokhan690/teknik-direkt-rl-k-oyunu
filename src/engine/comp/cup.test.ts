@@ -337,14 +337,17 @@ describe('kıta kupaları', () => {
     applyEuropeReputation(flat);
     // Çift maçlı turlar toplam skorla geçildiği için bir şampiyonun kıta galibiyeti yenilgisinden çok olmayabilir
     // (6 galibiyet 6 yenilgiyle kazanan görüldü); karşılaştırma, galibiyetleri en çok fark yaratan şampiyonla yapılır.
+    // Ligde küme düşen şampiyonun itibarı iki oyunda da alt ligin tavanına çekilir (comp/season.ts), karşılaştırma dışında kalır.
     const winners = h.cups.filter((x) => x.nation < 0).map((x) => x.winner);
     const edge = (club: number) => probe.clubs[club]!.rep - flat.clubs[club]!.rep;
-    const champion = winners.reduce((best, club) => (edge(club) > edge(best) ? club : best));
-    expect(edge(champion)).toBeGreaterThan(0);
-    const before = h.clubs[champion]!.rep;
-    expect(probe.clubs[champion]!.rep).toBeGreaterThan(before);
+    const before = winners.map((club) => h.clubs[club]!.rep);
+    const comp = winners.map((club) => h.clubs[club]!.comp);
     playUntilSeason(h, 2027);
     playUntilSeason(twin, 2027);
+    const stayed = winners.filter((club, i) => h.clubs[club]!.comp === comp[i] && twin.clubs[club]!.comp === comp[i]);
+    const champion = stayed.reduce((best, club) => (edge(club) > edge(best) ? club : best));
+    expect(edge(champion)).toBeGreaterThan(0);
+    expect(probe.clubs[champion]!.rep).toBeGreaterThan(before[winners.indexOf(champion)]!);
     expect(h.clubs[champion]!.rep).toBeGreaterThan(twin.clubs[champion]!.rep);
     expect(h.archive[0]!.cups.filter((x) => x.nation < 0)).toHaveLength(3);
   }, 240000);

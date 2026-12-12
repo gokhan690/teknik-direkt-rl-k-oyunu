@@ -8,7 +8,7 @@ import { continentalCupOf, euroListOpen, nationRanking, roundSize, STAGE_QUAL, s
 import { tieResult } from '../comp/tie';
 import { POS_COUNT } from '../model/attrs';
 import { ratingAt } from '../player/rating';
-import { squadOf } from '../world/lookup';
+import { isListYouth, squadOf } from '../world/lookup';
 import { clubRef, clubRefById, dateView, toOverall, type ClubRef, type DateView } from './common';
 
 export interface CupRef {
@@ -148,6 +148,8 @@ export interface EuroListView {
   count: number;
   max: number;
   youthAge: number;
+  /** Listesiz oynayabilen gençlerin en erken doğum yılı (1 Ocak; UEFA B listesi, 2026/27 için 2005). */
+  youthYear: number;
   players: EuroListRow[];
 }
 
@@ -212,10 +214,10 @@ function euroListView(state: GameState, cup: Cup): EuroListView | null {
     let best = 0;
     for (let pos = 0; pos < POS_COUNT; pos++) best = Math.max(best, toOverall(ratingAt(p.attrs, p.pos, pos)));
     const age = ageOn(p.birth, state.today);
-    return { id: p.id, first: p.first, last: p.last, age, ovr: best, listed: club.euro.includes(p.id), youth: age <= C.listYouthAge };
+    return { id: p.id, first: p.first, last: p.last, age, ovr: best, listed: club.euro.includes(p.id), youth: isListYouth(state, p) };
   });
   players.sort((a, b) => b.ovr - a.ovr || a.id - b.id);
-  return { open: euroListOpen(state, club), count: players.filter((p) => p.listed).length, max: C.listSize, youthAge: C.listYouthAge, players };
+  return { open: euroListOpen(state, club), count: players.filter((p) => p.listed).length, max: C.listSize, youthAge: C.listYouthAge, youthYear: state.season - C.listYouthAge, players };
 }
 
 export function cupView(state: GameState, id = 0): CupView {

@@ -33,9 +33,10 @@ import {
 import { fixtureDisc } from '../player/stats';
 import { addInboxItem } from '../sim/inbox';
 import { addNews } from '../sim/news';
-import { canPlay, findPlayer, squadOf } from '../world/lookup';
+import { canPlay, findPlayer, isListYouth, squadOf } from '../world/lookup';
 import { packNation } from '../world/pack';
 import { BOARD_NOTE, logBoard } from './board';
+import { PLAN_STORY, planStory, type PlanStory } from './pressPlan';
 
 const P = BALANCE.press;
 
@@ -47,12 +48,16 @@ export const PRESS_EVENT = {
   /** Maç önü iddiası: yalnızca hafıza kaydıdır, soru olarak sorulmaz. */
   matchPromise: 14,
   promiseLost: 15, heavyDefeat: 16, redCard: 17, sold: 18, soldAfterStay: 19, pledgeExcused: 20,
+  /** Maç sonu: öndeyken koruyan plana geçildi, ardından gol yenildi (maç kaydından; bkz. pressPlan.ts). */
+  planChange: 21,
+  /** Maç sonu: geride ya da berabereyken hücum planına geçildi, ardından gol atıldı. */
+  planTurn: 22,
 } as const;
-export const PRESS_TOPIC_COUNT = 21;
+export const PRESS_TOPIC_COUNT = 23;
 /** Sözün ertelenme nedeni (`PressPledge.excuse`). */
 export const EXCUSE = { none: -1, injury: 0, suspension: 1, national: 2 } as const;
 /** Kadro geneline dönük açıklamayı farklı karşılayan gruplar (`PressReaction.group`). */
-export const AUDIENCE = { none: -1, signing: 0, outcast: 1, youth: 2 } as const;
+export const AUDIENCE = { none: -1, signing: 0, outcast: 1, youth: 2, captain: 3 } as const;
 /** Yanıt tonları: 0 sert/temkinli, 1 sakin, 2 iddialı/sahiplenen. */
 export const PRESS_TONES = 3;
 /** Gazetecinin çalıştığı yer. */
@@ -213,6 +218,24 @@ function topAbility(squad: readonly Player[], top: number): number {
   return sorted[top - 1] ?? 0;
 }
 
+/** Bu maçın plan öyküsü: son maç kaydı bu maçınsa ondan okunur (bkz. pressPlan.ts); yoksa null. */
+export function matchPlanStory(state: GameState, fixture: Fixture): PlanStory | null {
+  const report = state.lastMatch;
+  if (report === null || report.fixture !== fixture.id) return null;
+  const side = report.clubs[0] === state.user.clubId ? 0 : report.clubs[1] === state.user.clubId ? 1 : -1;
+  return side < 0 ? null : planStory(report, side);
+}
+
+/** Bu konuyu en son soran gazeteci (hafızada yoksa null). */
+function lastAsker(state: GameState, topic: number): number | null {
+  const log = state.media.log;
+  for (let i = log.length - 1; i >= 0; i--) {
+    const m = log[i]!;
+    if (m.topic === topic && state.media.journalists[m.journalist]) return m.journalist;
+  }
+  return null;
+}
+
 /** O günün gerçek olaylarından doğan sorular, önem sırasıyla. */
 function eventQuestions(state: GameState, fixture: Fixture, phase: 0 | 1, match?: MatchContext): Question[] {
   const media = state.media;
@@ -244,6 +267,12 @@ function eventQuestions(state: GameState, fixture: Fixture, phase: 0 | 1, match?
     if (sentOff) out.push({ topic: PRESS_EVENT.redCard, ask: { journalist: local, player: sentOff.id, n: match!.sentOff.length } });
     const margin = fixture.home === club.id ? fixture.ag - fixture.hg : fixture.hg - fixture.ag;
     if (fixture.played && margin >= P.heavyMargin) out.push({ topic: PRESS_EVENT.heavyDefeat, ask: { journalist: national, player: -1, n: margin } });
+    // Maç içi plan değişikliği: yalnızca maçın kaydı varsa. Daha önce plan sorusu soran gazeteci yine o sorar.
+    const story = matchPlanStory(state, fixture);
+    if (story) {
+      const topic = story.kind === PLAN_STORY.held ? PRESS_EVENT.planChange : PRESS_EVENT.planTurn;
+      out.push({ topic, ask: { journalist: lastAsker(state, topic) ?? national, player: -1, n: story.minute } });
+    }
     return out;
   }
 
@@ -307,13 +336,17 @@ function isNewSigning(state: GameState, club: Club, p: Player, days: number): bo
 
 /**
  * Oyuncunun kadro geneline dönük açıklamayı hangi gözle dinlediği: yeni transfer, kadro dışı kalan yıldız
- * (sağlam olduğu hâlde ilk 11'de olmayan as oyuncu), genç oyuncu ya da hiçbiri. `floor`: yıldız sayılmanın
- * yetenek alt sınırı; `lineup`: kurulu ilk 11 (eksikse kimse kadro dışı sayılmaz).
+ * (sağlam olduğu hâlde ilk 11'de olmayan as oyuncu; kaptan da olsa), kaptan, genç oyuncu ya da hiçbiri.
+ * `floor`: yıldız sayılmanın yetenek alt sınırı; `lineup`: kurulu ilk 11 (eksikse kimse kadro dışı sayılmaz);
+ * `captain`: kaptanın kimliği.
  */
-export function audienceOf(state: GameState, club: Club, p: Player, floor: number, lineup: ReadonlySet<number>, disc: number): number {
+export function audienceOf(
+  state: GameState, club: Club, p: Player, floor: number, lineup: ReadonlySet<number>, disc: number, captain = -1,
+): number {
   if (isNewSigning(state, club, p, P.newDays)) return AUDIENCE.signing;
   const star = (p.contract?.role ?? 4) <= 1 || p.ca >= floor;
   if (star && lineup.size >= 11 && !lineup.has(p.id) && canPlay(state, club, p, disc)) return AUDIENCE.outcast;
+  if (p.id === captain) return AUDIENCE.captain;
   return ageOn(p.birth, state.today) <= P.youthAge ? AUDIENCE.youth : AUDIENCE.none;
 }
 
@@ -435,7 +468,7 @@ function upcomingFixtures(state: GameState, after: number): Fixture[] {
 function excuseOf(state: GameState, club: Club, p: Player, fixture: Fixture): number {
   if (p.injury !== null && p.injury.until > fixture.day) return EXCUSE.injury;
   if (p.away > fixture.day) return EXCUSE.national;
-  const listed = club.euro.length === 0 || club.euro.includes(p.id) || ageOn(p.birth, fixture.day) <= BALANCE.cup.listYouthAge;
+  const listed = club.euro.length === 0 || club.euro.includes(p.id) || isListYouth(state, p);
   return fixtureDisc(state, fixture) === 2 && !listed ? EXCUSE.none : EXCUSE.suspension;
 }
 
@@ -623,7 +656,7 @@ export interface PressReaction {
   delta: number;
   /** `press.reaction.<anahtar>`. */
   key: string;
-  /** Açıklamayı hangi gözle dinledi (`AUDIENCE`): -1 doğrudan ilgili, 0 yeni transfer, 1 kadro dışı kalan yıldız, 2 genç oyuncu. */
+  /** Açıklamayı hangi gözle dinledi (`AUDIENCE`): -1 doğrudan ilgili, 0 yeni transfer, 1 kadro dışı kalan yıldız, 2 genç oyuncu, 3 kaptan. */
   group: number;
 }
 
@@ -684,7 +717,7 @@ function plan(state: GameState, tones: readonly number[]): Plan {
   const groups = new Map<number, number>();
   const trust = new Map<number, number>();
   const memories: PressMemory[] = [];
-  const audience = [0, 0, 0];
+  const audience = [0, 0, 0, 0];
   const bump = (map: Map<number, number>, id: number, by: number) => map.set(id, (map.get(id) ?? 0) + by);
   let captainId: number | undefined;
   let leaders: Set<number> | undefined;
@@ -749,10 +782,12 @@ function plan(state: GameState, tones: readonly number[]): Plan {
     }
     // Takip sorusunun bağlamı (rakip, karşı kulüp, gerekçe) hafıza kaydına taşınır.
     const follow = state.media.follow.find((f) => f.topic === topic && f.journalist === ask.journalist && f.player === ask.player);
-    const ref = follow ? follow.ref : topic === PRESS_EVENT.sold && subject && subject.clubId !== null ? subject.clubId : -1;
+    // Plan sorusunun kaydı: maçın kendisi ve geçilen plan (gazeteci sonraki plan sorusunda hatırlar).
+    const story = topic === PRESS_EVENT.planChange || topic === PRESS_EVENT.planTurn ? matchPlanStory(state, fixture) : null;
+    const ref = follow ? follow.ref : story ? story.plan : topic === PRESS_EVENT.sold && subject && subject.clubId !== null ? subject.clubId : -1;
     memories.push({
       day: state.today, journalist: ask.journalist, topic, player: subject ? subject.id : -1, tone, pledge: made,
-      fixture: follow ? follow.fixture : -1, ref, at: state.today,
+      fixture: follow ? follow.fixture : story ? fixture.id : -1, ref, at: state.today,
     });
   });
   if (promised > 0 && claimTo >= 0) {
@@ -772,7 +807,7 @@ function plan(state: GameState, tones: readonly number[]): Plan {
     const disc = fixtureDisc(state, fixture);
     if (captainId === undefined) captainId = captainOf(state, club)?.id ?? -1;
     for (const p of squad) {
-      const group = audienceOf(state, club, p, floor, lineup, disc);
+      const group = audienceOf(state, club, p, floor, lineup, disc, captainId);
       if (group === AUDIENCE.none || audience[group] === 0) continue;
       const delta = personalDelta(p, clamp(audience[group]!, -P.audienceMax, P.audienceMax), captainId === p.id);
       if (delta === 0) continue;

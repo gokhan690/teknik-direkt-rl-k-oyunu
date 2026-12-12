@@ -15,7 +15,7 @@ import { advance } from '../sim/advance';
 import { finishUserMatch, startUserMatch, stepUserMatch } from '../sim/userMatch';
 import { newGame, newWorldGame } from '../testkit';
 import { cupTag } from '../views/cup';
-import { matchView } from '../views/matchView';
+import { matchView, reportView } from '../views/matchView';
 import { pressView } from '../views/press';
 import { CUP, stageOf, tieOf } from './cup';
 import { matchOutcome, stakeOutcome, TIE_BY, TIE_STORY, tieResult, tieStory } from './tie';
@@ -179,6 +179,12 @@ describe('tek maçlı eleme: normal süre, uzatma ve penaltılar ayrı tutulur (
     expect(won.x.cups[f.cup]!.winner).toBe(me);
     expect(pressResult(won.x, won.fx)).toBe(2);
     expect(pressView(won.x)).toMatchObject({ phase: 1, result: 2, story: TIE_STORY.wonPens, final: true });
+    // Maç raporu: skor 1–1 kalır, normal süre ve seri ayrı; tur notu kupayı kazananı gösterir.
+    const shown = reportView(won.x)!;
+    expect(shown.score).toEqual([1, 1]);
+    expect(shown.reg).toEqual([0, 0]);
+    expect(shown.shootout!.score).toEqual(r.pens);
+    expect(shown.cup!.tie).toMatchObject({ normal: [0, 0], extra: [1, 1], pens: r.pens, winner: s, by: TIE_BY.pens });
     const ofCup = (x: GameState) => x.inbox.filter((i) => i.ref?.t === 'cup' && i.ref.id === cup.id);
     expect(ofCup(won.x).map((i) => i.key)).toContain('inbox.cupWonPens');
     expect(ofCup(won.x).map((i) => i.key)).not.toContain('inbox.cupFinalLostPens');
@@ -273,6 +279,10 @@ describe('çift maçlı eleme: maçın skoru ile turun sonucu ayrışır (normal
     expect(tieStory(g, f2, me)).toBe(TIE_STORY.throughDespiteLoss);
     expect(pressView(g)).toMatchObject({ phase: 1, result: 2, story: TIE_STORY.throughDespiteLoss });
     expect(cupTag(g, f2)!.tie).toMatchObject({ normal: final, extra: [], agg, pens: [], winner: s, by: TIE_BY.normal });
+    // Maç raporu: skor mağlubiyet (0–1), tur notu kullanıcının tarafını turu geçen olarak gösterir.
+    const shown = reportView(g)!;
+    expect(shown.score).toEqual(final);
+    expect(shown.cup!.tie).toMatchObject({ normal: final, agg, winner: s, by: TIE_BY.normal });
     // Verilen söz turu geçmekle tutulur.
     const quiet = plain.clubs[me]!.board.confidence;
     if (quiet + BALANCE.press.promiseKept <= 100) expect(g.clubs[me]!.board.confidence - quiet).toBe(BALANCE.press.promiseKept);
@@ -294,6 +304,10 @@ describe('çift maçlı eleme: maçın skoru ile turun sonucu ayrışır (normal
     expect(stakeOutcome(g, f2, me)).toBe(0);
     expect(tieStory(g, f2, me)).toBe(TIE_STORY.outDespiteDraw);
     expect(pressView(g)).toMatchObject({ phase: 1, result: 0, story: TIE_STORY.outDespiteDraw });
+    // Maç raporu: skor beraberlik (1–1), tur notu rakibi turu geçen olarak gösterir.
+    const shown = reportView(g)!;
+    expect(shown.score).toEqual([1, 1]);
+    expect(shown.cup!.tie).toMatchObject({ normal: [1, 1], agg, pens: [], winner: 1 - s, by: TIE_BY.normal });
     const quiet = plain.clubs[me]!.board.confidence;
     if (quiet + BALANCE.press.promiseBroken >= 0) expect(g.clubs[me]!.board.confidence - quiet).toBe(BALANCE.press.promiseBroken);
   });

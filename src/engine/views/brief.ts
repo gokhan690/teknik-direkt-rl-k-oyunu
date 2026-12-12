@@ -53,11 +53,16 @@ export interface RotationRowView {
   back: number;
   sharp: number;
   relapse: number;
+  /** Hastalıktan yeni döndüyse kaç gün oldu (aksi halde -1); hastalık tekrar sakatlanma riskini artırmaz. */
+  ill: number;
   /** Yedeğin asıl mevkisi, bu mevkiye yatkınlığı (0..20), asa göre üstün ve eksik yanı (tarz grubu; yoksa -1). */
   coverPos: number;
   coverFam: number;
   plus: number;
   minus: number;
+  /** Yedeğin maç hazırlığı (0..100) ve bu mevkiyi şu an antrenmanda çalışıp çalışmadığı. */
+  coverSharp: number;
+  coverLearning: boolean;
 }
 
 /** Rotasyonun karşılığındaki bir oyuncu: ilk maçta oynadı mı, sonraki maça nasıl girdi, ne yaptı. */
@@ -108,6 +113,8 @@ export interface RotationView {
   rows: RotationRowView[];
   options: (RotationOption & { names: string[] })[];
   current: number;
+  /** Seçili planın yorgunluk yükü, dengeli plana göre yüzde (tempo, pres, karşı baskı). */
+  load: number;
 }
 
 export interface BriefView {
@@ -145,11 +152,13 @@ function rotationView(state: GameState): RotationView | null {
       id: row.id, name: name(row.id) ?? '', pos: row.pos, cond: row.cond, ifPlays: row.ifPlays, ifRests: row.ifRests,
       cover: name(row.cover), gap: row.gap,
       since: row.since, span: row.span, run: row.run, riskPlays: row.riskPlays, riskRests: row.riskRests,
-      back: row.back, sharp: row.sharp, relapse: row.relapse,
+      back: row.back, sharp: row.sharp, relapse: row.relapse, ill: row.ill,
       coverPos: row.coverPos, coverFam: row.coverFam, plus: row.plus, minus: row.minus,
+      coverSharp: row.coverSharp, coverLearning: row.coverLearning,
     })),
     options: r.options.map((o) => ({ ...o, names: o.rest.map((id) => name(id) ?? '') })),
     current: r.current,
+    load: r.load,
   };
 }
 

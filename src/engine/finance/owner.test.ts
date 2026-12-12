@@ -50,7 +50,11 @@ describe('A6: başarılı satış yapan kulüp kazancı ertesi sezon hisseder', 
     executeTransfer(g, star, buyer, cashDeal(fee), aiTerms(g, buyer, star, 3));
     const sales = club.fin.ledger[L.sales]!;
     expect(sales).toBeGreaterThanOrEqual(fee);
-    playUntilSeason(g, g.season + 1);
+    // Kullanıcının kovulması senaryoyu keser; bu test sahibin kararını ölçer, yönetim güveni sabit tutulur.
+    for (const target = g.season + 1; g.season < target; ) {
+      club.board.confidence = 100;
+      play(g, 7);
+    }
     const note = club.fin.ownerNote!;
     expect(note.season).toBe(g.season);
     expect(note.reasons).toContain(OWNER_REASON.salesKept);
@@ -95,7 +99,9 @@ describe('A6: kötü yönetilen kulüp', () => {
     const { g, club } = crisisGame();
     const note = club.fin.ownerNote!;
     expect(note.season).toBe(g.season);
-    expect(note.give).toBe(Math.round((note.floor - note.before) * F.ownerGive[0]!));
+    // Açık net konumdan (kasa − ödenecek + alınacak taksit) hesaplanır.
+    // (Notta kasa ve taban yuvarlanmış tutulur: en çok 1 birimlik fark.)
+    expect(Math.abs(note.give - (note.floor - (note.before - note.owed + note.due)) * F.ownerGive[0]!)).toBeLessThanOrEqual(1);
     expect(note.reasons).toContain(OWNER_REASON.covered);
     expect(note.loan).toBeGreaterThan(0);
     expect(club.fin.debt).toBeGreaterThan(0);
@@ -225,5 +231,81 @@ describe('A6: son gün satışı', () => {
     // Dönemin başında aynı stoper satılabilir (yerine adam almaya vakit var).
     const early = newGame('songun-yz', 8);
     expect(sellerKeeps(early, early.players.find((p) => p.id === cb.id)!)).toBe(false);
+  });
+});
+
+describe('kulüp sahibi: mali denge yalnızca kasadan okunmaz', () => {
+  /** Kasası tavanın biraz üstünde bir kulüp; aynı dünyanın iki kopyası, birinde gelecek sezonlara kalan taksitler. */
+  function rich(): { g: GameState; club: Club } {
+    const g = newGame('sahip-taksit', 3);
+    const club = g.clubs.find((c) => c.id !== g.user.clubId)!;
+    club.fin.owner = 0;
+    club.fin.balance = Math.round(expectedIncome(g, club) * (F.ownerCap + 0.2));
+    return { g, club };
+  }
+
+  it('ödenecek taksit kasadaki fazlayı çekilebilir saymaz; sahip yalnız taksit düşülmüş nakitten çeker', () => {
+    const plain = rich();
+    rolloverFinance(plain.g);
+    const take = plain.club.fin.ownerNote!.take;
+    expect(take).toBeGreaterThan(0);
+    expect(plain.club.fin.ownerNote).toMatchObject({ owed: 0, due: 0 });
+    expect(plain.club.fin.ownerNote!.reasons).not.toContain(OWNER_REASON.obligations);
+
+    const owing = rich();
+    const other = owing.g.clubs.find((c) => c.id !== owing.club.id)!.id;
+    const owedTotal = Math.round(expectedIncome(owing.g, owing.club) * 0.1);
+    owing.g.transfers.installments.push({ from: owing.club.id, to: other, amount: owedTotal / 4, left: 4 });
+    rolloverFinance(owing.g);
+    const note = owing.club.fin.ownerNote!;
+    expect(note).toMatchObject({ owed: owedTotal, due: 0, before: plain.club.fin.ownerNote!.before });
+    expect(note.reasons).toContain(OWNER_REASON.obligations);
+    // Çekilen tutar, taksit borcu kadar fazla eksilmiş fazladan (temkinli sahip payıyla) hesaplanır.
+    expect(note.take).toBe(Math.round((note.before - owedTotal - note.cap) * F.ownerTake[0]!));
+    expect(note.take).toBeLessThan(take);
+    // Finans ekranı aynı kararı tutar ve gerekçeyle gösterir.
+    if (owing.club.id === owing.g.user.clubId) expect(financeView(owing.g).ownerNote).toMatchObject({ owed: owedTotal });
+  });
+
+  it('kasası tabanın altında ama alacağı taksitleri olan kulübün açığını sahip kapatmaz; taksitsiz aynı kasaya müdahale eder', () => {
+    const base = (): { g: GameState; club: Club } => {
+      const { g, club } = rich();
+      club.fin.balance = Math.round(expectedIncome(g, club) * F.ownerFloor) - 1_000_000;
+      return { g, club };
+    };
+    const seller = base();
+    const buyerId = seller.g.clubs.find((c) => c.id !== seller.club.id)!.id;
+    const dueTotal = Math.round(expectedIncome(seller.g, seller.club) * 0.5);
+    seller.g.transfers.installments.push({ from: buyerId, to: seller.club.id, amount: dueTotal / 5, left: 5 });
+    rolloverFinance(seller.g);
+    expect(seller.club.fin.ownerNote).toMatchObject({ give: 0, loan: 0, due: dueTotal });
+    expect(seller.club.fin.stress).toBe(0);
+    expect(seller.club.fin.mustSell).toBe(0);
+
+    const cashOnly = base();
+    rolloverFinance(cashOnly.g);
+    expect(cashOnly.club.fin.ownerNote!.reasons).toContain(OWNER_REASON.covered);
+    expect(cashOnly.club.fin.ownerNote!.give).toBeGreaterThan(0);
+
+    // Aynı kasa, üstüne ödenecek taksit: açık taksit kadar büyür, sahip daha çok koyar.
+    const buyer = base();
+    const sellerId = buyer.g.clubs.find((c) => c.id !== buyer.club.id)!.id;
+    buyer.g.transfers.installments.push({ from: buyer.club.id, to: sellerId, amount: dueTotal / 5, left: 5 });
+    rolloverFinance(buyer.g);
+    expect(buyer.club.fin.ownerNote!.owed).toBe(dueTotal);
+    expect(buyer.club.fin.ownerNote!.give + buyer.club.fin.ownerNote!.loan)
+      .toBeGreaterThan(cashOnly.club.fin.ownerNote!.give + cashOnly.club.fin.ownerNote!.loan);
+  });
+
+  it('finans ekranı net konumu gösterir: kasa − kredi borcu − ödenecek + alınacak taksit', () => {
+    const g = newGame('sahip-taksit', 3);
+    const club = g.clubs[g.user.clubId]!;
+    const other = g.clubs.find((c) => c.id !== club.id)!.id;
+    club.fin.debt = 4_000_000;
+    g.transfers.installments.push({ from: club.id, to: other, amount: 1_000_000, left: 3 });
+    g.transfers.installments.push({ from: other, to: club.id, amount: 500_000, left: 2 });
+    const view = financeView(g);
+    expect(view).toMatchObject({ installmentsOwed: 3_000_000, installmentsDue: 1_000_000 });
+    expect(view.netPosition).toBe(Math.round(club.fin.balance - 4_000_000 - 3_000_000 + 1_000_000));
   });
 });

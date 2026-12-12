@@ -9,6 +9,7 @@ import { seedKnowledge } from '../scout/scouting';
 import { seedU19 } from '../youth/u19';
 import { sellSeasonTickets } from '../finance/finance';
 import { scheduleFixtures, scheduleRecurring, scheduleSeasonEvents } from '../comp/season';
+import { europeShape, type EuropeShape } from '../comp/cup';
 import { fromYmd } from '../core/gameDate';
 import { DEFAULT_PACK } from '../datapack/defaultPack';
 import { isSourced, packDataInfo, packRules, validatePack, type DataPack, type PackNation } from '../datapack/schema';
@@ -35,6 +36,11 @@ export interface NewGameOptions {
    * kulüpleriyle dünyaya alınır (hafif model). Verilmezse arka plan ülkesi yoktur.
    */
   background?: number[];
+  /**
+   * Kıta havuzu: paketteki hafif kıta ülkeleri (ligi oynanmayan, kıta kupalarına katılan kulüpleri kayıtlı ülkeler)
+   * dünyaya arka plan ülkesi olarak alınır. Üç kıta kupası gerçek büyüklüğüyle (36 takımlı lig aşaması) kurulur.
+   */
+  light?: boolean;
 }
 
 export const START_YEAR = 2026;
@@ -113,10 +119,20 @@ function seedContinent(pack: DataPack, world: World, loaded: readonly number[]):
   [...ranked].sort((a, b) => pack.nations[a]!.coefRank! - pack.nations[b]!.coefRank! || a - b).forEach((n, i) => {
     world.nations[n]!.coef = [values[i]!];
   });
+  // Kıta havuzlu dünya: beş sezonluk katsayı geçmişi gerçek sıradan doldurulur (tek sezon sıralamayı altüst etmesin).
+  if (loaded.some((n) => pack.nations[n]!.leagues.length === 0)) {
+    for (const n of ranked) world.nations[n]!.coef = new Array<number>(5).fill(coefSeed(pack.nations[n]!.coefRank!));
+  }
   const out: { nation: number; order: number[]; cup: number }[] = [];
   for (const n of loaded) {
-    const prev = pack.nations[n]!.prev;
+    const light = pack.nations[n]!.light;
     const comp = world.comps.find((c) => c.nation === n && c.tier === 1);
+    if (light && comp && pack.nations[n]!.leagues.length === 0) {
+      // Hafif ülke: kulüpler pakette önceki sezonun sırasıyla durur; kupa şampiyonu kaydı yoktur.
+      if (isSourced(pack, light.src)) out.push({ nation: n, order: [...comp.clubs], cup: -1 });
+      continue;
+    }
+    const prev = pack.nations[n]!.prev;
     // Kaynağı paketin kaynak listesinde olmayan kayıt doğrulanamaz: kullanılmaz (sıra itibara göre kurulur).
     if (!prev || !comp || !isSourced(pack, prev.src)) continue;
     const idOf = (name: string) => comp.clubs.find((id) => world.clubs[id]!.name === name) ?? -1;
@@ -126,9 +142,75 @@ function seedContinent(pack: DataPack, world: World, loaded: readonly number[]):
 }
 // --- b9 son ---
 
-function buildWorld(pack: DataPack, seed: string, loaded?: readonly number[]): World {
-  return generateWorld(pack, seed, fromYmd(START_YEAR, 7, 1), START_YEAR, loaded);
+function buildWorld(pack: DataPack, seed: string, loaded?: readonly number[], light: readonly number[] = []): World {
+  return generateWorld(pack, seed, fromYmd(START_YEAR, 7, 1), START_YEAR, loaded, light);
 }
+
+// --- ligler başlangıç ---
+/** Gerçek ülke sırasının başlangıç sezonluk katsayısı (`BALANCE.cup.coefSeed` noktaları arasında doğrusal). */
+function coefSeed(rank: number): number {
+  const points = BALANCE.cup.coefSeed;
+  for (let i = 1; i < points.length; i++) {
+    const [r0, v0] = points[i - 1]!;
+    const [r1, v1] = points[i]!;
+    if (rank <= r1!) return Math.round(v0! + ((v1! - v0!) * (Math.max(rank, r0!) - r0!)) / (r1! - r0!));
+  }
+  return points[points.length - 1]![1]!;
+}
+
+/** Paketteki hafif kıta ülkeleri (paket indeksleri). */
+export function lightNations(pack: DataPack): number[] {
+  const out: number[] = [];
+  pack.nations.forEach((n, i) => {
+    if (n.leagues.length === 0 && n.light && n.coefRank !== undefined && isSourced(pack, n.light.src)) out.push(i);
+  });
+  return out;
+}
+/** Yeni oyun ekranı için dünya seçiminin sonucu: kulüp sayısı ve kıta kupalarının biçimi (`europeShape`). */
+export interface WorldPreview {
+  /** Oyundaki kulüp sayısı (kıta havuzu dahil). */
+  clubs: number;
+  /** Paketteki kıta havuzu: ülke ve kulüp sayısı (seçilmese de gösterilir). */
+  poolNations: number;
+  poolClubs: number;
+  /** Kıta kupaları, üstten alta; kurulmuyorsa boş. */
+  cups: EuropeShape[];
+}
+
+/**
+ * Dünya seçiminin sonucu, dünya üretilmeden: `nations` ligleriyle yüklenen, `background` yalnız kupa rakibi olan
+ * ülkelerdir; `light` kıta havuzunu açar. Sıralaması olmayan ülkeler paket sırasıyla sona yazılır.
+ */
+export function previewWorld(rawPack: unknown, nations: readonly number[], background: readonly number[], light: boolean): WorldPreview {
+  const pack = resolvePack(rawPack);
+  const pool = lightNations(pack);
+  const has = (n: number) => Number.isInteger(n) && (pack.nations[n]?.leagues.length ?? 0) > 0;
+  const loaded = [...new Set(nations)].filter(has);
+  const back = [...new Set(background)].filter((n) => has(n) && !loaded.includes(n));
+  const counts = new Map<number, number>();
+  let clubs = 0;
+  for (const n of loaded) {
+    counts.set(n, pack.nations[n]!.leagues[0]!.clubs);
+    clubs += pack.nations[n]!.leagues.reduce((sum, l) => sum + l.clubs, 0);
+  }
+  for (const n of back) {
+    const size = backgroundNation(pack.nations[n]!).leagues[0]!.clubs;
+    counts.set(n, size);
+    clubs += size;
+  }
+  const poolClubs = pool.reduce((sum, n) => sum + pack.nations[n]!.light!.teams.length, 0);
+  if (light) {
+    for (const n of pool) counts.set(n, pack.nations[n]!.light!.teams.length);
+    clubs += poolClubs;
+  }
+  const rankOf = (n: number) => pack.nations[n]!.coefRank ?? Number.MAX_SAFE_INTEGER;
+  const order = [...counts.keys()].sort((a, b) => rankOf(a) - rankOf(b) || a - b);
+  return {
+    clubs, poolNations: pool.length, poolClubs,
+    cups: europeShape(order.map((n) => counts.get(n)!), light && pool.length > 0),
+  };
+}
+// --- ligler son ---
 
 /** Yeni oyun ekranı için: bu tohumla üretilecek dünyanın kulüpleri. */
 export function previewClubs(rawSeed: string, rawPack?: unknown): ClubChoice[] {
@@ -178,10 +260,11 @@ export function createGame(options: NewGameOptions): GameState {
   }
   const view = worldPack(pack, background);
   const inWorld = [...loaded, ...background].sort((a, b) => a - b);
-  const world = buildWorld(view, seed, inWorld);
+  const light = options.light === true ? lightNations(pack) : [];
+  const world = buildWorld(view, seed, inWorld, light);
   const sizeIn = (n: number) => view.nations[n]!.leagues.reduce((sum, l) => sum + l.clubs, 0);
   const clubId = inWorld.filter((n) => n < nation).reduce((sum, n) => sum + sizeIn(n), 0) + index;
-  const prev = seedContinent(pack, world, inWorld);
+  const prev = seedContinent(pack, world, [...inWorld, ...light]);
 
   const startDay = fromYmd(START_YEAR, 7, 1);
   const state: GameState = {
@@ -203,7 +286,7 @@ export function createGame(options: NewGameOptions): GameState {
     comps: world.comps,
     fixtures: [],
     transfers: { window: 1, offers: [], nextOfferId: 1, history: [], shortlist: [], installments: [], clauses: [], heat: [1, 1, 1, 1, 1, 1] },
-    user: { clubId, rep: world.clubs[clubId]!.rep, since: startDay, fired: false, offers: [], presets: [null, null, null], history: [], trainLog: [], rotation: [] },
+    user: { clubId, rep: world.clubs[clubId]!.rep, since: startDay, fired: false, offers: [], presets: [null, null, null], undo: [], oneOff: null, history: [], trainLog: [], rotation: [] },
     managers: [],
     nextManagerId: 1,
     jobs: [],
@@ -222,7 +305,8 @@ export function createGame(options: NewGameOptions): GameState {
     lastMatch: null,
     archive: [],
     scouting: { missions: [], reports: [], nextId: 1 },
-    world: { active, background, prev },
+    // Hafif kıta ülkeleri de arka plan ülkesidir (ulusal kupa, alt lig ve iş teklifi yok); `light` onları ayırır.
+    world: { active, background: [...background, ...light].sort((a, b) => a - b), light, prev },
     cups: [],
   };
   ensureManagers(state, deriveRng(seed, 'managers', 0));

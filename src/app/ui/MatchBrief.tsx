@@ -69,26 +69,34 @@ const ADVICE_ROWS = 3;
 
 /**
  * Yardımcı antrenörün notu: kimin yükü arttı (kısa aralıkla üst üste maç), dinlendirmenin faydası (kondisyon ve
- * yorgunluk sakatlığı riski), yerine girecek yedeğin rol farkı ve sakatlıktan yeni dönenlerin maç eksiğinden gelen
- * tekrar sakatlanma riski (yorgunluktan ayrı satırda).
+ * yorgunluk sakatlığı riski), yerine girecek yedeğin rol farkı (asıl mevkisi, yatkınlığı, maç hazırlığı, mevkiyi
+ * antrenmanda çalışıp çalışmadığı) ve sakatlıktan / hastalıktan yeni dönenler: sağlık (kondisyon), maç eksiği (maç
+ * hazırlığı) ve yeniden sakatlanma riski ayrı ayrı yazılır (hastalık bu riski artırmaz). Seçili plan dengeli plandan
+ * yorucuysa (ya da hafifse) bu da yazılır: oynayanların sonraki maça giriş kondisyonu o yükle hesaplanmıştır.
  */
-function AssistantNote({ rows }: { rows: RotationRowView[] }) {
+function AssistantNote({ rows, load }: { rows: RotationRowView[]; load: number }) {
   const { t } = useTranslation();
   const catalog = useQuery('catalog');
   // Yükü artanlar: son ağır maçı yakın olanlar; en yorgun girecek olan başta.
   const loaded = rows.filter((r) => r.since >= 0).sort((a, b) => a.ifPlays - b.ifPlays).slice(0, ADVICE_ROWS);
-  const returning = rows.filter((r) => r.back >= 0 && r.relapse > 0).sort((a, b) => b.relapse - a.relapse).slice(0, ADVICE_ROWS);
+  const returning = rows.filter((r) => (r.back >= 0 && r.relapse > 0) || r.ill >= 0).sort((a, b) => b.relapse - a.relapse || a.cond - b.cond).slice(0, ADVICE_ROWS);
   const role = (row: RotationRowView): string => {
     if (!row.cover || !catalog) return '';
     const base = t('brief.rotation.role', { name: row.cover, pos: t(`pos.${catalog.positions[row.coverPos] ?? ''}`), fam: row.coverFam, gap: row.gap });
     const plus = row.plus >= 0 ? t(`brief.rotation.style.${row.plus}`) : '';
     const minus = row.minus >= 0 ? t(`brief.rotation.style.${row.minus}`) : '';
     const style = plus && minus ? t('brief.rotation.roleBoth', { plus, minus }) : plus ? t('brief.rotation.rolePlus', { what: plus }) : minus ? t('brief.rotation.roleMinus', { what: minus }) : '';
-    return style ? `${base} ${style}` : base;
+    const prep = t(row.coverLearning ? 'brief.rotation.rolePrepLearning' : 'brief.rotation.rolePrep', { sharp: row.coverSharp });
+    return style ? `${base} ${style} ${prep}` : `${base} ${prep}`;
   };
   return (
     <div className="mt-2 rounded-lg border border-line bg-surface-2 px-3 py-2" data-testid="rotation-advice">
       <p className="text-[13px] font-semibold">{t('brief.rotation.adviceTitle')}</p>
+      {load !== 0 && (
+        <p className="mt-1 text-[12px] leading-snug text-muted" data-testid="rotation-plan-load">
+          {t(load > 0 ? 'brief.rotation.planLoadUp' : 'brief.rotation.planLoadDown', { load: Math.abs(load) })}
+        </p>
+      )}
       {loaded.length === 0 && returning.length === 0 && <p className="text-[12px] text-muted">{t('brief.rotation.noLoad')}</p>}
       {loaded.map((row) => (
         <div key={row.id} className="mt-1.5 text-[12px] leading-snug" data-testid="rotation-load">
@@ -100,8 +108,10 @@ function AssistantNote({ rows }: { rows: RotationRowView[] }) {
         </div>
       ))}
       {returning.map((row) => (
-        <p key={row.id} className="mt-1.5 text-[12px] leading-snug text-warn" data-testid="rotation-relapse">
-          {t('brief.rotation.relapse', { name: row.name, days: row.back, sharp: row.sharp, risk: row.relapse })}
+        <p key={row.id} className="mt-1.5 text-[12px] leading-snug text-warn" data-testid={row.back >= 0 && row.relapse > 0 ? 'rotation-relapse' : 'rotation-illness'}>
+          {row.back >= 0 && row.relapse > 0
+            ? t('brief.rotation.relapse', { name: row.name, days: row.back, cond: row.cond, sharp: row.sharp, risk: row.relapse })
+            : t('brief.rotation.illness', { name: row.name, days: row.ill, cond: row.cond, sharp: row.sharp })}
         </p>
       ))}
     </div>
@@ -188,7 +198,7 @@ function RotationCard({ rotation }: { rotation: RotationView }) {
           })}
           {rotation.continental > 0 && ` ${t(`brief.rotation.continental.${rotation.continental}`)}`}
         </p>
-        <AssistantNote rows={rotation.rows} />
+        <AssistantNote rows={rotation.rows} load={rotation.load} />
         <div className="mt-2 flex flex-col gap-2">
           {rotation.options.map((option) => {
             const active = option.level === rotation.current;
@@ -230,6 +240,9 @@ function RotationCard({ rotation }: { rotation: RotationView }) {
                 )}
                 {row.back >= 0 && row.relapse > 0 && (
                   <p className="text-[12px] text-warn">{t('brief.rotation.relapseShort', { days: row.back, risk: row.relapse })}</p>
+                )}
+                {row.ill >= 0 && (
+                  <p className="text-[12px] text-warn">{t('brief.rotation.illnessShort', { days: row.ill, cond: row.cond, sharp: row.sharp })}</p>
                 )}
               </div>
             ))}

@@ -7,6 +7,7 @@ import { cupName } from '../i18n/cup';
 import { formatDate, formatMoney, formatShortDate } from '../i18n/format';
 import { useGame, useQuery } from '../store';
 import { Button } from '../ui/Button';
+import { BoardSources } from '../ui/BoardSources';
 import { ClubBadge, Stars } from '../ui/badges';
 import { ListCard, ListRow } from '../ui/ListRow';
 import { Sheet } from '../ui/Sheet';
@@ -102,6 +103,7 @@ export function Career() {
       )}
       <section data-testid="career-notes">
         <SectionTitle>{t('career.notes')}</SectionTitle>
+        <BoardSources sources={board.sources} since={board.since} />
         {board.notes.length === 0 ? (
           <p className="rounded-xl border border-line bg-surface px-3 py-3 text-[13px] text-muted">{t('career.noNotes')}</p>
         ) : (

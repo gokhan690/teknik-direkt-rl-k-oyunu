@@ -58,12 +58,20 @@
       "quick": "Hızlı",
       "full": "Ayrıntılı"
     },
-    "worldSolo": "Kendi ülkem + kıta kupası rakipleri",
+    "worldSolo": "Yalnız benim ligim, diğerleri kupa rakibi",
     "pack": "Düzenlenmiş paket kullanılıyor: {{name}}",
-    "worldEuropeOn": "Kıta kupaları oynanır: ayrıntılı, hızlı sonuçlu ve kupa ülkelerinin kulüpleri kupalara girer.",
-    "worldEuropeOff": "Kıta kupaları için en az {{min}} ülke açık olmalı. Bu seçimle Avrupa kupaları oynanmaz.",
-    "worldOff": "Yalnızca kendi ülkem (kıta kupasız)",
-    "worldButtonCups": "Ligler: {{full}} ayrıntılı · {{quick}} hızlı · {{cups}} kupa ülkesi"
+    "worldEuropeOn": "Kıta kupaları oynanır. Bu seçimle kurulacak lig aşamaları:",
+    "worldEuropeOff": "Bu seçimle Avrupa kupaları oynanmaz: kıta kupaları için en az {{min}} ülke gerekir (kıta havuzu açıksa o ülkeler de sayılır).",
+    "worldOff": "Diğerlerini tamamen kapat",
+    "worldButtonCups": "Ligler: {{full}} ayrıntılı · {{quick}} hızlı · {{cups}} kupa ülkesi",
+    "worldCup": "{{name}}: {{teams}} takım, takım başına {{matches}} maç",
+    "worldCupQual": "{{name}}: {{teams}} takım, takım başına {{matches}} maç · play-off turu {{ties}} eşleşme",
+    "worldClubs": "Oyundaki kulüp sayısı: {{clubs}}. Kulüp arttıkça haftalar yavaşlar, kayıt büyür.",
+    "worldPool": "Kıta havuzu: {{nations}} ülke, {{clubs}} kulüp",
+    "worldPoolHint": "Ligi oyunda olmayan Avrupa ülkelerinin kupalara giren kulüpleri arka planda hafif modelle yer alır: kısa bir lig oynarlar, yönetilemezler. Havuz açıkken katılım gerçek ülke sırasına ve önceki sezonun sonuçlarına göre dağıtılır; az lig açıkken de kupalar kurulur.",
+    "worldResult": "Sonuç: {{clubs}} kulüp · kıta kupaları {{cups}}",
+    "worldResultCup": "{{teams}} takım × {{matches}} maç",
+    "worldResultNone": "Sonuç: {{clubs}} kulüp · Avrupa kupaları oynanmaz"
   },
   "saves": {
     "title": "Kayıtlar",
@@ -337,7 +345,8 @@
     "fracture": "kırık",
     "cruciate": "çapraz bağ kopması",
     "concussion": "beyin sarsıntısı",
-    "back": "bel sakatlığı"
+    "back": "bel sakatlığı",
+    "illness": "hastalık"
   },
   "tactic": {
     "back": {
@@ -423,6 +432,7 @@
     "presetName": "Düzen {{n}}",
     "presetEmpty": "Boş",
     "presetLoad": "Yükle",
+    "presetOnce": "Bu maç",
     "presetSave": "Kaydet",
     "presetHint": "Rakibe göre hazırladığın düzeni kaydet; maçtan önce tek dokunuşla yükle. Kadroda olmayan oyuncuların yeri otomatik dolar.",
     "toggle": {
@@ -466,9 +476,213 @@
       "1": "Sol",
       "2": "Sağ",
       "hint": "Rakibin o kanattan gelişi zorlaşır, ama diğer kanadın biraz açılır."
+    },
+    "plan": {
+      "title": "Oyun planı",
+      "pick": "Plan seç",
+      "custom": "Özel",
+      "legacy": "Özel (plansız)",
+      "status": "{{plan}}",
+      "statusCustom": "{{plan}} · Özel",
+      "name": {
+        "balanced": "Dengeli",
+        "attack": "Atak",
+        "defend": "Defans",
+        "hold": "Rölanti",
+        "counter": "Kontra",
+        "press": "Önde Baskı"
+      },
+      "desc": {
+        "balanced": "Hatlar arası dengeli; ne öne yığılır ne geriye yaslanır.",
+        "attack": "Ceza sahasına daha çok oyuncu koşar, bir bek çizgiye çıkar; top kaybında arkada boşluk kalır.",
+        "defend": "Hatlar birbirine yakın, bekler temkinli, kanatlar geri döner; yukarıda bir çıkış oyuncusu kalır.",
+        "hold": "Düşük tempo, kısa ve güvenli pas; oyuncular topa yaklaşır, net fırsat gelince değerlendirilir.",
+        "counter": "Rakip belli bir bölgede karşılanır; top kazanılınca dikine oynanır, kimin koşacağı bellidir.",
+        "press": "Rakip kendi sahasında boğulur; ilk presçi yön verir, diğerleri pas yollarını kapatır."
+      },
+      "variant": "Varyant",
+      "variantName": {
+        "base": "Temel",
+        "narrow": "Dar",
+        "wide": "Geniş",
+        "asym": "Asimetrik",
+        "stagger": "Kademeli ikili",
+        "ten": "10 numaralı",
+        "double": "Çift 6",
+        "anchor": "Tek 6",
+        "flat": "Düz üçlü"
+      },
+      "variantDesc": {
+        "base": "Dizilişin alışılmış yerleşimi.",
+        "narrow": "Kenar oyuncuları iç koridora yaklaşır.",
+        "wide": "Kenar oyuncuları çizgiye açılır.",
+        "asym": "Sol kanat bir hat ileride oynar.",
+        "stagger": "Orta ikiliden biri geride, diğeri bir adım önde durur.",
+        "ten": "6 numara yerine 10 numara: iki 8'in önünde bir oyun kurucu.",
+        "double": "Tek 6 yerine çift 6, önlerinde tek 8.",
+        "anchor": "Merkezdeki bir orta saha ön liberoya iner.",
+        "flat": "10 numara orta sahaya iner, üçlü düz dizilir."
+      },
+      "twin": "{{a}} ile {{b}} sahada neredeyse aynı yerleşimdir; fark oyuncuların listedeki sırasından gelir, oyunu değiştirmez.",
+      "mirror": {
+        "label": "Güçlü kanat",
+        "0": "Sol",
+        "1": "Sağ"
+      },
+      "riskDial": {
+        "label": "Pas riski",
+        "1": "Güvenli",
+        "2": "Dengeli",
+        "3": "Riskli"
+      },
+      "outlet": {
+        "label": "Kontrada ilk hedef",
+        "0": "Serbest",
+        "1": "Arkaya koşan",
+        "2": "Ayağına alan"
+      },
+      "phase": {
+        "base": "Diziliş",
+        "label": "Faz",
+        "own": "Top bizde",
+        "opp": "Top rakipte",
+        "trans": "Geçiş"
+      },
+      "phaseHint": {
+        "base": "Dizilişin temel yerleşimi. Oyuncuya dokun: hücumda gittiği yer ve top kaybında kapattığı bölge sahada görünür.",
+        "own": "Top bizdeyken oyuncuların gittiği yerler.",
+        "opp": "Top rakipteyken savunma yerleri.",
+        "trans": "Top kaybı anı: açıkta kalanlar hâlâ ileride, geri dönenler yerine inmiş."
+      },
+      "lane": {
+        "0": "sol koridor",
+        "1": "orta koridor",
+        "2": "sağ koridor"
+      },
+      "band": {
+        "0": "kendi ceza sahası",
+        "1": "kendi yarı sahasının gerisi",
+        "2": "kendi yarı sahası",
+        "3": "rakip yarı sahanın başı",
+        "4": "son üçte bir",
+        "5": "rakip ceza sahası"
+      },
+      "attackTarget": "Hücum hedefi",
+      "coverZone": "Top kaybında kapatacağı bölge",
+      "exposed": "Top kaybında açıkta: %{{value}}",
+      "actor": {
+        "title": "Kilit oyuncular",
+        "presser": "İlk presçi",
+        "target": "Top kazanınca ilk hedef",
+        "runner": "Arkaya koşan",
+        "width": "Genişlik veren",
+        "rest": "Geride kalan"
+      },
+      "topRisk": "En büyük risk",
+      "risk": {
+        "even": "Belirgin bir açık yok; oyun kadro gücüne kalır.",
+        "behindBack": "Çıkan bekin arkası: top kaybında o kanat boş kalır.",
+        "pinned": "Geriye yaslanınca çıkış zorlaşır; baskı altında kalabilirsin.",
+        "blunt": "Az koşu, az şut: gol yolları daralabilir.",
+        "closed": "Rakip kapanırsa kontra alanı kalmaz, yerleşik hücuma dönmek gerekir.",
+        "broken": "Pres kırılırsa savunmanın arkası açıktır; stoperlerin hızı ve kalecinin öne çıkışı belirler."
+      },
+      "mv": {
+        "title": "Hareket",
+        "run": "Koşu",
+        "width": "Genişlik",
+        "back": "Geri dönüş",
+        "press": "Pres",
+        "runLevel": {
+          "0": "Yerinde kalır",
+          "1": "Dengeli",
+          "2": "Öne koşar"
+        },
+        "widthLevel": {
+          "0": "İçe girer",
+          "1": "Yerinde",
+          "2": "Çizgiye açılır"
+        },
+        "backLevel": {
+          "0": "Yukarıda kalır",
+          "1": "Dengeli",
+          "2": "Geri döner"
+        },
+        "pressLevel": {
+          "0": "Bekler",
+          "1": "Dengeli",
+          "2": "Üstüne gider"
+        }
+      },
+      "lock": "Görevi kilitle",
+      "unlock": "Kilidi aç",
+      "locked": "Kilitli: plan değişse de korunur",
+      "conflict": {
+        "title": "Çakışma",
+        "lock": "Kilitli görev bu plana uymuyor",
+        "backs": "İki bek birlikte çıkıyor",
+        "rest": "Geride üç kişiden az kalıyor",
+        "width": "Bir kanatta genişlik veren yok",
+        "outlet": "Yukarıda çıkış oyuncusu yok"
+      },
+      "fix": "Önerilen çözümü uygula",
+      "preview": {
+        "title": "Uygulanınca ne değişir",
+        "changes": "{{count}} oyuncunun görevi değişir",
+        "noChanges": "Hiçbir görev değişmez",
+        "dials": "Takım ayarları",
+        "locked": "Kilitli (değişmez)",
+        "keeps": "İlk 11, yedekler, kaptan ve duran top oyuncuları korunur; kimse yer değiştirmez."
+      },
+      "apply": "Planı uygula",
+      "once": "Yalnız bu maç",
+      "permanent": "Kalıcı",
+      "onceNote": "Sıradaki maç için: {{plan}}. Maç bitince kalıcı taktiğine dönülür.",
+      "clearOnce": "Tek maçlık planı kaldır",
+      "undo": "Geri al",
+      "preset": "{{formation}} {{plan}}",
+      "lockShort": "Kilitli",
+      "zone": "{{band}}, {{lane}}",
+      "diff": "{{label}}: {{from}} → {{to}}",
+      "fixSuggest": "Öneri: {{name}} — {{change}}",
+      "fixUnlock": "kilidi açılır, plandaki görevine döner",
+      "fixNone": "Önerilen bir çözüm yok; görevleri elle değiştir.",
+      "variantFamily": "{{formation}} varyantları",
+      "variantPos": "Mevkisi değişen: {{list}}",
+      "variantShift": "Mevkiler aynı kalır; {{count}} oyuncu yana kayar. Mevki ve rol uyumu değişmez.",
+      "variantFitTitle": "Bu yerdeki oyuncunun yeni mevkideki gücü",
+      "variantFit": "{{name}}: {{a}} → {{b}}",
+      "slotEdit": "Görev ve oyuncu",
+      "mirrorHint": "Plan güçlü kanada göre kurulur: o yanda bek bindirir, öbür yan dengeyi korur.",
+      "presetNote": "“Bu maç” düzeni yalnızca sıradaki maça kurar; kalıcı taktiğin değişmez.",
+      "live": {
+        "permanent": "Kalıcı taktiğe de yaz",
+        "apply": "Uygula",
+        "title": "Tek dokunuşla plan",
+        "shape": "Dizilişi değiştir",
+        "shapeNote": "Sahadaki oyuncular yeni mevkilere uyumlarına göre dağıtılır. Çıkan ya da atılan oyuncu geri dönmez; yedekten oyuncu almak için değişiklik hakkı gerekir.",
+        "after": "Değişiklik bu dakikadan sonraki oyunu etkiler."
+      },
+      "cover": {
+        "men": "Sahada {{count}} oyuncu",
+        "pending": "boşalan mevki var, nasıl kapatılacağını seç",
+        "title": "Eksik kaldın: boşalan bölge",
+        "0": "Yardımcıya bırak",
+        "1": "Hücumdan çek",
+        "2": "Orta sahadan çek",
+        "3": "Boş bırak"
+      },
+      "change": {
+        "title": "Plan değişiklikleri",
+        "start": "Başlangıç: {{plan}}",
+        "at": "{{m}}' {{plan}}",
+        "shape": "{{m}}' {{formation}} · {{plan}}",
+        "rival": "Rakibin planı"
+      }
     }
   },
   "problem": {
+    "variant": "Dizilişin varyantı geçersiz.",
     "formation": "Diziliş geçersiz.",
     "slots": "Sahada 11 oyuncu olmalı.",
     "role": "Bir oyuncunun rolü mevkisine uymuyor.",
@@ -513,6 +727,7 @@
     "contractEnd": "Sözleşme bitişi",
     "asking": "Kulübün istediği",
     "wageDemand": "Maaş beklentisi",
+    "renewDemand": "Yeni sözleşme için maaş talebi",
     "askBreakdown": "Bedelin dökümü",
     "askFactor": "×{{factor}}",
     "askToday": "Bugün istenecek",
@@ -554,6 +769,7 @@
     "compareClear": "Kaldır",
     "forLoan": "Kiralık listesinde",
     "onLoanFrom": "Kiralık · {{club}}",
+    "onLoanExternal": "Kiralık · sahibi kulüp kariyerde yok",
     "preTo": "Ön anlaşma · {{club}}",
     "loanUntil": "Kiralama bitişi",
     "cooldown": "Oyuncu son görüşmede masadan kalktı; bir süre görüşmeyecek.",
@@ -565,6 +781,10 @@
     "offerKind": "Teklif türü",
     "loanHint": "Sezon sonuna kadar kiralama. Maaş payı düştükçe kulübünün kabul etmesi zorlaşır.",
     "foreignFull": "Yabancı oyuncu sınırın dolu; bu oyuncuyu kadrona katamazsın.",
+    "euroRegistration": {
+      "1": "Kıta kupası listen dolu: bu oyuncuyu kupada oynatmak için listeden birini çıkarman gerekir.",
+      "2": "Kıta kupası listen kapalı: bu oyuncu gelecek transfer dönemine kadar kıta kupasında oynayamaz."
+    },
     "caps": "{{caps}} milli maç, {{goals}} gol",
     "compareSummary": "Özet karşılaştırma",
     "cmp": {
@@ -579,6 +799,12 @@
     "deals": "Gerçekleşen işlemler",
     "dealNone": "Serbest",
     "dealEstimate": "(tahmin {{value}})",
+    "dealParts": {
+      "upfront": "peşin {{amount}}",
+      "later": "{{count}} taksitte {{amount}}",
+      "bonus": "koşullu maç bonusu {{amount}}",
+      "sellOn": "sonraki satıştan %{{share}}"
+    },
     "dealKind": {
       "transfer": "Bonservis",
       "free": "Bedelsiz",
@@ -595,6 +821,24 @@
       "verified": "doğrulandı",
       "estimate": "Tahmin:",
       "source": "{{source}} · {{date}}",
+      "sid": "Kaynak kimliği {{sid}}",
+      "kind": {
+        "kap": "KAP bildirimi",
+        "club": "kulüp açıklaması",
+        "federation": "federasyon kaydı",
+        "provider": "veri sağlayıcı",
+        "press": "basın haberi",
+        "estimate": "tahmin",
+        "unreached": "ulaşılamadı"
+      },
+      "terms": {
+        "end": "Sözleşme bitişi",
+        "wage": "Ücret",
+        "verified": "doğrulandı",
+        "estimate": "tahmin (kulübün bütçesi, rol ve emsallere göre)",
+        "endEstimate": "tahmin",
+        "career": "kariyerde imzalandı"
+      },
       "field": {
         "name": "Ad",
         "born": "Doğum yılı",
@@ -642,7 +886,12 @@
       "costApplied": "Oyundaki ücret (açıklanan tutardan)",
       "costEstimate": "Oyundaki bütçe maliyeti (tahmin)",
       "perWeek": "{{amount}} / hafta",
-      "costHint": "Açıklanan tutar net ya da para biriminin kuru bilinmiyor; oyun onu aynen çevirmez, kulübün bütçesine yazılan ücret ayrı bir tahmindir."
+      "costHint": "Açıklanan tutar net ya da para biriminin kuru bilinmiyor; oyun onu aynen çevirmez, kulübün bütçesine yazılan ücret ayrı bir tahmindir.",
+      "rate": "Kur (maliyet hesabında)",
+      "rateValue": "1 € = {{rate}} {{cur}} · kur tarihi {{date}}",
+      "rateUndated": "1 € = {{rate}} {{cur}} · kur tarihi bilinmiyor",
+      "seasonDisclosed": "{{season}} için açıklanan ücret",
+      "notInForce": "Bu açıklama oyuncunun önceki sözleşmesine aittir. Oyuncu sonradan yeni bir sözleşme imzaladı; yürürlükteki ücret ve şartlar yukarıdaki sözleşme bölümündedir, bu açıklamadaki tarife uygulanmaz."
     },
     "rating": {
       "overall": "Genel güç ({{pos}})",
@@ -684,6 +933,19 @@
     "signing": "İmza parası",
     "goalBonus": "Gol bonusu",
     "clause": "Serbest kalma bedeli",
+    "wageSeason": "Haftalık brüt ücret ({{season}})",
+    "nextWage": "{{season}} sezonunda ücret",
+    "steps": "Sezon ücretleri (haftalık brüt)",
+    "step": "{{season}}: {{wage}}",
+    "signingPaid": "İmza parası (bir kez ödenir)",
+    "agentFee": "Menajer ücreti (maaştan ayrı)",
+    "agentValue": "%{{pct}} · {{amount}} / hafta",
+    "option": "Kulübün uzatma opsiyonu",
+    "optionYears": "+{{count}} yıl",
+    "useOption": "Opsiyonu kullan (+{{count}} yıl)",
+    "optionHint": "Opsiyonu kullanırsan aynı sözleşme {{count}} yıl uzar: ücret ve primler değişmez, yeni imza parası ödenmez.",
+    "fromDisclosure": "Ücret açıklanan sözleşmeden gelir; bütçeye uydurmak için değiştirilmez.",
+    "bonusEstimate": "Maç başı ücret ve gol bonusu açıklanmadı: oyunun tahminidir.",
     "extras": "Ek maddeler (imza parası, bonus, serbest kalma)",
     "asks": "Oyuncunun talebi:",
     "patience": "Oyuncunun kalan sabrı: {{count}} öneri.",
@@ -784,7 +1046,19 @@
       "home": "Yerli",
       "foreign": "Yabancı"
     },
-    "rivals": "Diğer talipler: {{clubs}}. Oyuncu paketler arasında seçecek."
+    "rivals": "Diğer talipler: {{clubs}}. Oyuncu paketler arasında seçecek.",
+    "medical": {
+      "in": {
+        "doubt": "Sağlık kontrolü: alıcının muayenesi şüpheli çıkabilir; ikinci muayeneye vakit var, anlaşma yürür.",
+        "noTime": "Sağlık kontrolü: muayene şüpheli çıkar ve dönemin bitmesine ikinci muayene için vakit kalmadı. Kabul edersen alıcı çekilir.",
+        "fail": "Sağlık kontrolü: oyuncu sakatlığı yüzünden muayeneden geçemez. Kabul edersen alıcı çekilir."
+      },
+      "out": {
+        "doubt": "Sağlık kontrolü şüpheli: oyuncu sakat ya da sakatlığa yatkın görünüyor. İmza senin kararın.",
+        "noTime": "Sağlık kontrolü şüpheli ve dönemin bitmesine ikinci muayene için vakit yok. İmzalarsan riski üstlenirsin.",
+        "fail": "Sağlık kontrolü olumsuz: oyuncunun uzun süreli sakatlığı var. İmzalarsan iyileşene kadar oynayamaz."
+      }
+    }
   },
   "offerStatus": {
     "in": {
@@ -844,6 +1118,7 @@
     "apps": "{{count}} maç",
     "noStats": "Henüz istatistik yok.",
     "zonePlayoff": "Play-off hattı",
+    "zoneRelPlayoff": "Düşme play-off'u",
     "tieH2h": "Puan eşitliğinde önce ikili averaja (aralarındaki maçlara) bakılır.",
     "tieGd": "Puan eşitliğinde genel averaja bakılır.",
     "tie": {
@@ -862,7 +1137,7 @@
         "tie": "Puan eşitliği",
         "down": "Düşme",
         "up": "Doğrudan yükselme",
-        "playoff": "Yükselme play-off'u",
+        "playoff": "Play-off",
         "foreign": "Yabancı sınırı",
         "subs": "Oyuncu değişikliği",
         "list": "Kayıt listesi",
@@ -874,10 +1149,15 @@
         "unreached": "Ulaşılamadı"
       },
       "foreignValue": "Kadroda en çok {{count}} yabancı oyuncu.",
+      "relPlayoffValue": "Son düşme sırasındaki kulüp, alt ligin son yükselme sırasındaki kulüple çift maç oynar; kazanan gelecek sezon bu ligde yer alır.",
+      "playoffVsUpperValue": "Son yükselme sırasındaki kulüp, üst ligin son düşme sırasındaki kulübüyle çift maç oynar; kazanan gelecek sezon üst ligde yer alır.",
       "foreignNone": "Yabancı oyuncu sınırı yok.",
       "subsValue": "Maçta {{subs}} değişiklik, kulübede {{bench}} yedek.",
       "listValue": "Kadroda en çok {{count}} oyuncu. Lige ayrı kayıt listesi oyunda yok.",
       "bansValue": "{{count}} sarı kart 1 maç ceza getirir. Kartlar ve cezalar yalnızca bu müsabakada sayılır.",
+      "redValue": "İkinci sarıdan kırmızı {{second}} maç, doğrudan kırmızı {{direct}} maç ceza getirir.",
+      "carryYes": "Sezon bitince sarı kart birikimi silinir; çekilmemiş kırmızı kart cezası yeni sezona taşınır.",
+      "carryNo": "Sezon bitince sarı kart birikimi de çekilmemiş ceza da silinir.",
       "notesTitle": "Gerçek kuraldan farklar",
       "realClubs": "Gerçek ligde {{real}} kulüp var; oyunda {{game}} kulüple oynanır.",
       "note": {
@@ -888,8 +1168,9 @@
         "tieAway": "Gerçek zincirdeki deplasman golü ve play-off oyunda yok.",
         "nonEu": "Gerçekte sınır AB dışı oyuncular içindir; kaynak gösterilemediği için oyundaki sayı tahmindir.",
         "homegrown": "Gerçekte yabancı sınırı yerine kulüpte yetişmiş oyuncu kotası vardır; oyunda uygulanmaz.",
-        "foreign14": "Gerçekte sınır 14 yabancıdır ve en az 4'ü 1 Ocak 2004 ve sonrasında doğmuş olmalıdır. Paketteki kadrolarda çifte vatandaşlar yabancı sayıldığı için oyunda 16 uygulanır.",
-        "bansSeries": "Gerçekte sarı kart cezası sezonun belli haftalarına kadar sayılır; oyunda bütün sezon aynı sınır geçerlidir."
+        "foreign14": "Gerçekte (TFF, 2026-27) A takım listesine Türkiye A Millî Takımı'nda oynama hakkı olmayan en çok 14 oyuncu yazılır; bunların en az 4'ü 1 Ocak 2003 ve sonrasında doğmuş olmalıdır (10+4). Millî takıma uygun çifte vatandaşlar yabancı sayılmaz; paketteki kadrolarda yalnızca bir uyruk bulunduğundan bu oyuncular yabancı görünür, bu yüzden oyunda 16 uygulanır ve yaş koşulu aranmaz.",
+        "bansSeries": "Gerçekte sarı kart cezası sezonun belli haftalarına kadar sayılır; oyunda bütün sezon aynı sınır geçerlidir.",
+        "relPlayoffPath": "Gerçekte alt ligin 3-5. sıradaki kulüpleri önce kendi aralarında oynar, kazanan düşme play-off'una çıkar; oyunda alt ligin üçüncüsü doğrudan çıkar. Gerçekte ilk maç alt lig kulübünün sahasındadır; oyunda üst lig kulübünün."
       },
       "source": "Kaynak: {{source}} · {{date}}",
       "noSource": "Bu lig için kaynak gösterilemedi; bütün başlıklar oyun varsayımıdır."
@@ -989,6 +1270,7 @@
     "expected": "Bu sezon beklenen gelir: {{amount}}",
     "installmentsOwed": "Ödenecek taksitler",
     "installmentsDue": "Alınacak taksitler",
+    "netPosition": "Net konum (kasa − borç − ödenecek + alınacak taksit)",
     "part": {
       "summary": "Özet",
       "ledger": "Gelir-gider",
@@ -1013,6 +1295,8 @@
       "kept": "Kasada bırakılan satış kazancı",
       "give": "Sahibin koyduğu",
       "loan": "Krediye çevrilen",
+      "owed": "Karar günü ödenecek taksitler",
+      "due": "Karar günü alınacak taksitler",
       "sales": "Sezonun satışları / alımları",
       "reasons": {
         "0": "Kasa sahibin tavanını aştı; satış dışı fazlanın bir kısmı çekildi.",
@@ -1024,7 +1308,8 @@
         "6": "Borç kredi sınırının yarısını geçti.",
         "7": "Kıta kupası geliri bu sezonun maaş bütçesine katıldı.",
         "8": "Kriz: bu sezon satıştan para toplamak zorunlu.",
-        "9": "Kasa sahibin sınırları içinde; müdahale yok."
+        "9": "Kasa sahibin sınırları içinde; müdahale yok.",
+        "10": "Karar yalnızca kasaya bakılarak verilmedi: ödenecek taksitler çekilebilir fazladan düşüldü, açık ve mali durum alınacak taksitler de sayılarak değerlendirildi."
       }
     },
     "warned": "Geçen sezon maaş/gelir sınırı aşıldı: bu sezonun transfer bütçesi yarıya indirildi.",
@@ -1062,7 +1347,8 @@
     "facilities": "Tesisler",
     "signing": "İmza ve fesih",
     "otherOut": "Diğer gider",
-    "interest": "Faiz"
+    "interest": "Faiz",
+    "agent": "Menajer ücretleri"
   },
   "match": {
     "preHint": "Maça çıkmadan önce ilk 11'i ve taktiği gözden geçirebilirsin. Hızlı sonuç maçı anlatımsız oynatır.",
@@ -1309,6 +1595,10 @@
       "{{club}} oyun anlayışını değiştirdi.",
       "{{club}} kulübesinden yeni talimat geldi."
     ],
+    "planChange": [
+      "{{club}} oyun planını değiştirdi: {{plan}}.",
+      "{{club}} artık {{plan}} planıyla oynuyor."
+    ],
     "ownGoal": [
       "{{p}} topu kendi kalesine gönderdi! Gol {{other, dative}} yazıldı.",
       "Talihsiz an: {{p}} kendi kalesine attı."
@@ -1413,6 +1703,22 @@
       "planLong": [
         "{{club}} topu daha direkt oynayacak; {{other}} son maçlarında yüksek pres yaptı.",
         "{{club}} planı: prese karşı daha uzun paslar."
+      ],
+      "planSwitch": [
+        "{{club}} oyun planını değiştirdi.",
+        "{{club}} kulübesi maçın gidişine göre plan değiştirdi."
+      ],
+      "holdPress": [
+        "{{club}} topu ağır çevirdiğini gördü ve önde basmaya başladı.",
+        "{{club}} rölantiye karşılık verdi: pres yukarı taşındı."
+      ],
+      "holdWait": [
+        "{{club}} topu ağır çevirdiğini gördü, yerinde bekliyor.",
+        "{{club}} baskıya çıkmadı; hatlarını bozmadan bekliyor."
+      ],
+      "planGuess": [
+        "{{club}} son maçlarına bakarak nasıl oynayacağını tahmin etti.",
+        "{{club}} planını son maçlarında gördüklerine göre kurdu."
       ]
     },
     "normalEnd": [
@@ -1487,6 +1793,14 @@
       "title": "Teklif süresi doldu",
       "body": "{{player}} için açık olan teklif sonuçlanmadan kapandı."
     },
+    "medicalFailed": {
+      "title": "Sağlık kontrolü: transfer olmadı",
+      "body": "{{player}}, {{club}} kulübünün sağlık kontrolünden geçemedi. Alıcı teklifini geri çekti; oyuncu kadronda kalıyor, para el değiştirmedi."
+    },
+    "medicalNoTime": {
+      "title": "Sağlık kontrolü: vakit yetmedi",
+      "body": "{{player}} için {{club}} kulübünün muayenesi şüpheli çıktı ve transfer döneminin bitmesine ikinci muayene için vakit kalmadı. Alıcı teklifini geri çekti; oyuncu kadronda kalıyor."
+    },
     "seasonEnd": {
       "title": "Sezon bitti",
       "body": "{{comp}} sezonunu {{pos}}. sırada tamamladın. Sezon özetinde şampiyonu, yükselen ve düşen takımları, ödülleri görebilirsin."
@@ -1514,6 +1828,10 @@
     "recovered": {
       "title": "{{player}} iyileşti",
       "body": "{{player}} sakatlığını atlattı; yeniden oynayabilir."
+    },
+    "illness": {
+      "title": "{{player}} hastalandı",
+      "body": "{{player}} hastalandı; yaklaşık {{days}} gün takımdan uzak kalacak. Döndüğünde zayıf düşmüş (kondisyonu düşük) ve maç eksiğiyle gelir; hastalık yeniden sakatlanma riskini artırmaz."
     },
     "trainingInjury": {
       "title": "{{player}} antrenmanda sakatlandı",
@@ -1558,6 +1876,14 @@
     "loanReturned": {
       "title": "{{player}} kiralıktan döndü",
       "body": "{{player}} için {{club}} ile yapılan kiralama sona erdi."
+    },
+    "loanReturnedOwner": {
+      "title": "{{player}} sahibi kulübüne döndü",
+      "body": "Kiralama bitti: {{player}}, sahibi {{club}} kulübüne döndü. {{club}} bu kariyerde yüklü değil; oyuncu kadrodan çıktı."
+    },
+    "loanReturnedAbroad": {
+      "title": "{{player}} sahibi kulübüne döndü",
+      "body": "Kiralama bitti: {{player}} sahibi kulübüne döndü. Sahibi kulüp bu kariyerde yüklü değil; oyuncu kadrodan çıktı."
     },
     "preContractLeft": {
       "title": "{{player}} ayrıldı",
@@ -1610,6 +1936,10 @@
     "wageRule": {
       "title": "Maaş/gelir sınırı aşıldı",
       "body": "Geçen sezon maaşlar işletme gelirinin %{{ratio}} kadarına ulaştı (sınır %{{limit}}). Bu sezonun transfer bütçesi yarıya indirildi."
+    },
+    "seasonWages": {
+      "title": "Sözleşme ücretleri yeni sezona geçti",
+      "body": "Sözleşmeleri gereği {{count}} oyuncunun haftalık ücreti yeni sezonda değişti. Haftalık maaş yükündeki toplam fark: {{amount}}. Ayrıntı oyuncuların sözleşme sekmesindedir."
     },
     "projectDone": {
       "title": "Tesis yatırımı tamamlandı",
@@ -1747,6 +2077,22 @@
       "title": "Play-off finali kaybedildi",
       "body": "Finalde {{opp}} karşısında kaybettin; {{comp}} bileti rakibe gitti. Kulüp gelecek sezon aynı ligde kalıyor."
     },
+    "relPlayoffStayed": {
+      "title": "Düşme play-off'u kazanıldı: ligde kaldın",
+      "body": "{{opp}} karşısında turu geçtin. Kulüp gelecek sezon da {{comp}}'de oynayacak."
+    },
+    "relPlayoffUp": {
+      "title": "Play-off kazanıldı: {{comp}} yolu açıldı!",
+      "body": "Üst ligin kulübü {{opp}} karşısında turu geçtin. Kulüp gelecek sezon {{comp}}'de oynayacak."
+    },
+    "relPlayoffMissed": {
+      "title": "Play-off kaybedildi",
+      "body": "{{opp}} ligde kaldı; {{comp}} bileti alınamadı. Kulüp gelecek sezon aynı ligde oynayacak."
+    },
+    "relPlayoffDown": {
+      "title": "Düşme play-off'u kaybedildi",
+      "body": "{{opp}} karşısında elendin. Kulüp gelecek sezon {{comp}}'den bir alt ligde oynayacak."
+    },
     "pledgeKept": {
       "title": "Basına verdiğin söz tutuldu",
       "body": "{{player}} ilk 11'de sahaya çıktı ve {{reaction}}. Soyunma odasında {{mates}} oyuncu sözünün arkasında durduğunu gördü; {{journalist}} bunu not etti."
@@ -1796,6 +2142,11 @@
       "busy": "Oyun şu anda başka bir işlemle meşgul."
     },
     "reason": {
+      "plan": "Geçersiz oyun planı.",
+      "cover": "Geçersiz boşluk kapatma seçimi.",
+      "lock": "Bu mevkinin görevi kilitlenemez.",
+      "fix": "Uygulanacak bir çözüm önerisi yok.",
+      "undo": "Geri alınacak bir taktik değişikliği yok.",
       "budget": "Transfer bütçesi bu teklife yetmiyor.",
       "contract": "Sözleşme koşulları geçersiz.",
       "fee": "Teklif tutarı geçersiz.",
@@ -1818,6 +2169,8 @@
       "onLoan": "Kiralıktaki oyuncu için bu işlem yapılamaz.",
       "preSigned": "Oyuncu başka bir kulüple ön anlaşma imzaladı.",
       "preTooEarly": "Ön anlaşma için sözleşmenin son altı ayı beklenmeli.",
+      "clubOption": "Kulübünün uzatma opsiyonu olan oyuncuyla ön anlaşma yapılamaz.",
+      "noOption": "Bu sözleşmede kullanılabilecek bir uzatma opsiyonu yok.",
       "terms": "Anlaşma şartları geçersiz.",
       "loanLimit": "Kiralık oyuncu sınırına ulaştın.",
       "wageBudget": "Maaş bütçesi buna yetmiyor.",
@@ -2084,8 +2437,8 @@
       "title": "Kıta listesi: {{count}} / {{max}}",
       "show": "Göster",
       "hide": "Gizle",
-      "hintOpen": "Lig aşamasından itibaren kıta maçlarında yalnızca listedeki {{max}} oyuncu ile {{age}} yaş ve altındaki gençler oynar. Liste ilk lig aşaması maçına kadar ve transfer dönemlerinde değişir.",
-      "hintClosed": "Liste şu an kapalı; kış transfer döneminde yeniden açılır. Listede olmayanlardan yalnızca {{age}} yaş ve altındakiler oynayabilir.",
+      "hintOpen": "Lig aşamasından itibaren kıta maçlarında yalnızca listedeki {{max}} oyuncu ile {{year}} ve sonrasında doğmuş gençler oynar. Liste ilk lig aşaması maçına kadar ve transfer dönemlerinde değişir.",
+      "hintClosed": "Liste şu an kapalı; kış transfer döneminde yeniden açılır. Listede olmayanlardan yalnızca {{year}} ve sonrasında doğmuş olanlar oynayabilir.",
       "on": "Listede",
       "off": "Liste dışı",
       "youth": "Genç, liste gerekmez"
@@ -2152,7 +2505,19 @@
       }
     },
     "reachedIn": "{{stage}} ({{cup}})",
-    "noteLine": "{{text}} ({{delta}})"
+    "noteLine": "{{text}} ({{delta}})",
+    "sources": {
+      "since": "Güven değişimlerinin kaynağı ({{date}} tarihinden bu yana)",
+      "count": "{{count}} kayıt",
+      "name": {
+        "0": "Lig hedefi",
+        "1": "Avrupa",
+        "2": "Kupa",
+        "3": "Mali durum",
+        "4": "Sözler",
+        "5": "Basın"
+      }
+    }
   },
   "press": {
     "title": "Basın toplantısı",
@@ -2184,7 +2549,9 @@
       "17": "{{player}} kırmızı kart gördü ve takımını eksik bıraktı. Ona ne diyeceksiniz?",
       "18": "{{player}} {{club}} kulübüne satıldı. Taraftar soruyor: onu neden gönderdiniz?",
       "19": "{{player}} için 'kalacak' demiştiniz, oyuncu ayrıldı. Sözünüz ne oldu?",
-      "20": "{{player}} için söz vermiştiniz; oyuncu {{why}} nedeniyle oynayamadı. Sözünüz hâlâ geçerli mi?"
+      "20": "{{player}} için söz vermiştiniz; oyuncu {{why}} nedeniyle oynayamadı. Sözünüz hâlâ geçerli mi?",
+      "21": "{{minute}}. dakikada skor {{score}} iken {{plan}} planına geçtiniz; {{goal}}. dakikada gol yediniz. Bu değişikliği nasıl değerlendiriyorsunuz?",
+      "22": "{{minute}}. dakikada skor {{score}} iken {{plan}} planına geçtiniz; {{goal}}. dakikada gol geldi. Değişikliğin maça etkisi ne oldu?"
     },
     "tone": {
       "0": {
@@ -2286,6 +2653,16 @@
         "0": "Söz geçersiz, yeni duruma göre karar veririm",
         "1": "Durumu görürüz",
         "2": "Döndüğü ilk maçta oynayacak"
+      },
+      "21": {
+        "0": "Oyuncular planı uygulayamadı",
+        "1": "Kayıtlara bakıp değerlendireceğiz",
+        "2": "Karar benimdi, arkasındayım"
+      },
+      "22": {
+        "0": "Oyuncuların işi",
+        "1": "Kayıtlara bakıp değerlendireceğiz",
+        "2": "Değişiklik işe yaradı"
       }
     },
     "replyHint": {
@@ -2358,6 +2735,16 @@
         "0": "Sözü geri çekersin: söz kapanır, {{player}} kırılır ve {{journalist}} bunu not eder.",
         "1": "Söz olduğu gibi kalır: {{player}} döndüğü ilk maçta ilk 11'de çıkmalı.",
         "2": "Sözü yinelersin: {{player}} güven tazeler, {{journalist}} bunu kaydeder. Döndüğü ilk maçta ilk 11'de çıkmalı."
+      },
+      "21": {
+        "0": "Liderler ve kadro suçun kendilerine kesildiğini düşünür.",
+        "1": "Hiçbir şeyi değiştirmez.",
+        "2": "Liderler ve kadro arkasında durduğunu görür, {{journalist}} açık sözlülüğünü not eder; yönetim bunu bir hata kabulü sayar."
+      },
+      "22": {
+        "0": "Liderler ve kadro sahiplenildiğini görür.",
+        "1": "Hiçbir şeyi değiştirmez.",
+        "2": "Yönetim kararı sana yazar; liderler payın sende kalmasını sevmez, {{journalist}} bu iddiayı fazla bulur."
       }
     },
     "asks": "{{journalist}} soruyor",
@@ -2413,7 +2800,9 @@
         "17": "{{player}} kırmızı kart",
         "18": "{{player}} satışı",
         "19": "{{player}} için tutulmayan 'kalacak' sözü",
-        "20": "{{player}} için ertelenen söz"
+        "20": "{{player}} için ertelenen söz",
+        "21": "{{club}} maçında koruyan plana geçiş ve yenen gol",
+        "22": "{{club}} maçında hücum planına geçiş ve atılan gol"
       },
       "postponed": "{{player}}: {{why}} nedeniyle ertelendi, en geç {{date}} ilk 11'de ({{journalist}})",
       "claim": "Maç önü iddiası"
@@ -2440,10 +2829,29 @@
     "group": {
       "0": "Yeni transferler",
       "1": "Kadro dışı kalan yıldızlar",
-      "2": "Genç oyuncular"
+      "2": "Genç oyuncular",
+      "3": "Kaptan"
     },
     "groupMore": "ve {{count}} oyuncu daha",
-    "audienceHint": "Kadroya dönük yanıtı yeni transferler, kadro dışı kalan yıldızlar ve gençler kendi durumlarına göre karşılar."
+    "audienceHint": "Kadroya dönük yanıtı yeni transferler, kaptan, kadro dışı kalan yıldızlar ve gençler kendi durumlarına göre karşılar.",
+    "planNote": {
+      "title": "Maç kaydı",
+      "change": "{{minute}}. dk: {{plan}} ({{formation}}), skor {{score}}",
+      "changeNoForm": "{{minute}}. dk: {{plan}}, skor {{score}}",
+      "goal": {
+        "0": "{{minute}}. dk: rakip golü · maç sonucu {{final}}",
+        "1": "{{minute}}. dk: senin golün · maç sonucu {{final}}"
+      },
+      "watched": {
+        "0": "Rakibin ceza sahası girişleri ve şutları",
+        "1": "Takımının ceza sahası girişleri ve şutları"
+      },
+      "before": "Değişiklikten önceki {{n}} dk",
+      "after": "Değişiklikten gole kadar",
+      "counts": "{{entries}} giriş · {{shots}} şut",
+      "caveat": "Kayıt yalnızca sırayı gösterir; golü tek başına plan değişikliğine bağlamaz.",
+      "earlier": "{{journalist}}, {{date}} tarihinde {{club}} maçındaki plan değişikliğini de sormuştu. Yanıtın: \"{{reply}}\""
+    }
   },
   "news": {
     "title": "Haberler",
@@ -2455,10 +2863,14 @@
     "champion": "{{comp}}: şampiyon {{club}}.",
     "cupWinner": "{{cup}} şampiyonu: {{club}}.",
     "cupWinnerPens": "{{cup}} şampiyonu: {{club}}. Finalde {{opp}} karşısında penaltılarla {{won}}–{{lost}} kazandı.",
-    "intlChampion": "Uluslar Ligi: şampiyon {{nation}}.",
+    "intlChampion": "Kıta turnuvası: şampiyon {{nation}}.",
+    "intlWorldChampion": "Dünya turnuvası: şampiyon {{nation}}.",
     "playerOfMonth": "{{comp}}: ayın oyuncusu {{player}} ({{club}}).",
     "playoffStart": "{{comp}} play-off'u belli oldu: {{clubs}}.",
     "playoffWinner": "{{club}}, play-off finalinde {{opp}} karşısında kazandı ve {{comp}} biletini aldı.",
+    "relPlayoffStart": "{{comp}} düşme play-off'u: {{club}} ile alt ligden {{opp}} çift maç oynayacak.",
+    "relPlayoffStays": "{{club}}, düşme play-off'unda {{opp}} karşısında kazandı ve {{comp}}'de kaldı.",
+    "relPlayoffUp": "{{club}}, düşme play-off'unda {{opp}} karşısında kazandı ve {{comp}}'e çıktı.",
     "pledgeBroken": "{{journalist}}: \"{{club}} menajeri {{player}} için verdiği sözü tutmadı.\""
   },
   "dynamics": {
@@ -2622,30 +3034,36 @@
       "fixtures": "Maçlar",
       "squad": "Kadro"
     },
-    "league": "Uluslar Kupası elemeleri {{season}}",
+    "league": "Millî takım elemeleri {{season}}",
     "nation": "Ülke",
     "col": {
       "p": "O",
       "gd": "Av",
       "pts": "P"
     },
-    "format": "Elemeler iki sezon sürer; puanlar birikir. Milli aralarda birer maç günü oynanır, ilk sezonun haziranında iki maç daha var. İkinci sezonun yazında ilk dört turnuvaya çıkar: yarı final ve final. Yaz maçlarından sonra oyuncular izne çıkar; turnuva oynayan sezon öncesi kampına geç katılır.",
+    "format": "Dört sezonluk dönem: elemeler iki sezon sürer, puanlar birikir; ilk döngü kıta turnuvasına, sonraki dünya turnuvasına çıkar. Millî aralarda birer maç günü oynanır; döngünün ilk yazı dinlenme yazıdır (haziranda iki eleme maçı, kısa izin). Kıta turnuvasında ilk dört yarı final ve final oynar. Dünya turnuvasında ilk dörde başka kıtalardan dört konuk katılır: çeyrek final, yarı final, final. Turnuva oynayan oyuncular izne çıkar ve sezon öncesi kampına geç katılır; dünya turnuvasının izni daha uzundur.",
     "history": "Şampiyonlar",
     "noHistory": "Henüz tamamlanan turnuva yok.",
     "runnerUp": "Finalist: {{nation}}",
     "stage": {
       "0": "Eleme",
       "1": "Yarı final",
-      "2": "Final"
+      "2": "Final",
+      "3": "Çeyrek final"
     },
     "tbd": "Belli değil",
     "pens": "pen.",
     "squadOf": "{{nation}} aday kadrosu",
     "playerLine": "{{club}} · {{caps}} maç, {{goals}} gol",
     "called": "Kadrondan {{count}} oyuncu milli takım aday kadrosunda.",
-    "cycle": "Eleme döngüsü {{from}}–{{to}} · {{phase}}/{{phases}}. sezon.",
-    "summerFinals": "{{year}} yazı: turnuva (yarı final ve final).",
-    "summerQual": "{{year}} yazı: eleme maçları, turnuva yok."
+    "cycle": "{{from}}–{{to}} eleme döngüsü · {{phase}}/{{phases}}. sezon.",
+    "summerFinals": "{{year}} yazı: kıta turnuvası (yarı final ve final).",
+    "summerQual": "{{year}} yazı: dinlenme yazı (yalnız eleme maçları, turnuva yok).",
+    "summerWorld": "{{year}} yazı: dünya turnuvası (çeyrek final, yarı final ve final).",
+    "kind": {
+      "0": "Kıta turnuvası",
+      "1": "Dünya turnuvası"
+    }
   },
   "records": {
     "title": "Kariyer ve rekorlar",
@@ -2742,7 +3160,8 @@
     },
     "half": {
       "0": "1. yarı",
-      "1": "2. yarı"
+      "1": "2. yarı",
+      "2": "Uzt."
     },
     "total": "Toplam",
     "alert": {
@@ -2775,7 +3194,11 @@
       "easePress": "Uzun topların presi aşınca baskıyı gevşetti",
       "planPress": "Maç planı: kısa pasla çıktığın için önde baskı",
       "planLine": "Maç planı: uzun oynadığın için savunma çizgisi geride",
-      "planLong": "Maç planı: yüksek presine karşı daha direkt oyun"
+      "planLong": "Maç planı: yüksek presine karşı daha direkt oyun",
+      "planSwitch": "Oyun planını değiştirdi",
+      "holdPress": "Rölantini pas trafiğinden okudu, önde bastı",
+      "holdWait": "Rölantini pas trafiğinden okudu, yerinde bekledi",
+      "planGuess": "Maç planı: son maçlarından oyununu tahmin etti"
     },
     "none": "Henüz tehlikeli giriş yok.",
     "minutes": "Dakikalar: {{list}}",
@@ -2857,10 +3280,25 @@
     "sectionEmpty": "Kayıt yok.",
     "observed": {
       "match": "Gözlem: {{of}} pasının {{n}} tanesi uzun toptu.",
+      "hold": "Gözlem: {{of}} pasının {{n}} tanesi kısa ve güvenliydi.",
       "history": "Gözlem: sahada izlenen son {{of}} maçının {{n}} tanesi.",
       "flank": "Gözlem: son {{of}} tehlikeli girişin {{n}} tanesi o kanattan geldi.",
       "profile": "Sahada izlenen maç yok; karar hocanın bilinen oyun anlayışına dayanıyor."
-    }
+    },
+    "replayLegendMove": "Beyaz top pası, yeşil nokta koşanı, kırmızı nokta eşleşen savunmacıyı gösterir; kesikli sarı çizgi kayıttaki savunma hattıdır. Konumlar motorun o oyuncu için hesapladığı yerleşimdir; kaydedilmeyen oyuncu çizilmez.",
+    "replayNoSpot": "{{name}} için konum kaydedilmedi: bu pozisyonda onun yeri üzerine bir hata teşhisi yapılmaz.",
+    "replayLine": "Kesikli sarı çizgi: savunan takımın o andaki savunma hattı (ofsayt çizgisi).",
+    "phasePick": "Değişiklikten önce ya da sonra",
+    "phase": {
+      "0": "Hepsi",
+      "1": "Dk {{m}} öncesi",
+      "2": "Dk {{m}} sonrası"
+    },
+    "beforeTag": "Önce",
+    "afterTag": "Sonra",
+    "showAfter": "{{flank}}: sonraki girişler",
+    "offsideTitle": "Ofsaytlar",
+    "offsideLine": "{{name}} ofsayta düştü."
   },
   "brief": {
     "leg": {
@@ -2915,6 +3353,10 @@
       "rolePlus": "Asa göre {{what}} daha iyi.",
       "roleMinus": "Asa göre {{what}} daha zayıf.",
       "roleBoth": "Asa göre {{plus}} daha iyi, {{minus}} daha zayıf.",
+      "planLoadUp": "Seçili plan (tempo, pres, karşı baskı) dengeli plandan %{{load}} daha yorucu: oynayanların sonraki maça giriş kondisyonu bu yükle hesaplandı.",
+      "planLoadDown": "Seçili plan (tempo, pres, karşı baskı) dengeli plandan %{{load}} daha az yorucu: oynayanların sonraki maça giriş kondisyonu bu yükle hesaplandı.",
+      "rolePrep": "Maç hazırlığı %{{sharp}}.",
+      "rolePrepLearning": "Maç hazırlığı %{{sharp}}; bu mevkiyi antrenmanda çalışıyor.",
       "style": {
         "0": "hızı",
         "1": "gücü ve hava topu",
@@ -2923,8 +3365,10 @@
         "4": "bitiriciliği",
         "5": "dayanıklılığı"
       },
-      "relapse": "{{name}} sakatlıktan döneli {{days}} gün oldu, maç hazırlığı %{{sharp}}. Maç eksiği yüzünden tekrar sakatlanma riski +%{{risk}} (yorgunluk riskinden ayrı).",
+      "relapse": "{{name}} sakatlıktan döneli {{days}} gün oldu. Sağlık: kondisyon %{{cond}}. Maç eksiği: maç hazırlığı %{{sharp}}. Yeniden sakatlanma riski: +%{{risk}} (maç eksiğinden; yorgunluk riskinden ayrı).",
+      "illness": "{{name}} hastalıktan döneli {{days}} gün oldu. Sağlık: kondisyon %{{cond}} (hastalık zayıf düşürdü). Maç eksiği: maç hazırlığı %{{sharp}}. Yeniden sakatlanma riski: hastalık bu riski artırmaz.",
       "relapseShort": "Sakatlıktan döneli {{days}} gün: tekrar sakatlanma riski +%{{risk}}",
+      "illnessShort": "Hastalıktan döneli {{days}} gün: kondisyon %{{cond}}, maç hazırlığı %{{sharp}}",
       "risk": "Sonraki maçta yorgunluk sakatlığı riski: oynarsa +%{{plays}}, dinlenirse +%{{rests}}"
     },
     "payoff": {

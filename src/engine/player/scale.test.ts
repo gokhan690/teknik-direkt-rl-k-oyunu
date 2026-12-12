@@ -6,6 +6,7 @@ import { EngineError } from '../model/errors';
 import { A, ATTR_KEYS, P } from '../model/attrs';
 import type { GameState, Player } from '../model/state';
 import { createGame } from '../sim/newGame';
+import { startRoster } from '../world/startRoster';
 import { runQuery } from '../sim/queries';
 import { toAttr, toOverall } from '../views/common';
 import { bestPosition, computeCa, positionRating, ratingAt } from './rating';
@@ -66,8 +67,12 @@ describe('A3 — güç ölçeği', () => {
       if (p.ca !== Math.round(ovrToCa(entry.ovr!))) caOff++;
       expect(p.ca).toBe(Math.round(computeCa(p.attrs, p.pos)));
     }
-    // 5087 paket oyuncusundan 8'inin eski kulübü pakette yok: 1 Temmuz 2026 başlangıcında dünyada değiller (A2).
-    expect(n).toBe(5079);
+    // Kulübüne 1 Temmuz 2026'dan sonra gelen ve eski kulübü pakette olmayan oyuncular başlangıçta dünyada değildir (A2).
+    // Sayı paketten türetilir (taban pakette 5087 − 8 = 5079): kaynakla işlenen her yeni geliş onu değiştirir.
+    const absent = startRoster(DEFAULT_PACK, world.meta.startDay).absent;
+    expect(entries.size).toBeGreaterThanOrEqual(5087);
+    expect(n).toBe(entries.size - absent);
+    expect(n).toBeGreaterThan(4900);
     expect(off).toBe(0);
     expect(caOff).toBe(0);
   });
@@ -82,7 +87,8 @@ describe('A3 — güç ölçeği', () => {
     const g = start({ nations: [0, 1, 2, 3, 4, 5], clubId: p.clubId! });
     const view = runQuery(g, 'player', { id: g.players.find((x) => x.data?.key === p.data!.key)!.id });
     expect(view).toMatchObject({ own: true, ovr: 88, ovrHi: 88 });
-    expect(view.data).toMatchObject({ packOvr: 88, birthdayEstimated: true, measured: [] });
+    // Doğum günü TFF futbolcu sayfasından girildi (29.12.1998): artık tahmin değildir.
+    expect(view.data).toMatchObject({ packOvr: 88, birthdayEstimated: false, measured: [] });
     expect(view.posOvr[view.bestPos]).toBe(88);
   });
 

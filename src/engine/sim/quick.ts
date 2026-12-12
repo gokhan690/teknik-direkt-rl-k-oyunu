@@ -11,7 +11,7 @@
 
 import { BALANCE } from '../balance';
 import { coachOf } from '../career/managers';
-import { applyCupResult, applyLeagueResult, fixtureRules, isNeutral, tieContext } from '../comp/cup';
+import { applyCupResult, applyLeagueResult, fixtureRules, isNeutral, tieContext, wipeYellowsAfter } from '../comp/cup';
 import { stakeOutcome } from '../comp/tie';
 import { clamp, exp } from '../core/detMath';
 import { poisson } from '../core/dist';
@@ -20,11 +20,13 @@ import { earn, L, spend } from '../finance/ledger';
 import { attendance, matchdayIncome } from '../finance/tickets';
 import { penSideOfPlayers } from '../match/shootout';
 import { A, H, P, POS_LINE } from '../model/attrs';
-import type { Club, Fixture, GameState, Player, PlayerStats } from '../model/state';
+import type { Club, Fixture, GameState, Player, PlayerStats, Tactic } from '../model/state';
 import { injuryDays, pickInjuryKind, relapseFactor } from '../player/injury';
-import { bookCards, fixtureComp, fixtureDisc, fixtureScope, recordMatch, serveBan, statLine, yellowLimitOf } from '../player/stats';
+import { bookCards, cardRulesOf, fixtureComp, fixtureDisc, fixtureScope, recordMatch, serveBan, statLine, yellowLimitOf } from '../player/stats';
 import { physioFactor } from '../staff/staff';
+import { condFactor, staminaFactor } from './planLoad';
 import { selectionScore } from '../tactics/select';
+import { pressFreshness } from '../tactics/shape';
 import { noteAppearance } from '../transfer/deal';
 import { canPlay, squadOf } from '../world/lookup';
 import { bump } from './matchday';
@@ -47,6 +49,61 @@ const DEFEND_POS: readonly number[] = [P.DC, P.DM, P.DL, P.DR];
 /** Bir mevkiye aday olmak için gereken en düşük yatkınlık (0..20). */
 const MIN_FAMILIARITY = 10;
 
+/**
+ * Oyun planının hızlı maçtaki karşılığı. Plan adından değil taktiğin kendisinden (takım ayarları ve oyuncu
+ * hareketleri) okunur; elle kurulan "Özel" taktik de aynı ölçüyle değerlendirilir. Varsayılan ayarlarda hepsi 0'dır.
+ * `open`: öne atılan oyuncu ve alınan risk (−1 kapalı … +1 açık); `pace`: oyunun hızı (−1 rölanti … +1 hızlı);
+ * `press`: önde baskı (−1 … +1); `counter`: kontra beklentisi (0/1).
+ */
+export interface QuickStyle {
+  open: number;
+  pace: number;
+  press: number;
+  counter: number;
+}
+
+const NO_STYLE: QuickStyle = { open: 0, pace: 0, press: 0, counter: 0 };
+
+export function quickStyle(tactic: Tactic): QuickStyle {
+  let run = 0;
+  let hunt = 0;
+  let n = 0;
+  for (const slot of tactic.slots) {
+    if (slot.pos === P.GK) continue;
+    run += slot.mv[0]! - 1;
+    hunt += slot.mv[3]! - 1;
+    n++;
+  }
+  if (n > 0) {
+    run /= n;
+    hunt /= n;
+  }
+  const W = Q.style.mix;
+  const risk = tactic.risk - 2;
+  return {
+    open: clamp(((tactic.mentality - 3) / 2) * W[0]! + run * W[1]! + risk * W[2]!, -1, 1),
+    pace: clamp((tactic.tempo - 2) * W[3]! + (tactic.passing - 2) * W[4]! + risk * W[5]!, -1, 1),
+    press: clamp((tactic.pressing - 2) * W[6]! + (tactic.defLine - 2) * W[7]! + hunt * W[8]! + tactic.counterPress * W[9]!, -1, 1),
+    counter: tactic.counter ? 1 : 0,
+  };
+}
+
+/**
+ * Planın gol beklentisine etkisi (logaritmik): [kendi golü, rakibin golü]. Açılan takım iki kaleye de gol getirir,
+ * rölanti iki kalede de azaltır: kimseye güç ya da galibiyet primi vermez, yalnızca maçın biçimini değiştirir.
+ * Önde baskı diriyken kazandırdığı kadar açık verir; yorgun takımda (`fresh` < 1) kazancı düşer, açığı büyür.
+ * Kontra bekleyen takım ancak rakip açıldığında (`rival` > 0) kazanır.
+ */
+function styleEffect(style: QuickStyle, fresh: number, rival: number): [number, number] {
+  const T = Q.style;
+  const both = T.open * style.open + T.pace * style.pace;
+  const press = T.press * style.press;
+  return [
+    both + (press > 0 ? press * fresh : press) + T.counter * style.counter * Math.max(0, rival),
+    both + (press > 0 ? press * (2 - fresh) : press),
+  ];
+}
+
 export interface QuickSide {
   /** İlk 11: [0] kaleci (varsa), sonra dizilişin mevki sırasıyla. */
   eleven: Player[];
@@ -55,6 +112,8 @@ export interface QuickSide {
   /** Yedek kulübesi: önce (varsa) kaleci, sonra en iyiler. */
   bench: Player[];
   strength: number;
+  /** Kulübün taktiğinden okunan plan karşılığı (verilmezse nötr). */
+  style?: QuickStyle;
 }
 
 /**
@@ -120,7 +179,7 @@ export function quickSide(state: GameState, club: Club, benchSize = 9, disc = 0)
   }
   let sum = 0;
   for (let i = 0; i < 11; i++) sum += eleven[i]?.ca ?? MISSING_CA;
-  return { eleven, pos, bench, strength: sum / 11 };
+  return { eleven, pos, bench, strength: sum / 11, style: quickStyle(club.tactic) };
 }
 
 /** Maçta süre alan oyuncu: oynadığı mevki ve sahada olduğu dakika aralığı [from, to). */
@@ -182,11 +241,24 @@ function power(team: Team, minute: number): number {
   let n = 0;
   for (const x of team.parts) {
     if (!onPitch(x)) continue;
-    sum += x.p.ca * (!x.started && minute - x.from < Q.freshFor ? 1 + Q.fresh : 1);
+    // Maça yorgun giren daha az verir (tam motorun kondisyon çarpanı): önceki maçın planı burada hissedilir.
+    sum += x.p.ca * condFactor(x.p.cond) * (!x.started && minute - x.from < Q.freshFor ? 1 + Q.fresh : 1);
     n++;
   }
   const missing = Math.max(0, 11 - team.side.eleven.length);
   return (sum + MISSING_CA * missing) / Math.max(1, n + missing);
+}
+
+/** Sahadakilerin ortalama kondisyonundan presin diriliği (0..1); maç içi yorgunluk dakikayla eklenir. */
+function pressFresh(team: Team, minute: number): number {
+  let sum = 0;
+  let n = 0;
+  for (const x of team.parts) {
+    if (!onPitch(x)) continue;
+    sum += x.p.cond - Q.style.tire * (minute - x.from);
+    n++;
+  }
+  return n > 0 ? pressFreshness(sum / n) : 1;
 }
 
 function menOn(team: Team): number {
@@ -451,7 +523,16 @@ export function playQuick(
     }
     const strength = ((power(teams[0], t0) - power(teams[1], t0)) * Q.strength) / 2;
     const stance = [posture(teams[0], t0, diff[0]!), posture(teams[1], t0, diff[1]!)];
-    const half = Q.halfGoals[t0 >= 45 ? 1 : 0]!;
+    // Oyun planının karşılığı: skor duruşuna eklenir (nötr taktikte tam 0).
+    for (let s = 0; s < 2; s++) {
+      const style = teams[s]!.side.style;
+      if (!style) continue;
+      const plan = styleEffect(style, pressFresh(teams[s]!, t0), teams[1 - s]!.side.style?.open ?? 0);
+      stance[s]![0] += plan[0];
+      stance[s]![1] += plan[1];
+    }
+    // Kalite düzeyi: iyi kadroların maçında daha çok gol olur (tam motorun ölçülen eğilimi; bkz. balance `level`).
+    const half = Q.halfGoals[t0 >= 45 ? 1 : 0]! * exp(Q.level * ((power(teams[0], t0) + power(teams[1], t0)) / 2 - Q.levelMid));
     for (let s = 0; s < 2; s++) {
       const o = 1 - s;
       // Dilim içinde eksilen oyuncu yarım sayılır.
@@ -509,18 +590,64 @@ interface MatchScope {
   comp: number;
   disc: number;
   yellowLimit: number;
+  /** Yarışmanın o sezonki kırmızı kart cezası [ikinci sarı, doğrudan] ve taşınma kuralı. */
+  redBan: readonly number[];
+  carryRed: boolean;
 }
 
-/** Gollerin sahipleri: her gol, dakikasında sahada olanlar arasından mevki ve beceriye göre dağıtılır. */
-export function quickCredits(rng: Rng, parts: readonly QuickPart[], minutes: readonly number[]): { scored: number[]; assisted: number[] } {
+/**
+ * Duran top golünün sahibi: belirlenmiş atıcı o dakikada sahadaysa o, değilse sahadaki en iyi duran topçu (kaleci
+ * ve kaleye geçen oyuncu kendiliğinden seçilmez); kimse yoksa -1. Tam motorla aynı kural (bkz. match/engine.ts `bestSlot`).
+ */
+function setPieceTaker(parts: readonly QuickPart[], minute: number, preferred: number | null): number {
+  let best = -1;
+  let bestSkill = -1;
+  for (let i = 0; i < parts.length; i++) {
+    const x = parts[i]!;
+    if (minute < x.from || minute >= x.to) continue;
+    if (preferred !== null && x.p.id === preferred) return i;
+    if (x.pos === P.GK || (x.goalFrom >= 0 && minute >= x.goalFrom)) continue;
+    const a = x.p.attrs;
+    // Tam motorun duran top becerisiyle aynı karışım (bkz. match/prepare.ts `setp`).
+    const skill = a[A.setPieces]! * 0.6 + a[A.composure]! * 0.2 + a[A.finishing]! * 0.2;
+    if (skill > bestSkill) {
+      bestSkill = skill;
+      best = i;
+    }
+  }
+  return best;
+}
+
+/**
+ * Gollerin sahipleri: her gol, dakikasında sahada olanlar arasından mevki ve beceriye göre dağıtılır. Gollerin
+ * `penGoal` payı penaltı, `freeKickGoal` payı doğrudan serbest vuruştur: bunları takımın belirlenmiş atıcısı
+ * (`pens` / `freeKicks`; yoksa ya da o an sahada değilse sahadaki en iyi duran topçu) atar ve asist yazılmaz.
+ */
+export function quickCredits(
+  rng: Rng, parts: readonly QuickPart[], minutes: readonly number[], pens: number | null = null, freeKicks: number | null = null,
+): { scored: number[]; assisted: number[]; penalties: number; freeKickGoals: number } {
   const scored = new Array<number>(parts.length).fill(0);
   const assisted = new Array<number>(parts.length).fill(0);
+  let penalties = 0;
+  let freeKickGoals = 0;
   const finish = parts.map((x) => scorerSkill(x.p));
   const create = parts.map((x) => creatorSkill(x.p));
   const weights = new Array<number>(parts.length);
   // O dakikada oynadığı mevki: eldiveni giyen saha oyuncusu o andan sonra kalecidir.
   const posAt = (x: QuickPart, minute: number) => (x.goalFrom >= 0 && minute >= x.goalFrom ? P.GK : x.pos);
   for (const minute of minutes) {
+    // Duran top golü: atıcı o dakikada sahada olanlardan seçilir (çıkan penaltıcıya gol yazılmaz).
+    const kind = rng.float();
+    if (kind < Q.penGoal + Q.freeKickGoal) {
+      const penalty = kind < Q.penGoal;
+      const taker = setPieceTaker(parts, minute, penalty ? pens : freeKicks);
+      if (taker >= 0) {
+        scored[taker]!++;
+        if (penalty) penalties++;
+        else freeKickGoals++;
+        continue;
+      }
+    }
     // Çıkan, atılan ya da henüz girmemiş oyuncu gol atamaz, asist yapamaz.
     let total = 0;
     for (let i = 0; i < parts.length; i++) {
@@ -540,37 +667,63 @@ export function quickCredits(rng: Rng, parts: readonly QuickPart[], minutes: rea
     }
     if (total > 0) assisted[rng.weightedIndex(weights)]!++;
   }
-  return { scored, assisted };
+  return { scored, assisted, penalties, freeKickGoals };
 }
 
-/** `outcome`: 2 kazandı, 1 berabere, 0 kaybetti (turu belirleyen kupa maçında tur atlayan kazanmış sayılır). */
+/** `from` ≤ dakika < `to` aralığına düşen gol sayısı. */
+function goalsBetween(minutes: readonly number[], from: number, to: number): number {
+  let n = 0;
+  for (const m of minutes) if (m >= from && m < to) n++;
+  return n;
+}
+
+/**
+ * Oyuncunun istatistiğe yazılan dakikası: sahada kaldığı süre + o sırada oynanan uzatma dakikaları (ilk yarının
+ * sonunda sahadaysa `added[0]`, normal süreyi sahada bitirdiyse `added[1]`). Tam motor dakikayı duraklamalarla
+ * birlikte sayar; iki motorun sezon dakikaları böylece aynı ölçekte kalır.
+ */
+export function quickMinutes(x: QuickPart): number {
+  const clock = Math.max(1, x.to - x.from);
+  return clock + (x.from < 45 && x.to > 45 ? Q.added[0]! : 0) + (x.from < FULL_TIME && x.to >= FULL_TIME ? Q.added[1]! : 0);
+}
+
+/**
+ * `outcome`: 2 kazandı, 1 berabere, 0 kaybetti (turu belirleyen kupa maçında tur atlayan kazanmış sayılır).
+ * `against`: rakibin gol dakikaları (oyuncunun puanı ve gol yememe hanesi yalnızca sahada olduğu süreye bakar).
+ */
 function playSide(
-  state: GameState, rng: Rng, club: Club, side: QuickSide, parts: readonly QuickPart[], minutes: readonly number[], conceded: number,
+  state: GameState, rng: Rng, club: Club, side: QuickSide, parts: readonly QuickPart[], minutes: readonly number[], against: readonly number[],
   outcome: number, ms: MatchScope,
 ): void {
   if (parts.length === 0) return;
-  const goals = minutes.length;
-  const { scored, assisted } = quickCredits(rng, parts, minutes);
+  const { scored, assisted } = quickCredits(rng, parts, minutes, club.tactic.pens, club.tactic.freeKicks);
   const delta = S.moraleResult[2 - outcome]!;
+  // Planın kondisyon bedeli: önde baskı ve açık oyun yorar, rölanti ve kapalı oyun korur (nötr taktikte tam 1).
+  const style = side.style ?? NO_STYLE;
+  const effort = 1 + Q.style.cond * clamp(Q.style.effort[0]! * style.press + Q.style.effort[1]! * style.open + Q.style.effort[2]! * style.pace, -1, 1);
   let best: Player | null = null;
   let bestLine: PlayerStats | null = null;
   let bestRating = 0;
   for (let i = 0; i < parts.length; i++) {
     const x = parts[i]!;
     const p = x.p;
-    const mins = Math.max(1, x.to - x.from);
-    const share = mins / FULL_TIME;
+    const clock = Math.max(1, x.to - x.from);
+    const mins = quickMinutes(x);
+    const share = clock / FULL_TIME;
     const weight = Math.min(1, share);
+    // Oyuncu sahadayken atılan ve yenen goller: çıkan oyuncuyu (kaleci dahil) sonraki goller etkilemez.
+    const forOn = goalsBetween(minutes, x.from, x.to);
+    const againstOn = goalsBetween(against, x.from, x.to);
     const rating = clamp(
       Math.round(
-        rng.normal(Q.rating + ((p.ca - side.strength) * Q.ratingPerCa + (goals - conceded) * Q.ratingPerGoalDiff) * weight, Q.ratingSpread * (0.5 + 0.5 * weight)) +
+        rng.normal(Q.rating + (p.ca - side.strength) * Q.ratingPerCa * weight + (forOn - againstOn) * Q.ratingPerGoalDiff, Q.ratingSpread * (0.5 + 0.5 * weight)) +
           scored[i]! * Q.ratingGoal + assisted[i]! * Q.ratingAssist - (x.red ? Q.ratingRed : 0),
       ),
       40, 100,
     );
     // Şut: beklenen sayı rastgele yuvarlanır (ortalama korunur); iyi bitirici biraz daha çok şut çeker.
     const shots = Math.max(scored[i]!, Math.floor(Q.shotPos[x.pos]! * share * (0.75 + 0.25 * scorerSkill(p)) + rng.float()));
-    const clean = conceded === 0 && mins >= 45 && POS_LINE[x.pos]! <= 1;
+    const clean = againstOn === 0 && mins >= 45 && POS_LINE[x.pos]! <= 1;
     // Kısa süre alan oyuncunun puanı sezon ortalamasına ve forma girmez (tam motorla aynı eşik).
     const counted = mins >= BALANCE.rating.minRated;
     // Sezon toplamına ve o gün forması giyilen kulüp + yarışma satırına birlikte yazılır.
@@ -588,12 +741,13 @@ function playSide(
       if (bonus > 0) spend(club, L.wages, bonus);
     }
     noteAppearance(state, p);
-    p.cond = Math.max(1, p.cond - Math.max(1, Math.round(rng.int(Q.cond[0]!, Q.cond[1]!) * share)));
+    // Planın fiziksel maliyeti (oyun planının yükü) ve dayanıklılık: ertesi maça bu kondisyonla girilir.
+    p.cond = Math.max(1, p.cond - Math.max(1, Math.round(rng.int(Q.cond[0]!, Q.cond[1]!) * share * effort * staminaFactor(p))));
     if (mins >= S.heavyMins) p.played = state.today;
     p.sharp = Math.min(100, p.sharp + Math.round(S.sharpGain * share));
     if (counted) bump(p.form, rating, 5);
     p.morale = clamp(p.morale + delta + (rating >= 75 ? 1 : rating < 60 ? -1 : 0), 0, 100);
-    bookCards(p, x.yellow, x.red, ms.disc, ms.yellowLimit, S.redBan);
+    bookCards(p, x.yellow, x.red, ms.disc, ms.yellowLimit, ms.redBan, ms.carryRed);
     if (x.hurt >= 0) {
       const until = state.today + Math.max(1, Math.round(injuryDays(rng, x.hurt) * (p.clubId === null ? 1 : physioFactor(state.clubs[p.clubId]!))));
       if (!p.injury || p.injury.until < until) p.injury = { kind: x.hurt, until };
@@ -622,8 +776,10 @@ export function quickFixture(state: GameState, fixture: Fixture, expectedIncome:
   const away = state.clubs[fixture.away]!;
   const rng = deriveRng(state.meta.seed, 'quick', state.season, fixture.id);
   // Maça çıkmayan cezalıların cezası bir maç azalır (kadro seçilmeden önce bakılır: cezalı zaten seçilemez).
+  const cards = cardRulesOf(state, fixture);
   const ms: MatchScope = {
     scope: fixtureScope(state, fixture), comp: fixtureComp(fixture), disc: fixtureDisc(state, fixture), yellowLimit: yellowLimitOf(state, fixture),
+    redBan: cards.redBan, carryRed: cards.carryRed,
   };
   const disc = ms.disc;
   const banned = [home, away].flatMap((club) => squadOf(state, club).filter((p) => p.susp[disc]! > 0));
@@ -647,7 +803,9 @@ export function quickFixture(state: GameState, fixture: Fixture, expectedIncome:
     match.reg.length === 2 ? [hg - match.reg[0]!, ag - match.reg[1]!] : undefined,
   );
   // Moral: turu belirleyen maçta tur atlayan kazanmış sayılır (penaltılar ve toplam skor dahil).
-  playSide(state, rng, home, sides[0], hp, match.goals[0], ag, stakeOutcome(state, fixture, home.id), ms);
-  playSide(state, rng, away, sides[1], ap, match.goals[1], hg, stakeOutcome(state, fixture, away.id), ms);
+  playSide(state, rng, home, sides[0], hp, match.goals[0], match.goals[1], stakeOutcome(state, fixture, home.id), ms);
+  playSide(state, rng, away, sides[1], ap, match.goals[1], match.goals[0], stakeOutcome(state, fixture, away.id), ms);
   for (const p of banned) serveBan(p, disc);
+  // Kartlar işlendikten sonra: bu maç kupanın kuralındaki turu bitirdiyse tek sarılar silinir.
+  wipeYellowsAfter(state, fixture);
 }

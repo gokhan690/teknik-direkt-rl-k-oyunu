@@ -929,6 +929,56 @@ Sonuç notları:
   payına (maaş bütçesi − maaş yükü) sığmalı. Etiket iki sınırı da gösterir.
 
 
+### V2 talimatı: oyun planları ve gerçekçilik (Faz 5 sonrası, kullanıcı isteği) — şema v17
+
+Görevler (kullanıcının 15 bölümlük talimatı; parçalar ayrı çalışılıp tek commit'te birleştirildi, `v16to17` tek göç):
+
+- ✅ §1–5 Oyun planları: 22 diziliş × varyant × 6 plan (Dengeli, Atak, Defans, Rölanti, Kontra, Önde Baskı)
+- ✅ §4 Taktik ekranı, canlı maç/devre arası plan değişimi, rakip hoca aynı planları kullanır
+- ✅ §6–7 Veri katmanı: Süper Lig kaynak eşleşmesi (`sid`), 1 Temmuz 2026 başlangıç kadrosu
+- ✅ §8–9 Sözleşme kalemleri ve ikinci sezon ücret hatası; sahibin net konumu
+- ✅ §10, §13 Ödüller, kart kuralları yarışma başına, hastalık, hızlı maç planın yükü
+- ✅ §11 Kıta havuzu, 2026/27 kıta kupası düzeni, düşme play-off'u, UEFA B listesi, milli takım döngüsü
+- ✅ §12, §14 2B konum kaydı ve teşhis tekrarı, basında plan sorusu, yönetim güveninin kaynakları
+- ✅ §15 Testler, 3 × 10 sezon, dış dünyadan oyuncu akışı
+
+#### V2 sonuç notları
+
+- **Oyun planları.** Taktik bir diziliş, bir varyant ve bir oyun planından kurulur. Plan ortak kurallardan ve dizilişe
+  özgü karakter satırlarından üretilir; yalnızca görev, rol, hareket talimatı ve takım ayarı yazar, oyuncunun yerini
+  değiştirmez, kilitli görevi korur. Elle değişiklik planı "Özel" yapar; eski kayıtlardaki taktikler Özel olarak kalır.
+  Plan tek maç ya da kalıcı uygulanır, maç içinde tek dokunuşla değişir; değişikliğin dakikası raporda durur. YZ hocası
+  aynı planları kullanır, rakibin planını geçmiş maçlardan tahmin eder, maç içinde pas trafiğinden okur. Yardımcı
+  kullanıcının planını değiştirmez. Hızlı motor planı biçim katsayılarına çevirir. Ölçüm: `tests/lab/plans.lab.ts`.
+- **Ekranlar.** Diziliş / Varyant / Oyun planı üç ayrı seçim; önizleme (değişen görevler, kilitliler, ana risk);
+  faz görünümleri (Top bizde / Top rakipte / Geçiş); kilit, çakışma önerisi, Geri al; hazır düzen A/B/C tek maçlık
+  yüklenebilir (`loadPreset{once}`); 10/9 kişide boşluğun nasıl kapatılacağı seçilir.
+- **Sözleşme.** Sözleşme yürürlükteki sezonun ücretini (`wage`) ve sezon tarifesini (`steps`) taşır; sezon devrinde
+  tarife bir kez uygulanır (`wageSeason`). İmza parası bir kez, menajer ücreti ayrı kalem. Sahip ve finans ekranı net
+  konumu okur.
+- **Veri.** Paket oyuncusu kalıcı kaynak kimliği (`sid`) taşır; eşleştirme kulüp + kimlik + doğum + hat ile. Ücret
+  yalnız açıklanmışsa doğrulanmış sayılır. Başlangıçta boşalan yuvalar paketteki adlı oyuncuların düzeyinden üretilen
+  yedeklerle dolar.
+- **Ligler ve Avrupa.** Ligi oynanmayan 27 Avrupa ülkesinin 90 kupa kulübü hafif modelle dünyada; üç kıta kupası
+  2026/27 düzeniyle (36 takım, torbalı kura). Basitleştirildi: ön eleme turları tek play-off turuna indirildi.
+  Almanya ve Fransa'da düşme play-off'u. Milli takımlar dört sezonluk döngüyle.
+- **Ödüller ve kartlar.** Kart kuralları yarışmanın o sezonki kuralıdır. Hastalık sakatlıktan ayrı. Basitleştirildi:
+  hızlı motorda oyuncu puanı tek mevkiden hesaplanır.
+- **Sahne ve basın.** Oyuncu konumu motorun yerleşiminden (`match/spots.ts`); izlenen maçta kritik anlar koşanın,
+  savunmacının ve savunma hattının konumunu kaydeder, uzatmada gerçek dakika kullanılır. Maç içi plan değişikliği basına
+  yalnız maç kaydından yansır ve golü plana bağlamaz. Yönetim güveni lig, Avrupa, kupa, mali durum, söz ve basın
+  başlıklarıyla dökülür.
+- **Dış dünyadan oyuncu.** Paketteki bütün ligli ülkeler yüklüyken sezonda `world.importsWorld` (2) oyuncu ligi
+  olmayan ülkelerden gelir. Bu akış yokken 10 sezonda CA ≥ 150 oyuncu 80'den 63–79'a, 20 sezonda 41'e iniyordu
+  (başlangıçtaki yıldızların yarısı bu ülkelerin dışında doğmuş). 2 ile 10. sezonda istanbul/ankara/izmir 92/86/88.
+- **Ölçümler.** Maç motoru tabana göre ~%20 yavaş (yeni özelliklerin toplamı, tek sıcak nokta yok); tam mod (6 ülke)
+  ortalama hafta 351–355 ms, sınır 330 ms aşılıyor. Kayıt +%7, ana JS +%10, worker +%12. Havuzlu dünya kaydı 20,3 MB
+  (sınır 20,97 MB).
+- **Açık:** Süper Lig dışındaki beş ülkede kaynak eşleşmesi; Süper Lig ücretleri (19 oyuncu); Türkiye yabancı sınırı
+  16 (gerçek 14, uygunluk alanı gerekiyor); YZ hocası Defans'ı Rölanti sanabiliyor; 4-4-1-1 ve 3-4-2-1'de Atak girişleri
+  artırmıyor; uzun vadede yerli yıldız erimesi (altyapı düzeyi kadro düzeyine bağlı); tam mod hafta süresi.
+
+
 ---
 
 ## 7. Riskler ve açık sorular

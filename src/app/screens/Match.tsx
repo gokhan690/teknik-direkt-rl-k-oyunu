@@ -10,10 +10,11 @@ import { usePrimaryAction } from '../store/ui';
 import { Chip, pctClass, PosTag } from '../ui/badges';
 import { Button } from '../ui/Button';
 import { Diagnosis } from '../ui/Diagnosis';
+import { LivePlan, PrePlan } from '../ui/LivePlan';
 import { MatchCanvas } from '../ui/MatchCanvas';
 import { Scoreboard, StatCompare } from '../ui/MatchParts';
 import { POS_ROW } from '../ui/Pitch';
-import { entryFrames, frameKind, type Frame } from '../ui/pitchLayout';
+import { frameKind, sceneFrames, type Frame } from '../ui/pitchLayout';
 import { Sheet } from '../ui/Sheet';
 import { Loading, SectionTitle } from '../ui/SubHeader';
 import { Segment, Tabs } from '../ui/Tabs';
@@ -47,6 +48,7 @@ function PreMatch() {
   const navigate = useNavigate();
   const home = useQuery('home');
   const tactic = useQuery('tactic');
+  const catalog = useQuery('catalog');
   const cmd = useGame((s) => s.cmd);
   const busy = useGame((s) => s.busy);
   const blocked = tactic ? tactic.problems.some((p) => p !== 'unavailable' && p !== 'bench') : true;
@@ -71,6 +73,7 @@ function PreMatch() {
           </div>
         )}
         <p className="text-sm text-muted">{t('match.preHint')}</p>
+        {catalog && <PrePlan view={tactic} catalog={catalog} />}
         <TeamTalk />
         <Button block className="h-12" onClick={() => navigate('/game/squad?tab=tactic')} data-testid="pre-tactic">
           {t('match.toTactic')}
@@ -157,7 +160,7 @@ function LiveMatch() {
     if (!match || !catalog) return null;
     const dots = match.players
       .filter((p) => p.slot >= 0)
-      .map((p) => ({ id: p.id, side: p.side, row: POS_ROW[p.pos] ?? 3, lateral: p.x }));
+      .map((p) => ({ id: p.id, side: p.side, row: POS_ROW[p.pos] ?? 3, lateral: p.x, spot: p.spot }));
     const events: (Frame & { index: number })[] = [];
     match.events.forEach((event, index) => {
       const kind = frameKind(catalog.events[event.t] ?? '');
@@ -165,10 +168,8 @@ function LiveMatch() {
       const own = catalog.events[event.t] === 'ownGoal';
       if (kind === null) return;
       const side = own ? 1 - event.s : event.s;
-      // Tehlikeli giriş, motorun kaydettiği çıkış ve varış bölgesiyle oynatılır (teşhisteki tekrarla aynı kayıt).
-      const frames = catalog.events[event.t] === 'entry'
-        ? entryFrames({ zone: event.z, side, runner: event.p, passer: event.q, from: event.f, to: event.e })
-        : [{ zone: event.z, side, carrier: event.p, kind }];
+      // Giriş, kademe, ofsayt ve kaleci çıkışı motorun kaydettiği konumlarla oynatılır (teşhisteki tekrarla aynı kayıt).
+      const frames = sceneFrames({ name: catalog.events[event.t] ?? '', kind, side, zone: event.z, p: event.p, q: event.q, f: event.f, e: event.e, d: event.d, rp: event.rp, dp: event.dp, l: event.l });
       for (const frame of frames) events.push({ index, ...frame });
     });
     const now: Frame = { zone: match.ball.zone, side: match.ball.side, carrier: -1, kind: '' };
@@ -235,6 +236,11 @@ function LiveMatch() {
           <TeamTalk />
         </div>
       )}
+      {period === 2 && tab !== 'lineup' && (
+        <div className="px-3 pt-3">
+          <LivePlan match={match} catalog={catalog} compact />
+        </div>
+      )}
       <div className="mt-3">
         <Tabs
           label={t('match.sections')}
@@ -296,6 +302,7 @@ function LiveMatch() {
 
       {tab === 'lineup' && (
         <div className="flex flex-col gap-4 p-3">
+          <LivePlan match={match} catalog={catalog} />
           <div>
             <p className="mb-1 text-[13px] text-muted">{t('tactic.mentality.label')}</p>
             <Segment

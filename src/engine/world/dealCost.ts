@@ -10,6 +10,7 @@
 
 import { BALANCE } from '../balance';
 import { isVerifiedSource, type DataPack, type PackDeal } from '../datapack/schema';
+import type { WageStep } from '../model/state';
 import { roundMoney } from '../player/value';
 
 export type DealCostMethod = 'gross' | 'netGrossUp' | 'unstated' | 'noRate' | 'none';
@@ -24,8 +25,15 @@ export interface DealCost {
   method: DealCostMethod;
 }
 
+/** Kur tablosu: 1 avro kaç birim. Avronun kendisi her zaman 1'dir. */
+export type Rates = Readonly<Record<string, number | undefined>> | undefined;
+
+export function rateOf(rates: Rates, cur: string): number | undefined {
+  return cur === 'EUR' ? 1 : rates?.[cur];
+}
+
 /** Sezonun (başladığı yıl) açıklanan yıllık ücreti: sezon sezon verildiyse o sezonun, yoksa en yakın önceki/ilk sezonun. */
-export function dealWageFor(deal: PackDeal, season: number): number | undefined {
+export function dealWageFor(deal: Pick<PackDeal, 'wage' | 'wages' | 'per'>, season: number): number | undefined {
   let wage = deal.wage;
   if (deal.wages && deal.wages.length > 0) {
     const sorted = [...deal.wages].sort((a, b) => a.season - b.season);
@@ -36,14 +44,29 @@ export function dealWageFor(deal: PackDeal, season: number): number | undefined 
   return deal.per === 'week' ? wage * 52 : wage;
 }
 
+/**
+ * Açıklanan bir tutarın brüt oyun parası karşılığı ve yöntemi (kaynak denetimi yapılmaz). `net`: true net, false brüt,
+ * null/undefined kaynakta belirtilmemiş.
+ */
+export function convertAmount(
+  rates: Rates, cur: string, net: boolean | null | undefined, amount: number,
+): { value: number | null; method: DealCostMethod } {
+  const rate = rateOf(rates, cur);
+  if (rate === undefined || rate <= 0) return { value: null, method: 'noRate' };
+  const inEur = amount / rate;
+  if (net === true) return { value: inEur / (1 - BALANCE.world.dealNetTax), method: 'netGrossUp' };
+  return { value: inEur, method: net === false ? 'gross' : 'unstated' };
+}
+
 /** Açıklanan bir tutarın brüt oyun parası karşılığı ve yöntemi. */
 export function dealAmount(pack: DataPack, deal: PackDeal, amount: number | undefined): { value: number | null; method: DealCostMethod } {
   if (amount === undefined || !isVerifiedSource(pack, deal.src)) return { value: null, method: 'none' };
-  const rate = deal.cur === 'EUR' ? 1 : pack.rates?.[deal.cur];
-  if (rate === undefined || rate <= 0) return { value: null, method: 'noRate' };
-  const inEur = amount / rate;
-  if (deal.net === true) return { value: inEur / (1 - BALANCE.world.dealNetTax), method: 'netGrossUp' };
-  return { value: inEur, method: deal.net === false ? 'gross' : 'unstated' };
+  return convertAmount(pack.rates, deal.cur, deal.net, amount);
+}
+
+/** Yıllık brüt tutarın haftalık sözleşme ücreti. */
+function weeklyOf(annual: number): number {
+  return Math.max(1, roundMoney(annual / 52));
 }
 
 export function dealCost(pack: DataPack, deal: PackDeal, season: number): DealCost {
@@ -51,8 +74,31 @@ export function dealCost(pack: DataPack, deal: PackDeal, season: number): DealCo
   const signing = dealAmount(pack, deal, deal.signing);
   return {
     annual: wage.value === null ? null : roundMoney(wage.value),
-    weekly: wage.value === null ? null : Math.max(1, roundMoney(wage.value / 52)),
+    weekly: wage.value === null ? null : weeklyOf(wage.value),
     signing: signing.value === null ? null : roundMoney(signing.value),
     method: wage.value !== null || signing.value === null ? wage.method : signing.method,
   };
+}
+
+/**
+ * Sezon sezon açıklanan ücretin haftalık brüt tarifesi (sezon artan sırada). Ücret tek tutarsa, kur bilinmiyorsa ya da
+ * hiç açıklanmamışsa boş döner (sabit ücret). Kaynak denetimi çağıranındır: yalnızca doğrulanmış açıklamadan
+ * tarife kurulur. Her sezon aynı kurla (paketin kur tarihi) çevrilir; kur zamanla oynatılmaz.
+ */
+export function wageSteps(
+  rates: Rates, deal: { wages?: readonly { season: number; wage: number }[]; per?: 'year' | 'week'; cur: string; net?: boolean | null },
+): WageStep[] {
+  if (!deal.wages || deal.wages.length < 2) return [];
+  const out: WageStep[] = [];
+  for (const w of [...deal.wages].sort((a, b) => a.season - b.season)) {
+    const cost = convertAmount(rates, deal.cur, deal.net, deal.per === 'week' ? w.wage * 52 : w.wage);
+    if (cost.value === null) return [];
+    out.push({ season: w.season, wage: weeklyOf(cost.value) });
+  }
+  return out;
+}
+
+/** Paketteki doğrulanmış açıklamanın tarifesi (bkz. `wageSteps`). */
+export function dealSteps(pack: DataPack, deal: PackDeal): WageStep[] {
+  return isVerifiedSource(pack, deal.src) ? wageSteps(pack.rates, deal) : [];
 }

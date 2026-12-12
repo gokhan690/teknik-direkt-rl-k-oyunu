@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  attackingSide, dotTarget, entryFrames, frameKind, goalPoint, MAX_FRAMES, replayShape, trimFrames, zonePoint, type Frame,
+  attackingSide, BLOCK_SHIFT, dotTarget, entryFrames, frameKind, goalPoint, MAX_FRAMES, replayShape, sceneFrames, spotPoint, spotTarget,
+  trimFrames, zonePoint, type Frame,
 } from './pitchLayout';
 
 describe('pitchLayout', () => {
@@ -93,5 +94,50 @@ describe('pitchLayout', () => {
     expect(entryFrames({ zone: 15, side: 0, runner: 9, passer: -1, from: 12, to: 15 })[0]).toEqual({ zone: 12, side: 0, carrier: 9, kind: '' });
     // Kayıt yoksa tek kare: olayın kendi bölgesi.
     expect(entryFrames({ zone: 16, side: 0, runner: 9, passer: 8 })).toEqual([{ zone: 16, side: 0, carrier: 9, kind: '' }]);
+  });
+});
+
+describe('pitchLayout — motor konumları ve kritik an kareleri', () => {
+  const back = { side: 0, row: 1, lateral: 0.1, spot: { atk: [420, 120], def: [150, 150] } };
+
+  it('oyuncu topa sahipken hücum, değilken savunma konumunda durur; blok topla en çok BLOCK_SHIFT/2 kayar', () => {
+    const mid = { x: 0.5, y: 0.5 };
+    expect(spotTarget(back, mid, 0).x).toBeCloseTo(0.42, 6);
+    expect(spotTarget(back, mid, 1).x).toBeCloseTo(0.15, 6);
+    const far = spotTarget(back, { x: 1, y: 0.5 }, 0);
+    expect(far.x - 0.42).toBeCloseTo(BLOCK_SHIFT / 2, 6);
+    // Konum kaydı yoksa eski diziliş yaklaşımı.
+    const plain = { side: 0, row: 1, lateral: 0.1 };
+    expect(spotTarget(plain, mid, 0)).toEqual(dotTarget(plain, mid, 0));
+    expect(spotPoint([1000, 0])).toEqual({ x: 0.99, y: 0.02 });
+  });
+
+  it('giriş: koşan ve eşleşen savunmacı kayıttaki yerinde başlar, savunmacı markaj çizgisiyle bağlanır ve hat taşınır', () => {
+    const frames = sceneFrames({ name: 'entry', kind: '', side: 0, zone: 15, p: 9, q: 8, f: 10, e: 15, d: 33, rp: [600, 150], dp: [820, 170], l: 870 });
+    expect(frames).toHaveLength(2);
+    expect(frames[0]!.moves).toEqual([{ id: 9, at: spotPoint([600, 150]) }, { id: 33, at: spotPoint([820, 170]) }]);
+    expect(frames[0]!.line).toBeCloseTo(0.87, 6);
+    expect(frames[0]!.link).toEqual([33, 9]);
+    // Son karede top ve koşan varış bölgesinde (taşıyan), savunmacı kayıttaki yerinde kalır.
+    expect(frames[1]).toMatchObject({ zone: 15, carrier: 9 });
+    expect(frames[1]!.moves).toEqual([{ id: 33, at: spotPoint([820, 170]) }]);
+  });
+
+  it('kayıt yoksa oyuncu yerleştirilmez ve hat çizilmez', () => {
+    const frames = sceneFrames({ name: 'entry', kind: '', side: 0, zone: 15, p: 9, q: 8 });
+    expect(frames).toEqual([{ zone: 15, side: 0, carrier: 9, kind: '' }]);
+    expect(sceneFrames({ name: 'offside', kind: 'offside', side: 1, zone: 1, p: 9, q: -1 })).toEqual([{ zone: 1, side: 1, carrier: -1, kind: 'offside' }]);
+  });
+
+  it('kademe: top kesen savunmacıya geçer; ofsayt: koşan ve hat; kaleci çıkışı: kaleci topun indiği bölgeye', () => {
+    const cover = sceneFrames({ name: 'cover', kind: '', side: 1, zone: 12, p: 40, q: 9, e: 16, rp: [700, 500], dp: [860, 480], l: 880 });
+    expect(cover).toHaveLength(2);
+    expect(cover[0]!.side).toBe(0);
+    expect(cover[1]).toMatchObject({ side: 1, carrier: 40, ball: spotPoint([860, 480]) });
+    const off = sceneFrames({ name: 'offside', kind: 'offside', side: 0, zone: 16, p: 9, q: -1, rp: [900, 500], l: 880 });
+    expect(off[0]).toMatchObject({ kind: 'offside', line: 0.88, moves: [{ id: 9, at: spotPoint([900, 500]) }] });
+    const claim = sceneFrames({ name: 'claim', kind: '', side: 1, zone: 13, p: 50, q: 9, e: 16, dp: [920, 500] });
+    expect(claim[0]).toMatchObject({ zone: 16, carrier: 50, moves: [{ id: 50, at: zonePoint(16) }] });
+    expect(frameKind('offside')).toBe('offside');
   });
 });

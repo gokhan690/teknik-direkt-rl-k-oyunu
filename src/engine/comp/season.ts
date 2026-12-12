@@ -30,7 +30,7 @@ import { addNews } from '../sim/news';
 import { PRIORITY, scheduleEvent } from '../sim/queue';
 import { pickLineup } from '../tactics/select';
 import { GROUP_MIN, groupCounts, groupOf } from '../player/groups';
-import { makeContract, standardTerms } from '../transfer/contract';
+import { applySeasonWages, exerciseOption, makeContract, standardTerms } from '../transfer/contract';
 import { dropClauses } from '../transfer/deal';
 import { completePreContract, detachFromClub, fullName, hasForeignRoom, releasePlayer, returnLoans } from '../transfer/market';
 import { addPlayer, removePlayers, squadOf } from '../world/lookup';
@@ -38,9 +38,9 @@ import { pickName } from '../world/names';
 import { packNation, packOf } from '../world/pack';
 import { repTarget } from '../world/worldgen';
 import { clubLevel, u19NewSeason } from '../youth/u19';
-import { applyEuropeReputation, bindCupFixtures, buildCups, cupSummaries, playoffCupOf, updateCoefficients } from './cup';
+import { applyEuropeReputation, bindCupFixtures, buildCups, cupSummaries, hasRelPlayoff, playoffCupOf, relPlayoffPair, updateCoefficients } from './cup';
 import { refreshLeagueRules } from './rules';
-import { doubleRoundRobin, roundDays } from './schedule';
+import { doubleRoundRobin, lightRoundRobin, roundDays, spreadDays } from './schedule';
 import { createTable } from './table';
 
 const Y = BALANCE.youth;
@@ -60,10 +60,12 @@ export function scheduleFixtures(state: GameState): void {
   const fixtures: Fixture[] = [];
   for (const comp of state.comps) {
     comp.table = createTable(comp.clubs);
-    comp.rounds = (comp.clubs.length - 1) * 2;
     const rng = deriveRng(state.meta.seed, 'fixtures', state.season, comp.id);
-    const pairings = doubleRoundRobin(comp.clubs, rng);
-    const days = roundDays(state.season, comp.weekday, comp.rounds);
+    // Hafif kıta ülkesinin kısa ligi: kulüp sayısı tek olabilir, çift devre tekrarlanır ve sezona yayılır.
+    const light = state.world.light.includes(comp.nation) ? lightRoundRobin(comp.clubs, rng, BALANCE.cup.lightMatches) : null;
+    comp.rounds = light ? light.rounds : (comp.clubs.length - 1) * 2;
+    const pairings = light ? light.pairings : doubleRoundRobin(comp.clubs, rng);
+    const days = light ? spreadDays(state.season, comp.weekday, comp.rounds) : roundDays(state.season, comp.weekday, comp.rounds);
     for (const pairing of pairings) {
       fixtures.push({
         id: 0, comp: comp.id, cup: -1, round: pairing.round, day: days[pairing.round - 1]!, home: pairing.home, away: pairing.away,
@@ -166,9 +168,23 @@ export function endSeason(state: GameState): void {
     const lower = compAtTier(state, comp.nation, comp.tier + 1);
     let promoted = upper ? order.slice(0, Math.min(comp.rules.promoted, upper.rules.relegated)) : [];
     // Play-off oynandıysa son yükselme yeri galibindir (doğrudan çıkanlar yerini korur).
-    const playoff = promoted.length > 0 ? playoffCupOf(state, comp) : undefined;
+    const playoff = promoted.length > 0 && comp.rules.playoff > 0 ? playoffCupOf(state, comp) : undefined;
     if (playoff && playoff.winner >= 0 && !promoted.includes(playoff.winner)) promoted = [...promoted.slice(0, -1), playoff.winner];
-    const relegated = lower ? order.slice(order.length - Math.min(comp.rules.relegated, lower.rules.promoted)) : [];
+    let relegated = lower ? order.slice(order.length - Math.min(comp.rules.relegated, lower.rules.promoted)) : [];
+    // --- ligler başlangıç ---
+    // Düşme play-off'u oynandıysa son düşme / son yükselme yeri galibine göre belirlenir: üst lig kulübü kazandıysa
+    // o kalır ve alt ligin kulübü çıkamaz. Play-off oynanmadıysa (eski kayıt, yarım sezon) düz kural geçerlidir.
+    if (lower && hasRelPlayoff(state, comp)) {
+      const pair = relPlayoffPair(state, comp);
+      const cup = playoffCupOf(state, comp);
+      if (pair && cup && cup.winner === pair[0]) relegated = relegated.filter((id) => id !== pair[0]);
+    }
+    if (upper && hasRelPlayoff(state, upper)) {
+      const pair = relPlayoffPair(state, upper);
+      const cup = playoffCupOf(state, upper);
+      if (pair && cup && cup.winner === pair[0]) promoted = promoted.filter((id) => id !== pair[1]);
+    }
+    // --- ligler son ---
     comps.push({ comp: comp.id, order, pts: comp.table.map((r) => r.pts), promoted, relegated });
     awards.push(...compAwards(state, comp));
     const manager = managerAward(state, comp);
@@ -238,6 +254,8 @@ function applyPromotion(state: GameState, archive: SeasonArchive): void {
 function closePlayerSeason(state: GameState, endedSeason: number): void {
   // Biten sezonun maçları ve dönemleri: süre payının paydası oyuncuyla birlikte saklanır (bkz. value.ts).
   const ended = marketContext(state, endedSeason);
+  // Kıta havuzu kulüplerinin oyuncuları kısa geçmiş tutar (kayıt boyutu): yalnızca son satırlar saklanır.
+  const light = new Set(state.world.light);
   for (const p of state.players) {
     p.seasonAvail = seasonAvailOf(p, ended, endedSeason);
     // Geçmişe kulüp + yarışma başına bir satır düşer: sezon içinde takım değiştiren ya da kupada oynayan
@@ -258,7 +276,8 @@ function closePlayerSeason(state: GameState, endedSeason: number): void {
         avg: total.rated > 0 ? Math.round(total.ratingSum / total.rated) : 0, comp: -1, mins: total.mins, starts: total.apps,
       });
     }
-    while (p.history.length > PLAYER_HISTORY_LIMIT) p.history.shift();
+    const kept = p.clubId !== null && light.has(state.clubs[p.clubId]!.nation) ? BALANCE.cup.lightHistory : PLAYER_HISTORY_LIMIT;
+    while (p.history.length > kept) p.history.shift();
     p.stats = emptyStats();
     p.lines = [];
     // Kart birikimi ve sarıdan gelen ceza sezonla biter; kırmızı karttan kalan ceza aynı kapsamda taşınır.
@@ -303,6 +322,15 @@ function expireContracts(state: GameState, rng: Rng): void {
     sorted.forEach((p, i) => rank.set(p.id, i));
     for (const p of squad) {
       if (!p.contract || p.contract.end >= state.today) continue;
+      // Kulübün uzatma opsiyonu: YZ kulübü tutmak istediği oyuncuda opsiyonu kullanır; aynı sözleşme (ücret tarifesi,
+      // primler) sürer, yeni imza parası ödenmez. Kullanıcı opsiyonu süre dolmadan kendisi kullanır (`useContractOption`).
+      if (p.contract.option > 0 && club.id !== user && !p.pre) {
+        const age = ageOn(p.birth, state.today);
+        if (age < 35 && (rank.get(p.id)! < 20 || (age <= 22 && p.pa - p.ca >= 10))) {
+          exerciseOption(p.contract);
+          continue;
+        }
+      }
       if (p.pre && completePreContract(state, p)) continue;
       if (club.id === user) {
         addInboxItem(state, 'inbox.contractExpired', { player: fullName(p) });
@@ -434,9 +462,10 @@ function trimSquad(state: GameState, club: Club): void {
 const IMPORT_POSITIONS: readonly number[] = [P.ST, P.MC, P.DC, P.AML, P.DM, P.AMR, P.DL, P.AMC, P.DR, P.GK, P.ST, P.MC, P.DC];
 
 /**
- * Dış pazar: dünyada yüklenmemiş ligler varsa (tek ülkeli oyun gibi) her sezon o liglerden gelen birkaç
- * yabancı serbest oyuncu belirir. Düzeyleri ülkenin en büyük kulüplerine göredir; böylece büyük kulüplerin
- * yıldız kadrosu, yüklenmemiş dünyadan beslenir ve zamanla erimez. Kendi RNG akışı vardır.
+ * Dış pazar: dünyada yüklenmemiş ligler varsa (tek ülkeli oyun gibi) her sezon o liglerden, bütün ligler yüklüyse
+ * dünyanın geri kalanından gelen birkaç yabancı serbest oyuncu belirir. Düzeyleri ülkenin en büyük kulüplerine
+ * göredir; böylece büyük kulüplerin yıldız kadrosu, yüklenmemiş dünyadan beslenir ve zamanla erimez. Kendi RNG
+ * akışı vardır.
  */
 export function importPlayers(state: GameState): number {
   const W = BALANCE.world;
@@ -447,15 +476,24 @@ export function importPlayers(state: GameState): number {
   for (let index = 0; index < pack.length; index++) if (!loaded.has(index)) abroad.push(index);
   let missingLeagues = 0;
   for (const index of abroad) if (pack[index]!.leagues.length > 0) missingLeagues++;
-  if (missingLeagues === 0) return 0;
+  // Paketteki bütün ligler yüklüyken de dış pazar vardır: ligi pakette olmayan ülkeler (dünyanın geri kalanı). Yoksa
+  // altı ülkeli dünyaya dışarıdan hiç oyuncu gelmez; başlangıçtaki yıldızların yarısı bu ülkelerde doğmuştur ve
+  // altyapı yalnızca kulübün ülkesinden üretir: yıldız sayısı sezonlar boyunca erir (bkz. `importsWorld`).
+  const world = missingLeagues === 0;
+  const count = !world
+    ? Math.round((W.importsPerSeason * missingLeagues * loaded.size) / Math.max(1, missingLeagues + loaded.size - 1))
+    : abroad.length > 0 ? W.importsWorld : 0;
+  if (count === 0) return 0;
   const rng = deriveRng(state.meta.seed, 'imports', state.season);
   const top = [...state.clubs].sort((a, b) => b.rep - a.rep || a.id - b.id).slice(0, W.importClubs);
-  const count = Math.round((W.importsPerSeason * missingLeagues * loaded.size) / Math.max(1, missingLeagues + loaded.size - 1));
   for (let i = 0; i < count; i++) {
     const origin = rng.pick(abroad);
     const club = rng.pick(top);
     const age = rng.int(22, 29);
-    const ca = clubLevel(state, club) + rng.normal(W.importCaShift, W.importCaSpread);
+    // Dünyanın geri kalanından gelenlerin düzeyi kulübün itibarına da bağlıdır (itibar paketteki sıraya çekilir):
+    // yalnız kadro düzeyine bağlı olsaydı seçkinler inceldikçe gelenler de zayıflar, erime kendini besler.
+    const level = world ? Math.max(clubLevel(state, club), W.caBase + club.rep * W.caPerRep) : clubLevel(state, club);
+    const ca = level + rng.normal(W.importCaShift, W.importCaSpread);
     const player = createPlayer(rng, {
       id: state.nextPlayerId++, ...pickName(rng, pack[origin]!), nation: origin, pos: IMPORT_POSITIONS[i % IMPORT_POSITIONS.length]!,
       age, ca, pa: ca + (age <= 24 ? rng.range(0, 10) : 0), today: state.today,
@@ -487,6 +525,12 @@ export function startSeason(state: GameState): void {
     expireContracts(state, rng);
     return u19NewSeason(state, rng);
   });
+  // Yürürlükte kalan sözleşmelerde yeni sezonun ücreti (sezona göre değişen tarife): bütçelerden ve maaş ödemesinden
+  // önce, sezon başına bir kez. Biten sözleşmeler yukarıda kapandı; yeni imzalananların tarifesi kendi kaydıdır.
+  const stepped = applySeasonWages(state);
+  if (stepped.userCount > 0) {
+    addInboxItem(state, 'inbox.seasonWages', { count: stepped.userCount, amount: stepped.userDelta }, { t: 'finance', id: 0 });
+  }
   addInboxItem(state, 'inbox.youthIntake', { count: youth.joined }, { t: 'youth', id: 0 });
   if (youth.left > 0) addInboxItem(state, 'inbox.youthReleased', { count: youth.left }, { t: 'youth', id: 0 });
   withHeldMarket(state, () => {

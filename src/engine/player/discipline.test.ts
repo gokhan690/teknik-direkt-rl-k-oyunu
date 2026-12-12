@@ -15,7 +15,7 @@ import { standardTerms } from '../transfer/contract';
 import { cashDeal } from '../transfer/deal';
 import { executeTransfer } from '../transfer/market';
 import { playerOf } from '../world/lookup';
-import { carryBans, wipesAfterRound } from './discipline';
+import { cardRules, carryBans, wipesAfterRound } from './discipline';
 import { bookCards, fixtureDisc, serveBan, yellowLimitOf } from './stats';
 
 const RED = BALANCE.sim.redBan;
@@ -138,12 +138,29 @@ describe('sezon ve federasyon kuralları', () => {
     expect(p.stats.apps + p.stats.subs).toBe(0);
   });
 
-  it('kural kapalıysa kırmızı ceza da taşınmaz (denge sabiti)', () => {
+  it('taşınma kartın görüldüğü yarışmanın kuralıdır: taşımayan yarışmada görülen kırmızının cezası sezonla biter', () => {
     const p = clone(base().players[0]!);
-    p.susp = [2, 0, 0];
-    p.suspRed = [2, 0, 0];
+    // Lig kuralı taşır (2 maç doğrudan kırmızı); ulusal kupanın kuralı taşımaz; kıta kupası taşır.
+    bookCards(p, 0, true, 0, 4, [1, 2], true);
+    bookCards(p, 0, true, 1, 2, [1, 3], false);
+    bookCards(p, 2, true, 2, 3, [1, 2], true);
+    expect(p.susp).toEqual([2, 3, 1]);
+    expect(p.suspRed).toEqual([2, 0, 1]);
     carryBans(p);
-    expect(p.susp).toEqual(BALANCE.discipline.carryRed[0] ? [2, 0, 0] : [0, 0, 0]);
+    expect(p.susp).toEqual([2, 0, 1]);
+    expect(p.suspRed).toEqual([2, 0, 1]);
+    expect(p.yellowAcc).toEqual([0, 0, 0]);
+  });
+
+  it('yarışmaların varsayılan kart kuralları denge sabitlerinden kurulur; yalnızca kıta kupası sezon içinde sarı siler', () => {
+    for (let disc = 0; disc < 3; disc++) {
+      const rules = cardRules(disc);
+      expect(rules.redBan).toEqual(BALANCE.sim.redBan);
+      expect(rules.carryRed).toBe(BALANCE.discipline.carryRed[disc]);
+      expect(rules.wipeAfterTies).toBe(disc === 2 ? BALANCE.discipline.wipeAfterTies : 0);
+      expect(rules.wipeAfterQual).toBe(disc === 2);
+    }
+    expect(cardRules(0, { redBan: [2, 4], carryRed: false })).toMatchObject({ redBan: [2, 4], carryRed: false });
   });
 
   it('başka ülkeye giden oyuncunun lig ve ulusal kupa cezası kalkar, kıta cezası sürer; aynı ülkede ceza sürer', () => {
@@ -167,9 +184,17 @@ describe('sezon ve federasyon kuralları', () => {
     expect(stateProblems(g)).toEqual([]);
   });
 
-  it('kıta kupasında tek sarılar çeyrek finalden sonra silinir', () => {
-    expect(wipesAfterRound(4)).toBe(true);
-    expect(wipesAfterRound(2)).toBe(false);
-    expect(wipesAfterRound(8)).toBe(false);
+  it('kupada tek sarıların silindiği tur kupanın kendi kuralıdır (kıta kupasında çeyrek final; ulusal kupada yok)', () => {
+    const g = base();
+    const continental = g.cups.find((c) => c.nation < 0)!;
+    const national = g.cups.find((c) => c.nation >= 0 && c.kind === 0)!;
+    expect(continental.cards).toMatchObject({ wipeAfterTies: 4, wipeAfterQual: true });
+    expect(national.cards).toMatchObject({ wipeAfterTies: 0, wipeAfterQual: false });
+    expect(wipesAfterRound(continental, 4)).toBe(true);
+    expect(wipesAfterRound(continental, 2)).toBe(false);
+    expect(wipesAfterRound(continental, 8)).toBe(false);
+    expect(wipesAfterRound(national, 4)).toBe(false);
+    // Kural kupayla birlikte saklanır: başka bir turda silen kupa o turu bekler.
+    expect(wipesAfterRound({ ...continental, cards: { ...continental.cards, wipeAfterTies: 2 } }, 2)).toBe(true);
   });
 });

@@ -9,10 +9,11 @@ import { closeRotationNote, openRotationNote } from '../career/rotationNote';
 import { expectedIncome } from '../finance/finance';
 import { EngineError } from '../model/errors';
 import type { Fixture, GameState, Tactic } from '../model/state';
-import { applyMatchTactic, isFinished, playToEnd, stepMatch, substitute } from '../match/engine';
+import { applyMatchPlan, applyMatchShape, applyMatchTactic, isFinished, playToEnd, setMatchCover, stepMatch, substitute } from '../match/engine';
 import { nextPeriod } from '../match/clock';
 import type { MatchReport, MatchState } from '../match/types';
-import { FORMATION_COUNT } from '../tactics/formations';
+import { FORMATION_COUNT, variantCount } from '../tactics/formations';
+import { applyFix, applyPlan, PLAN_COUNT, planConflicts, planStatus, type PlanConflict } from '../tactics/plans';
 import { pickLineup } from '../tactics/select';
 import { changeFormation, cloneTactic, tacticProblems } from '../tactics/tactic';
 import { nextDisc } from '../player/stats';
@@ -74,6 +75,44 @@ export function userMatchTactic(state: GameState, tactic: Tactic): void {
 }
 
 /**
+ * Maç içinde tek dokunuşla oyun planı. Oyuncular yer değiştirmez, kilitli görevler korunur. `permanent` ise
+ * plan kulübün kalıcı taktiğine de yazılır (ilk 11'e dokunmadan); değilse yalnızca bu maç için geçerlidir.
+ * `mirror` (0/1) ve `outlet` (1 arkaya, 2 ayağa) verilmezse (-1) taktikteki değer korunur.
+ */
+export function userMatchPlan(state: GameState, plan: number, permanent = false, mirror = -1, outlet = -1): void {
+  const ms = live(state);
+  const side = userSide(state, pendingFixture(state));
+  if (!applyMatchPlan(ms, side, plan, mirror, outlet)) bad('plan');
+  if (permanent) {
+    const club = state.clubs[state.user.clubId]!;
+    pushUndo(state);
+    applyPlan(club.tactic, plan, planOptions(mirror, outlet));
+  }
+}
+
+/**
+ * Maç içinde diziliş / varyant değişikliği: sahadaki oyuncular yeni mevkilere uyumlarına göre dağıtılır; oyundan
+ * çıkan ya da atılan oyuncu geri dönmez (yedekten oyuncu almak için değişiklik hakkı gerekir: `userSubstitute`).
+ * `permanent` ise kulübün kalıcı taktiği de aynı dizilişe geçer.
+ */
+export function userMatchShape(state: GameState, formation: number, variant = 0, permanent = false): void {
+  const ms = live(state);
+  const side = userSide(state, pendingFixture(state));
+  if (!applyMatchShape(ms, side, formation, variant)) bad('tactic.formation');
+  if (permanent) {
+    pushUndo(state);
+    reshape(state, formation, variant);
+  }
+}
+
+/** Eksik kalınca boşalan bölge: 1 hücumdan çek, 2 orta sahadan çek, 3 boş bırak, 0 yardımcıya bırak. */
+export function userMatchCover(state: GameState, mode: number): void {
+  const ms = live(state);
+  const side = userSide(state, pendingFixture(state));
+  if (!setMatchCover(ms, side, mode)) bad('cover');
+}
+
+/**
  * Maçı bitirir ve sonucu dünyaya işler. Maç başlamadıysa ya da yarıdaysa kalan kısım iki tarafı da
  * YZ yöneterek oynanır (hızlı sonuç).
  */
@@ -123,26 +162,140 @@ export function setUserTactic(state: GameState, tactic: Tactic): void {
   next.freeKicks = check(next.freeKicks);
   next.corners = check(next.corners);
   next.captain = check(next.captain);
+  pushUndo(state);
   club.tactic = next;
 }
 
+/** Geri alınabilecek en çok taktik değişikliği. */
+export const UNDO_MAX = 5;
+
+/** Kalıcı taktiği değiştirmeden önce çağrılır: şimdiki hâli geri alma yığınına koyar. */
+function pushUndo(state: GameState): void {
+  const undo = state.user.undo;
+  undo.push(cloneTactic(state.clubs[state.user.clubId]!.tactic));
+  if (undo.length > UNDO_MAX) undo.splice(0, undo.length - UNDO_MAX);
+}
+
 /**
- * Dizilişi değiştirir: ilk 11'deki oyuncular yeni mevkilere en uygun biçimde yeniden dağıtılır, roller
- * yeni mevkilerin varsayılanına döner; yedekler ve talimatlar korunur.
+ * Son taktik değişikliğini geri alır. Geri dönülen taktikte artık kadroda olmayan oyuncunun yeri boşalır (ilk 11
+ * otomatik dolmaz: kullanıcı görür ve kendi doldurur).
  */
-export function setUserFormation(state: GameState, formation: number): void {
+export function undoUserTactic(state: GameState): void {
   if (state.live !== null) bad('matchInProgress');
-  if (!Number.isInteger(formation) || formation < 0 || formation >= FORMATION_COUNT) bad('tactic.formation');
+  const prev = state.user.undo.pop();
+  if (!prev) bad('undo');
+  const club = state.clubs[state.user.clubId]!;
+  const inSquad = new Set(club.squad);
+  for (const s of prev.slots) if (s.player !== null && !inSquad.has(s.player)) s.player = null;
+  prev.bench = prev.bench.filter((id) => inSquad.has(id));
+  const check = (id: number | null) => (id !== null && inSquad.has(id) ? id : null);
+  prev.pens = check(prev.pens);
+  prev.freeKicks = check(prev.freeKicks);
+  prev.corners = check(prev.corners);
+  prev.captain = check(prev.captain);
+  club.tactic = prev;
+}
+
+function planOptions(mirror: number, outlet: number): { mirror?: number; outlet?: number } {
+  return { ...(mirror === 0 || mirror === 1 ? { mirror } : {}), ...(outlet === 1 || outlet === 2 ? { outlet } : {}) };
+}
+
+/**
+ * Oyun planını uygular (bkz. tactics/plans.ts): ilk 11, yedekler, kaptan, duran top oyuncuları ve kilitli
+ * görevler korunur, hiçbir oyuncu yer değiştirmez. `once` ise plan yalnızca sıradaki maç için kurulur (kalıcı
+ * taktik değişmez; maç bitince kendiliğinden silinir), değilse kalıcı taktiğe yazılır. Kalan çakışmaları
+ * (kilitli görev plana uymuyor vb.) önerilen çözümleriyle döndürür.
+ */
+export function setUserPlan(state: GameState, plan: number, once = false, mirror = -1, outlet = -1): PlanConflict[] {
+  if (state.live !== null) bad('matchInProgress');
+  if (!Number.isInteger(plan) || plan < 0 || plan >= PLAN_COUNT) bad('plan');
+  const club = state.clubs[state.user.clubId]!;
+  if (once) {
+    const next = cloneTactic(club.tactic);
+    const left = applyPlan(next, plan, planOptions(mirror, outlet));
+    state.user.oneOff = next;
+    return left;
+  }
+  pushUndo(state);
+  state.user.oneOff = null;
+  return applyPlan(club.tactic, plan, planOptions(mirror, outlet));
+}
+
+/** Yalnızca sıradaki maç için kurulan planı siler (kalıcı taktikle çıkılır). */
+export function clearUserOneOff(state: GameState): void {
+  if (state.live !== null) bad('matchInProgress');
+  state.user.oneOff = null;
+}
+
+/** Planı öbür kanada çevirir (0 güçlü kanat sol, 1 sağ): plan aynı kalır, görevler ayna görüntüsüyle yazılır. */
+export function setUserMirror(state: GameState, mirror: number): PlanConflict[] {
+  if (state.live !== null) bad('matchInProgress');
+  if (mirror !== 0 && mirror !== 1) bad('plan');
   const club = state.clubs[state.user.clubId]!;
   const tactic = club.tactic;
-  if (tactic.formation === formation) return;
+  pushUndo(state);
+  if (tactic.plan < 0) {
+    tactic.mirror = mirror;
+    return planConflicts(tactic);
+  }
+  return applyPlan(tactic, tactic.plan, { mirror });
+}
+
+/** Bir mevkinin görevini kilitler ya da kilidini açar: kilitli görev plan değişince korunur. Kaleci kilitlenmez. */
+export function setUserLock(state: GameState, slot: number, lock: boolean): PlanConflict[] {
+  if (state.live !== null) bad('matchInProgress');
+  const tactic = state.clubs[state.user.clubId]!.tactic;
+  const target = tactic.slots[slot];
+  if (!Number.isInteger(slot) || slot <= 0 || !target) bad('lock');
+  target.lock = lock ? 1 : 0;
+  return planConflicts(tactic);
+}
+
+/** Bir plan çakışmasının önerilen çözümünü uygular (`index`: `planConflicts` sırası); kilit varsa açılır. */
+export function fixUserPlan(state: GameState, index: number): PlanConflict[] {
+  if (state.live !== null) bad('matchInProgress');
+  const tactic = state.clubs[state.user.clubId]!.tactic;
+  const conflict = planConflicts(tactic)[index];
+  if (!conflict || !conflict.fix) bad('fix');
+  pushUndo(state);
+  applyFix(tactic, conflict.fix);
+  return planConflicts(tactic);
+}
+
+/**
+ * Dizilişi (ve varyantı) değiştirir: ilk 11'deki oyuncular yeni mevkilere en uygun biçimde yeniden dağıtılır;
+ * yedekler ve talimatlar korunur. Taktik bir planın değiştirilmemiş hâliyse aynı plan yeni dizilişe yeniden
+ * kurulur; elle değiştirilmişse ("Özel") mevkisi değişen yerler yeni mevkinin varsayılan rolüne döner.
+ */
+function reshape(state: GameState, formation: number, variant: number): void {
+  const club = state.clubs[state.user.clubId]!;
+  const tactic = club.tactic;
+  if (tactic.formation === formation && tactic.variant === variant) return;
+  const status = planStatus(tactic);
   const eleven = new Set<number>();
   for (const slot of tactic.slots) if (slot.player !== null) eleven.add(slot.player);
   const bench = [...tactic.bench];
-  changeFormation(tactic, formation);
+  changeFormation(tactic, formation, variant);
   const pool = squadOf(state, club).filter((p) => eleven.has(p.id));
   pickLineup(tactic, pool, () => true, 0, false);
   tactic.bench = bench;
+  if (status.plan >= 0 && !status.custom) applyPlan(tactic, status.plan, { dials: false });
+  else tactic.plan = -1;
+}
+
+export function setUserFormation(state: GameState, formation: number, variant = 0): void {
+  if (state.live !== null) bad('matchInProgress');
+  if (!Number.isInteger(formation) || formation < 0 || formation >= FORMATION_COUNT) bad('tactic.formation');
+  if (!Number.isInteger(variant) || variant < 0 || variant >= variantCount(formation)) bad('tactic.variant');
+  const tactic = state.clubs[state.user.clubId]!.tactic;
+  if (tactic.formation === formation && tactic.variant === variant) return;
+  pushUndo(state);
+  reshape(state, formation, variant);
+}
+
+/** Dizilişin varyantını değiştirir (diziliş aynı kalır); bkz. `setUserFormation`. */
+export function setUserVariant(state: GameState, variant: number): void {
+  setUserFormation(state, state.clubs[state.user.clubId]!.tactic.formation, variant);
 }
 
 /**
@@ -180,8 +333,12 @@ export function savePreset(state: GameState, slot: number): void {
   state.user.presets[index] = cloneTactic(state.clubs[state.user.clubId]!.tactic);
 }
 
-/** Kayıtlı düzeni yükler; artık kadroda olmayan ya da oynayamayan oyuncuların yeri otomatik dolar. */
-export function loadPreset(state: GameState, slot: number): void {
+/**
+ * Kayıtlı düzeni yükler; artık kadroda olmayan ya da oynayamayan oyuncuların yeri otomatik dolar. `once` ise düzen
+ * yalnızca sıradaki maç için kurulur (kalıcı taktik değişmez; `setUserPlan(once)` ile aynı tek maçlık yuva). Kalıcı
+ * yüklemede varsa tek maçlık plan silinir (kalıcı plan seçimiyle aynı kural).
+ */
+export function loadPreset(state: GameState, slot: number, once = false): void {
   if (state.live !== null) bad('matchInProgress');
   const preset = state.user.presets[presetSlot(slot)];
   if (!preset) bad('preset');
@@ -197,5 +354,11 @@ export function loadPreset(state: GameState, slot: number): void {
   next.captain = check(next.captain);
   const disc = nextDisc(state, club.id);
   pickLineup(next, squadOf(state, club), (p) => canPlay(state, club, p, disc), benchFor(state, club, disc), true);
+  if (once) {
+    state.user.oneOff = next;
+    return;
+  }
+  pushUndo(state);
+  state.user.oneOff = null;
   club.tactic = next;
 }

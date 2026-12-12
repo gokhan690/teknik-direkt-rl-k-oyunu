@@ -4,14 +4,15 @@ import { ageOn } from '../core/gameDate';
 import { EngineError } from '../model/errors';
 import { POS_COUNT } from '../model/attrs';
 import { BALANCE } from '../balance';
+import { continentalCupOf, euroListOpen } from '../comp/cup';
 import { wageBill } from '../finance/finance';
-import type { ContractTerms, GameState, Player, PlayerSeasonLine, PlayerStats } from '../model/state';
+import { EXTERNAL_OWNER, type Club, type ContractTerms, type GameState, type Player, type PlayerSeasonLine, type PlayerStats } from '../model/state';
 import { GROUP_OF_POS, groupOf } from '../player/groups';
 import { bestPosition, ratingAt } from '../player/rating';
 import { activeBan, SCOPE_LEAGUE } from '../player/stats';
 import { marketContext, valueBand } from '../player/value';
 import { ROLES, ROLES_BY_POS } from '../tactics/roles';
-import { isInterested, openingAsk, reservationFor, standardTerms, wageDemandFor } from '../transfer/contract';
+import { agentFee, isInterested, nextWageStep, openingAsk, reservationFor, standardTerms, wageDemandFor } from '../transfer/contract';
 import { askingPrice, foreignCount, foreignLimit, hasForeignRoom, isWindowOpen, ownerOf } from '../transfer/market';
 import { releaseCost } from '../transfer/offers';
 import { findPlayer, squadOf } from '../world/lookup';
@@ -75,6 +76,12 @@ export interface DealView {
   kind: string;
   /** İşlem günündeki piyasa tahmini. */
   value: number;
+  /** Kalemler: peşin ödenen, taksitli tutar ve taksit sayısı (ikisi `fee` toplamını verir); koşullu maç bonusu ve satış payı (%). */
+  upfront: number;
+  later: number;
+  months: number;
+  bonus: number;
+  sellOn: number;
 }
 
 export interface PlayerView {
@@ -138,11 +145,29 @@ export interface PlayerView {
   data: PlayerDataView | null;
   listed: boolean;
   forLoan: boolean;
+  /**
+   * Yürürlükteki sözleşme: kadro, finans, transfer ve bütçe hesaplarının okuduğu kayıtla aynıdır. Kalemler ayrıdır:
+   * `wage` bu sezonun haftalık brüt ücreti (kulübün maaş maliyeti), `steps` sezona göre tarife (boş = sabit ücret),
+   * `next` gelecek sezon devrinde geçilecek ücret, `signing` imzada bir kez ödenen para (yeniden ödenmez), primler,
+   * menajer ücreti (pay ve haftalık karşılığı; maaştan ayrı gider) ve kulübün uzatma opsiyonu (yıl).
+   */
   contract: {
     wage: number; end: DateView; role: number; clause: number; signing: number; appFee: number; goalBonus: number;
+    wageSeason: number;
+    steps: { season: number; wage: number }[];
+    next: { season: number; wage: number } | null;
+    agentBp: number;
+    agentFee: number;
+    option: number;
+    /** Sözleşme veri paketindeki açıklanan sözleşmenin kendisi mi; primler de açıklamadan mı (değilse oyunun tahmini). */
+    disclosed: boolean;
+    bonusDisclosed: boolean;
 } | null;
-  /** Kiralıksa: sahibi kulüp, bitiş, kiralayanın maaş payı (%) ve satın alma opsiyonu (0 = yok). */
-  loan: { from: ClubRef | null; until: DateView; share: number; option: number } | null;
+  /**
+   * Kiralıksa: sahibi kulüp, bitiş, kiralayanın maaş payı (%) ve satın alma opsiyonu (0 = yok). Sahibi dünyada
+   * değilse `from` null, `owner` sahibin paketteki adıdır (bilinmiyorsa null).
+   */
+  loan: { from: ClubRef | null; owner: string | null; until: DateView; share: number; option: number } | null;
   /** Gelecek sezon için ön anlaşma imzaladığı kulüp. */
   pre: ClubRef | null;
   stats: PlayerStats;
@@ -168,9 +193,23 @@ export interface PlayerView {
     cooldown: boolean;
     /** Yabancı oyuncu sınırı dolu: bu oyuncu kadroya katılamaz. */
     foreignFull: boolean;
+    /**
+     * Kıta kupası kaydı: 0 engel yok (kulüp kupada değil, liste açık ve yer var ya da oyuncu genç), 1 liste dolu
+     * (oyuncuyu kupada oynatmak için listeden biri çıkmalı), 2 liste kapalı (oyuncu gelecek transfer dönemine kadar
+     * kıta kupasında oynayamaz).
+     */
+    euro: number;
   } | null;
   /** Kendi oyuncusu için: yenileme beklentisi ve fesih bedeli. */
   renewal: { demand: number; ask: ContractTerms; releaseCost: number; cooldown: boolean } | null;
+}
+
+/** Kıta kupası kaydı açısından bu alım: 0 engel yok, 1 liste dolu, 2 liste kapalı (bkz. `PlayerView.market.euro`). */
+export function euroRegistration(state: GameState, club: Club, p: Player): number {
+  if (club.euro.length === 0 || !continentalCupOf(state, club.id)) return 0;
+  if (ageOn(p.birth, state.today) <= BALANCE.cup.listYouthAge) return 0;
+  if (!euroListOpen(state, club)) return 2;
+  return club.euro.filter((id) => club.squad.includes(id)).length >= BALANCE.cup.listSize ? 1 : 0;
 }
 
 function compLines(state: GameState, p: Player): CompLineView[] {
@@ -281,16 +320,29 @@ export function playerView(state: GameState, id: number): PlayerView {
     valueLo: band[0],
     valueHi: band[1],
     deals: p.deals
-      .map((d) => ({ day: dateView(d.day), from: clubRefById(state, d.from), to: clubRefById(state, d.to), fee: d.fee, kind: d.kind, value: d.value }))
+      .map((d) => ({
+        day: dateView(d.day), from: clubRefById(state, d.from), to: clubRefById(state, d.to), fee: d.fee, kind: d.kind, value: d.value,
+        upfront: d.fee - d.later, later: d.later, months: d.months, bonus: d.bonus, sellOn: d.sellOn,
+      }))
       .reverse(),
     comparables: comparablesOf(state, p, toOverall(ratingAt(p.attrs, p.pos, bestPosition(p.attrs, p.pos)))),
     data: playerDataView(p, state),
     listed: p.listed,
     forLoan: p.forLoan,
     contract: c
-      ? { wage: c.wage, end: dateView(c.end), role: c.role, clause: c.clause ?? 0, signing: c.signing, appFee: c.appFee, goalBonus: c.goalBonus }
+      ? {
+          wage: c.wage, end: dateView(c.end), role: c.role, clause: c.clause ?? 0, signing: c.signing, appFee: c.appFee, goalBonus: c.goalBonus,
+          wageSeason: c.wageSeason, steps: c.steps.map((step) => ({ ...step })), next: nextWageStep(c, state.season),
+          agentBp: c.agentBp, agentFee: agentFee(c), option: c.option, disclosed: c.disclosed && p.data?.deal?.cost != null,
+          bonusDisclosed: c.disclosed && (p.data?.deal?.appFee != null || p.data?.deal?.goalBonus != null),
+        }
       : null,
-    loan: p.loan ? { from: clubRefById(state, p.loan.from), until: dateView(p.loan.until), share: p.loan.share, option: p.loan.option } : null,
+    loan: p.loan
+      ? {
+          from: p.loan.from === EXTERNAL_OWNER ? null : clubRefById(state, p.loan.from), owner: p.loan.owner, until: dateView(p.loan.until),
+          share: p.loan.share, option: p.loan.option,
+        }
+      : null,
     pre: p.pre ? clubRefById(state, p.pre.club) : null,
     stats: { ...p.stats },
     lines: compLines(state, p),
@@ -306,9 +358,10 @@ export function playerView(state: GameState, id: number): PlayerView {
           ask: openingAsk(state, p, userClub, 3),
           interested: isInterested(state, p, userClub),
           windowOpen: isWindowOpen(state),
-          canPre: c !== null && p.loan === null && p.pre === null && c.end - state.today <= BALANCE.transfer.preContractDays,
+          canPre: c !== null && p.loan === null && p.pre === null && c.option === 0 && c.end - state.today <= BALANCE.transfer.preContractDays,
           cooldown,
           foreignFull: !hasForeignRoom(state, userClub, p),
+          euro: euroRegistration(state, userClub, p),
         },
     renewal: owned
       ? {

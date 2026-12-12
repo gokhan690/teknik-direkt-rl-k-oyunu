@@ -2,6 +2,8 @@
  * Çok ülkeli denge ve bütçe testi (Faz 3.11): altı ülke yüklü dünya.
  *  - "hızlı" mod (yalnızca kullanıcının ülkesi tam motorla): 10 sezon; dünya dengesi, süre ve kayıt boyutu bütçeleri.
  *  - "tam" mod (altı ülke de tam motorla): 2 sezon; süre ölçülür (bütçenin üstündedir, eşik ayrı tutulur).
+ *  - "havuzlu" dünya (ligler): altı ülke hızlı mod + kıta havuzu (27 hafif ülke, 90 kulüp), aynı sezon sayısı;
+ *    yeni oyun ekranının varsayılanı havuz açık olduğundan en büyük dünya budur: süre ve kayıt bütçesi ölçülür.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -18,12 +20,24 @@ const WEEK_BUDGET_MS = 330 * SCALE;
 const FULL_WEEK_LIMIT_MS = 900 * SCALE;
 const ROLLOVER_LIMIT_MS = 750 * SCALE;
 const SAVE_BUDGET_BYTES = 20 * 1024 * 1024;
+/**
+ * Havuzlu dünya (ligler): 216 yerine 306 kulüp, ~%30 daha çok oyuncu; haftanın işi dünya büyüklüğüyle orantılıdır
+ * (profil: maçlar, kadro seçimi, transfer yapay zekâsı; havuza özgü ağır bir adım yok). Boş makinede en yavaş hafta
+ * 248 ms ölçüldü (bütçenin içinde); paylaşılan makinede 394 ms'ye çıktı. Eşik, hızlı mod bütçesinin dünya oranı
+ * kadar (×1,35) ayrı tutulur; tam moddaki gibi bilinen sınır olarak raporlanır.
+ */
+const POOL_WEEK_LIMIT_MS = 450 * SCALE;
 
 const avg = (list: SeasonSnapshot[], pick: (s: SeasonSnapshot) => number) => list.reduce((sum, s) => sum + pick(s), 0) / list.length;
 
 describe(`çok ülkeli denge: ${SEASONS} sezon, altı ülke`, () => {
   const run = simulateSeasons(SEED, SEASONS, 0, false, { nations: NATIONS, active: [0] });
   const full = simulateSeasons(`${SEED}-tam`, Math.min(2, SEASONS), 0, false, { nations: NATIONS, active: NATIONS });
+  const pool = simulateSeasons(`${SEED}-havuz`, SEASONS, 0, false, { nations: NATIONS, active: [0], light: true });
+  // Havuzlu dünyada (yeni sezonun kurulan kupaları) üç kıta kupası da 2026/27 düzeninde mi: 8, 8, 6 maçlı lig
+  // aşaması ve beş turlu eleme (play-off, son 16, çeyrek final, yarı final, final; yalnız 36 takımlı düzende kurulur).
+  const poolPhases = pool.game.cups.filter((c) => c.nation < 0).sort((a, b) => a.kind - b.kind)
+    .filter((c, i) => c.groupRounds === [8, 8, 6][i] && c.rounds.length === 5).length;
   const game = run.game;
   const seasons = run.seasons;
   const first = seasons[0]!;
@@ -69,7 +83,8 @@ describe(`çok ülkeli denge: ${SEASONS} sezon, altı ülke`, () => {
     { id: 'cup.nations', label: 'Kıta kupası kazanan farklı ülke', value: contNations.size, min: Math.min(2, SEASONS), max: 6 },
     { id: 'cup.coef', label: 'Ülke katsayısı sezonu', value: coefSeasons, min: Math.min(5, SEASONS), max: 5 },
     // Altı ulusal kupa, altı süper kupa, üç kıta kupası ve dört yükselme play-off'u (TUR, ENG, ESP, ITA).
-    { id: 'cup.summaries', label: 'Son sezonda arşivlenen kupa', value: archive.cups.length, min: 19, max: 19 },
+    // Ligler: Almanya ve Fransa'nın düşme play-off'u da kupa olarak arşivlenir (19 → 21).
+    { id: 'cup.summaries', label: 'Son sezonda arşivlenen kupa', value: archive.cups.length, min: 21, max: 21 },
     { id: 'career.changes', label: 'Kulüp başına sezonluk menajer değişimi', value: avg(seasons.slice(1), (s) => s.managerChanges), min: 0.1, max: 0.45 },
     { id: 'career.vacancies', label: 'Sezon sonunda boş koltuk (en çok)', value: Math.max(...seasons.map((s) => s.vacancies)), min: 0, max: 40 },
     { id: 'world.integrity', label: 'Durum bütünlüğü sorunu', value: seasons.reduce((n, s) => n + s.problems.length, 0), min: 0, max: 0 },
@@ -81,6 +96,12 @@ describe(`çok ülkeli denge: ${SEASONS} sezon, altı ülke`, () => {
     { id: 'perf.fullAvg', label: 'Tam mod (6 ülke): ortalama hafta', value: full.elapsedMs / full.weeks, min: 0, max: WEEK_BUDGET_MS, unit: 'ms' },
     { id: 'save.size', label: 'Kayıt boyutu (sıkıştırılmamış)', value: saveSizeBytes(game), min: 1, max: SAVE_BUDGET_BYTES, unit: 'B' },
     { id: 'save.sizeFull', label: 'Kayıt boyutu, tam mod', value: saveSizeBytes(full.game), min: 1, max: SAVE_BUDGET_BYTES, unit: 'B' },
+    { id: 'pool.phases', label: 'Havuzlu dünya: 2026/27 düzenindeki kıta kupası', value: poolPhases, min: 3, max: 3 },
+    { id: 'pool.slowestWeek', label: 'Havuzlu dünya: en yavaş hafta (sezon devri hariç)', value: pool.slowestNormalWeekMs, min: 0, max: POOL_WEEK_LIMIT_MS, unit: 'ms' },
+    { id: 'pool.rollover', label: 'Havuzlu dünya: sezon devri haftası', value: pool.rolloverWeekMs, min: 0, max: ROLLOVER_LIMIT_MS, unit: 'ms' },
+    { id: 'pool.avgWeek', label: 'Havuzlu dünya: ortalama hafta', value: pool.elapsedMs / pool.weeks, min: 0, max: WEEK_BUDGET_MS, unit: 'ms' },
+    { id: 'pool.integrity', label: 'Havuzlu dünya: durum bütünlüğü sorunu', value: pool.seasons.reduce((n, s) => n + s.problems.length, 0), min: 0, max: 0 },
+    { id: 'save.sizePool', label: 'Kayıt boyutu, havuzlu dünya', value: saveSizeBytes(pool.game), min: 1, max: SAVE_BUDGET_BYTES, unit: 'B' },
     { id: 'sim.queue', label: 'Kuyruktaki olay (sızıntı yok)', value: game.queue.length, min: 1, max: 8 },
     { id: 'sim.news', label: 'Haber kaydı (sınırlı)', value: game.news.length, min: 1, max: 120 },
   ];

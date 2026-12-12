@@ -243,7 +243,7 @@ describe('hızlı maç: skor ve değişiklikler', () => {
 describe('hızlı ve tam motor karşılaştırması', () => {
   it('maç başına gol, kart, sakatlık, hatta göre asist ve yedek süreleri birbirine yakındır; oyuncular uygun mevkide oynar', () => {
     const g = newGame('c12-karsilastir');
-    const fixtures = g.fixtures.filter((f) => f.cup < 0 && !f.played).slice(0, 150);
+    const fixtures = g.fixtures.filter((f) => f.cup < 0 && !f.played).slice(0, 300);
     const full = { goals: 0, yellow: 0, red: 0, hurt: 0, subs: 0, subMin: 0, assists: [0, 0, 0, 0], scored: [0, 0, 0, 0] };
     const quick = { goals: 0, yellow: 0, red: 0, hurt: 0, subs: 0, subMin: 0, assists: [0, 0, 0, 0], scored: [0, 0, 0, 0], fit: 0, mins: 0 };
     for (const f of fixtures) {
@@ -290,7 +290,7 @@ describe('hızlı ve tam motor karşılaştırması', () => {
     const n = fixtures.length;
     const share = (xs: number[]) => xs.map((x) => x / xs.reduce((a, b) => a + b, 0));
     // 600 maçlık ölçüm (OZET): tam 2.66 gol, 3.80 sarı, 0.18 kırmızı, 0.30 sakatlık, 5.15 değişiklik @66';
-    // hızlı 2.63 gol, 3.64 sarı, 0.23 kırmızı, 0.28 sakatlık, 5.40 değişiklik @67'. Sınırlar 150 maçın oynaklığına göre.
+    // hızlı 2.63 gol, 3.64 sarı, 0.23 kırmızı, 0.28 sakatlık, 5.40 değişiklik @67'. Sınırlar 150 maçın oynaklığına göre çizildi; örnek 300 maçtır (kaynaklı kadrolarla 150 maçta hat payı farkı 0.09'a kadar oynadı).
     expect(Math.abs(full.goals - quick.goals) / n).toBeLessThan(0.5);
     expect(Math.abs(full.yellow - quick.yellow) / n).toBeLessThan(0.7);
     expect(Math.abs(full.red - quick.red) / n).toBeLessThan(0.15);

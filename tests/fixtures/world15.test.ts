@@ -8,17 +8,10 @@ import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import {
-  acknowledgeSeasonEnd, advance, decodeSaveFile, deserializeGame, finishUserMatch, hashGame, serializeGame, stateProblems, type GameState,
+  acknowledgeSeasonEnd, advance, decodeSaveFile, deserializeGame, finishUserMatch, hashGame, serializeGame, stateProblems,
 } from '../../src/engine';
-
-function play(game: GameState, days: number): void {
-  const target = game.today + days;
-  while (game.today < target) {
-    const result = advance(game, { maxDays: target - game.today });
-    if (result.stop === 'match') finishUserMatch(game);
-    else if (result.stop === 'seasonEnd') acknowledgeSeasonEnd(game);
-  }
-}
+// Ortak yardımcılar: edilgen kullanıcı sezon içinde kovulursa yeni bir işe geçer (yoksa döngü sonsuza kadar bekler).
+import { play, resolveStop } from '../../src/engine/testkit';
 
 describe('v15 dünya kaydı (eski kıta kupası katılımı)', () => {
   it('açılır; süren sezon eski düzende biter, yeni sezon 2026/27 katılım düzeniyle kurulur', () => {
@@ -27,7 +20,7 @@ describe('v15 dünya kaydı (eski kıta kupası katılımı)', () => {
     const game = deserializeGame(envelope);
     expect(game.meta).toMatchObject({ seed: 'ornek-dunya-v15', managerName: 'Örnek Menajer' });
     // Yeni alanlar boş gelir: arka plan ülkesi yok; süren kariyerde paketin önceki sezon kaydı kullanılmaz.
-    expect(game.world).toEqual({ active: [0], background: [], prev: [] });
+    expect(game.world).toEqual({ active: [0], background: [], light: [], prev: [] });
     expect(stateProblems(game)).toEqual([]);
     // Süren sezonun lig kurallarında zincir alanı yoktur: eşitlik eski `h2h` alanıyla bozulmaya devam eder.
     expect(game.comps.every((c) => c.rules.tie === undefined)).toBe(true);
@@ -39,6 +32,7 @@ describe('v15 dünya kaydı (eski kıta kupası katılımı)', () => {
     while (game.pending?.kind !== 'seasonEnd') {
       const result = advance(game, { maxDays: 7 });
       if (result.stop === 'match') finishUserMatch(game);
+      else if (result.stop === 'fired') resolveStop(game, result.stop);
       expect(game.season).toBe(season);
     }
     // Eski düzen korunur: 16 / 16 / 12 takımlı lig aşaması, altışar maç; kupalar şampiyonunu bulur.

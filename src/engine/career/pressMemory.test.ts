@@ -275,7 +275,7 @@ describe('basın hafızası: sorular gerçek olaylardan doğar', () => {
     expect(state.press!.asks[i]).toMatchObject({ player: second.id, n: 5 });
 
     // En çok iki olay sorusu sığar: ayrılık ve sakatlık yanıtlanınca sıra yeni transfere gelir.
-    third.deals.push({ day: state.today - 2, from: 1, to: 0, fee: 1_000_000, kind: 'transfer', value: third.value });
+    third.deals.push({ day: state.today - 2, from: 1, to: 0, fee: 1_000_000, kind: 'transfer', value: third.value, later: 0, months: 0, bonus: 0, sellOn: 0 });
     answerPress(state, [1, 1]);
     reopen(state);
     i = topicIndex(state, PRESS_EVENT.signing);

@@ -10,7 +10,7 @@
 import { fromYmd, toYmd } from '../core/gameDate';
 import type { DataPack, PackLoan, PackSquadPlayer } from '../datapack/schema';
 import type { Day } from '../core/gameDate';
-import type { Club, Player } from '../model/state';
+import { EXTERNAL_OWNER, type Club, type Player } from '../model/state';
 import { roundMoney } from '../player/value';
 import { toGameMoney } from './packData';
 
@@ -28,6 +28,12 @@ export interface StartRoster {
   free: { nation: number; entry: PackSquadPlayer }[];
   /** Başlangıç dünyasında yer almayan (eski kulübü pakette olmayan) oyuncu sayısı. */
   absent: number;
+  /**
+   * `ülke|kulüp` → paket kadrosunda olup başlangıçtan sonra gelen (başlangıçta orada olmayan) oyuncular. 1 Temmuz'da
+   * kulübün kadrosunda onların yerinde, sonradan ayrılan (paketin okunduğu gün kadroda olmayan) oyuncular vardı:
+   * dünya üretimi bu yuvaları kulübün kadro kademesine göre üretilmiş oyuncularla doldurur.
+   */
+  late: Map<string, PackSquadPlayer[]>;
   /** Üretim sırasında toplanan, başlangıçta yürüyen kiralıklar. */
   loans: PendingLoan[];
 }
@@ -40,6 +46,7 @@ export function isoDay(day: Day): string {
 export function startRoster(pack: DataPack, startDay: Day): StartRoster {
   const asOf = isoDay(startDay);
   const squads = new Map<string, PackSquadPlayer[]>();
+  const late = new Map<string, PackSquadPlayer[]>();
   const where = new Map<string, string>();
   const free: StartRoster['free'] = [];
   const moved: { entry: PackSquadPlayer; from: string }[] = [];
@@ -50,14 +57,20 @@ export function startRoster(pack: DataPack, startDay: Day): StartRoster {
         const key = `${nation.code}|${team.name}`;
         if (!where.has(team.name)) where.set(team.name, key);
         const list: PackSquadPlayer[] = [];
+        const after: PackSquadPlayer[] = [];
         for (const entry of team.players) {
           const move = entry.move;
-          if (!move || move.date <= asOf) list.push(entry);
-          else if (move.from !== undefined) moved.push({ entry, from: move.from });
+          if (!move || move.date <= asOf) {
+            list.push(entry);
+            continue;
+          }
+          after.push(entry);
+          if (move.from !== undefined) moved.push({ entry, from: move.from });
           else if (move.free) free.push({ nation: index, entry });
           else absent++;
         }
         squads.set(key, list);
+        late.set(key, after);
       }
     }
   });
@@ -66,7 +79,7 @@ export function startRoster(pack: DataPack, startDay: Day): StartRoster {
     if (key === undefined) absent++;
     else squads.get(key)!.push(entry);
   }
-  return { asOf, squads, free, absent, loans: [] };
+  return { asOf, squads, free, absent, late, loans: [] };
 }
 
 /** Başlangıçta yürüyen kiralığın kaydı (oyuncu kiralayan kulüpte üretildikten sonra çağrılır). */
@@ -74,15 +87,23 @@ export function startLoanActive(loan: PackLoan | undefined, asOf: string, today:
   return loan !== undefined && loan.date <= asOf && fromYmd(loan.until, 6, 30) > today;
 }
 
-/** Toplanan kiralıkları sahibi kulübe bağlar; sahibi yüklenmemiş kulüpse oyuncu kiralayan kulübün kendi oyuncusu kalır. */
+/**
+ * Toplanan kiralıkları sahibi kulübe bağlar. Sahibi yüklenmemiş kulüpse (yurt dışı ya da açılmamış lig) oyuncu yine
+ * kiralıktır: bonservisi kiralayan kulübe geçmez, kiralama bitince dünyadan ayrılır (`EXTERNAL_OWNER`).
+ */
 export function applyStartLoans(pack: DataPack, world: { clubs: Club[]; players: Player[] }, loans: readonly PendingLoan[]): void {
   for (const { player: id, loan } of loans) {
     const player = world.players.find((p) => p.id === id);
-    if (!player || player.clubId === null || loan.owner === undefined) continue;
-    const owner = world.clubs.find((c) => c.name === loan.owner && c.id !== player.clubId);
-    if (!owner) continue;
+    if (!player || player.clubId === null) continue;
+    const owner = loan.owner === undefined ? undefined : world.clubs.find((c) => c.name === loan.owner && c.id !== player.clubId);
     const buy = loan.buy === undefined ? null : toGameMoney(pack, { cur: loan.cur ?? 'EUR', src: loan.src, date: loan.date }, loan.buy);
-    player.loan = { from: owner.id, until: fromYmd(loan.until, 6, 30), share: loan.share ?? 100, option: buy === null ? 0 : roundMoney(buy) };
-    owner.loanedOut.push(player.id);
+    player.loan = {
+      from: owner ? owner.id : EXTERNAL_OWNER, owner: owner ? null : (loan.owner ?? null), until: fromYmd(loan.until, 6, 30),
+      share: loan.share ?? 100, option: buy === null ? 0 : roundMoney(buy),
+    };
+    if (owner) owner.loanedOut.push(player.id);
+    // Sahibi dünyada olmayan kiralığın sözleşmesi sahibiyledir; kiralama bitmeden sona eremez (yoksa kiralayan kulüp
+    // sezon sonunda oyuncuyu kendi oyuncusu gibi yeniler ya da serbest bırakırdı).
+    else if (player.contract && player.contract.end < player.loan.until) player.contract.end = player.loan.until;
   }
 }

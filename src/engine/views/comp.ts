@@ -1,5 +1,6 @@
 /** Müsabaka görünümleri: puan durumu, fikstür, istatistikler, kulüp detayı, sezon özeti. */
 
+import { hasRelPlayoff } from '../comp/cup';
 import { packNation, packOf, packTeam } from '../world/pack';
 import { BALANCE } from '../balance';
 import { tieMode } from '../comp/table';
@@ -45,6 +46,10 @@ export interface TableView {
   promoted: number;
   playoff: number;
   relegated: number;
+  /** Düşme play-off'u sırası (0 ya da 1): doğrudan düşenlerin hemen üstündeki sıra alt ligin kulübüyle çift maç oynar. */
+  relPlayoff: number;
+  /** Bu ligin play-off sırası üst ligin düşme play-off'una mı çıkıyor (yükselme play-off'u değil). */
+  playoffVsUpper: boolean;
   /** Puan eşitliğinde ikili averaj mı (true) genel averaj mı (false) geçerli. */
   h2h: boolean;
   /** Eşitlik bozma zinciri kodu (0–3; bkz. `LeagueRules.tie`). */
@@ -62,6 +67,9 @@ export interface CompRulesView {
   subs: number;
   bench: number;
   yellowLimit: number;
+  /** Kırmızı kart cezası (maç) [ikinci sarıdan, doğrudan] ve çekilmeyen cezanın yeni sezona taşınıp taşınmadığı (o sezonun kuralı). */
+  redBan: number[];
+  carryRed: boolean;
   /** Kadro üst sınırı (oyun geneli; lig kayıt listesi ayrıca modellenmez). */
   squadMax: number;
   /** Başlık sırası: eşitlik, düşme, yükselme, play-off, yabancı, değişiklik, kayıt listesi, kart cezası. */
@@ -85,6 +93,8 @@ function compRules(state: GameState, comp: GameState['comps'][number]): CompRule
     subs: comp.rules.subs,
     bench: comp.rules.bench,
     yellowLimit: comp.rules.yellowLimit,
+    redBan: [...comp.rules.cards.redBan],
+    carryRed: comp.rules.cards.carryRed,
     squadMax: BALANCE.transfer.squadMax,
     status: PACK_RULE_KEYS.map((key) => official?.status[key] ?? RULE_GUESS),
     realClubs: record?.clubs ?? 0,
@@ -113,7 +123,11 @@ export function tableView(state: GameState, compId?: number): TableView {
   const hasLower = state.comps.some((c) => c.nation === comp.nation && c.tier === comp.tier + 1);
   let played = 0;
   for (const row of comp.table) if (row.p > played) played = row.p;
-  const playoff = hasUpper && comp.rules.promoted > 0 ? comp.rules.playoff : 0;
+  // Düşme play-off'u: üst ligin son düşme yeri ile alt ligin son yükselme yeri doğrudan değil, çift maçla belirlenir.
+  const relPlayoff = hasRelPlayoff(state, comp) ? 1 : 0;
+  const upperComp = state.comps.find((c) => c.nation === comp.nation && c.tier === comp.tier - 1);
+  const playoffVsUpper = upperComp !== undefined && hasRelPlayoff(state, upperComp) && comp.rules.promoted > 0;
+  const playoff = playoffVsUpper ? 1 : hasUpper && comp.rules.promoted > 0 ? comp.rules.playoff : 0;
   return {
     comp: compRef(state, id),
     comps: state.comps.map((c) => compRef(state, c.id)),
@@ -122,7 +136,9 @@ export function tableView(state: GameState, compId?: number): TableView {
     })),
     promoted: hasUpper ? comp.rules.promoted - (playoff > 0 ? 1 : 0) : 0,
     playoff,
-    relegated: hasLower ? comp.rules.relegated : 0,
+    relegated: hasLower ? comp.rules.relegated - relPlayoff : 0,
+    relPlayoff,
+    playoffVsUpper,
     h2h: comp.rules.h2h,
     tie: tieMode(comp.rules),
     rules: compRules(state, comp),

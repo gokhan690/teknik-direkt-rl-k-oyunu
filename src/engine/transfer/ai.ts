@@ -15,6 +15,8 @@ import { roundMoney } from '../player/value';
 import { addInboxItem } from '../sim/inbox';
 import { findPlayer, squadOf } from '../world/lookup';
 import { choose } from './choice';
+import { groupTargets, styleFit } from './fit';
+import { MEDICAL, medicalOf, medicalPasses } from './medical';
 import { isInterested, standardTerms, wageDemandFor } from './contract';
 import { cashDeal, extrasValue } from './deal';
 import { clubKnowledge, estimatePa, watchKnow } from './insight';
@@ -40,13 +42,16 @@ export interface SquadNeed {
   minCa: number;
 }
 
-/** Kadro ihtiyacı: önce sayıca en eksik grup; eksik yoksa (bazen) rastgele bir grupta kalite takviyesi. */
-export function squadNeed(rng: Rng, squad: readonly Player[]): SquadNeed {
+/**
+ * Kadro ihtiyacı: önce sayıca en eksik grup; eksik yoksa (bazen) rastgele bir grupta kalite takviyesi. `targets`:
+ * hocanın dizilişine göre grup hedefleri (`fit.ts groupTargets`); verilmezse olağan hedefler.
+ */
+export function squadNeed(rng: Rng, squad: readonly Player[], targets: readonly number[] = GROUP_TARGET): SquadNeed {
   const counts = groupCounts(squad);
   let group = -1;
   let worst = 0;
   for (let g = 0; g < GROUP_COUNT; g++) {
-    const deficit = GROUP_TARGET[g]! - counts[g]!;
+    const deficit = targets[g]! - counts[g]!;
     if (deficit > worst || (deficit === worst && deficit > 0 && rng.float() < 0.5)) {
       worst = deficit;
       group = g;
@@ -95,6 +100,8 @@ export interface CandidateContext {
   best: number;
   /** Mevkide sayıca eksik var mı (kısa vadeli ihtiyaç). */
   shortage: boolean;
+  /** Hocanın oyununa uygunluk, CA puanı (`fit.ts styleFit`); verilmezse 0. */
+  fit?: number;
 }
 
 /**
@@ -103,7 +110,7 @@ export interface CandidateContext {
  * birlikte tartılır. 31 yaşından sonra bedel daha ağır basar (geri satış değeri yoktur). Bağlam verilirse:
  * az tanınan oyuncu riskli sayılır, kalite takviyesinde mevkinin en iyisini geçme payı ödüllenir, şampiyonluk
  * ve kümede kalma kulübü bugünkü yeteneğe ek ağırlık verir ve mevkide sayıca eksiği varsa yaşlı oyuncuyu kısa
- * vadeli çözüm olarak daha az cezalandırır.
+ * vadeli çözüm olarak daha az cezalandırır; hocanın oyununa uyan profil (baskı altında pas, koşucu) birkaç puan kazanır.
  */
 export function candidateScore(
   state: GameState, club: Club, policy: Policy, p: Player, age: number, price: number, budget: number, wage: number, wageRoom: number,
@@ -119,14 +126,14 @@ export function candidateScore(
   const unknown = (1 - Math.max(0, Math.min(100, ctx.know)) / 100) * PO.unknown;
   const upgrade = ctx.shortage ? 0 : Math.min(PO.upgradeCap, Math.max(0, p.ca - ctx.best) * PO.upgrade);
   const now = p.ca * PO.nowWeight[policy]!;
-  return p.ca + upside + agePart + upgrade + now - unknown - priceLoad - wageLoad;
+  return p.ca + upside + agePart + upgrade + now + (ctx.fit ?? 0) - unknown - priceLoad - wageLoad;
 }
 
 /** Kulübün ihtiyacını karşılayacak en iyi adayı bulur ve alımı gerçekleştirir. */
 export function aiBuy(state: GameState, rng: Rng, club: Club): boolean {
   const squad = squadOf(state, club);
   if (squad.length >= T.squadMax) return false;
-  const need = squadNeed(rng, squad);
+  const need = squadNeed(rng, squad, groupTargets(club));
   if (need.group < 0) return false;
   const wageRoom = Math.max(0, club.fin.wageBudget - wageBill(state, club));
   const budget = spendable(club);
@@ -152,7 +159,7 @@ export function aiBuy(state: GameState, rng: Rng, club: Club): boolean {
     if (price * 0.5 > budget) return;
     const wage = wageDemandFor(state, p, club);
     if (wage > wageRoom) return;
-    const ctx = { know: clubKnowledge(state, club, p), best: bestInGroup, shortage: need.shortage };
+    const ctx = { know: clubKnowledge(state, club, p), best: bestInGroup, shortage: need.shortage, fit: styleFit(club, p) };
     const score = candidateScore(state, club, policy, p, ageOn(p.birth, state.today), price, budget, wage, wageRoom, ctx);
     if (score > bestScore) {
       bestScore = score;
@@ -251,8 +258,9 @@ function aiTrim(state: GameState, club: Club): void {
   const squad = squadOf(state, club);
   if (squad.length <= T.squadMax - 2) return;
   const counts = groupCounts(squad);
+  const targets = groupTargets(club);
   const candidates = squad
-    .filter((p) => p.loan === null && counts[groupOf(p)]! > GROUP_TARGET[groupOf(p)]! - 1 && !p.listed)
+    .filter((p) => p.loan === null && counts[groupOf(p)]! > targets[groupOf(p)]! - 1 && !p.listed)
     .sort((a, b) => a.ca - b.ca || a.id - b.id);
   const target = candidates[0];
   if (!target) return;
@@ -297,7 +305,7 @@ function aiLoanOut(state: GameState, rng: Rng, club: Club): boolean {
 /** Sözleşmesi sezon sonunda biten oyuncuyla, daha büyük bir kulübün gelecek sezon için ön anlaşması. */
 function aiPreContract(state: GameState, rng: Rng, club: Club): boolean {
   const squad = squadOf(state, club);
-  const need = squadNeed(rng, squad);
+  const need = squadNeed(rng, squad, groupTargets(club));
   if (need.group < 0) return false;
   const seasonEnd = fromYmd(state.season + 1, 6, 30);
   const userOpen = state.today >= fromYmd(state.season + 1, 3, 1);
@@ -360,12 +368,15 @@ function aiOfferToUser(state: GameState, rng: Rng, club: Club): boolean {
 
   const policy = clubPolicy(state, club);
   const counts = groupCounts(mine);
+  const targets = groupTargets(club);
   const candidates = squad.filter((p) => {
     if (p.loan !== null || p.pre !== null || p.ca < average - 6) return false;
+    // Sağlık kontrolünden geçemeyecek oyuncuya teklif yapılmaz.
+    if (medicalOf(state, p) === MEDICAL.fail) return false;
     // Yaş ret nedeni değil: politika ve kadro ihtiyacı belirler (gelişim kulübü 30+, istikrar kulübü 34+ oyuncuya
     // yalnızca o mevkide eksiği varsa yönelir; kümede kalma ve şampiyonluk kulübü tecrübeye açıktır).
     const age = ageOn(p.birth, state.today);
-    const short = counts[groupOf(p)]! < GROUP_TARGET[groupOf(p)]!;
+    const short = counts[groupOf(p)]! < targets[groupOf(p)]!;
     if (!short && ((policy === POLICY.develop && age >= 30) || (policy === POLICY.steady && age >= 34))) return false;
     if (!isInterested(state, p, club) || !hasForeignRoom(state, club, p)) return false;
     if (hasPendingOffer(state, p.id)) return false;
@@ -403,10 +414,11 @@ export function aiDeadlineBid(state: GameState, rng: Rng, club: Club): boolean {
   if (waiting >= 2) return false;
   const mine = squadOf(state, club);
   const counts = groupCounts(mine);
+  const targets = groupTargets(club);
   let group = -1;
   let worst = 0;
   for (let g = 0; g < GROUP_COUNT; g++) {
-    const deficit = GROUP_TARGET[g]! - counts[g]!;
+    const deficit = targets[g]! - counts[g]!;
     if (deficit > worst) {
       worst = deficit;
       group = g;
@@ -424,6 +436,8 @@ export function aiDeadlineBid(state: GameState, rng: Rng, club: Club): boolean {
     if (group >= 0 ? g !== group || p.ca < average - 2 : p.ca < Math.max(average - 2, bestIn[g]! + 2)) continue;
     if (p.value * T.deadlineBid[0] > budget || hasPendingOffer(state, p.id)) continue;
     if (!isInterested(state, p, club) || !hasForeignRoom(state, club, p)) continue;
+    // Son günlerde ikinci muayeneye vakit yok: sağlık kontrolü temiz çıkmayacak oyuncuya teklif gelmez.
+    if (!medicalPasses(state, p)) continue;
     if (!player || p.ca > player.ca) player = p;
   }
   if (!player) return false;

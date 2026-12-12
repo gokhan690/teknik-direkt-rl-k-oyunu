@@ -8,7 +8,7 @@ import { newWorldGame } from '../testkit';
 import { leagueRules } from './rules';
 import { applyHeadToHead, applyResult, createTable, tieMode } from './table';
 
-const base: LeagueRules = { pointsWin: 3, pointsDraw: 1, promoted: 0, relegated: 0, subs: 5, bench: 9, yellowLimit: 4, h2h: false, playoff: 0 };
+const base: LeagueRules = { pointsWin: 3, pointsDraw: 1, promoted: 0, relegated: 0, subs: 5, bench: 9, yellowLimit: 4, h2h: false, playoff: 0, cards: { redBan: [1, 2], carryRed: true, wipeAfterTies: 0, wipeAfterQual: false } };
 
 type Result = [home: number, away: number, hg: number, ag: number];
 
@@ -142,8 +142,9 @@ describe('paketteki lig kuralları ve kaynakları', () => {
       const top = (nation.leagues[0]!.teams ?? []).map((t) => t.name);
       expect(prev.order.filter((name) => top.includes(name)).length, nation.code).toBeGreaterThanOrEqual(8);
     }
-    expect(nations.map((n) => n.coefRank).sort()).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(Object.fromEntries(nations.map((n) => [n.code, n.coefRank]))).toEqual({ ENG: 1, ITA: 2, ESP: 3, GER: 4, FRA: 5, TUR: 6 });
+    // Ligler: Türkiye'nin sırası gerçek 2026/27 erişim listesindeki yerine (10) çekildi; 6–9 kıta havuzundaki ülkelerdir.
+    expect(nations.map((n) => n.coefRank!).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 10]);
+    expect(Object.fromEntries(nations.map((n) => [n.code, n.coefRank]))).toEqual({ ENG: 1, ITA: 2, ESP: 3, GER: 4, FRA: 5, TUR: 10 });
   });
 
   it('geçersiz kural alanı reddedilir; kaynağı bilinmeyen kayıt kabul edilmez', () => {
@@ -178,7 +179,10 @@ describe('paketteki lig kuralları ve kaynakları', () => {
     expect(tur.status).toEqual([0, 0, 1, 1, 1, 1, 1, 1]);
     expect(tur.source.length).toBeGreaterThan(0);
     expect(view('ENG', 1).rules).toMatchObject({ foreign: 0, realClubs: 20 });
-    expect(view('GER', 1).rules.notes).toContain('relPlayoff');
+    // Ligler: düşme play-off'u artık oynanıyor; "oyunda yok" notu kalktı, sıra görünümde ayrı.
+    expect(view('GER', 1).rules.notes).not.toContain('relPlayoff');
+    expect(view('GER', 1)).toMatchObject({ relegated: 2, relPlayoff: 1 });
+    expect(view('FRA', 1).rules.notes).toContain('relPlayoffPath');
     // Kaynağı olmayan lig: her başlık tahmin, kaynak boş.
     const second = view('TUR', 2).rules;
     expect(second.status).toEqual([1, 1, 1, 1, 1, 1, 1, 1]);

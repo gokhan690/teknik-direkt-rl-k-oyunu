@@ -14,8 +14,10 @@ import { P } from '../model/attrs';
 export interface EntryView {
   m: number;
   a: number;
-  /** 0 ilk yarı, 1 ikinci yarı. */
+  /** 0 ilk yarı, 1 ikinci yarı, 2 uzatma devreleri (dakika 91–120). */
   half: number;
+  /** Yenen giriş kullanıcının son maç içi değişikliğinden sonra geldiyse true (öncesi / sonrası karşılaştırması); yoksa alan yok. */
+  afterChange?: boolean;
   /** ENTRY türü: 0 pas, 1 ara pası, 2 dripling, 3 orta. */
   kind: number;
   /** Ceza sahasına giren / topu oraya gönderen oyuncu ve (varsa) pası veren. */
@@ -46,12 +48,24 @@ export interface EntryView {
   outcome?: number;
   who?: number;
   outcomeAt?: number;
+  /** Sonucun uzatma dakikası (45+2 → 2; yoksa alan yok). */
+  outcomeAdded?: number;
+  /**
+   * Pozisyon başında koşanın (`runFrom`) ve eşleşen savunmacının (`defFrom`) motorun hesapladığı konumu (binde bir
+   * mutlak [x, y]; bkz. match/spots.ts) ve savunan takımın savunma hattı (`line`, mutlak x). Hesaplanmadıysa yok:
+   * görünüm o oyuncuyu çizmez, onun için hata teşhisi kurmaz.
+   */
+  runFrom?: number[];
+  defFrom?: number[];
+  line?: number;
   xg?: number;
 }
 
 export interface FlankView {
-  /** İlk ve ikinci yarıdaki giriş sayısı. */
+  /** İlk ve ikinci yarıdaki giriş sayısı (uzatma devreleri `extra`). */
   halves: [number, number];
+  /** Uzatma devrelerindeki (91–120) giriş sayısı. */
+  extra: number;
   entries: EntryView[];
   /** Bu kanattan gelen girişlerin şutla bitenleri ve toplam beklenen golü (yalnızca kaydı olanlar). */
   shots: number;
@@ -92,6 +106,11 @@ export interface CoverMoveView {
   defender: number;
   runner: number;
   lane: number;
+  /** Motorun kaydettiği konumlar (bkz. EntryView): koşanın ve kesen savunmacının konumu, hat, pasın hedefi. */
+  runFrom?: number[];
+  defFrom?: number[];
+  line?: number;
+  to?: number;
 }
 
 export interface ClaimView {
@@ -101,6 +120,20 @@ export interface ClaimView {
   keeper: number;
   /** Topu ceza sahasına gönderen oyuncu. */
   from: number;
+  /** Kalecinin yerleşimdeki konumu ve topu aldığı bölge (kaydedildiyse). */
+  keeperFrom?: number[];
+  to?: number;
+}
+
+/** Ofsayt: koşan, kaydedildiyse koşanın konumu ve savunan takımın hattı. `own` kullanıcının oyuncusu ofsayta düştüyse true. */
+export interface OffsideView {
+  m: number;
+  a: number;
+  own: boolean;
+  runner: number;
+  zone: number;
+  runFrom?: number[];
+  line?: number;
 }
 
 export interface SetPieceView {
@@ -142,6 +175,7 @@ export interface DiagnosisView {
   covers: CoverMoveView[];
   claims: ClaimView[];
   setPieces: SetPieceView[];
+  offsides: OffsideView[];
 }
 
 const ALERT_AT = 3;
@@ -150,7 +184,7 @@ const SHIFT_MIN = 2;
 const SHIFT_RATIO = 1.5;
 
 function emptyFlanks(): FlankView[] {
-  return [0, 1, 2].map(() => ({ halves: [0, 0], entries: [], shots: 0, xg: 0 }));
+  return [0, 1, 2].map(() => ({ halves: [0, 0], extra: 0, entries: [], shots: 0, xg: 0 }));
 }
 
 function worst(counts: readonly number[]): number {
@@ -186,6 +220,10 @@ function trace(view: EntryView, e: MatchEvent, laneOf: (zone: number) => number)
   if (e.o !== undefined) view.outcome = e.o;
   if (e.w !== undefined) view.who = e.w;
   if (e.om !== undefined) view.outcomeAt = e.om;
+  if (e.oa !== undefined) view.outcomeAdded = e.oa;
+  if (e.rp !== undefined) view.runFrom = [...e.rp];
+  if (e.dp !== undefined) view.defFrom = [...e.dp];
+  if (e.l !== undefined) view.line = e.l;
   if (e.g !== undefined) view.xg = e.g / 1000;
 }
 
@@ -211,6 +249,7 @@ export function diagnose(
   const covers: CoverMoveView[] = [];
   const claims: ClaimView[] = [];
   const setPieces: SetPieceView[] = [];
+  const offsides: OffsideView[] = [];
   let half = 0;
   let changed = false;
   let changeMinute = 0;
@@ -219,7 +258,8 @@ export function diagnose(
   let after: EntryView[][] = [[], [], []];
   const laneOf = (z: number): number => (userSide === 0 ? z % 3 : 2 - (z % 3));
   for (const e of events) {
-    if (e.t === EV.halfTime) half = 1;
+    if (e.t === EV.halfTime) half = Math.max(half, 1);
+    else if (e.t === EV.normalEnd) half = 2;
     else if (e.t === EV.tactic && e.s === userSide) {
       changed = true;
       changeMinute = e.m;
@@ -238,7 +278,8 @@ export function diagnose(
       const view: EntryView = { m: e.m, a: e.a, half, kind: e.x, runner: e.p, passer: e.q, lane, zone: e.z };
       trace(view, e, laneOf);
       const flank = (e.s === userSide ? created : against)[lane]!;
-      flank.halves[half]!++;
+      if (half < 2) flank.halves[half]!++;
+      else flank.extra++;
       flank.entries.push(view);
       if (view.xg !== undefined) {
         flank.shots++;
@@ -246,9 +287,22 @@ export function diagnose(
       }
       if (e.s !== userSide) after[lane]!.push(view);
     } else if (e.t === EV.cover) {
-      covers.push({ m: e.m, a: e.a, own: e.s === userSide, defender: e.p, runner: e.q, lane: laneOf(e.z) });
+      const cover: CoverMoveView = { m: e.m, a: e.a, own: e.s === userSide, defender: e.p, runner: e.q, lane: laneOf(e.z) };
+      if (e.rp !== undefined) cover.runFrom = [...e.rp];
+      if (e.dp !== undefined) cover.defFrom = [...e.dp];
+      if (e.l !== undefined) cover.line = e.l;
+      if (e.e !== undefined) cover.to = e.e;
+      covers.push(cover);
     } else if (e.t === EV.claim) {
-      claims.push({ m: e.m, a: e.a, own: e.s === userSide, keeper: e.p, from: e.q });
+      const claim: ClaimView = { m: e.m, a: e.a, own: e.s === userSide, keeper: e.p, from: e.q };
+      if (e.dp !== undefined) claim.keeperFrom = [...e.dp];
+      if (e.e !== undefined) claim.to = e.e;
+      claims.push(claim);
+    } else if (e.t === EV.offside) {
+      const off: OffsideView = { m: e.m, a: e.a, own: e.s === userSide, runner: e.p, zone: e.z };
+      if (e.rp !== undefined) off.runFrom = [...e.rp];
+      if (e.l !== undefined) off.line = e.l;
+      offsides.push(off);
     } else if (e.t === EV.corner || e.t === EV.freeKick) {
       const piece: SetPieceView = { m: e.m, a: e.a, own: e.s === userSide, kind: e.t, taker: e.p };
       if (e.h !== undefined) piece.target = e.h;
@@ -258,7 +312,8 @@ export function diagnose(
       setPieces.push(piece);
     }
   }
-  const totals = against.map((f) => f.halves[0] + f.halves[1]);
+  if (changed) for (const list of after) for (const view of list) view.afterChange = true;
+  const totals = against.map((f) => f.halves[0] + f.halves[1] + f.extra);
   const lane = worst(totals);
   let alert: DiagnosisView['alert'] = null;
   if (lane >= 0 && totals[lane]! >= ALERT_AT) {
@@ -288,7 +343,7 @@ export function diagnose(
       && rate(here.after, afterMin) < rate(here.before, beforeMin);
     change = { ...here, m: changeMinute, beforeMin, afterMin, other, shifted };
   }
-  return { against, created, alert, change, coach, covers, claims, setPieces };
+  return { against, created, alert, change, coach, covers, claims, setPieces, offsides };
 }
 
 /** Görünüm sabitleri (testler ve arayüz için). */

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { CatalogView, DiagnosisView, EntryView, FlankView, SpanView } from '../../engine';
 import { currentLocale } from '../i18n/format';
 import { Chip } from './badges';
-import { EntryReplay } from './EntryReplay';
+import { MoveReplay, type MoveScene } from './MoveReplay';
 import { SectionTitle } from './SubHeader';
 import { Segment } from './Tabs';
 
@@ -18,11 +18,13 @@ function xgText(value: number): string {
 /** Menajer kararını doğuran gözlemin türü (karar kaydındaki `n` / `of` neyi sayıyor). */
 const OBSERVED: Readonly<Record<string, string>> = {
   dropLine: 'match', pushLine: 'match', easePress: 'match', guardFlank: 'flank',
-  planPress: 'history', planLine: 'history', planLong: 'history',
+  planPress: 'history', planLine: 'history', planLong: 'history', planGuess: 'history', holdPress: 'hold', holdWait: 'hold',
 };
 
 function FlankTable({ title, flanks, testId }: { title: string; flanks: readonly FlankView[]; testId: string }) {
   const { t } = useTranslation();
+  // Uzatma oynandıysa (91–120) girişler ayrı sütunda; ikinci yarıya katılmaz.
+  const extra = flanks.some((f) => f.extra > 0);
   return (
     <section data-testid={testId}>
       <SectionTitle>{title}</SectionTitle>
@@ -31,6 +33,7 @@ function FlankTable({ title, flanks, testId }: { title: string; flanks: readonly
           <span className="min-w-0 flex-1" />
           <span className="w-10 shrink-0 text-center">{t('diag.half.0')}</span>
           <span className="w-10 shrink-0 text-center">{t('diag.half.1')}</span>
+          {extra && <span className="w-9 shrink-0 text-center">{t('diag.half.2')}</span>}
           <span className="w-10 shrink-0 text-center">{t('diag.total')}</span>
           <span className="w-8 shrink-0 text-center">{t('diag.shotsCol')}</span>
           <span className="w-10 shrink-0 text-center">{t('diag.xgCol')}</span>
@@ -40,7 +43,8 @@ function FlankTable({ title, flanks, testId }: { title: string; flanks: readonly
             <span className="min-w-0 flex-1 truncate">{t(`diag.flank.${lane}`)}</span>
             <span className="w-10 shrink-0 text-center tabular-nums">{flank.halves[0]}</span>
             <span className="w-10 shrink-0 text-center tabular-nums">{flank.halves[1]}</span>
-            <span className="w-10 shrink-0 text-center font-semibold tabular-nums">{flank.halves[0] + flank.halves[1]}</span>
+            {extra && <span className="w-9 shrink-0 text-center tabular-nums">{flank.extra}</span>}
+            <span className="w-10 shrink-0 text-center font-semibold tabular-nums">{flank.halves[0] + flank.halves[1] + flank.extra}</span>
             <span className="w-8 shrink-0 text-center tabular-nums">{flank.shots}</span>
             <span className="w-10 shrink-0 text-center tabular-nums">{xgText(flank.xg)}</span>
           </div>
@@ -63,15 +67,49 @@ function Fold({ title, count, testId, children }: { title: string; count: number
   );
 }
 
-function Row({ minute, own, children }: { minute: string; own?: boolean; children: ReactNode }) {
+function Row({ minute, own, children, replay, label }: { minute: string; own?: boolean; children: ReactNode; replay?: MoveScene | null; label?: string }) {
   const { t } = useTranslation();
+  const [shown, setShown] = useState(false);
+  const side = own !== undefined && <span className="shrink-0"><Chip tone={own ? 'accent' : 'muted'}>{t(own ? 'diag.side.own' : 'diag.side.rival')}</Chip></span>;
+  if (!replay) {
+    return (
+      <li className="flex gap-2 border-b border-line px-3 py-2 last:border-b-0">
+        <span className="w-11 shrink-0 text-muted tabular-nums">{minute}</span>
+        <span className="min-w-0 flex-1">{children}</span>
+        {side}
+      </li>
+    );
+  }
   return (
-    <li className="flex gap-2 border-b border-line px-3 py-2 last:border-b-0">
-      <span className="w-11 shrink-0 text-muted tabular-nums">{minute}</span>
-      <span className="min-w-0 flex-1">{children}</span>
-      {own !== undefined && <span className="shrink-0"><Chip tone={own ? 'accent' : 'muted'}>{t(own ? 'diag.side.own' : 'diag.side.rival')}</Chip></span>}
+    <li className="border-b border-line last:border-b-0">
+      <button type="button" aria-expanded={shown} onClick={() => setShown(!shown)} className="flex min-h-11 w-full gap-2 px-3 py-2 text-left active:bg-surface-2" data-testid="diagnosis-row-replay">
+        <span className="w-11 shrink-0 text-muted tabular-nums">{minute}</span>
+        <span className="min-w-0 flex-1">{children}</span>
+        {side}
+        <span className="shrink-0 text-[12px] font-semibold text-accent">{t(shown ? 'diag.replayHide' : 'diag.replay')}</span>
+      </button>
+      {shown && (
+        <div className="flex flex-col gap-1 px-3 pb-3">
+          <MoveReplay scene={replay} label={label ?? minute} />
+          <p className="text-[11px] text-muted">{t('diag.replayLegendMove')}</p>
+        </div>
+      )}
     </li>
   );
+}
+
+/** Girişin tekrar girdisi: yalnızca kayıttaki alanlar. */
+function entryScene(e: EntryView, name: (id: number) => string): MoveScene {
+  const scene: MoveScene = {
+    zone: e.zone, shot: e.xg !== undefined, passer: name(e.passer), runner: name(e.runner),
+    defender: e.defender !== undefined ? name(e.defender) : '',
+  };
+  if (e.from !== undefined) scene.from = e.from;
+  if (e.to !== undefined) scene.to = e.to;
+  if (e.runFrom) scene.runFrom = e.runFrom;
+  if (e.defFrom) scene.defFrom = e.defFrom;
+  if (e.line !== undefined) scene.line = e.line;
+  return scene;
 }
 
 function SpanRows({ label, span }: { label: string; span: SpanView }) {
@@ -107,19 +145,24 @@ export function Diagnosis({
 }: { diag: DiagnosisView; names: ReadonlyMap<number, string>; catalog: CatalogView; title?: string }) {
   const { t } = useTranslation();
   const name = (id: number) => names.get(id) ?? '';
-  const counts = diag.against.map((f) => f.halves[0] + f.halves[1]);
+  const counts = diag.against.map((f) => f.halves[0] + f.halves[1] + f.extra);
   const total = counts.reduce((sum, n) => sum + n, 0);
   const busiest = counts.indexOf(Math.max(...counts));
   const [picked, setPicked] = useState(-1);
   const [open, setOpen] = useState(-1);
+  /** Değişiklik varsa: 0 bütün girişler, 1 değişiklikten önce, 2 sonra. */
+  const [phase, setPhase] = useState(0);
   const lane = picked >= 0 ? picked : diag.alert ? diag.alert.lane : busiest;
-  const list = diag.against[lane]?.entries ?? [];
+  const shownPhase = diag.change ? phase : 0;
+  const list = (diag.against[lane]?.entries ?? []).filter((e) => shownPhase === 0 || (shownPhase === 2) === (e.afterChange === true));
   const outcomeText = (code: number | undefined) => t(`diag.outcome.${code === undefined ? 'open' : catalog.outcomes[code] ?? 'open'}`);
   const outcomeOf = (e: EntryView): string => {
     let text = outcomeText(e.outcome);
     if (e.outcome === undefined) return text;
     if (e.who !== undefined && name(e.who) !== '') text = t('diag.outcomeBy', { outcome: text, name: name(e.who) });
-    if (e.outcomeAt !== undefined && e.outcomeAt !== e.m) text = t('diag.outcomeAt', { outcome: text, m: e.outcomeAt });
+    if (e.outcomeAt !== undefined && (e.outcomeAt !== e.m || (e.outcomeAdded ?? 0) !== e.a)) {
+      text = t('diag.outcomeAt', { outcome: text, m: (e.outcomeAdded ?? 0) > 0 ? `${e.outcomeAt}+${e.outcomeAdded}` : e.outcomeAt });
+    }
     return text;
   };
   const kindOf = (e: EntryView) => catalog.entries[e.kind] ?? 'pass';
@@ -166,6 +209,20 @@ export function Diagnosis({
             }}
             options={[0, 1, 2].map((l) => ({ value: l, label: t('diag.entriesOf', { flank: t(`diag.flank.${l}`), count: counts[l] }) }))}
           />
+          {diag.change && (
+            <div className="mt-2">
+              <Segment
+                value={shownPhase}
+                label={t('diag.phasePick')}
+                testId="diagnosis-phase"
+                onChange={(value) => {
+                  setPhase(value);
+                  setOpen(-1);
+                }}
+                options={[0, 1, 2].map((p) => ({ value: p, label: t(`diag.phase.${p}`, { m: diag.change!.m }) }))}
+              />
+            </div>
+          )}
           {list.length > 0 ? (
             <ul className="mt-2 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface" data-testid="diagnosis-entries">
               {list.map((e, i) => {
@@ -189,14 +246,17 @@ export function Diagnosis({
                         {name(e.passer) !== '' && ` · ${t('diag.passer', { name: name(e.passer) })}`}
                         <span className="block text-muted">{t('diag.outcomeLine', { outcome: outcomeOf(e) })}</span>
                       </span>
-                      <span className="shrink-0 text-[12px] font-semibold text-accent">{t(shown ? 'diag.replayHide' : 'diag.replay')}</span>
+                      <span className="flex shrink-0 flex-col items-end gap-1">
+                        <span className="text-[12px] font-semibold text-accent">{t(shown ? 'diag.replayHide' : 'diag.replay')}</span>
+                        {diag.change && <Chip tone={e.afterChange ? 'accent' : 'muted'}>{t(e.afterChange ? 'diag.afterTag' : 'diag.beforeTag')}</Chip>}
+                      </span>
                     </button>
                     {shown && (
                       <div className="flex flex-col gap-1 px-3 pb-3" data-testid="diagnosis-replay">
                         {traced ? (
                           <>
-                            <EntryReplay entry={e} names={names} label={summary} />
-                            <p className="text-[11px] text-muted">{t('diag.replayLegend')}</p>
+                            <MoveReplay scene={entryScene(e, name)} label={summary} />
+                            <p className="text-[11px] text-muted">{t(e.runFrom || e.defFrom ? 'diag.replayLegendMove' : 'diag.replayLegend')}</p>
                             {e.fromBand !== undefined && e.fromLane !== undefined && (
                               <p>{t('diag.replayFrom', { band: t(`diag.band.${e.fromBand}`), flank: t(`diag.flank.${e.fromLane}`) })}</p>
                             )}
@@ -208,6 +268,10 @@ export function Diagnosis({
                         <p className={e.defender !== undefined && name(e.defender) !== '' ? '' : 'text-muted'}>
                           {e.defender !== undefined && name(e.defender) !== '' ? t('diag.replayDefender', { name: name(e.defender) }) : t('diag.replayNoDefender')}
                         </p>
+                        {e.defender !== undefined && name(e.defender) !== '' && !e.defFrom && (
+                          <p className="text-muted" data-testid="diagnosis-no-spot">{t('diag.replayNoSpot', { name: name(e.defender) })}</p>
+                        )}
+                        {e.line !== undefined && <p className="text-muted">{t('diag.replayLine')}</p>}
                         {e.overlap === true && <p>{t('diag.replayOverlap')}</p>}
                         {e.target !== undefined && e.marker !== undefined && (
                           <p>{t('diag.replayDuel', { target: name(e.target), marker: name(e.marker) })}</p>
@@ -241,6 +305,23 @@ export function Diagnosis({
             {change.other && change.shifted ? t('diag.shifted', { flank: t(`diag.flank.${change.other.lane}`) }) : t('diag.notShifted')}
           </p>
           <p className="text-[12px] leading-snug text-muted">{t('diag.changeCaveat')}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {[change.lane, ...(change.other ? [change.other.lane] : [])].map((l) => (
+              <button
+                key={l}
+                type="button"
+                className="min-h-11 rounded-lg border border-line bg-surface px-3 text-[13px] active:bg-surface-2"
+                onClick={() => {
+                  setPicked(l);
+                  setPhase(2);
+                  setOpen(-1);
+                }}
+                data-testid={`diagnosis-after-${l}`}
+              >
+                {t('diag.showAfter', { flank: t(`diag.flank.${l}`) })}
+              </button>
+            ))}
+          </div>
         </section>
       ) : (
         <p className="text-[13px] leading-snug text-muted" data-testid="diagnosis-change">{t('diag.noChange')}</p>
@@ -255,7 +336,18 @@ export function Diagnosis({
           {diag.covers.length === 0 ? <p className="px-3 py-2 text-muted">{t('diag.sectionEmpty')}</p> : (
             <ul>
               {diag.covers.map((c, i) => (
-                <Row key={i} minute={minuteOf(c)} own={c.own}>{t('diag.coverLine', { defender: name(c.defender), runner: name(c.runner) })}</Row>
+                <Row
+                  key={i}
+                  minute={minuteOf(c)}
+                  own={c.own}
+                  label={t('diag.coverLine', { defender: name(c.defender), runner: name(c.runner) })}
+                  replay={c.defFrom || c.runFrom ? {
+                    zone: c.to ?? 0, to: c.to, shot: false, passer: '', runner: name(c.runner), runFrom: c.runFrom,
+                    defender: name(c.defender), defFrom: c.defFrom, intercepted: true, line: c.line,
+                  } : null}
+                >
+                  {t('diag.coverLine', { defender: name(c.defender), runner: name(c.runner) })}
+                </Row>
               ))}
             </ul>
           )}
@@ -276,7 +368,36 @@ export function Diagnosis({
           {diag.claims.length === 0 ? <p className="px-3 py-2 text-muted">{t('diag.sectionEmpty')}</p> : (
             <ul>
               {diag.claims.map((c, i) => (
-                <Row key={i} minute={minuteOf(c)} own={c.own}>{t('diag.claimLine', { keeper: name(c.keeper), from: name(c.from) })}</Row>
+                <Row
+                  key={i}
+                  minute={minuteOf(c)}
+                  own={c.own}
+                  label={t('diag.claimLine', { keeper: name(c.keeper), from: name(c.from) })}
+                  replay={c.keeperFrom && c.to !== undefined ? {
+                    zone: c.to, to: c.to, shot: false, passer: '', runner: '', defender: '', keeper: name(c.keeper), keeperFrom: c.keeperFrom,
+                  } : null}
+                >
+                  {t('diag.claimLine', { keeper: name(c.keeper), from: name(c.from) })}
+                </Row>
+              ))}
+            </ul>
+          )}
+        </Fold>
+        <Fold title={t('diag.offsideTitle')} count={diag.offsides.length} testId="diagnosis-offsides">
+          {diag.offsides.length === 0 ? <p className="px-3 py-2 text-muted">{t('diag.sectionEmpty')}</p> : (
+            <ul>
+              {diag.offsides.map((o, i) => (
+                <Row
+                  key={i}
+                  minute={minuteOf(o)}
+                  own={o.own}
+                  label={t('diag.offsideLine', { name: name(o.runner) })}
+                  replay={o.runFrom && o.line !== undefined ? {
+                    zone: o.zone, to: o.zone, shot: false, passer: '', runner: name(o.runner), runFrom: o.runFrom, defender: '', line: o.line,
+                  } : null}
+                >
+                  {t('diag.offsideLine', { name: name(o.runner) })}
+                </Row>
               ))}
             </ul>
           )}

@@ -6,6 +6,7 @@ import type { GameState, Player } from '../model/state';
 import { createGame } from '../sim/newGame';
 import { play } from '../testkit';
 import { PACK_GEN } from './packPlayer';
+import { startRoster } from './startRoster';
 
 /**
  * A1 kabul testi: aynı veri sürümü ve başlangıç tarihiyle açılan kariyerlerde kayıtlı (paketten gelen) oyuncunun
@@ -22,6 +23,7 @@ const ALL = [0, 1, 2, 3, 4, 5];
 
 const clone = () => JSON.parse(JSON.stringify(DEFAULT_PACK)) as DataPack;
 const teamOf = (pack: DataPack, index = 0, league = 0): PackTeam => pack.nations[0]!.leagues[league]!.teams![index]!;
+const teamsOf = (pack: DataPack): PackTeam[] => pack.nations[0]!.leagues[0]!.teams!;
 
 /** Kariyerler arasında sabit kalması gereken alanlar. */
 function row(g: GameState, p: Player): Row {
@@ -63,33 +65,50 @@ function changed(base: Map<string, Row>, others: Map<string, Row>[], skip: reado
   return out;
 }
 
+/**
+ * Beklenen sayılar paketten türetilir (eskiden 396 / 5078 / 5079 sabitleriydi): kaynakla işlenen her yeni geliş
+ * (`move`, 1 Temmuz 2026'dan sonra) başlangıç dünyasındaki kayıtlı oyuncu sayısını değiştirir; sayı veriye bağlıdır,
+ * sınanan kural (kayıtlı oyuncunun kararlılığı) değil.
+ */
+const roster = startRoster(DEFAULT_PACK, fromYmd(2026, 7, 1));
+const PACK_TOTAL = DEFAULT_PACK.nations.reduce((n, nation) => n + nation.leagues.reduce((m, l) => m + (l.teams ?? []).reduce((k, t) => k + t.players.length, 0), 0), 0);
+/** Başlangıç dünyasındaki paket oyuncusu (eski kulübü pakette olmayan sonradan gelenler yoktur); kulübü olanlar. */
+const IN_WORLD = PACK_TOTAL - roster.absent;
+const AT_CLUBS = IN_WORLD - roster.free.length;
+/** Süper Lig kulüplerinde başlayan paket oyuncusu. */
+const TOP_AT_START = teamsOf(DEFAULT_PACK).reduce((n, t) => n + (roster.squads.get(`${DEFAULT_PACK.nations[0]!.code}|${t.name}`)?.length ?? 0), 0);
+
+/** Türkiye'nin iki liginin kulüplerinde başlayan paket oyuncusu (taban pakette 744). */
+const TUR_AT_START = DEFAULT_PACK.nations[0]!.leagues.reduce(
+  (n, l) => n + (l.teams ?? []).reduce((k, t) => k + (roster.squads.get(`${DEFAULT_PACK.nations[0]!.code}|${t.name}`)?.length ?? 0), 0), 0);
+
 const six = start({ seed: 'istanbul', nations: ALL });
 const sixRows = named(six, false);
 
 describe('A1 — kayıtlı oyuncu kariyer tohumundan bağımsızdır', () => {
   // Paketin Süper Lig'inde 409 oyuncu var; 13'ü kulübüne 1 Temmuz 2026'dan sonra geldi (`move`) ve başlangıçta orada değildir.
   // Altı ülkeli dünyada 5087 paket oyuncusundan 4'ü eski kulübünde başlar, 1'i serbesttir, 8'inin eski kulübü pakette yoktur.
-  it('beş başlangıçta Süper Lig\'in 396 kayıtlı oyuncusunda sabit alanlardan değişen sayısı sıfırdır', () => {
+  it('beş başlangıçta Süper Lig\'in bütün kayıtlı oyuncularında sabit alanlardan değişen sayısı sıfırdır', () => {
     const maps = SEEDS.map((seed) => named(start({ seed }), true));
-    expect(maps[0]!.size).toBe(396);
+    expect(maps[0]!.size).toBe(TOP_AT_START);
     for (const m of maps) expect([...m.keys()].sort()).toEqual([...maps[0]!.keys()].sort());
     expect(changed(maps[0]!, maps.slice(1))).toEqual({});
   });
 
   it('aynı ligler farklı yüklenme sırasıyla ve farklı etkin lig seçimleriyle de aynı oyuncuları verir', () => {
-    expect(sixRows.size).toBe(5078);
+    expect(sixRows.size).toBe(AT_CLUBS);
     // Yalnız Türkiye ↔ altı ülke.
     const tur = named(start({ seed: 'ankara' }), false);
-    expect(tur.size).toBe(744);
+    expect(tur.size).toBe(TUR_AT_START);
     expect(changed(tur, [sixRows])).toEqual({});
     // Yüklenme sırası (ülke indeksleri sıraya göre değişmez; yalnız dünya kurulum sırası değişir).
     const shuffled = named(start({ seed: 'izmir', nations: [5, 3, 0, 4, 2, 1] }), false);
-    expect(shuffled.size).toBe(5078);
+    expect(shuffled.size).toBe(AT_CLUBS);
     expect(changed(sixRows, [shuffled])).toEqual({});
     // Etkin lig seçimi: altı ülke yüklü, yalnız biri tam motorla; üç ülke yüklü, ikisi etkin.
     const oneActive = named(start({ seed: 'bursa', nations: ALL, active: [0] }), false);
     const partial = named(start({ seed: 'antalya', nations: [0, 2, 4], active: [0, 2] }), false);
-    expect(oneActive.size).toBe(5078);
+    expect(oneActive.size).toBe(AT_CLUBS);
     expect(partial.size).toBeGreaterThan(2000);
     expect(changed(sixRows, [oneActive, partial])).toEqual({});
   });
@@ -99,7 +118,7 @@ describe('A1 — kayıtlı oyuncu kariyer tohumundan bağımsızdır', () => {
     // plan seçiminden bağımsızdır; arka plan kulüplerinin kayıtlı oyuncuları altı ülkeli dünyadakilerle aynıdır.
     const maps = SEEDS.map((seed) => named(start({ seed, background: [1, 2, 3, 4, 5] }), false));
     for (const m of maps) expect([...m.keys()].sort()).toEqual([...maps[0]!.keys()].sort());
-    expect(maps[0]!.size).toBeGreaterThan(744);
+    expect(maps[0]!.size).toBeGreaterThan(TUR_AT_START);
     expect(changed(maps[0]!, maps.slice(1))).toEqual({});
     for (const key of maps[0]!.keys()) expect(sixRows.has(key)).toBe(true);
     expect(changed(maps[0]!, [sixRows])).toEqual({});
@@ -153,7 +172,7 @@ describe('A1 — doğum günü ve yaş', () => {
       if (entry.bd !== undefined) exact++;
       checked++;
     }
-    expect(checked).toBe(5079);
+    expect(checked).toBe(IN_WORLD);
     expect(exact).toBeGreaterThan(0);
   });
 
@@ -179,7 +198,8 @@ describe('A1 — doğum günü ve yaş', () => {
   it('pakette doğum günü verilmişse aynen kullanılır, tahmin sayılmaz; oyuncunun öbür alanları kaymaz', () => {
     const pack = clone();
     pack.id = 'test-dogum';
-    const entry = teamOf(pack).players[3]!;
+    // Doğum günü kaynaktan gelmemiş (tahmin edilen) bir oyuncu seçilir.
+    const entry = teamOf(pack, 0, 1).players.find((x) => x.bd === undefined && !x.move)!;
     entry.bd = '11-23';
     const key = packKeys(pack).get(entry)!;
     const g = start({ seed: 'ankara', pack });
@@ -190,7 +210,7 @@ describe('A1 — doğum günü ve yaş', () => {
     const after = row(g, p);
     for (const field of ['pos', 'foot', 'height', 'attrs', 'hidden', 'ca', 'pa', 'end']) expect(after[field]).toBe(before[field]);
     // Başka hiçbir oyuncu etkilenmez: fark yalnız bu oyuncudadır ve kişisel alanlarına dokunmaz.
-    const diff = changed(named(g, true), [sixRows]);
+    const diff = changed(named(g, false), [sixRows]);
     expect(diff).toMatchObject({ birth: 1, bdEst: 1 });
     for (const [field, count] of Object.entries(diff)) {
       expect(count).toBe(1);
@@ -215,9 +235,9 @@ describe('A1 — kimlik kulüpten, kadro sırasından ve paket sırasından bağ
     league.teams!.reverse();
     const g = start({ seed: 'bursa', pack });
     const rows = named(g, true);
-    expect(rows.size).toBe(396);
+    expect(rows.size).toBe(TOP_AT_START);
     const base = new Map([...sixRows].filter(([key]) => rows.has(key)));
-    expect(base.size).toBe(396);
+    expect(base.size).toBe(TOP_AT_START);
     // Kulüp kimlikleri kayar ama oyuncunun kulübü (ad), ücreti ve değeri dâhil bütün sabit alanlar aynıdır.
     expect(changed(base, [rows])).toEqual({});
   });

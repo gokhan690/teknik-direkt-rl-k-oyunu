@@ -69,8 +69,14 @@ function intake(state: GameState, rng: Rng, club: Club, count: number, ages: rea
 /** Yeni oyunda her kulübe U19 kadrosu ve lige U19 puan durumu kurar. */
 export function seedU19(state: GameState): void {
   const rng = deriveRng(state.meta.seed, 'u19', 'seed');
-  for (const club of state.clubs) intake(state, rng, club, Y.u19Start, [15, 18]);
+  // Hafif kıta kulübü U19 kadrosu tutmaz (hafif model): gençleri sezon başında doğrudan A takıma katılır.
+  for (const club of state.clubs) if (!isLight(state, club.nation)) intake(state, rng, club, Y.u19Start, [15, 18]);
   for (const comp of state.comps) comp.u19 = { table: createTable(comp.clubs), round: 0 };
+}
+
+/** Hafif kıta ülkesi mi (kıta havuzu; U19 kadrosu ve U19 ligi yoktur). */
+function isLight(state: GameState, nation: number): boolean {
+  return state.world.light.includes(nation);
 }
 
 /** Genci A takıma çıkarır: yeni kimlikle `players` dizisine geçer, genç sözleşmesi imzalar. */
@@ -136,6 +142,12 @@ export function u19NewSeason(state: GameState, rng: Rng): YouthSeasonNotes {
   const notes: YouthSeasonNotes = { joined: 0, left: 0 };
   for (const club of state.clubs) {
     const user = club.id === state.user.clubId;
+    if (isLight(state, club.nation)) {
+      // Hafif kıta kulübü: sezonun gençleri U19 kadrosunda beklemeden A takıma çıkar.
+      intake(state, rng, club, rng.int(Y.intake[0]!, Y.intake[1]!), [17, 18]);
+      for (const youth of [...club.u19]) promote(state, club, youth);
+      continue;
+    }
     if (!user) {
       const count = rng.int(Y.intake[0]!, Y.intake[1]!);
       const ready = club.u19.filter((p) => ageOn(p.birth, state.today) >= Y.aiPromoteAge).sort(byTalent);
@@ -230,5 +242,5 @@ function playRound(state: GameState, comp: Competition): void {
 
 /** Haftalık: her U19 liginde bir tur oynanır (sezon içinde, turlar bitene kadar). */
 export function playU19Round(state: GameState): void {
-  for (const comp of state.comps) playRound(state, comp);
+  for (const comp of state.comps) if (!isLight(state, comp.nation)) playRound(state, comp);
 }

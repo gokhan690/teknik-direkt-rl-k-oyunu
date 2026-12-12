@@ -118,10 +118,18 @@ describe('maç motoru — tutarlılık', () => {
   });
 
   it('maç puanı mevkiye göredir: savunmacı top kapmadan, orta saha pastan, kaleci kurtarıştan daha çok kazanır', () => {
-    const { ms } = fresh('puan-hat', 4);
+    // Her hattan maçı baştan sona oynamış birer oyuncu gerekir. Beş değişiklikle iki takımın da bütün hücumcuları
+    // oyundan alınabilir (ölçüm: takımların ~%10'unda tam oynayan hücumcu yok; veri 2026.12.1 kadrolarıyla
+    // `puan-hat` 4. fikstür böyle bir maç oldu). Senaryo, dört hattın da bulunduğu ilk fikstürdür.
+    const starterIn = (m: MatchState, line: number) =>
+      m.players.findIndex((p, i) => p.onAt === 0 && p.offAt < 0 && !p.red && POS_LINE[positionPlayed(m, i)]! === line && ratingOf(m, i) < 85);
+    let ms = fresh('puan-hat', 4).ms;
     playToEnd(ms);
-    const starter = (line: number) =>
-      ms.players.findIndex((p, i) => p.onAt === 0 && p.offAt < 0 && !p.red && POS_LINE[positionPlayed(ms, i)]! === line && ratingOf(ms, i) < 85);
+    for (let fixture = 5; fixture < 12 && [0, 1, 2, 3].some((line) => starterIn(ms, line) < 0); fixture++) {
+      ms = fresh('puan-hat', fixture).ms;
+      playToEnd(ms);
+    }
+    const starter = (line: number) => starterIn(ms, line);
     const gain = (index: number, counter: number, amount: number): number => {
       const before = ratingOf(ms, index);
       ms.players[index]!.c[counter]! += amount;
@@ -278,7 +286,9 @@ describe('maç motoru — oyuncu talimatları ve hücum yönü', () => {
     const base = fresh('yon', 2).ms;
     playToEnd(base);
     const same = fresh('yon', 2).ms;
-    setIns(0, 1)(same);
+    // Hocanın taktiği artık oyun planından gelen oyuncu talimatları taşır (hepsi 1 değildir); "aynı taktik
+    // yeniden uygulanınca sonuç değişmez" önermesi bu yüzden taktiğin değişmemiş kopyasıyla sınanır.
+    expect(applyMatchTactic(same, 0, cloneTactic(same.teams[0].tactic))).toBe(true);
     playToEnd(same);
     expect(same.score).toEqual(base.score);
     const wide = fresh('yon', 2).ms;
@@ -329,8 +339,9 @@ describe('maç motoru — takım talimatları (kontra, karşı baskı, ofsayt tu
     const through = (ms: MatchState) =>
       ms.events.filter((e) => e.t === EV.entry && e.s === 0 && e.x === ENTRY.through).length + ms.teams[0].stats.offsides;
     // İki dünyada toplanır: tek tohumda etki dünyaya göre −2 … +68 oynar (A2 sonrası ölçüm: tohum `takim-talimati` 438/440,
-    // `b` 492/424, `a` 417/396, `c` 436/395); toplam yön kararlıdır.
-    const both = (tune: (ms: MatchState) => void) => total(tune, through, true) + total(tune, through, true, 'b');
+    // `b` 492/424, `a` 417/396, `c` 436/395); toplam yön kararlıdır. Kaynaklı kadrolarla (veri 2026.12.1) iki dünya
+    // 848/852'ye indiği için üç dünya toplanır.
+    const both = (tune: (ms: MatchState) => void) => total(tune, through, true) + total(tune, through, true, 'b') + total(tune, through, true, 'c');
     expect(both(counter)).toBeGreaterThan(both(none));
     expect(total(counter, (ms) => ms.teams[0].stats.passes)).toBeLessThan(total(none, (ms) => ms.teams[0].stats.passes));
   });

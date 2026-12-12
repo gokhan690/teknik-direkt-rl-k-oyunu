@@ -9,15 +9,16 @@
  * yazılmaz; alanın yokluğu görünümde "bilinmiyor" olarak kalır.
  */
 
+import { clockMinute } from './clock';
+import { defensiveLine, slotSpot } from './spots';
 import { ENTRY, EV, OUTCOME, type MatchEvent, type MatchState } from './types';
 
-const HALF = 2700;
-
-/** Maçın o anki dakikası (olay kaydındaki `m` ile aynı hesap). */
-function minuteNow(ms: MatchState): number {
-  const second = ms.period >= 3;
-  const base = second ? HALF * 2 : HALF;
-  return ms.sec >= base ? (second ? 90 : 45) : Math.floor(ms.sec / 60) + 1;
+/**
+ * Maçın o anki dakikası ve uzatma dakikası (olay kaydındaki `m` / `a` ile aynı hesap). Uzatma devrelerinde
+ * 91–120 döner: 105. ve 120. dakikadaki top kaybı 90'a yazılmaz.
+ */
+function minuteNow(ms: MatchState): [number, number] {
+  return clockMinute(ms.period, ms.sec, ms.reg.length > 0);
 }
 
 /** Bir pozisyonu açan olaylar: sonucu (`o`) daha sonra aynı kayda yazılır. */
@@ -38,7 +39,7 @@ function idOf(ms: MatchState, side: number, slot: number): number {
  * Açık duran son pozisyonu `side` hücum ediyorsa kapatır. Aynı anda en çok bir pozisyon açıktır: top el
  * değiştirdiğinde, şutta, kornerde, faulde ve düdükte kapanır; bu yüzden listedeki son açan olaya bakmak yeter.
  */
-function settle(ms: MatchState, from: number, side: number, outcome: number, who: number, minute: number, xg = -1): void {
+function settle(ms: MatchState, from: number, side: number, outcome: number, who: number, minute: number, added: number, xg = -1): void {
   for (let i = from; i >= 0; i--) {
     const ev = ms.events[i]!;
     if (!opens(ev.t)) continue;
@@ -46,7 +47,7 @@ function settle(ms: MatchState, from: number, side: number, outcome: number, who
     if (ev.o !== undefined) {
       // Aynı pozisyonun devamı (kurtarılan ya da bloklanan şutun aynı dakikadaki tekrarı): şut kalitesi
       // toplanır, sonuç son şutunkidir. Başka her durumda kapanmış pozisyona dokunulmaz.
-      if (xg >= 0 && ev.g !== undefined && ev.om === minute && (ev.o === OUTCOME.saved || ev.o === OUTCOME.blocked)) {
+      if (xg >= 0 && ev.g !== undefined && ev.om === minute && (ev.oa ?? 0) === added && (ev.o === OUTCOME.saved || ev.o === OUTCOME.blocked)) {
         ev.g += xg;
         ev.o = outcome;
         if (who >= 0) ev.w = who;
@@ -55,6 +56,7 @@ function settle(ms: MatchState, from: number, side: number, outcome: number, who
     }
     ev.o = outcome;
     ev.om = minute;
+    if (added > 0) ev.oa = added;
     if (who >= 0) ev.w = who;
     if (xg >= 0) ev.g = xg;
     return;
@@ -80,18 +82,36 @@ export function traceEmit(ms: MatchState): void {
   const outcome = SHOT_OUTCOME[ev.t];
   if (outcome !== undefined) {
     ev.g = Math.round(shotXg * 1000);
-    settle(ms, last - 1, ev.s, ev.t === EV.penaltyMissed && ev.x === 0 ? OUTCOME.off : outcome, ev.p, ev.m, ev.g);
-  } else if (ev.t === EV.corner) settle(ms, last - 1, ev.s, OUTCOME.corner, -1, ev.m);
-  else if (ev.t === EV.foul || ev.t === EV.claim) settle(ms, last - 1, 1 - ev.s, ev.t === EV.foul ? OUTCOME.foul : OUTCOME.claimed, ev.p, ev.m);
-  else if (ev.t === EV.halfTime || ev.t === EV.fullTime) {
-    settle(ms, last - 1, 0, OUTCOME.whistle, -1, ev.m);
-    settle(ms, last - 1, 1, OUTCOME.whistle, -1, ev.m);
+    settle(ms, last - 1, ev.s, ev.t === EV.penaltyMissed && ev.x === 0 ? OUTCOME.off : outcome, ev.p, ev.m, ev.a, ev.g);
+  } else if (ev.t === EV.corner) settle(ms, last - 1, ev.s, OUTCOME.corner, -1, ev.m, ev.a);
+  else if (ev.t === EV.foul || ev.t === EV.claim) settle(ms, last - 1, 1 - ev.s, ev.t === EV.foul ? OUTCOME.foul : OUTCOME.claimed, ev.p, ev.m, ev.a);
+  else if (ev.t === EV.halfTime || ev.t === EV.fullTime || ev.t === EV.normalEnd || ev.t === EV.extraHalf) {
+    settle(ms, last - 1, 0, OUTCOME.whistle, -1, ev.m, ev.a);
+    settle(ms, last - 1, 1, OUTCOME.whistle, -1, ev.m, ev.a);
   }
 }
 
 /** Top rakibe geçti: açık pozisyon top kaybıyla kapanır (`slot` topu kazanan savunmacı). `turnover` çağırır. */
 export function traceLoss(ms: MatchState, slot: number): void {
-  settle(ms, ms.events.length - 1, ms.side, OUTCOME.lost, idOf(ms, 1 - ms.side, slot), minuteNow(ms));
+  const [m, a] = minuteNow(ms);
+  settle(ms, ms.events.length - 1, ms.side, OUTCOME.lost, idOf(ms, 1 - ms.side, slot), m, a);
+}
+
+/** Sahadaki mevkinin motor konumu (hücum ya da savunma); mevki boşsa yok. */
+function spotOf(ms: MatchState, side: number, slot: number, attacking: boolean): number[] | undefined {
+  const team = ms.teams[side]!;
+  if (slot < 0 || team.xi[slot] === undefined || team.xi[slot]! < 0) return undefined;
+  return slotSpot(team.tactic, slot, side, attacking);
+}
+
+/** Koşanın ve savunmacının pozisyon başındaki konumu ile savunan takımın hattı olay kaydına yazılır. */
+function placeActors(ms: MatchState, ev: MatchEvent, side: number, runner: number, defender: number): void {
+  const rp = spotOf(ms, side, runner, true);
+  if (rp) ev.rp = rp;
+  const dp = spotOf(ms, 1 - side, defender, false);
+  if (dp) ev.dp = dp;
+  const line = defensiveLine(ms, 1 - side);
+  if (line >= 0) ev.l = line;
 }
 
 /**
@@ -99,16 +119,49 @@ export function traceLoss(ms: MatchState, slot: number): void {
  * ulaştığı bölge (ara pası ve ortada ceza sahasının ortası), hamleyi karşılayan savunmacı ve koşan oyuncunun
  * mevkisi. Önceki giriş hâlâ açıksa (top hücumda kaldı, yeni giriş geldi) o kayıt sonuçsuz kalır.
  */
-export function traceEntry(ms: MatchState, fromBand: number, fromLane: number, marker: number, runner: number): void {
+export function traceEntry(ms: MatchState, fromBand: number, fromLane: number, marker: number, runner: number, lane: number): void {
   const ev: MatchEvent | undefined = ms.events[ms.events.length - 1];
   if (!ev || ev.t !== EV.entry) return;
   const side = ev.s;
   ev.f = absZone(side, fromBand, fromLane);
-  ev.e = absZone(side, 5, ev.x === ENTRY.cross ? 1 : ms.lane);
+  // Ara pası hamlenin geldiği koridorda ceza sahasına ulaşır (koşu bekin arkasından); orta ceza sahasının ortasına iner.
+  ev.e = absZone(side, 5, ev.x === ENTRY.cross ? 1 : lane);
   const d = idOf(ms, 1 - side, marker);
   if (d >= 0) ev.d = d;
   const slot = runner >= 0 ? ms.teams[side]!.tactic.slots[runner] : undefined;
   if (slot) ev.r = slot.pos;
+  placeActors(ms, ev, side, runner, marker);
+}
+
+/**
+ * Kademe: savunmanın arkasına atılan ara pasını kesen savunmacının ve koşanın konumu, savunma hattı ve pasın
+ * hedeflendiği bölge (ceza sahası, pasın çıktığı koridor). `cover` olayından hemen sonra çağrılır.
+ */
+export function traceCover(ms: MatchState, marker: number, runner: number, lane: number): void {
+  const ev = ms.events[ms.events.length - 1];
+  if (!ev || ev.t !== EV.cover) return;
+  const attacking = 1 - ev.s;
+  ev.e = absZone(attacking, 5, lane);
+  placeActors(ms, ev, attacking, runner, marker);
+}
+
+/** Ofsayt: koşanın konumu ve savunan takımın hattı. `offside` olayından hemen sonra çağrılır. */
+export function traceOffside(ms: MatchState, runner: number): void {
+  const ev = ms.events[ms.events.length - 1];
+  if (!ev || ev.t !== EV.offside) return;
+  placeActors(ms, ev, ev.s, runner, -1);
+}
+
+/**
+ * Kaleci çıkışı: kalecinin yerleşimdeki konumu ve topu aldığı yer (hücum edenin bakışıyla ceza sahasının ortası).
+ * `claim` olayından hemen sonra çağrılır (olayın tarafı savunan takımdır).
+ */
+export function traceClaim(ms: MatchState): void {
+  const ev = ms.events[ms.events.length - 1];
+  if (!ev || ev.t !== EV.claim) return;
+  ev.e = absZone(1 - ev.s, 5, 1);
+  const dp = spotOf(ms, ev.s, 0, false);
+  if (dp) ev.dp = dp;
 }
 
 /**

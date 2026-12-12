@@ -18,13 +18,15 @@ import { H, P, POS_LINE } from '../model/attrs';
 import type { ClubId, Player, Tactic } from '../model/state';
 import { pickInjuryKind, relapseFactor } from '../player/injury';
 import { ratingAt } from '../player/rating';
-import { cloneTactic, tacticProblems } from '../tactics/tactic';
+import { FORMATIONS, layoutOf, variantCount } from '../tactics/formations';
+import { applyPlan, buildPlan, DIAL_KEYS, PLAN, PLAN_COUNT } from '../tactics/plans';
+import { cloneTactic, createTactic, tacticProblems } from '../tactics/tactic';
 import { clockMinute, isExtra, nextPeriod, periodBase } from './clock';
 import { cacheOf, invalidateCache, SK, SLOTS, WORKLOAD, type TeamCache } from './prepare';
 import { emptyPosSec, syncStints } from './stints';
 import { readPassing } from './reading';
-import { noteXg, traceDuel, traceEmit, traceEntry, traceLoss, traceObservation } from './trace';
-import { COACH, CT, CT_COUNT, ENTRY, EV, SHOT, type MatchEvent, type MatchPlayer, type MatchState, type MatchTeam, type TeamStats } from './types';
+import { noteXg, traceClaim, traceCover, traceDuel, traceEmit, traceEntry, traceLoss, traceObservation, traceOffside } from './trace';
+import { COACH, CT, CT_COUNT, ENTRY, EV, MT, MT_COUNT, SHOT, type MatchEvent, type MatchPlayer, type MatchState, type MatchTeam, type TeamStats } from './types';
 
 const M = BALANCE.match;
 const HALF = 2700;
@@ -63,6 +65,8 @@ export interface MatchSetup {
    */
   reads?: [readonly number[] | null, readonly number[] | null];
   logs?: [readonly number[] | null, readonly number[] | null];
+  /** Taktiğine YZ'nin dokunamayacağı taraf (kullanıcının takımı); verilmezse yok. */
+  hands?: number;
 }
 
 /** Rakip hakkında maç önü okuması olmayan takım. */
@@ -111,6 +115,8 @@ export function createMatch(setup: MatchSetup): MatchState {
       baseFlank: tactic.flank, drill: setup.drills?.[side] ?? 0, coach: [...(setup.coaches?.[side] ?? NEUTRAL_COACH)],
       danger: [0, 0, 0], seen: [0, 0, 0], hole: -1, longs: 0,
       read: [...(setup.reads?.[side] ?? NO_READ)], log: [...(setup.logs?.[side] ?? [])], stats: emptyStats(),
+      metric: new Array<number>(MT_COUNT).fill(0), changes: [], cover: 0, broken: 0, win: -1, winAt: 0,
+      base: [tactic.plan, ...DIAL_KEYS.map((key) => tactic[key]), tactic.formation, tactic.variant], hold: [0, 0, 0, 0],
     });
   }
   return {
@@ -129,6 +135,7 @@ export function createMatch(setup: MatchSetup): MatchState {
     steps: 0,
     since: 0,
     subsAllowed: setup.subsAllowed,
+    hands: setup.hands ?? -1,
     ...(setup.neutral ? { neutral: true } : {}),
   };
 }
@@ -160,10 +167,14 @@ function entry(
 ): void {
   const side = ms.side;
   ms.teams[1 - side]!.danger[2 - lane]!++;
+  const metric = ms.teams[side]!.metric;
+  metric[MT.boxEntry]!++;
+  if (lane === 1) metric[MT.centralEntry]!++;
+  progress(ms, side, 5);
   if (ms.verbose) {
     emit(ms, EV.entry, side, idAt(ms, side, runner), idAt(ms, side, passer), kind, lane);
     // Aynı kayda motorun hesapladığı çıkış ve varış bölgesi, karşılayan savunmacı ve koşanın mevkisi eklenir.
-    traceEntry(ms, fromBand, fromLane, marker, runner);
+    traceEntry(ms, fromBand, fromLane, marker, runner, lane);
   }
 }
 
@@ -258,8 +269,31 @@ function spend(ms: MatchState, seconds: number, stoppage = 0): void {
   ms.stop += seconds * stoppage;
 }
 
+/**
+ * Top kazanıldıktan sonraki ilerleme (ölçüm): ilk `trans.breakSecs` saniyede topun ulaştığı en ileri dilim
+ * sayılır. Süre dolunca ya da top kaybedilince ölçüm kapanır.
+ */
+function progress(ms: MatchState, side: number, band: number): void {
+  const team = ms.teams[side]!;
+  if (team.win < 0) return;
+  if (ms.elapsed - team.winAt > M.trans.breakSecs) {
+    team.win = -1;
+    return;
+  }
+  if (band > team.win) {
+    team.metric[MT.breakGain]! += band - team.win;
+    team.win = band;
+    if (band === 5) team.metric[MT.breakBox]!++;
+  }
+}
+
 function setBall(ms: MatchState, side: number, band: number, lane: number, carrier: number): void {
-  if (side !== ms.side) ms.since = 0;
+  if (side !== ms.side) {
+    ms.since = 0;
+    // Top el değiştirdi: kaybedenin kontra ölçümü kapanır, kazananın "pres kırıldı" durumu anlamını yitirir.
+    ms.teams[ms.side]!.win = -1;
+    ms.teams[side]!.broken = 0;
+  }
   ms.side = side;
   ms.band = band;
   ms.lane = lane;
@@ -269,11 +303,64 @@ function setBall(ms: MatchState, side: number, band: number, lane: number, carri
 }
 
 /** Top rakibe geçer: verilen bölge hücum edenin bakışındadır, rakibin bakışına çevrilir. */
-function turnover(ms: MatchState, slot: number, band: number, lane: number): void {
-  const opp = 1 - ms.side;
+function turnover(ms: MatchState, slot: number, band: number, lane: number, won = true): void {
+  const side = ms.side;
+  const opp = 1 - side;
+  // Topu kaybeden takımın topla geçirdiği eylem sayısı (setBall sıfırlamadan önce).
+  const held = ms.since;
   if (ms.verbose) traceLoss(ms, slot);
   const carrier = slot >= 0 && ms.teams[opp]!.xi[slot]! >= 0 ? slot : anyOutfield(ms.teams[opp]!, -1);
   setBall(ms, opp, 5 - band, 2 - lane, carrier);
+  if (!won) return;
+  // Ölçüm: topu kaybeden takımın ileride yakalanan oyuncuları; kazananın topu kaptığı yükseklik.
+  const lost = ms.teams[side]!;
+  const expo = cacheOf(ms)[side]!.expo;
+  let caught = 0;
+  for (let s = 1; s < SLOTS; s++) if (lost.xi[s]! >= 0) caught += expo[s]!;
+  lost.metric[MT.caught]! += caught;
+  const team = ms.teams[opp]!;
+  const at = 5 - band;
+  team.metric[MT.wins]!++;
+  team.metric[MT.winBand]! += at;
+  if (at >= 3) team.metric[MT.highWin]!++;
+  team.metric[MT.breakN]!++;
+  // Karşı pres ölçüsü: topu az önce kaybeden takım rakibin ilk eylemlerinde geri kazandı.
+  if (held <= M.counterPressWindow) team.metric[MT.regain]!++;
+  team.win = at;
+  team.winAt = ms.elapsed;
+}
+
+/**
+ * Savunan takımın bölge varlığı toplamları: top az önce kaybedildiyse ileride yakalananlar eksik sayılır
+ * (`transSum`), pres kırıldıysa basanlar eksik sayılır (`brokenSum`), yoksa yerleşik savunma (`defSum`).
+ * Hareket ve pres talimatı olmayan takımda üçü de aynıdır.
+ */
+function shield(ms: MatchState, C: [TeamCache, TeamCache], fresh: boolean): Float64Array {
+  const opp = 1 - ms.side;
+  const dc = C[opp]!;
+  if (fresh && ms.teams[ms.side]!.win >= 0) return dc.transSum;
+  return ms.teams[opp]!.broken > 0 ? dc.brokenSum : dc.defSum;
+}
+
+/**
+ * Eylemden sonra (top aynı takımdaysa): kontra ilerlemesi, merkezden tehlikeli giriş ve presin kırılması.
+ * Pres, en az `trans.brokenFrom` oyuncusu basan takımın rakibi, kendi üçüncü bölgesinde (dilim 0-1) başladığı
+ * atağı top kaybetmeden orta çizginin ötesine (dilim 3+) taşıdığında kırılır; sonraki `trans.brokenWindow`
+ * eylemde basanlar topun arkasında kalır.
+ */
+function afterAct(ms: MatchState, side: number, band: number, lane: number): void {
+  if (ms.side !== side) return;
+  progress(ms, side, ms.band);
+  if (ms.band === 4 && ms.lane === 1 && (band < 4 || lane !== 1)) ms.teams[side]!.metric[MT.zone14]!++;
+  const D = ms.teams[1 - side]!;
+  if (D.broken > 0) D.broken--;
+  else if (cacheOf(ms)[1 - side]!.pressers >= M.trans.brokenFrom && (band <= 1 || D.broken < 0)) {
+    // Pres rakibin kendi üçüncü bölgesinde (dilim 0-1) kurulur (`broken` = -1); top oradan orta çizgiyi geçerse kırılır.
+    if (ms.band >= 3) {
+      D.broken = M.trans.brokenWindow;
+      D.metric[MT.pressBroken]!++;
+    } else D.broken = -1;
+  }
 }
 
 function keeperBall(ms: MatchState): void {
@@ -358,7 +445,8 @@ function coverGoal(ms: MatchState, side: number): void {
   invalidateCache(ms);
 }
 
-function sendOff(ms: MatchState, side: number, slot: number, second: boolean): void {
+/** Oyuncuyu oyundan atar. Motor kendi içinde çağırır; dışa açık olması senaryo testleri içindir. */
+export function sendOff(ms: MatchState, side: number, slot: number, second: boolean): void {
   const player = removeFromPitch(ms, side, slot);
   if (!player) return;
   player.red = true;
@@ -449,6 +537,7 @@ export function applyMatchTactic(ms: MatchState, side: number, next: Tactic): bo
     xi.push(index);
   }
   if (current.size > 0) return false;
+  const before = team.tactic;
   const tactic = cloneTactic(next);
   tactic.bench = team.tactic.bench;
   team.tactic = tactic;
@@ -461,10 +550,208 @@ export function applyMatchTactic(ms: MatchState, side: number, next: Tactic): bo
   if (team.vacant >= 0 && xi[team.vacant]! >= 0) team.vacant = xi.indexOf(-1);
   // Oyuncular yer değiştirmiş olabilir: asist sırası mevki numarasıyla tutulduğu için silinir.
   if (ms.side === side) ms.assist = -1;
-  emit(ms, EV.tactic, side, -1, -1);
+  // Plan, diziliş ya da varyant değiştiyse dakikasıyla kayda geçer (olayda x = plan + 1; yalnızca ayar değiştiyse 0).
+  const shifted = before.plan !== tactic.plan || before.formation !== tactic.formation || before.variant !== tactic.variant;
+  if (shifted) noteChange(ms, side);
+  emit(ms, EV.tactic, side, -1, -1, shifted ? tactic.plan + 1 : 0);
   invalidateCache(ms);
   syncStints(ms);
   return true;
+}
+
+/** Plan / yerleşim değişikliğini dakikasıyla takımın kaydına yazar (maç raporuna geçer). */
+function noteChange(ms: MatchState, side: number): void {
+  const team = ms.teams[side]!;
+  const [minute] = clockMinute(ms.period, ms.sec, ms.reg.length > 0);
+  team.changes.push(minute, team.tactic.plan, team.tactic.formation, team.tactic.variant);
+}
+
+/**
+ * Maç içinde tek dokunuşla oyun planı: oyuncular yerinde kalır, kilitli görevler korunur, yalnızca görevler,
+ * hareketler ve takım ayarları değişir. `mirror` ve `outlet` verilmezse taktikteki değer korunur.
+ */
+export function applyMatchPlan(ms: MatchState, side: number, plan: number, mirror = -1, outlet = -1): boolean {
+  const team = ms.teams[side];
+  if (!team || ms.period === 4 || !Number.isInteger(plan) || plan < 0 || plan >= PLAN_COUNT) return false;
+  const next = cloneTactic(team.tactic);
+  applyPlan(next, plan, { ...(mirror === 0 || mirror === 1 ? { mirror } : {}), ...(outlet === 1 || outlet === 2 ? { outlet } : {}) });
+  return applyMatchTactic(ms, side, next);
+}
+
+/** Kırmızı karttan kalan boş mevkiler (sakatlık yüzünden değişiklik bekleyen yer hariç). */
+function emptySlots(team: MatchTeam): number[] {
+  const out: number[] = [];
+  for (let s = 1; s < SLOTS; s++) if (team.xi[s]! < 0 && s !== team.vacant) out.push(s);
+  return out;
+}
+
+/** Eksik kalan takımda yeni yerleşimin hangi mevkisi boş bırakılacak (kullanıcının "boşluğu kapatma" seçimine göre). */
+function slotToDrop(layout: readonly { pos: number; x: number }[], taken: Set<number>, mode: number, lostLine: number): number {
+  let pick = -1;
+  let best = -Infinity;
+  let strikers = 0;
+  for (let s = 1; s < SLOTS; s++) if (!taken.has(s) && layout[s]!.pos === P.ST) strikers++;
+  for (let s = 1; s < SLOTS; s++) {
+    if (taken.has(s)) continue;
+    const pos = layout[s]!.pos;
+    const line = POS_LINE[pos]!;
+    const central = 1 - Math.abs(layout[s]!.x - 0.5);
+    let score: number;
+    if (mode === 2) score = line === 2 ? 10 + central : line === 3 ? 5 : 0;
+    else if (mode === 3) score = line === lostLine ? 10 + central : line === 3 ? 5 : line === 2 ? 3 : 0;
+    // Hücumdan çek: çift forvetten biri, yoksa forvet arkası ya da kanat; tek forvet en son.
+    else score = line * 10 + (pos === P.ST ? (strikers >= 2 ? 5 : -5) : pos === P.AMC ? 3 : 1);
+    if (score > best) {
+      best = score;
+      pick = s;
+    }
+  }
+  return pick;
+}
+
+/**
+ * Maç içinde diziliş / varyant değişikliği: sahadaki oyuncular yeni mevkilere uyumlarına göre dağıtılır.
+ * Oyundan atılan ya da çıkan oyuncu geri dönmez; eksik kalan takımda hangi mevkinin boş kalacağını
+ * `team.cover` (hücumdan çek / orta sahadan çek / boşalan hattı boş bırak) belirler. Kaleci yerinde kalır.
+ * `plan` verilmezse taktiğin planı yeni yerleşime yeniden uygulanır (plansız taktikte varsayılan roller).
+ */
+export function applyMatchShape(ms: MatchState, side: number, formation: number, variant: number, plan = -2): boolean {
+  const team = ms.teams[side];
+  if (!team || ms.period === 4 || !FORMATIONS[formation]) return false;
+  if (!Number.isInteger(variant) || variant < 0 || variant >= variantCount(formation)) return false;
+  const cur = team.tactic;
+  const next = cloneTactic(cur);
+  next.formation = formation;
+  next.variant = variant;
+  next.slots = createTactic(formation, variant).slots;
+  const layout = layoutOf(next);
+  const taken = new Set<number>();
+  // Sakatlık yüzünden değişiklik bekleyen yer: aynı mevki (yoksa aynı hat) boş tutulur.
+  let vacant = -1;
+  if (team.vacant >= 0) {
+    const pos = cur.slots[team.vacant]!.pos;
+    for (let s = 1; s < SLOTS && vacant < 0; s++) if (layout[s]!.pos === pos) vacant = s;
+    for (let s = 1; s < SLOTS && vacant < 0; s++) if (POS_LINE[layout[s]!.pos]! === POS_LINE[pos]!) vacant = s;
+    if (vacant < 0) vacant = SLOTS - 1;
+    taken.add(vacant);
+  }
+  for (const hole of emptySlots(team)) {
+    const drop = slotToDrop(layout, taken, team.cover, POS_LINE[cur.slots[hole]!.pos]!);
+    if (drop >= 0) taken.add(drop);
+  }
+  // Uyuma göre dağıtım: en yüksek uyumlu çift önce; ardından toplamı artıran yer değişimleri.
+  const players: number[] = [];
+  for (let s = 1; s < SLOTS; s++) if (team.xi[s]! >= 0) players.push(team.xi[s]!);
+  const free: number[] = [];
+  for (let s = 1; s < SLOTS; s++) if (!taken.has(s)) free.push(s);
+  if (players.length !== free.length) return false;
+  const fit = (index: number, slot: number): number => {
+    const p = ms.players[index]!;
+    return ratingAt(p.attrs, p.fam, layout[slot]!.pos);
+  };
+  const at = new Array<number>(free.length).fill(-1);
+  const used = new Set<number>();
+  for (let n = 0; n < free.length; n++) {
+    let bi = -1;
+    let bj = -1;
+    let best = -Infinity;
+    for (let i = 0; i < players.length; i++) {
+      if (used.has(i)) continue;
+      for (let j = 0; j < free.length; j++) {
+        if (at[j]! >= 0) continue;
+        const v = fit(players[i]!, free[j]!);
+        if (v > best) {
+          best = v;
+          bi = i;
+          bj = j;
+        }
+      }
+    }
+    at[bj] = players[bi]!;
+    used.add(bi);
+  }
+  for (let pass = 0, moved = true; moved && pass < 8; pass++) {
+    moved = false;
+    for (let a = 0; a < free.length; a++) {
+      for (let b = a + 1; b < free.length; b++) {
+        const now = fit(at[a]!, free[a]!) + fit(at[b]!, free[b]!);
+        const swapped = fit(at[b]!, free[a]!) + fit(at[a]!, free[b]!);
+        if (swapped > now + 1e-9) {
+          const t = at[a]!;
+          at[a] = at[b]!;
+          at[b] = t;
+          moved = true;
+        }
+      }
+    }
+  }
+  if (team.xi[0]! >= 0) next.slots[0]!.player = ms.players[team.xi[0]!]!.id;
+  free.forEach((slot, j) => (next.slots[slot]!.player = ms.players[at[j]!]!.id));
+  const want = plan === -2 ? cur.plan : plan;
+  if (want >= 0 && want < PLAN_COUNT) applyPlan(next, want, { force: true });
+  else next.plan = -1;
+  if (!applyMatchTactic(ms, side, next)) return false;
+  team.vacant = vacant;
+  team.hole = -1;
+  return true;
+}
+
+/** Boş mevkiye çekilecek oyuncu: o mevkiye en yatkın, kendi yerinde en az aranacak olan (`line` hattından). */
+function donorFor(ms: MatchState, side: number, hole: number, line: number): number {
+  const team = ms.teams[side]!;
+  const pos = team.tactic.slots[hole]!.pos;
+  let donor = -1;
+  let best = -Infinity;
+  for (let s = 1; s < SLOTS; s++) {
+    const p = playerAt(ms, side, s);
+    const own = team.tactic.slots[s]!.pos;
+    if (!p || POS_LINE[own]! !== line) continue;
+    const score = ratingAt(p.attrs, p.fam, pos) - 0.5 * ratingAt(p.attrs, p.fam, own);
+    if (score > best) {
+      best = score;
+      donor = s;
+    }
+  }
+  return donor;
+}
+
+/**
+ * Eksik kalınca boşalan bölgenin nasıl kapatılacağı (kullanıcının seçimi): 1 hücumdan çek, 2 orta sahadan çek,
+ * 3 boş bırak, 0 kararı yardımcıya bırak. Seçim maç boyunca geçerlidir (ikinci kırmızı kartta ve yerleşim
+ * değişikliğinde de uygulanır); 1 ve 2 şimdiki boşlukları hemen kapatır.
+ */
+export function setMatchCover(ms: MatchState, side: number, mode: number): boolean {
+  const team = ms.teams[side];
+  if (!team || ms.period === 4 || !Number.isInteger(mode) || mode < 0 || mode > 3) return false;
+  team.cover = mode;
+  if (mode === 0) {
+    // Yardımcıya bırakıldı: kullanıcının canlı oynattığı tarafta bekleyen boşluğu yardımcı hemen kapatır (yardımcının
+    // tamamladığı maçta bunu her dilimde aiTick yapar).
+    if (team.hole >= 0 && !ms.auto[side]) {
+      aiCover(ms, side);
+      syncStints(ms);
+    }
+    return true;
+  }
+  if (mode !== 3) coverHoles(ms, side, mode);
+  team.hole = -1;
+  syncStints(ms);
+  return true;
+}
+
+function coverHoles(ms: MatchState, side: number, mode: number): void {
+  const team = ms.teams[side]!;
+  for (const hole of emptySlots(team)) {
+    const line = POS_LINE[team.tactic.slots[hole]!.pos]!;
+    // Hücumdan çek: en ilerideki hat; orta sahadan çek: orta saha (boşluk savunmadaysa).
+    let from = mode === 2 ? 2 : 0;
+    if (mode !== 2) for (let s = 1; s < SLOTS; s++) if (team.xi[s]! >= 0) from = Math.max(from, POS_LINE[team.tactic.slots[s]!.pos]!);
+    if (from <= line) continue;
+    const donor = donorFor(ms, side, hole, from);
+    if (donor < 0) continue;
+    moveSlot(ms, side, donor, hole);
+    emit(ms, EV.coach, side, idAt(ms, side, hole), -1, COACH.cover);
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -533,18 +820,7 @@ function aiCover(ms: MatchState, side: number): void {
   for (let s = 1; s < SLOTS; s++) if (team.xi[s]! >= 0) donorLine = Math.max(donorLine, POS_LINE[team.tactic.slots[s]!.pos]!);
   if (donorLine <= line) return;
   // Feda edilecek oyuncu: boşalan mevkiye en yatkın, kendi yerinde en az aranacak olan.
-  let donor = -1;
-  let best = -Infinity;
-  for (let s = 1; s < SLOTS; s++) {
-    const p = playerAt(ms, side, s);
-    const own = team.tactic.slots[s]!.pos;
-    if (!p || POS_LINE[own]! !== donorLine) continue;
-    const score = ratingAt(p.attrs, p.fam, pos) - 0.5 * ratingAt(p.attrs, p.fam, own);
-    if (score > best) {
-      best = score;
-      donor = s;
-    }
-  }
+  const donor = donorFor(ms, side, hole, donorLine);
   if (donor < 0) return;
   moveSlot(ms, side, donor, hole);
   let cover = playerAt(ms, side, hole)!;
@@ -725,6 +1001,110 @@ function aiReadPassing(ms: MatchState, side: number): void {
   }
 }
 
+/** Sahadaki oyuncuların ortalama kondisyonu (kaleci hariç). */
+function freshness(ms: MatchState, side: number): number {
+  let sum = 0;
+  let n = 0;
+  for (let s = 1; s < SLOTS; s++) {
+    const p = playerAt(ms, side, s);
+    if (!p) continue;
+    sum += p.cond;
+    n++;
+  }
+  return n > 0 ? sum / n : 100;
+}
+
+/**
+ * Rakibin top saklamasını sahada okuma: hoca rakibin planını bilmez, pas trafiğini sayar (yana ve geriye
+ * oynanan kısa pasların payı). Pay eşiği aşarsa kanısı "top saklıyorlar" olur ve bir kez tepki verir: gözü kara
+ * hoca önde basar, temkinli hoca yerinde bekler (presi bir basamak düşürür, kovalamaz). Karar kaydına hangi
+ * gözlemin (kaç pasın kaçı güvenli) etkili olduğu yazılır; `team.hold` izlenmeyen maçta da tutulur.
+ */
+function aiReadHold(ms: MatchState, side: number): void {
+  const team = ms.teams[side]!;
+  if (team.hold[3] !== 0) return;
+  const other = ms.teams[1 - side]!;
+  const R = M.holdRead;
+  const passes = other.metric[MT.passTry]!;
+  const safe = other.metric[MT.safePass]!;
+  if (passes < R.passes) return;
+  team.hold[0] = passes;
+  team.hold[1] = safe;
+  team.hold[2] = safe / passes >= R.short ? 1 : 0;
+  if (team.hold[2] === 0) return;
+  const press = team.coach[0]! >= R.pressRisk && freshness(ms, side) >= R.pressCond;
+  team.hold[3] = press ? 1 : 2;
+  if (!press && team.tactic.pressing > 1) {
+    team.tactic.pressing--;
+    invalidateCache(ms);
+  }
+  emit(ms, EV.coach, side, -1, -1, press ? COACH.holdPress : COACH.holdWait);
+  if (ms.verbose) traceObservation(ms, safe, passes);
+}
+
+/** Plan değişince oynayan takım ayarları ve sınırları (zihniyet ayrı yürür: skor ve karakter iter). */
+const PLAN_DIALS: readonly (readonly [key: string, lo: number, hi: number])[] = [
+  ['tempo', 1, 3], ['width', 1, 3], ['pressing', 1, 3], ['defLine', 1, 3], ['passing', 1, 3], ['counter', 0, 1], ['counterPress', 0, 1],
+  ['offsideTrap', 0, 1],
+];
+
+/**
+ * YZ hocası maç içinde plan değiştirir (kullanıcının kullandığı aynı planlar, aynı kurucu). Oyuncu görevleri ve
+ * hareketleri yeni plandan yazılır. Takım ayarları hocanın maça çıktığı ayarlardan yola çıkar: başlangıç planının
+ * dengeli plana göre farkı geri alınır, yeni planınki eklenir (hocanın kendi anlayışı korunur; her hocanın
+ * "atak"ı aynı değildir). Zihniyete dokunulmaz: onu skor ve hocanın risk iştahı iter (bkz. `aiTick`).
+ */
+function aiSwitchPlan(ms: MatchState, side: number, plan: number): void {
+  const team = ms.teams[side]!;
+  const t = team.tactic;
+  const dials = t as unknown as Record<string, number>;
+  applyPlan(t, plan, { dials: false, force: true });
+  const even = buildPlan(t.formation, t.variant, PLAN.balanced, t.mirror).dials as unknown as Record<string, number>;
+  const from = buildPlan(t.formation, t.variant, Math.max(0, team.base[0]!), t.mirror).dials as unknown as Record<string, number>;
+  const to = buildPlan(t.formation, t.variant, plan, t.mirror).dials as unknown as Record<string, number>;
+  for (const [key, lo, hi] of PLAN_DIALS) {
+    const start = team.base[1 + DIAL_KEYS.indexOf(key as (typeof DIAL_KEYS)[number])]!;
+    dials[key] = plan === team.base[0] ? start : Math.max(lo, Math.min(hi, start - (from[key]! - even[key]!) + (to[key]! - even[key]!)));
+  }
+  if (plan === team.base[0]) {
+    t.risk = team.base[1 + DIAL_KEYS.indexOf('risk')]!;
+    t.outlet = team.base[1 + DIAL_KEYS.indexOf('outlet')]!;
+  }
+  // Rakibin top sakladığını görüp beklemeye geçen hoca plan değişse de kovalamaz.
+  if (team.hold[3] === 2 && t.pressing > 1) t.pressing--;
+  if (t.defLine === 1) t.offsideTrap = 0;
+  team.read[2] = 0;
+  team.read[3] = 0;
+  noteChange(ms, side);
+  emit(ms, EV.coach, side, -1, -1, COACH.planSwitch);
+  invalidateCache(ms);
+}
+
+/**
+ * YZ hocasının maç içi plan kararı. Karakter [risk, sabır], skor (çift maçlı eşleşmede toplam skor), dakika,
+ * sahadaki adam sayısı ve yorgunluk belirler:
+ * - eksik kalınca kapanır (gözü kara hoca önde değilse kontraya geçer),
+ * - gerideyken atağa geçer, son bölümde dinçse önde basar,
+ * - öndeyken sabırlı hoca top saklar (rölanti), temkinli hoca kapanır (defans), diğeri kontraya çekilir,
+ * - rakibin top sakladığını okuyup basmaya karar verdiyse önde basar,
+ * - yorgun takım önde baskıyı sürdürmez.
+ */
+function aiPlan(ms: MatchState, side: number, minute: number, lead: number): void {
+  const team = ms.teams[side]!;
+  const [risk, patience] = team.coach as [number, number, number];
+  const Q = M.coachPlan;
+  const fresh = freshness(ms, side);
+  let want = team.base[0]!;
+  if (onPitch(team) < 10) want = risk >= 4 && lead <= 0 ? PLAN.counter : PLAN.defend;
+  else if (lead < 0 && minute >= K.chaseFrom[risk - 1]!) {
+    want = minute >= K.allInFrom[risk - 1]! && risk >= Q.pressRisk && fresh >= Q.pressCond ? PLAN.press : PLAN.attack;
+  } else if (lead > 0 && minute >= K.holdFrom[risk - 1]!) {
+    want = patience >= Q.holdPatience ? PLAN.hold : risk <= Q.defendRisk ? PLAN.defend : PLAN.counter;
+  } else if (team.hold[3] === 1) want = PLAN.press;
+  if (want === PLAN.press && fresh < Q.pressCond) want = lead < 0 ? PLAN.attack : team.base[0] === PLAN.press ? PLAN.balanced : team.base[0]!;
+  if (want !== team.tactic.plan) aiSwitchPlan(ms, side, want);
+}
+
 /**
  * YZ menajerin 5 dakikalık dilimlerdeki kararları. Karakter [risk, sabır, uyum] belirler: değişikliğe ne
  * zaman başlayacağını (sabır), gerideyken ne zaman açılıp öndeyken ne zaman kapanacağını (risk), rakibin
@@ -734,20 +1114,38 @@ function aiTick(ms: MatchState, side: number): void {
   const team = ms.teams[side]!;
   const [risk, patience, adapt] = team.coach as [number, number, number];
   const minute = ms.sec / 60;
+  // Çift maçlı eşleşmede hoca toplam skora bakar (ilk maçın skoru `tieAgg`).
+  const diff = ms.score[side]! - ms.score[1 - side]! + (ms.tieAgg.length === 2 ? ms.tieAgg[side]! - ms.tieAgg[1 - side]! : 0);
   aiFillVacancy(ms, side);
+  if (ms.hands === side) {
+    // Kullanıcının takımı (maçı yardımcı tamamlıyor): yardımcı oyun planına, görevlere ve takım ayarlarına
+    // dokunmaz. Yalnızca oyuncu değiştirir ve eksik kalınca boşluğu kullanıcının seçtiği yolla kapatır
+    // (seçim yoksa kendi bildiğiyle, yine plana dokunmadan).
+    if (team.hole >= 0) {
+      if (team.cover === 0) aiCover(ms, side);
+      else {
+        if (team.cover !== 3) coverHoles(ms, side, team.cover);
+        team.hole = -1;
+      }
+    }
+    aiSubstitute(ms, side, diff, minute, patience);
+    return;
+  }
   if (team.hole >= 0) aiCover(ms, side);
   if (adapt >= K.reactAdapt) {
     aiTargetBooked(ms, side);
     aiGuardFlank(ms, side);
     aiReadPassing(ms, side);
+    aiReadHold(ms, side);
   }
-  const diff = ms.score[side]! - ms.score[1 - side]!;
   aiSubstitute(ms, side, diff, minute, patience);
   let adjust = 0;
   if (diff < 0 && minute >= K.chaseFrom[risk - 1]!) adjust = minute >= K.allInFrom[risk - 1]! ? 2 : 1;
   else if (diff > 0 && minute >= K.holdFrom[risk - 1]!) adjust = -1;
   // Eksik kalınca temkinli ve dengeli menajer geri çekilir; gözü kara menajer önde değilse çekilmez.
   if (onPitch(team) < 10 && !(risk >= 4 && diff <= 0)) adjust -= 1;
+  // Zihniyeti skor ve karakter iter; oyuncu görevleri ve öbür ayarlar aynı duruma uyan plandan gelir.
+  if (team.base[0]! >= 0) aiPlan(ms, side, minute, diff);
   const mentality = Math.max(1, Math.min(5, team.baseMentality + adjust));
   if (mentality !== team.tactic.mentality) {
     team.tactic.mentality = mentality;
@@ -761,6 +1159,7 @@ function aiTick(ms: MatchState, side: number): void {
 // Yorgunluk
 
 function fatigueTick(ms: MatchState, rng: Rng): void {
+  const F = M.move.fatigue;
   for (let side = 0; side < 2; side++) {
     const team = ms.teams[side]!;
     const t = team.tactic;
@@ -769,7 +1168,10 @@ function fatigueTick(ms: MatchState, rng: Rng): void {
       const p = playerAt(ms, side, s);
       if (!p) continue;
       const stamina = p.attrs[20]!;
-      const drain = M.fatigue * WORKLOAD[t.slots[s]!.pos]! * load * (1.45 - (stamina / 200) * 0.9);
+      // Hareket talimatları: çok koşan, geri dönen ve basan oyuncu daha çok yorulur (talimatsız oyuncuda 1).
+      const mv = t.slots[s]!.mv;
+      const move = 1 + F[0]! * (mv[0]! - 1) + F[1]! * (mv[2]! - 1) + F[2]! * (mv[3]! - 1);
+      const drain = M.fatigue * WORKLOAD[t.slots[s]!.pos]! * load * move * (1.45 - (stamina / 200) * 0.9);
       p.cond = Math.max(1, p.cond - drain);
       const tired = p.cond < 70 ? 1 + (70 - p.cond) / 40 : 1;
       if (rng.float() < M.injuryTick * (0.5 + p.injuryProne / 20) * tired * p.relapse) injure(ms, rng, side, s);
@@ -810,15 +1212,21 @@ function shot(ms: MatchState, rng: Rng, C: [TeamCache, TeamCache], kind: number,
   if (ms.assist >= 0 && ms.assist !== shooter) count(ms, side, ms.assist, CT.key);
   spend(ms, M.time.shot);
 
-  const xg = Math.min(0.92, M.shotXg[kind]! * quality);
+  // Geri dönen oyuncular ceza sahası çevresini kalabalıklaştırır: şutun kalitesi düşer (penaltı hariç).
+  const xg = Math.min(0.92, M.shotXg[kind]! * quality * (kind === SHOT.penalty ? 1 : 1 - dc.guard));
   const blockBase = M.shotBlock[kind]!;
   const onBase = M.shotOnTarget[kind]!;
   const zone = ms.band * 3 + ms.lane;
-  const pressure = dc.defSum[zone]! / (dc.defSum[zone]! + tc.atkSum[zone]! + 1e-9);
+  const dsum = shield(ms, C, ms.since <= M.trans.window);
+  const pressure = dsum[zone]! / (dsum[zone]! + tc.atkSum[zone]! + 1e-9);
   const pBlock = kind === SHOT.penalty ? 0 : blockBase * (0.55 + 0.9 * pressure);
   // Kaydedilen beklenen gol, bloğun gerçek olasılığını yansıtır.
   const recorded = (xg * (1 - pBlock)) / (1 - blockBase);
   T.stats.xg += recorded;
+  if (D.broken > 0) {
+    D.metric[MT.brokenShots]!++;
+    D.metric[MT.brokenXg]! += recorded;
+  }
   if (ms.verbose) noteXg(recorded);
   // Kaleci puanı için: bu fırsat o an kalede duran oyuncunun hesabına yazılır.
   const facing = D.xi[0]!;
@@ -911,7 +1319,10 @@ function aerialInBox(ms: MatchState, rng: Rng, C: [TeamCache, TeamCache], delive
   const D = ms.teams[opp]!;
   const keeperAir = D.xi[0]! >= 0 ? sk(dc, SK.gkAir, 0) : 40;
   if (rng.float() < M.keeperClaim * (1 + (keeperAir - 100) / 150)) {
-    if (ms.verbose) emit(ms, EV.claim, opp, idAt(ms, opp, 0), idAt(ms, side, deliverer));
+    if (ms.verbose) {
+      emit(ms, EV.claim, opp, idAt(ms, opp, 0), idAt(ms, side, deliverer));
+      traceClaim(ms);
+    }
     keeperBall(ms);
     return;
   }
@@ -1069,7 +1480,13 @@ function act(ms: MatchState, rng: Rng): void {
   const breaking = tt.counter === 1 && since < M.counterWindow && band <= 3;
   // Karşı baskı: topu kaybeden takım ilk hamlelerde top sahibinin üstüne gider.
   const hounded = dt.counterPress === 1 && since < M.counterPressWindow && band <= 2;
-  const pressure = dc.defSum[zone]! / (dc.defSum[zone]! + tc.atkSum[zone]! + 1e-9);
+  // Savunan takımın varlığı: az önce top kaybettiyse ileride yakalananlar, presi kırıldıysa basanlar eksiktir.
+  const dsum = shield(ms, C, since < M.trans.window);
+  const pressure = dsum[zone]! / (dsum[zone]! + tc.atkSum[zone]! + 1e-9);
+  // Pas riski ayarı (2 = etkisiz): güvenli oyunda ileri pas, ara pası ve uzak şut azalır, isabet artar.
+  const R = M.riskDial;
+  const rk: number = tt.risk === 1 ? 0 : tt.risk === 3 ? 1 : -1;
+  const metric = T.metric;
   const aggression = (slot: number): number => {
     const p = playerAt(ms, opp, slot);
     if (!p) return 0;
@@ -1094,6 +1511,8 @@ function act(ms: MatchState, rng: Rng): void {
       const marker = pick(rng, dc.defW, 16, dc.defSum[16]!, 0);
       count(ms, side, carrier, CT.pass);
       T.stats.passes++;
+      metric[MT.passTry]!++;
+      metric[MT.riskyPass]!++;
       spend(ms, M.time.pass * tempo);
       const p = clampP(0.5 + M.passSpread * 1.5 * (duel(sk(tc, SK.pass, carrier), sk(dc, SK.intc, marker)) - 0.5) * 2);
       if (recv >= 0 && rng.float() < p) {
@@ -1118,33 +1537,52 @@ function act(ms: MatchState, rng: Rng): void {
   // ---- Eylem seçimi
   const base = M.actions[band]!;
   const wPass = base[0]!;
-  const wLong = base[1]! * tc.long[carrier]! * LONG_STYLE[tt.passing - 1]! * (breaking ? M.counterLong : 1) * (hounded ? M.counterPressLong : 1);
+  // Güvenli oynayan takım yoğun baskı altında uzun pasla çıkar; kontrada "ayağa" hedefi uzun topu, "arkaya"
+  // hedefi ara pasını öne çıkarır.
+  const escape = rk === 0 && (hounded || pressure > R.escapeAt) ? R.escape : 1;
+  const toFeet = breaking && tt.outlet === 2;
+  const wLong =
+    base[1]! * tc.long[carrier]! * LONG_STYLE[tt.passing - 1]! * (breaking ? M.counterLong : 1) * (hounded ? M.counterPressLong : 1) * escape *
+    (toFeet ? R.outletTarget : 1);
   const wDrib = base[2]! * tc.dribble[carrier]!;
-  const wThru = base[3]! * tc.through[carrier]! * (1 + 0.15 * (tt.mentality - 3)) * (breaking ? M.counterThrough : 1);
-  const wCross = base[4]! * (lane !== 1 ? tc.cross[carrier]! : 0.12) * (1 + M.widthCross * (tt.width - 2));
-  const wShot = base[5]! * tc.shoot[carrier]! * (lane === 1 ? 1 : 0.35);
+  // Son üçte birde koşanlar: ileri koşu talimatlı oyuncu çoksa topu öne isteyen çoktur (talimatsız takımda 1).
+  const pull = band >= 3 ? tc.runPull : 1;
+  const wThru =
+    base[3]! * tc.through[carrier]! * (1 + 0.15 * (tt.mentality - 3)) * (breaking ? M.counterThrough : 1) * (rk < 0 ? 1 : R.through[rk]!) *
+    (breaking && tt.outlet === 1 ? R.outletRun : 1) * pull;
+  const wCross = base[4]! * (lane !== 1 ? tc.cross[carrier]! : 0.12) * (1 + M.widthCross * (tt.width - 2)) * pull;
+  const wShot = base[5]! * tc.shoot[carrier]! * (lane === 1 ? 1 : 0.35) * (rk < 0 ? 1 : R.longShot[rk]!);
   let r = rng.float() * (wPass + wLong + wDrib + wThru + wCross + wShot);
 
   // ---- Kısa pas
   if ((r -= wPass) < 0) {
     const dir = M.passDir[band]!;
-    const forward = dir[0]! * (1 + M.mentalityForward * (tt.mentality - 3)) * (breaking ? M.counterForward : 1) * (1 - M.wasteForward * waste);
+    const forward =
+      dir[0]! * (1 + M.mentalityForward * (tt.mentality - 3)) * (breaking ? M.counterForward : 1) * (1 - M.wasteForward * waste) *
+      (rk < 0 ? 1 : R.forward[rk]!) * pull;
     const rd = rng.float() * (forward + dir[1]! + dir[2]!);
     let tb = band;
     let tl = lane;
     let basePass: number;
     let spread = M.passSpread;
     // Yüklenilen kanat: kanada açılan top o yana gider.
-    const left = tt.flank === 1 ? M.flankBias : tt.flank === 2 ? 1 - M.flankBias : 0.5;
+    const flankLeft = tt.flank === 1 ? M.flankBias : tt.flank === 2 ? 1 - M.flankBias : 0.5;
+    // Kanada açılan top, genişliği veren oyuncunun olduğu yana daha sık gider (iki yanda varlık eşitse etkisiz).
+    const toLeft = (to: number): number => {
+      const l = tc.atkSum[to * 3]!;
+      const r = tc.atkSum[to * 3 + 2]!;
+      const lean = l + r > 0 ? 1 + M.move.laneLean * ((l - r) / (l + r)) : 1;
+      return Math.max(0.05, Math.min(0.95, flankLeft * lean));
+    };
     if (rd < forward) {
       tb = band + 1;
       // Hücum yönü: kanat oyununda merkezden kanada, merkez oyununda kanattan içeri geçiş artar.
       const toWide = lane === 1;
       const sw = tt.focus === 0 ? M.laneSwitch : (tt.focus === 1) === toWide ? 2 * M.laneSwitch - M.laneFocus : M.laneFocus;
-      if (rng.float() < sw) tl = toWide ? (rng.float() < left ? 0 : 2) : 1;
+      if (rng.float() < sw) tl = toWide ? (rng.float() < toLeft(tb) ? 0 : 2) : 1;
       basePass = M.passBase[tb - 1]!;
     } else if (rd < forward + dir[1]!) {
-      tl = lane === 1 ? (rng.float() < left ? 0 : 2) : 1;
+      tl = lane === 1 ? (rng.float() < toLeft(tb) ? 0 : 2) : 1;
       basePass = M.passSide;
       spread *= 0.4;
     } else {
@@ -1156,7 +1594,7 @@ function act(ms: MatchState, rng: Rng): void {
     let recv = pick(rng, tc.atkW, tz, tc.atkSum[tz]!, carrier);
     if (recv < 0) recv = anyOutfield(T, carrier);
     const marker = pick(rng, dc.defW, tz, dc.defSum[tz]!, 0);
-    const targetPressure = dc.defSum[tz]! / (dc.defSum[tz]! + tc.atkSum[tz]! + 1e-9);
+    const targetPressure = dsum[tz]! / (dsum[tz]! + tc.atkSum[tz]! + 1e-9);
     const a = sk(tc, SK.pass, carrier) * 0.6 + sk(tc, SK.recv, recv) * 0.4;
     const p = clampP(
       basePass + spread * (duel(a, sk(dc, SK.intc, marker)) - 0.5) * 2 - M.pressEffect * (targetPressure - 0.5) -
@@ -1166,10 +1604,18 @@ function act(ms: MatchState, rng: Rng): void {
         (hounded ? M.counterPressPass : 0) +
         // Geniş savunma merkezi açar, dar savunma kanadı bırakır.
         M.widthDefence * (dt.width - 2) * (tl === 1 ? 1 : -1) +
-        guardShift(dt, tl, tb),
+        guardShift(dt, tl, tb) +
+        (rk < 0 ? 0 : R.pass[rk]!) -
+        // Geri dönenler ceza sahasını ve önünü (orta koridor) kapatır.
+        (tb === 5 || (tb === 4 && tl === 1) ? M.move.guardPass * dc.guard : 0),
     );
     count(ms, side, carrier, CT.pass);
     T.stats.passes++;
+    metric[MT.passTry]!++;
+    // Riskli pas: son iki dilime ileri pas (uzun top, ara pası ve orta ayrıca sayılır). Güvenli pas: yana ve geriye.
+    if (tb > band) {
+      if (tb >= 4) metric[MT.riskyPass]!++;
+    } else metric[MT.safePass]!++;
     spend(ms, M.time.pass * tempo);
     if (rng.float() < p) {
       count(ms, side, carrier, CT.passOk);
@@ -1214,6 +1660,8 @@ function act(ms: MatchState, rng: Rng): void {
     count(ms, opp, marker, CT.aerial);
     T.stats.passes++;
     T.longs++;
+    metric[MT.passTry]!++;
+    metric[MT.riskyPass]!++;
     spend(ms, M.time.long * tempo);
     if (rng.float() < p) {
       count(ms, side, carrier, CT.passOk);
@@ -1224,6 +1672,8 @@ function act(ms: MatchState, rng: Rng): void {
       ms.assist = carrier;
       ms.carrier = recv;
       ms.via = 0;
+      // Sırtı dönük forvet topu tuttu: koşanlar yetişir, kontra penceresi uzar.
+      if (toFeet) ms.since = Math.max(0, ms.since - R.outletHold);
     } else {
       count(ms, opp, marker, CT.aerialWon);
       turnover(ms, marker, tb, tl);
@@ -1244,6 +1694,9 @@ function act(ms: MatchState, rng: Rng): void {
     const marker = pick(rng, dc.defW, 16, dc.defSum[16]!, 0);
     count(ms, side, carrier, CT.pass);
     T.stats.passes++;
+    metric[MT.passTry]!++;
+    metric[MT.riskyPass]!++;
+    metric[MT.boxRun]!++;
     spend(ms, M.time.through * tempo);
     const edge = (sk(tc, SK.run, recv) - sk(dc, SK.cover, marker)) / 1000;
     if (rng.float() < M.offsideBase + M.offsideLine * (dt.defLine - 2) + M.trapOffside * dt.offsideTrap - edge) {
@@ -1251,8 +1704,9 @@ function act(ms: MatchState, rng: Rng): void {
       ms.band = 5;
       ms.lane = 1;
       emit(ms, EV.offside, side, idAt(ms, side, recv), -1);
+      if (ms.verbose) traceOffside(ms, recv);
       spend(ms, M.time.offside, 0.5);
-      turnover(ms, marker, 5, 1);
+      turnover(ms, marker, 5, 1, false);
       return;
     }
     const a = sk(tc, SK.thru, carrier) * 0.5 + sk(tc, SK.run, recv) * 0.5;
@@ -1276,7 +1730,10 @@ function act(ms: MatchState, rng: Rng): void {
       count(ms, opp, marker, CT.intercept);
       count(ms, side, carrier, CT.lost);
       // Kademe: koşuyu kapatan savunmacı pası kesti (izlenen maçta kayda geçer).
-      if (ms.verbose) emit(ms, EV.cover, opp, idAt(ms, opp, marker), idAt(ms, side, recv));
+      if (ms.verbose) {
+        emit(ms, EV.cover, opp, idAt(ms, opp, marker), idAt(ms, side, recv));
+        traceCover(ms, marker, recv, lane);
+      }
       turnover(ms, marker, 5, 1);
     }
     return;
@@ -1287,8 +1744,16 @@ function act(ms: MatchState, rng: Rng): void {
     const closer = pick(rng, dc.defW, zone, dc.defSum[zone]!, 0);
     count(ms, side, carrier, CT.pass);
     T.stats.passes++;
+    metric[MT.passTry]!++;
+    metric[MT.riskyPass]!++;
+    metric[MT.boxRun]!++;
     spend(ms, M.time.cross * tempo);
-    const p = clampP(M.crossBase + M.crossSpread * (duel(sk(tc, SK.cross, carrier), sk(dc, SK.intc, closer)) - 0.5) * 2 + guardShift(dt, lane, band));
+    // Ceza sahasındaki sayı üstünlüğü: içeride bekleyen hücumcular ortayı karşılar, kalabalık savunma uzaklaştırır.
+    const inBox = tc.atkSum[16]! / (tc.atkSum[16]! + dsum[16]! + 1e-9);
+    const p = clampP(
+      M.crossBase + M.crossSpread * (duel(sk(tc, SK.cross, carrier), sk(dc, SK.intc, closer)) - 0.5) * 2 + guardShift(dt, lane, band) +
+        M.move.boxPresence * (inBox - M.move.boxPresenceMid),
+    );
     if (rng.float() < p) {
       entry(ms, carrier, -1, ENTRY.cross, lane, band, lane, closer);
       aerialInBox(ms, rng, C, carrier, 0);
@@ -1443,7 +1908,11 @@ export function stepMatch(ms: MatchState, untilSec: number): void {
       ms.restart = -1;
       kickoff(ms, rng, side);
     }
+    const side = ms.side;
+    const band = ms.band;
+    const lane = ms.lane;
     act(ms, rng);
+    afterAct(ms, side, band, lane);
     syncStints(ms);
   }
   ms.rng = [...rng.getState()];

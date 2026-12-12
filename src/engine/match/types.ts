@@ -65,7 +65,53 @@ export const COACH = {
    * gözlem yok, hocanın bilinen anlayışına bakılmıştır).
    */
   dropLine: 4, pushLine: 5, easePress: 6, planPress: 7, planLine: 8, planLong: 9,
+  /**
+   * Oyun planı kararları. `planSwitch`: skor ve dakikaya göre plan değişikliği (olayın `n` alanı yeni plan,
+   * `of` dakika). `holdPress` / `holdWait`: rakibin top sakladığını pas trafiğinden okuyup önde basma ya da
+   * geride bekleme (n güvenli kısa pas, of toplam pas). `planGuess`: maç önünde rakibin son maçlarında sahada
+   * gösterdiği oyuna göre plan seçimi (n görülen maç, of bakılan maç).
+   */
+  planSwitch: 10, holdPress: 11, holdWait: 12, planGuess: 13,
 } as const;
+
+/**
+ * Plan ölçümleri (takım başına `MatchTeam.metric` indeksleri). `TeamStats`'tan ayrıdır: maç raporuna ve lig
+ * istatistiklerine girmez, yalnızca oyun planlarının sahadaki etkisini ölçmek içindir.
+ */
+export const MT = {
+  /** Topun ceza sahasına (dilim 5) taşınması. */
+  boxEntry: 0,
+  /** Ceza sahasına koşan oyuncuya oynanan top (ara pası, orta, kesme pas hedefi). */
+  boxRun: 1,
+  /** Merkezden tehlikeli giriş: topun ceza sahasına orta koridordan taşınması. */
+  centralEntry: 2,
+  /** Top kazanılan yerlerin (kendi bakışıyla dilim) toplamı ve sayısı: savunma yüksekliği = toplam / sayı. */
+  winBand: 3,
+  wins: 4,
+  /** Rakip yarı sahada kazanılan top. */
+  highWin: 5,
+  /** Riskli pas (ara pası, uzun top, son iki dilime ileri pas) ve bütün pas denemeleri. */
+  riskyPass: 6,
+  passTry: 7,
+  /** Güvenli kısa pas (yan ve geri). */
+  safePass: 8,
+  /** Top kazanıldıktan sonraki ilk `counterWindow` eylemde kat edilen dilim ve ölçülen top kazanma sayısı. */
+  breakGain: 9,
+  breakN: 10,
+  /** Kendi presinin kırılma sayısı; presi kırılmışken yenen şut ve o şutların beklenen gol toplamı. */
+  pressBroken: 11,
+  brokenShots: 12,
+  brokenXg: 13,
+  /** İleride yakalanma: top kaybı anında açıkta kalan oyuncu paylarının (mevki başına 0..1) toplamı. */
+  caught: 14,
+  /** Kontra penceresinde ceza sahasına giriş. */
+  breakBox: 15,
+  /** Topun ceza sahası önüne (dilim 4, orta koridor) gelişi; geri pasla dönüp yeniden gelmek yeniden sayılır. */
+  zone14: 16,
+  /** Karşı pres: top kaybından sonra rakibin ilk `counterPressWindow` eyleminde geri kazanılan top. */
+  regain: 17,
+} as const;
+export const MT_COUNT = 18;
 
 /**
  * Pozisyonun sonucu (giriş, korner, serbest vuruş ve penaltı olaylarının `o` alanında). Motor sonucu yazana dek
@@ -126,6 +172,17 @@ export interface MatchEvent {
   o?: number;
   w?: PlayerId;
   om?: number;
+  /** Sonucun uzatma dakikası (45+2'de biten pozisyonda 2); normal sürede yazılmaz. */
+  oa?: number;
+  /**
+   * Kritik anın oyuncu konumları (binde bir mutlak [x, y], bkz. match/spots.ts): koşan / ortalayan oyuncunun ve
+   * eşleşen savunmacının pozisyon başındaki konumu. Motorun o oyuncu için hesapladığı yerleşimdir (koşan için
+   * hücum, savunmacı için savunma konumu); bitiş konumu topun ulaştığı bölgedir (`e`). Hesaplanmadıysa alan yoktur.
+   */
+  rp?: number[];
+  dp?: number[];
+  /** Savunan takımın savunma hattı (ofsayt çizgisi; mutlak x, binde bir) pozisyon anında. */
+  l?: number;
   /** Şutun beklenen golü × 1000 (şut olaylarında ve şutla biten pozisyonlarda). */
   g?: number;
   /** Menajer kararını doğuran gözlem: `of` içinde `n` (ör. 31 pasın 9'u uzun; son 5 maçın 4'ü). */
@@ -232,6 +289,34 @@ export interface MatchTeam {
   /** Maç önü planının gözleme dayanan kararları, üçlüler hâlinde [COACH türü, n, of, …] (başlama vuruşunda karar kaydına yazılır). */
   log: number[];
   stats: TeamStats;
+  /** Plan ölçümleri (MT indeksleri). */
+  metric: number[];
+  /**
+   * Maç içindeki plan ve yerleşim değişiklikleri, dörtlüler hâlinde [dakika, plan, diziliş, varyant]. İzlenmeyen
+   * maçta da tutulur; maç raporuna geçer.
+   */
+  changes: number[];
+  /**
+   * Eksik kalınca boşalan bölgenin nasıl kapatılacağı (kullanıcının seçimi): 0 hoca karar verir (en ilerideki
+   * hattan çeker), 1 hücumdan çek, 2 orta sahadan çek, 3 boş bırak.
+   */
+  cover: number;
+  /** Bu takımın presi kırıldıysa rakibin kalan eylem sayısı (0 = pres yerinde). */
+  broken: number;
+  /** Son top kazanmanın dilimi (kontra ilerlemesi ölçümü sürüyorsa; -1 = ölçülmüyor) ve oyun saniyesi. */
+  win: number;
+  winAt: number;
+  /**
+   * Başlama vuruşundaki plan ve takım ayarları: [plan, zihniyet, tempo, genişlik, pres, hat, pas, yön, kanat,
+   * kontra, karşı baskı, ofsayt tuzağı, risk, çıkış, diziliş, varyant]. YZ hocası maç içinde plan değiştirip
+   * geri dönerken okur; maç raporunun başlangıç satırı da buradan yazılır.
+   */
+  base: number[];
+  /**
+   * Hocanın rakibin top saklamasına dair okuması: [bakılan pas, bakılan güvenli pas, kanı (0 yok, 1 top
+   * saklıyor), verilen tepki (0 yok, 1 önde bastı, 2 bekledi)].
+   */
+  hold: number[];
 }
 
 export interface MatchState {
@@ -285,6 +370,11 @@ export interface MatchState {
   /** Topun son el değiştirmesinden beri oynanan eylem sayısı (kontra atak ve karşı baskı penceresi için). */
   since: number;
   subsAllowed: number;
+  /**
+   * Taktiğine YZ'nin dokunamayacağı taraf (kullanıcının takımı; -1 = yok). Maç otomatik tamamlanırken bile o
+   * tarafın planı, yerleşimi ve takım ayarları değişmez; yardımcı yalnızca oyuncu değişikliği yapar.
+   */
+  hands: number;
 }
 
 export interface ReportPlayer {
@@ -338,4 +428,9 @@ export interface MatchReport {
   shootout: Shootout | null;
   /** Uzatma oynandıysa normal sürenin (90 dk) skoru [ev, deplasman]; aksi halde boş. `score` uzatmayı da içerir. */
   reg: number[];
+  /**
+   * Oyun planları, beşliler hâlinde [dakika, taraf, plan, diziliş, varyant]: dakika 0 maça çıkılan plan,
+   * sonrakiler maç içindeki değişikliklerdir (plan -1 = özel).
+   */
+  plans: number[];
 }

@@ -3,14 +3,17 @@
 import type { GameState, Tactic } from '../model/state';
 import { tieOf } from '../comp/cup';
 import { periodBase } from '../match/clock';
+import { planLog } from '../match/planLog';
+import { defensiveLine, teamSpots } from '../match/spots';
 import { ratingOf } from '../match/rating';
 import type { MatchEvent, MatchReport, MatchState, ReportPlayer, Shootout, TeamStats } from '../match/types';
-import { FORMATIONS } from '../tactics/formations';
+import { layoutOf } from '../tactics/formations';
 import { cloneTactic } from '../tactics/tactic';
 import { findPlayer } from '../world/lookup';
 import { clubRef, dateView, type ClubRef, type DateView } from './common';
 import { cupTag, type CupTag } from './cup';
 import { diagnose, type DiagnosisView } from './diagnosis';
+import { planPanel, type PlanPanelView } from './tacticView';
 import { P } from '../model/attrs';
 import { coachOf, managerOf } from '../career/managers';
 
@@ -31,6 +34,12 @@ export interface MatchPlayerView {
   red: boolean;
   goals: number;
   injured: boolean;
+  /**
+   * Sahadaysa motorun bu oyuncu için hesapladığı konum (binde bir mutlak [x, y], bkz. match/spots.ts): takımı
+   * topa sahipken (`atk`) ve rakip topa sahipken (`def`). Plan, rol, görev ve hareket talimatı buradan görünür
+   * (ör. Atak'ta bindiren bek, Rölanti'de geriye gelen forvet). Sahada değilse yok.
+   */
+  spot?: { atk: number[]; def: number[] };
 }
 
 export interface MatchView {
@@ -65,10 +74,36 @@ export interface MatchView {
   tactic: Tactic;
   /** Topun yeri: taraf ve mutlak bölge (0..17), ev sahibinin kalesinden bakışla. */
   ball: { side: number; zone: number };
+  /** İki takımın savunma hattı (ofsayt çizgisi): motor yerleşiminde kalesine en yakın saha oyuncusu, mutlak x binde bir (-1 yok). */
+  lines: [number, number];
   /** Taktik teşhis: kanat kanat tehlikeli girişler (maçın olay kayıtlarından). */
   diagnosis: DiagnosisView;
   /** Rakip menajer: adı ve karakteri [risk, sabır, uyum] (1..5); menajeri yoksa null. */
   rival: { name: string; coach: number[] } | null;
+  /** Kullanıcının maç içindeki plan paneli (plan, "Özel" durumu, faz görünümleri, kilit oyuncular, risk). */
+  plan: PlanPanelView;
+  /** Kullanıcının maçtaki plan / diziliş değişiklikleri, dakikasıyla (ilk kayıt maça çıkılan plandır, dakika 0). */
+  changes: PlanChangeView[];
+  /**
+   * Eksik kalınca boşalan bölge. `men`: sahadaki oyuncu sayısı; `mode`: seçim (0 yardımcıya bırakıldı, 1 hücumdan
+   * çek, 2 orta sahadan çek, 3 boş bırak); `pending`: kapatılmayı bekleyen boş bir mevki var (seçim sorulur).
+   */
+  cover: { men: number; mode: number; pending: boolean };
+}
+
+/** Plan / diziliş değişikliği: dakika, plan (PLAN; -1 "Özel"), diziliş ve varyant. */
+export interface PlanChangeView {
+  minute: number;
+  side: number;
+  plan: number;
+  formation: number;
+  variant: number;
+}
+
+function changeViews(log: readonly number[]): PlanChangeView[] {
+  const out: PlanChangeView[] = [];
+  for (let i = 0; i + 4 < log.length; i += 5) out.push({ minute: log[i]!, side: log[i + 1]!, plan: log[i + 2]!, formation: log[i + 3]!, variant: log[i + 4]! });
+  return out;
 }
 
 /** Kullanıcının bakışıyla kanat savunmacıları [sol, -1, sağ]: mevkiye göre ilk bulunan. */
@@ -110,6 +145,7 @@ export function matchView(state: GameState, from = 0): MatchView | null {
   const lane = ms.side === 0 ? ms.lane : 2 - ms.lane;
   const minute = ms.period === 0 ? 0 : Math.min(base / 60, Math.floor(clock / 60) + (clock < base ? 1 : 0));
   const mine = ms.teams[userSide]!;
+  const spots = [teamSpots(ms, 0), teamSpots(ms, 1)];
   const onPitch: { id: number; pos: number }[] = [];
   mine.xi.forEach((index, slot) => {
     if (index >= 0) onPitch.push({ id: ms.players[index]!.id, pos: mine.tactic.slots[slot]!.pos });
@@ -141,20 +177,26 @@ export function matchView(state: GameState, from = 0): MatchView | null {
       side: mp.side,
       slot: mp.slot,
       pos: mp.slot >= 0 ? ms.teams[mp.side]!.tactic.slots[mp.slot]!.pos : bestFam(mp.fam),
-      x: mp.slot >= 0 ? (FORMATIONS[ms.teams[mp.side]!.tactic.formation]?.slots[mp.slot]?.x ?? 0.5) : 0.5,
+      x: mp.slot >= 0 ? (layoutOf(ms.teams[mp.side]!.tactic)[mp.slot]?.x ?? 0.5) : 0.5,
       cond: Math.round(mp.cond),
       rating: ratingOf(ms, index),
       yellow: mp.yellow,
       red: mp.red,
       goals: mp.c[9]!,
       injured: mp.injury > 0,
+      ...(spots[mp.side]!.has(index) ? { spot: { atk: [...spots[mp.side]!.get(index)![0]], def: [...spots[mp.side]!.get(index)![1]] } } : {}),
     })),
     userSide,
     subsLeft: ms.teams[userSide]!.subsLeft,
     tactic: cloneTactic(ms.teams[userSide]!.tactic),
     ball: { side: ms.side, zone: band * 3 + lane },
+    lines: [defensiveLine(ms, 0), defensiveLine(ms, 1)],
     diagnosis: diagnose(ms.events, userSide, minute, wideDefenders(onPitch)),
     rival: rivalView(state, userSide === 0 ? fixture.away : fixture.home),
+    plan: planPanel(mine.tactic),
+    // Rakibin plan değişiklikleri gösterilmez (gizli seçim); yalnızca kullanıcının kendi tarafı.
+    changes: changeViews(planLog(ms)).filter((c) => c.side === userSide),
+    cover: { men: mine.xi.filter((index) => index >= 0).length, mode: mine.cover, pending: mine.hole >= 0 },
   };
 }
 
@@ -178,6 +220,10 @@ export interface ReportView {
   shootout: Shootout | null;
   /** Taktik teşhis: kanat kanat tehlikeli girişler (maçın olay kayıtlarından). */
   diagnosis: DiagnosisView;
+  /** Kullanıcının maça çıktığı plan (dakika 0) ve maç içindeki plan / diziliş değişiklikleri, dakikasıyla. */
+  plans: PlanChangeView[];
+  /** Rakibin maça çıktığı plan ve maç içindeki değişiklikleri (maç bittikten sonra görülür). */
+  rivalPlans: PlanChangeView[];
 }
 
 /** Raporun kupa etiketi: rapor bu sezonun fikstürüne aitse oradan okunur. */
@@ -211,6 +257,8 @@ export function reportView(state: GameState, report: MatchReport | null = state.
     att: report.att,
     userSide,
     diagnosis: diagnose(report.events, userSide, report.reg.length === 2 ? 120 : 90, wideDefenders(backs)),
+    plans: changeViews(report.plans ?? []).filter((c) => c.side === userSide),
+    rivalPlans: changeViews(report.plans ?? []).filter((c) => c.side !== userSide),
     shootout: report.shootout ? { score: [report.shootout.score[0], report.shootout.score[1]], kicks: report.shootout.kicks.map((k) => ({ ...k })) } : null,
   };
 }

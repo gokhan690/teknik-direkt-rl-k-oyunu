@@ -151,7 +151,9 @@ describe('rövanş: rakip ilk maça uyum sağlar', () => {
     const oppSide = s.fixture.home === s.opp ? 0 : 1;
     // Rakibin kendi sol koridoru (0) bizim sağ kanadımızdır (2).
     const flankFor = (oppLane: number) => (oppLane === 2 ? 1 : 2);
-    const N = 16;
+    // 16 tohum gürültülüydü: dünyadaki hızlı sonuç değişince (oduller: plan yükü, kondisyon) ilk 16 tohumda oran
+    // 68 / 74 çıktı; 32 tohumda 116 / 151 (eşik aynı, örneklem iki katı).
+    const N = 32;
     const run = (seed: string, memo: boolean, flank: number): number[] => {
       const g = clone(s.g);
       g.meta.seed = seed;
@@ -181,5 +183,5 @@ describe('rövanş: rakip ilk maça uyum sağlar', () => {
     }
     expect(lesson).toBeLessThan(none * 0.9);
     expect(turn).toBeGreaterThan(stay);
-  });
+  }, 120_000);
 });

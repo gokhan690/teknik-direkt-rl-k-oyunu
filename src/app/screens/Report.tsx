@@ -13,6 +13,8 @@ import { Segment, Tabs } from '../ui/Tabs';
 import { TeamTalk } from '../ui/TeamTalk';
 import { TieNote } from '../ui/TieNote';
 import { PayoffCard } from '../ui/MatchBrief';
+import { ChangeList } from '../ui/PlanParts';
+import { changeLines } from '../ui/planText';
 
 /** Maç raporu: skor, goller, istatistikler ve oyuncu puanları. */
 export function Report() {
@@ -65,6 +67,18 @@ export function Report() {
         <div className="flex flex-col gap-3 p-3">
           <TeamTalk />
           <PayoffCard fixture={report.fixture} />
+          {(report.plans.length > 0 || report.rivalPlans.length > 0) && (
+            <section className="rounded-xl border border-line bg-surface px-3 py-2" data-testid="report-plans">
+              <p className="mb-1 text-[13px] font-semibold">{t('tactic.plan.change.title')}</p>
+              <ChangeList lines={changeLines(t, catalog, report.plans)} testId="report-plan-changes" />
+              {report.rivalPlans.length > 0 && (
+                <>
+                  <p className="mt-2 mb-1 text-[13px] font-semibold">{t('tactic.plan.change.rival')}</p>
+                  <ChangeList lines={changeLines(t, catalog, report.rivalPlans)} testId="report-rival-plans" />
+                </>
+              )}
+            </section>
+          )}
           {keyEvents.length === 0 ? (
             <p className="py-4 text-center text-muted">{t('report.noGoals')}</p>
           ) : (

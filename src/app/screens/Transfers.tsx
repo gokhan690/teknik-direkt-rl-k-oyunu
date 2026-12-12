@@ -234,6 +234,11 @@ function OfferCard({ offer, incoming, onContract, onTerms }: OfferCardProps) {
           </p>
         </div>
       )}
+      {open && offer.medical && offer.medical.result > 0 && (
+        <p className={`mt-1 text-[12px] ${offer.medical.passes ? 'text-warn' : 'text-danger'}`} data-testid="offer-medical">
+          {t(`transfers.medical.${incoming ? 'in' : 'out'}.${offer.medical.result === 2 ? 'fail' : offer.medical.passes ? 'doubt' : 'noTime'}`)}
+        </p>
+      )}
       {!incoming && open && offer.rivals.length > 0 && (
         <p className="mt-0.5 text-[12px] text-warn" data-testid="offer-rivals">
           {t('transfers.rivals', { clubs: offer.rivals.map((club) => club.name).join(', ') })}

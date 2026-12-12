@@ -101,6 +101,9 @@ describe('kayıtlı transfer: son gün as stopere gelen teklif', () => {
     weakenBench(g, club);
     // Sahne cezaya bağlı kalmasın: as stoper 60. günde cezalıysa ilk 11'e hiç girmez, satışı 11'i değiştirmez.
     for (const p of squadOf(g, club)) p.susp = p.susp.map(() => 0);
+    // Sahne o günkü teklif kutusuna da bağlı kalmasın: kullanıcı bekleyen gelen teklifleri reddetmiş. (YZ, bekleyen iki
+    // teklif varken son gün teklifi yapmaz; birleşik dünyada 60. günde iki teklif bekliyordu.)
+    for (const o of g.transfers.offers) if (o.to === USER && o.from !== USER && o.status === 'pending') respondOffer(g, o.id, false);
     autoPickUserLineup(g);
     const cb = topCentreBack(g, club);
     // Oyuncunun seviyesine denk bir kulüp: ortalaması stoperin gücünü aşmıyor ve oyuncu oraya gitmeye razı.

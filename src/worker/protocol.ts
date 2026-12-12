@@ -5,7 +5,7 @@
 
 import type {
   AdvanceResult, PressOutcome, TalkOutcome, TeamTalkOutcome, ClubChoice, ContractAnswer, ContractTerms, CounterResult, DateView, DealTerms, EngineErrorCode, Queries, QueryArgs, QueryResult, QueryResults,
-  QueryType, Tactic, DataPack, PackStats,
+  QueryType, Tactic, DataPack, PackStats, PlanConflict, WorldPreview,
 } from '../engine';
 
 export type SlotKind = 'auto' | 'manual';
@@ -46,7 +46,9 @@ export interface Commands {
   /** Paketi doğrular; geçersizse `pack.invalid` hatası, geçerliyse özeti. */
   checkPack: { args: { pack: unknown }; result: PackStats };
   /** `nations`: dünyaya alınacak ülkeler; `active`: maçları tam motorla oynanacaklar (verilmezse yalnızca kulübün ülkesi); `background`: yalnız kıta kupaları için hafif kadroyla katılan ülkeler. */
-  newGame: { args: { seed: string; managerName: string; clubId: number; nations?: number[]; active?: number[]; pack?: unknown; background?: number[] }; result: null };
+  newGame: { args: { seed: string; managerName: string; clubId: number; nations?: number[]; active?: number[]; pack?: unknown; background?: number[]; light?: boolean }; result: null };
+  /** Dünya seçiminin sonucu (kulüp sayısı, kıta kupalarının biçimi), oyun kurulmadan. `light`: kıta havuzu açık mı. */
+  previewWorld: { args: { pack?: unknown; nations: number[]; background: number[]; light: boolean }; result: WorldPreview };
   closeGame: { args: NoArgs; result: null };
   advance: { args: { maxDays?: number }; result: AdvanceResult };
   markInboxRead: { args: { id: number | 'all' }; result: null };
@@ -57,6 +59,15 @@ export interface Commands {
   matchStep: { args: { seconds: number }; result: null };
   matchSub: { args: { outSlot: number; inPlayerId: number }; result: null };
   matchTactic: { args: { tactic: Tactic }; result: null };
+  /**
+   * Maç içinde tek dokunuşla oyun planı (PLAN 0..5). Oyuncular yer değiştirmez, kilitli görevler korunur.
+   * `permanent`: kalıcı taktiğe de yazılır (verilmezse yalnızca bu maç). `mirror` 0/1, `outlet` 1 arkaya / 2 ayağa.
+   */
+  matchPlan: { args: { plan: number; permanent?: boolean; mirror?: number; outlet?: number }; result: null };
+  /** Maç içinde diziliş / varyant: sahadakiler uyuma göre dağıtılır; çıkan ya da atılan oyuncu geri dönmez. */
+  matchShape: { args: { formation: number; variant?: number; permanent?: boolean }; result: null };
+  /** Eksik kalınca boşalan bölge: 1 hücumdan çek, 2 orta sahadan çek, 3 boş bırak, 0 yardımcıya bırak. */
+  matchCover: { args: { mode: number }; result: null };
   /** Kalan süreyi hızlı sonuçla oynar ve maçı kapatır. */
   matchFinish: { args: NoArgs; result: null };
   ackSeasonEnd: { args: NoArgs; result: null };
@@ -65,13 +76,30 @@ export interface Commands {
 
   // Taktik
   setTactic: { args: { tactic: Tactic }; result: null };
-  setFormation: { args: { formation: number }; result: null };
+  setFormation: { args: { formation: number; variant?: number }; result: null };
+  /** Dizilişin varyantı (0 temel yerleşim). */
+  setVariant: { args: { variant: number }; result: null };
+  /**
+   * Oyun planı (PLAN 0..5). `once`: yalnızca sıradaki maç için (kalıcı taktik değişmez). İlk 11, yedekler, kaptan,
+   * duran toplar ve kilitli görevler korunur. Kalan çakışmaları önerilen çözümleriyle döndürür.
+   */
+  setPlan: { args: { plan: number; once?: boolean; mirror?: number; outlet?: number }; result: PlanConflict[] };
+  /** Yalnızca sıradaki maç için kurulan planı siler. */
+  clearOneOff: { args: NoArgs; result: null };
+  /** Planı öbür kanada çevirir (0 güçlü kanat sol, 1 sağ). */
+  setMirror: { args: { mirror: number }; result: PlanConflict[] };
+  /** Mevkinin görev kilidi: kilitli görev plan değişince korunur. */
+  setLock: { args: { slot: number; lock: boolean }; result: PlanConflict[] };
+  /** Çakışmanın önerilen çözümünü uygular (`index`: çakışma listesindeki sıra). */
+  fixPlan: { args: { index: number }; result: PlanConflict[] };
+  /** Son taktik değişikliğini geri alır. */
+  undoTactic: { args: NoArgs; result: null };
   autoPick: { args: NoArgs; result: null };
   /** Rotasyon kararı: 0 en güçlü 11, 1 yorgunları dinlendir, 2 ikinci 11. */
   chooseRotation: { args: { level: number }; result: null };
-  /** Şimdiki taktiği yuvaya (0..2) kaydeder / yuvadaki düzeni yükler. */
+  /** Şimdiki taktiği yuvaya (0..2) kaydeder / yuvadaki düzeni yükler (`once`: yalnızca sıradaki maç için). */
   savePreset: { args: { slot: number }; result: null };
-  loadPreset: { args: { slot: number }; result: null };
+  loadPreset: { args: { slot: number; once?: boolean }; result: null };
   /** Basın toplantısını yanıtlar: her soru için ton (0..2). */
   answerPress: { args: { tones: number[] }; result: PressOutcome };
   talkToPlayer: { args: { playerId: number; topic: number }; result: TalkOutcome };
@@ -105,6 +133,8 @@ export interface Commands {
   cancelScouting: { args: { id: number }; result: null };
   releasePlayer: { args: { playerId: number }; result: null };
   renewContract: { args: { playerId: number; terms: ContractTerms }; result: ContractAnswer };
+  /** Kendi oyuncusunun sözleşmesindeki uzatma opsiyonunu kullanır (aynı sözleşme sürer). */
+  extendOption: { args: { playerId: number }; result: null };
   toggleShortlist: { args: { playerId: number }; result: boolean };
   /** Oyuncuyu kıta kupası listesine alır ya da çıkarır. */
   setEuroList: { args: { playerId: number; on: boolean }; result: null };

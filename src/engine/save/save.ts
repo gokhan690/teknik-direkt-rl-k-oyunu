@@ -18,10 +18,11 @@ import { EngineError } from '../model/errors';
 import { stateProblems } from '../model/integrity';
 import { ENGINE_VERSION, type GameState } from '../model/state';
 import { initialKnown } from '../scout/scouting';
+import { rateOf, wageSteps } from '../world/dealCost';
 import { playerDataOf } from '../world/packData';
 
 export const SAVE_FORMAT = 'tdsave';
-export const SCHEMA_VERSION = 16;
+export const SCHEMA_VERSION = 17;
 /** Açılabilen en eski şema sürümü. Daha eskisi `save.tooOld` ile reddedilir (v1 = Faz 0 iskeleti). */
 export const MIN_SUPPORTED_VERSION = 2;
 
@@ -565,7 +566,176 @@ function v15to16(chunks: SaveChunks): SaveChunks {
   return next;
 }
 
-export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14, v14to15, v15to16];
+/**
+ * v16 → v17. Her bölüm kendi işaretleri arasındadır; bölümler birbirinin alanına dokunmaz.
+ */
+function v16to17(chunks: SaveChunks): SaveChunks {
+  let next = chunks;
+  // --- planlar başlangıç ---
+  // Oyun planları ve varyantlar: taktikte varyant (0 = temel yerleşim), plan, ayna, pas riski ve kontra hedefi;
+  // mevkide hareket talimatları ve kilit. Eski taktik hiçbir hazır plana zorlanmaz: plan -1 ("Özel") olur ve
+  // hareket talimatları etkisiz (1) başlar, yani eski kayıttaki taktik sahada aynen oynar. Kullanıcıda geri alma
+  // yığını ve tek maçlık taktik boş başlar. Süren maçta plan ölçümleri sıfırdan, değişiklik kaydı boş başlar;
+  // YZ'nin dokunamayacağı taraf kullanıcının takımıdır. Son maç raporunda plan kaydı yoktur (boş).
+  {
+    const tactic = (t: Raw): Raw => ({
+      ...t,
+      variant: 0,
+      plan: -1,
+      mirror: 0,
+      risk: 2,
+      outlet: 0,
+      slots: (t.slots as Raw[]).map((slot) => ({ ...slot, mv: [1, 1, 1, 1], lock: 0 })),
+    });
+    const sim = next.sim as Raw;
+    const user = sim.user as Raw;
+    const live = next.live as Raw | null;
+    const last = next.lastMatch as Raw | null;
+    next = {
+      ...next,
+      clubs: (next.clubs as Raw[]).map((c) => ({ ...c, tactic: tactic(c.tactic as Raw) })),
+      live: live
+        ? {
+            ...live,
+            hands: (live.clubs as number[]).indexOf(user.clubId as number),
+            teams: (live.teams as Raw[]).map((t) => {
+              const tt = t.tactic as Raw;
+              return {
+                ...t,
+                tactic: tactic(tt),
+                metric: new Array<number>(18).fill(0),
+                changes: [],
+                cover: 0,
+                broken: 0,
+                win: -1,
+                winAt: 0,
+                base: [
+                  -1, tt.mentality, tt.tempo, tt.width, tt.pressing, tt.defLine, tt.passing, tt.focus, tt.flank, tt.counter, tt.counterPress,
+                  tt.offsideTrap, 2, 0, tt.formation, 0,
+                ],
+                hold: [0, 0, 0, 0],
+              };
+            }),
+          }
+        : live,
+      lastMatch: last ? { ...last, plans: [] } : last,
+      sim: {
+        ...sim,
+        user: { ...user, undo: [], oneOff: null, presets: (user.presets as (Raw | null)[]).map((t) => (t ? tactic(t) : null)) },
+      },
+    };
+  }
+  // --- planlar son ---
+  // --- sozlesme başlangıç ---
+  // Sözleşme: sezona göre ücret tarifesi (`steps`), ücretin ait olduğu sezon (`wageSeason`), menajer payı, kulübün
+  // uzatma opsiyonu ve "açıklanan sözleşmenin kendisi" işareti. Açıklanan sözleşmede kur ve kur tarihi.
+  // v16 kaydında sezon sezon açıklanan ücret yalnızca künyede duruyordu; sözleşme başlangıç sezonunun ücretinde
+  // kalıyordu (ikinci sezon maaş hatası). Kariyer başındaki sözleşmesi hâlâ süren (başlangıç günü ve ücreti
+  // değişmemiş) oyuncuda tarife künyeden kurulur ve ücret, kaydın bulunduğu sezonun basamağına **atanır**: göç bir
+  // kez çalışır, atama toplama olmadığı için yeniden yüklemek ücreti ikinci kez değiştirmez. Transfer olmuş ya da
+  // yeni sözleşme imzalamış oyuncunun sözleşmesi sabit ücretli kalır. Önceki aylarda ödenmiş maaşlar düzeltilmez.
+  {
+    const pack = (next.pack as DataPack | null) ?? DEFAULT_PACK;
+    const season = (next.sim as Raw).season as number;
+    const startDay = (next.meta as Raw).startDay as number;
+    const player = (p: Raw): Raw => {
+      const data = p.data as Raw | null | undefined;
+      const deal = data?.deal as Raw | null | undefined;
+      const contract = p.contract as Raw | null | undefined;
+      let nextData = data;
+      if (data && deal) {
+        const cur = deal.cur as string;
+        nextData = { ...data, deal: { ...deal, rate: rateOf(pack.rates, cur) ?? null, rateDate: cur === 'EUR' ? null : (pack.ratesDate ?? null) } };
+      }
+      // Gerçekleşen işlem kaydına anlaşmanın kalemleri eklendi; eski kayıtta bilinmez (0: tamamı peşin sayılır).
+      const deals = ((p.deals as Raw[] | undefined) ?? []).map((d) => ({ ...d, later: 0, months: 0, bonus: 0, sellOn: 0 }));
+      if (!contract) return { ...p, data: nextData, deals };
+      let nextContract: Raw = { ...contract, steps: [], wageSeason: season, agentBp: 0, option: 0, disclosed: false };
+      // Kariyer başındaki sözleşme hâlâ sürüyor mu: başlangıç günü aynı ve künyede doğrulanmış açıklama var.
+      const initial = deal !== null && deal !== undefined && contract.start === startDay && deal.verified === true;
+      // Ücreti açıklamadan mı geliyor: açıklanan tutar çevrilebilmiş ve sözleşme hâlâ o ücrette.
+      const priced = initial && typeof deal.cost === 'number' && contract.wage === deal.cost;
+      if (deal && initial && (priced || deal.cost === null)) {
+        // Menajer payı ve uzatma opsiyonu, ücret açıklanmamış olsa da sözleşmenin şartıdır (dünya kurulumuyla aynı).
+        nextContract = {
+          ...nextContract, disclosed: true,
+          agentBp: typeof deal.agentPct === 'number' ? Math.round(deal.agentPct * 100) : 0,
+          option: typeof deal.option === 'number' ? deal.option : 0,
+        };
+      }
+      if (deal && priced) {
+        const steps = wageSteps(pack.rates, {
+          wages: deal.wages as { season: number; wage: number }[], per: deal.per as 'year' | 'week', cur: deal.cur as string,
+          net: deal.net as boolean | null,
+        });
+        let wage = contract.wage as number;
+        if (steps.length > 0) {
+          wage = steps[0]!.wage;
+          for (const step of steps) if (step.season <= season) wage = step.wage;
+        }
+        nextContract = { ...nextContract, wage, steps };
+      }
+      return { ...p, data: nextData, deals, contract: nextContract };
+    };
+    // Gider defterine "menajer ücretleri" kalemi eklendi (sona): bu sezonun ve geçen sezonun defterleri 0 ile uzar.
+    // Sahibin kararı (`ownerNote`) taksit konumunu (`owed`, `due`) taşır.
+    const pad = (ledger: unknown): number[] => {
+      const list = [...(ledger as number[])];
+      while (list.length < 14) list.push(0);
+      return list;
+    };
+    next = {
+      ...next,
+      players: (next.players as Raw[]).map(player),
+      clubs: (next.clubs as Raw[]).map((c) => {
+        const fin = c.fin as Raw;
+        // Sahibin son kararına taksit konumu eklendi; eski kararda bilinmez (0).
+        const note = fin.ownerNote as Raw | null;
+        return {
+          ...c, u19: (c.u19 as Raw[]).map(player),
+          fin: { ...fin, ledger: pad(fin.ledger), prev: pad(fin.prev), ownerNote: note ? { ...note, owed: 0, due: 0 } : null },
+        };
+      }),
+    };
+  }
+  // --- sozlesme son ---
+  // --- ligler başlangıç ---
+  // Dünya kurulumu: hafif kıta ülkeleri (kıta havuzu). Eski kayıtta havuz yoktur; kıta kupaları eski erişim
+  // tablosuyla (yüklü ülkelere ölçekli) kurulmayı sürdürür.
+  next = { ...next, world: { ...(next.world as Raw), light: [] } };
+  // --- ligler son ---
+  // --- oduller başlangıç ---
+  // Kart kuralları yarışmayla birlikte saklanır (lig kuralı ve kupa): kırmızı kart cezası, taşınma, sıfırlanma. Eski
+  // kayıtta bunlar oyun genelinde sabitti; süren sezonun yarışmalarına o sabitler yazılır (kıta kupaları ön eleme ve
+  // çeyrek finalden sonra tek sarıları siler). Oyuncuda hastalıktan dönüş günü (eski kayıtta hastalık yok = 0).
+  {
+    const cards = (continental: boolean): Raw => ({
+      redBan: [1, 2], carryRed: true, wipeAfterTies: continental ? 4 : 0, wipeAfterQual: continental,
+    });
+    const player = (p: Raw): Raw => ({ ...p, ill: 0 });
+    next = {
+      ...next,
+      comps: (next.comps as Raw[]).map((c) => ({ ...c, rules: { ...(c.rules as Raw), cards: cards(false) } })),
+      cups: (next.cups as Raw[]).map((c) => ({ ...c, cards: cards((c.kind as number) >= 2 && (c.kind as number) <= 4) })),
+      players: (next.players as Raw[]).map(player),
+      clubs: (next.clubs as Raw[]).map((c) => ({ ...c, u19: (c.u19 as Raw[]).map(player) })),
+    };
+  }
+  // --- oduller son ---
+  // --- veri başlangıç ---
+  // Kiralık kaydına sahibin adı eklendi (`Loan.owner`): sahibi dünyada olmayan kiralıkta paketteki adı tutar. Eski
+  // kayıttaki bütün kiralıkların sahibi dünyadadır (`from` geçerli bir kulüptür), ad boştur. Oyuncunun veri künyesine
+  // eklenen kaynak kimliği, bağlantı ve kaynak türü alanları isteğe bağlıdır: eski kayıtta yoktur, eklenmez (süren
+  // kariyerin künyesi başladığı paketin bilgisidir; paket güncellemesi kariyerdeki oyuncuya geri yazılmaz).
+  next = {
+    ...next,
+    players: (next.players as Raw[]).map((p) => (p.loan ? { ...p, loan: { ...(p.loan as Raw), owner: null } } : p)),
+  };
+  // --- veri son ---
+  return next;
+}
+
+export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14, v14to15, v15to16, v16to17];
 
 function deepCopy<T>(value: T): T {
   return canonicalParse(canonicalStringify(value)) as T;
@@ -765,6 +935,7 @@ export function deserializeGame(input: unknown): GameState {
   const world = rec(chunks.world, 'world');
   arr(world.active, 'world.active');
   arr(world.background, 'world.background');
+  arr(world.light, 'world.light');
   arr(world.prev, 'world.prev');
 
   const state = {
@@ -801,6 +972,8 @@ export function deserializeGame(input: unknown): GameState {
       fired: user.fired === true,
       offers: arr(user.offers, 'sim.user.offers'),
       presets: arr(user.presets, 'sim.user.presets'),
+      undo: arr(user.undo, 'sim.user.undo'),
+      oneOff: nullableRec(user.oneOff, 'sim.user.oneOff'),
       history: arr(user.history, 'sim.user.history'),
       trainLog: arr(user.trainLog, 'sim.user.trainLog'),
       rotation: arr(user.rotation, 'sim.user.rotation'),

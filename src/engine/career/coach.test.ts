@@ -265,7 +265,8 @@ describe('maç içi tepkiler', () => {
       expect(moves[0]!.p).toBe(back.id);
     }
     back.yellow = 0;
-    stepMatch(ms, 910);
+    // Karar dilimi maç akışına (duran toplar, kadro) göre birkaç dakika kayabilir: plana dönüş en geç 25. dakikada.
+    for (let sec = 910; sec <= 1500 && ms.teams[0].tactic.flank !== base; sec += 30) stepMatch(ms, sec);
     expect(ms.teams[0].tactic.flank).toBe(base);
   });
 

@@ -321,7 +321,7 @@ function snapshot(game: GameState, startBalance: number, injuries: number, hash:
 
 /** Verilen tohumla `seasons` sezonu gün gün simüle eder. */
 export function simulateSeasons(
-  seed: string, seasons: number, clubId = 0, withHash = true, world?: { nations: number[]; active?: number[] },
+  seed: string, seasons: number, clubId = 0, withHash = true, world?: { nations: number[]; active?: number[]; light?: boolean },
 ): SimulationRun {
   const game = createGame({ seed, managerName: 'Denge Testi', clubId, ...world });
   const start = worldStats(game);
@@ -379,7 +379,12 @@ export function simulateSeasons(
     }
     if (result.stop === 'fired') {
       firedCount++;
-      takeJob(game, game.user.offers[0]!);
+      // Bot menajer kovulursa tam motorla oynanan ülkelerden birindeki teklifi seçer (yoksa ilk teklifi): yurt dışındaki
+      // işe geçmek o ülkeyi de tam motora alır (`world.active` küçülmez) ve "hızlı mod" ölçümü (yalnız kullanıcının
+      // ülkesi tam motorla) başka bir dünyayı ölçmüş olur. Birleşik ağaçta `dunya-2026` tohumunda bot kulüp 0'dan
+      // 2028'de kovulup üç ülke değiştirdi; aktif ülke 1'den 4'e çıkınca hafta süresi 2 katına çıktı.
+      const offers = game.user.offers;
+      takeJob(game, offers.find((id) => game.world.active.includes(game.clubs[id]!.nation)) ?? offers[0]!);
     }
     if (result.stop === 'seasonEnd') {
       snapshots.push(snapshot(game, startBalance, injuries, withHash ? hashGame(game) : '', autumn, lastSnapshot));

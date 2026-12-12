@@ -33,13 +33,21 @@ export interface PackSource {
   date?: string;
   /** Kaynağın dış kimliği (ör. "KAP 1657686"); gerçek kişi adı içermez. */
   ref?: string;
+  /**
+   * Kayıt başına bağlantı eki (ör. "&kisiId="): kaynağın her oyuncu için ayrı sayfası varsa oyuncunun bağlantısı
+   * `url + item + kaynak kimliğinin numarası` olur (bkz. `PackSquadPlayer.sid`, `packRecordUrl`).
+   */
+  item?: string;
 }
 
 /** Alanın doğrulama durumu: resmî kaynak, basın, tahmin, kaynağa ulaşılamadı. */
 export const PACK_STATUSES = ['official', 'press', 'estimate', 'unreached'] as const;
 export type PackStatus = (typeof PACK_STATUSES)[number];
 
-/** Kaynağı ve tarihi ayrı ayrı tutulabilen oyuncu alanları. */
+/**
+ * Kaynağı ve tarihi ayrı ayrı tutulabilen oyuncu alanları. Sözleşme bitişi ve ücret burada değil, kendi kaynağıyla
+ * `deal` kaydındadır: kulübü doğrulanmış oyuncunun sözleşmesi ya da ücreti kendiliğinden doğrulanmış sayılmaz.
+ */
 export const PACK_FACTS = ['name', 'born', 'nat', 'pos', 'height', 'foot', 'club'] as const;
 export type PackFactField = (typeof PACK_FACTS)[number];
 
@@ -177,6 +185,12 @@ export interface PackSquadPlayer {
   minus?: string[];
   /** Paket sürümleri arasında değişmeyen kimlik. Verilmezse uyruk, ad ve doğum yılından türetilir. */
   id?: string;
+  /**
+   * Kaynak kimliği: oyuncunun dış kayıttaki kişi numarası, `alan:numara` biçiminde (ör. federasyon kişi kaydı
+   * "tff:1427164"). Görünen (benzetilmiş) addan ayrı tutulur ve gerçek ad içermez; eşleştirme ada değil bu kayda
+   * dayanır. Pakette tekildir.
+   */
+  sid?: string;
   /** Doğum ayı ve günü ("AA-GG"). Verilmezse doğum yılı içinde bir kez üretilir ve oyunda tahmin olarak işaretlenir. */
   bd?: string;
   /**
@@ -204,14 +218,14 @@ export interface PackSquadPlayer {
   link?: PackLink;
 }
 
-/** Eşleştirme ölçütleri: kulüp, mevki grubu (hat), ad, doğum yılı. */
-export const PACK_LINK_BASES = ['club', 'line', 'name', 'born'] as const;
+/** Eşleştirme ölçütleri: kulüp, mevki grubu (hat), ad, doğum yılı, kaynak kimliği (kişi kaydı numarası). */
+export const PACK_LINK_BASES = ['club', 'line', 'name', 'born', 'id'] as const;
 export type PackLinkBasis = (typeof PACK_LINK_BASES)[number];
 
 /**
- * Paket oyuncusunun bir kaynak satırıyla eşleştiği ölçütler. Bağlantı yalnızca kulüp, hat ve ad birlikte tuttuğunda
- * (kaynakta doğum yılı varsa o da tuttuğunda) ve aynı kulüpte başka aday yokken kurulur; tek ad ya da kulüp + ad
- * benzerliği bağlantı sayılmaz.
+ * Paket oyuncusunun bir kaynak satırıyla eşleştiği ölçütler. Bağlantı yalnızca kulüp ve adla birlikte hat ya da
+ * doğum yılı da tuttuğunda (kaynakta ikisi de varsa ikisi de tuttuğunda) ve aynı kulüpte başka aday yokken kurulur;
+ * tek ad ya da kulüp + ad benzerliği bağlantı sayılmaz. `id`: bağlantı bir kişi kaydına (`sid`) dayanır.
  */
 export interface PackLink {
   by: PackLinkBasis[];
@@ -293,6 +307,14 @@ export interface PackLeague {
   h2h?: boolean;
   /** Yükselme play-off'u: son yükselme yeri için oynayan kulüp sayısı (0 ya da 4). Verilmezse play-off yoktur. */
   playoff?: number;
+  // --- ligler başlangıç ---
+  /**
+   * Düşme play-off'u (0 ya da 1): son düşme yerindeki kulüp (düşenlerin en üstteki), alt ligin son yükselme
+   * yerindeki kulüple çift maç oynar; kazanan ertesi sezon bu ligde yer alır. Alt ligde yükselme play-off'u varsa
+   * kullanılamaz. Verilmezse yoktur.
+   */
+  relPlayoff?: number;
+  // --- ligler son ---
   /**
    * Puan eşitliğini bozma zinciri (organizasyonun kuralı). 0: averaj → atılan gol → galibiyet; 1: ikili puan →
    * ikili averaj → averaj → atılan gol; 2: averaj → atılan gol → ikili puan; 3: averaj → ikili puan → ikili
@@ -315,7 +337,7 @@ export const RULE_SOURCED = 0;
 export const RULE_GUESS = 1;
 export const RULE_UNREACHED = 2;
 /** Resmî kuralın oyunda uygulanmayan ya da ölçeklenen yanları (kod olarak; metni arayüz verir). */
-export const PACK_RULE_NOTES = ['clubs20', 'relPlayoff', 'tiePlayoff', 'tieFairPlay', 'tieAway', 'nonEu', 'homegrown', 'foreign14', 'bansSeries'] as const;
+export const PACK_RULE_NOTES = ['clubs20', 'relPlayoff', 'tiePlayoff', 'tieFairPlay', 'tieAway', 'nonEu', 'homegrown', 'foreign14', 'bansSeries', 'relPlayoffPath'] as const;
 export type PackRuleNote = (typeof PACK_RULE_NOTES)[number];
 
 /** Bir ligin kurallarının dayandığı kaynak (paketin `sources` listesindeki kimlik), tarihi ve başlık başına durumu. */
@@ -353,7 +375,12 @@ export interface PackLeagueChange {
   relegated?: number;
   h2h?: boolean;
   playoff?: number;
+  relPlayoff?: number;
   yellowLimit?: number;
+  /** Kırmızı kart cezası (maç): [ikinci sarıdan, doğrudan]. */
+  redBan?: number[];
+  /** Kırmızı karttan kalan ceza yeni sezona taşınır mı. */
+  carryRed?: boolean;
   subs?: number;
   bench?: number;
 }
@@ -364,26 +391,64 @@ export interface PackSeasonRules {
   relegated: number;
   h2h: boolean;
   playoff: number;
+  /** Düşme play-off'u (0 ya da 1). */
+  relPlayoff: number;
   yellowLimit?: number;
+  redBan?: number[];
+  carryRed?: boolean;
   subs?: number;
   bench?: number;
 }
 
 /** Ligin `season` sezonundaki kuralları: temel değerlerin üstüne, o sezona kadar başlamış değişiklikler sırayla işlenir. */
 export function leagueSeasonRules(league: Omit<PackLeague, 'teams'>, season: number): PackSeasonRules {
-  const out: PackSeasonRules = { promoted: league.promoted, relegated: league.relegated, h2h: league.h2h === true, playoff: league.playoff ?? 0 };
+  const out: PackSeasonRules = { promoted: league.promoted, relegated: league.relegated, h2h: league.h2h === true, playoff: league.playoff ?? 0, relPlayoff: league.relPlayoff ?? 0 };
   for (const change of league.changes ?? []) {
     if (change.from > season) continue;
     if (change.promoted !== undefined) out.promoted = change.promoted;
     if (change.relegated !== undefined) out.relegated = change.relegated;
     if (change.h2h !== undefined) out.h2h = change.h2h;
     if (change.playoff !== undefined) out.playoff = change.playoff;
+    if (change.relPlayoff !== undefined) out.relPlayoff = change.relPlayoff;
     if (change.yellowLimit !== undefined) out.yellowLimit = change.yellowLimit;
+    if (change.redBan !== undefined) out.redBan = [...change.redBan];
+    if (change.carryRed !== undefined) out.carryRed = change.carryRed;
     if (change.subs !== undefined) out.subs = change.subs;
     if (change.bench !== undefined) out.bench = change.bench;
   }
   return out;
 }
+
+// --- ligler başlangıç ---
+/** Hafif kıta ülkesinin kulübü: yalnızca künye ve itibar (kadrosu üretilir). */
+export interface PackLightTeam {
+  name: string;
+  short: string;
+  city: string;
+  colors: [string, string];
+  /** Kulübün itibarı (1..10000). */
+  rep: number;
+}
+
+/**
+ * Hafif kıta ülkesi: ligi oynanmayan (pakette `leagues` boş) ülkenin kıta kupalarına katılan kulüpleri. Dünyaya
+ * arka plan ülkesi olarak girer: kısa ligi hızlı sonuçla oynanır, ulusal kupası, alt ligi ve iş teklifi yoktur.
+ * `teams` önceki sezonun sırasıyladır (ilk sezonun kıta kupası yerleri bu sıraya göre dağıtılır).
+ */
+export interface PackLight {
+  /** Ligin (harfi değiştirilmiş) adı ve kısaltması. */
+  name: string;
+  short: string;
+  teams: PackLightTeam[];
+  /** Katılım listesinin kaynağı (`sources` içindeki kimlik) ve bakıldığı gün. */
+  src: string;
+  date: string;
+}
+
+/** Hafif ülkenin kulüp sayısı sınırları. */
+export const LIGHT_TEAMS_MIN = 2;
+export const LIGHT_TEAMS_MAX = 8;
+// --- ligler son ---
 
 export interface PackNation {
   code: string;
@@ -408,6 +473,8 @@ export interface PackNation {
   /** Başlangıçtaki kıta sıralaması (1 en iyi; hedef sezonun erişim listesindeki ülke sırası). Verilmezse lig itibarından. */
   coefRank?: number;
   prev?: PackPrev;
+  /** Hafif kıta ülkesi kaydı (yalnızca ligi olmayan ülkede; `coefRank` ile birlikte verilir). */
+  light?: PackLight;
 }
 
 export interface DataPack {
@@ -422,6 +489,8 @@ export interface DataPack {
   sources?: PackSource[];
   /** Veri tarihindeki kurlar: 1 avro kaç birim (TRY, USD, GBP). Oyunun para birimi avrodur. */
   rates?: Partial<Record<PackCurrency, number>>;
+  /** Kurların tarihi (YYYY-AA-GG). Açıklanan sözleşmelerin maliyet hesabında "kur tarihi" olarak gösterilir. */
+  ratesDate?: string;
 }
 
 function fail(path: string): never {
@@ -469,6 +538,9 @@ function unique(values: string[], path: string): void {
 
 const LINES: readonly string[] = ['G', 'D', 'M', 'F'];
 const KEY = /^[a-z0-9][a-z0-9:._-]*$/;
+/** Kaynak kimliği: `alan:numara` (alan küçük harf, numara harf/rakam). */
+const SID = /^[a-z][a-z0-9]*:[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const ITEM = /^[?&][A-Za-z][A-Za-z0-9]*=$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH_DAY = /^\d{2}-\d{2}$/;
 /** 29 Şubat kabul edilmez: doğum günü her yıl aynı güne düşmelidir. */
@@ -530,6 +602,10 @@ function validateTeam(raw: unknown, path: string): PackTeam {
       if (v.id !== undefined) {
         player.id = str(v.id, `${p}.id`, 48);
         if (!KEY.test(player.id)) fail(`${p}.id`);
+      }
+      if (v.sid !== undefined) {
+        player.sid = str(v.sid, `${p}.sid`, 32);
+        if (!SID.test(player.sid)) fail(`${p}.sid`);
       }
       if (v.bd !== undefined) {
         if (typeof v.bd !== 'string' || !MONTH_DAY.test(v.bd)) fail(`${p}.bd`);
@@ -635,13 +711,15 @@ function validateTeam(raw: unknown, path: string): PackTeam {
       if (v.link !== undefined) {
         const l = v.link;
         if (!isRecord(l)) fail(`${p}.link`);
-        const by = list(l.by, `${p}.link.by`, 3, 4, (x, xp) => {
+        const by = list(l.by, `${p}.link.by`, 3, 5, (x, xp) => {
           if (typeof x !== 'string' || !(PACK_LINK_BASES as readonly string[]).includes(x)) fail(xp);
           return x as PackLinkBasis;
         });
         unique(by, `${p}.link.by`);
-        // Kulüp, hat ve ad birlikte tutmadan bağlantı kurulmaz.
-        for (const need of ['club', 'line', 'name'] as const) if (!by.includes(need)) fail(`${p}.link.by`);
+        // Kulüp ve adla birlikte hat ya da doğum yılı tutmadan bağlantı kurulmaz; kişi kaydına dayanan bağlantı kimlik ister.
+        for (const need of ['club', 'name'] as const) if (!by.includes(need)) fail(`${p}.link.by`);
+        if (!by.includes('line') && !by.includes('born')) fail(`${p}.link.by`);
+        if (by.includes('id') && player.sid === undefined) fail(`${p}.link.by`);
         player.link = { by, src: str(l.src, `${p}.link.src`, 24) };
       }
       return player;
@@ -759,6 +837,7 @@ function validateNation(raw: unknown, path: string): PackNation {
       league.h2h = v.h2h;
     }
     if (v.playoff !== undefined) league.playoff = int(v.playoff, `${p}.playoff`, 0, 4);
+    if (v.relPlayoff !== undefined) league.relPlayoff = int(v.relPlayoff, `${p}.relPlayoff`, 0, 1);
     if (v.tie !== undefined) league.tie = int(v.tie, `${p}.tie`, 0, 3);
     if (v.official !== undefined) league.official = validateOfficial(v.official, `${p}.official`);
     if (v.changes !== undefined) {
@@ -772,7 +851,16 @@ function validateNation(raw: unknown, path: string): PackNation {
           change.h2h = c.h2h;
         }
         if (c.playoff !== undefined) change.playoff = int(c.playoff, `${cp}.playoff`, 0, 4);
+        if (c.relPlayoff !== undefined) change.relPlayoff = int(c.relPlayoff, `${cp}.relPlayoff`, 0, 1);
         if (c.yellowLimit !== undefined) change.yellowLimit = int(c.yellowLimit, `${cp}.yellowLimit`, 2, 10);
+        if (c.redBan !== undefined) {
+          if (!Array.isArray(c.redBan) || c.redBan.length !== 2) fail(`${cp}.redBan`);
+          change.redBan = [int(c.redBan[0], `${cp}.redBan[0]`, 1, 6), int(c.redBan[1], `${cp}.redBan[1]`, 1, 6)];
+        }
+        if (c.carryRed !== undefined) {
+          if (typeof c.carryRed !== 'boolean') fail(`${cp}.carryRed`);
+          change.carryRed = c.carryRed;
+        }
         if (c.subs !== undefined) change.subs = int(c.subs, `${cp}.subs`, 3, 5);
         if (c.bench !== undefined) change.bench = int(c.bench, `${cp}.bench`, 7, 12);
         return change;
@@ -799,6 +887,8 @@ function validateNation(raw: unknown, path: string): PackNation {
       // Play-off dört kulüple oynanır: son yükselme yeri onundur; play-off sıraları düşme hattıyla çakışamaz.
       if (r.playoff !== 0 && r.playoff !== 4) fail(`${p}.playoff`);
       if (r.playoff > 0 && (r.promoted < 1 || r.promoted - 1 + r.playoff + r.relegated > leagues[i]!.clubs)) fail(`${p}.playoff`);
+      // Düşme play-off'u: düşen yer ve alt lig olmalı; alt ligin yükselme play-off'uyla ya da ligin kendi play-off'uyla birlikte olmaz.
+      if (r.relPlayoff > 0 && (!below || r.relegated < 1 || below.playoff > 0 || r.playoff > 0)) fail(`${p}.relPlayoff`);
     }
   }
   const clubCount = leagues.reduce((n, l) => n + l.clubs, 0);
@@ -829,6 +919,31 @@ function validateNation(raw: unknown, path: string): PackNation {
   };
   if (raw.coefRank !== undefined) nation.coefRank = int(raw.coefRank, `${path}.coefRank`, 1, 99);
   if (raw.prev !== undefined) nation.prev = validatePrev(raw.prev, `${path}.prev`);
+  // --- ligler başlangıç ---
+  if (raw.light !== undefined) {
+    const v = raw.light;
+    // Hafif kayıt yalnızca ligi olmayan, kıta sırası verilmiş ülkede anlamlıdır.
+    if (!isRecord(v) || leagues.length > 0 || nation.coefRank === undefined) fail(`${path}.light`);
+    const light: PackLight = {
+      name: str(v.name, `${path}.light.name`),
+      short: str(v.short, `${path}.light.short`, 8),
+      teams: list(v.teams, `${path}.light.teams`, LIGHT_TEAMS_MIN, LIGHT_TEAMS_MAX, (t, p): PackLightTeam => {
+        if (!isRecord(t) || !Array.isArray(t.colors) || t.colors.length !== 2) fail(p);
+        return {
+          name: str(t.name, `${p}.name`, 28), short: str(t.short, `${p}.short`, 12), city: str(t.city, `${p}.city`, 24),
+          colors: [color(t.colors[0], `${p}.colors[0]`), color(t.colors[1], `${p}.colors[1]`)],
+          rep: int(t.rep, `${p}.rep`, 1, 10000),
+        };
+      }),
+      src: str(v.src, `${path}.light.src`, 40),
+      date: str(v.date, `${path}.light.date`, 10),
+    };
+    if (!DATE.test(light.date)) fail(`${path}.light.date`);
+    unique(light.teams.map((t) => t.name), `${path}.light.teams`);
+    if (light.teams.some((t) => nation.blockedClubs.includes(t.name))) fail(`${path}.light.teams`);
+    nation.light = light;
+  }
+  // --- ligler son ---
   unique(nation.firstNames, `${path}.firstNames`);
   unique(nation.lastNames, `${path}.lastNames`);
   unique(nation.cities.map((c) => c.name), `${path}.cities`);
@@ -884,6 +999,10 @@ export function validatePack(raw: unknown): DataPack {
       }
       if (v.date !== undefined) source.date = isoDate(v.date, `${p}.date`);
       if (v.ref !== undefined) source.ref = str(v.ref, `${p}.ref`, 40);
+      if (v.item !== undefined) {
+        source.item = str(v.item, `${p}.item`, 24);
+        if (!ITEM.test(source.item) || source.url === undefined) fail(`${p}.item`);
+      }
       // Gerçek kaynağı (bağlantısı) olmayan kayıt "doğrulandı" etiketi taşıyamaz.
       if (VERIFIED_KINDS.includes(source.kind) && source.url === undefined) fail(`${p}.url`);
       return source;
@@ -899,9 +1018,11 @@ export function validatePack(raw: unknown): DataPack {
     }
     pack.rates = rates;
   }
+  if (raw.ratesDate !== undefined) pack.ratesDate = isoDate(raw.ratesDate, 'ratesDate');
   // Her kaynak göstergesi paketin kaynak listesinde olmalı; verilen kalıcı kimlikler tekil olmalı.
   const known = new Set<string>((pack.sources ?? []).map((x) => x.id));
   const ids = new Set<string>();
+  const sids = new Set<string>();
   // Bir oyuncu iki kulüpte olamaz: kulübü doğrulanmış kayıt (ad + doğum yılı + uyruk) pakette ikinci kez geçemez;
   // kiralık oyuncunun sahibi oynadığı kulüp olamaz, gelişin eski kulübü yeni kulübü olamaz.
   const placed = new Map<string, string>();
@@ -934,6 +1055,10 @@ export function validatePack(raw: unknown): DataPack {
           if (p.id !== undefined) {
             if (ids.has(p.id)) fail(`${where}.id`);
             ids.add(p.id);
+          }
+          if (p.sid !== undefined) {
+            if (sids.has(p.sid)) fail(`${where}.sid`);
+            sids.add(p.sid);
           }
           for (const f of Object.values(p.facts ?? {})) if (!known.has(f.src)) fail(`${where}.facts`);
           if (p.deal && !known.has(p.deal.src)) fail(`${where}.deal`);
@@ -978,6 +1103,7 @@ export function packRules(pack: DataPack): PackRules[] {
       };
       if (l.h2h !== undefined) out.h2h = l.h2h;
       if (l.playoff !== undefined) out.playoff = l.playoff;
+      if (l.relPlayoff !== undefined) out.relPlayoff = l.relPlayoff;
       if (l.tie !== undefined) out.tie = l.tie;
       if (l.official !== undefined) out.official = { ...l.official, status: { ...l.official.status }, ...(l.official.notes ? { notes: [...l.official.notes] } : {}) };
       if (l.changes !== undefined) out.changes = l.changes.map((c) => ({ ...c }));
@@ -1021,6 +1147,17 @@ export function packDataInfo(pack: DataPack): PackDataInfo {
 
 export function packSource(pack: DataPack, id: string): PackSource | null {
   return pack.sources?.find((x) => x.id === id) ?? null;
+}
+
+/**
+ * Bir kaydın kaynağındaki bağlantısı: kaynağın kayıt başına sayfası (`item`) ve oyuncunun kaynak kimliği varsa o
+ * oyuncunun sayfası, yoksa kaynağın genel bağlantısı; kaynağın bağlantısı yoksa null.
+ */
+export function packRecordUrl(pack: DataPack, src: string, sid: string | undefined): string | null {
+  const source = packSource(pack, src);
+  if (!source || source.url === undefined) return null;
+  if (source.item === undefined || sid === undefined) return source.url;
+  return `${source.url}${source.item}${sid.slice(sid.indexOf(':') + 1)}`;
 }
 
 /** Kaynak doğrulanmış sayılır mı? (Bağlantısı verilmiş resmî açıklama ya da lisanslı sağlayıcı.) */

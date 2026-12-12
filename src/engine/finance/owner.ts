@@ -13,6 +13,7 @@ import { roundMoney } from '../player/value';
 import { annualIncome } from './income';
 import { earn, L, spend } from './ledger';
 import { packNation } from '../world/pack';
+import { installmentTotals } from '../transfer/deal';
 import { addInboxItem } from '../sim/inbox';
 
 const F = BALANCE.finance;
@@ -39,6 +40,11 @@ export const OWNER_REASON = {
   mustSell: 8,
   /** Kasa tavan ile taban arasında: müdahale yok. */
   none: 9,
+  /**
+   * Karar yalnızca kasaya bakılarak verilmedi: gelecek sezonlara kalan transfer taksitleri (ödenecek ve alınacak)
+   * hesaba katıldı (bkz. `settleOwner`).
+   */
+  obligations: 10,
 } as const;
 
 /** Kulüp sahibinin tutumu (0 temkinli, 1 dengeli, 2 yatırımcı); kariyer tohumu ve kulüpten türer. */
@@ -66,6 +72,12 @@ export function sellNeeded(club: Club): number {
 /**
  * Sezon sonu (defter kapanmadan önce): sahibin müdahalesi ve kulübün yeni mali durumu. `debtLimit` kulübün
  * kredi sınırıdır; `ratio` sezonun maaş / işletme geliri oranı.
+ *
+ * Sahip kasanın yalnızca bugünkü tutarına bakmaz: gelecek sezonlara kalan transfer taksitleri de hesaptadır.
+ * Çekilebilecek fazla, ödenecek taksitler düşüldükten sonra kalan nakittir (alınacak taksit henüz kasada olmadığı
+ * için çekilmez). Açık ve mali durum ise net konumla (kasa − ödenecek + alınacak taksit) değerlendirilir: taksitle
+ * satış yapmış kulüp kasası geçici düşük diye krize girmez, taksitle alım yapmış kulübün dolu kasası da sağlam
+ * sayılmaz.
  */
 export function settleOwner(state: GameState, club: Club, debtLimit: number, ratio: number): OwnerNote {
   const fin = club.fin;
@@ -74,14 +86,19 @@ export function settleOwner(state: GameState, club: Club, debtLimit: number, rat
   const floor = e * F.ownerFloor;
   const sales = fin.ledger[L.sales] ?? 0;
   const purchases = fin.ledger[L.purchases] ?? 0;
+  const { owed, due } = installmentTotals(state, club.id);
   const note: OwnerNote = {
     season: state.season, before: Math.round(fin.balance), cap: Math.round(cap), floor: Math.round(floor),
     take: 0, kept: 0, give: 0, loan: 0, sales, purchases, euro: fin.euro, wageRatio: Math.round(ratio * 100), reasons: [],
+    owed, due,
   };
   const kind = Math.max(0, Math.min(2, fin.owner));
   fin.reinvest = 0;
-  if (fin.balance > cap) {
-    const excess = fin.balance - cap;
+  const free = fin.balance - owed;
+  const net = free + due;
+  if (owed > 0 || due > 0) note.reasons.push(OWNER_REASON.obligations);
+  if (free > cap) {
+    const excess = free - cap;
     // Başarılı satışın kazancı kasada kalır: sahip yalnızca satış dışı birikimden pay çeker.
     const kept = Math.min(excess, Math.max(0, sales - purchases) * F.ownerKeepSales);
     const take = Math.round((excess - kept) * F.ownerTake[kind]!);
@@ -95,8 +112,8 @@ export function settleOwner(state: GameState, club: Club, debtLimit: number, rat
       fin.reinvest = note.kept;
       note.reasons.push(OWNER_REASON.salesKept);
     }
-  } else if (fin.balance < floor) {
-    const deficit = floor - fin.balance;
+  } else if (net < floor) {
+    const deficit = floor - net;
     const give = Math.round(deficit * F.ownerGive[kind]!);
     if (give > 0) {
       earn(club, L.otherIn, give);
@@ -120,12 +137,12 @@ export function settleOwner(state: GameState, club: Club, debtLimit: number, rat
   const overRule = ratio > F.wageRule;
   let stress = 0;
   if (overRule || debtShare > F.stressDebt[0]!) stress = 1;
-  if (fin.balance < floor || (overRule && debtShare > F.stressDebt[1]!)) stress = 2;
+  if (fin.balance - owed + due < floor || (overRule && debtShare > F.stressDebt[1]!)) stress = 2;
   fin.stress = stress;
   if (overRule) note.reasons.push(OWNER_REASON.wageRule);
   if (debtShare > F.stressDebt[0]!) note.reasons.push(OWNER_REASON.debt);
   if (fin.euro > 0) note.reasons.push(OWNER_REASON.euro);
-  fin.mustSell = stress === 2 ? roundMoney(Math.max(0, -fin.balance) + e * F.crisisSell) : 0;
+  fin.mustSell = stress === 2 ? roundMoney(Math.max(0, owed - due - fin.balance) + e * F.crisisSell) : 0;
   if (fin.mustSell > 0) note.reasons.push(OWNER_REASON.mustSell);
   fin.ownerNote = note;
   return note;

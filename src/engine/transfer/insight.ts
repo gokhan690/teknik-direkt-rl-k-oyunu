@@ -13,11 +13,12 @@ import type { Club, GameState, Player } from '../model/state';
 import { groupOf } from '../player/groups';
 import { scoutFactor } from '../staff/staff';
 import { findPlayer } from '../world/lookup';
+import { ownerOf } from './owner';
 
 const I = BALANCE.transfer.insight;
 
 function owner(p: Player): number | null {
-  return p.loan ? p.loan.from : p.clubId;
+  return ownerOf(p);
 }
 
 /** Oyuncunun kariyer boyunca sahaya çıktığı maç sayısı (bu sezon + geçmiş sezon satırları). */

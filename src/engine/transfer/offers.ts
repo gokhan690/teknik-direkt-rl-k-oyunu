@@ -14,16 +14,18 @@ import { spend, L } from '../finance/ledger';
 import { EngineError } from '../model/errors';
 import type { Club, ContractTerms, DealTerms, GameState, Offer, OfferKind, Player, SquadRole } from '../model/state';
 import { GROUP_MIN, groupCounts, groupOf, rankInSquad } from '../player/groups';
-import { roundMoney } from '../player/value';
+import { roundMoney, valueOf } from '../player/value';
 import { addInboxItem } from '../sim/inbox';
 import { findPlayer, playerOf, squadOf } from '../world/lookup';
-import { negotiate, standardTerms, validTerms, type ContractAnswer } from './contract';
+import { exerciseOption, negotiate, remainingWages, standardTerms, validTerms, type ContractAnswer } from './contract';
+import { isExternalLoan } from './owner';
 import { replacementReadiness } from './readiness';
 import { budgetCost, cashDeal, cleanDeal, dealCost, dealValue, extrasValue, validDeal } from './deal';
 import {
   askingPrice, executeTransfer, fullName, hasForeignRoom, isWindowOpen, loansIn, ownerOf, releasePlayer, signRenewal, startLoan,
 } from './market';
 import { attachRivals, beatingTerms, canPay, chooseAmong, liveRivals, rivalSigns } from './rivals';
+import { MEDICAL, medicalOf, medicalPasses } from './medical';
 
 const T = BALANCE.transfer;
 const C = BALANCE.contract;
@@ -226,6 +228,8 @@ export function makeOffer(state: GameState, playerId: number, input: number | Of
     return pushOffer(state, 'transfer', player, club.id, owner, cashDeal(player.loan.option), 'agreed');
   }
   if (owner === club.id) bad('ownPlayer');
+  // Sahibi dünyada olmayan kiralık serbest oyuncu değildir: başka kulüp ona teklif yapamaz.
+  if (isExternalLoan(player)) bad('onLoan');
   if (!hasForeignRoom(state, club, player)) bad('foreignLimit');
   if (owner === null) return withRivals(state, pushOffer(state, 'transfer', player, club.id, null, cashDeal(0), 'agreed'), player);
   if (player.loan) bad('onLoan');
@@ -233,6 +237,8 @@ export function makeOffer(state: GameState, playerId: number, input: number | Of
   if (kind === 'pre') {
     if (player.pre) bad('preSigned');
     if (!player.contract || player.contract.end - state.today > T.preContractDays) bad('preTooEarly');
+    // Kulübünün uzatma opsiyonu duran oyuncu serbest kalacağından emin değildir: ön anlaşma imzalayamaz.
+    if (player.contract.option > 0) bad('clubOption');
     return withRivals(state, pushOffer(state, 'pre', player, club.id, owner, cashDeal(0), 'agreed'), player);
   }
   if (!isWindowOpen(state)) bad('windowClosed');
@@ -404,6 +410,16 @@ function completeIncoming(state: GameState, offer: Offer): void {
     addInboxItem(state, 'inbox.offerExpired', { player: fullName(player) }, { t: 'offer', id: offer.id });
     return;
   }
+  // Sağlık kontrolü imzadan önce yapılır: kalan oyuncu için alıcı çekilir; şüpheli sonuçta ikinci muayeneye vakit
+  // yoksa (dönemin son günleri) riski almaz (bkz. medical.ts). Para el değiştirmez, oyuncu kalır.
+  if (!medicalPasses(state, player)) {
+    const failed = medicalOf(state, player) === MEDICAL.fail;
+    offer.status = 'withdrawn';
+    addInboxItem(
+      state, failed ? 'inbox.medicalFailed' : 'inbox.medicalNoTime', { player: fullName(player), club: buyer.name }, { t: 'offer', id: offer.id },
+    );
+    return;
+  }
   if (offer.kind === 'loan') startLoan(state, player, buyer, offer.terms);
   else executeTransfer(state, player, buyer, offer.terms, offer.contract ?? standardTerms(state, player, buyer, 3));
   offer.status = 'done';
@@ -473,11 +489,22 @@ export function setForLoan(state: GameState, playerId: number, on: boolean): voi
   player.forLoan = on;
 }
 
-/** Fesih bedeli: kalan sözleşme maaşının bir payı. */
+/** Fesih bedeli: kalan sözleşme süresinde ödenecek ücretin (sezona göre değişen tarifeyle) bir payı. */
 export function releaseCost(state: GameState, player: Player): number {
   if (!player.contract) return 0;
-  const weeks = Math.max(0, (player.contract.end - state.today) / 7);
-  return roundMoney(player.contract.wage * weeks * T.releaseShare);
+  return roundMoney(remainingWages(state, player.contract) * T.releaseShare);
+}
+
+/**
+ * Kullanıcı kendi oyuncusunun sözleşmesindeki uzatma opsiyonunu kullanır: bitiş opsiyon kadar ileri gider, aynı
+ * sözleşme sürer (ücret tarifesi ve primler değişmez, imza parası ödenmez).
+ */
+export function extendByOption(state: GameState, playerId: number): void {
+  const player = ownPlayer(state, playerId);
+  if (player.loan) bad('onLoan');
+  if (!player.contract || player.contract.option <= 0) bad('noOption');
+  exerciseOption(player.contract);
+  player.value = valueOf(state, player);
 }
 
 export function releaseOwnPlayer(state: GameState, playerId: number): void {

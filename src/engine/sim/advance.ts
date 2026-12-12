@@ -26,7 +26,7 @@ import { A, H } from '../model/attrs';
 import type { MatchState } from '../match/types';
 import type { Club, Fixture, GameState, ScheduledEvent } from '../model/state';
 import { developPlayer, retrainPlayer } from '../player/develop';
-import { injuryDays, pickInjuryKind } from '../player/injury';
+import { ILLNESS, INJURIES, injuryDays, pickInjuryKind } from '../player/injury';
 import { marketContext, marketValue } from '../player/value';
 import { transferDay } from '../transfer/ai';
 import { watchWeek } from '../transfer/insight';
@@ -73,8 +73,13 @@ function nightly(state: GameState): void {
       if (p.clubId === user) back++;
     }
     if (p.injury !== null && p.injury.until <= today) {
+      // Hastalıktan dönen oyuncu sakatlıktan dönmüş sayılmaz: tekrar sakatlanma riski artmaz, ama zayıf düşmüştür.
+      if (p.injury.kind === ILLNESS) {
+        p.ill = today;
+        p.cond = Math.min(p.cond, S.illnessCond);
+        p.sharp = Math.max(S.sharpFloor, p.sharp - S.illnessSharp);
+      } else p.back = today;
       p.injury = null;
-      p.back = today;
       if (p.clubId === user) addInboxItem(state, 'inbox.recovered', { player: fullName(p) }, { t: 'player', id: p.id });
     }
     if (p.cond < 100) {
@@ -109,6 +114,8 @@ function weekly(state: GameState): void {
   const coach = state.clubs.map((c) => coachFactor(c));
   const physio = state.clubs.map((c) => physioFactor(c));
   const retrainRng = deriveRng(state.meta.seed, 'retrain', state.today);
+  // Hastalık kendi RNG akışını kullanır: gelişim ve antrenman sakatlığı çekilişlerini kaydırmaz.
+  const illRng = deriveRng(state.meta.seed, 'illness', state.today);
   const log: { id: number; d: number }[] = [];
   coolHeat(state);
   const market = marketContext(state);
@@ -139,6 +146,11 @@ function weekly(state: GameState): void {
       const days = Math.max(1, Math.round(injuryDays(rng, kind) * physio[club.id]!));
       p.injury = { kind, until: state.today + days };
       if (p.clubId === user) addInboxItem(state, 'inbox.trainingInjury', { player: fullName(p), kind, days }, { t: 'player', id: p.id });
+    }
+    if (club && p.injury === null && p.away <= state.today && illRng.chance(S.illness)) {
+      const days = illRng.int(INJURIES[ILLNESS]!.min, INJURIES[ILLNESS]!.max);
+      p.injury = { kind: ILLNESS, until: state.today + days };
+      if (p.clubId === user) addInboxItem(state, 'inbox.illness', { player: fullName(p), days }, { t: 'player', id: p.id });
     }
   }
   state.user.trainLog = log;

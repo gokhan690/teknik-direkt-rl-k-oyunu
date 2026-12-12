@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BALANCE } from '../balance';
 import { ageOn, fromYmd, toYmd, weekdayOf } from '../core/gameDate';
 import { deriveRng } from '../core/rng';
 import { stateProblems } from '../model/integrity';
@@ -161,7 +162,7 @@ describe('kadro güvencesi ve altyapı', () => {
 });
 
 describe('dış pazar', () => {
-  it('yüklenmeyen ligli ülke varsa her sezon yabancı serbest oyuncu gelir; hepsi yüklüyse gelmez', () => {
+  it('yüklenmeyen ligli ülke varsa her sezon o ülkelerden, hepsi yüklüyse dünyanın geri kalanından yabancı serbest oyuncu gelir', () => {
     const g = newGame('dis-pazar');
     const before = g.players.length;
     const count = importPlayers(g);
@@ -180,6 +181,17 @@ describe('dış pazar', () => {
     expect(again.players.slice(before).map((p) => `${p.first} ${p.last} ${p.ca}`)).toEqual(fresh.map((p) => `${p.first} ${p.last} ${p.ca}`));
     expect(stateProblems(g)).toEqual([]);
     const playable = DEFAULT_PACK.nations.map((n, i) => (n.leagues.length > 0 ? i : -1)).filter((i) => i >= 0);
-    expect(importPlayers(newWorldGame('dis-pazar', 0, playable))).toBe(0);
+    // Bütün ligli ülkeler yüklüyken de birkaç oyuncu gelir: ligi pakette olmayan ülkelerden, en büyük kulüplerin düzeyinde.
+    const world = newWorldGame('dis-pazar', 0, playable);
+    const start = world.players.length;
+    expect(importPlayers(world)).toBe(BALANCE.world.importsWorld);
+    const abroad = world.players.slice(start);
+    expect(abroad).toHaveLength(BALANCE.world.importsWorld);
+    for (const p of abroad) {
+      expect(p.clubId).toBeNull();
+      expect(DEFAULT_PACK.nations[p.nation]!.leagues).toHaveLength(0);
+    }
+    expect(Math.max(...abroad.map((p) => p.ca))).toBeGreaterThanOrEqual(140);
+    expect(stateProblems(world)).toEqual([]);
   });
 });

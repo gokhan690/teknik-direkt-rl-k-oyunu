@@ -7,21 +7,24 @@
 import { BALANCE } from '../balance';
 import { clamp } from '../core/detMath';
 import { fromYmd } from '../core/gameDate';
+import { wageBill } from '../finance/finance';
 import { earn, L, spend } from '../finance/ledger';
-import type { Club, ContractTerms, DealTerms, GameState, Player, TransferKind } from '../model/state';
+import { EXTERNAL_OWNER, type Club, type ContractTerms, type DealTerms, type GameState, type Player, type TransferKind } from '../model/state';
 import { pushDeal } from '../player/deals';
 import { changeFederation } from '../player/discipline';
 import { groupOf as groupOfPlayer, rankInSquad } from '../player/groups';
 import { roundMoney, valueOf } from '../player/value';
 import { addInboxItem } from '../sim/inbox';
 import { addNews } from '../sim/news';
-import { playerOf, squadOf } from '../world/lookup';
+import { playerOf, removePlayers, squadOf } from '../world/lookup';
 import { packNation } from '../world/pack';
 import { makeContract, standardTerms } from './contract';
 import { cashDeal, dropClauses, paySellOn, settleDeal } from './deal';
+import { ownerOf } from './owner';
 
 export { GROUP_MIN, GROUP_OF_POS, GROUP_TARGET, groupCounts, groupOf } from '../player/groups';
 export { contractEnd, isInterested, wageDemandFor } from './contract';
+export { contractClubOf, isExternalLoan, ownerOf } from './owner';
 
 const T = BALANCE.transfer;
 const E = BALANCE.economy;
@@ -30,10 +33,6 @@ export function fullName(p: Player): string {
   return `${p.first} ${p.last}`;
 }
 
-/** Oyuncunun sahibi kulüp (kiralıksa kiralayan değil, sözleşmesinin sahibi). */
-export function ownerOf(player: Player): number | null {
-  return player.loan ? player.loan.from : player.clubId;
-}
 
 /** İstenen bedelin bir bileşeni: anahtar (ekranda açıklanır) ve çarpan. */
 export interface AskPart {
@@ -99,8 +98,8 @@ export function detachFromClub(state: GameState, player: Player): void {
   if (player.clubId === null) return;
   removeFromSquad(state.clubs[player.clubId]!, player.id);
   if (player.loan) {
-    const owner = state.clubs[player.loan.from]!;
-    owner.loanedOut = owner.loanedOut.filter((id) => id !== player.id);
+    const owner = state.clubs[player.loan.from];
+    if (owner) owner.loanedOut = owner.loanedOut.filter((id) => id !== player.id);
     player.loan = null;
   }
   player.clubId = null;
@@ -111,9 +110,10 @@ export function detachFromClub(state: GameState, player: Player): void {
 
 function record(
   state: GameState, player: Player, from: number | null, to: number | null, fee: number, kind: TransferKind, value = player.value,
+  terms?: DealTerms,
 ): void {
   state.transfers.history.push({ day: state.today, player: player.id, name: fullName(player), from, to, fee, kind });
-  if (kind === 'transfer' || kind === 'free' || kind === 'loan') pushDeal(state, player, from, to, fee, kind, value);
+  if (kind === 'transfer' || kind === 'free' || kind === 'loan') pushDeal(state, player, from, to, fee, kind, value, kind === 'transfer' ? terms : undefined);
   if (kind === 'transfer' && fee >= BALANCE.news.feeMin && from !== null && to !== null) {
     addNews(state, 'news.transfer', { player: fullName(player), from: state.clubs[from]!.name, to: state.clubs[to]!.name, fee }, { t: 'player', id: player.id });
   }
@@ -129,11 +129,17 @@ export function closeOffersFor(state: GameState, playerId: number, except = -1):
 
 /** Transferi gerçekleştirir: para el değiştirir, oyuncu yeni kulübüne ve yeni sözleşmesine geçer. */
 export function executeTransfer(state: GameState, player: Player, to: Club, deal: DealTerms, terms: ContractTerms): void {
-  // Kiralık oyuncu (satın alma opsiyonu) önce sahibine döner, satış oradan yapılır.
-  if (player.loan) endLoan(state, player, false);
+  // Kiralık oyuncu (satın alma opsiyonu) önce sahibine döner, satış oradan yapılır. Sahibi dünyada değilse bedel
+  // dünyadan çıkar: alıcı öder, hiçbir yüklü kulüp tahsil etmez.
+  let abroad = 0;
+  if (player.loan?.from === EXTERNAL_OWNER) {
+    abroad = Math.round(deal.fee + deal.later);
+    detachFromClub(state, player);
+    if (abroad > 0) spend(to, L.purchases, abroad);
+  } else if (player.loan) endLoan(state, player, false);
   const fromId = player.clubId;
   const user = state.user.clubId;
-  const total = fromId === null ? 0 : deal.fee + deal.later;
+  const total = fromId === null ? abroad : deal.fee + deal.later;
   const estimate = player.value;
   if (fromId !== null) feedHeat(state, player, total);
   if (fromId !== null) {
@@ -141,6 +147,12 @@ export function executeTransfer(state: GameState, player: Player, to: Club, deal
     paySellOn(state, player.id, fromId, total);
     dropClauses(state, player.id, fromId);
     settleDeal(state, player, to.id, fromId, deal);
+    // Krizdeki kulübün maaş bütçesi yükün altında kalır (bkz. finance.ts `setBudgets`): sezon içindeki zorunlu satış
+    // yükü düşürünce bütçe de yeni yükün `crisisWage` payına iner, satışın boşalttığı maaş yeni yük olarak alınamaz.
+    const seller = state.clubs[fromId]!;
+    if (seller.fin.stress === 2) {
+      seller.fin.wageBudget = Math.min(seller.fin.wageBudget, roundMoney(wageBill(state, seller) * BALANCE.finance.crisisWage));
+    }
   } else {
     dropClauses(state, player.id, null);
   }
@@ -158,7 +170,7 @@ export function executeTransfer(state: GameState, player: Player, to: Club, deal
   player.talked = 0;
   player.morale = Math.max(player.morale, 65);
   player.value = valueOf(state, player);
-  record(state, player, fromId, to.id, total, fromId === null ? 'free' : 'transfer', estimate);
+  record(state, player, fromId, to.id, total, fromId === null && abroad === 0 ? 'free' : 'transfer', estimate, deal);
   closeOffersFor(state, player.id);
   state.transfers.shortlist = state.transfers.shortlist.filter((id) => id !== player.id);
   if (fromId === user) {
@@ -216,7 +228,7 @@ export function startLoan(state: GameState, player: Player, to: Club, deal: Deal
   player.clubId = to.id;
   to.squad.push(player.id);
   changeFederation(state, player, from.id, to.id);
-  player.loan = { from: from.id, until: fromYmd(state.season + 1, 6, 30), share: deal.share, option: Math.round(deal.option) };
+  player.loan = { from: from.id, owner: null, until: fromYmd(state.season + 1, 6, 30), share: deal.share, option: Math.round(deal.option) };
   if (deal.fee > 0) {
     spend(to, L.purchases, deal.fee);
     earn(from, L.sales, deal.fee);
@@ -237,6 +249,22 @@ export function startLoan(state: GameState, player: Player, to: Club, deal: Deal
 export function endLoan(state: GameState, player: Player, withRecord = true): void {
   if (!player.loan || player.clubId === null) return;
   const borrower = state.clubs[player.clubId]!;
+  if (player.loan.from === EXTERNAL_OWNER) {
+    // Sahibi dünyada değil: oyuncu sahibine döner, yani dünyadan ayrılır (serbest kalmaz, kiralayanın oyuncusu olmaz).
+    const name = player.loan.owner;
+    detachFromClub(state, player);
+    dropClauses(state, player.id, null);
+    closeOffersFor(state, player.id);
+    state.transfers.shortlist = state.transfers.shortlist.filter((id) => id !== player.id);
+    if (withRecord) {
+      state.transfers.history.push({ day: state.today, player: player.id, name: fullName(player), from: borrower.id, to: null, fee: 0, kind: 'loanEnd' });
+      if (borrower.id === state.user.clubId) {
+        addInboxItem(state, name === null ? 'inbox.loanReturnedAbroad' : 'inbox.loanReturnedOwner', { player: fullName(player), club: name ?? '' });
+      }
+    }
+    removePlayers(state, new Set([player.id]));
+    return;
+  }
   const owner = state.clubs[player.loan.from]!;
   removeFromSquad(borrower, player.id);
   owner.loanedOut = owner.loanedOut.filter((id) => id !== player.id);
@@ -257,8 +285,10 @@ export function endLoan(state: GameState, player: Player, withRecord = true): vo
  * alma opsiyonunu kullanır; kullanıcı opsiyonu süre dolmadan kendisi kullanmalıdır.
  */
 export function returnLoans(state: GameState): void {
-  for (const p of state.players) {
-    if (!p.loan || p.loan.until >= state.today || p.clubId === null) continue;
+  // Önce toplanır: sahibi dünyada olmayan kiralık dönerken oyuncu listesinden çıkar, liste gezilirken değişmemeli.
+  const due = state.players.filter((p) => p.loan !== null && p.loan.until < state.today && p.clubId !== null);
+  for (const p of due) {
+    if (!p.loan || p.clubId === null) continue;
     const borrower = state.clubs[p.clubId]!;
     const option = p.loan.option;
     if (option > 0 && borrower.id !== state.user.clubId && option <= Math.min(borrower.fin.transferBudget, borrower.fin.balance)) {

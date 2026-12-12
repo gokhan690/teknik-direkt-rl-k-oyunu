@@ -2,7 +2,7 @@
 
 import { canTakeJob, openJobs } from '../career/jobs';
 import { BALANCE } from '../balance';
-import { europeReached, stageCode } from '../career/board';
+import { BOARD_NOTE, europeReached, stageCode } from '../career/board';
 import { continentalCupOf, isContinental } from '../comp/cup';
 import { wageBill } from '../finance/finance';
 import type { Club, GameState } from '../model/state';
@@ -31,6 +31,26 @@ export interface BoardNoteView {
   c: number;
 }
 
+/**
+ * Yönetim güveninin gerekçe başlıkları: 0 lig hedefi (aylık ve sezon sonu), 1 Avrupa hedefi, 2 kupa,
+ * 3 mali durum (maaş bütçesi), 4 sözler (basına verilen söz ve maç önü iddiası), 5 basın toplantıları.
+ */
+export const BOARD_SOURCE = { league: 0, europe: 1, cup: 2, finance: 3, promises: 4, press: 5 } as const;
+const SOURCE_OF: Record<number, number> = {
+  [BOARD_NOTE.leagueMonth]: BOARD_SOURCE.league, [BOARD_NOTE.leagueSeason]: BOARD_SOURCE.league, [BOARD_NOTE.europe]: BOARD_SOURCE.europe,
+  [BOARD_NOTE.cup]: BOARD_SOURCE.cup, [BOARD_NOTE.budget]: BOARD_SOURCE.finance, [BOARD_NOTE.pledge]: BOARD_SOURCE.promises,
+  [BOARD_NOTE.promise]: BOARD_SOURCE.promises, [BOARD_NOTE.press]: BOARD_SOURCE.press,
+};
+
+/** Bir gerekçe başlığının saklanan kayıtlardaki toplamı. */
+export interface BoardSourceView {
+  /** `BOARD_SOURCE`. */
+  source: number;
+  /** Güvene toplam etkisi ve kayıt sayısı. */
+  delta: number;
+  count: number;
+}
+
 export interface CareerView {
   club: ClubRef;
   /** Menajer itibarı, yarım yıldız 1..10. */
@@ -53,6 +73,12 @@ export interface CareerView {
     wages: { goal: number; bill: number } | null;
     /** Güven değişimleri ve gerekçeleri, en yeni başta. */
     notes: BoardNoteView[];
+    /**
+     * Saklanan bütün kayıtların (en çok `MAX_BOARD_NOTES`) gerekçe başlığına göre toplamı, `BOARD_SOURCE` sırasıyla;
+     * hiç kaydı olmayan başlık da yer alır (0). `since`: en eski saklanan kaydın tarihi; kayıt yoksa null.
+     */
+    sources: BoardSourceView[];
+    since: DateView | null;
   };
   jobs: JobRow[];
 }
@@ -78,6 +104,13 @@ export function careerView(state: GameState, limit = 12): CareerView {
     const n = board.notes[i]!;
     notes.push({ date: dateView(n.day), kind: n.kind, delta: n.delta, a: n.a, b: n.b, c: n.c });
   }
+  const sources: BoardSourceView[] = Object.values(BOARD_SOURCE).map((source) => ({ source, delta: 0, count: 0 }));
+  for (const n of board.notes) {
+    const row = sources[SOURCE_OF[n.kind] ?? -1];
+    if (!row) continue;
+    row.delta += n.delta;
+    row.count++;
+  }
   return {
     club: clubRef(club),
     rep: repStars(state.user.rep),
@@ -91,6 +124,8 @@ export function careerView(state: GameState, limit = 12): CareerView {
         : null,
       wages: board.wageGoal > 0 ? { goal: board.wageGoal, bill: wageBill(state, club) } : null,
       notes,
+      sources,
+      since: board.notes.length > 0 ? dateView(board.notes[0]!.day) : null,
     },
     jobs: openJobs(state).map((j) => jobRow(state, j)),
   };

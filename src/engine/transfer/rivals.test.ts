@@ -6,7 +6,7 @@ import { wageBill } from '../finance/finance';
 import { H } from '../model/attrs';
 import { stateProblems } from '../model/integrity';
 import type { Club, ContractTerms, GameState, Player } from '../model/state';
-import { groupOf, rankInSquad } from '../player/groups';
+import { GROUP_MIN, groupCounts, groupOf, rankInSquad } from '../player/groups';
 import { advance } from '../sim/advance';
 import { newGame, play } from '../testkit';
 import { squadOf } from '../world/lookup';
@@ -362,7 +362,10 @@ describe('kullanıcının teklifinde rakip talip', () => {
   it('bonservisli oyuncuda rakip, satıcıya istenen bedeli öder', () => {
     const { g, club, rival } = contested('rakip-bonservis');
     const seller = g.comps[club.comp]!.clubs.map((id) => g.clubs[id]!).find((c) => c.id !== club.id && c.id !== rival.id)!;
-    const target = squadOf(g, seller).sort((a, b) => b.ca - a.ca)[6]!;
+    // Satıcının o mevki grubunda yedeği olan (dar kadro satmaz) en iyi yedinci ya da sonraki oyuncu: kaynaklı
+    // kadrolarda 1 Temmuz'dan sonra gelenler başlangıçta yoktur, kimi grup en alt sınırda kalabilir.
+    const counts = groupCounts(squadOf(g, seller));
+    const target = squadOf(g, seller).sort((a, b) => b.ca - a.ca).slice(6).find((x) => counts[groupOf(x)]! > GROUP_MIN[groupOf(x)]!)!;
     target.nation = club.nation;
     setAge(g, target, 26);
     target.hidden[H.ambition] = 17;

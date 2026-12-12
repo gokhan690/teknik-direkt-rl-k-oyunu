@@ -51,7 +51,9 @@ describe('C11 — ilk yarıda sol bekin arkasından gelen girişler', () => {
       expect(Math.floor(e.to! / 3)).toBe(view.userSide === 0 ? 0 : 5);
       expect(e.fromBand).toBeGreaterThanOrEqual(0);
       expect(e.fromBand).toBeLessThanOrEqual(5);
-      expect(e.toLane).toBe(e.kind === ENTRY.cross ? 1 : 0);
+      // Orta ve ara pası ceza sahasının ortasına varır (`traceEntry`); pas ve çalım geldiği kanatta kalır. Önceki tohumda
+      // bu kanattan ara pası yoktu; veri 2026.12.1 kadrosuyla seçilen `c11-sol-3` maçında 10. dakikada bir tane var.
+      expect(e.toLane).toBe(e.kind === ENTRY.cross || e.kind === ENTRY.through ? 1 : 0);
       // Hamleyi karşılayan savunmacı bizim oyuncumuzdur; koşan ve pası veren rakiptir.
       expect(mine.has(e.defender!)).toBe(true);
       expect(rivals.has(e.runner)).toBe(true);
