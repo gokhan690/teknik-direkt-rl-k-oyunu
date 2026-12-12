@@ -377,10 +377,12 @@ test('taktik ve transfer: diziliş değişir, serbest oyuncu kadroya katılır',
   await page.getByTestId('tab-players').click();
   await expect(page.getByTestId('squad-summary')).toContainText('26 / 26 oyuncu');
 
-  // Serbest oyuncu: bonservis yok, doğrudan sözleşme.
+  // Serbest oyuncu: bonservis yok, doğrudan sözleşme. Küçük kulübün maaş bütçesi değeri yüksek serbestlere
+  // yetmez; bütçeye uyanlar süzülür.
   await page.getByRole('link', { name: 'Transfer' }).click();
   await page.getByTestId('search-filter').click();
   await page.getByRole('radio', { name: 'Serbest' }).click();
+  await page.getByTestId('only-affordable').click();
   await page.getByRole('button', { name: 'Uygula' }).click();
   await expect(page.getByTestId('player-row').first()).toContainText('Serbest oyuncu');
   await page.getByTestId('player-row').first().click();
@@ -679,6 +681,7 @@ test('çevrimdışı açılır ve oynanır (PWA)', async ({ page, context }) => 
 });
 
 test('kupalar: müsabaka seçici ligleri ve kupaları listeler; kıta kupasının ön elemesi ve eleme turları görünür', async ({ page }) => {
+  test.setTimeout(240_000);
   // Altı ülkeli dünya, en güçlü kulüp: süper kupa ve kıta kupasına katılır.
   await startGame(page, 'Kupa', 'E2E-KUPA', 0, 'all');
   await expect(page.getByTestId('next-match')).toContainText('Türkiye Süper Kupası · Final');
@@ -706,18 +709,8 @@ test('kupalar: müsabaka seçici ligleri ve kupaları listeler; kıta kupasını
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await expect(page.getByTestId('nation-rank-row')).toHaveCount(6);
   await shot(page, '62-kita-kupasi');
-
-  // B9: kıta kupası kadro listesi telefonda açılır, oyuncu listeye alınıp çıkarılabilir.
-  await expect(page.getByTestId('euro-list')).toBeVisible();
-  await page.getByTestId('euro-list').getByRole('button').first().click();
-  await expect(page.getByTestId('euro-list-row')).not.toHaveCount(0);
-  const toggle = page.getByTestId('euro-list-toggle').first();
-  const before = await toggle.getAttribute('aria-pressed');
-  await toggle.click();
-  await expect(toggle).not.toHaveAttribute('aria-pressed', before ?? '');
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await expectTouchTargets(page, 'Kıta kupası kadro listesi');
-  await shot(page, '62b-kita-kadro-listesi');
+  // Kıta kupası kadro listesi lig aşamasının kurasıyla kurulur: sezon başında henüz yoktur.
+  await expect(page.getByTestId('euro-list')).toHaveCount(0);
 
   await page.getByTestId('comp-picker').click();
   await page.getByTestId('cup-option').filter({ hasText: /^Türkiye Kupası$/ }).click();
@@ -731,6 +724,24 @@ test('kupalar: müsabaka seçici ligleri ve kupaları listeler; kıta kupasını
   await page.getByTestId('comp-picker').click();
   await page.getByTestId('comp-option').first().click();
   await expect(page.getByTestId('league-table').locator('li')).toHaveCount(18);
+
+  // B9: ön elemeler ağustosta biter, lig aşamasının kurası çekilir ve kıta listesi kurulur. Eylül'e kadar oynanır;
+  // liste telefonda açılır, oyuncu listeye alınıp çıkarılabilir.
+  for (let i = 0; i < 80 && !(await page.getByTestId('today').textContent())?.includes('Eylül'); i++) await step(page);
+  await page.getByRole('link', { name: 'Müsabaka' }).click();
+  await page.getByTestId('comp-picker').click();
+  await page.getByTestId('cup-option').filter({ hasText: /^Kıta Yıldızlar Kupası$/ }).click();
+  await expect(page.getByTestId('cup-group')).toHaveCount(1);
+  await expect(page.getByTestId('euro-list')).toBeVisible();
+  await page.getByTestId('euro-list').getByRole('button').first().click();
+  await expect(page.getByTestId('euro-list-row')).not.toHaveCount(0);
+  const toggle = page.getByTestId('euro-list-toggle').first();
+  const before = await toggle.getAttribute('aria-pressed');
+  await toggle.click();
+  await expect(toggle).not.toHaveAttribute('aria-pressed', before ?? '');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expectTouchTargets(page, 'Kıta kupası kadro listesi');
+  await shot(page, '62b-kita-kadro-listesi');
 });
 
 test('basın, haberler ve taktik derinliği: oyuncu talimatı, kayıtlı düzen, maç önü toplantısı', async ({ page }) => {

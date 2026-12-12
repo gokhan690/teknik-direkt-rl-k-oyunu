@@ -921,6 +921,9 @@ Sonuç notları:
   kalabildiği için kullanıcı hangi derlemede olduğunu buradan görür. e2e (çevrimdışı testi) biçimi denetler.
 - Duet paketi (`c0a27b7`, şema v15) sonrası iki e2e beklentisi yeni tasarıma uyduruldu: ilk sezon sonunda milli
   şampiyon yok (iki sezonluk döngü); seçicide 19 kupa, kıta kupasında ön eleme + lig aşaması.
+- Gerçekçilik paketi (`cfd58af`, şema v16) sonrası iki e2e adımı oyunun kurallarına uyduruldu: kıta kadro listesi lig
+  aşamasının kurasıyla kurulduğu için test eylüle kadar oynayıp listeyi orada açar (sezon başında liste yoktur); serbest
+  oyuncu imzasında "bütçeme uyanlar" süzgeci açılır (küçük kulübün maaş payı değeri yüksek serbestlere yetmez).
 
 
 ---
