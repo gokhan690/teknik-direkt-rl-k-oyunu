@@ -28,6 +28,9 @@ const SAVE_BUDGET_BYTES = 20 * 1024 * 1024;
  */
 const POOL_WEEK_LIMIT_MS = 450 * SCALE;
 
+/** Hafta başına süre; hiç hafta yoksa 0. */
+const perWeek = (ms: number, weeks: number) => (weeks > 0 ? ms / weeks : 0);
+
 const avg = (list: SeasonSnapshot[], pick: (s: SeasonSnapshot) => number) => list.reduce((sum, s) => sum + pick(s), 0) / list.length;
 
 describe(`çok ülkeli denge: ${SEASONS} sezon, altı ülke`, () => {
@@ -91,7 +94,12 @@ describe(`çok ülkeli denge: ${SEASONS} sezon, altı ülke`, () => {
     { id: 'perf.slowestWeek', label: 'Hızlı mod: en yavaş hafta (sezon devri hariç)', value: run.slowestNormalWeekMs, min: 0, max: WEEK_BUDGET_MS, unit: 'ms' },
     // Sezon devri (emeklilik, sözleşmeler, altyapı, fikstür) yılda bir kez ve ilerleme göstergesiyle çalışır.
     { id: 'perf.rollover', label: 'Hızlı mod: sezon devri haftası', value: run.rolloverWeekMs, min: 0, max: ROLLOVER_LIMIT_MS, unit: 'ms' },
-    { id: 'perf.avgWeek', label: 'Hızlı mod: ortalama hafta', value: run.elapsedMs / run.weeks, min: 0, max: WEEK_BUDGET_MS / 2, unit: 'ms' },
+    { id: 'perf.avgWeek', label: 'Hızlı mod: ortalama hafta', value: perWeek(run.fastElapsedMs, run.fastWeeks), min: 0, max: WEEK_BUDGET_MS / 2, unit: 'ms' },
+    // Hızlı mod ölçümü en az iki sezonu kapsar (bot erken yurt dışına geçip ölçümü boşaltmasın).
+    { id: 'perf.fastWeeks', label: 'Hızlı mod: ölçülen hafta (bot yurt dışına geçmeden)', value: run.fastWeeks, min: Math.min(100, SEASONS * 50), max: SEASONS * 53 },
+    // Bot kovulup yurt dışına geçince o ülke de tam motora girer (1 → 3 ülke): tam mod eşikleriyle ayrı ölçülür.
+    { id: 'perf.movedSlowest', label: 'Bot yurt dışında (çok ülke tam motorla): en yavaş hafta', value: run.movedSlowestWeekMs, min: 0, max: FULL_WEEK_LIMIT_MS, unit: 'ms' },
+    { id: 'perf.movedAvg', label: 'Bot yurt dışında (çok ülke tam motorla): ortalama hafta', value: perWeek(run.movedElapsedMs, run.movedWeeks), min: 0, max: WEEK_BUDGET_MS, unit: 'ms' },
     { id: 'perf.fullSlowest', label: 'Tam mod (6 ülke): en yavaş hafta', value: full.slowestNormalWeekMs, min: 0, max: FULL_WEEK_LIMIT_MS, unit: 'ms' },
     { id: 'perf.fullAvg', label: 'Tam mod (6 ülke): ortalama hafta', value: full.elapsedMs / full.weeks, min: 0, max: WEEK_BUDGET_MS, unit: 'ms' },
     { id: 'save.size', label: 'Kayıt boyutu (sıkıştırılmamış)', value: saveSizeBytes(game), min: 1, max: SAVE_BUDGET_BYTES, unit: 'B' },
@@ -99,7 +107,9 @@ describe(`çok ülkeli denge: ${SEASONS} sezon, altı ülke`, () => {
     { id: 'pool.phases', label: 'Havuzlu dünya: 2026/27 düzenindeki kıta kupası', value: poolPhases, min: 3, max: 3 },
     { id: 'pool.slowestWeek', label: 'Havuzlu dünya: en yavaş hafta (sezon devri hariç)', value: pool.slowestNormalWeekMs, min: 0, max: POOL_WEEK_LIMIT_MS, unit: 'ms' },
     { id: 'pool.rollover', label: 'Havuzlu dünya: sezon devri haftası', value: pool.rolloverWeekMs, min: 0, max: ROLLOVER_LIMIT_MS, unit: 'ms' },
-    { id: 'pool.avgWeek', label: 'Havuzlu dünya: ortalama hafta', value: pool.elapsedMs / pool.weeks, min: 0, max: WEEK_BUDGET_MS, unit: 'ms' },
+    { id: 'pool.avgWeek', label: 'Havuzlu dünya: ortalama hafta', value: perWeek(pool.fastElapsedMs, pool.fastWeeks), min: 0, max: WEEK_BUDGET_MS, unit: 'ms' },
+    { id: 'pool.fastWeeks', label: 'Havuzlu dünya: ölçülen hafta (bot yurt dışına geçmeden)', value: pool.fastWeeks, min: Math.min(100, SEASONS * 50), max: SEASONS * 53 },
+    { id: 'pool.movedSlowest', label: 'Havuzlu dünya, bot yurt dışında: en yavaş hafta', value: pool.movedSlowestWeekMs, min: 0, max: FULL_WEEK_LIMIT_MS, unit: 'ms' },
     { id: 'pool.integrity', label: 'Havuzlu dünya: durum bütünlüğü sorunu', value: pool.seasons.reduce((n, s) => n + s.problems.length, 0), min: 0, max: 0 },
     { id: 'save.sizePool', label: 'Kayıt boyutu, havuzlu dünya', value: saveSizeBytes(pool.game), min: 1, max: SAVE_BUDGET_BYTES, unit: 'B' },
     { id: 'sim.queue', label: 'Kuyruktaki olay (sızıntı yok)', value: game.queue.length, min: 1, max: 8 },

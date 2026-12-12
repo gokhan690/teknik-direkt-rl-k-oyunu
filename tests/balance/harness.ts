@@ -107,9 +107,20 @@ export interface SimulationRun {
   elapsedMs: number;
   /** En yavaş haftanın süresi (ms). */
   slowestWeekMs: number;
-  /** Sezon devrini (1 Temmuz) içermeyen en yavaş hafta ve devri içeren en yavaş hafta (ms). */
+  /**
+   * Sezon devrini (1 Temmuz) içermeyen en yavaş hafta ve devri içeren en yavaş hafta (ms). Devri içermeyen hafta
+   * yalnız başlangıçtaki dünyada ölçülür: bot menajer kovulup yurt dışına geçerse o ülke de tam motora girer
+   * (`world.active` büyür) ve sonraki haftalar `moved…` alanlarında ayrı tutulur.
+   */
   slowestNormalWeekMs: number;
   rolloverWeekMs: number;
+  /** Başlangıçtaki dünyada (etkin ülkeler büyümeden) geçen tam haftalar ve o ana kadarki süre (ms). */
+  fastWeeks: number;
+  fastElapsedMs: number;
+  /** Bot yurt dışına geçtikten sonra (etkin ülkeler büyümüş): hafta sayısı, süre ve devri içermeyen en yavaş hafta. */
+  movedWeeks: number;
+  movedElapsedMs: number;
+  movedSlowestWeekMs: number;
 }
 
 function emptyTotals(): MatchTotals {
@@ -338,6 +349,10 @@ export function simulateSeasons(
   let slowestNormalWeekMs = 0;
   let rolloverWeekMs = 0;
   let weekHasRollover = false;
+  const startActive = game.world.active.length;
+  let fastWeeks = 0;
+  let fastElapsedMs = 0;
+  let movedSlowestWeekMs = 0;
   let days = 0;
   let renewedIn = -1;
   let firedCount = 0;
@@ -363,8 +378,15 @@ export function simulateSeasons(
       days++;
       if (days % 7 === 0) {
         slowestWeekMs = Math.max(slowestWeekMs, weekMs);
+        // Bot bu hafta içinde (ya da daha önce) yurt dışına geçtiyse hafta artık başka bir dünyanın haftasıdır.
+        const moved = game.world.active.length > startActive;
         if (weekHasRollover) rolloverWeekMs = Math.max(rolloverWeekMs, weekMs);
+        else if (moved) movedSlowestWeekMs = Math.max(movedSlowestWeekMs, weekMs);
         else slowestNormalWeekMs = Math.max(slowestNormalWeekMs, weekMs);
+        if (!moved) {
+          fastWeeks = days / 7;
+          fastElapsedMs = performance.now() - t0;
+        }
         weekHasRollover = false;
         weekMs = 0;
       }
@@ -382,7 +404,9 @@ export function simulateSeasons(
       // Bot menajer kovulursa tam motorla oynanan ülkelerden birindeki teklifi seçer (yoksa ilk teklifi): yurt dışındaki
       // işe geçmek o ülkeyi de tam motora alır (`world.active` küçülmez) ve "hızlı mod" ölçümü (yalnız kullanıcının
       // ülkesi tam motorla) başka bir dünyayı ölçmüş olur. Birleşik ağaçta `dunya-2026` tohumunda bot kulüp 0'dan
-      // 2028'de kovulup üç ülke değiştirdi; aktif ülke 1'den 4'e çıkınca hafta süresi 2 katına çıktı.
+      // 2028'de kovulup üç ülke değiştirdi; aktif ülke 1'den 4'e çıkınca hafta süresi 2 katına çıktı. V2 dünyasında
+      // aynı tohumda bot 2029 ve 2030'da yalnız yurt dışından teklif aldı (1 → 3 ülke): hızlı mod ölçümleri bu andan
+      // sonrasını `moved…` alanlarında ayrı tutar.
       const offers = game.user.offers;
       takeJob(game, offers.find((id) => game.world.active.includes(game.clubs[id]!.nation)) ?? offers[0]!);
     }
@@ -406,9 +430,11 @@ export function simulateSeasons(
       manageSquad(game, month === 7);
     }
   }
+  const weeks = Math.floor(days / 7);
+  const elapsedMs = performance.now() - t0;
   return {
-    game, seasons: snapshots, start, totals, weeks: Math.floor(days / 7), elapsedMs: performance.now() - t0, slowestWeekMs,
-    slowestNormalWeekMs, rolloverWeekMs,
+    game, seasons: snapshots, start, totals, weeks, elapsedMs, slowestWeekMs, slowestNormalWeekMs, rolloverWeekMs,
+    fastWeeks, fastElapsedMs, movedWeeks: weeks - fastWeeks, movedElapsedMs: elapsedMs - fastElapsedMs, movedSlowestWeekMs,
   };
 }
 

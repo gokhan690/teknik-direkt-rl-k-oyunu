@@ -990,7 +990,11 @@ Görevler (kullanıcının 15 bölümlük talimatı; parçalar ayrı çalışıl
   (`withHeldFixtures`), tek oyuncunun değerlemesi yalnız kendi dönemlerini tarar; yaş hesabı nesnesiz, günün anahtarı
   önbellekte; dinamiklerin sıralamalarında puan bir kez. Ölçüm (üç ülkeli dünya, 2 sezon, aynı makinede eskisiyle
   sırayla): ortalama hafta 128–130 → 93–95 ms, en yavaş hafta 308–346 → 245–254 ms (≈ %27).
-  **Açık:** hızlı mod ölçümü, bot yurt dışına geçtiğinde çok ülkeli dünyayı ölçmeye devam ediyor.
+  Ölçüm düzeltmesi (kullanıcı kararı): hızlı mod ve havuzlu dünya metrikleri yalnız başlangıçtaki dünyayı ölçer; bot
+  yurt dışına geçtikten sonraki haftalar ayrı metriklerde tam mod eşikleriyle ölçülür ("Bot yurt dışında: en yavaş /
+  ortalama hafta"), hızlı modda en az 100 hafta ölçüldüğü de denetlenir. Yerel ölçüm (paylaşılan, yavaş makine): hızlı
+  mod en yavaş 294 ms, ortalama 131 ms; bot yurt dışında en yavaş 400 ms; tam mod ortalama 291 ms. Havuzlu dünya en
+  yavaş haftası bu makinede 564 ms (yerel eşik 450; aynı makinede eski sürüm 823 ms; CI eşiği 720 ms).
 
 
 ---
