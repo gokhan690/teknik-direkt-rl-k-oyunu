@@ -57,7 +57,7 @@ function DisclosedDealBlock({ deal, cost }: {
         <span className={deal.verified ? '' : 'text-warn'}>{t(deal.verified ? 'player.data.dealVerified' : 'player.data.dealEstimate')}</span>
         <span className="shrink-0 text-[12px] text-muted">
           {deal.url ? (
-            <a className="underline" href={deal.url} target="_blank" rel="noreferrer">{t('player.data.source', { source: deal.source, date: deal.date })}</a>
+            <a className="inline-flex min-h-11 items-center underline" href={deal.url} target="_blank" rel="noreferrer">{t('player.data.source', { source: deal.source, date: deal.date })}</a>
           ) : (
             t('player.data.source', { source: deal.source, date: deal.date })
           )}
@@ -647,7 +647,7 @@ function PlayerScreen() {
                   </div>
                   <div className="truncate text-[12px] text-muted">
                     {f.url ? (
-                      <a className="underline" href={f.url} target="_blank" rel="noreferrer">{t('player.data.source', { source: f.source, date: f.date })}</a>
+                      <a className="block min-h-11 truncate leading-[44px] underline" href={f.url} target="_blank" rel="noreferrer">{t('player.data.source', { source: f.source, date: f.date })}</a>
                     ) : (
                       t('player.data.source', { source: f.source, date: f.date })
                     )}

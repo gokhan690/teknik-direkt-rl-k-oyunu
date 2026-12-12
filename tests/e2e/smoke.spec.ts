@@ -957,7 +957,7 @@ test('yalnız kendi ülkem + kıta kupası rakipleri: kıta kupaları kurulur; l
   await expect(page.getByTestId('rule-row').nth(0).getByTestId('rule-status')).toHaveText('Kaynaklı');
   await expect(page.getByTestId('rule-row').nth(4)).toContainText('en çok 16 yabancı');
   await expect(page.getByTestId('rule-row').nth(4).getByTestId('rule-status')).toHaveText('Tahmin');
-  await expect(page.getByTestId('rule-notes')).toContainText('Gerçekte sınır 14 yabancıdır');
+  await expect(page.getByTestId('rule-notes')).toContainText('en çok 14 oyuncu yazılır');
   await expect(page.getByTestId('rule-source')).toContainText('Kaynak:');
   await expectNoHorizontalScroll(page);
   await shot(page, '91-lig-kurallari');
