@@ -977,6 +977,9 @@ Görevler (kullanıcının 15 bölümlük talimatı; parçalar ayrı çalışıl
 - **Açık:** Süper Lig dışındaki beş ülkede kaynak eşleşmesi; Süper Lig ücretleri (19 oyuncu); Türkiye yabancı sınırı
   16 (gerçek 14, uygunluk alanı gerekiyor); YZ hocası Defans'ı Rölanti sanabiliyor; 4-4-1-1 ve 3-4-2-1'de Atak girişleri
   artırmıyor; uzun vadede yerli yıldız erimesi (altyapı düzeyi kadro düzeyine bağlı); tam mod hafta süresi.
+- **e2e (V2 sonrası).** "kupalar" ve "yalnız kendi ülkem" testleri yeni düzene uyduruldu: seçicide kıta havuzunun 27
+  ligi de var (altı ülke 39, kupa kipi 34), her ülkede yükselme play-off'u (21 kupa), kıta kupasında tek ön eleme turu +
+  lig aşaması + play-off, son 16, çeyrek, yarı final, final (6 tur), ülke sıralamasında 33 ülke. Toplam 15/15.
 
 
 ---

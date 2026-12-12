@@ -689,25 +689,29 @@ test('kupalar: müsabaka seçici ligleri ve kupaları listeler; kıta kupasını
 
   await page.getByRole('link', { name: 'Müsabaka' }).click();
   await page.getByTestId('comp-picker').click();
-  await expect(page.getByTestId('comp-option')).toHaveCount(12);
-  // Ülke başına kupa + süper kupa (6 × 2), dört ülkede yükselme play-off'u, üç kıta kupası.
-  await expect(page.getByTestId('cup-option')).toHaveCount(19);
-  await expect(page.getByTestId('cup-option').filter({ hasText: "yükselme play-off'u" })).toHaveCount(4);
+  // Altı ülkenin ikişer ligi + kıta havuzundaki 27 ülkenin birinci ligi.
+  await expect(page.getByTestId('comp-option')).toHaveCount(39);
+  // Ülke başına kupa, süper kupa ve yükselme play-off'u (6 × 3), üç kıta kupası.
+  await expect(page.getByTestId('cup-option')).toHaveCount(21);
+  await expect(page.getByTestId('cup-option').filter({ hasText: "yükselme play-off'u" })).toHaveCount(6);
   await shot(page, '61-musabaka-secici');
 
-  // Kıta kupası: ön eleme kurası çekilmiştir, lig aşaması ön elemeden sonra kurulur, eleme turları kurayı bekler.
+  // Kıta kupası (2026/27 düzeni): tek ön eleme turunun kurası çekilmiştir, 36 takımlı lig aşaması ön elemeden sonra
+  // kurulur; play-off, son 16, çeyrek, yarı final ve final kurayı bekler.
   await page.getByTestId('cup-option').filter({ hasText: /^Kıta Yıldızlar Kupası$/ }).click();
   await expect(page.getByTestId('cup-view')).toBeVisible();
-  await expect(page.getByTestId('cup-round')).toHaveCount(5);
+  await expect(page.getByTestId('cup-round')).toHaveCount(6);
   await expect(page.getByTestId('cup-round').first()).toContainText('Ön eleme turu');
   expect(await page.getByTestId('cup-round').first().getByTestId('cup-tie').count()).toBeGreaterThan(0);
   await expect(page.getByTestId('cup-phase-wait')).toBeVisible();
   await expect(page.getByTestId('cup-group')).toHaveCount(0);
   await expect(page.getByTestId('cup-round').nth(1)).toContainText('Play-off turu');
   await expect(page.getByTestId('cup-round').nth(1)).toContainText('Kura henüz çekilmedi');
+  await expect(page.getByTestId('cup-round').nth(2)).toContainText('Son 16');
   await expect(page.getByTestId('cup-round').last()).toContainText('Final');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await expect(page.getByTestId('nation-rank-row')).toHaveCount(6);
+  // Ülke sıralaması: oynanan altı ülke + kıta havuzunun 27 ülkesi.
+  await expect(page.getByTestId('nation-rank-row')).toHaveCount(33);
   await shot(page, '62-kita-kupasi');
   // Kıta kupası kadro listesi lig aşamasının kurasıyla kurulur: sezon başında henüz yoktur.
   await expect(page.getByTestId('euro-list')).toHaveCount(0);
@@ -963,15 +967,16 @@ test('yalnız kendi ülkem + kıta kupası rakipleri: kıta kupaları kurulur; l
   await shot(page, '91-lig-kurallari');
   await page.getByRole('button', { name: 'Kapat' }).click();
 
-  // Müsabaka seçici: iki Türkiye ligi + beş arka plan ligi; Türkiye'nin kupaları ve üç kıta kupası.
+  // Müsabaka seçici: iki Türkiye ligi, kupa kipindeki beş ülkenin birinci ligi ve kıta havuzunun 27 ligi;
+  // Türkiye'nin kupaları ve üç kıta kupası.
   await page.getByTestId('comp-picker').click();
-  await expect(page.getByTestId('comp-option')).toHaveCount(7);
+  await expect(page.getByTestId('comp-option')).toHaveCount(34);
   await expect(page.getByTestId('cup-option').filter({ hasText: /^Kıta / })).toHaveCount(3);
   await page.getByTestId('cup-option').filter({ hasText: /^Kıta Yıldızlar Kupası$/ }).click();
   await expect(page.getByTestId('cup-view')).toBeVisible();
   await expect(page.getByTestId('cup-round').first()).toContainText('Ön eleme turu');
-  await expect(page.getByTestId('cup-round').first().getByTestId('cup-tie')).toHaveCount(1);
-  await expect(page.getByTestId('nation-rank-row')).toHaveCount(6);
+  await expect(page.getByTestId('cup-round').first().getByTestId('cup-tie')).toHaveCount(7);
+  await expect(page.getByTestId('nation-rank-row')).toHaveCount(33);
   await expectNoHorizontalScroll(page);
   await shot(page, '92-kita-kupasi-arka-plan');
 });
