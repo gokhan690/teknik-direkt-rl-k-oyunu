@@ -11,7 +11,8 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # V2 talimatıyla birim testleri ~4,5 dk → ~8,5 dk (132 plan kurulumu, sahne ve veri testleri); e2e ile 15 dk yetmiyor.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
