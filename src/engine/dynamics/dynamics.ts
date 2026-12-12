@@ -54,9 +54,10 @@ export function influence(state: GameState, club: Club, p: Player): number {
 }
 
 function ranks(squad: readonly Player[], score: (p: Player) => number): Map<number, number> {
-  const sorted = [...squad].sort((a, b) => score(b) - score(a) || a.id - b.id);
+  // Puan bir kez hesaplanır; kimlik eşitliği bozduğu için sıra tektir.
+  const sorted = squad.map((p) => ({ id: p.id, s: score(p) })).sort((a, b) => b.s - a.s || a.id - b.id);
   const map = new Map<number, number>();
-  sorted.forEach((p, i) => map.set(p.id, i));
+  sorted.forEach((x, i) => map.set(x.id, i));
   return map;
 }
 

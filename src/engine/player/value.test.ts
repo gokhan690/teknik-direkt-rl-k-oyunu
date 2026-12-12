@@ -15,7 +15,9 @@ import { DEFAULT_PACK } from '../datapack/defaultPack';
 import { createPlayer } from './generate';
 import { groupOf } from './groups';
 import { bestPosition, ratingAt } from './rating';
-import { contractFactor, marketContext, marketValue, neutralHeat, valueBand, wageDemand, type MarketContext } from './value';
+import {
+  contractFactor, marketContext, marketValue, neutralHeat, valueBand, valueOf, wageDemand, withHeldFixtures, type MarketContext,
+} from './value';
 
 const TODAY = fromYmd(2026, 7, 1);
 const E = BALANCE.economy;
@@ -212,6 +214,29 @@ describe('emsal bedeller ve gerçekleşen işlem', () => {
       return Math.abs(toOverall(ratingAt(x.attrs, x.pos, bestPosition(x.attrs, x.pos))) - ovr) <= 5;
     })!;
     expect(playerView(g, peer.id).comparables.some((c) => c.fee === fee)).toBe(true);
+  });
+
+  it('tek oyuncunun değeri ve günün transferleri boyunca tutulan fikstür kısmı baştan kurulan bağlamla aynıdır', () => {
+    const g = newGame('deger-baglam', 0);
+    play(g, 75);
+    const ctxKey = (ctx: MarketContext) => JSON.stringify({ ...ctx, stints: [...(ctx.stints ?? new Map()).entries()] });
+    const moved = new Set(g.transfers.history.map((t) => t.player));
+    expect(moved.size).toBeGreaterThan(5);
+    expect(marketContext(g).played.some((n) => n > 0)).toBe(true);
+    const full = marketContext(g);
+    for (const p of g.players) expect(valueOf(g, p)).toBe(marketValue(p, g.today, full));
+    // Tutulan fikstür kısmıyla: araya giren transferler (dönemler, emsal çarpanı) her çağrıda güncel okunur.
+    const sold = g.players.filter((x) => x.clubId === 5 && !x.loan).slice(0, 2);
+    let inside = '';
+    let insideValues: number[] = [];
+    withHeldFixtures(g, () => {
+      marketContext(g);
+      for (const p of sold) sell(g, p, 7, 2.2);
+      inside = ctxKey(marketContext(g));
+      insideValues = g.players.map((p) => valueOf(g, p));
+    });
+    expect(inside).toBe(ctxKey(marketContext(g)));
+    expect(insideValues).toEqual(g.players.map((p) => valueOf(g, p)));
   });
 
   it('işlem kaydı kariyer boyunca saklanır: sezon devrinde silinmez', () => {

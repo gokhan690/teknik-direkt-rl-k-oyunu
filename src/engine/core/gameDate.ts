@@ -78,11 +78,36 @@ export function nextWeekday(date: Day, weekday: Weekday, inclusive = true): Day 
   return from + ((weekday - weekdayOf(from) + 7) % 7);
 }
 
+/** `toYmd` ile aynı çevrim, nesne ayırmadan: yıl × 10000 + ay × 100 + gün (sık çağrılan yaş hesabı için). */
+function ymdKey(date: Day): number {
+  const z = date + EPOCH_SHIFT + 719468;
+  const era = floorDiv(z, 146097);
+  const doe = z - era * 146097;
+  const yoe = floorDiv(doe - floorDiv(doe, 1460) + floorDiv(doe, 36524) - floorDiv(doe, 146096), 365);
+  const doy = doe - (365 * yoe + floorDiv(yoe, 4) - floorDiv(yoe, 100));
+  const mp = floorDiv(5 * doy + 2, 153);
+  const day = doy - floorDiv(153 * mp + 2, 5) + 1;
+  const month = mp < 10 ? mp + 3 : mp - 9;
+  const year = yoe + era * 400 + (month <= 2 ? 1 : 0);
+  return year * 10000 + month * 100 + day;
+}
+
+/** Son sorulan günün anahtarı: yaş çoğunlukla aynı gün için binlerce oyuncuya sorulur (saf önbellek). */
+let keyDay = Number.NaN;
+let keyOfDay = 0;
+
 /** Doğum gününe göre tam yaş. 29 Şubat doğumlular artık olmayan yıllarda 1 Mart'ta yaş alır. */
 export function ageOn(birth: Day, today: Day): number {
-  const b = toYmd(birth);
-  const t = toYmd(today);
-  let age = t.year - b.year;
-  if (t.month < b.month || (t.month === b.month && t.day < b.day)) age--;
+  if (today !== keyDay) {
+    keyOfDay = ymdKey(today);
+    keyDay = today;
+  }
+  const b = ymdKey(birth);
+  const t = keyOfDay;
+  const bYear = floorDiv(b, 10000);
+  const tYear = floorDiv(t, 10000);
+  let age = tYear - bYear;
+  // Ay ve gün aynı anahtarın son dört hanesidir: ay önce, gün sonra karşılaştırılmış olur.
+  if (t - tYear * 10000 < b - bYear * 10000) age--;
   return age;
 }

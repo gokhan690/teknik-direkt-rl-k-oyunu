@@ -76,4 +76,28 @@ describe('gameDate', () => {
     expect(ageOn(leap, fromYmd(2026, 2, 28))).toBe(21);
     expect(ageOn(leap, fromYmd(2026, 3, 1))).toBe(22);
   });
+
+  it('yaş hesabı takvim çevrimiyle birebir aynıdır (nesnesiz hızlı yol)', () => {
+    const reference = (birth: number, today: number) => {
+      const b = toYmd(birth);
+      const t = toYmd(today);
+      return t.year - b.year - (t.month < b.month || (t.month === b.month && t.day < b.day) ? 1 : 0);
+    };
+    let checked = 0;
+    for (let birth = fromYmd(1965, 1, 1); birth < fromYmd(2012, 1, 1); birth += 37) {
+      for (let today = birth - 400; today < birth + 40 * 366; today += 173) {
+        expect(ageOn(birth, today)).toBe(reference(birth, today));
+        checked++;
+      }
+    }
+    // Yılbaşı ve 1 Mart çevresi (29 Şubat doğumlular) gün gün.
+    for (const birth of [fromYmd(1996, 2, 29), fromYmd(1999, 12, 31), fromYmd(2001, 1, 1), fromYmd(2003, 3, 1)]) {
+      for (let year = 2005; year <= 2040; year++) {
+        for (const anchor of [fromYmd(year, 1, 1), fromYmd(year, 3, 1)]) {
+          for (let d = -3; d <= 3; d++) expect(ageOn(birth, anchor + d)).toBe(reference(birth, anchor + d));
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(30000);
+  });
 });

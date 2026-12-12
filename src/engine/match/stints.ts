@@ -22,8 +22,21 @@ function close(ms: MatchState, p: MatchPlayer): void {
   p.posSec[p.stintPos]! += Math.max(0, end - p.stintAt);
 }
 
+/**
+ * Son eşitlemeden beri mevkisi değişmemiş maçlar. Mevkiyi değiştiren her şey (oyuncu değişikliği, kırmızı kart,
+ * taktik, yer değişimi) maç haritasını da geçersiz kılar (`prepare.invalidateCache`), o da bu kaydı siler. Yeni
+ * kurulan ya da kayıttan yüklenen maç kayıtlı değildir: ilk eşitleme her zaman bütün oyunculara bakar.
+ */
+const synced = new WeakSet<MatchState>();
+
+export function markStintsDirty(ms: MatchState): void {
+  synced.delete(ms);
+}
+
 /** Her eylemden sonra çağrılır: mevkisi değişen (giren, çıkan, kayan) oyuncunun süresini kapatır / açar. */
 export function syncStints(ms: MatchState): void {
+  if (synced.has(ms)) return;
+  synced.add(ms);
   for (const p of ms.players) {
     const pos = currentPos(ms, p);
     if (pos === p.stintPos) continue;

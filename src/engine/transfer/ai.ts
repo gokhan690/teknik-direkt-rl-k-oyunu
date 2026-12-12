@@ -11,7 +11,7 @@ import { wageBill } from '../finance/finance';
 import { sellNeeded } from '../finance/owner';
 import type { Club, DealTerms, GameState, Offer, Player } from '../model/state';
 import { GROUP_COUNT, GROUP_MIN, GROUP_TARGET, groupCounts, groupOf, rankInSquad } from '../player/groups';
-import { roundMoney } from '../player/value';
+import { roundMoney, withHeldFixtures } from '../player/value';
 import { addInboxItem } from '../sim/inbox';
 import { findPlayer, squadOf } from '../world/lookup';
 import { choose } from './choice';
@@ -459,6 +459,11 @@ export function aiDeadlineBid(state: GameState, rng: Rng, club: Club): boolean {
  * yanıtlanması. Kullanıcının dikkatini gerektiren bir şey olduysa true döner.
  */
 export function transferDay(state: GameState): boolean {
+  // Gün içindeki her transfer oyuncuyu yeniden değerler: fikstür kısmı bir kez taranır (bkz. withHeldFixtures).
+  return withHeldFixtures(state, () => runTransferDay(state));
+}
+
+function runTransferDay(state: GameState): boolean {
   let attention = false;
   const rng = deriveRng(state.meta.seed, 'transfer', state.today);
   const open = isWindowOpen(state);

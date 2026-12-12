@@ -35,20 +35,29 @@ export function pickLineup(
 
   const fill = (pool: readonly Player[]) => {
     // Açgözlü atama: her adımda (boş mevki, oyuncu) çiftleri içinde en yüksek puanlıyı yerleştir.
+    // Puan seçim boyunca değişmez (oyuncu ve mevki sabit): her (mevki, oyuncu) çifti bir kez hesaplanır.
+    const slots = tactic.slots.length;
+    const n = pool.length;
+    const taken = pool.map((p) => used.has(p.id));
+    const table = new Array<number>(slots * n).fill(NaN);
     for (;;) {
       let bestSlot = -1;
       let best: Player | null = null;
       let bestScore = -1;
-      for (let i = 0; i < tactic.slots.length; i++) {
+      for (let i = 0; i < slots; i++) {
         const slot = tactic.slots[i]!;
         if (slot.player !== null) continue;
-        for (const p of pool) {
-          if (used.has(p.id)) continue;
+        for (let j = 0; j < n; j++) {
+          if (taken[j]) continue;
           // Kaleci yalnızca kaleye, saha oyuncusu yalnızca sahaya (zorunlu kalmadıkça).
-          const score = selectionScore(p, slot.pos);
+          let score = table[i * n + j]!;
+          if (score !== score) {
+            score = selectionScore(pool[j]!, slot.pos);
+            table[i * n + j] = score;
+          }
           if (score > bestScore) {
             bestScore = score;
-            best = p;
+            best = pool[j]!;
             bestSlot = i;
           }
         }
@@ -56,6 +65,7 @@ export function pickLineup(
       if (best === null) return;
       tactic.slots[bestSlot]!.player = best.id;
       used.add(best.id);
+      for (let j = 0; j < n; j++) if (pool[j]!.id === best.id) taken[j] = true;
     }
   };
 

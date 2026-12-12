@@ -15,6 +15,7 @@ import { A, P, POS_LINE } from '../model/attrs';
 import { familiarity } from '../player/rating';
 import { ROLES } from '../tactics/roles';
 import { pressFreshness, slotShape } from '../tactics/shape';
+import { markStintsDirty } from './stints';
 import type { MatchState } from './types';
 
 export const ZONES = 18;
@@ -75,11 +76,38 @@ export interface TeamCache {
 
 const caches = new WeakMap<MatchState, [TeamCache, TeamCache]>();
 
-function mix(a: readonly number[], m: number, parts: readonly number[]): number {
+/** Bileşik becerinin çarpansız toplamı; beceri = toplam × çarpan. */
+function mixSum(a: readonly number[], parts: readonly number[]): number {
   let sum = 0;
   for (let i = 0; i < parts.length; i += 2) sum += a[parts[i]!]! * parts[i + 1]!;
-  return sum * m;
+  return sum;
 }
+
+/**
+ * Oyuncu başına çarpansız bileşik beceriler. Maç içinde özellikler değişmez (maç oyuncusu kendi kopyasını taşır),
+ * harita ise her kondisyon diliminde yeniden kurulur: toplamlar maç başına bir kez hesaplanır. Sonuç aynıdır,
+ * çünkü beceri her zaman aynı sırayla toplanan değerin çarpanla çarpımıdır.
+ */
+const rawSkills = new WeakMap<MatchState, (Float64Array | undefined)[]>();
+
+function rawOf(ms: MatchState, index: number): Float64Array {
+  let list = rawSkills.get(ms);
+  if (!list) {
+    list = [];
+    rawSkills.set(ms, list);
+  }
+  let raw = list[index];
+  if (!raw) {
+    raw = new Float64Array(SK_COUNT);
+    const attrs = ms.players[index]!.attrs;
+    for (let k = 0; k < SK_COUNT; k++) raw[k] = mixSum(attrs, MIX[k]!);
+    list[index] = raw;
+  }
+  return raw;
+}
+
+/** Bir takım haritasının bütün dizileri tek bellek bloğunda (her yeniden kurulumda tek ayırma). */
+const CACHE_LEN = SK_COUNT * SLOTS + 2 * ZONES * SLOTS + 4 * ZONES + 9 * SLOTS;
 
 const MIX: readonly (readonly number[])[] = [
   /* pass  */ [A.passing, 0.5, A.vision, 0.2, A.decisions, 0.15, A.composure, 0.15],
@@ -106,26 +134,33 @@ function build(ms: MatchState, side: number): TeamCache {
   const M = BALANCE.match;
   const team = ms.teams[side]!;
   const t = team.tactic;
+  const buffer = new ArrayBuffer(CACHE_LEN * 8);
+  let offset = 0;
+  const take = (length: number): Float64Array => {
+    const view = new Float64Array(buffer, offset * 8, length);
+    offset += length;
+    return view;
+  };
   const cache: TeamCache = {
-    sk: new Float64Array(SK_COUNT * SLOTS),
-    atkW: new Float64Array(ZONES * SLOTS),
-    defW: new Float64Array(ZONES * SLOTS),
-    atkSum: new Float64Array(ZONES),
-    defSum: new Float64Array(ZONES),
-    shoot: new Float64Array(SLOTS).fill(1),
-    dribble: new Float64Array(SLOTS).fill(1),
-    cross: new Float64Array(SLOTS).fill(1),
-    through: new Float64Array(SLOTS).fill(1),
-    long: new Float64Array(SLOTS).fill(1),
-    target: new Float64Array(SLOTS).fill(1),
-    box: new Float64Array(SLOTS),
-    transSum: new Float64Array(ZONES),
-    brokenSum: new Float64Array(ZONES),
+    sk: take(SK_COUNT * SLOTS),
+    atkW: take(ZONES * SLOTS),
+    defW: take(ZONES * SLOTS),
+    atkSum: take(ZONES),
+    defSum: take(ZONES),
+    shoot: take(SLOTS).fill(1),
+    dribble: take(SLOTS).fill(1),
+    cross: take(SLOTS).fill(1),
+    through: take(SLOTS).fill(1),
+    long: take(SLOTS).fill(1),
+    target: take(SLOTS).fill(1),
+    box: take(SLOTS),
+    transSum: take(ZONES),
+    brokenSum: take(ZONES),
     pressers: 0,
     runPull: 1,
     guard: 0,
-    ay: new Float64Array(SLOTS),
-    expo: new Float64Array(SLOTS),
+    ay: take(SLOTS),
+    expo: take(SLOTS),
   };
   const V = M.move;
   const T = M.trans;
@@ -145,7 +180,8 @@ function build(ms: MatchState, side: number): TeamCache {
     const morale = 1 - M.moraleEffect / 2 + M.moraleEffect * (player.morale / 100);
     const m = familiarity(player.fam[pos]!) * cond * morale * player.form * home;
 
-    for (let k = 0; k < SK_COUNT; k++) cache.sk[k * SLOTS + slot] = mix(player.attrs, k === SK.aggr ? 1 : m, MIX[k]!);
+    const raw = rawOf(ms, index);
+    for (let k = 0; k < SK_COUNT; k++) cache.sk[k * SLOTS + slot] = raw[k]! * (k === SK.aggr ? 1 : m);
     if (pos === P.GK) {
       // Kalecinin oyun kurması dağıtım özelliğine dayanır.
       cache.sk[SK.pass * SLOTS + slot] = (player.attrs[A.distribution]! * 0.6 + player.attrs[A.passing]! * 0.2 + player.attrs[A.decisions]! * 0.2) * m;
@@ -255,4 +291,5 @@ export function cacheOf(ms: MatchState): [TeamCache, TeamCache] {
 /** Kadro, taktik veya kondisyon değişince çağrılır. */
 export function invalidateCache(ms: MatchState): void {
   caches.delete(ms);
+  markStintsDirty(ms);
 }

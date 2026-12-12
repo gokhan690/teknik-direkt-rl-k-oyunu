@@ -980,6 +980,17 @@ Görevler (kullanıcının 15 bölümlük talimatı; parçalar ayrı çalışıl
 - **e2e (V2 sonrası).** "kupalar" ve "yalnız kendi ülkem" testleri yeni düzene uyduruldu: seçicide kıta havuzunun 27
   ligi de var (altı ülke 39, kupa kipi 34), her ülkede yükselme play-off'u (21 kupa), kıta kupasında tek ön eleme turu +
   lig aşaması + play-off, son 16, çeyrek, yarı final, final (6 tur), ülke sıralamasında 33 ülke. Toplam 15/15.
+- **Hızlandırma (V2 sonrası).** CI'da "hızlı mod: en yavaş hafta" 528 ms sınırını aştı (542 ve 534 ms). Kök neden:
+  10 sezonluk ölçümde bot menajer 2029 ve 2030'da kovulup yalnız yurt dışından teklif alıyor; geçtiği ülkeler tam
+  motora giriyor (`world.active` 1 → 3 ülke) ve son altı sezon üç ülkeli dünyayla ölçülüyor (gerçek hızlı modda en
+  yavaş hafta 142–220 ms). Sonucu değiştirmeyen hızlandırmalar (durum özetleri ve dondurulmuş değerler aynı):
+  maç haritasında (`match/prepare`) oyuncunun bileşik beceri toplamları maç başına bir kez, dizileri tek bellek
+  bloğunda; mevki süresi eşitlemesi (`syncStints`) yalnız kadro ya da taktik değişince; kadro seçiminde (`pickLineup`)
+  her (mevki, oyuncu) puanı bir kez; günün transferleri boyunca piyasa bağlamının fikstür kısmı bir kez
+  (`withHeldFixtures`), tek oyuncunun değerlemesi yalnız kendi dönemlerini tarar; yaş hesabı nesnesiz, günün anahtarı
+  önbellekte; dinamiklerin sıralamalarında puan bir kez. Ölçüm (üç ülkeli dünya, 2 sezon, aynı makinede eskisiyle
+  sırayla): ortalama hafta 128–130 → 93–95 ms, en yavaş hafta 308–346 → 245–254 ms (≈ %27).
+  **Açık:** hızlı mod ölçümü, bot yurt dışına geçtiğinde çok ülkeli dünyayı ölçmeye devam ediyor.
 
 
 ---

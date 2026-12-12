@@ -60,8 +60,15 @@ function seasonStart(season: number): Day {
   return fromYmd(season, 7, 1);
 }
 
-/** Dünyanın değerlemeye giren bilgisi; `season` verilirse o sezonun maçları ve dönemleri (sezon devrinde biten sezon). */
-export function marketContext(state: GameState, season = state.season): MarketContext {
+/** Bağlamın fikstürden gelen kısmı: kulüp başına oynanan ve toplam lig maçı, maç günleri. */
+interface FixtureMarket {
+  played: number[];
+  total: number[];
+  leagueDays: Day[][];
+  allDays: Day[][];
+}
+
+function fixtureMarket(state: GameState, season: number): FixtureMarket {
   const played = new Array<number>(state.clubs.length).fill(0);
   const total = new Array<number>(state.clubs.length).fill(0);
   for (const comp of state.comps) {
@@ -87,14 +94,53 @@ export function marketContext(state: GameState, season = state.season): MarketCo
   }
   for (const days of leagueDays) days.sort((a, b) => a - b);
   for (const days of allDays) days.sort((a, b) => a - b);
-  return { played, total, heat: state.transfers.heat, leagueDays, allDays, stints: seasonStints(state, start, end) };
+  return { played, total, leagueDays, allDays };
+}
+
+/** `withHeldFixtures` süresince fikstür kısmı (ilk kullanımda) bir kez kurulur. */
+let heldFixtures: { state: GameState; season: number; part: FixtureMarket | null } | null = null;
+
+/** Dünyanın değerlemeye giren bilgisi; `season` verilirse o sezonun maçları ve dönemleri (sezon devrinde biten sezon). */
+export function marketContext(state: GameState, season = state.season): MarketContext {
+  return buildContext(state, season, -1);
+}
+
+/**
+ * `only` ≥ 0 ise dönemler yalnız o oyuncu için çıkarılır: tek oyuncunun değerlemesi (`valueOf`) bağlamdan yalnız
+ * kendi dönemlerini okur ve bir oyuncunun dönem listesi öbür oyuncuların kayıtlarından bağımsızdır.
+ */
+function buildContext(state: GameState, season: number, only: number): MarketContext {
+  let part: FixtureMarket;
+  if (heldFixtures !== null && heldFixtures.state === state && heldFixtures.season === season) {
+    part = heldFixtures.part ??= fixtureMarket(state, season);
+  } else part = fixtureMarket(state, season);
+  const { played, total, leagueDays, allDays } = part;
+  return {
+    played, total, heat: state.transfers.heat, leagueDays, allDays,
+    stints: seasonStints(state, seasonStart(season), seasonStart(season + 1), only),
+  };
+}
+
+/**
+ * `fn` süresince bağlamın fikstür kısmı her `marketContext` çağrısında baştan taranmaz. Yalnızca maç oynatmayan
+ * işler için (ör. günün transferleri): oynanan maçlar ve lig tabloları değişmez; transfer geçmişi (dönemler) ve emsal
+ * çarpanı ise her çağrıda güncel okunur, bu yüzden sonuç her çağrıda baştan kurulanla aynıdır.
+ */
+export function withHeldFixtures<T>(state: GameState, fn: () => T): T {
+  const prev = heldFixtures;
+  heldFixtures = { state, season: state.season, part: null };
+  try {
+    return fn();
+  } finally {
+    heldFixtures = prev;
+  }
 }
 
 /** Sezonun kulüp değişikliklerinden oyuncu başına dönemler (transfer geçmişi sezon başında boşalır). */
-function seasonStints(state: GameState, start: Day, end: Day): Map<number, Stint[]> {
+function seasonStints(state: GameState, start: Day, end: Day, only = -1): Map<number, Stint[]> {
   const out = new Map<number, Stint[]>();
   for (const t of state.transfers.history) {
-    if (t.day < start || t.day >= end || t.from === t.to) continue;
+    if ((only >= 0 && t.player !== only) || t.day < start || t.day >= end || t.from === t.to) continue;
     let list = out.get(t.player);
     if (!list) {
       list = [{ club: t.from, from: start }];
@@ -300,7 +346,7 @@ export function marketValue(player: Player, today: Day, ctx: MarketContext = NEU
 
 /** Dünyanın bugünkü haliyle piyasa tahmini (tek oyuncu için; toplu güncellemede `marketContext` bir kez kurulur). */
 export function valueOf(state: GameState, player: Player): number {
-  return marketValue(player, state.today, held !== null && held.state === state ? held.ctx : marketContext(state));
+  return marketValue(player, state.today, held !== null && held.state === state ? held.ctx : buildContext(state, state.season, player.id));
 }
 
 let held: { state: GameState; ctx: MarketContext } | null = null;
