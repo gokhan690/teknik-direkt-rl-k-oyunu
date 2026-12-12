@@ -11,7 +11,7 @@ import { bestPosition, ratingAt } from '../player/rating';
 import { activeBan, SCOPE_LEAGUE } from '../player/stats';
 import { marketContext, valueBand } from '../player/value';
 import { ROLES, ROLES_BY_POS } from '../tactics/roles';
-import { isInterested, openingAsk, reservationFor, standardTerms } from '../transfer/contract';
+import { isInterested, openingAsk, reservationFor, standardTerms, wageDemandFor } from '../transfer/contract';
 import { askingPrice, foreignCount, foreignLimit, hasForeignRoom, isWindowOpen, ownerOf } from '../transfer/market';
 import { releaseCost } from '../transfer/offers';
 import { findPlayer, squadOf } from '../world/lookup';
@@ -328,6 +328,11 @@ export interface SearchArgs {
   maxAge?: number;
   minOvr?: number;
   maxValue?: number;
+  /**
+   * Bütçeme uyanlar: değeri transfer bütçesini (serbest oyuncuda bonservis yoktur) ve kulübe göre haftalık maaş
+   * beklentisi maaş payını (maaş bütçesi − maaş yükü) aşmayanlar.
+   */
+  affordable?: boolean;
   /** 'all' | 'free' | 'listed' | 'shortlist' */
   scope?: string;
   /** Uyruk: 'home' kulübün ülkesinden, 'foreign' yabancı. */
@@ -349,7 +354,10 @@ export function searchView(state: GameState, args: SearchArgs): SearchView {
   const user = state.user.clubId;
   const text = args.text ? fold(args.text.trim()) : '';
   const shortlist = new Set(state.transfers.shortlist);
-  const home = state.clubs[user]!.nation;
+  const club = state.clubs[user]!;
+  const home = club.nation;
+  const budget = Math.max(0, club.fin.transferBudget);
+  const wageRoom = args.affordable ? club.fin.wageBudget - wageBill(state, club) : 0;
   const matches: Player[] = [];
   for (const p of state.players) {
     if (p.clubId === user) continue;
@@ -361,6 +369,8 @@ export function searchView(state: GameState, args: SearchArgs): SearchView {
     if (args.maxValue !== undefined && p.value > args.maxValue) continue;
     if (args.maxAge !== undefined && ageOn(p.birth, state.today) > args.maxAge) continue;
     if (text.length > 0 && !fold(`${p.first} ${p.last}`).includes(text)) continue;
+    // Pahalı denetim en sonda: maaş beklentisi kulübün ödeme gücüne ve oyuncunun şimdiki kulübüne göre hesaplanır.
+    if (args.affordable && ((p.clubId !== null && p.value > budget) || wageDemandFor(state, p, club) > wageRoom)) continue;
     matches.push(p);
   }
   let rows = matches.map((p) => playerRow(state, p));

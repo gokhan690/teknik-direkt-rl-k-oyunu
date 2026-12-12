@@ -745,7 +745,7 @@
       "value": "Değer",
       "age": "Yaş"
     },
-    "affordable": "Yalnızca bütçeme uyanlar ({{budget}})",
+    "affordable": "Yalnızca bütçeme uyanlar (bonservis ≤ {{budget}}, maaş ≤ {{wage}}/hf)",
     "incoming": "Oyuncularıma gelen teklifler",
     "outgoing": "Yaptığım teklifler",
     "noIncoming": "Oyuncularına gelen teklif yok.",

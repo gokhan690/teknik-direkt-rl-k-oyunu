@@ -924,6 +924,9 @@ Sonuç notları:
 - Gerçekçilik paketi (`cfd58af`, şema v16) sonrası iki e2e adımı oyunun kurallarına uyduruldu: kıta kadro listesi lig
   aşamasının kurasıyla kurulduğu için test eylüle kadar oynayıp listeyi orada açar (sezon başında liste yoktur); serbest
   oyuncu imzasında "bütçeme uyanlar" süzgeci açılır (küçük kulübün maaş payı değeri yüksek serbestlere yetmez).
+- Transfer araması "bütçeme uyanlar" süzgeci (kullanıcı isteği): artık motorda (`SearchArgs.affordable`). Değer transfer
+  bütçesine (serbest oyuncuda bonservis yok, değer bakılmaz) ve kulübe göre maaş beklentisi (`wageDemandFor`) maaş
+  payına (maaş bütçesi − maaş yükü) sığmalı. Etiket iki sınırı da gösterir.
 
 
 ---

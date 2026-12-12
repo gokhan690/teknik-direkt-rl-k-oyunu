@@ -40,14 +40,16 @@ function Search() {
   });
   const [columns, setColumns] = useState<ColumnSet>('general');
   const [open, setOpen] = useState(false);
-  const budget = useQuery('offers')?.transferBudget ?? 0;
+  const money = useQuery('offers');
+  const budget = money?.transferBudget ?? 0;
+  const wageRoom = money ? money.wageBudget - money.wageBill : 0;
 
   const args: SearchArgs = { scope: filters.scope, sort: filters.sort, limit: 60 };
   if (text.trim().length >= 2) args.text = text.trim();
   if (filters.group >= 0) args.group = filters.group;
   if (filters.maxAge > 0) args.maxAge = filters.maxAge;
   if (filters.minOvr > 0) args.minOvr = filters.minOvr;
-  if (filters.affordable) args.maxValue = budget;
+  if (filters.affordable) args.affordable = true;
   if (filters.origin !== 'all') args.origin = filters.origin;
   const result = useQuery('search', args);
   const active = filters.scope !== 'all' || filters.origin !== 'all' || filters.sort !== 'ovr' || filters.group >= 0 || filters.maxAge > 0 || filters.minOvr > 0 || filters.affordable;
@@ -159,7 +161,7 @@ function Search() {
             />
           </div>
           <CheckRow checked={filters.affordable} onChange={(affordable) => setFilters({ ...filters, affordable })} testId="only-affordable">
-            {t('transfers.affordable', { budget: formatMoney(t, budget) })}
+            {t('transfers.affordable', { budget: formatMoney(t, budget), wage: formatMoney(t, Math.max(0, wageRoom)) })}
           </CheckRow>
           <Button variant="primary" block className="h-12" onClick={() => setOpen(false)}>
             {t('common.apply')}

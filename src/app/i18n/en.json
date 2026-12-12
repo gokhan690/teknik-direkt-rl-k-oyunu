@@ -745,7 +745,7 @@
       "value": "Value",
       "age": "Age"
     },
-    "affordable": "Only within my budget ({{budget}})",
+    "affordable": "Only within my budget (fee ≤ {{budget}}, wage ≤ {{wage}}/wk)",
     "incoming": "Offers for my players",
     "outgoing": "My offers",
     "noIncoming": "No offers for your players.",
