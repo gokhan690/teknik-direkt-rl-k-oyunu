@@ -71,18 +71,24 @@ describe('piyasa tahmini: herkesin gördüğü bilgiden doğar', () => {
     // Bedel / tahmin oranı, herkesin gördüğü güç ve yaşla açıklanmayan potansiyelle ilişkili değildir: gözlemci fiyattan
     // potansiyeli çözemez. (Ham "pa − ca" korelasyonu ca üzerinden görünür güce bağlıdır; kaynaklı kadrolarla genç
     // üretilmiş oyuncu oranı değişince ham değer ~0.10'dan ~0.15'e çıkar, kısmi korelasyon ise ~0.08'den ~0.02'ye iner.)
+    // Sözleşmenin kalan süresi de herkesin gördüğü bilgidir ve bedele girer: federasyon sözleşme kayıtlarıyla (veri
+    // 2026.12.3) gerçek kadrolarda yüksek potansiyelli gençlerin sözleşmesi uzundur (yalnız güç ve yaşa göre kısmi
+    // korelasyon 0,117; kalan süre de eklenince 0,056).
     const pas: number[] = [];
     const cas: number[] = [];
     const ages: number[] = [];
+    const left: number[] = [];
     const ys: number[] = [];
     for (const p of g.players) {
       if (p.clubId === null || p.clubId === g.user.clubId || ageOn(p.birth, g.today) > 23 || p.value <= 0) continue;
       pas.push(p.pa);
       cas.push(p.ca);
       ages.push(ageOn(p.birth, g.today));
+      left.push((p.contract?.end ?? g.today) - g.today);
       ys.push(askingPrice(g, p) / p.value);
     }
-    expect(Math.abs(correlation(residual(pas, [cas, ages]), residual(ys, [cas, ages])))).toBeLessThan(0.1);
+    const seen = [cas, ages, left];
+    expect(Math.abs(correlation(residual(pas, seen), residual(ys, seen)))).toBeLessThan(0.1);
   });
 
   it('yaş, mevki, süre ve performans değeri değiştirir', () => {

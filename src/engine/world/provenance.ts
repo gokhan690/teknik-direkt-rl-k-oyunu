@@ -11,13 +11,13 @@ export function withProvenance(pack: DataPack, entry: PackSquadPlayer, data: Pla
   for (const fact of data.facts) {
     const src = entry.facts?.[fact.field as PackFactField]?.src;
     if (src === undefined) continue;
-    const url = packRecordUrl(pack, src, entry.sid);
+    const url = packRecordUrl(pack, src, entry);
     if (url !== null) fact.url = url;
     const kind = packSource(pack, src)?.kind;
     if (kind !== undefined) fact.kind = kind;
   }
   if (data.deal && entry.deal) {
-    const url = packRecordUrl(pack, entry.deal.src, entry.sid);
+    const url = packRecordUrl(pack, entry.deal.src, entry);
     if (url !== null) data.deal.url = url;
     const kind = packSource(pack, entry.deal.src)?.kind;
     if (kind !== undefined) data.deal.kind = kind;

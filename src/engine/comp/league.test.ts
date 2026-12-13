@@ -238,9 +238,11 @@ describe('sezon: ikili averaj ve yükselme play-off\'u', () => {
 
   it('kayıtlı senaryo: kullanıcı play-off\'a kalır, yarı finali ve finali kazanıp üst lige çıkar', () => {
     // Tohum aranır: kullanıcının kulübü ligi 3–6. sırada bitirsin (kovulmadan). Bulunan oyun olduğu gibi kullanılır.
-    // Arama, maç motoru en son değiştiğinde bulunan tohumdan başlar (oyun planları: 'playoff-kullanici' dizisinin 16.'sı).
+    // Arama, dünya en son değiştiğinde bulunan tohumdan başlar (oyun planları: 'playoff-kullanici' dizisinin 16.'sı;
+    // V3 gerçek kadrolarıyla onun 4.'sü; gizli potansiyelin kulüp tahminiyle okunmasıyla onun 22.'si; şema 18'in 54
+    // özelliği, alışkanlıkları ve maç motoru bağlantılarıyla onun 29.'su).
     let found: GameState | null = null;
-    findSeed('playoff-kullanici-16', (seed) => {
+    findSeed('playoff-kullanici-16-4-22-29', (seed) => {
       const game = newGame(seed, 18);
       const league = game.comps.find((c) => c.tier === 2)!;
       let guard = 0;

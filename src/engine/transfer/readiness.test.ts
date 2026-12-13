@@ -100,7 +100,10 @@ describe('kayıtlı transfer: son gün as stopere gelen teklif', () => {
     const club = g.clubs[USER]!;
     weakenBench(g, club);
     // Sahne cezaya bağlı kalmasın: as stoper 60. günde cezalıysa ilk 11'e hiç girmez, satışı 11'i değiştirmez.
-    for (const p of squadOf(g, club)) p.susp = p.susp.map(() => 0);
+    for (const p of squadOf(g, club)) {
+      p.susp = p.susp.map(() => 0);
+      p.suspRed = p.suspRed.map(() => 0); // kırmızı kart payı cezanın parçasıdır: ceza silinince o da silinir
+    }
     // Sahne o günkü teklif kutusuna da bağlı kalmasın: kullanıcı bekleyen gelen teklifleri reddetmiş. (YZ, bekleyen iki
     // teklif varken son gün teklifi yapmaz; birleşik dünyada 60. günde iki teklif bekliyordu.)
     for (const o of g.transfers.offers) if (o.to === USER && o.from !== USER && o.status === 'pending') respondOffer(g, o.id, false);

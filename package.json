@@ -15,6 +15,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "balance": "vitest run --config vitest.balance.config.ts",
+    "audit:data": "DENETIM_RAPOR=docs/VERI-DENETIM.md vitest run tests/veri/denetim.test.ts",
+    "audit:effects": "ETKI_RAPOR=docs/V3-ETKI-RAPORU.md vitest run tests/veri/etki.test.ts",
     "e2e": "playwright test",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
     "android:sync": "npm run build && cap sync android"

@@ -26,6 +26,8 @@ import { A, H } from '../model/attrs';
 import type { MatchState } from '../match/types';
 import type { Club, Fixture, GameState, ScheduledEvent } from '../model/state';
 import { developPlayer, retrainPlayer } from '../player/develop';
+import { trainHabit } from '../player/habits';
+import { settling } from '../player/personality';
 import { ILLNESS, INJURIES, injuryDays, pickInjuryKind } from '../player/injury';
 import { marketContext, marketValue } from '../player/value';
 import { transferDay } from '../transfer/ai';
@@ -86,7 +88,9 @@ function nightly(state: GameState): void {
       const regime = p.clubId === null ? 1 : state.clubs[p.clubId]!.regime.intensity;
       // Ağır maçtan sonraki ilk geceler toparlanma yavaştır.
       const heavy = p.played > 0 && today - p.played <= S.slowNights ? S.slowRecovery : 1;
-      const gain = S.recovery * heavy * (0.6 + (0.4 * p.attrs[A.stamina]!) / 100) * (p.injury !== null ? 0.5 : 1) * TR.recovery[regime]!;
+      // Toparlanma: doğal kondisyon (V3) ağır basar, dayanıklılık da katkı verir.
+      const fitness = p.attrs[A.naturalFitness]! * 0.6 + p.attrs[A.stamina]! * 0.4;
+      const gain = S.recovery * heavy * (0.6 + (0.4 * fitness) / 100) * (p.injury !== null ? 0.5 : 1) * TR.recovery[regime]!;
       p.cond = Math.min(100, Math.round(p.cond + gain));
     }
   }
@@ -120,6 +124,8 @@ function weekly(state: GameState): void {
   coolHeat(state);
   const market = marketContext(state);
   const camp = inPreSeason(state.today);
+  // Alışkanlık antrenmanı (V3) kendi RNG akışını kullanır.
+  const habitRng = deriveRng(state.meta.seed, 'habit', state.today);
   for (const p of state.players) {
     const before = p.clubId === user ? attrTotal(p.attrs) : 0;
     const learning = p.retrain;
@@ -127,9 +133,13 @@ function weekly(state: GameState): void {
       addInboxItem(state, 'inbox.retrained', { player: fullName(p), learned: learning }, { t: 'player', id: p.id });
     }
     const club = p.clubId === null ? null : state.clubs[p.clubId]!;
+    const drill = p.habitTrain;
+    if (drill && trainHabit(habitRng, p, state.today, club ? club.training : 0) && p.clubId === user) {
+      addInboxItem(state, drill.learn ? 'inbox.habitLearned' : 'inbox.habitDropped', { player: fullName(p), habit: drill.habit }, { t: 'player', id: p.id });
+    }
     const level = club ? club.regime.intensity : 1;
     const plan = club ? { rate: TR.growth[level]! * coach[club.id]!, team: club.regime.focus, own: p.focus } : undefined;
-    developPlayer(rng, p, state.today, club ? club.training : 0, plan);
+    developPlayer(rng, p, state.today, club ? club.training : 0, plan, settling(state, p, club));
     if (p.clubId === user) {
       const d = attrTotal(p.attrs) - before;
       if (d !== 0) log.push({ id: p.id, d });

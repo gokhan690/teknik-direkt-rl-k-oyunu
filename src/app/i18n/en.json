@@ -242,14 +242,14 @@
   "attr": {
     "finishing": "Finishing",
     "longShots": "Long shots",
-    "passing": "Passing",
+    "passing": "Short passing",
     "crossing": "Crossing",
     "dribbling": "Dribbling",
     "firstTouch": "First touch",
     "tackling": "Tackling",
     "marking": "Marking",
     "heading": "Heading",
-    "setPieces": "Set pieces",
+    "setPieces": "Free kicks",
     "decisions": "Decisions",
     "composure": "Composure",
     "positioning": "Positioning",
@@ -258,7 +258,7 @@
     "workRate": "Work rate",
     "teamwork": "Teamwork",
     "aggression": "Aggression",
-    "pace": "Pace",
+    "pace": "Top speed",
     "acceleration": "Acceleration",
     "stamina": "Stamina",
     "strength": "Strength",
@@ -268,7 +268,32 @@
     "handling": "Handling",
     "oneOnOnes": "One-on-ones",
     "aerial": "Aerial command",
-    "distribution": "Distribution"
+    "distribution": "Distribution",
+    "shotPower": "Shot power",
+    "ballControl": "Ball control",
+    "longPassing": "Long passing",
+    "throughBalls": "Through balls",
+    "penalties": "Penalties",
+    "corners": "Corners",
+    "slidingTackle": "Sliding tackle",
+    "technique": "Technique",
+    "balance": "Balance",
+    "naturalFitness": "Natural fitness",
+    "physicality": "Physical duels",
+    "concentration": "Concentration",
+    "leadership": "Leadership",
+    "flair": "Flair",
+    "bravery": "Bravery",
+    "anticipation": "Anticipation",
+    "determination": "Determination",
+    "discipline": "Tactical discipline",
+    "pressure": "Performance under pressure",
+    "commandCrosses": "Command of area",
+    "gkPositioning": "Positioning (GK)",
+    "rushingOut": "Rushing out",
+    "footwork": "Playing with feet",
+    "penaltySaving": "Penalty saving",
+    "injuryProne": "Injury proneness"
   },
   "pos": {
     "GK": "GK",
@@ -679,6 +704,14 @@
         "shape": "{{m}}' {{formation}} · {{plan}}",
         "rival": "Opponent's plan"
       }
+    },
+    "habitNote": {
+      "title": "Habits and instructions",
+      "clash": "{{player}}: the “{{habit}}” habit goes against the instruction — follows instructions {{obey}}%",
+      "agree": "{{player}}: the “{{habit}}” habit reinforces the instruction",
+      "fit": "{{player}}: “{{habit}}” suits the team plan",
+      "misfit": "{{player}}: “{{habit}}” clashes with the team plan",
+      "more": "+{{count}} more notes"
     }
   },
   "problem": {
@@ -694,7 +727,7 @@
     "bench": "Invalid bench."
   },
   "player": {
-    "bio": "Age {{age}} · {{nation}} · {{height}} cm · {{foot}}",
+    "bio": "Age {{age}} · {{nation}} · {{height}} cm · {{weight}} kg · {{foot}}",
     "sections": "Player sections",
     "tab": {
       "attrs": "Attributes",
@@ -845,6 +878,7 @@
         "nat": "Nationality",
         "pos": "Position",
         "height": "Height",
+        "weight": "Weight",
         "foot": "Foot",
         "club": "Club"
       },
@@ -891,7 +925,23 @@
       "rateValue": "€1 = {{rate}} {{cur}} · rate date {{date}}",
       "rateUndated": "€1 = {{rate}} {{cur}} · rate date unknown",
       "seasonDisclosed": "Disclosed wage for {{season}}",
-      "notInForce": "This disclosure belongs to the player's previous contract. The player has since signed a new one; the wage and terms in force are in the contract section above, and the schedule in this disclosure no longer applies."
+      "notInForce": "This disclosure belongs to the player's previous contract. The player has since signed a new one; the wage and terms in force are in the contract section above, and the schedule in this disclosure no longer applies.",
+      "press": "Press confirmation",
+      "pressHint": "Matches the encyclopedia; not verified by an official source.",
+      "bio": {
+        "title": "Biography",
+        "no": "Shirt number",
+        "since": "Joined club",
+        "nat2": "Second nationality",
+        "intl": "Senior caps: {{caps}}, {{goals}} goals",
+        "youth": "Youth caps: {{count}}",
+        "career": "Senior career",
+        "years": "{{from}}–{{to}}",
+        "yearsOpen": "{{from}}–",
+        "apps": "{{apps}} apps · {{goals}} goals",
+        "loan": "loan",
+        "otherClub": "club outside the pack"
+      }
     },
     "rating": {
       "overall": "Overall ({{pos}})",
@@ -903,7 +953,14 @@
       "hint": "Overall is shown 1–99 and attributes 1–20, on the same scale in every league. Overall is the weighted average of the attributes the main position values: an average of 10 gives 65, 15 gives 85. Position fit and role fit are shown separately."
     },
     "awayDays": "International leave · days: {{count}}",
-    "awayDetail": "On international leave · back in days: {{count}}"
+    "awayDetail": "On international leave · back in days: {{count}}",
+    "habits": "Habits",
+    "habitsNone": "No notable habits.",
+    "habitsHidden": "You need to know the player better (scouting) to see their habits.",
+    "habitsHint": "Habits change a player's tendencies in matches. If your instruction points the other way, a player with high tactical discipline follows it; one with low discipline does their own thing.",
+    "personality": "Personality",
+    "personalityHidden": "Get to know the player better (scout report) to see their personality.",
+    "personalityHint": "Personality affects contract talks, transfer decisions, development, the dressing room and match performance. A high money focus puts earnings first; a low one puts career and playing time first."
   },
   "stat": {
     "apps": "Apps",
@@ -1251,7 +1308,8 @@
       "coverageDate": "Source read on {{date}}; not a start-of-career (1 July) snapshot.",
       "coverageDateStart": "Source dated {{date}}.",
       "coverageNone": "{{name}}: no verified source, all squads are estimates.",
-      "coverageEurope": "European cups and other countries: no verified source, estimate."
+      "coveragePress": "{{name}}: squads checked against a press source (encyclopedia); unverified, ratings estimated.",
+      "coverageEurope": "Other clubs in the European cups: squads from a press source, ratings estimated."
     }
   },
   "finance": {
@@ -1281,9 +1339,17 @@
     "owner": {
       "title": "Owner and financial health",
       "kind": "Club owner",
-      "kinds": { "0": "Cautious: withdraws surplus, puts little in", "1": "Balanced", "2": "Investor: leaves most surplus, covers deficits" },
+      "kinds": {
+        "0": "Cautious: withdraws surplus, puts little in",
+        "1": "Balanced",
+        "2": "Investor: leaves most surplus, covers deficits"
+      },
       "stress": "Financial health",
-      "stresses": { "0": "Sound", "1": "Under pressure: wage budget frozen", "2": "Crisis: sales required" },
+      "stresses": {
+        "0": "Sound",
+        "1": "Under pressure: wage budget frozen",
+        "2": "Crisis: sales required"
+      },
       "mustSell": "Required sales still to raise",
       "euro": "Continental cup income this season",
       "prevEuro": "Last season's continental income (added to the wage budget)",
@@ -2132,6 +2198,14 @@
     "boardReview": {
       "title": "The board's season review",
       "body": "{{review}} Total {{total}}; board confidence is now {{confidence}}%."
+    },
+    "habitLearned": {
+      "title": "{{player}} has learned a new habit",
+      "body": "{{player}} now carries the habit \"{{habit}}\" from training into matches."
+    },
+    "habitDropped": {
+      "title": "{{player}} has dropped a habit",
+      "body": "{{player}} no longer shows the habit \"{{habit}}\"."
     }
   },
   "error": {
@@ -2209,7 +2283,8 @@
       "euroListClosed": "The continental list is closed for now and reopens in the winter transfer window.",
       "euroListMin": "At least 11 players must stay on the list.",
       "euroListFull": "The list is full; remove a player first.",
-      "rotation": "This rotation option cannot be applied right now."
+      "rotation": "This rotation option cannot be applied right now.",
+      "habitTraining": "This player cannot work on that habit right now."
     },
     "pack": {
       "invalid": "Invalid data pack ({{path}})."
@@ -2334,7 +2409,14 @@
     "retrain": "Position retraining",
     "retrainNone": "None",
     "retrainHint": "The player gets a little more used to the chosen position every week; young, versatile players and positions in the same line are learned faster.",
-    "retrainProgress": "Learning {{pos}} · {{value}}/20"
+    "retrainProgress": "Learning {{pos}} · {{value}}/20",
+    "habit": "Habit training",
+    "habitNone": "None",
+    "habitLearn": "Learn: {{habit}}",
+    "habitDrop": "Drop: {{habit}}",
+    "habitProgress": "{{habit}}: {{value}}%",
+    "habitRow": "{{habit}} {{value}}%",
+    "habitHint": "The player picks up or drops the chosen habit a little more every week. Young, professional, determined, disciplined and adaptable players learn faster; moves they are not suited to are hard to learn. A player carries at most 4 habits, and conflicting habits cannot be chosen."
   },
   "youth": {
     "summary": "U19 squad {{count}} / {{max}} · youth academy level {{level}}",
@@ -2913,7 +2995,8 @@
     "promise": "A promise made",
     "wantAway": "Desire to leave",
     "listed": "Being transfer listed",
-    "contract": "Contract uncertainty"
+    "contract": "Contract uncertainty",
+    "settling": "Settling into a new country"
   },
   "talk": {
     "topic": {
@@ -3422,6 +3505,63 @@
       "first": "First leg {{home}}–{{away}} · aggregate {{aggHome}}–{{aggAway}}",
       "normal": "Normal time {{home}}–{{away}}",
       "decider": "If it stays level: extra time, then penalties."
+    }
+  },
+  "habit": {
+    "cutsInside": "Cuts inside",
+    "hugsLine": "Hugs the line",
+    "runsBehind": "Runs in behind",
+    "backToGoal": "Plays with back to goal",
+    "shootsFromDistance": "Shoots from distance",
+    "shootsEarly": "Shoots at first chance",
+    "chipsKeeper": "Tries to chip the keeper",
+    "oneTouch": "Plays one-twos",
+    "riskyPasses": "Tries risky passes",
+    "dictatesTempo": "Dictates tempo",
+    "buildsFromBack": "Builds from the back",
+    "overlaps": "Overlaps often",
+    "lateRuns": "Arrives late in the box",
+    "tightMarking": "Marks tightly",
+    "slidingTackles": "Prefers sliding tackles",
+    "changesDirection": "Changes direction often",
+    "tightDribble": "Dribbles in tight spaces",
+    "holdsBall": "Holds on to the ball",
+    "switchesPlay": "Switches play",
+    "sweeperKeeper": "Sweeps behind the defence",
+    "pressesHard": "Presses hard",
+    "staysBack": "Stays back",
+    "getsForward": "Gets forward",
+    "divesIn": "Dives into tackles",
+    "runsWithBall": "Runs with the ball",
+    "playsSimple": "Plays it simple",
+    "crossesEarly": "Crosses early",
+    "attacksAerial": "Attacks aerial balls",
+    "triesTricks": "Tries tricks",
+    "placesShots": "Places shots",
+    "powerShots": "Shoots with power",
+    "dropsDeep": "Drops deep to get the ball",
+    "driftsWide": "Drifts wide",
+    "quickDistribution": "Distributes quickly",
+    "punchesBall": "Prefers punching",
+    "arguesWithReferee": "Argues with the referee"
+  },
+  "personality": {
+    "professionalism": "Professionalism",
+    "loyalty": "Loyalty",
+    "ambition": "Ambition",
+    "pressure": "Performance under pressure",
+    "bigMatches": "Big-match temperament",
+    "consistency": "Consistency",
+    "sportsmanship": "Sportsmanship",
+    "adaptability": "Adaptability",
+    "media": "Media handling",
+    "harmony": "Harmony with teammates",
+    "benchTolerance": "Tolerance of the bench",
+    "moneyFocus": "Money focus",
+    "band": {
+      "0": "Low",
+      "1": "Medium",
+      "2": "High"
     }
   }
 }

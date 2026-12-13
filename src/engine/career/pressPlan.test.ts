@@ -105,7 +105,7 @@ function heldAndConceded(seed: string): GameState | null {
 describe('§14 — plan değişikliği basına maçın gerçek kaydıyla yansır', () => {
   it("öndeyken Rölanti'ye geçip gol yiyen menajere plan sorulur; soru, not ve hafıza maç kaydıyla birebir", () => {
     let state: GameState | null = null;
-    findSeed('basin-plan-23', (seed) => (state = heldAndConceded(seed)) !== null, 40);
+    findSeed('basin-plan-23-19', (seed) => (state = heldAndConceded(seed)) !== null, 40);
     const g = state! as GameState;
     const report = g.lastMatch!;
     const side = report.clubs[0] === g.user.clubId ? 0 : 1;

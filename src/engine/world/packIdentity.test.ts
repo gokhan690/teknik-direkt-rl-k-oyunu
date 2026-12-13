@@ -6,7 +6,7 @@ import type { GameState, Player } from '../model/state';
 import { createGame } from '../sim/newGame';
 import { play } from '../testkit';
 import { PACK_GEN } from './packPlayer';
-import { startRoster } from './startRoster';
+import { worldRoster } from './worldgen';
 
 /**
  * A1 kabul testi: aynı veri sürümü ve başlangıç tarihiyle açılan kariyerlerde kayıtlı (paketten gelen) oyuncunun
@@ -67,14 +67,16 @@ function changed(base: Map<string, Row>, others: Map<string, Row>[], skip: reado
 
 /**
  * Beklenen sayılar paketten türetilir (eskiden 396 / 5078 / 5079 sabitleriydi): kaynakla işlenen her yeni geliş
- * (`move`, 1 Temmuz 2026'dan sonra) başlangıç dünyasındaki kayıtlı oyuncu sayısını değiştirir; sayı veriye bağlıdır,
- * sınanan kural (kayıtlı oyuncunun kararlılığı) değil.
+ * (`move`, 1 Temmuz 2026'dan sonra) ve kadro planına sığmayan adlı oyuncu (`worldRoster`, V3) başlangıç dünyasındaki
+ * kayıtlı oyuncu sayısını değiştirir; sayı veriye bağlıdır, sınanan kural (kayıtlı oyuncunun kararlılığı) değil.
  */
-const roster = startRoster(DEFAULT_PACK, fromYmd(2026, 7, 1));
-const PACK_TOTAL = DEFAULT_PACK.nations.reduce((n, nation) => n + nation.leagues.reduce((m, l) => m + (l.teams ?? []).reduce((k, t) => k + t.players.length, 0), 0), 0);
-/** Başlangıç dünyasındaki paket oyuncusu (eski kulübü pakette olmayan sonradan gelenler yoktur); kulübü olanlar. */
-const IN_WORLD = PACK_TOTAL - roster.absent;
-const AT_CLUBS = IN_WORLD - roster.free.length;
+const roster = worldRoster(DEFAULT_PACK, fromYmd(2026, 7, 1));
+/** Ligi olan ülkelerin kodları: hafif kıta kulüpleri (V3) yalnız kıta havuzu açılınca dünyadadır. */
+const LEAGUE_CODES = new Set(DEFAULT_PACK.nations.filter((n) => n.leagues.length > 0).map((n) => n.code));
+/** Altı ülkeli dünyada kulübü olan paket oyuncusu (eski kulübü pakette olmayan sonradan gelenler ve kadroya sığmayanlar yoktur). */
+const AT_CLUBS = [...roster.squads].reduce((n, [key, list]) => n + (LEAGUE_CODES.has(key.slice(0, key.indexOf('|'))) ? list.length : 0), 0);
+/** Başlangıç dünyasındaki paket oyuncusu: kulübü olanlar ve serbest başlayanlar. */
+const IN_WORLD = AT_CLUBS + roster.free.filter((f) => DEFAULT_PACK.nations[f.nation]!.leagues.length > 0).length;
 /** Süper Lig kulüplerinde başlayan paket oyuncusu. */
 const TOP_AT_START = teamsOf(DEFAULT_PACK).reduce((n, t) => n + (roster.squads.get(`${DEFAULT_PACK.nations[0]!.code}|${t.name}`)?.length ?? 0), 0);
 
@@ -86,8 +88,8 @@ const six = start({ seed: 'istanbul', nations: ALL });
 const sixRows = named(six, false);
 
 describe('A1 — kayıtlı oyuncu kariyer tohumundan bağımsızdır', () => {
-  // Paketin Süper Lig'inde 409 oyuncu var; 13'ü kulübüne 1 Temmuz 2026'dan sonra geldi (`move`) ve başlangıçta orada değildir.
-  // Altı ülkeli dünyada 5087 paket oyuncusundan 4'ü eski kulübünde başlar, 1'i serbesttir, 8'inin eski kulübü pakette yoktur.
+  // Kulübüne 1 Temmuz 2026'dan sonra gelen (`move`) oyuncu başlangıçta orada değildir: eski kulübünde, serbest ya da
+  // (eski kulübü pakette yoksa) dünyanın dışında başlar. Sayılar paketten türetilir (`worldRoster`).
   it('beş başlangıçta Süper Lig\'in bütün kayıtlı oyuncularında sabit alanlardan değişen sayısı sıfırdır', () => {
     const maps = SEEDS.map((seed) => named(start({ seed }), true));
     expect(maps[0]!.size).toBe(TOP_AT_START);
@@ -162,18 +164,23 @@ describe('A1 — doğum günü ve yaş', () => {
   it('yalnız doğum yılı bilinen oyuncuya o yıl içinde bir gün atanır ve tahmin olarak kaydedilir', () => {
     let checked = 0;
     let exact = 0;
+    let yearless = 0;
     for (const p of six.players) {
       if (!p.data) continue;
       const entry = byKey.get(p.data.key)!;
-      expect(entry.born).toBeDefined();
-      expect(toYmd(p.birth).year).toBe(entry.born);
+      // Doğum yılı kaynakta bulunamayan (V3 eklemesi, maddesi olmayan) oyuncunun yılı da kimliğinden bir kez üretilir.
+      if (entry.born === undefined) {
+        expect(entry.bd).toBeUndefined();
+        yearless++;
+      } else expect(toYmd(p.birth).year).toBe(entry.born);
       // Doğum günü kaynakta açıkça verilen oyuncu (`bd`) tahmin değildir.
       expect(p.data.bdEst).toBe(entry.bd === undefined);
       if (entry.bd !== undefined) exact++;
       checked++;
     }
     expect(checked).toBe(IN_WORLD);
-    expect(exact).toBeGreaterThan(0);
+    expect(exact).toBeGreaterThan(checked / 2);
+    expect(yearless).toBeLessThan(checked / 5);
   });
 
   it('yaş başlangıç gününden hesaplanır: doğum günü 1 Temmuz 2026\'da gelmemişse 1996 doğumlu oyuncu 29 yaşındadır', () => {
@@ -199,7 +206,9 @@ describe('A1 — doğum günü ve yaş', () => {
     const pack = clone();
     pack.id = 'test-dogum';
     // Doğum günü kaynaktan gelmemiş (tahmin edilen) bir oyuncu seçilir.
-    const entry = teamOf(pack, 0, 1).players.find((x) => x.bd === undefined && !x.move)!;
+    const baseKeys = packKeys(DEFAULT_PACK);
+    const entry = teamOf(pack, 0, 1).players.find((x, i) => x.bd === undefined && x.born !== undefined && !x.move
+      && sixRows.has(baseKeys.get(teamOf(DEFAULT_PACK, 0, 1).players[i]!)!))!;
     entry.bd = '11-23';
     const key = packKeys(pack).get(entry)!;
     const g = start({ seed: 'ankara', pack });

@@ -20,6 +20,7 @@ import { packNation } from '../world/pack';
 export { splitDemand };
 import { squadOf } from '../world/lookup';
 import { contractClubOf } from './owner';
+import { demandFactor, dropFactor, interestShift, patienceShift } from '../player/personality';
 
 const C = BALANCE.contract;
 const T = BALANCE.transfer;
@@ -55,7 +56,8 @@ export function clubAppeal(state: GameState, club: Club): number {
 export function isInterested(state: GameState, player: Player, club: Club): boolean {
   if (player.clubId === null) return true;
   const current = state.clubs[contractClubOf(player)!]!;
-  return current.id === club.id || clubAppeal(state, club) >= clubAppeal(state, current) * T.minRepRatio;
+  // Kişilik (V3): hırslı oyuncu daha büyük kulübe bakar, sadık oyuncu kulübünden zor kopar.
+  return current.id === club.id || clubAppeal(state, club) >= clubAppeal(state, current) * (T.minRepRatio + interestShift(player));
 }
 
 /** Oyuncunun bu kulüpten isteyeceği haftalık karşılık: daha küçük kulüp daha fazla öder. */
@@ -73,8 +75,11 @@ export function wageDemandFor(state: GameState, player: Player, club: Club): num
   if (owner !== null && owner !== club.id) {
     const from = clubAppeal(state, state.clubs[owner]!);
     const to = clubAppeal(state, club);
-    if (to < from) demand *= 1 + ((from - to) / from) * 1.5;
+    // Küçük kulübe geçişin payı; hırslı oyuncu düşüşü daha pahalıya kabul eder.
+    if (to < from) demand *= 1 + ((from - to) / from) * 1.5 * dropFactor(player);
   }
+  // Kişilik (V3): para önceliği; kendi kulübüyle yenilerken sadakat indirimi, ayrılırken sadakat primi.
+  demand *= demandFactor(player, owner === club.id, owner !== null && owner !== club.id);
   return roundMoney(demand);
 }
 
@@ -255,7 +260,8 @@ function askFactor(state: GameState, offer: Offer, rounds: number): number {
 
 function initialPatience(player: Player): number {
   const calm = (player.hidden[H.professionalism]! + player.hidden[H.temperament]!) / 40;
-  return C.patience[0] + Math.round((C.patience[1] - C.patience[0]) * calm);
+  // Para önceliği yüksek oyuncu pazarlıkta daha az tur bekler (en az bir tur).
+  return Math.max(1, C.patience[0] + Math.round((C.patience[1] - C.patience[0]) * calm) + patienceShift(player));
 }
 
 /** Şartları, haftalık karşılığı `target` olacak biçimde maaşı yükselterek düzeltir. */

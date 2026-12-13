@@ -111,10 +111,10 @@ export function Youth() {
               <section key={g.group}>
                 <SectionTitle>{t(`attrGroup.${g.group}`)}</SectionTitle>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1">
-                  {Array.from({ length: g.to - g.from + 1 }, (_, i) => g.from + i).map((index) => (
+                  {g.list.map((index) => (
                     <div key={index} className="flex min-h-8 items-center justify-between gap-2">
                       <span className="min-w-0 flex-1 truncate text-[13px]">{t(`attr.${catalog.attrs[index]!}`)}</span>
-                      <AttrBadge value={player.attrs[index]!} />
+                      <AttrBadge value={player.attrs[index]!} invert={catalog.invertedAttrs.includes(index)} />
                     </div>
                   ))}
                 </div>

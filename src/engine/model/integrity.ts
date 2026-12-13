@@ -5,6 +5,8 @@
 
 import { SCOPE_COUNT } from '../player/stats';
 import { intlNationCount } from '../world/pack';
+import { ATTR_COUNT, HIDDEN_COUNT } from './attrs';
+import { HABIT_COUNT, HABIT_MAX, habitsConflict } from './habits';
 import { EXTERNAL_OWNER, MAX_BOARD_NOTES, type GameState, type Player } from './state';
 
 /** Bulunan sorunların listesi (boş = tutarlı). En fazla `limit` sorun döner. */
@@ -159,6 +161,14 @@ export function stateProblems(state: GameState, limit = 20): string[] {
   }
   if (state.intl.fixtures.length > 0 && state.intl.table.length !== intlNationCount(state)) add('milli tablo');
   if (!Number.isInteger(state.intl.cycle) || state.intl.cycle > state.intl.season) add('milli döngü');
+  // V3 (şema 18): 53 özellik, 14 gizli özellik, kilo, geçerli ve çelişmeyen en çok `HABIT_MAX` alışkanlık.
+  const shapeOk = (p: Player): boolean =>
+    Number.isInteger(p.weight) && p.weight >= 40 && p.weight <= 130 && p.attrs.length === ATTR_COUNT && p.hidden.length === HIDDEN_COUNT && Array.isArray(p.habits) && p.habits.length <= HABIT_MAX &&
+    p.habits.every((h, i) => Number.isInteger(h) && h >= 0 && h < HABIT_COUNT && (i === 0 || h > p.habits[i - 1]!)) &&
+    p.habits.every((h) => p.habits.every((g) => !habitsConflict(h, g))) &&
+    (p.habitTrain === null || (p.habitTrain.habit >= 0 && p.habitTrain.habit < HABIT_COUNT && p.habitTrain.progress >= 0 && p.habitTrain.progress <= 100));
+  for (const p of state.players) if (!shapeOk(p)) add(`oyuncu ${p.id}: özellik/kilo/alışkanlık`);
+  for (const c of state.clubs) for (const p of c.u19) if (!shapeOk(p)) add(`genç ${p.id}: özellik/kilo/alışkanlık`);
   for (const p of state.players) if (p.caps < 0 || p.intGoals < 0) add(`oyuncu ${p.id}: milli sayaç`);
   for (const p of state.players) if (!(p.away >= 0)) add(`oyuncu ${p.id}: milli izin`);
   // Kart kuralları her yarışmanın (lig / kupa) o sezonki kuralıdır: eksik ya da bozuk olamaz.

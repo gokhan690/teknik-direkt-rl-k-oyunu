@@ -44,7 +44,7 @@ export interface GameMeta {
 
 /** Bir oyuncu alanının dayandığı doğrulanmış kaynak. */
 export interface PlayerFact {
-  /** `PACK_FACTS` sözcüğü (name, born, nat, pos, height, foot, club). */
+  /** `PACK_FACTS` sözcüğü (name, born, nat, pos, height, weight, foot, club). */
   field: string;
   source: string;
   /** Verinin tarihi (YYYY-AA-GG). */
@@ -276,6 +276,8 @@ export interface Player {
   /** 0 sağ, 1 sol, 2 iki ayak. */
   foot: 0 | 1 | 2;
   height: number;
+  /** Kilo (kg; şema 18). */
+  weight: number;
   /** ATTR sırasıyla 10..200. */
   attrs: number[];
   /** POS sırasıyla mevki yatkınlığı 0..20. */
@@ -361,6 +363,17 @@ export interface Player {
   deals: PlayerDeal[];
   /** Veri paketindeki kaydı (kalıcı kimlik, doğrulanmış alanlar, açıklanan sözleşme); üretilen oyuncuda null. */
   data: PlayerData | null;
+  /** Alışkanlıkları (`HABIT_KEYS` indeksleri, artan sırada; en çok `HABIT_MAX`). */
+  habits: number[];
+  /** Süren alışkanlık antrenmanı (yalnızca kullanıcının oyuncularında); yoksa null. */
+  habitTrain: HabitTraining | null;
+}
+
+/** Alışkanlık antrenmanı: kazandırılmak (`learn`) ya da bıraktırılmak istenen alışkanlık ve ilerlemesi (0..100). */
+export interface HabitTraining {
+  habit: number;
+  learn: boolean;
+  progress: number;
 }
 
 export const MAX_PLAYER_DEALS = 12;

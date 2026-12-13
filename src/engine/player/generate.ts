@@ -8,9 +8,11 @@ import { clamp } from '../core/detMath';
 import { fromYmd, toYmd, type Day } from '../core/gameDate';
 import type { Rng } from '../core/rng';
 import {
-  A, ATTR_COUNT, ATTR_MAX, ATTR_MIN, HIDDEN_COUNT, P, POS_AFFINITY, POS_COUNT, POS_MAX, POS_NATURAL, POS_WEIGHTS, POS_WEIGHT_SUMS,
+  ATTR_COUNT, ATTR_COUNT_V17, ATTR_GROUP_OF, ATTR_MAX, ATTR_MIN, ATTR_PARENTS, H, HIDDEN_COUNT, HIDDEN_COUNT_V17, P, POS_AFFINITY,
+  POS_COUNT, POS_MAX, POS_NATURAL, POS_WEIGHTS, POS_WEIGHT_SUMS,
 } from '../model/attrs';
 import type { Player, PlayerStats } from '../model/state';
+import { generateHabits, profileOf } from './habits';
 import { bestPosition, computeCa, naturalPositions, positionRating } from './rating';
 
 export interface PlayerSpec {
@@ -29,6 +31,7 @@ export interface PlayerSpec {
   /** İsteğe bağlı gerçekçilik bilgileri (paketteki adlı oyuncular): verilmezse üretilir. */
   foot?: 0 | 1 | 2;
   height?: number;
+  weight?: number;
   /** Oynayabildiği başka mevkiler (POS indeksleri). */
   alt?: readonly number[];
   /** Güçlü ve zayıf özellikler (ATTR indeksleri): profil bu özelliklerde yukarı/aşağı kayar. */
@@ -59,10 +62,15 @@ export function generateAttrs(
   const keeper = pos === P.GK;
   const attrs = new Array<number>(ATTR_COUNT);
   const noise = new Array<number>(ATTR_COUNT).fill(0);
-  for (let i = 0; i < ATTR_COUNT; i++) {
-    const isKeeperAttr = i >= A.reflexes;
+  const unrelated = (i: number): boolean => {
+    const isKeeperAttr = ATTR_GROUP_OF[i] === 'goalkeeping';
+    return keeper !== isKeeperAttr && (isKeeperAttr || ATTR_GROUP_OF[i] === 'technical') && weights[i] === 0;
+  };
+  // Şema 17'nin 29 özelliği önceki sırayla ve aynı akıştan çekilir; yeniler (şema 18) çatallanmış akıştan, dayandıkları
+  // özelliklerin ortalamasına yakın: bir yeni özellik eklemek öteki çekilişleri kaydırmaz.
+  for (let i = 0; i < ATTR_COUNT_V17; i++) {
     let v: number;
-    if (keeper !== isKeeperAttr && (isKeeperAttr || i <= A.setPieces) && weights[i] === 0) {
+    if (unrelated(i)) {
       // Saha oyuncusunun kaleci özellikleri ve kalecinin ilgisiz teknik özellikleri düşüktür.
       v = rng.range(10, 45);
     } else {
@@ -70,6 +78,20 @@ export function generateAttrs(
       v = targetCa + (weights[i]! / 10 - 0.45) * W.profileSpread + noise[i]!;
     }
     attrs[i] = v;
+  }
+  const extra = rng.fork('ek-ozellik');
+  for (let i = ATTR_COUNT_V17; i < ATTR_COUNT; i++) {
+    if (unrelated(i)) {
+      attrs[i] = extra.range(10, 45);
+      continue;
+    }
+    noise[i] = extra.normal(0, W.attrNoise * W.childNoise);
+    const parents = ATTR_PARENTS[i]!;
+    let mean = 0;
+    for (const j of parents) mean += attrs[j]!;
+    mean /= parents.length;
+    const profile = targetCa + (weights[i]! / 10 - 0.45) * W.profileSpread;
+    attrs[i] = mean * W.parentShare + profile * (1 - W.parentShare) + noise[i]!;
   }
   // Ayırt edici özellik rastgele sapmayla silinmez: güçlü yönde sapma hep yukarı, zayıf yönde hep aşağı sayılır.
   for (const i of plus) attrs[i] = attrs[i]! - noise[i]! + Math.abs(noise[i]!) + W.traitBoost;
@@ -169,6 +191,7 @@ export interface PlayerParts {
   birth: Day;
   foot: 0 | 1 | 2;
   height: number;
+  weight: number;
   attrs: number[];
   pos: number[];
   hidden: number[];
@@ -187,6 +210,7 @@ export function assemblePlayer(parts: PlayerParts): Player {
     birth: parts.birth,
     foot: parts.foot,
     height: parts.height,
+    weight: parts.weight,
     attrs: parts.attrs,
     pos: parts.pos,
     hidden: parts.hidden,
@@ -226,6 +250,8 @@ export function assemblePlayer(parts: PlayerParts): Player {
     seasonAvail: null,
     deals: [],
     data: null,
+    habits: [],
+    habitTrain: null,
   };
 }
 
@@ -234,14 +260,41 @@ export function heightRange(pos: number): readonly [number, number] {
   return HEIGHT[pos]!;
 }
 
+/**
+ * Boydan kilo (kg): futbolcu ortalaması boy − 105 çevresinde (beden kitle indeksi ≈ 23), kaleci ve stoper biraz
+ * ağır. Akış çağıranın verdiği (çatallanmış) akıştır: öteki çekilişleri kaydırmaz.
+ */
+export function rollWeight(rng: Rng, height: number, pos: number): number {
+  const heavy = pos === P.GK || pos === P.DC ? 1.5 : 0;
+  return clamp(Math.round(height - 105 + heavy + rng.normal(0, 3.5)), 52, 110);
+}
+
 /** Mevkiye göre sol ayaklı olma olasılığı. */
 export function leftFootChance(pos: number): number {
   return LEFT_SIDED.has(pos) ? 0.62 : 0.14;
 }
 
-export function createPlayer(rng: Rng, spec: PlayerSpec): Player {
+/**
+ * Gizli özellikler (1..20). Şema 17'nin sekizi önceki gibi akıştan; kişilik özellikleri (şema 18) çatallanmış
+ * akıştan, ilgili eski özelliğe hafif bağlı: uyum profesyonellikle, yedek kalmaya tolerans hırsın tersiyle, para
+ * önceliği sadakatin tersiyle, sportmenlik mizaçla birlikte yükselir.
+ */
+export function generateHidden(rng: Rng): number[] {
   const hidden = new Array<number>(HIDDEN_COUNT);
-  for (let i = 0; i < HIDDEN_COUNT; i++) hidden[i] = clamp(Math.round(rng.normal(11, 3.6)), 1, 20);
+  for (let i = 0; i < HIDDEN_COUNT_V17; i++) hidden[i] = clamp(Math.round(rng.normal(11, 3.6)), 1, 20);
+  const more = rng.fork('kisilik');
+  const around = (shift: number) => clamp(Math.round(more.normal(11, 3.4) + shift), 1, 20);
+  hidden[H.sportsmanship] = around((hidden[H.temperament]! - 11) * 0.3);
+  hidden[H.adaptability] = around((hidden[H.versatility]! - 11) * 0.2);
+  hidden[H.media] = around(0);
+  hidden[H.harmony] = around((hidden[H.professionalism]! - 11) * 0.25);
+  hidden[H.benchTolerance] = around(-(hidden[H.ambition]! - 11) * 0.35);
+  hidden[H.moneyFocus] = around(-(hidden[H.loyalty]! - 11) * 0.3 - 1);
+  return hidden;
+}
+
+export function createPlayer(rng: Rng, spec: PlayerSpec): Player {
+  const hidden = generateHidden(rng);
   const attrs = generateAttrs(rng, spec.pos, clamp(spec.ca, 15, 195), spec.plus, spec.minus);
   const pos = generatePositions(rng, spec.pos, hidden[7]!);
   for (const alt of spec.alt ?? []) if (alt !== spec.pos) pos[alt] = Math.max(pos[alt]!, POS_NATURAL);
@@ -255,9 +308,14 @@ export function createPlayer(rng: Rng, spec: PlayerSpec): Player {
   const footRoll = rng.float();
   const rolledHeight = rng.int(hMin, hMax);
   const leftChance = leftFootChance(spec.pos);
-  return assemblePlayer({
+  const player = assemblePlayer({
     id: spec.id, first: spec.first, last: spec.last, nation: spec.nation, birth,
     foot: spec.foot ?? (footRoll < 0.07 ? 2 : footRoll < 0.07 + leftChance ? 1 : 0),
-    height: spec.height ?? rolledHeight, attrs, pos, hidden, pa: spec.pa, today: spec.today,
+    height: spec.height ?? rolledHeight, weight: 0, attrs, pos, hidden, pa: spec.pa, today: spec.today,
   });
+  // Kilo çatallanmış akıştan (şema 18): üretimin öteki çekilişlerini kaydırmaz.
+  player.weight = spec.weight ?? rollWeight(rng.fork('kilo'), player.height, spec.pos);
+  // Alışkanlıklar çatallanmış akıştan: üretimin öteki çekilişlerini kaydırmaz.
+  player.habits = generateHabits(rng.fork('aliskanlik'), profileOf(player));
+  return player;
 }

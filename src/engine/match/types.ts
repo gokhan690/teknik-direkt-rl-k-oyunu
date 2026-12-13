@@ -232,6 +232,10 @@ export interface MatchPlayer {
   /** Sakatlıktan yeni dönmüş, maç eksiği olan oyuncunun tekrar sakatlanma çarpanı (1 = fazladan risk yok). */
   relapse: number;
   temperament: number;
+  /** Sportmenlik (gizli, 1..20): düşükse hakeme itiraz ve kart riski artar. */
+  sport: number;
+  /** Alışkanlıkları (maç başındaki kopya). */
+  habits: number[];
   /** Kondisyon 0..100; maç içinde düşer. */
   cond: number;
   /** Sahadaki yeri: 0..10 ilk 11 mevkisi, -1 yedek, -2 oyundan çıktı. */

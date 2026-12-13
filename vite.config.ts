@@ -52,6 +52,9 @@ export default defineConfig({
       workbox: {
         // Uygulamanın tamamı önbelleğe alınır: ilk açılıştan sonra ağ gerekmez.
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        // Veri paketi (V3: 306 kulübün gerçek kadroları) motor dosyasının içindedir: 4,4 MB (gzip ~0,9 MB). Varsayılan
+        // 2 MiB sınırında motor önbelleğe girmez ve oyun çevrimdışı açılmaz. Sınır aynı zamanda bütçedir: aşılırsa derleme kırılır.
+        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
       },
     }),
   ],

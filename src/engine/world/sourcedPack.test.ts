@@ -2,14 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { fromYmd, toYmd } from '../core/gameDate';
 import { packSquadCoverage } from '../datapack/coverage';
 import { DEFAULT_PACK } from '../datapack/defaultPack';
-import { packKeys, sourceStatus, validatePack, type DataPack, type PackDeal, type PackSquadPlayer, type PackTeam } from '../datapack/schema';
+import {
+  isVerifiedSource, packKeys, packSquadTeams, sourceStatus, validatePack, type DataPack, type PackDeal, type PackSquadPlayer, type PackTeam,
+} from '../datapack/schema';
 import { EngineError } from '../model/errors';
 import { stateProblems } from '../model/integrity';
 import type { GameState } from '../model/state';
 import { createGame } from '../sim/newGame';
 import { runQuery } from '../sim/queries';
 import { dealCost } from './dealCost';
-import { startRoster } from './startRoster';
+import { startLoanActive } from './startRoster';
+import { worldRoster } from './worldgen';
 
 /**
  * A2 kabul testleri: kaynaklı paket kayıtları (KAP sözleşmeleri, kulüp sitesi kadroları, kiralıklar, 1 Temmuz sonrası
@@ -33,8 +36,9 @@ function pathOf(raw: unknown): string {
 }
 
 const START = '2026-07-01';
-const all = (pack: DataPack): { team: PackTeam; p: PackSquadPlayer }[] =>
-  pack.nations.flatMap((n) => n.leagues.flatMap((l) => (l.teams ?? []).flatMap((team) => team.players.map((p) => ({ team, p })))));
+/** Paketteki bütün adlı oyuncular: lig kulüpleri ve (V3) hafif kıta kulüpleri. */
+const all = (pack: DataPack): { team: { name: string }; p: PackSquadPlayer }[] =>
+  packSquadTeams(pack.nations).flatMap((team) => team.players.map((p) => ({ team, p })));
 
 const game = createGame({ seed: 'kaynakli', managerName: 'Test Menajer', clubId: 0 });
 const keys = packKeys(DEFAULT_PACK);
@@ -152,7 +156,7 @@ describe('A2 — açıklanan sözleşmenin bütçe maliyeti', () => {
 });
 
 describe('A2 — 1 Temmuz 2026 başlangıcı', () => {
-  const roster = startRoster(DEFAULT_PACK, fromYmd(2026, 7, 1));
+  const roster = worldRoster(DEFAULT_PACK, fromYmd(2026, 7, 1));
   const later = all(DEFAULT_PACK).filter(({ p }) => p.move && p.move.date > START);
 
   it('başlangıçtan sonra gelen oyuncu yeni kulübünde başlamaz: eski kulübünde, serbest ya da (eski kulübü pakette yoksa) dünyada yoktur', () => {
@@ -162,17 +166,29 @@ describe('A2 — 1 Temmuz 2026 başlangıcı', () => {
     expect(roster.free.length).toBeGreaterThanOrEqual(1);
     expect(roster.absent).toBe(later.filter(({ p }) => p.move!.from === undefined && !p.move!.free).length);
     expect(roster.absent).toBeGreaterThanOrEqual(8);
-    const six = createGame({ seed: 'temmuz', managerName: 'Test Menajer', clubId: 0, nations: [0, 1, 2, 3, 4, 5] });
+    // Başlangıç kulübü `worldRoster`dan: eski kulübünün kadrosuna sığmayan (`early`) yeni kulübünde başlar; kadro
+    // planına sığmayan tahminli ekleme (`capped`) dünyada yoktur.
+    const at = new Map<PackSquadPlayer, string>();
+    for (const [key, list] of roster.squads) for (const e of list) at.set(e, key.slice(key.indexOf('|') + 1));
+    const six = createGame({ seed: 'temmuz', managerName: 'Test Menajer', clubId: 0, nations: [0, 1, 2, 3, 4, 5], light: true });
+    let early = 0;
     for (const { team, p } of later) {
       const player = byEntry(six, p);
       const club = player?.clubId === null || player === undefined ? null : six.clubs[player.clubId]!.name;
+      if (roster.early.has(p)) {
+        expect(club, team.name).toBe(at.has(p) ? team.name : null);
+        early++;
+        continue;
+      }
       expect(club, team.name).not.toBe(team.name);
-      if (p.move!.from !== undefined) expect(club).toBe(p.move!.from);
+      if (p.move!.from !== undefined) expect(club).toBe(at.has(p) ? p.move!.from : null);
       else if (p.move!.free) expect(player!.clubId).toBeNull();
       else expect(player).toBeUndefined();
       // Başlangıçtan sonra açıklanan sözleşme ne künyede ne sözleşmede görünür.
       if (player) expect(player.data!.deal).toBeNull();
     }
+    expect(early).toBe(roster.early.size);
+    expect(early).toBeGreaterThan(0);
     expect(stateProblems(six)).toEqual([]);
   });
 
@@ -180,7 +196,14 @@ describe('A2 — 1 Temmuz 2026 başlangıcı', () => {
     let applied = 0;
     for (const { p } of all(DEFAULT_PACK)) {
       if (!p.deal || p.deal.date > START || (p.move && p.move.date > START)) continue;
-      const player = byEntry(game, p)!;
+      const player = byEntry(game, p);
+      // Federasyon kaydı (2026.12.3) yedek ve genç oyunculara da sözleşme kaydı getirdi: kadro planına sığmayan, U19'da
+      // başlayan ya da sonradan ayrılan oyuncu A takımda yoktur; bu durum başlangıç kadrosunun kaydında görünür.
+      if (!player) {
+        const inU19 = game.clubs.some((c) => c.u19.some((x) => x.data?.key === keys.get(p)));
+        expect(roster.cut.has(p) || inU19 || p.left !== undefined).toBe(true);
+        continue;
+      }
       const cost = dealCost(DEFAULT_PACK, p.deal, 2026);
       expect(player.data!.deal!.verified).toBe(true);
       expect(player.data!.deal!.cost).toBe(cost.weekly);
@@ -208,11 +231,14 @@ describe('A2 — 1 Temmuz 2026 başlangıcı', () => {
     expect(owner.loanedOut).toContain(player.id);
     expect(stateProblems(g)).toEqual([]);
     // Yerleşik pakette başlangıçta yürüyen kiralıklar veriden sayılır (eskiden sabit 0'dı: federasyon kayıtlarıyla
-    // 1 Temmuz'da başlayan kiralıklar geldi). Sonradan başlayan kiralık başlangıçta bağlanmaz.
+    // 1 Temmuz'da başlayan kiralıklar geldi). Sonradan başlayan kiralık başlangıçta bağlanmaz; eski kulübüne sığmayıp
+    // yeni kulübünde erken başlayanın (`early`) yaz kiralığı yürür. Kariyer yalnız Türkiye'yi yükler.
     let running = 0;
-    for (const nation of DEFAULT_PACK.nations) for (const league of nation.leagues) for (const team of league.teams ?? []) {
-      for (const x of team.players) if (x.loan && (!x.move || x.move.date <= '2026-07-01')) running++;
+    for (const [key, list] of roster.squads) {
+      if (!key.startsWith('TUR|')) continue;
+      for (const x of list) if (startLoanActive(x.loan, START, fromYmd(2026, 7, 1), roster.early.has(x))) running++;
     }
+    expect(running).toBeGreaterThanOrEqual(10);
     const loans = game.players.filter((x) => x.loan !== null);
     expect(loans).toHaveLength(running);
     // Sahibi yüklü olmayan kiralığın bonservisi kiralayan kulübe geçmez.
@@ -223,19 +249,29 @@ describe('A2 — 1 Temmuz 2026 başlangıcı', () => {
 describe('A2 — kulüp kulüp kadro kapsamı', () => {
   it('kapsam kaynaktaki, eşleşen, eksik ve sonradan gelen oyuncuyu sayar; gerçek ad içermez', () => {
     const report = packSquadCoverage(DEFAULT_PACK, START);
-    expect(report.clubs).toHaveLength(18);
+    // V3: her kulübün kadro kaynağı var; Süper Lig'in 18'i doğrulanmış (resmî), ötekiler basın (ansiklopedi) kaynağı.
+    expect(report.clubs).toHaveLength(packSquadTeams(DEFAULT_PACK.nations).filter((t) => t.squad).length);
+    expect(report.clubs.filter((c) => c.sourced)).toHaveLength(18);
+    for (const c of report.clubs) expect(c.sourced || c.press, c.team).toBe(true);
     const gs = report.clubs.find((c) => c.team === 'Galatasaroy')!;
-    expect(gs).toMatchObject({ sourced: true, date: '2026-12-11', atStart: false, listed: 32, missing: 7, later: 5 });
+    // Taban paket: 7 eksik. V3'te kaynakta olup pakette olmayan oyuncular eklendi (eksik 2'ye indi).
+    expect(gs).toMatchObject({ sourced: true, date: '2026-12-11', atStart: false, listed: 32, missing: 2, later: 5 });
+    expect(gs.withWiki).toBeGreaterThan(25);
     // Taban: 25 eşleşme, 12 sözleşme kaydı (7'si başlangıçta geçerli). Federasyon kayıtları bunlara ücretsiz
-    // (yalnız bitişi bilinen) sözleşme kaydı ekler; ücreti açıklanan sayısı değişmez.
+    // (yalnız bitişi bilinen) sözleşme kaydı ekler. 2026.12.3: KAP bildirimlerinden 4 ücretli sözleşme daha (7 → 11).
     expect(gs.matched).toBeGreaterThanOrEqual(25);
     expect(gs.deals).toBeGreaterThanOrEqual(12);
     expect(gs.dealsAtStart).toBeGreaterThanOrEqual(7);
-    expect(gs.wages).toBe(7);
+    expect(gs.wages).toBe(11);
     expect(Object.values(gs.missingByLine).reduce((a, b) => a + b, 0)).toBe(gs.missing);
-    expect(report.clubs.reduce((n, c) => n + c.matched, 0)).toBe(all(DEFAULT_PACK).filter(({ p }) => p.link).length);
-    expect(report.nations.find((n) => n.nation === 'TUR')).toMatchObject({ clubs: 36, sourcedClubs: 18 });
-    for (const n of report.nations.filter((x) => x.nation !== 'TUR')) expect(n.sourcedClubs).toBe(0);
+    // Kaynaklı kulüpte eşleşme = doğrulanmış bağlantı. Federasyon kişi kaydı (2026.12.3) birinci lig dışındaki kulüplerin
+    // oyuncularına da doğrulanmış bağlantı getirir; o kulüplerin kadro kaynağı basın düzeyinde kalır.
+    const sourcedTeams = new Set(report.clubs.filter((c) => c.sourced).map((c) => c.team));
+    const linked = all(DEFAULT_PACK).filter(({ p }) => p.link && isVerifiedSource(DEFAULT_PACK, p.link.src));
+    expect(report.clubs.filter((c) => c.sourced).reduce((n, c) => n + c.matched, 0)).toBe(linked.filter(({ team }) => sourcedTeams.has(team.name)).length);
+    for (const { team, p } of linked) if (!sourcedTeams.has(team.name)) expect(p.link!.src, team.name).toBe('tff-oyuncu');
+    expect(report.nations.find((n) => n.nation === 'TUR')).toMatchObject({ clubs: 36, sourcedClubs: 18, pressClubs: 18 });
+    for (const n of report.nations.filter((x) => x.nation !== 'TUR')) expect(n).toMatchObject({ sourcedClubs: 0, pressClubs: n.clubs });
     expect(JSON.stringify(report)).not.toMatch(/first|last/);
   });
 
@@ -243,13 +279,18 @@ describe('A2 — kulüp kulüp kadro kapsamı', () => {
     const info = runQuery(game, 'dataInfo', {});
     expect(info.coverage.clubs).toHaveLength(18);
     expect(info.coverage.none).toEqual([]);
+    expect(info.coverage.press).toEqual([]);
     const gs = info.coverage.clubs.find((c) => c.name === 'Galatasaroy')!;
     const squad = game.clubs[gs.club]!.squad;
     expect(gs.generated).toBe(squad.filter((id) => game.players.find((p) => p.id === id)!.data === null).length);
-    expect(gs.generated).toBeGreaterThan(0);
-    expect(gs.wages).toBe(7);
+    expect(info.coverage.clubs.reduce((n, c) => n + c.generated, 0)).toBeGreaterThan(0);
+    // Kaynaktaki 11 ücretli sözleşmeden biri sonradan ayrılan oyuncunun (başlangıç dünyasında yok).
+    expect(gs.wages).toBe(10);
     expect(gs.atStart).toBe(false);
     const wide = createGame({ seed: 'kapsam', managerName: 'Test Menajer', clubId: 0, background: [1, 2] });
-    expect(runQuery(wide, 'dataInfo', {}).coverage.none.map((n) => n.code)).toEqual(['ENG', 'GER']);
+    // V3: kaynağı hiç olmayan yüklü ülke kalmadı; İngiltere ve Almanya kadroları basın kaynağıyla karşılaştırıldı.
+    const wideCoverage = runQuery(wide, 'dataInfo', {}).coverage;
+    expect(wideCoverage.none).toEqual([]);
+    expect(wideCoverage.press.map((n) => n.code)).toEqual(['ENG', 'GER']);
   });
 });

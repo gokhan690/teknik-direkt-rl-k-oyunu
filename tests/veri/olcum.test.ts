@@ -10,7 +10,8 @@
 import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createGame, DEFAULT_PACK, runQuery, type GameState } from '../../src/engine';
-import { packKeys } from '../../src/engine/datapack/schema';
+import { packKeys, packSquadTeams, type PackSquadPlayer } from '../../src/engine/datapack/schema';
+import { worldRoster } from '../../src/engine/world/worldgen';
 
 interface Row {
   club: string;
@@ -34,8 +35,12 @@ interface Row {
 }
 
 const START = '2026-07-01';
+const BALANCE_SQUAD = 26;
 const game: GameState = createGame({ seed: 'istanbul', managerName: 'Test Menajer', clubId: 0, nations: [0, 1, 2, 3, 4, 5] });
 const top = DEFAULT_PACK.nations[0]!.leagues[0]!.teams!;
+const roster = worldRoster(DEFAULT_PACK, game.meta.startDay);
+/** Hafif kıta kulüplerinin (V3) oyuncuları: altı ülkeli dünyada (kıta havuzu kapalı) yer almazlar. */
+const lightEntries = new Set<PackSquadPlayer>(packSquadTeams(DEFAULT_PACK.nations).filter((t) => t.light).flatMap((t) => t.players));
 
 interface Totals {
   packInPack: number;
@@ -47,9 +52,17 @@ interface Totals {
   measured: number;
   linkedClubs: number;
   fullClubs: number;
-  /** Paketteki oyuncudan başlangıç dünyasında olmayan: eski kulübü yüklenmemiş sonraki geliş / kadro sınırı yüzünden düşen. */
+  /**
+   * Paketteki (lig kulübü) oyuncudan başlangıç dünyasında olmayan: eski kulübü yüklenmemiş sonraki geliş / kadro planına
+   * sığmayan tahminli ekleme (V3). `capped`: kesilen tahminsiz (kaynaklı) kayıt (0 olmalı).
+   */
   laterAbsent: number;
   squadLimit: number;
+  capped: number;
+  /** Hafif kıta kulübünden ana kulübüne erken dönüp dünyada yer alan paket oyuncusu. */
+  fromLight: number;
+  /** U19 kadrosunda başlayan adlı genç (kadro planına sığmayan ekleme). */
+  youth: number;
 }
 
 function measure(): { rows: Row[]; totals: Totals; nations: { code: string; pack: number; linked: number; ids: number; deals: number }[] } {
@@ -108,20 +121,32 @@ function measure(): { rows: Row[]; totals: Totals; nations: { code: string; pack
     };
   });
   // Başlangıçta dünyada olmayan paket oyuncusu: ya eski kulübü yüklenmemiş sonraki geliştir ya da kadro sınırına takılmıştır.
-  const present = new Set(game.players.filter((p) => p.data).map((p) => p.data!.key));
+  // V3: kadro planına sığmayan adlı gençler kulübün U19 kadrosundadır (`players` dizisinde değil, dünyada).
+  const youth = game.clubs.flatMap((c) => c.u19.filter((p) => p.data).map((p) => p.data!.key));
+  const present = new Set([...game.players.filter((p) => p.data).map((p) => p.data!.key), ...youth]);
   const keys = packKeys(DEFAULT_PACK);
   let laterAbsent = 0;
   let squadLimit = 0;
+  let capped = 0;
+  let fromLight = 0;
   for (const [entry, key] of keys) {
+    if (lightEntries.has(entry)) {
+      // Hafif kıta kulübünde kayıtlı olup ana kulübüne erken dönen (worldRoster): dünyada ama lig ülkesi sayımında değil.
+      if (present.has(key)) fromLight++;
+      continue;
+    }
     if (present.has(key)) continue;
     if (entry.move !== undefined && entry.move.date > START) laterAbsent++;
-    else squadLimit++;
+    else {
+      squadLimit++;
+      if (!entry.est) capped++;
+    }
   }
   const totals: Totals = {
     packInPack: nations.reduce((n, x) => n + x.pack, 0), packPlayers, generated, clubs: game.clubs.length, deals, wages, measured,
     linkedClubs: top.filter((t) => t.players.some((p) => p.link)).length,
     fullClubs: rows.filter((r) => r.atStart > 0 && r.clubOk === r.atStart).length,
-    laterAbsent, squadLimit,
+    laterAbsent, squadLimit, capped, fromLight, youth: youth.length,
   };
   return { rows, totals, nations };
 }
@@ -143,6 +168,7 @@ function table(m: ReturnType<typeof measure>): string {
     `- Başlangıçta kaynaklı (doğrulanmış) sözleşme kaydı: ${t.deals}; ücreti açıklanmış ve maliyeti hesaplanmış: ${t.wages}`,
     `- Türkiye üst liginde oyuncu düzeyinde kaynak eşleşmesi olan kulüp: ${t.linkedClubs}/18; başlangıç kadrosunun tamamının kulübü doğrulanmış kulüp: ${t.fullClubs}/18`,
     `- Sayısal özelliği veriden gelen oyuncu: ${t.measured}`,
+    `- U19 kadrosunda başlayan adlı genç: ${t.youth}`,
     `- Başlangıç dünyasında olmayan paket oyuncusu: ${t.laterAbsent} (1 Temmuz'dan sonra, yüklenmemiş kulüpten gelen); kadro sınırı yüzünden dışarıda kalan: ${t.squadLimit}`, '',
     head, line, ...m.rows.map(cells), cells(sum), '',
     '| Ülke | Paket oyuncusu | Kaynağa bağlı | Kaynak kimliği | Sözleşme kaydı |', '|---|---:|---:|---:|---:|',
@@ -156,7 +182,9 @@ describe('bölüm 6 — veri ölçümü', () => {
   it('sayılar kendi içinde tutarlıdır; doğrulanmış kulüp ücreti doğrulamaz', () => {
     expect(m.rows).toHaveLength(18);
     for (const r of m.rows) {
-      expect(r.atStart + r.later).toBeLessThanOrEqual(r.pack + 4);
+      // Başlangıçtaki adlı kadro `worldRoster`dan: kendi kaydı, eski kulübünde sayılanlar, erken gelenler; kadro planı + pay.
+      expect(r.atStart).toBe(roster.squads.get(`TUR|${r.club}`)!.length);
+      expect(r.atStart).toBeLessThanOrEqual(BALANCE_SQUAD + 4);
       for (const n of [r.ids, r.clubOk, r.birthOk, r.endOk, r.wageOk]) expect(n).toBeLessThanOrEqual(r.atStart);
       expect(r.wageOk + r.wageEst).toBe(r.atStart + r.generated);
       // Ücret yalnızca ücreti açıklanan sözleşmeyle doğrulanır: kulübü doğrulanmış oyuncuların çoğunun ücreti tahmindir.
@@ -164,9 +192,11 @@ describe('bölüm 6 — veri ölçümü', () => {
     }
     expect(m.totals.packPlayers + m.totals.generated).toBe(game.players.length);
     expect(m.totals.wages).toBeLessThanOrEqual(m.totals.deals);
-    // Kayıtlı oyuncu kadro sınırı yüzünden düşmez; dünyada olmayan her paket oyuncusu sonradan gelendir.
-    expect(m.totals.squadLimit).toBe(0);
-    expect(m.totals.packPlayers + m.totals.laterAbsent).toBe(m.totals.packInPack);
+    // Kaynaklı (tahminsiz) kayıtlı oyuncu kadro sınırı yüzünden düşmez; kadro planına sığmayan yalnız tahminli
+    // eklemelerdir (V3). Dünyada olmayan öbür paket oyuncuları sonradan gelendir.
+    expect(m.totals.capped).toBe(0);
+    expect(m.totals.squadLimit).toBeLessThanOrEqual(roster.capped);
+    expect(m.totals.packPlayers + m.totals.youth - m.totals.fromLight + m.totals.laterAbsent + m.totals.squadLimit).toBe(m.totals.packInPack);
   });
 
   it('taban ölçümden (66a91da: 3 kulüp, 74 eşleşme, 19 sözleşme, 17 ücret) geri gidilmez', () => {

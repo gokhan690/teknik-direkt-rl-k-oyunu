@@ -175,8 +175,14 @@ describe('hızlı motor: on kişi kalma ve değişiklik hakkı', () => {
     let minutesAfter = 0;
     let evenFor = 0;
     let evenMinutes = 0;
-    for (const f of league(base, 240)) {
-      const match = quickOf(base, f);
+    /** Eşit maçlarda takım başına 5 dakikalık dilimlerde atılan gol ve takım-maç sayısı; kırmızı kart pencereleri. */
+    const evenBuckets = new Array<number>(26).fill(0);
+    let evenTeams = 0;
+    const windows: [number, number][] = [];
+    // Örnek bir sezonun bütün lig maçlarıdır (iki lig, 612 maç), her biri dört ayrı akışla: 240 maçlık örnekte erken
+    // kırmızı kart ~30 kez görülür ve on kişilik takımın gol hızı gürültü içinde kalabiliyordu (V3 kadrolarıyla ölçüldü).
+    for (const [r, f] of [0, 1, 2, 3].flatMap((r) => league(base, 612).map((x) => [r, x] as const))) {
+      const match = quickMatch(base, f, deriveRng(base.meta.seed, 'quick-kirmizi', r, f.id)).match;
       const subs = base.comps[f.comp]!.rules.subs;
       for (let s = 0; s < 2; s++) {
         const parts = match.parts[s]!;
@@ -196,17 +202,26 @@ describe('hızlı motor: on kişi kalma ve değişiklik hakkı', () => {
             forAfter += match.goals[s]!.filter((m) => m >= at).length;
             againstAfter += match.goals[1 - s]!.filter((m) => m >= at).length;
             minutesAfter += match.end - at;
+            windows.push([at, match.end]);
           }
         } else if (sentOff.length === 0 && !other) {
           evenFor += match.goals[s]!.length;
           evenMinutes += match.end;
+          for (const m of match.goals[s]!) evenBuckets[Math.min(25, Math.floor(m / 5))]!++;
+          evenTeams++;
         }
       }
     }
     expect(reds).toBeGreaterThan(10);
     // On kişi kalan takım, kalan sürede attığından belirgin biçimde fazlasını yer; gol hızı da eşit maçların altındadır.
     expect(againstAfter).toBeGreaterThan(forAfter);
-    expect(forAfter / minutesAfter).toBeLessThan(evenFor / evenMinutes);
+    // Taban: eşit maçlarda aynı dakikalarda (kırmızı kartın ardından maç sonuna dek) atılan gol. Gol maçın sonuna doğru
+    // sıklaştığından maç ortalamasıyla karşılaştırma on kişilik takım lehine yanlıydı.
+    const rateAt = (m: number) => evenBuckets[Math.min(25, Math.floor(m / 5))]! / evenTeams / 5;
+    let expected = 0;
+    for (const [from, end] of windows) for (let m = from; m < end; m++) expected += rateAt(m);
+    expect(forAfter).toBeLessThan(expected);
+    expect(againstAfter).toBeGreaterThan(expected);
     expect(againstAfter / minutesAfter).toBeGreaterThan(evenFor / evenMinutes);
   });
 });

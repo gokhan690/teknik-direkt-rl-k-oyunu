@@ -9,8 +9,11 @@ export const BALANCE = {
     /** CA 100 oyuncunun taban piyasa değeri ve CA başına üstel artış. */
     valueBase: 1_500_000,
     valueGrowth: 0.076,
-    /** CA 100 oyuncunun haftalık maaşı ve CA başına üstel artış. */
-    wageBase: 8_500,
+    /**
+     * CA 100 oyuncunun haftalık maaşı ve CA başına üstel artış. V3'te 9100 (8500'de altı ülkeli dünyada maaş / gelir
+     * %42-44'e iniyordu: şema 18 kalibrasyonundan sonra üst düzey oyuncu sayısı ve ücret beklentisi azaldı).
+     */
+    wageBase: 9_100,
     wageGrowth: 0.042,
     minWage: 250,
     minValue: 5_000,
@@ -64,9 +67,11 @@ export const BALANCE = {
     /**
      * Emsal bedeller: her bonservisli transfer, mevki grubunun çarpanını ödenen bedel / piyasa tahmini oranına
      * doğru iter (`heatAlpha`), çarpan zamanla 1'e döner (`heatBack`). `feeNorm`: olağan satışta bedel / tahmin oranı.
+     * V3: `heatBack` 0,02 → 0,05. Bedel / tahmin oranı birkaç sezon sonra ~1,0-1,15'e oturunca (feeNorm'un altı) çarpan
+     * 0,02'lik dönüşle tabana (0,8) yapışıyor, değer medyanı yalnız bu yüzden %15-20 düşüyordu.
      */
     heatAlpha: 0.06,
-    heatBack: 0.02,
+    heatBack: 0.05,
     heatRange: [0.8, 1.25],
     feeNorm: 1.37,
     /** Tahmin aralığının yarı genişliği: taban, genç oyuncu (yaş ≤ youngAge) ve az süre (pay < 0,25 ya da veri yok) ekleri. */
@@ -98,7 +103,18 @@ export const BALANCE = {
     /** Özellik profilinin keskinliği: kilit özellik ile ilgisiz özellik arasındaki fark. */
     profileSpread: 52,
     attrNoise: 11,
+    /**
+     * Şema 18 özellikleri: dayandıkları özelliklerin ortalamasının payı (kalanı mevki profili) ve kendi sapmaları
+     * (`attrNoise` çarpanı). Aynı genel güçteki iki oyuncunun yeni özellikleri de farklılaşır.
+     */
+    parentShare: 0.55,
+    childNoise: 0.8,
     squadSize: 26,
+    /**
+     * 1 Temmuz kadrosunda, sonradan başka paket kulübüne giden oyunculara (eski kulübünde sayılanlar) kadro planının
+     * üstünde tanınan yuva (`worldRoster`). Fazlası yeni kulübünde erken başlar.
+     */
+    startSlack: 2,
     /** Başlangıç kadrosunda yabancı oyuncu olasılığı: itibar eşiğin üstündeyse itibarla artar. */
     foreignRepFrom: 3500,
     foreignPerRep: 0.00008,
@@ -123,10 +139,13 @@ export const BALANCE = {
      * oyuncu (`importPlayers`). Başlangıç dünyasında CA ≥ 150 oyuncuların yarısı (~40) bu ülkelerde doğmuştur;
      * gelenler en büyük kulüplerin düzeyindedir ve ~9-10 sezon CA ≥ 150 kalır. 4 ile 10. sezonda CA ≥ 150 sayısı
      * 80'den 95-104'e çıktı (yerli yükselişle birlikte fazla); 2 ile istanbul/ankara/izmir 92/86/88 (düzeltmesiz 83/63/79).
+     * V3 (şema 18 kalibrasyonu, 53 özellik): 3. Paket yıldızları yaşlanırken üst düzey artık eskisinden yavaş yenileniyor;
+     * 2'de altı ülkeli dünyanın değer medyanı 10 sezonda ~%25 düşüyordu. `importCaShift` 7 → 11 (tek ülkede de gelen
+     * serbestlerin düzeyi; tek ülkenin en üst %1 değeri yaşlanan paket yıldızlarıyla eriyordu).
      */
-    importsWorld: 2,
+    importsWorld: 3,
     importClubs: 6,
-    importCaShift: 7,
+    importCaShift: 11,
     importCaSpread: 7,
     /** Stadyum kapasitesi = taban + (itibar/10000)² × ölçek. */
     stadiumBase: 4_000,
@@ -138,8 +157,12 @@ export const BALANCE = {
     dealNetTax: 0.2,
   },
   match: {
-    /** İkili mücadelede yetenek farkının etkisi: p = sigmoid((A − D) / skillScale). Büyüdükçe fark önemsizleşir. */
-    skillScale: 73,
+    /**
+     * İkili mücadelede yetenek farkının etkisi: p = sigmoid((A − D) / skillScale). Büyüdükçe fark önemsizleşir.
+     * V3: 73 → 76. 54 özellikle karar veren özellikler daha keskin ayrıştığından aynı CA farkı daha büyük üstünlük
+     * veriyordu (tek ülkede beraberlik %22,5, 0-0 %5,7, 5+ farklı maç %2,4-2,6; hedef 23-28 / 6-9 / ≤2,5).
+     */
+    skillScale: 76,
     /** Ev sahibinin etkin özellik çarpanı. */
     homeAdvantage: 1.062,
     /** Moralin oyuncu gücüne etkisi: moral 0 → 1 − yarısı, moral 100 → 1 + yarısı. */
@@ -163,13 +186,17 @@ export const BALANCE = {
     /** Yüklenilen kanat: kanada açılan kısa pasın o yana gitme olasılığı; uzun topta o kanadın payı (dengelide 0,25). */
     flankBias: 0.76,
     flankLong: 0.38,
-    /** Dilime göre eylem ağırlıkları: [pas, uzun top, dripling, ara pası, orta, uzak şut]. */
+    /**
+     * Dilime göre eylem ağırlıkları: [pas, uzun top, dripling, ara pası, orta, uzak şut].
+     * V3: uzak şut 0,016/0,034 → 0,014/0,029. 54 özellikle şutçular daha sık uzaktan deniyordu; tek ülkede
+     * takım başına şut 14,08'e çıktı (hedef ≤14). Yeni değerle 13,6; gol ve beraberlik aralıkta kaldı.
+     */
     actions: [
       [0.8, 0.2, 0, 0, 0, 0],
       [0.78, 0.13, 0.08, 0, 0, 0],
       [0.72, 0.08, 0.12, 0.03, 0, 0],
-      [0.6, 0.04, 0.15, 0.03, 0.05, 0.016],
-      [0.4, 0, 0.16, 0.04, 0.3, 0.034],
+      [0.6, 0.04, 0.15, 0.03, 0.05, 0.014],
+      [0.4, 0, 0.16, 0.04, 0.3, 0.029],
     ],
     /** Ceza sahasında: [şut, geri pas (kesme), dripling]. */
     boxActions: [0.6, 0.22, 0.18],
@@ -224,6 +251,16 @@ export const BALANCE = {
       holdFrom: [60, 66, 72, 80, 91],
       guardAt: [7, 6, 5, 4, 3],
       guardMargin: 2,
+      /** Rahat fark: bu kadar farkla öndeki menajer bu dakikadan sonra bir basamak geri çekilir ve zaman geçirir. */
+      comfortLead: 3,
+      comfortFrom: 55,
+      /**
+       * Beraberliğe razı: skor eşitken ve beraberlik geçerli sonuçken (lig, grup, ilk maç; turu belirleyen kupa maçı
+       * değil) riski en çok `settleRisk` olan deplasman hocası `settleFrom` dakikasından sonra bir basamak geri çekilir.
+       * Eşli ölçüm (6 tohum, 22 032 maç, aynı başlangıç): beraberlik +0,37 puan, 0-0 +0,42 puan; şut ve gol değişmedi.
+       */
+      settleFrom: 78,
+      settleRisk: 3,
       reactAdapt: 2,
       coverSub: 1.08,
       /**
@@ -283,12 +320,22 @@ export const BALANCE = {
     secondBall: 0.26,
     longBase: 0.42,
     longSpread: 0.3,
-    /** Şut türüne göre: beklenen gol, blok olasılığı, isabet tabanı. Sıra SHOT sabitleriyle aynı. */
-    shotXg: [0.094, 0.03, 0.09, 0.24, 0.055, 0.76],
+    /**
+     * Şut türüne göre: beklenen gol, blok olasılığı, isabet tabanı. Sıra SHOT sabitleriyle aynı. V3: penaltı dışındaki
+     * xG'ler ×0,94 (şutçu ve kaleci özelliklerinin eklenmesiyle maç başına gol 2,82'ye çıkmıştı, 0,94 ile 2,64;
+     * `shotSkillOffset` gole neredeyse dokunmuyor).
+     */
+    shotXg: [0.088, 0.028, 0.084, 0.225, 0.052, 0.76],
     shotBlock: [0.22, 0.3, 0.06, 0.03, 0.2, 0],
-    shotOnTarget: [0.46, 0.33, 0.39, 0.62, 0.37, 0.84],
+    shotOnTarget: [0.46, 0.33, 0.39, 0.62, 0.37, 0.9],
     shotAimSpread: 0.2,
     shotGoalSpread: 0.55,
+    /**
+     * Penaltıda atıcı (`pen`) ile kalecinin penaltı kurtarma becerisi (`gkPen`) arasındaki farkın gol olasılığına etkisi
+     * (V3). Eşit becerilerde isabetli vuruşun golle bitme olasılığı xG / isabet tabanıdır (≈ %84; toplam ≈ %76 gol,
+     * %14 kurtarış, %10 dışarı); şutçu payı (`shotSkillOffset`) penaltıda eklenmez.
+     */
+    penSaveSpread: 0.35,
     /** Şutçu becerisine eklenen denge payı (ortalama şutçu ↔ ortalama kaleci eşitlensin diye). */
     shotSkillOffset: 23,
     blockedCorner: 0.3,
@@ -437,6 +484,63 @@ export const BALANCE = {
     addedTime: [1, 4, 2, 9],
     /** Biriken duraklamanın uzatmaya yansıyan payı. */
     addedShare: 0.45,
+    /**
+     * V3 özelliklerinin bileşik beceri dışındaki maç etkileri. Hepsi ortalama oyuncuda (iç ölçek 100) etkisizdir;
+     * değer 100'ün üstündeyse olumlu, altındaysa olumsuz yönde, `(değer − 100) / 100` başına bu kadar.
+     * - `discipline`: taktik disiplin, rol ve oyuncu talimatlarının (şut, dripling, ara pası eğilimi) ne kadar
+     *   uygulandığı; alışkanlığın talimata karşı gelme payı da bununla düşer (`adherence` sınırları içinde).
+     * - `teamPress`: takım oyunu, rakip yarı alandaki baskı varlığına çarpan (pres eşgüdümü).
+     * - `concentration`: yorgunlukla (kondisyon kaybı başına) savunma becerilerinin düşüşü ya da korunması.
+     * - `resolve`: geride kalan takımda en yüksek liderlik ve oyuncunun kararlılığı (yarı yarıya) bütün becerilere.
+     * - `clutch`: baskı altında performans; son `clutchFrom` dakikasında skor farkı en çok 1 iken ve penaltıda
+     *   şut becerisine.
+     * - `sweep`: kalecinin çıkış becerisi (`gkOut`) ara pasının isabetinden düşer.
+     * - `fitness`: maç içi yorulmada dayanıklılık ile doğal kondisyonun payları [dayanıklılık, doğal kondisyon].
+     * - `sport`: sportmenlik (gizli 1..20, ortası 11) başına sarı kart olasılığı farkı.
+     */
+    attr: {
+      discipline: 0.35,
+      adherence: [0.6, 1.25],
+      teamPress: 0.12,
+      concentration: 0.18,
+      resolve: 0.06,
+      clutch: 0.12,
+      clutchFrom: 75,
+      sweep: 0.05,
+      fitness: [0.7, 0.3],
+      sport: 0.006,
+    },
+    /**
+     * Alışkanlıkların maç etkisi (V3; bkz. match/habits.ts).
+     * - `obey`: talimata uyma payı [en az, ortalama oyuncu, en çok, taktik disiplin katsayısı, takım oyunu katsayısı].
+     *   Talimata ters alışkanlık `1 − obey` payıyla işler; bu pay `clashFrom` ve üstündeyse çatışma sayılır.
+     * - `agree`: talimatla aynı yöndeki alışkanlığa ek pay.
+     * - `lane` / `ay` / `expo` / `press`: koridor kayması, hücum dilimi, top kaybında açıkta kalma ve pres eki.
+     * - `load`: çok koşan alışkanlığın yorulma eki. `chip` / `trick`: aşırtma ve gösterişin beceri payı.
+     * - `fit` / `clash` / `fitCap`: plana uyan (ters düşen) alışkanlık başına ve çatışma başına beceri çarpanı, sınırı.
+     * - `place` / `power`: plase ve sert vuruşta [isabet eki, isabetli şutun gol çarpanı].
+     * - `argue`: hakemle tartışanın faulünde sarı kart eki (sportmenlik düştükçe artar).
+     * - `punch`: yumruklayan kalecinin çıkış çarpanı ve topu tutmak yerine uzaklaştırma payı.
+     */
+    habit: {
+      obey: [0.15, 0.55, 0.95, 0.45, 0.15],
+      agree: 0.15,
+      clashFrom: 0.3,
+      lane: 0.35,
+      ay: 0.3,
+      expo: 0.15,
+      press: 0.4,
+      load: 0.06,
+      chip: 0.02,
+      trick: 0.05,
+      fit: 0.012,
+      clash: 0.01,
+      fitCap: 0.04,
+      place: [0.04, 0.96],
+      power: [-0.04, 1.07],
+      argue: 0.05,
+      punch: [1.15, 0.5],
+    },
   },
   tactics: {
     /**
@@ -1173,6 +1277,8 @@ export const BALANCE = {
     freshFor: 30,
     /** Geride kalan takımın ikinci yarıda sarı kart artışı (gol farkı başına, en çok 2). */
     cardTrail: 0.12,
+    /** Sportmenlik (gizli 1..20, ortası 11) puanı başına sarı kart eğilimi farkı (V3; tam motordaki `attr.sport`). */
+    cardSport: 0.03,
     /**
      * Mevkiye göre 90 dakika başına ağırlıklar (sıra POS sabitleriyle aynı: GK, DL, DC, DR, WBL, WBR, DM, ML, MC,
      * MR, AML, AMC, AMR, ST). Tam motorlu liglerin ölçülen dağılımından alınır: gol ve asist payı (göreli), şut ve
@@ -1247,8 +1353,14 @@ export const BALANCE = {
     declineAge: 31,
     declineRate: 0.021,
     keeperAgeShift: 3,
-    /** Bir özellik puanının (10..200 ölçeğinde 1) CA'ya ortalama katkısı. */
-    caPerPoint: 0.08,
+    /**
+     * Gelişimin CA kazancını özellik puanına çeviren bölen (puan = kazanç / caPerPoint). Bir puanın gerçek CA katkısı
+     * (mevki ağırlığıyla dağıtılan puan): 29 özellikte büyümede 0,077, düşüşte 0,069; şema 18'in 53 özelliğinde 0,050
+     * ve 0,047 (ağırlık daha çok özelliğe yayıldı). 0,08'de kalınca gelişim üçte bir yavaşlıyor, dünyanın üst düzeyi
+     * eriyordu. Ölçülen katkıya eşit değer (0,052) ise tek ülkede CA'yı 10 sezonda %5 şişiriyordu. 0,060: etkin hız
+     * ölçülenin ~0,83'ü; üç dünya (tek ülke, altı ülke, havuz) CA kayması ±%1,5 içinde (`develop.test.ts` bu oranı korur).
+     */
+    caPerPoint: 0.06,
     /** Emeklilik: bu yaştan itibaren yıllık olasılık her yaş için bu kadar artar. */
     retireAge: 34,
     retireStep: 0.2,
@@ -1259,6 +1371,67 @@ export const BALANCE = {
     /** Çıkan kulübün itibarı en az (yeni lig tabanı − bu); düşenin en çok (yeni lig tavanı + bu). */
     promotedGap: 150,
     relegatedGap: 500,
+  },
+  /**
+   * Alışkanlıklar (V3). Üretim: yatkınlık çarpanı ve üst sınırı, çekiliş sırasındaki sapma. Antrenman: haftalık
+   * ilerleme (100'de tamamlanır), yaş kademesine göre hız (≤21, ≤25, ≤29, 30+), bırakmanın göreli hızı.
+   */
+  habit: {
+    /** Mevkiye uyan her alışkanlığın yatkınlık tabanı (bkz. player/habits.ts `habitAffinity`). */
+    base: 0,
+    chanceScale: 1,
+    maxChance: 0.7,
+    orderNoise: 0.2,
+    trainStep: 7,
+    trainAge: [1.3, 1, 0.75, 0.5],
+    unlearnRate: 0.7,
+    /** Başka kulübün oyuncusunun alışkanlıklarının görünmesi için gereken tanınma (0..100). */
+    knownToSee: 40,
+  },
+  /**
+   * Kişilik (V3, player/personality.ts). Gizli özellikler 1..20; etkiler (değer − 11) / 10 sapmasıyla ölçeklenir
+   * (ortalama oyuncuda 0, uçlarda yaklaşık ±1). Katsayılar sapma başına payı verir.
+   */
+  personality: {
+    /** Büyük maçta (final, yarı final, süper kupa, kıta kupası, ligin en itibarlı `bigTop` kulübünden ikisi) form payı. */
+    bigMatch: 0.05,
+    bigTop: 4,
+    /** Sözleşme talebi: para önceliği; kendi kulübünde sadakat indirimi; ayrılırken sadakat primi; küçük kulübe hırs direnci. */
+    money: 0.1,
+    loyalStay: 0.08,
+    loyalMove: 0.08,
+    ambitionDrop: 0.5,
+    /** Pazarlık sabrı: para önceliği yüksek oyuncu daha az tur bekler. */
+    moneyPatience: 1,
+    /** Başka kulübü düşünme eşiği (çekicilik oranı): hırslı daha yükseğe bakar, sadık kulübünden zor kopar. */
+    ambitionRatio: 0.06,
+    loyalRatio: 0.06,
+    /** Çok talipli transfer: kazanç, forma ve kulüp düzeyi ağırlıklarının kişilikle eğilmesi. */
+    choiceMoney: 0.35,
+    choiceLevel: 0.35,
+    choiceMinutes: 0.3,
+    /** Gelişim: hırsın payı (23 yaş ve altı); yeni ülkede alışma döneminde adaptasyonun payı. */
+    devAmbition: 0.05,
+    devAdapt: 0.1,
+    /** Soyunma odası: yedek kalmaya tolerans (forma süresi şikâyeti), para (maaş kıyası), hırs (sonuçlar). */
+    bench: 0.5,
+    wageMood: 0.5,
+    resultsAmbition: 0.3,
+    /** Uyum: kadronun ortalama uyumu takım uyumuna (0..100) puan olarak; oyuncunun uyumu liderlere ve takım havasına duyarlılığı. */
+    harmonyCohesion: 6,
+    harmonyShare: 0.4,
+    /** Sadakat: ayrılma isteği eşiği (moral) sapma başına bu kadar aşağı. */
+    loyalAway: 6,
+    /** Yeni ülkeye gelen oyuncunun alışma dönemi (gün) ve en düşük adaptasyonda moral etkisi. */
+    settleDays: 180,
+    settle: -8,
+    /** Basın: medyayla ilişkinin olumsuz sözün etkisini azaltan, olumluyu artıran payı (basın `traitStep` ölçeğinde). */
+    media: 0.6,
+    /** Takım arkadaşının uyumu bu değerin altındaysa basındaki kırgınlığı taşır. */
+    grudgeHarmony: 6,
+    /** Oyuncu profilinde kişiliğin görünmesi için gereken tanınma; düşük / yüksek bant sınırları. */
+    knownToSee: 60,
+    bands: [8, 14],
   },
   youth: {
     /** Kulüp başına yıllık genç sayısı [en az, en çok]. */
@@ -1276,6 +1449,14 @@ export const BALANCE = {
     /** U19'a 15–16 yaşında gelen gencin CA'sı: 16–18 yaş üretimine göre yaş başına bu kadar düşük başlar. */
     u19AgeStep: 3,
     u19Offset: -10,
+    /**
+     * Hafif kıta kulübünün sezonluk yurt içi takviyesi (`lightSignings`): sayı [en az, en çok], yaş aralığı, düzeyin
+     * (itibar düzeyi ya da daha yüksekse kadro düzeyi) kayması ve yayılımı.
+     */
+    lightSigns: [2, 3],
+    lightSignAge: [21, 27],
+    lightSignShift: -2,
+    lightSignSpread: 6,
     /** A takıma çıkarılabilecek en küçük yaş; YZ en az bu yaştakileri çıkarır. */
     promoteAge: 16,
     aiPromoteAge: 17,
@@ -1388,10 +1569,12 @@ export const BALANCE = {
      * Rakip kulübün oyuncu hakkındaki bilgisi (0..100): taban [aynı lig, aynı ülke, yurt dışı], sahaya çıktıkça
      * gelen görünürlük (maç başına, üst sınırlı) ve izleme listesindeki haftalık artış. Potansiyel tahmini gerçek
      * değerden en çok `paWidth` puan sapar; sapma bilgiyle daralır, genç ve az oynamış oyuncuda genişler,
-     * olgun oyuncuda (potansiyeli zaten ortada) daralır.
+     * olgun oyuncuda (potansiyeli zaten ortada) daralır. Gizli potansiyeli hiçbir kulüp (kullanıcı dahil) tam
+     * okuyamaz: kendi oyuncusunda ya da tam tanıdığı oyuncuda bile sapma `paWidth × ownWidth` altına inmez.
      */
     insight: {
       know: [55, 40, 20],
+      ownWidth: 0.25,
       appsGain: 0.5,
       appsCap: 15,
       paWidth: 30,

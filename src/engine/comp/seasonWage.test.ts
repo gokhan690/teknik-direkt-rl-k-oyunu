@@ -49,6 +49,19 @@ function playTo(g: GameState, y: number, m: number, d: number): void {
   expect(g.today).toBe(fromYmd(y, m, d));
 }
 
+/**
+ * Kullanıcının kulübünde kalarak ilerler: bu testler ücretleri ölçer, yönetimin sabrını değil. Yönetim güveni haftada bir
+ * tavana çekilir; böylece maç sonuçlarına bağlı bir kovulma senaryoyu bozmaz (maç motoru değiştikçe tohum aramak gerekmez).
+ */
+function stayTo(g: GameState, y: number, m: number, d: number): void {
+  const end = fromYmd(y, m, d);
+  while (g.today < end) {
+    g.clubs[g.user.clubId]!.board.confidence = 100;
+    play(g, Math.min(7, end - g.today));
+  }
+  expect(g.today).toBe(end);
+}
+
 function reasonOf(run: () => unknown): string {
   try {
     run();
@@ -264,13 +277,13 @@ describe('kadro, finans, transfer, bütçe ve oyuncu profili aynı yürürlükte
     expect(club.fin.ledger[L.signing]! - paid).toBe(250_000);
     expect(other.contract!.signing).toBe(250_000);
     const signingAfterDeal = club.fin.ledger[L.signing]!;
-    playTo(g, 2027, 6, 30);
+    stayTo(g, 2027, 6, 30);
     const signingAtSeasonEnd = club.fin.ledger[L.signing]!;
     const before = new Map(mine.map((e) => [e, find(g, e).contract!.wage]));
     expect(signingAtSeasonEnd).toBe(signingAfterDeal);
 
     for (const [y, m, d] of [[2027, 7, 1], [2027, 8, 30]] as const) {
-      playTo(g, y, m, d);
+      stayTo(g, y, m, d);
       expect(g.user.clubId).toBe(GS);
       const squad = runQuery(g, 'squad', {});
       const finance = runQuery(g, 'finance', {});
@@ -317,7 +330,7 @@ describe('kadro, finans, transfer, bütçe ve oyuncu profili aynı yürürlükte
 
   it('sezon devri günü maaş ödemesi yeni sezonun yüküyle yazılır', () => {
     const g = newGame(SEED, GS);
-    playTo(g, 2027, 7, 1);
+    stayTo(g, 2027, 7, 1);
     expect(g.user.clubId).toBe(GS);
     const club = g.clubs[GS]!;
     // 1 Temmuz: sezon devri (defter sıfırlanır) ardından ay başı ödemesi; kullanıcının kulübünde gün içinde başka sözleşme değişmez.

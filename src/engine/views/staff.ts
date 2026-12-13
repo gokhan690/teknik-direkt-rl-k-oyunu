@@ -5,10 +5,11 @@ import { compareRows } from '../comp/table';
 import { ageOn, fromYmd } from '../core/gameDate';
 import type { GameState, Player } from '../model/state';
 import { bestPosition, naturalPositions, ratingAt } from '../player/rating';
-import { retrainable } from '../player/training';
+import { learnableHabits, retrainable } from '../player/training';
 import { scoutCount } from '../scout/scouting';
+import { estimatePa } from '../transfer/insight';
 import { findPlayer, squadOf } from '../world/lookup';
-import { clubRef, dateView, playerRow, toAttr, toOverall, toStars, type ClubRef, type DateView, type PlayerRow } from './common';
+import { clubRef, dateView, playerRow, shownAttrs, toOverall, toStars, type ClubRef, type DateView, type PlayerRow } from './common';
 
 const TR = BALANCE.training;
 const Y = BALANCE.youth;
@@ -44,6 +45,10 @@ export interface TrainingRow {
   retrainFam: number;
   /** Öğrenebileceği mevkiler. */
   canLearn: number[];
+  /** Alışkanlıkları (HABIT_KEYS indeksleri), süren alışkanlık çalışması ve kazanabileceği alışkanlıklar (V3). */
+  habits: number[];
+  habitTrain: { habit: number; learn: boolean; progress: number } | null;
+  canLearnHabits: number[];
 }
 
 export function trainingView(state: GameState): TrainingView {
@@ -56,6 +61,8 @@ export function trainingView(state: GameState): TrainingView {
     return {
       id: p.id, first: p.first, last: p.last, age: row.age, pos: row.positions[0]!, ovr: row.ovr, pot: row.pot, focus: p.focus,
       load, retrain: p.retrain, retrainFam: p.retrain >= 0 ? p.pos[p.retrain]! : 0, canLearn: retrainable(p),
+      habits: [...p.habits], habitTrain: p.habitTrain ? { ...p.habitTrain, progress: Math.floor(p.habitTrain.progress) } : null,
+      canLearnHabits: learnableHabits(p),
     };
   });
   const summary = state.user.trainLog
@@ -115,11 +122,11 @@ function youthRow(state: GameState, p: Player, nextSeason: number): YouthRow {
     age,
     positions: [best, ...naturalPositions(p.pos).filter((x) => x !== best)],
     ovr: toOverall(ratingAt(p.attrs, p.pos, best)),
-    pot: toStars(p.pa),
+    pot: toStars(estimatePa(state, state.clubs[state.user.clubId]!, p)),
     focus: p.focus,
     apps: p.stats.apps,
     goals: p.stats.goals,
-    attrs: [...p.attrs].map(toAttr),
+    attrs: shownAttrs(p),
     canPromote: age >= Y.promoteAge,
     leaving: ageOn(p.birth, nextSeason) >= Y.u19MaxAge,
   };

@@ -113,15 +113,18 @@ describe('rövanş: rakip ilk maça uyum sağlar', () => {
   it('toplam skor planı belirler: gerideki takım yüklenir, öndeki korur', () => {
     const s = lessonScene();
     const firstId = tieOf(s.g, s.fixture)!.fixture;
+    const base = 3;
     const withScore = (oppGoals: number, userGoals: number) => {
       const g = clone(s.g);
+      // Plan kulübün kayıtlı mentalitesinden başlar: toplam skorun itişi iki yönde de görünsün diye orta başlangıç
+      // (V3 sahnesinde rakip güç farkıyla tavana, 5'e çıkıyordu: tavanda "yüklenme", tabanda (1) "koru" notu düşmez).
+      g.clubs[s.opp]!.tactic.mentality = base;
       const first = g.fixtures[firstId]!;
       const oppHome = first.home === s.opp;
       first.hg = oppHome ? oppGoals : userGoals;
       first.ag = oppHome ? userGoals : oppGoals;
       return plan(s, g);
     };
-    const base = s.g.clubs[s.opp]!.tactic.mentality;
     const behind = withScore(0, 2);
     expect(behind.notes.filter((n) => n.why === 'chase').map((n) => n.field)).toContain('mentality');
     const ahead = withScore(2, 0);

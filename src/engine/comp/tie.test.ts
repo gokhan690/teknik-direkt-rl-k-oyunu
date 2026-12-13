@@ -63,13 +63,17 @@ const score = (mine: number, theirs: number) => (ms: MatchState, s: number) => {
 function tilt(ms: MatchState, strong: number): void {
   for (const mp of ms.players) {
     const v = mp.side === strong ? 200 : 10;
-    for (const a of [A.setPieces, A.finishing, A.composure, A.reflexes, A.oneOnOnes, A.agility]) mp.attrs[a] = v;
+    // Penaltı serisinin okuduğu bütün özellikler (şema 18: penaltı, penaltı kurtarma, baskı altında performans, sezgi dahil).
+    for (const a of [A.setPieces, A.finishing, A.composure, A.reflexes, A.oneOnOnes, A.agility, A.penalties, A.penaltySaving, A.pressure, A.anticipation]) {
+      mp.attrs[a] = v;
+    }
   }
 }
 
 describe('tek maçlı eleme: normal süre, uzatma ve penaltılar ayrı tutulur (normal akış)', () => {
-  // Tek ülkeli oyunda kullanıcı önce süper kupayı, sonra ulusal kupa turlarını (hepsi tek maç) oynar.
-  const g = newGame('b8-akis', 0);
+  // Tek ülkeli oyunda kullanıcı önce süper kupayı, sonra ulusal kupa turlarını (hepsi tek maç) oynar. Tohum, ara
+  // maçları hızlı sonuçla geçilen menajerin finalden önce kovulmadığı bir sezon verir (V3 verisiyle `b8-akis`te kovuluyordu).
+  const g = newGame('b8-akis-1', 0);
   const me = g.user.clubId;
 
   it('süper kupa: 90 dakika berabere biterse uzatma oynanmaz, doğrudan penaltılara gidilir', () => {

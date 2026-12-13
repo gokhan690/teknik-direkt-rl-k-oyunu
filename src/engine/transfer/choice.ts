@@ -11,6 +11,7 @@ import { H } from '../model/attrs';
 import type { ContractTerms, GameState, Player, RivalBid } from '../model/state';
 import { rankInSquad } from '../player/groups';
 import { squadOf } from '../world/lookup';
+import { choiceTilt } from '../player/personality';
 import { clubAppeal, weeklyEquivalent } from './contract';
 
 const C = BALANCE.transfer.choice;
@@ -28,7 +29,8 @@ export function careerGoal(state: GameState, p: Player): CareerGoal {
   if (age >= 31) return ambition >= 15 ? GOAL.minutes : GOAL.money;
   if (age <= 22) return ambition >= 17 ? GOAL.level : GOAL.minutes;
   if (ambition >= 14) return GOAL.level;
-  return ambition <= 7 ? GOAL.money : GOAL.minutes;
+  // Para önceliği belirgin olan, hırsı orta düzeydeyse kazancı seçer (V3).
+  return ambition <= 7 || p.hidden[H.moneyFocus]! >= 16 ? GOAL.money : GOAL.minutes;
 }
 
 /** Bu kulüpte, bu rol vaadiyle beklenen forma payı 0..1 (vaat + kadrodaki gerçek sıra). */
@@ -51,7 +53,9 @@ export interface Choice {
 /** Oyuncu teklifler arasında seçer. Eşitlikte listede önce gelen teklif kazanır. */
 export function choose(state: GameState, p: Player, bids: readonly RivalBid[]): Choice {
   const goal = careerGoal(state, p);
-  const weights = C.weights[goal]!;
+  // Kişilik (V3): para önceliği kazancı, yedek kalmaya tolerans (düşükse) forma süresini, hırs kulüp düzeyini ağırlaştırır.
+  const tilt = choiceTilt(p);
+  const weights = C.weights[goal]!.map((w, k) => w * tilt[k]!);
   const wages = bids.map((b) => weeklyEquivalent(p, b.terms));
   const reps = bids.map((b) => clubAppeal(state, state.clubs[b.club]!));
   const topWage = Math.max(1, ...wages);

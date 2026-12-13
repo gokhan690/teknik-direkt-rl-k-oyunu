@@ -21,9 +21,10 @@ export function tacticLoad(tactic: Pick<Tactic, 'tempo' | 'pressing' | 'counterP
   return 1 + M.fatigueTempo * (tactic.tempo - 2) + M.fatiguePress * (tactic.pressing - 2) + M.fatigueCounterPress * tactic.counterPress;
 }
 
-/** Dayanıklılığın yorgunluk çarpanı (tam motorla aynı formül). */
+/** Dayanıklılık ve doğal kondisyonun yorgunluk çarpanı (tam motorla aynı formül, bkz. `match.attr.fitness`). */
 export function staminaDrain(player: Player): number {
-  return 1.45 - (player.attrs[A.stamina]! / 200) * 0.9;
+  const stamina = player.attrs[A.stamina]! * M.attr.fitness[0]! + player.attrs[A.naturalFitness]! * M.attr.fitness[1]!;
+  return 1.45 - (stamina / 200) * 0.9;
 }
 
 /**

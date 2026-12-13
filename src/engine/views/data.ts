@@ -1,7 +1,7 @@
 /** Veri künyesi görünümleri: kariyerin veri sürümü, kapsamı ve oyuncunun alan bazında kaynak durumu. */
 
 import { DEFAULT_PACK } from '../datapack/defaultPack';
-import { PACK_FACTS, packDataInfo, packKeys, type DataPack, type PackSquadPlayer } from '../datapack/schema';
+import { PACK_FACTS, packDataInfo, packKeys, packRecordUrl, packSource, type DataPack, type PackSquadPlayer } from '../datapack/schema';
 import { toYmd } from '../core/gameDate';
 import type { DisclosedDeal, GameState, Player } from '../model/state';
 import { coverageView, type CoverageView } from './coverage';
@@ -41,6 +41,32 @@ export interface PlayerDataView {
    * `disclosed`: o sezon için açıklanan tutar (açıklandığı para biriminde ve döneminde; yürürlükte değilse null).
    */
   dealWage: { applied: boolean | null; weekly: number; inForce: boolean; season: number; disclosed: number | null } | null;
+  /**
+   * Ansiklopedinin de teyit ettiği (basın düzeyi, doğrulanmış sayılmayan) temel alanlar ve kaynağı. Kariyerin başladığı
+   * paket elde değilse ya da teyitli alan yoksa null. Buradaki alanlar `estimated` listesinde yer almaz.
+   */
+  press: DataSourceRef & { fields: string[] } | null;
+  /** Kaynaklı biyografi (paketteki kayıttan): forma numarası, kulübe katılış, ikinci uyruk, A takım kariyeri, milli takım. */
+  bio: PlayerBioView | null;
+}
+
+/** Bir veri bloğunun kaynağı: kaynak adı, verinin tarihi, oyuncunun kaynaktaki sayfası (varsa). */
+export interface DataSourceRef {
+  source: string;
+  date: string;
+  url: string | null;
+}
+
+export interface PlayerBioView extends DataSourceRef {
+  no: number | null;
+  /** Kulübe katıldığı gün ya da yıl ("YYYY-AA-GG" ya da "YYYY"). */
+  since: string | null;
+  /** İkinci uyruğun ülke adı (paketteki adıyla; pakette yoksa kodu). */
+  nat2: string | null;
+  /** A takım kariyeri, eskiden yeniye: kulüp paketteki (benzetilmiş) adıyla, pakette olmayan kulüpte null. */
+  career: { from: number; to: number | null; club: string | null; apps: number | null; goals: number | null; loan: boolean }[];
+  /** A milli maç ve gol; genç milli takımlarda toplam maç. Milli geçmişi yoksa null. */
+  intl: { caps: number; goals: number; youth: number | null } | null;
 }
 
 export type TermSource = 'verified' | 'estimate' | 'career';
@@ -70,6 +96,33 @@ function sourcePack(state: GameState): DataPack | null {
   return state.meta.data.version === info.version && state.meta.data.date === info.date ? DEFAULT_PACK : null;
 }
 
+/** Biyografi ve basın teyidinin kaynağı: kaydın `bio`'su, verilmezse paketin ansiklopedi kaynağı (madde numarasıyla). */
+function bioSource(pack: DataPack, entry: PackSquadPlayer): DataSourceRef | null {
+  const src = entry.bio?.src ?? (entry.wiki !== undefined ? pack.sources?.find((s) => s.key === 'wiki')?.id : undefined);
+  const source = src === undefined ? null : packSource(pack, src);
+  if (!source) return null;
+  return { source: source.name, date: entry.bio?.date ?? source.date ?? '', url: packRecordUrl(pack, source.id, entry) };
+}
+
+function pressOf(pack: DataPack, entry: PackSquadPlayer, verified: ReadonlySet<string>): PlayerDataView['press'] {
+  const fields = (entry.press ?? []).filter((f) => !verified.has(f));
+  if (fields.length === 0) return null;
+  const ref = bioSource(pack, entry);
+  return ref ? { ...ref, fields: PACK_FACTS.filter((f) => fields.includes(f)) } : null;
+}
+
+function bioOf(pack: DataPack, entry: PackSquadPlayer): PlayerBioView | null {
+  if (entry.no === undefined && entry.since === undefined && entry.nat2 === undefined && entry.car === undefined && entry.intl === undefined) return null;
+  const ref = bioSource(pack, entry);
+  if (!ref) return null;
+  return {
+    ...ref, no: entry.no ?? null, since: entry.since ?? null,
+    nat2: entry.nat2 === undefined ? null : (pack.nations.find((n) => n.code === entry.nat2)?.name ?? entry.nat2),
+    career: (entry.car ?? []).map((c) => ({ from: c.y, to: c.to ?? null, club: c.c ?? null, apps: c.a ?? null, goals: c.g ?? null, loan: c.l === 1 })),
+    intl: entry.intl ? { caps: entry.intl.a, goals: entry.intl.g, youth: entry.intl.y ?? null } : null,
+  };
+}
+
 /** Kalıcı kimlik → paket kaydı (paket başına bir kez kurulur). */
 function packEntry(pack: DataPack, key: string): PackSquadPlayer | undefined {
   let map = entryCache.get(pack);
@@ -97,8 +150,11 @@ export function playerDataView(p: Player, state?: GameState): PlayerDataView | n
   const seen = new Set<string>(verified.map((f) => f.field));
   const pack = state ? sourcePack(state) : null;
   const entry = pack ? packEntry(pack, p.data.key) : undefined;
+  const press = entry && pack ? pressOf(pack, entry, seen) : null;
+  const pressed = new Set<string>(press?.fields ?? []);
   return {
-    key: p.data.key, sid: p.data.sid ?? null, terms: termsOf(p, state), verified, estimated: PACK_FACTS.filter((f) => !seen.has(f)), deal: p.data.deal ? { ...p.data.deal } : null,
+    key: p.data.key, sid: p.data.sid ?? null, terms: termsOf(p, state), verified, estimated: PACK_FACTS.filter((f) => !seen.has(f) && !pressed.has(f)),
+    deal: p.data.deal ? { ...p.data.deal } : null, press, bio: entry && pack ? bioOf(pack, entry) : null,
     birthdayEstimated: p.data.bdEst, measured: [...p.data.measured], packOvr: entry?.ovr ?? null,
     dealWage: p.data.deal?.wage != null && p.contract
       ? {

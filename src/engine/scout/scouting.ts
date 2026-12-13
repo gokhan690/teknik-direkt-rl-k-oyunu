@@ -11,6 +11,7 @@ import { EngineError } from '../model/errors';
 import type { GameState, Player, ScoutMission } from '../model/state';
 import { addInboxItem } from '../sim/inbox';
 import { ROLE, scoutFactor, staffOf } from '../staff/staff';
+import { estimatePa } from '../transfer/insight';
 import { findPlayer } from '../world/lookup';
 
 const S = BALANCE.scouting;
@@ -72,9 +73,9 @@ function inScope(state: GameState, mission: ScoutMission, p: Player): boolean {
   return p.id === mission.target;
 }
 
-/** Öneri puanı: bugünkü güç ağır basar, potansiyel de sayılır. */
-function score(p: Player): number {
-  return p.ca * 2 + p.pa;
+/** Öneri puanı: bugünkü güç ağır basar, kulübün potansiyel tahmini de sayılır (gizli gerçek değer değil). */
+function score(state: GameState, p: Player): number {
+  return p.ca * 2 + estimatePa(state, state.clubs[state.user.clubId]!, p);
 }
 
 function progress(state: GameState, mission: ScoutMission): void {
@@ -108,7 +109,7 @@ function finish(state: GameState, mission: ScoutMission): void {
     players = mission.found
       .map((id) => findPlayer(state, id))
       .filter((p): p is Player => p !== undefined && p.clubId !== state.user.clubId)
-      .sort((a, b) => score(b) - score(a) || a.id - b.id)
+      .sort((a, b) => score(state, b) - score(state, a) || a.id - b.id)
       .slice(0, S.reportSize)
       .map((p) => p.id);
   }

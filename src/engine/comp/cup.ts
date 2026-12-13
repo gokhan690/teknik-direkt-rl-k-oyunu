@@ -120,6 +120,29 @@ export function isNeutral(state: GameState, fixture: Fixture): boolean {
   return fixture.round === cup.groupRounds + cup.rounds.length;
 }
 
+/**
+ * Büyük maç (V3, kişiliğin "büyük maç karakteri" devreye girer): süper kupa, kıta kupası maçı, ulusal kupa ve play-off'un
+ * yarı finali ve finali, ligde en itibarlı `personality.bigTop` kulüpten ikisinin karşılaşması.
+ */
+export function isBigMatch(state: GameState, fixture: Fixture): boolean {
+  const cup = fixture.cup >= 0 ? state.cups[fixture.cup] : undefined;
+  if (cup) {
+    if (cup.kind === CUP.super || isContinental(cup)) return true;
+    const stage = stageOf(cup, fixture);
+    return stage === 1 || stage === 2;
+  }
+  const comp = state.comps[fixture.comp];
+  if (!comp) return false;
+  const top = BALANCE.personality.bigTop;
+  const rep = (id: number): number => state.clubs[id]!.rep;
+  const above = [0, 0];
+  for (const id of comp.clubs) {
+    if (rep(id) > rep(fixture.home) || (rep(id) === rep(fixture.home) && id < fixture.home)) above[0]!++;
+    if (rep(id) > rep(fixture.away) || (rep(id) === rep(fixture.away) && id < fixture.away)) above[1]!++;
+  }
+  return above[0]! < top && above[1]! < top;
+}
+
 /** Kulübün bu sezon oynadığı kıta kupası; yoksa undefined. */
 export function continentalCupOf(state: GameState, club: ClubId): Cup | undefined {
   let found: Cup | undefined;

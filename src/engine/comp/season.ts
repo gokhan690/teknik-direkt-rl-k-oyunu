@@ -32,6 +32,7 @@ import { pickLineup } from '../tactics/select';
 import { GROUP_MIN, groupCounts, groupOf } from '../player/groups';
 import { applySeasonWages, exerciseOption, makeContract, standardTerms } from '../transfer/contract';
 import { dropClauses } from '../transfer/deal';
+import { estimatePa } from '../transfer/insight';
 import { completePreContract, detachFromClub, fullName, hasForeignRoom, releasePlayer, returnLoans } from '../transfer/market';
 import { addPlayer, removePlayers, squadOf } from '../world/lookup';
 import { pickName } from '../world/names';
@@ -326,7 +327,7 @@ function expireContracts(state: GameState, rng: Rng): void {
       // primler) sürer, yeni imza parası ödenmez. Kullanıcı opsiyonu süre dolmadan kendisi kullanır (`useContractOption`).
       if (p.contract.option > 0 && club.id !== user && !p.pre) {
         const age = ageOn(p.birth, state.today);
-        if (age < 35 && (rank.get(p.id)! < 20 || (age <= 22 && p.pa - p.ca >= 10))) {
+        if (age < 35 && (rank.get(p.id)! < 20 || (age <= 22 && estimatePa(state, club, p) - p.ca >= 10))) {
           exerciseOption(p.contract);
           continue;
         }
@@ -338,10 +339,18 @@ function expireContracts(state: GameState, rng: Rng): void {
         continue;
       }
       const age = ageOn(p.birth, state.today);
-      const wanted = rank.get(p.id)! < 20 || (age <= 22 && p.pa - p.ca >= 10);
+      const wanted = rank.get(p.id)! < 20 || (age <= 22 && estimatePa(state, club, p) - p.ca >= 10);
       if (wanted && age < 35) {
         const years = age >= 31 ? 1 : rng.int(1, 3);
-        p.contract = makeContract(state, standardTerms(state, p, club, years, p.contract.role));
+        const terms = standardTerms(state, p, club, years, p.contract.role);
+        // Mali baskıdaki YZ kulübü (maaş kuralı aşımı ya da ağır borç, bkz. finance/owner.ts) yenilemeyi maaş
+        // bütçesine sığdırır: sığmayan ücret artışını veremez, oyuncu serbest kalır. Yoksa kuralı aşan kulüp biten
+        // her sözleşmeyi piyasa ücretiyle yeniler, maaş yükü hiç düşmez ve kasa sahibin tabanına yapışır.
+        if (club.fin.stress > 0 && wageBill(state, club) - p.contract.wage + terms.wage > club.fin.wageBudget) {
+          releasePlayer(state, p);
+          continue;
+        }
+        p.contract = makeContract(state, terms);
       } else {
         releasePlayer(state, p);
       }
@@ -448,7 +457,7 @@ function trimSquad(state: GameState, club: Club): void {
       if (counts[groupOf(p)]! <= GROUP_MIN[groupOf(p)]!) continue;
       const age = ageOn(p.birth, state.today);
       // Gelecek vadeden genç korunur.
-      const keep = p.ca + (age <= 21 ? Math.min(25, (p.pa - p.ca) * 0.6) : 0) - (age >= 32 ? (age - 31) * 3 : 0);
+      const keep = p.ca + (age <= 21 ? Math.min(25, (estimatePa(state, club, p) - p.ca) * 0.6) : 0) - (age >= 32 ? (age - 31) * 3 : 0);
       if (keep < worst) {
         worst = keep;
         target = p;

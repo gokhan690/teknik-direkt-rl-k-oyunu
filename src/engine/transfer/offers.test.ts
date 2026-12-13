@@ -262,6 +262,8 @@ describe('kullanıcının oyuncuları', () => {
     const second = incoming(g, b!, buyer.id, 3_000_000);
     const loan = incoming(g, c!, buyer.id, 0, 'loan');
     const before = club.fin.balance;
+    // Kulübün başlangıçta (paketteki gerçek kiralıklarla) dışarıda olan oyuncuları listede kalır.
+    const out = [...club.loanedOut];
     respondOffer(g, first.id, true);
     expect(a!.clubId).toBe(buyer.id);
     expect(a!.contract!.wage).toBe(9000);
@@ -273,7 +275,7 @@ describe('kullanıcının oyuncuları', () => {
     expect(reasonOf(() => respondOffer(g, second.id, true))).toBe('noOffer');
     respondOffer(g, loan.id, true);
     expect(c!.loan).toMatchObject({ from: club.id, share: 70 });
-    expect(club.loanedOut).toEqual([c!.id]);
+    expect(club.loanedOut).toEqual([...out, c!.id]);
     expect(stateProblems(g)).toEqual([]);
   });
 

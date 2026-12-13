@@ -280,7 +280,9 @@ describe('C10 — maç içi: gözlem kanıyı günceller', () => {
   });
 
   it('yanlış beklenti maçta düzelir: uzun top bekleyip hattı geri çeken hoca, rakip kısa oynayınca hattı öne alır', () => {
-    const g = newGame('c10-duzelt', USER);
+    // Tohum: hocanın "top saklıyorlar" okumasıyla (holdPress) hattı daha önce öne almadığı bir maç (şema 18'de alışkanlıklar
+    // pas trafiğini değiştirdiği için yeniden seçildi).
+    const g = newGame('c10-duzelt-3', USER);
     playToFirstMatch(g);
     const { opp, userSide } = nextOpponent(g);
     const me = g.clubs[USER]!;
@@ -295,12 +297,14 @@ describe('C10 — maç içi: gözlem kanıyı günceller', () => {
     stepMatch(ms, 30);
     // Maçın başında plan kararı kayda geçer: üç maçın üçünde uzun oynadığı görüldü.
     expect(coachMoves(ms, side, COACH.planLine)[0]).toMatchObject({ n: 3, of: 3 });
+    // Karar anında hat öne alınır (maçın sonundaki skor planı hattı yeniden değiştirebilir: o ayrı bir karardır).
+    while (ms.period !== 4 && coachMoves(ms, side, COACH.pushLine).length === 0) stepMatch(ms, ms.sec + 30);
+    expect(ms.teams[side]!.tactic.defLine).toBe(3);
     playToEnd(ms);
     const push = coachMoves(ms, side, COACH.pushLine);
     expect(push).toHaveLength(1);
     expect(push[0]!.n! / push[0]!.of!).toBeLessThan(R.back);
     expect(push[0]!.of).toBeGreaterThanOrEqual(R.passes[3]!);
-    expect(ms.teams[side]!.tactic.defLine).toBe(3);
   });
 
   it('gözlem kaydı sonucu değiştirmez: anlatım kapalıyken de aynı kararlar ve aynı skor', () => {

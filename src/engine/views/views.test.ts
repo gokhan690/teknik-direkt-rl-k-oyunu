@@ -80,7 +80,7 @@ describe('sorgular', () => {
 
   it('oyuncu detayı: özellikler 1–20, kendi oyuncusunda yenileme, başkasında pazar bilgisi', () => {
     const own = runQuery(game, 'player', { id: game.clubs[8]!.squad[0]! });
-    expect(own.attrs).toHaveLength(29);
+    expect(own.attrs).toHaveLength(54);
     for (const v of own.attrs) {
       expect(v).toBeGreaterThanOrEqual(1);
       expect(v).toBeLessThanOrEqual(20);
@@ -161,7 +161,7 @@ describe('sorgular', () => {
     tactic.tactic.mentality = 1;
     expect(game.clubs[8]!.tactic.mentality).not.toBe(1);
     const catalog = runQuery(game, 'catalog');
-    expect(catalog.attrs).toHaveLength(29);
+    expect(catalog.attrs).toHaveLength(54);
     expect(catalog.positions).toHaveLength(14);
     expect(catalog.formations.length).toBeGreaterThanOrEqual(9);
     expect(catalog.roles.length).toBe(21);

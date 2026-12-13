@@ -6,7 +6,7 @@ import { EngineError } from '../model/errors';
 import { A, ATTR_KEYS, P } from '../model/attrs';
 import type { GameState, Player } from '../model/state';
 import { createGame } from '../sim/newGame';
-import { startRoster } from '../world/startRoster';
+import { worldRoster } from '../world/worldgen';
 import { runQuery } from '../sim/queries';
 import { toAttr, toOverall } from '../views/common';
 import { bestPosition, computeCa, positionRating, ratingAt } from './rating';
@@ -67,11 +67,15 @@ describe('A3 — güç ölçeği', () => {
       if (p.ca !== Math.round(ovrToCa(entry.ovr!))) caOff++;
       expect(p.ca).toBe(Math.round(computeCa(p.attrs, p.pos)));
     }
-    // Kulübüne 1 Temmuz 2026'dan sonra gelen ve eski kulübü pakette olmayan oyuncular başlangıçta dünyada değildir (A2).
-    // Sayı paketten türetilir (taban pakette 5087 − 8 = 5079): kaynakla işlenen her yeni geliş onu değiştirir.
-    const absent = startRoster(DEFAULT_PACK, world.meta.startDay).absent;
+    // Kulübüne 1 Temmuz 2026'dan sonra gelen ve eski kulübü pakette olmayan oyuncular başlangıçta dünyada değildir (A2);
+    // kadro planına sığmayan tahminli eklemeler (V3) ve hafif kıta kulüplerinin oyuncuları da altı ülkeli dünyada yoktur.
+    // Sayı paketten türetilir (`worldRoster`; taban pakette 5087 − 8 = 5079).
+    const roster = worldRoster(DEFAULT_PACK, world.meta.startDay);
+    const leagueNation = (code: string) => DEFAULT_PACK.nations.some((x) => x.code === code && x.leagues.length > 0);
+    let inWorld = roster.free.filter((f) => DEFAULT_PACK.nations[f.nation]!.leagues.length > 0).length;
+    for (const [club, list] of roster.squads) if (leagueNation(club.slice(0, club.indexOf('|')))) inWorld += list.length;
     expect(entries.size).toBeGreaterThanOrEqual(5087);
-    expect(n).toBe(entries.size - absent);
+    expect(n).toBe(inWorld);
     expect(n).toBeGreaterThan(4900);
     expect(off).toBe(0);
     expect(caOff).toBe(0);
@@ -203,7 +207,8 @@ describe('A3 — pakette oyuncuya özgü özellikler', () => {
     const pack = clone();
     pack.id = 'test-profil';
     // Başlangıçta kulüpte olan forvetler (1 Temmuz'dan sonra gelenler başlangıçta başka yerdedir).
-    const forwards = pack.nations[0]!.leagues[0]!.teams!.flatMap((t) => t.players).filter((p) => p.p === 'ST' && p.move === undefined);
+    // Tahminle eklenen (V3) oyuncu kadro planına sığmayabilir: kaynaklı kayıtlar seçilir.
+    const forwards = pack.nations[0]!.leagues[0]!.teams!.flatMap((t) => t.players).filter((p) => p.p === 'ST' && p.move === undefined && !p.est);
     expect(forwards.length).toBeGreaterThanOrEqual(2);
     const [air, run] = forwards as [PackSquadPlayer, PackSquadPlayer];
     air.ovr = 76;

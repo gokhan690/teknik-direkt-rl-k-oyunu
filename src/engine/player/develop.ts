@@ -6,9 +6,10 @@
 import { BALANCE } from '../balance';
 import { ageOn, type Day } from '../core/gameDate';
 import type { Rng } from '../core/rng';
-import { A, ATTR_COUNT, ATTR_MAX, ATTR_MIN, H, P, POS_LINE, POS_NATURAL, POS_WEIGHTS } from '../model/attrs';
+import { A, ATTR_COUNT, ATTR_GROUP_OF, ATTR_MAX, ATTR_MIN, H, P, POS_LINE, POS_NATURAL, POS_WEIGHTS } from '../model/attrs';
 import type { Player } from '../model/state';
 import { bestPosition, computeCa } from './rating';
+import { growthFactor } from './personality';
 
 const D = BALANCE.develop;
 const T = BALANCE.training;
@@ -16,9 +17,14 @@ const T = BALANCE.training;
 /** Düşüşte özellik grubunun ağırlığı: fiziksel hızlı, teknik yavaş, zihinsel en yavaş geriler. */
 const DECLINE_WEIGHTS: readonly number[] = (() => {
   const out = new Array<number>(ATTR_COUNT).fill(1);
-  for (let i = A.decisions; i <= A.aggression; i++) out[i] = 0.25;
-  for (let i = A.pace; i <= A.agility; i++) out[i] = 4;
-  for (let i = A.reflexes; i <= A.distribution; i++) out[i] = 1.5;
+  for (let i = 0; i < ATTR_COUNT; i++) {
+    const g = ATTR_GROUP_OF[i];
+    out[i] = g === 'mental' ? 0.25 : g === 'physical' ? 4 : g === 'goalkeeping' ? 1.5 : 1;
+  }
+  // Denge ve fiziksel mücadele hızdan yavaş, doğal kondisyon ise dayanıklılıkla birlikte geriler.
+  out[A.balance] = 3;
+  out[A.physicality] = 2.5;
+  out[A.naturalFitness] = 3;
   return out;
 })();
 
@@ -50,18 +56,19 @@ const NO_PLAN: TrainingPlan = { rate: 1, team: 0, own: 0 };
 
 /** Özelliğin antrenman grubu: 1 teknik (kalecide kalecilik), 2 zihinsel, 3 fiziksel. */
 export function focusGroup(attr: number): number {
-  if (attr >= A.reflexes) return 1;
-  if (attr >= A.pace) return 3;
-  if (attr >= A.decisions) return 2;
-  return 1;
+  const g = ATTR_GROUP_OF[attr];
+  return g === 'physical' ? 3 : g === 'mental' ? 2 : 1;
 }
 
 /** Konu odaklarının (4 hücum, 5 savunma, 6 duran top, 7 taktik uyum) çalıştırdığı özellikler. */
 const TOPICS: readonly (readonly number[])[] = [
-  [A.finishing, A.longShots, A.dribbling, A.firstTouch, A.crossing, A.offTheBall, A.composure, A.vision],
-  [A.tackling, A.marking, A.heading, A.positioning, A.strength, A.jumping, A.oneOnOnes, A.aerial, A.handling],
-  [A.setPieces, A.crossing, A.heading, A.jumping, A.longShots, A.aerial],
-  [A.decisions, A.positioning, A.teamwork, A.workRate, A.vision, A.distribution],
+  [A.finishing, A.longShots, A.dribbling, A.firstTouch, A.crossing, A.offTheBall, A.composure, A.vision, A.shotPower, A.ballControl,
+    A.technique, A.flair, A.throughBalls],
+  [A.tackling, A.marking, A.heading, A.positioning, A.strength, A.jumping, A.oneOnOnes, A.aerial, A.handling, A.slidingTackle,
+    A.concentration, A.bravery, A.physicality, A.commandCrosses, A.gkPositioning, A.rushingOut],
+  [A.setPieces, A.crossing, A.heading, A.jumping, A.longShots, A.aerial, A.penalties, A.corners, A.penaltySaving],
+  [A.decisions, A.positioning, A.teamwork, A.workRate, A.vision, A.distribution, A.discipline, A.anticipation, A.longPassing,
+    A.footwork],
 ];
 
 /** Takım odağı özelliği çalıştırıyor mu (1..3 özellik grubu, 4..7 konu). */
@@ -76,7 +83,7 @@ function focusedWeights(weights: readonly number[], plan: TrainingPlan): readonl
   const floor = plan.team >= 4 && weights[A.reflexes] === 0 ? T.topicFloor : 0;
   return weights.map((w, i) => {
     const hit = teamFocusHits(plan.team, i);
-    const base = hit && i < A.reflexes && w < floor ? floor : w;
+    const base = hit && ATTR_GROUP_OF[i] !== 'goalkeeping' && w < floor ? floor : w;
     return base * (hit ? T.teamFocus : 1) * (focusGroup(i) === plan.own ? T.playerFocus : 1);
   });
 }
@@ -109,7 +116,7 @@ export function retrainPlayer(rng: Rng, p: Player, today: Day): boolean {
  * Oyuncuyu bir hafta geliştirir. `training` kulübün antrenman tesisi seviyesidir (1..10; kulüpsüzse 0).
  * CA değiştiyse true döner.
  */
-export function developPlayer(rng: Rng, p: Player, today: Day, training: number, plan: TrainingPlan = NO_PLAN): boolean {
+export function developPlayer(rng: Rng, p: Player, today: Day, training: number, plan: TrainingPlan = NO_PLAN, settle = 0): boolean {
   const age = ageOn(p.birth, today);
   const pos = bestPosition(p.attrs, p.pos);
   const keeper = pos === P.GK;
@@ -120,7 +127,8 @@ export function developPlayer(rng: Rng, p: Player, today: Day, training: number,
     const professionalism = 0.75 + p.hidden[H.professionalism]! / 40;
     const playing = 0.7 + (0.6 * p.sharp) / 100;
     const facility = training > 0 ? 0.85 + 0.03 * training : 0.6;
-    growth = D.growthRate * (p.pa - p.ca) * byAge * professionalism * playing * facility * plan.rate;
+    // Kişilik (V3): gençken hırs, yeni ülkedeki alışma döneminde adaptasyon (`settle` kalan alışma payı 0..1).
+    growth = D.growthRate * (p.pa - p.ca) * byAge * professionalism * playing * facility * plan.rate * growthFactor(p, age, settle);
   }
   const declineStart = D.declineAge + (keeper ? D.keeperAgeShift : 0);
   const decline = age >= declineStart ? (age - declineStart + 1) * D.declineRate : 0;

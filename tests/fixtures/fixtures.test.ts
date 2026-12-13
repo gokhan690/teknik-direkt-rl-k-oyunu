@@ -20,13 +20,14 @@ const dir = path.resolve(__dirname, 'saves');
 const fileFor = (version: number) => path.join(dir, `v${version}.json`);
 const supported = Array.from({ length: SCHEMA_VERSION - MIN_SUPPORTED_VERSION + 1 }, (_, i) => MIN_SUPPORTED_VERSION + i);
 
-/** Tek ülkeli pakette başka ülke yoktur: adlı oyuncuların uyruk kodu silinir (hepsi ev ülkesinden sayılır). */
+/** Tek ülkeli pakette başka ülke yoktur: adlı oyuncuların uyruk kodları silinir (hepsi ev ülkesinden sayılır). */
 function homeOnly(teams: DataPack['nations'][number]['leagues'][number]['teams']): NonNullable<typeof teams> {
   return (teams ?? []).map((team) => ({
     ...team,
     players: team.players.map((p) => {
       const copy = { ...p };
       delete copy.nat;
+      delete copy.nat2;
       return copy;
     }),
   }));

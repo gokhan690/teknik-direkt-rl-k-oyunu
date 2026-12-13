@@ -107,6 +107,52 @@ function DisclosedDealBlock({ deal, cost }: {
   );
 }
 
+/** Kaynaklı biyografi: forma no, kulübe katılış, ikinci uyruk, milli takım ve A takım kariyeri (kaynağıyla). */
+function BioBlock({ bio }: { bio: NonNullable<NonNullable<PlayerView['data']>['bio']> }) {
+  const { t } = useTranslation();
+  const since = bio.since === null ? null : bio.since.length === 10
+    ? t('date.medium', { day: Number(bio.since.slice(8, 10)), month: t(`date.months.${Number(bio.since.slice(5, 7)) - 1}`), year: bio.since.slice(0, 4) })
+    : bio.since;
+  return (
+    <div className="mt-1 border-t border-line pt-2" data-testid="player-data-bio">
+      <div className="text-[11px] uppercase tracking-wide text-muted">{t('player.data.bio.title')}</div>
+      {bio.no !== null && <Fact label={t('player.data.bio.no')} value={bio.no} />}
+      {since !== null && <Fact label={t('player.data.bio.since')} value={since} />}
+      {bio.nat2 !== null && <Fact label={t('player.data.bio.nat2')} value={bio.nat2} />}
+      {bio.intl && (
+        <p className="py-1 text-sm" data-testid="player-data-intl">
+          {t('player.data.bio.intl', { caps: bio.intl.caps, goals: bio.intl.goals })}
+          {bio.intl.youth !== null && <span className="text-muted"> · {t('player.data.bio.youth', { count: bio.intl.youth })}</span>}
+        </p>
+      )}
+      {bio.career.length > 0 && (
+        <div className="py-1" data-testid="player-data-career">
+          <div className="text-[12px] text-muted">{t('player.data.bio.career')}</div>
+          {bio.career.map((c, i) => (
+            <div key={i} className="flex items-baseline justify-between gap-2 py-0.5 text-[13px]">
+              <span className="min-w-0 truncate">
+                <span className="tabular-nums text-muted">
+                  {c.to === null ? t('player.data.bio.yearsOpen', { from: c.from }) : t('player.data.bio.years', { from: c.from, to: c.to })}
+                </span>{' '}
+                {c.club ?? <span className="text-muted">{t('player.data.bio.otherClub')}</span>}
+                {c.loan && <span className="text-muted"> · {t('player.data.bio.loan')}</span>}
+              </span>
+              {c.apps !== null && <span className="shrink-0 tabular-nums text-muted">{t('player.data.bio.apps', { apps: c.apps, goals: c.goals ?? 0 })}</span>}
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="truncate text-[12px] text-muted">
+        {bio.url ? (
+          <a className="block min-h-11 truncate leading-[44px] underline" href={bio.url} target="_blank" rel="noreferrer">{t('player.data.source', { source: bio.source, date: bio.date })}</a>
+        ) : (
+          t('player.data.source', { source: bio.source, date: bio.date })
+        )}
+      </div>
+    </div>
+  );
+}
+
 /** Kulübün istediği bedelin dökümü: piyasa tahmini, her çarpan adıyla, bugün istenecek bedel ya da satmama nedeni. */
 function AskBreakdown({ price }: { price: NonNullable<NonNullable<PlayerView['market']>['price']> }) {
   const { t } = useTranslation();
@@ -214,7 +260,7 @@ function PlayerScreen() {
             ))}
           </div>
           <p className="mt-1 text-[13px] leading-snug text-muted">
-            {t('player.bio', { age: player.age, nation: player.nationName, height: player.height, foot: t(`foot.${player.foot}`) })}
+            {t('player.bio', { age: player.age, nation: player.nationName, height: player.height, weight: player.weight, foot: t(`foot.${player.foot}`) })}
             {player.caps > 0 && <span data-testid="player-caps"> · {t('player.caps', { caps: player.caps, goals: player.intGoals })}</span>}
           </p>
         </div>
@@ -369,7 +415,7 @@ function PlayerScreen() {
             <section key={g.group}>
               <SectionTitle>{t(`attrGroup.${g.group}`)}</SectionTitle>
               <div className={`grid gap-x-4 gap-y-1.5 ${compareId !== null && other ? 'grid-cols-1' : 'grid-cols-2'}`}>
-                {Array.from({ length: g.to - g.from + 1 }, (_, i) => g.from + i).map((index) => (
+                {g.list.map((index) => (
                   <div key={index} className="flex min-h-8 items-center justify-between gap-2">
                     <span className="min-w-0 flex-1 truncate text-[13px]">
                       {t(`attr.${catalog.attrs[index]!}`)}
@@ -377,10 +423,10 @@ function PlayerScreen() {
                         <span className="ml-1 text-accent" title={t('player.data.measuredMark')} data-testid="attr-measured">●</span>
                       )}
                     </span>
-                    <AttrBadge value={player.attrs[index]!} hi={player.attrsHi[index]!} />
+                    <AttrBadge value={player.attrs[index]!} hi={player.attrsHi[index]!} invert={catalog.invertedAttrs.includes(index)} />
                     {compareId !== null && other && (
                       <span className="opacity-70">
-                        <AttrBadge value={other.attrs[index]!} />
+                        <AttrBadge value={other.attrs[index]!} invert={catalog.invertedAttrs.includes(index)} />
                       </span>
                     )}
                   </div>
@@ -388,6 +434,50 @@ function PlayerScreen() {
               </div>
             </section>
           ))}
+          <section data-testid="player-habits">
+            <SectionTitle>{t('player.habits')}</SectionTitle>
+            {player.habits === null ? (
+              <p className="text-[13px] text-muted">{t('player.habitsHidden')}</p>
+            ) : player.habits.length === 0 ? (
+              <p className="text-[13px] text-muted">{t('player.habitsNone')}</p>
+            ) : (
+              <ul className="flex flex-wrap gap-1.5">
+                {player.habits.map((h) => (
+                  <li key={h} className="rounded-lg border border-line bg-surface px-2 py-1 text-[13px]" data-testid="player-habit">
+                    {t(`habit.${catalog.habits[h]!}`)}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {player.habitTrain && (
+              <p className="mt-1 text-[12px] text-accent">
+                {t('training.habitProgress', { habit: t(`habit.${catalog.habits[player.habitTrain.habit]!}`), value: player.habitTrain.progress })}
+              </p>
+            )}
+            <p className="mt-1 text-[11px] leading-snug text-muted">{t('player.habitsHint')}</p>
+          </section>
+          <section data-testid="player-personality">
+            <SectionTitle>{t('player.personality')}</SectionTitle>
+            {player.personality === null ? (
+              <p className="text-[13px] text-muted">{t('player.personalityHidden')}</p>
+            ) : (
+              <div className="overflow-hidden rounded-xl border border-line bg-surface">
+                {player.personality.map((level, i) => {
+                  const key = catalog.personality[i]!;
+                  // Para önceliği ve yedek kalmaya tolerans iyi/kötü değil, eğilimdir: nötr renkle gösterilir.
+                  const neutral = key === 'moneyFocus' || key === 'benchTolerance';
+                  const tone = neutral ? 'text-ink' : level === 2 ? 'text-tier-3' : level === 0 ? 'text-warn' : 'text-ink';
+                  return (
+                    <div key={key} className="flex min-h-9 items-center gap-2 border-b border-line px-3 last:border-b-0" data-testid="player-trait">
+                      <span className="min-w-0 flex-1 truncate text-[13px]">{t(`personality.${key}`)}</span>
+                      <span className={`text-[13px] font-semibold ${tone}`}>{t(`personality.band.${level}`)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <p className="mt-1 text-[11px] leading-snug text-muted">{t('player.personalityHint')}</p>
+          </section>
           {compareId !== null && other && (
             <section data-testid="compare-summary">
               <SectionTitle>{t('player.compareSummary')}</SectionTitle>
@@ -654,6 +744,24 @@ function PlayerScreen() {
                   </div>
                 </div>
               ))}
+              {player.data.press && (
+                <div className="py-1 text-sm" data-testid="player-data-press">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="min-w-0 truncate">{player.data.press.fields.map((f) => t(`player.data.field.${f}`)).join(', ')}</span>
+                    <span className="shrink-0 text-[12px] text-accent">{t('player.data.press')}</span>
+                  </div>
+                  <div className="truncate text-[12px] text-muted">
+                    {player.data.press.url ? (
+                      <a className="block min-h-11 truncate leading-[44px] underline" href={player.data.press.url} target="_blank" rel="noreferrer">
+                        {t('player.data.source', { source: player.data.press.source, date: player.data.press.date })}
+                      </a>
+                    ) : (
+                      t('player.data.source', { source: player.data.press.source, date: player.data.press.date })
+                    )}
+                  </div>
+                  <p className="text-[11px] text-muted">{t('player.data.pressHint')}</p>
+                </div>
+              )}
               {player.data.terms && (
                 <div className="py-1 text-sm" data-testid="player-data-terms">
                   <div className="flex items-baseline justify-between gap-2">
@@ -695,6 +803,7 @@ function PlayerScreen() {
                   </>
                 )}
               </p>
+              {player.data.bio && <BioBlock bio={player.data.bio} />}
               {player.data.deal && <DisclosedDealBlock deal={player.data.deal} cost={player.data.dealWage} />}
               <p className="pt-1 text-[11px] text-muted">{t('player.data.hint')}</p>
             </div>

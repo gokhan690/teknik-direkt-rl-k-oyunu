@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { deriveRng } from '../core/rng';
-import { A } from '../model/attrs';
+import { A, ATTR_COUNT } from '../model/attrs';
 import type { GameState } from '../model/state';
 import { deserializeGame, serializeGame } from '../save/save';
 import { setupMatch } from '../sim/matchday';
@@ -58,7 +58,7 @@ describe('penaltı atışları', () => {
     expect(penChance({ id: 0, skill: 120 }, { id: 1, skill: 30 })).toBeGreaterThan(penChance({ id: 0, skill: 120 }, keeper));
     expect(penChance({ id: 0, skill: 120 }, null)).toBeGreaterThan(penChance({ id: 0, skill: 120 }, { id: 1, skill: 30 }));
     // Yorgun oyuncunun becerisi düşer.
-    const attrs = new Array<number>(29).fill(120);
+    const attrs = new Array<number>(ATTR_COUNT).fill(120);
     expect(penTakerSkill(attrs, 40)).toBeLessThan(penTakerSkill(attrs, 100));
     expect(penKeeperSkill(attrs, 40)).toBeLessThan(penKeeperSkill(attrs, 100));
   });

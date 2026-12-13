@@ -110,6 +110,11 @@ export function Training() {
                   <span className={p.focus === 0 && p.retrain < 0 ? 'text-muted' : 'text-accent'}>
                     {p.retrain >= 0 ? `→ ${t(`pos.${catalog.positions[p.retrain]!}`)} ${p.retrainFam}/20` : t(`training.focus.${p.focus}`)}
                   </span>
+                  {p.habitTrain && (
+                    <span className="text-accent" data-testid="training-habit-row">
+                      {t('training.habitRow', { habit: t(`habit.${catalog.habits[p.habitTrain.habit]!}`), value: p.habitTrain.progress })}
+                    </span>
+                  )}
                   <span className={LOAD_TONE[p.load]} data-testid="training-load">
                     {t('training.load.label')}: {t(`training.load.${p.load}`)}
                   </span>
@@ -153,6 +158,39 @@ export function Training() {
                   </span>
                 )}
                 <span className="mt-1 block text-[12px] leading-snug text-muted">{t('training.retrainHint')}</span>
+              </label>
+            )}
+            {(player.habits.length > 0 || player.canLearnHabits.length > 0) && (
+              <label>
+                <span className="mb-1 block text-[13px] text-muted">{t('training.habit')}</span>
+                <select
+                  className={selectClass}
+                  value={player.habitTrain ? `${player.habitTrain.learn ? 'L' : 'D'}${player.habitTrain.habit}` : '-1'}
+                  data-testid="training-habit"
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    const habit = v === '-1' ? -1 : Number(v.slice(1));
+                    void cmd('setPlayerHabit', { playerId: player.id, habit, learn: v.startsWith('L') });
+                  }}
+                >
+                  <option value="-1">{t('training.habitNone')}</option>
+                  {player.canLearnHabits.map((h) => (
+                    <option key={`L${h}`} value={`L${h}`}>
+                      {t('training.habitLearn', { habit: t(`habit.${catalog.habits[h]!}`) })}
+                    </option>
+                  ))}
+                  {player.habits.map((h) => (
+                    <option key={`D${h}`} value={`D${h}`}>
+                      {t('training.habitDrop', { habit: t(`habit.${catalog.habits[h]!}`) })}
+                    </option>
+                  ))}
+                </select>
+                {player.habitTrain && (
+                  <span className="mt-1 block text-[12px] text-accent">
+                    {t('training.habitProgress', { habit: t(`habit.${catalog.habits[player.habitTrain.habit]!}`), value: player.habitTrain.progress })}
+                  </span>
+                )}
+                <span className="mt-1 block text-[12px] leading-snug text-muted">{t('training.habitHint')}</span>
               </label>
             )}
           </div>

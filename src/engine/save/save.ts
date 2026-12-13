@@ -10,19 +10,22 @@ import { coachTraits } from '../career/coach';
 import { canonicalParse, canonicalStringify, hashHex } from '../core/hash';
 import { fromYmd, toYmd, type Day } from '../core/gameDate';
 import { DEFAULT_PACK } from '../datapack/defaultPack';
-import { packDataInfo, packRules, type DataPack, type PackRules, type PackSquadPlayer } from '../datapack/schema';
+import { packDataInfo, packRules, packSquadTeams, type DataPack, type PackRules, type PackSquadPlayer } from '../datapack/schema';
 import { createTable } from '../comp/table';
 import { annualIncome } from '../finance/income';
 import { ownerKind } from '../finance/owner';
 import { EngineError } from '../model/errors';
 import { stateProblems } from '../model/integrity';
 import { ENGINE_VERSION, type GameState } from '../model/state';
+import { deriveRng } from '../core/rng';
+import { generateHabits } from '../player/habits';
+import { bestPosition, computeCa } from '../player/rating';
 import { initialKnown } from '../scout/scouting';
 import { rateOf, wageSteps } from '../world/dealCost';
 import { playerDataOf } from '../world/packData';
 
 export const SAVE_FORMAT = 'tdsave';
-export const SCHEMA_VERSION = 17;
+export const SCHEMA_VERSION = 18;
 /** Açılabilen en eski şema sürümü. Daha eskisi `save.tooOld` ile reddedilir (v1 = Faz 0 iskeleti). */
 export const MIN_SUPPORTED_VERSION = 2;
 
@@ -325,26 +328,26 @@ function v14to15(chunks: SaveChunks): SaveChunks {
   // Paketteki adlı oyuncular kayıttaki karşılıklarıyla ad, uyruk ve doğum yılından eşleştirilir (eski kayıt
   // hangi oyuncunun paketten geldiğini tutmuyordu); eşleşmeyen oyuncu üretilmiş sayılır.
   const pack = (chunks.pack as DataPack | null) ?? DEFAULT_PACK;
+  // V3: hafif kıta kulüplerinin oyuncuları da aranır (başlangıçta eski kulübünde, yani yüklü bir ligde olabilirler);
+  // doğum yılı tutan kayıt, yılı bilinmeyen kayıttan önce gelir.
   const named = new Map<string, PackSquadPlayer[]>();
-  pack.nations.forEach((nation, home) => {
-    for (const league of nation.leagues) {
-      for (const team of league.teams ?? []) {
-        for (const entry of team.players) {
-          const origin = entry.nat === undefined ? home : pack.nations.findIndex((n) => n.code === entry.nat);
-          const key = `${entry.first}|${entry.last}|${origin}`;
-          const list = named.get(key);
-          if (list) list.push(entry);
-          else named.set(key, [entry]);
-        }
-      }
+  for (const team of packSquadTeams(pack.nations)) {
+    const home = pack.nations.indexOf(team.nation);
+    for (const entry of team.players) {
+      const origin = entry.nat === undefined ? home : pack.nations.findIndex((n) => n.code === entry.nat);
+      const key = `${entry.first}|${entry.last}|${origin}`;
+      const list = named.get(key);
+      if (list) list.push(entry);
+      else named.set(key, [entry]);
     }
-  });
+  }
   const taken = new Set<PackSquadPlayer>();
   const dataOf = (p: Raw): unknown => {
     const list = named.get(`${p.first as string}|${p.last as string}|${p.nation as number}`);
     if (!list) return null;
     const born = toYmd(p.birth as number).year;
-    const entry = list.find((e) => !taken.has(e) && (e.born === undefined || Math.abs(e.born - born) <= 1));
+    const free = list.filter((e) => !taken.has(e));
+    const entry = free.find((e) => e.born !== undefined && Math.abs(e.born - born) <= 1) ?? free.find((e) => e.born === undefined);
     if (!entry) return null;
     taken.add(entry);
     return playerDataOf(pack, entry);
@@ -735,7 +738,82 @@ function v16to17(chunks: SaveChunks): SaveChunks {
   return next;
 }
 
-export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14, v14to15, v15to16, v16to17];
+/**
+ * v17 → v18 (V3): 54 özellik, kişilik ve alışkanlıklar.
+ * - Özellik dizisi 29'dan 53'e uzar (sakatlığa yatkınlık gizli özellikten gösterilir). Yeni özellik dayandığı eski
+ *   özelliklerin ortalamasına oyuncunun kendi akışından küçük bir sapma eklenerek bulunur (aşağıdaki sabit tablo:
+ *   göç sonradan değişen üretim kodundan bağımsızdır). Mevcut yetenek yeni ağırlıklarla yeniden hesaplanır.
+ * - Gizli özelliklere altı kişilik özelliği eklenir (sportmenlik, adaptasyon, medya, uyum, yedek kalmaya tolerans,
+ *   para önceliği), aynı akıştan ve ilgili eski özelliğe hafif bağlı.
+ * - Alışkanlıklar oyuncunun özellik, mevki, ayak, boy ve kişiliğinden çıkarılır; alışkanlık antrenmanı boştur.
+ * - Süren maçtaki oyuncu kopyaları oyuncunun yeni değerlerini alır.
+ */
+function v17to18(chunks: SaveChunks): SaveChunks {
+  const seed = (chunks.meta as Raw).seed as string;
+  // Yeni özellik indeksi → dayandığı (şema 17) özellikler.
+  const parents: readonly (readonly [number, readonly number[]])[] = [
+    [29, [1, 0, 21]], [30, [5, 4]], [31, [2, 14]], [32, [2, 14]], [33, [0, 11]], [34, [3, 9]], [35, [6, 17]], [36, [5, 4, 2]],
+    [37, [23, 21]], [38, [20]], [39, [21, 17]],
+    [40, [10, 12]], [41, [16, 10]], [42, [4, 14]], [43, [17, 8]], [44, [12, 10]], [45, [15]], [46, [16, 12]], [47, [11]],
+    [48, [27, 25]], [49, [24, 25]], [50, [26, 24]], [51, [28]], [52, [24, 26]],
+  ];
+  // Yalnızca eksik olan alanlar eklenir (zaten 18 biçimindeki parça değişmez).
+  const lift = (p: Raw): Raw => (typeof p.weight === 'number' ? grow(p) : withWeight(grow(p)));
+  // Kilo boydan, oyuncuya özgü ayrı akıştan (özellik akışını kaydırmaz).
+  const withWeight = (p: Raw): Raw => {
+    const height = p.height as number;
+    const natural = (p.pos as number[]).indexOf(Math.max(...(p.pos as number[])));
+    const heavy = natural === 0 || natural === 2 ? 1.5 : 0;
+    const noise = deriveRng(seed, 'v18-kilo', p.id as number).normal(0, 3.5);
+    return { ...p, weight: Math.max(52, Math.min(110, Math.round(height - 105 + heavy + noise))) };
+  };
+  const grow = (p: Raw): Raw => {
+    if ((p.attrs as number[]).length >= 53 && (p.hidden as number[]).length >= 14 && Array.isArray(p.habits)) return p;
+    const rng = deriveRng(seed, 'v18', p.id as number);
+    const attrs = (p.attrs as number[]).slice(0, 29);
+    for (const [index, from] of parents) {
+      let mean = 0;
+      for (const j of from) mean += attrs[j]!;
+      attrs[index] = Math.max(10, Math.min(200, Math.round(mean / from.length + rng.normal(0, 8))));
+    }
+    const hidden = (p.hidden as number[]).slice(0, 8);
+    const around = (shift: number) => Math.max(1, Math.min(20, Math.round(rng.normal(11, 3.4) + shift)));
+    hidden.push(
+      around((hidden[6]! - 11) * 0.3), around((hidden[7]! - 11) * 0.2), around(0), around((hidden[3]! - 11) * 0.25),
+      around(-(hidden[4]! - 11) * 0.35), around(-(hidden[5]! - 11) * 0.3 - 1),
+    );
+    const posFam = p.pos as number[];
+    const ca = computeCa(attrs, posFam);
+    const habits = generateHabits(rng.fork('aliskanlik'), {
+      attrs, hidden, pos: bestPosition(attrs, posFam), foot: p.foot as number, height: p.height as number,
+    });
+    return { ...p, attrs, hidden, ca, pa: Math.max(p.pa as number, ca), habits, habitTrain: null };
+  };
+  const players = (chunks.players as Raw[]).map(lift);
+  const clubs = (chunks.clubs as Raw[]).map((c) => ({ ...c, u19: (c.u19 as Raw[]).map(lift) }));
+  const byId = new Map<number, Raw>();
+  for (const p of players) byId.set(p.id as number, p);
+  const live = chunks.live as Raw | null;
+  return {
+    ...chunks,
+    players,
+    clubs,
+    live: live
+      ? {
+          ...live,
+          players: (live.players as Raw[]).map((mp) => {
+            const p = byId.get(mp.id as number);
+            if (Array.isArray(mp.habits)) return mp;
+            const attrs = [...(mp.attrs as number[])];
+            if (p) for (let i = attrs.length; i < (p.attrs as number[]).length; i++) attrs.push((p.attrs as number[])[i]!);
+            return { ...mp, attrs, sport: p ? (p.hidden as number[])[8]! : 11, habits: p ? [...(p.habits as number[])] : [] };
+          }),
+        }
+      : live,
+  };
+}
+
+export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14, v14to15, v15to16, v16to17, v17to18];
 
 function deepCopy<T>(value: T): T {
   return canonicalParse(canonicalStringify(value)) as T;
@@ -756,31 +834,85 @@ const ARRAY_CHUNKS = ['inbox', 'nations', 'clubs', 'players', 'comps', 'fixtures
  */
 const HISTORY_KEYS = ['season', 'clubId', 'scope', 'apps', 'goals', 'assists', 'avg', 'comp', 'mins', 'starts'] as const;
 
-function packHistory(players: unknown): void {
+/**
+ * Her oyuncuda tekrarlanan öbür küçük kayıtlar da (sezon istatistiği ve yarışma kırılımı, sözleşme ve ücret tarifesi,
+ * süre paydası, kulüp değişiklikleri) aynı nedenle anahtarsız yazılır: şema 18'de (54 özellik, alışkanlık, kilo)
+ * büyüyen havuzlu dünyanın on sezonluk kaydı alan adlarıyla 21,7 MB'tı (bütçe 20 MB). Okurken iki biçim de kabul edilir.
+ */
+const STATS_KEYS = ['apps', 'subs', 'mins', 'goals', 'assists', 'yellows', 'reds', 'ratingSum', 'rated', 'motm', 'cleanSheets', 'shots'] as const;
+const LINE_KEYS = ['club', 'scope', 'comp', 'stats'] as const;
+const CONTRACT_KEYS = [
+  'wage', 'start', 'end', 'role', 'clause', 'signing', 'appFee', 'goalBonus', 'steps', 'wageSeason', 'agentBp', 'option', 'disclosed',
+] as const;
+const STEP_KEYS = ['season', 'wage'] as const;
+const AVAIL_KEYS = ['season', 'league', 'all', 'rated', 'ratingSum'] as const;
+const DEAL_KEYS = ['day', 'from', 'to', 'fee', 'kind', 'value', 'later', 'months', 'bonus', 'sellOn'] as const;
+
+/** Nesneyi anahtar listesinin sırasıyla diziye çevirir (eksik alan null); nesne değilse olduğu gibi bırakır. */
+function toRow(keys: readonly string[], value: unknown): unknown {
+  return isRecord(value) ? keys.map((k) => value[k] ?? null) : value;
+}
+
+/** `toRow`un tersi: dizi değilse olduğu gibi bırakır; uzunluğu tutmayan dizi bozuk kayıttır. */
+function fromRow(keys: readonly string[], value: unknown, path: string): unknown {
+  if (!Array.isArray(value)) return value;
+  if (value.length !== keys.length) corrupt(path);
+  const out: Raw = {};
+  keys.forEach((k, i) => { out[k] = value[i]; });
+  return out;
+}
+
+const mapList = (value: unknown, fn: (item: unknown) => unknown): unknown => (Array.isArray(value) ? value.map(fn) : value);
+
+/** Oyuncu listeleri: `players` parçası ve kulüplerin U19 kadroları (aynı oyuncu kaydı). */
+function eachPlayerList(chunks: Record<string, unknown>, fn: (players: unknown) => void): void {
+  fn(chunks.players);
+  if (Array.isArray(chunks.clubs)) for (const c of chunks.clubs as unknown[]) if (isRecord(c)) fn(c.u19);
+}
+
+/**
+ * Parçalardaki anahtarsız oyuncu alt kayıtlarını nesne biçimine açılmış bir kopya (göç testleri eski sürüm kaydını
+ * güncel kayıttan bununla kurar).
+ */
+export function expandPlayerRows(chunks: SaveEnvelope['chunks']): SaveEnvelope['chunks'] {
+  const copy = deepCopy<SaveEnvelope['chunks']>(chunks);
+  eachPlayerList(copy as Record<string, unknown>, unpackPlayers);
+  return copy;
+}
+
+function packPlayers(players: unknown): void {
   if (!Array.isArray(players)) return;
   for (const p of players as Raw[]) {
-    if (!Array.isArray(p.history)) continue;
-    p.history = (p.history as unknown[]).map((h) => (Array.isArray(h) ? h : HISTORY_KEYS.map((k) => (h as Raw)[k] ?? null)));
+    if (!isRecord(p)) continue;
+    p.history = mapList(p.history, (h) => toRow(HISTORY_KEYS, h));
+    p.stats = toRow(STATS_KEYS, p.stats);
+    p.lines = mapList(p.lines, (l) => (isRecord(l) ? toRow(LINE_KEYS, { ...l, stats: toRow(STATS_KEYS, l.stats) }) : l));
+    if (isRecord(p.contract)) p.contract = toRow(CONTRACT_KEYS, { ...p.contract, steps: mapList(p.contract.steps, (s) => toRow(STEP_KEYS, s)) });
+    p.seasonAvail = toRow(AVAIL_KEYS, p.seasonAvail);
+    p.deals = mapList(p.deals, (d) => toRow(DEAL_KEYS, d));
   }
 }
 
-function unpackHistory(players: unknown): void {
+function unpackPlayers(players: unknown): void {
   if (!Array.isArray(players)) return;
   for (const p of players as Raw[]) {
-    if (!p || typeof p !== 'object' || !Array.isArray(p.history)) continue;
-    p.history = (p.history as unknown[]).map((h) => {
-      if (!Array.isArray(h)) return h;
-      if (h.length !== HISTORY_KEYS.length) corrupt('players.history');
-      const line: Raw = {};
-      HISTORY_KEYS.forEach((k, i) => { line[k] = h[i]; });
-      return line;
+    if (!isRecord(p)) continue;
+    p.history = mapList(p.history, (h) => fromRow(HISTORY_KEYS, h, 'players.history'));
+    p.stats = fromRow(STATS_KEYS, p.stats, 'players.stats');
+    p.lines = mapList(p.lines, (raw) => {
+      const l = fromRow(LINE_KEYS, raw, 'players.lines');
+      return isRecord(l) ? { ...l, stats: fromRow(STATS_KEYS, l.stats, 'players.lines.stats') } : l;
     });
+    const c = fromRow(CONTRACT_KEYS, p.contract, 'players.contract');
+    p.contract = isRecord(c) ? { ...c, steps: mapList(c.steps, (s) => fromRow(STEP_KEYS, s, 'players.contract.steps')) } : c;
+    p.seasonAvail = fromRow(AVAIL_KEYS, p.seasonAvail, 'players.seasonAvail');
+    p.deals = mapList(p.deals, (d) => fromRow(DEAL_KEYS, d, 'players.deals'));
   }
 }
 
 export function serializeGame(state: GameState): SaveEnvelope {
   const envelope = serializeRaw(state);
-  packHistory(envelope.chunks.players);
+  eachPlayerList(envelope.chunks as Record<string, unknown>, packPlayers);
   return envelope;
 }
 
@@ -896,7 +1028,7 @@ function nullableRec(value: unknown, path: string): Record<string, unknown> | nu
 export function deserializeGame(input: unknown): GameState {
   assertEnvelope(input);
   const { chunks } = migrateEnvelope(input);
-  unpackHistory(chunks.players);
+  eachPlayerList(chunks, unpackPlayers);
 
   const meta = rec(chunks.meta, 'meta');
   const sim = rec(chunks.sim, 'sim');

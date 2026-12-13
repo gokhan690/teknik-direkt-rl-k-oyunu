@@ -13,6 +13,7 @@ export function inboxParams(t: TFunction, item: Pick<InboxItemView, 'params'>, c
   }
   if (typeof out.kind === 'number') out.kind = catalog ? t(`injury.${catalog.injuries[out.kind] ?? 'knock'}`) : '';
   if (typeof out.learned === 'number') out.learned = catalog ? t(`posName.${catalog.positions[out.learned] ?? 'MC'}`) : '';
+  if (typeof out.habit === 'number') out.habit = catalog ? t(`habit.${catalog.habits[out.habit] ?? 'playsSimple'}`) : '';
   if (typeof out.promise === 'number') out.promise = t(`dynamics.promise.${out.promise}`);
   if (typeof out.mood === 'string') out.mood = t(`mood.${out.mood}`);
   if (typeof out.reaction === 'string') out.reaction = t(`press.reaction.${out.reaction}`);

@@ -5,6 +5,7 @@ import type { EngineError } from '../model/errors';
 import { stateProblems } from '../model/integrity';
 import { runQuery } from '../sim/queries';
 import { newGame, play } from '../testkit';
+import { shownAttrs } from '../views/common';
 import { fogWidth, rawExtra } from '../views/fog';
 import { cancelScouting, SCOUT, scoutCount, scoutWeek, startScouting } from './scouting';
 
@@ -56,8 +57,9 @@ describe('scouting', () => {
       // Az maç oynamış gencin aralığı ayrıca genişler (madde 8).
       const w = fogWidth(p.known) + rawExtra(g, p);
       expect(w).toBeGreaterThan(0);
+      const shown = shownAttrs(p);
       v.attrs.forEach((lo, i) => {
-        const truth = Math.max(1, Math.min(20, Math.round(p.attrs[i]! / 10)));
+        const truth = shown[i]!;
         expect(lo).toBeLessThanOrEqual(truth);
         expect(v.attrsHi[i]!).toBeGreaterThanOrEqual(truth);
         expect(v.attrsHi[i]! - lo).toBeLessThanOrEqual(w);

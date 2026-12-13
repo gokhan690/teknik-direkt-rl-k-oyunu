@@ -141,7 +141,8 @@ describe('maç motoru — tutarlılık', () => {
     for (const i of [gk, def, mid, att]) expect(i).toBeGreaterThanOrEqual(0);
     expect(gain(def, CT.tackle, 6)).toBeGreaterThan(gain(att, CT.tackle, 6));
     expect(gain(def, CT.intercept, 6)).toBeGreaterThan(gain(att, CT.intercept, 6));
-    expect(gain(mid, CT.passOk, 60)).toBeGreaterThan(gain(gk, CT.passOk, 60));
+    // Ek pas sayısı puan tavanına (10,0) çarpmayacak kadar: senaryodaki orta saha 8,4 ile başlıyor.
+    expect(gain(mid, CT.passOk, 30)).toBeGreaterThan(gain(gk, CT.passOk, 30));
     expect(gain(gk, CT.save, 5)).toBeGreaterThan(gain(def, CT.save, 5));
     expect(gain(def, CT.goal, 1)).toBeGreaterThan(gain(att, CT.goal, 1));
     expect(gain(gk, CT.conceded, 2)).toBeLessThan(gain(att, CT.conceded, 2));

@@ -17,7 +17,8 @@ import { developPlayer } from '../player/develop';
 import { createPlayer, emptyStats } from '../player/generate';
 import { pushDeal } from '../player/deals';
 import { roundMoney, valueOf, wageDemand } from '../player/value';
-import { makeContract } from '../transfer/contract';
+import { makeContract, standardTerms } from '../transfer/contract';
+import { estimatePa } from '../transfer/insight';
 import { addPlayer, squadOf } from '../world/lookup';
 import { pickName } from '../world/names';
 import { packNation } from '../world/pack';
@@ -70,13 +71,53 @@ function intake(state: GameState, rng: Rng, club: Club, count: number, ages: rea
 export function seedU19(state: GameState): void {
   const rng = deriveRng(state.meta.seed, 'u19', 'seed');
   // Hafif kıta kulübü U19 kadrosu tutmaz (hafif model): gençleri sezon başında doğrudan A takıma katılır.
-  for (const club of state.clubs) if (!isLight(state, club.nation)) intake(state, rng, club, Y.u19Start, [15, 18]);
+  // Paketteki adlı gençler (kadro planına sığmayanlar, `worldRoster`) U19'da zaten başlar: o kadar az genç üretilir.
+  for (const club of state.clubs) {
+    if (isLight(state, club.nation)) continue;
+    for (const p of club.u19) p.known = club.id === state.user.clubId ? 100 : 0;
+    intake(state, rng, club, Math.max(0, Y.u19Start - club.u19.length), [15, 18]);
+  }
   for (const comp of state.comps) comp.u19 = { table: createTable(comp.clubs), round: 0 };
 }
 
 /** Hafif kıta ülkesi mi (kıta havuzu; U19 kadrosu ve U19 ligi yoktur). */
 function isLight(state: GameState, nation: number): boolean {
   return state.world.light.includes(nation);
+}
+
+/**
+ * Hafif kıta kulübünün yurt içi takviyesi. Ligi oynanmadığı için oyuncu aldığı yurt içi pazar da yoktur; YZ transferleri
+ * onu neredeyse hiç kapsamaz (havuzlu dünyada on sezonda ligden 6 bonservis). Yalnız gençler ve serbestlerle yenilenen
+ * kadro her sezon zayıflıyor, kıta kupası düzeyi eriyordu (on sezonda 10–20 CA). Sezon başında birkaç yetişkin oyuncu,
+ * kulübün itibar düzeyinden (kadro düzeyi daha yüksekse ondan) gelir; kalabalaşan kadroyu kadro ayıklaması toplar.
+ * Kendi RNG akışı vardır (gençlik akışını kaydırmaz).
+ */
+function lightSignings(state: GameState, club: Club): void {
+  const rng = deriveRng(state.meta.seed, 'hafif-takviye', `${state.season}-${club.id}`);
+  const nation = packNation(state, club.nation);
+  const level = Math.max(clubLevel(state, club), W.caBase + club.rep * W.caPerRep);
+  const count = rng.int(Y.lightSigns[0]!, Y.lightSigns[1]!);
+  const start = rng.int(0, YOUTH_POSITIONS.length - 1);
+  for (let i = 0; i < count; i++) {
+    const age = rng.int(Y.lightSignAge[0]!, Y.lightSignAge[1]!);
+    const ca = level + rng.normal(Y.lightSignShift, Y.lightSignSpread);
+    const pos = YOUTH_POSITIONS[(start + i * 5) % YOUTH_POSITIONS.length]!;
+    const player = createPlayer(rng, {
+      id: state.nextPlayerId++, ...pickName(rng, nation), nation: club.nation, pos, age, ca, pa: ca + (age <= 23 ? rng.range(0, 10) : 0), today: state.today,
+    });
+    player.clubId = club.id;
+    player.sharp = 60;
+    player.joined = state.today;
+    player.known = club.id === state.user.clubId ? 100 : BALANCE.scouting.knownNew;
+    player.contract = makeContract(state, standardTerms(state, player, club, rng.int(2, 3), 2));
+    player.value = valueOf(state, player);
+    addPlayer(state, player);
+    club.squad.push(player.id);
+    state.transfers.history.push({
+      day: state.today, player: player.id, name: `${player.first} ${player.last}`, from: null, to: club.id, fee: 0, kind: 'free',
+    });
+    pushDeal(state, player, null, club.id, 0, 'free');
+  }
 }
 
 /** Genci A takıma çıkarır: yeni kimlikle `players` dizisine geçer, genç sözleşmesi imzalar. */
@@ -123,9 +164,10 @@ export function releaseUserYouth(state: GameState, playerId: number): void {
   club.u19 = club.u19.filter((p) => p !== youth);
 }
 
-/** Sıralama: önce yetenek, eşitlikte kimlik. */
-function byTalent(a: Player, b: Player): number {
-  return b.ca + b.pa / 2 - (a.ca + a.pa / 2) || a.id - b.id;
+/** Sıralama: önce kulübün gözündeki yetenek (bugünkü güç + tahmini potansiyelin yarısı), eşitlikte kimlik. */
+function byTalent(state: GameState, club: Club, list: Player[]): Player[] {
+  const talent = new Map(list.map((p) => [p.id, p.ca + estimatePa(state, club, p) / 2]));
+  return [...list].sort((a, b) => talent.get(b.id)! - talent.get(a.id)! || a.id - b.id);
 }
 
 export interface YouthSeasonNotes {
@@ -146,11 +188,12 @@ export function u19NewSeason(state: GameState, rng: Rng): YouthSeasonNotes {
       // Hafif kıta kulübü: sezonun gençleri U19 kadrosunda beklemeden A takıma çıkar.
       intake(state, rng, club, rng.int(Y.intake[0]!, Y.intake[1]!), [17, 18]);
       for (const youth of [...club.u19]) promote(state, club, youth);
+      lightSignings(state, club);
       continue;
     }
     if (!user) {
       const count = rng.int(Y.intake[0]!, Y.intake[1]!);
-      const ready = club.u19.filter((p) => ageOn(p.birth, state.today) >= Y.aiPromoteAge).sort(byTalent);
+      const ready = byTalent(state, club, club.u19.filter((p) => ageOn(p.birth, state.today) >= Y.aiPromoteAge));
       for (const youth of ready.slice(0, count)) promote(state, club, youth);
     }
     // Boş altyapı (eski kayıttan taşınan ya da tamamen boşaltılan) baştan kurulur.

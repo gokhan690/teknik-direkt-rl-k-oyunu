@@ -4,7 +4,9 @@ import { ageOn } from '../core/gameDate';
 import type { EngineError } from '../model/errors';
 import { stateProblems } from '../model/integrity';
 import { newGame, play, playUntilSeason } from '../testkit';
-import { agingOut, playU19Round, promoteUserYouth, releaseUserYouth, u19Pairings, u19Strength } from './u19';
+import { deriveRng } from '../core/rng';
+import { createGame } from '../sim/newGame';
+import { agingOut, playU19Round, promoteUserYouth, releaseUserYouth, u19NewSeason, u19Pairings, u19Strength } from './u19';
 
 const Y = BALANCE.youth;
 
@@ -123,4 +125,48 @@ describe('altyapı (U19)', () => {
     expect(club.u19.reduce((s, p) => s + p.ca, 0)).toBeGreaterThan(before);
     expect(g.comps[club.comp]!.u19.round).toBeGreaterThan(5);
   }, 60000);
+});
+
+describe('hafif kıta kulübünün yurt içi takviyesi', () => {
+  // Hafif kulübün ligi oynanmaz: sezon başında gençlerin yanında itibar düzeyinden birkaç yetişkin oyuncu gelir.
+  const g = createGame({ seed: 'hafif-takviye', managerName: 'Test', clubId: 0, nations: [0, 1, 2, 3, 4, 5], active: [0], light: true });
+  const light = new Set(g.world.light);
+  const firstId = g.nextPlayerId;
+  const before = new Map(g.clubs.map((c) => [c.id, c.squad.length]));
+  u19NewSeason(g, deriveRng(g.meta.seed, 'u19', 'test'));
+  const signed = g.transfers.history.filter((t) => t.kind === 'free' && t.player >= firstId);
+
+  it('her hafif kulübe 2–3 yetişkin, kulübün ülkesinden ve sözleşmeli gelir; lig kulübüne gelmez', () => {
+    expect(light.size).toBeGreaterThan(0);
+    for (const club of g.clubs) {
+      const mine = signed.filter((t) => t.to === club.id);
+      if (!light.has(club.nation)) {
+        expect(mine).toHaveLength(0);
+        continue;
+      }
+      expect(mine.length).toBeGreaterThanOrEqual(BALANCE.youth.lightSigns[0]!);
+      expect(mine.length).toBeLessThanOrEqual(BALANCE.youth.lightSigns[1]!);
+      expect(club.squad.length).toBeGreaterThan(before.get(club.id)!);
+      for (const t of mine) {
+        const p = g.players.find((x) => x.id === t.player)!;
+        expect(p.clubId).toBe(club.id);
+        expect(p.nation).toBe(club.nation);
+        expect(p.contract).not.toBeNull();
+        const age = ageOn(p.birth, g.today);
+        expect(age).toBeGreaterThanOrEqual(BALANCE.youth.lightSignAge[0]!);
+        expect(age).toBeLessThanOrEqual(BALANCE.youth.lightSignAge[1]!);
+      }
+    }
+  });
+
+  it('takviyenin düzeyi kulübün itibar düzeyine yakındır (gençlerden belirgin yüksek)', () => {
+    const W = BALANCE.world;
+    const gaps = signed.map((t) => {
+      const p = g.players.find((x) => x.id === t.player)!;
+      return p.ca - (W.caBase + g.clubs[t.to!]!.rep * W.caPerRep);
+    });
+    const mean = gaps.reduce((s, x) => s + x, 0) / gaps.length;
+    expect(mean).toBeGreaterThan(-8);
+    expect(stateProblems(g)).toEqual([]);
+  });
 });

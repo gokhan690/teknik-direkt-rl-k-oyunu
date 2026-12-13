@@ -242,23 +242,23 @@
   "attr": {
     "finishing": "Bitiricilik",
     "longShots": "Uzaktan şut",
-    "passing": "Pas",
-    "crossing": "Orta",
+    "passing": "Kısa pas",
+    "crossing": "Orta açma",
     "dribbling": "Dripling",
-    "firstTouch": "İlk kontrol",
+    "firstTouch": "İlk dokunuş",
     "tackling": "Top kapma",
     "marking": "Markaj",
     "heading": "Kafa vuruşu",
-    "setPieces": "Duran top",
-    "decisions": "Karar alma",
+    "setPieces": "Frikik",
+    "decisions": "Karar verme",
     "composure": "Soğukkanlılık",
     "positioning": "Pozisyon alma",
-    "offTheBall": "Topsuz oyun",
+    "offTheBall": "Topsuz koşu",
     "vision": "Vizyon",
     "workRate": "Çalışkanlık",
     "teamwork": "Takım oyunu",
     "aggression": "Agresiflik",
-    "pace": "Hız",
+    "pace": "Maksimum hız",
     "acceleration": "Hızlanma",
     "stamina": "Dayanıklılık",
     "strength": "Güç",
@@ -268,7 +268,32 @@
     "handling": "Top tutma",
     "oneOnOnes": "Bire bir",
     "aerial": "Hava hâkimiyeti",
-    "distribution": "Top dağıtımı"
+    "distribution": "Top dağıtımı",
+    "shotPower": "Şut gücü",
+    "ballControl": "Top kontrolü",
+    "longPassing": "Uzun pas",
+    "throughBalls": "Ara pası",
+    "penalties": "Penaltı",
+    "corners": "Korner",
+    "slidingTackle": "Kayarak müdahale",
+    "technique": "Teknik kapasite",
+    "balance": "Denge",
+    "naturalFitness": "Doğal kondisyon",
+    "physicality": "Fiziksel mücadele",
+    "concentration": "Konsantrasyon",
+    "leadership": "Liderlik",
+    "flair": "Yaratıcılık",
+    "bravery": "Cesaret",
+    "anticipation": "Sezgi",
+    "determination": "Kararlılık",
+    "discipline": "Taktik disiplin",
+    "pressure": "Baskı altında performans",
+    "commandCrosses": "Yan toplar",
+    "gkPositioning": "Pozisyon alma (kaleci)",
+    "rushingOut": "Kaleden çıkış",
+    "footwork": "Ayakla oyun",
+    "penaltySaving": "Penaltı kurtarma",
+    "injuryProne": "Sakatlığa yatkınlık"
   },
   "pos": {
     "GK": "KL",
@@ -679,6 +704,14 @@
         "shape": "{{m}}' {{formation}} · {{plan}}",
         "rival": "Rakibin planı"
       }
+    },
+    "habitNote": {
+      "title": "Alışkanlık ve talimat",
+      "clash": "{{player}}: «{{habit}}» alışkanlığı talimata ters — talimata uyma %{{obey}}",
+      "agree": "{{player}}: «{{habit}}» alışkanlığı talimatı güçlendiriyor",
+      "fit": "{{player}}: «{{habit}}» takım planına uyuyor",
+      "misfit": "{{player}}: «{{habit}}» takım planıyla uyuşmuyor",
+      "more": "+{{count}} not daha"
     }
   },
   "problem": {
@@ -694,7 +727,7 @@
     "bench": "Yedek kulübesi geçersiz."
   },
   "player": {
-    "bio": "{{age}} yaş · {{nation}} · {{height}} cm · {{foot}}",
+    "bio": "{{age}} yaş · {{nation}} · {{height}} cm · {{weight}} kg · {{foot}}",
     "sections": "Oyuncu bölümleri",
     "tab": {
       "attrs": "Özellikler",
@@ -845,6 +878,7 @@
         "nat": "Uyruk",
         "pos": "Mevki",
         "height": "Boy",
+        "weight": "Kilo",
         "foot": "Ayak",
         "club": "Kulüp"
       },
@@ -891,7 +925,23 @@
       "rateValue": "1 € = {{rate}} {{cur}} · kur tarihi {{date}}",
       "rateUndated": "1 € = {{rate}} {{cur}} · kur tarihi bilinmiyor",
       "seasonDisclosed": "{{season}} için açıklanan ücret",
-      "notInForce": "Bu açıklama oyuncunun önceki sözleşmesine aittir. Oyuncu sonradan yeni bir sözleşme imzaladı; yürürlükteki ücret ve şartlar yukarıdaki sözleşme bölümündedir, bu açıklamadaki tarife uygulanmaz."
+      "notInForce": "Bu açıklama oyuncunun önceki sözleşmesine aittir. Oyuncu sonradan yeni bir sözleşme imzaladı; yürürlükteki ücret ve şartlar yukarıdaki sözleşme bölümündedir, bu açıklamadaki tarife uygulanmaz.",
+      "press": "Basın teyidi",
+      "pressHint": "Ansiklopedide aynen geçiyor; resmî kaynakla doğrulanmadı.",
+      "bio": {
+        "title": "Biyografi",
+        "no": "Forma no",
+        "since": "Kulübe katılış",
+        "nat2": "İkinci uyruk",
+        "intl": "A milli: {{caps}} maç, {{goals}} gol",
+        "youth": "Genç milli: {{count}} maç",
+        "career": "A takım kariyeri",
+        "years": "{{from}}–{{to}}",
+        "yearsOpen": "{{from}}–",
+        "apps": "{{apps}} maç · {{goals}} gol",
+        "loan": "kiralık",
+        "otherClub": "pakette olmayan kulüp"
+      }
     },
     "rating": {
       "overall": "Genel güç ({{pos}})",
@@ -903,7 +953,14 @@
       "hint": "Genel güç 1–99, özellikler 1–20 gösterilir ve bütün liglerde aynı ölçektedir. Genel güç, asıl mevkinin önem verdiği özelliklerin ağırlıklı ortalamasıdır: ortalama 10 ise 65, 15 ise 85. Mevki uyumu ve rol uyumu ayrı gösterilir."
     },
     "awayDays": "Milli izin · {{count}} gün",
-    "awayDetail": "Milli takım izninde · {{count}} gün sonra dönüyor"
+    "awayDetail": "Milli takım izninde · {{count}} gün sonra dönüyor",
+    "habits": "Alışkanlıklar",
+    "habitsNone": "Belirgin bir alışkanlığı yok.",
+    "habitsHidden": "Alışkanlıklarını görmek için oyuncuyu daha iyi tanımalısın (gözlem).",
+    "habitsHint": "Alışkanlıklar maçta oyuncunun eğilimlerini değiştirir. Talimatın ters yöndeyse taktik disiplini yüksek oyuncu talimata uyar, düşük olan kendi bildiğini yapar.",
+    "personality": "Kişilik",
+    "personalityHidden": "Kişiliğini görmek için oyuncuyu daha iyi tanımalısın (gözlemci raporu).",
+    "personalityHint": "Kişilik sözleşme pazarlığını, transfer kararlarını, gelişimi, soyunma odasını ve maç performansını etkiler. Para önceliği yüksekse oyuncu kazancı, düşükse kariyeri ve formayı öne koyar."
   },
   "stat": {
     "apps": "Maç",
@@ -1251,7 +1308,8 @@
       "coverageDate": "Kaynak {{date}} günü okundu; başlangıç (1 Temmuz) görüntüsü değil.",
       "coverageDateStart": "Kaynak {{date}} tarihli.",
       "coverageNone": "{{name}}: doğrulanmış kaynak yok, bütün kadrolar tahmin.",
-      "coverageEurope": "Avrupa kupaları ve öteki ülkeler: doğrulanmış kaynak yok, tahmin."
+      "coveragePress": "{{name}}: kadrolar basın kaynağıyla (ansiklopedi) karşılaştırıldı; doğrulanmamış, güçler tahmin.",
+      "coverageEurope": "Avrupa kupalarındaki öteki kulüpler: kadrolar basın kaynağından, güçler tahmin."
     }
   },
   "finance": {
@@ -1281,9 +1339,17 @@
     "owner": {
       "title": "Kulüp sahibi ve mali durum",
       "kind": "Kulüp sahibi",
-      "kinds": { "0": "Temkinli: fazlayı çeker, açığa az koyar", "1": "Dengeli", "2": "Yatırımcı: fazlanın çoğunu bırakır, açığı kapatır" },
+      "kinds": {
+        "0": "Temkinli: fazlayı çeker, açığa az koyar",
+        "1": "Dengeli",
+        "2": "Yatırımcı: fazlanın çoğunu bırakır, açığı kapatır"
+      },
       "stress": "Mali durum",
-      "stresses": { "0": "Sağlam", "1": "Baskı altında: maaş bütçesi donduruldu", "2": "Kriz: satış zorunlu" },
+      "stresses": {
+        "0": "Sağlam",
+        "1": "Baskı altında: maaş bütçesi donduruldu",
+        "2": "Kriz: satış zorunlu"
+      },
       "mustSell": "Zorunlu satıştan kalan",
       "euro": "Bu sezonun kıta kupası geliri",
       "prevEuro": "Geçen sezonun kıta geliri (maaş bütçesine katkı)",
@@ -2132,6 +2198,14 @@
     "boardReview": {
       "title": "Yönetimin sezon değerlendirmesi",
       "body": "{{review}} Toplam {{total}}; yönetimin güveni şimdi %{{confidence}}."
+    },
+    "habitLearned": {
+      "title": "{{player}} yeni bir alışkanlık kazandı",
+      "body": "{{player}} antrenmanda çalıştığı \"{{habit}}\" alışkanlığını artık maçlarda da uyguluyor."
+    },
+    "habitDropped": {
+      "title": "{{player}} bir alışkanlığını bıraktı",
+      "body": "{{player}} artık \"{{habit}}\" alışkanlığını sürdürmüyor."
     }
   },
   "error": {
@@ -2209,7 +2283,8 @@
       "euroListClosed": "Kıta listesi şu an kapalı; kış transfer döneminde açılır.",
       "euroListMin": "Listede en az 11 oyuncu kalmalı.",
       "euroListFull": "Liste dolu; önce bir oyuncuyu çıkar.",
-      "rotation": "Rotasyon seçeneği şu anda uygulanamıyor."
+      "rotation": "Rotasyon seçeneği şu anda uygulanamıyor.",
+      "habitTraining": "Bu oyuncu bu alışkanlığı şu an çalışamaz."
     },
     "pack": {
       "invalid": "Veri paketi geçersiz ({{path}})."
@@ -2334,7 +2409,14 @@
     "retrain": "Mevki öğrenme",
     "retrainNone": "Yok",
     "retrainHint": "Oyuncu seçilen mevkiye her hafta biraz daha alışır; genç ve çok yönlü oyuncular ile aynı hattaki mevkiler daha çabuk öğrenilir.",
-    "retrainProgress": "{{pos}} öğreniyor · {{value}}/20"
+    "retrainProgress": "{{pos}} öğreniyor · {{value}}/20",
+    "habit": "Alışkanlık çalışması",
+    "habitNone": "Yok",
+    "habitLearn": "Kazandır: {{habit}}",
+    "habitDrop": "Bıraktır: {{habit}}",
+    "habitProgress": "{{habit}}: %{{value}}",
+    "habitRow": "{{habit}} %{{value}}",
+    "habitHint": "Oyuncu seçilen alışkanlığı her hafta biraz daha kazanır ya da bırakır. Genç, profesyonel, kararlı, disiplinli ve uyum sağlayan oyuncular daha çabuk öğrenir; yatkın olmadığı hareketi zor kazanır. En çok 4 alışkanlık taşınır, çelişen alışkanlık seçilemez."
   },
   "youth": {
     "summary": "U19 kadrosu {{count}} / {{max}} · altyapı tesisi düzey {{level}}",
@@ -2913,7 +2995,8 @@
     "promise": "Verilen söz",
     "wantAway": "Ayrılma isteği",
     "listed": "Satış listesinde olması",
-    "contract": "Sözleşme belirsizliği"
+    "contract": "Sözleşme belirsizliği",
+    "settling": "Yeni ülkeye alışma"
   },
   "talk": {
     "topic": {
@@ -3422,6 +3505,63 @@
       "first": "İlk maç {{home}}–{{away}} · toplam {{aggHome}}–{{aggAway}}",
       "normal": "Normal süre {{home}}–{{away}}",
       "decider": "Eşitlik bozulmazsa uzatma, sonra penaltılar."
+    }
+  },
+  "habit": {
+    "cutsInside": "İçeri kat eder",
+    "hugsLine": "Çizgiye iner",
+    "runsBehind": "Savunma arkasına koşar",
+    "backToGoal": "Sırtı dönük oynar",
+    "shootsFromDistance": "Uzaktan şut dener",
+    "shootsEarly": "İlk fırsatta şut çeker",
+    "chipsKeeper": "Aşırtma dener",
+    "oneTouch": "Tek pas oynar",
+    "riskyPasses": "Riskli pas dener",
+    "dictatesTempo": "Oyunun temposunu belirler",
+    "buildsFromBack": "Topla geriden çıkar",
+    "overlaps": "Sık bindirme yapar",
+    "lateRuns": "Ceza sahasına geç koşar",
+    "tightMarking": "Yakın markaj yapar",
+    "slidingTackles": "Kayarak müdahale eder",
+    "changesDirection": "Sık yön değiştirir",
+    "tightDribble": "Dar alanda dripling yapar",
+    "holdsBall": "Topu ayağında tutar",
+    "switchesPlay": "Oyunun yönünü değiştirir",
+    "sweeperKeeper": "Savunma arkasını süpürür",
+    "pressesHard": "Yoğun baskı yapar",
+    "staysBack": "Geride kalır",
+    "getsForward": "Hücuma katılır",
+    "divesIn": "Aceleci müdahaleye girer",
+    "runsWithBall": "Topla ileri taşır",
+    "playsSimple": "Basit oynar",
+    "crossesEarly": "Erken orta açar",
+    "attacksAerial": "Hava toplarına iddialı gider",
+    "triesTricks": "Gösteriş hareketleri dener",
+    "placesShots": "Plase vuruş yapar",
+    "powerShots": "Sert vuruş yapar",
+    "dropsDeep": "Topu almak için geriye gelir",
+    "driftsWide": "Kanatlara açılır",
+    "quickDistribution": "Topu hızlı oyuna sokar",
+    "punchesBall": "Yumruklamayı tercih eder",
+    "arguesWithReferee": "Hakemle tartışır"
+  },
+  "personality": {
+    "professionalism": "Profesyonellik",
+    "loyalty": "Sadakat",
+    "ambition": "Hırs",
+    "pressure": "Baskı altında performans",
+    "bigMatches": "Büyük maç karakteri",
+    "consistency": "İstikrar",
+    "sportsmanship": "Sportmenlik",
+    "adaptability": "Adaptasyon",
+    "media": "Medyayla ilişki",
+    "harmony": "Takım arkadaşlarıyla uyum",
+    "benchTolerance": "Yedek kalmaya tolerans",
+    "moneyFocus": "Para önceliği",
+    "band": {
+      "0": "Düşük",
+      "1": "Orta",
+      "2": "Yüksek"
     }
   }
 }

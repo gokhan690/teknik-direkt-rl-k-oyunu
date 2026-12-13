@@ -83,7 +83,7 @@ export type {
   ClubView, CompRef, FixturesArgs, FixturesView, FixtureView, SeasonSummaryView, StatLine, StatsView, TableRowView,
   TableView,
 } from './views/comp';
-export type { DataInfoView, PlayerDataView } from './views/data';
+export type { DataInfoView, DataSourceRef, PlayerBioView, PlayerDataView } from './views/data';
 export type { HomeView, InboxItemView, ShellView } from './views/home';
 export type { MatchPlayerView, MatchView, ReportView } from './views/matchView';
 export type {
@@ -92,13 +92,13 @@ export type {
 export type { FacilitiesView, FacilityRow } from './views/facilities';
 export type { ScoutingView, TrainingView, YouthRow, YouthView } from './views/staff';
 export type { CupRef, CupRoundView, CupRowView, CupTag, CupTieView, CupView, EuroListRow, EuroListView, NationRankRow } from './views/cup';
-export { TEAM_FOCUS_COUNT, setPlayerFocus, setPlayerRetrain, setTraining } from './player/training';
+export { TEAM_FOCUS_COUNT, setPlayerFocus, setPlayerHabit, setPlayerRetrain, setTraining } from './player/training';
 export { cancelScouting, startScouting } from './scout/scouting';
 export { promoteUserYouth, releaseUserYouth } from './youth/u19';
 export type { FinanceView, OffersView, OfferView, TransferRecordView } from './views/money';
 export { chooseSponsor, repayLoan, setTicketPrice, startUserProject, takeLoan } from './finance/commands';
 export type { HistoryLineView, PlayerView, SearchArgs, SearchView, SquadView } from './views/squad';
-export type { CatalogView, PitchSpot, PlanPanelView, PresetPlanView, TacticPlayerView, TacticView } from './views/tacticView';
+export type { CatalogView, HabitNote, PitchSpot, PlanPanelView, PresetPlanView, TacticPlayerView, TacticView } from './views/tacticView';
 export { PLAN, PLAN_COUNT, PLAN_KEYS } from './tactics/plans';
 export type { ConflictKind, PlanActors, PlanChange, PlanConflict, PlanPreview, PlanSlot } from './tactics/plans';
 export type { PlanChangeView } from './views/matchView';

@@ -11,7 +11,7 @@ import { newGame, play, playUntilSeason } from '../testkit';
 import { cashDeal } from '../transfer/deal';
 import { simpleTerms } from '../transfer/offers';
 import {
-  decodeSaveFile, deserializeGame, encodeSaveFile, migrateEnvelope, MIGRATIONS, MIN_SUPPORTED_VERSION,
+  decodeSaveFile, deserializeGame, encodeSaveFile, expandPlayerRows, migrateEnvelope, MIGRATIONS, MIN_SUPPORTED_VERSION,
   SCHEMA_VERSION, serializeGame, type Migration, type SaveEnvelope,
 } from './save';
 
@@ -26,8 +26,9 @@ const sample = build();
 const sampleEnvelope = () => serializeGame(sample);
 
 /** Güncel kayıt parçalarını v14 oyuncu biçimine geri çevirir (yarışma satırı ve kapsamlı ceza yok). */
-function toV14Players(chunks: SaveEnvelope['chunks']): SaveEnvelope['chunks'] {
+function toV14Players(packed: SaveEnvelope['chunks']): SaveEnvelope['chunks'] {
   type Raw = Record<string, unknown>;
+  const chunks = expandPlayerRows(packed);
   const player = (p: Raw): Raw => {
     const copy: Raw = { ...p, susp: (p.susp as number[])[0], yellowAcc: (p.yellowAcc as number[])[0] };
     delete copy.lines;
@@ -191,6 +192,50 @@ describe('oyuncu geçmişi kayıtta sıkıştırılır', () => {
     const objects = JSON.parse(JSON.stringify(envelope)) as SaveEnvelope;
     for (const p of objects.chunks.players as Raw[]) p.history = g.players.find((x) => x.id === p.id)!.history.map((h) => ({ ...h }));
     expect(encodeSaveFile(envelope).length).toBeLessThan(encodeSaveFile(objects).length);
+  });
+});
+
+describe('oyuncu alt kayıtları kayıtta sıkıştırılır (şema 18)', () => {
+  // İstatistik, yarışma kırılımı, sözleşme (ücret tarifesiyle), süre paydası ve kulüp değişiklikleri de anahtarsız;
+  // `players` parçasında ve kulüplerin U19 kadrolarında.
+  const g = newGame('kayıt-alt-kayıt', 3);
+  playUntilSeason(g, 2027);
+  play(g, 45);
+  const envelope = serializeGame(g);
+  type Raw = Record<string, unknown>;
+  const players = envelope.chunks.players as Raw[];
+  const u19 = (envelope.chunks.clubs as Raw[]).flatMap((c) => c.u19 as Raw[]);
+  const objectForm = (): SaveEnvelope => ({ ...envelope, chunks: expandPlayerRows(envelope.chunks) });
+  const signed = players.find((p) => Array.isArray(p.contract) && (p.deals as unknown[]).length > 0 && (p.lines as unknown[]).length > 0)!;
+
+  it('dizi olarak yazılır ve aynı duruma geri açılır', () => {
+    expect(signed).toBeDefined();
+    expect((signed.stats as unknown[]).length).toBe(12);
+    expect((signed.contract as unknown[]).length).toBe(13);
+    expect(((signed.deals as unknown[])[0] as unknown[]).length).toBe(10);
+    expect(((signed.lines as unknown[])[0] as unknown[]).length).toBe(4);
+    expect(players.some((p) => Array.isArray(p.seasonAvail) && (p.seasonAvail as unknown[]).length === 5)).toBe(true);
+    expect(u19.length).toBeGreaterThan(0);
+    expect(u19.every((p) => Array.isArray(p.stats))).toBe(true);
+    const restored = deserializeGame(envelope);
+    expect(restored).toEqual(g);
+    expect(hashGame(restored)).toBe(hashGame(g));
+  });
+
+  it('nesne biçimi de aynı duruma açılır; sıkıştırılmış kayıt belirgin biçimde küçüktür', () => {
+    const objects = objectForm();
+    expect(Array.isArray((objects.chunks.players as Raw[]).find((p) => p.id === signed.id)!.contract)).toBe(false);
+    expect(hashGame(deserializeGame(objects))).toBe(hashGame(g));
+    expect(encodeSaveFile(envelope).length).toBeLessThan(0.85 * encodeSaveFile(objects).length);
+  });
+
+  it('eksik alanlı sözleşme ya da istatistik dizisi bozuk kayıt sayılır', () => {
+    for (const field of ['contract', 'stats'] as const) {
+      const broken = JSON.parse(JSON.stringify(envelope)) as SaveEnvelope;
+      const target = (broken.chunks.players as Raw[]).find((p) => p.id === signed.id)!;
+      target[field] = (target[field] as unknown[]).slice(1);
+      expect(() => deserializeGame(broken)).toThrow(EngineError);
+    }
   });
 });
 

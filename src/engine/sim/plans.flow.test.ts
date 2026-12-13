@@ -141,7 +141,9 @@ describe('oyun planları: oyunda', () => {
   }, 60000);
 
   it('kırmızı kart, oyuncu değişikliği ve diziliş değişimi: çıkan oyuncu dönmez, boşluk seçime göre kapanır', () => {
-    const g = ready('plan-akis-kirmizi');
+    // Tohum: kullanıcının forveti 30. dakikada sahada olmalı. Veri 2026.12.4 dünyasında `plan-akis-kirmizi`'de tek
+    // forvet 30. dakikadan önce sakatlandı (oyuncu değişikliği yapılmadığı için yeri boş kaldı).
+    const g = ready('plan-akis-kirmizi-2');
     const ms = startUserMatch(g);
     const side = sideOf(g);
     until(ms, 30 * 60);

@@ -12,7 +12,7 @@ import { scheduleFixtures, scheduleRecurring, scheduleSeasonEvents } from '../co
 import { europeShape, type EuropeShape } from '../comp/cup';
 import { fromYmd } from '../core/gameDate';
 import { DEFAULT_PACK } from '../datapack/defaultPack';
-import { isSourced, packDataInfo, packRules, validatePack, type DataPack, type PackNation } from '../datapack/schema';
+import { isSourced, packDataInfo, packRules, packView, validatePack, type DataPack, type PackNation } from '../datapack/schema';
 import { BALANCE } from '../balance';
 import { EngineError } from '../model/errors';
 import { DEFAULT_PACK_ID, type GameState } from '../model/state';
@@ -106,7 +106,7 @@ function backgroundNation(nation: PackNation): PackNation {
 /** Dünyanın üretildiği paket görünümü: arka plan ülkeleri hafif halleriyle. */
 function worldPack(pack: DataPack, background: readonly number[]): DataPack {
   if (background.length === 0) return pack;
-  return { ...pack, nations: pack.nations.map((n, i) => (background.includes(i) ? backgroundNation(n) : n)) };
+  return packView(pack, pack.nations.map((n, i) => (background.includes(i) ? backgroundNation(n) : n)));
 }
 
 /**

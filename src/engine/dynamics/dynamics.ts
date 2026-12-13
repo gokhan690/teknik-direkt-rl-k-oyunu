@@ -11,6 +11,9 @@ import type { Club, GameState, Player } from '../model/state';
 import { addInboxItem } from '../sim/inbox';
 import { fullName } from '../transfer/market';
 import { squadOf } from '../world/lookup';
+import {
+  awayShift, benchFactor, harmonyFactor, resultsFactor, settleMood, settling, squadHarmony, wageMoodFactor,
+} from '../player/personality';
 
 const D = BALANCE.dynamics;
 const C = BALANCE.contract;
@@ -18,7 +21,7 @@ const C = BALANCE.contract;
 const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
 
 /** Etken anahtarları (arayüz `mood.<anahtar>` ile çevirir). */
-export type MoodKey = 'playing' | 'results' | 'wage' | 'leaders' | 'cohesion' | 'promise' | 'wantAway' | 'listed' | 'contract';
+export type MoodKey = 'playing' | 'results' | 'wage' | 'leaders' | 'cohesion' | 'promise' | 'wantAway' | 'listed' | 'contract' | 'settling';
 
 export interface MoodFactor {
   key: MoodKey;
@@ -74,7 +77,8 @@ function cohesionOf(state: GameState, squad: readonly Player[], leaders: readonl
   let lead = 0;
   for (const p of leaders) lead += p.hidden[H.professionalism]! + p.attrs[A.teamwork]! / 10;
   const leadAvg = leaders.length > 0 ? lead / leaders.length : 20;
-  return Math.round(clamp(22 + (years / squad.length) * 11 + leadAvg * 0.8 - (fresh / squad.length) * 40, 0, 100));
+  // Kişilik (V3): takım arkadaşlarıyla uyumlu oyuncuların ağırlıkta olduğu kadro daha kolay kaynaşır.
+  return Math.round(clamp(22 + (years / squad.length) * 11 + leadAvg * 0.8 - (fresh / squad.length) * 40 + squadHarmony(squad), 0, 100));
 }
 
 export function clubMood(state: GameState, club: Club): ClubMood {
@@ -117,14 +121,22 @@ export function moodFactors(state: GameState, mood: ClubMood, p: Player): MoodFa
     const share = Math.min(1, p.stats.apps / mood.played);
     const expected = C.expectedApps[role]! / 34;
     const value = clamp((share - expected) * D.playingScale, D.playingMin, D.playingMax);
-    add('playing', role === 4 ? Math.max(0, value) : value);
+    // Kişilik (V3): yedek kalmaya toleransı düşük oyuncu forma süresinden daha çabuk yakınır.
+    const felt = value < 0 ? Math.max(D.playingMin * 1.5, value * benchFactor(p)) : value;
+    add('playing', role === 4 ? Math.max(0, felt) : felt);
   }
-  if (mood.formPts >= 0) add('results', (mood.formPts - D.resultsMid) * D.resultsScale);
+  // Hırslı oyuncu sonuçlara daha duyarlıdır.
+  if (mood.formPts >= 0) add('results', (mood.formPts - D.resultsMid) * D.resultsScale * resultsFactor(p));
   const gap = (mood.wageRank.get(p.id) ?? 0) - (mood.caRank.get(p.id) ?? 0);
-  if (gap >= D.wageGap) add('wage', D.wageLow);
-  else if (gap <= -D.wageGap) add('wage', D.wageHigh);
-  if (!mood.leaders.has(p.id)) add('leaders', clamp((mood.leaderMorale - D.base) * D.leaderShare, -D.leaderMax, D.leaderMax));
-  add('cohesion', (mood.cohesion - 50) * D.cohesionShare);
+  // Para önceliği yüksek oyuncu maaş kıyasına daha çok bakar.
+  if (gap >= D.wageGap) add('wage', D.wageLow * wageMoodFactor(p));
+  else if (gap <= -D.wageGap) add('wage', D.wageHigh * wageMoodFactor(p));
+  // Uyumlu oyuncu liderlerin havasını ve takımın uyumunu daha çok taşır.
+  const harmony = harmonyFactor(p);
+  if (!mood.leaders.has(p.id)) add('leaders', clamp((mood.leaderMorale - D.base) * D.leaderShare * harmony, -D.leaderMax, D.leaderMax));
+  add('cohesion', (mood.cohesion - 50) * D.cohesionShare * harmony);
+  // Yeni ülkeye alışma (adaptasyon).
+  add('settling', settleMood(p, settling(state, p, mood.club)));
   if (p.promise !== null) add('promise', D.hope);
   if (p.wantAway) add('wantAway', D.wantAway);
   else if (p.listed) add('listed', D.listed);
@@ -186,7 +198,9 @@ export function dynamicsWeek(state: GameState): void {
       const target = moodTarget(factors);
       drift(p, target);
       if (club.id !== user || p.loan !== null) continue;
-      if (!p.wantAway && p.morale <= D.awayMorale && target <= D.awayTarget) {
+      // Sadık oyuncu daha geç kopar (eşik aşağı), sadakatsiz daha çabuk.
+      const away = awayShift(p);
+      if (!p.wantAway && p.morale <= D.awayMorale + away && target <= D.awayTarget + away) {
         p.wantAway = true;
         addInboxItem(state, 'inbox.wantAway', { player: fullName(p), mood: mainConcern(factors) ?? 'results' }, { t: 'player', id: p.id });
       } else if (p.wantAway && p.promise === null && p.morale >= D.settleMorale && target - D.wantAway >= D.settleTarget) {

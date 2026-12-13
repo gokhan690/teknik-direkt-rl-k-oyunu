@@ -7,7 +7,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { formatReport, isInRange, saveSizeBytes, simulateSeasons, type Metric, type SeasonSnapshot } from './harness';
+import { ageOn } from '../../src/engine/core/gameDate';
+import { formatReport, isInRange, saveSizeBytes, simulateSeasons, type Metric, type SeasonSnapshot, type SimulationRun } from './harness';
 
 const SEASONS = Number(process.env.BALANCE_WORLD_SEASONS ?? 10);
 const SEED = process.env.BALANCE_SEED ?? 'dunya-2026';
@@ -32,6 +33,38 @@ const POOL_WEEK_LIMIT_MS = 450 * SCALE;
 const perWeek = (ms: number, weeks: number) => (weeks > 0 ? ms / weeks : 0);
 
 const avg = (list: SeasonSnapshot[], pick: (s: SeasonSnapshot) => number) => list.reduce((sum, s) => sum + pick(s), 0) / list.length;
+
+/** Yıldız düzeyi (CA): altı ülkeli başlangıç dünyasında ~80 oyuncu. */
+const STAR = 150;
+
+/**
+ * V3 §6 — altyapıdan yıldıza: başlangıçtan sonra dünyaya giren oyuncular (çoğu altyapıdan çıkan gençler; sezonda iki
+ * dış dünya oyuncusu da bu kuşaktadır). `rate`: 21 yaşını geçenlerin yüzde kaçı yıldız düzeyinde; `share`: son
+ * sezondaki yıldızların yüzde kaçı bu yeni kuşaktan.
+ */
+function youthStars(r: SimulationRun): { rate: number; share: number } {
+  const g = r.game;
+  const grown = g.players.filter((p) => p.id >= r.firstNewId && ageOn(p.birth, g.today) >= 21);
+  const stars = g.players.filter((p) => p.ca >= STAR);
+  return {
+    rate: grown.length ? (100 * grown.filter((p) => p.ca >= STAR).length) / grown.length : 0,
+    share: stars.length ? (100 * stars.filter((p) => p.id >= r.firstNewId).length) / stars.length : 0,
+  };
+}
+
+/** V3 §6 — Avrupa gelişimi: başlangıçta 21 yaş ve altı, dünyada kalan oyuncuların ortalama CA artışı (hafif kıta / lig kulübü). */
+function youngGrowth(r: SimulationRun, light: boolean): number {
+  const byId = new Map(r.game.players.map((p) => [p.id, p]));
+  let sum = 0;
+  let n = 0;
+  for (const y of r.startYoung) {
+    const p = y.light === light ? byId.get(y.id) : undefined;
+    if (!p) continue;
+    sum += p.ca - y.ca;
+    n++;
+  }
+  return n > 0 ? sum / n : 0;
+}
 
 describe(`çok ülkeli denge: ${SEASONS} sezon, altı ülke`, () => {
   const run = simulateSeasons(SEED, SEASONS, 0, false, { nations: NATIONS, active: [0] });
@@ -64,6 +97,17 @@ describe(`çok ülkeli denge: ${SEASONS} sezon, altı ülke`, () => {
   const coefSeasons = Math.min(...game.nations.filter((n) => game.clubs.some((c) => c.nation === n.id)).map((n) => n.coef.length));
   // Kıta kupalarını farklı ülkeler kazanabiliyor mu (tek ülke hâkimiyeti yok).
   const contNations = new Set(game.archive.flatMap((a) => a.cups.filter((c) => c.nation < 0 && c.winner >= 0).map((c) => game.clubs[c.winner]!.nation)));
+  const stars = youthStars(run);
+  // V3 §6: üçüncü kariyer (havuzlu dünya) için de on sezonluk ekonomi dengesi (ilki `balance.test`, ikincisi `run`).
+  const ps = pool.seasons;
+  const pFirst = ps[0]!;
+  const pLast = ps[ps.length - 1]!;
+  const pBase = ps[Math.min(2, ps.length - 1)]!;
+  const pYears = Math.max(1, ps.length - 1 - Math.min(2, ps.length - 1));
+  const poolGrowth = pBase === pLast ? 0 : 100 * (Math.exp(Math.log(pLast.totalBalance / pBase.totalBalance) / pYears) - 1);
+  const poolStars = youthStars(pool);
+  const lightGrowth = youngGrowth(pool, true);
+  const leagueGrowth = youngGrowth(pool, false);
 
   const metrics: Metric[] = [
     { id: 'world.clubs', label: 'Kulüp sayısı', value: game.clubs.length, min: 216, max: 216 },
@@ -112,6 +156,16 @@ describe(`çok ülkeli denge: ${SEASONS} sezon, altı ülke`, () => {
     { id: 'pool.movedSlowest', label: 'Havuzlu dünya, bot yurt dışında: en yavaş hafta', value: pool.movedSlowestWeekMs, min: 0, max: FULL_WEEK_LIMIT_MS, unit: 'ms' },
     { id: 'pool.integrity', label: 'Havuzlu dünya: durum bütünlüğü sorunu', value: pool.seasons.reduce((n, s) => n + s.problems.length, 0), min: 0, max: 0 },
     { id: 'save.sizePool', label: 'Kayıt boyutu, havuzlu dünya', value: saveSizeBytes(pool.game), min: 1, max: SAVE_BUDGET_BYTES, unit: 'B' },
+    { id: 'pool.money', label: 'Havuzlu dünya: toplam para artışı (yıllık)', value: poolGrowth, min: -5, max: 5, unit: '%' },
+    { id: 'pool.wages', label: 'Havuzlu dünya: maaş / gelir', value: 100 * avg(ps.slice(1), (s) => s.wageToIncome), min: 45, max: 70, unit: '%' },
+    { id: 'pool.valueMedian', label: 'Havuzlu dünya: oyuncu değeri medyanı (ilk sezon sonuna göre)', value: pct(pLast.valueMedian - pFirst.valueMedian, pFirst.valueMedian), min: -25, max: 25, unit: '%' },
+    { id: 'pool.bankrupt', label: 'Havuzlu dünya: iflas eden kulüp', value: Math.max(...ps.map((s) => s.bankrupt)), min: 0, max: 0 },
+    // V3 §6: altyapıdan yıldıza ve Avrupa (hafif kıta kulüpleri) gelişimi.
+    { id: 'youth.starRate', label: 'Yeni kuşak (21+) içinde yıldız (CA ≥ 150)', value: stars.rate, min: 0.05, max: 8, unit: '%' },
+    { id: 'youth.starShare', label: 'Son sezon yıldızlarında yeni kuşak payı', value: stars.share, min: 5, max: 85, unit: '%' },
+    { id: 'pool.starShare', label: 'Havuzlu dünya: son sezon yıldızlarında yeni kuşak payı', value: poolStars.share, min: 5, max: 85, unit: '%' },
+    { id: 'europe.youngGrowth', label: 'Havuzlu dünya: hafif kıta kulübündeki gencin CA artışı', value: lightGrowth, min: 3, max: 60 },
+    { id: 'europe.growthRatio', label: 'Havuzlu dünya: hafif kıta / lig genci CA artışı oranı', value: leagueGrowth > 0 ? lightGrowth / leagueGrowth : 0, min: 0.4, max: 1.6 },
     { id: 'sim.queue', label: 'Kuyruktaki olay (sızıntı yok)', value: game.queue.length, min: 1, max: 8 },
     { id: 'sim.news', label: 'Haber kaydı (sınırlı)', value: game.news.length, min: 1, max: 120 },
   ];

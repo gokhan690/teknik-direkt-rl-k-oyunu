@@ -158,24 +158,39 @@ describe('hocanın oyunu: aday sırası', () => {
 });
 
 describe('normal oyun akışı: dört sezonda YZ alımları', () => {
-  // Ölçüm (altı ülkeli dünya, tohum 'oyun-akis'): uygunluk kapalıyken (styleFit = 0) kontracı kulüplerin aldığı orta
-  // saha / kanat / forvetlerin koşucu profili öbür kulüplerinkinden farksızdır (dört sezonda 5,53'e 5,62); açıkken
-  // belirgin yüksektir (iki sezonda 6,65'e 4,19; dört sezonda 6,73'e 4,99). Topa sahip olan kulüplerin merkez orta saha
-  // alımı bu sürede çok azdır (iki sezonda 8, dört sezonda 23): akıştan ölçülemez, yukarıda aday sırasında doğrulanır.
-  // İki sezonluk tek tohum gürültülüdür: altı ülkeli dünyaya dış pazar eklenince (importsWorld) fark 'oyun-akis'te
-  // 1,31'den 0,75'e indi, beş tohumun ortalaması ise 0,95'ten 1,32'ye çıktı. Dört sezonda (üç tohum) 0,93 / 1,33 / 1,45
-  // (dış pazarsız 0,82 / 0,78 / 0,83); örnek büyütüldü, eşik aynı.
-  it('kontracı kulüplerin aldığı orta saha ve hücum oyuncuları öbür kulüplerinkinden daha koşucudur', () => {
+  // Ölçüm (altı ülkeli dünya, dört sezon): uygunluk kapalıyken (styleFit = 0) kontracı kulüplerin aldığı orta saha /
+  // kanat / forvetlerin koşucu profili öbür kulüplerinkinden farksızdır; tek dünyanın farkı tohuma göre oynar (V3
+  // kadrolarıyla 'oyun-akis' −0,71, -1 +1,20, -2 −0,40, -3 +0,12). Açıkken fark aynı dünyalarda hep yükselir (0,29 / 1,47
+  // / 0,29 / 0,73; sekiz tohumda 0,22..2,04, ortalama 0,85): etki dünyanın kendi gürültüsünden küçük olduğundan sınama
+  // aynı tohumu uygunluk açık ve kapalı oynatıp farkın farkını ölçer (eşli farklar +1,00 / +0,27 / +0,69 / +0,61).
+  // Topa sahip olan kulüplerin merkez orta saha alımı bu sürede çok azdır: akıştan ölçülemez, yukarıda aday sırasında doğrulanır.
+  const runnerGap = (): { gap: number; counter: number; rest: number; styles: number } => {
     seen.length = 0;
     const g = newWorldGame('oyun-akis', 0, [0, 1, 2, 3, 4, 5]);
     playUntilSeason(g, g.season + 4);
     const front = seen.filter((s) => s.group >= 3);
     const counter = front.filter((s) => s.style === STYLE.counter);
     const rest = front.filter((s) => s.style !== STYLE.counter);
-    expect(counter.length).toBeGreaterThan(100);
-    expect(rest.length).toBeGreaterThan(100);
-    expect(mean(counter.map((s) => s.runner)) - mean(rest.map((s) => s.runner))).toBeGreaterThan(0.8);
+    const gap = mean(counter.map((s) => s.runner)) - mean(rest.map((s) => s.runner));
+    return { gap, counter: counter.length, rest: rest.length, styles: new Set(seen.map((s) => s.style)).size };
+  };
+
+  it('kontracı kulüplerin aldığı orta saha ve hücum oyuncuları, uygunluk kapalı aynı dünyaya göre belirgin daha koşucudur', () => {
+    const on = runnerGap();
+    expect(on.counter).toBeGreaterThan(100);
+    expect(on.rest).toBeGreaterThan(100);
+    expect(on.gap).toBeGreaterThan(0);
     // Üç anlayıştan da alım yapan kulüp vardır.
-    expect(new Set(seen.map((s) => s.style)).size).toBe(3);
-  }, 240_000);
+    expect(on.styles).toBe(3);
+    const policy = PO as { styleFit: number };
+    const saved = policy.styleFit;
+    policy.styleFit = 0;
+    let off: ReturnType<typeof runnerGap>;
+    try {
+      off = runnerGap();
+    } finally {
+      policy.styleFit = saved;
+    }
+    expect(on.gap - off.gap).toBeGreaterThan(0.5);
+  }, 480_000);
 });

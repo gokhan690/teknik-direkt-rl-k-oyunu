@@ -2,7 +2,8 @@
 
 import { LEDGER_INCOME_COUNT, LEDGER_KEYS } from '../finance/ledger';
 import { COACH, ENTRY, EV, OUTCOME, SHOT } from '../match/types';
-import { ATTR_GROUPS, ATTR_KEYS, POS_COUNT, POS_KEYS, POS_LINE, POS_NATURAL } from '../model/attrs';
+import { ATTR_GROUPS, ATTR_KEYS, DISPLAY_INJURY, HIDDEN_KEYS, POS_COUNT, POS_KEYS, POS_LINE, POS_NATURAL } from '../model/attrs';
+import { HABIT_KEYS } from '../model/habits';
 import type { GameState, Tactic } from '../model/state';
 import { INJURIES } from '../player/injury';
 import { ratingAt } from '../player/rating';
@@ -15,15 +16,20 @@ import { slotShape } from '../tactics/shape';
 import { ROLES, ROLES_BY_POS } from '../tactics/roles';
 import { cloneTactic, tacticProblems, type TacticProblem } from '../tactics/tactic';
 import { benchFor, canPlay, findPlayer, squadOf } from '../world/lookup';
+import { habitFit, habitStance, obeyShare } from '../match/habits';
 import { awayDays, injuryView, toOverall, type InjuryView } from './common';
+import { PERSONALITY_KEYS } from '../player/personality';
 
 /** Bu yatkınlığın altındaki oyuncu mevkiye yabancı sayılır (taktik ekranı uyarır). */
 const POS_PLAYABLE = 12;
 
 /** Oyun boyunca değişmeyen tablolar; arayüz bir kez ister. */
 export interface CatalogView {
+  /** Özellik adları: 53 özellik + görünen 54. (`DISPLAY_INJURY`: gizli sakatlığa yatkınlık; yüksek değer kötüdür). */
   attrs: string[];
-  attrGroups: { group: string; from: number; to: number }[];
+  attrGroups: { group: string; list: number[] }[];
+  /** Yüksek değeri kötü olan (ters renkli) görünen özellikler. */
+  invertedAttrs: number[];
   positions: string[];
   /** Mevkinin hattı: 0 kaleci, 1 savunma, 2 orta saha, 3 hücum. */
   posLine: number[];
@@ -47,6 +53,11 @@ export interface CatalogView {
   coach: string[];
   /** Pozisyon sonuçları (OUTCOME): sayı → ad (0 boştur). */
   outcomes: string[];
+  /** Alışkanlık adları (HABIT_KEYS sırası) ve kişilik özellikleri (HIDDEN_KEYS sırası; V3). */
+  habits: string[];
+  traits: string[];
+  /** Profilde gösterilen on iki kişilik özelliği (`PlayerView.personality` sırası; V3). */
+  personality: string[];
 }
 
 /** `{ ad: sayı }` tablosunu sayıya göre sıralı ad dizisine çevirir. */
@@ -58,8 +69,9 @@ function namesByIndex(table: Readonly<Record<string, number>>): string[] {
 
 export function catalogView(): CatalogView {
   return {
-    attrs: [...ATTR_KEYS],
-    attrGroups: ATTR_GROUPS.map((g) => ({ ...g })),
+    attrs: [...ATTR_KEYS, 'injuryProne'],
+    attrGroups: ATTR_GROUPS.map((g) => ({ group: g.group, list: [...g.list] })),
+    invertedAttrs: [DISPLAY_INJURY],
     positions: [...POS_KEYS],
     posLine: [...POS_LINE],
     formations: FORMATIONS.map((f) => ({
@@ -79,6 +91,9 @@ export function catalogView(): CatalogView {
     entries: namesByIndex(ENTRY),
     coach: namesByIndex(COACH),
     outcomes: namesByIndex(OUTCOME),
+    habits: [...HABIT_KEYS],
+    traits: [...HIDDEN_KEYS],
+    personality: [...PERSONALITY_KEYS],
   };
 }
 
@@ -130,10 +145,45 @@ export interface PlanPanelView {
   topRisk: string;
   /** Çakışmalar (kilitli görev plana uymuyor, iki bek birlikte çıkıyor …) ve önerilen çözümleri. */
   conflicts: PlanConflict[];
+  /**
+   * Alışkanlık notları (V3): ilk 11'deki oyuncunun alışkanlığı talimatına ters (`clash`; `obey`: talimata uyma payı
+   * %), talimatıyla aynı yönde (`agree`), takım planına uyuyor (`fit`) ya da ters düşüyor (`misfit`).
+   */
+  habitNotes: HabitNote[];
   /** Geri alınabilecek değişiklik var mı. */
   canUndo: boolean;
   /** Yalnızca sıradaki maç için kurulmuş plan (yoksa null). */
   oneOff: { plan: number; custom: boolean; formation: number; variant: number } | null;
+}
+
+export interface HabitNote {
+  slot: number;
+  habit: number;
+  kind: 'clash' | 'agree' | 'fit' | 'misfit';
+  obey: number;
+}
+
+/** Oyuncunun alışkanlıkları ve özellikleri (kadrodaki ya da maçtaki oyuncu). */
+type HabitSource = (id: number) => { habits: readonly number[]; attrs: readonly number[] } | undefined;
+
+function habitNotes(tactic: Tactic, source: HabitSource | undefined): HabitNote[] {
+  const out: HabitNote[] = [];
+  if (!source) return out;
+  tactic.slots.forEach((ts, slot) => {
+    const p = ts.player === null ? undefined : source(ts.player);
+    if (!p) return;
+    const obey = Math.round(obeyShare(p.attrs) * 100);
+    for (const habit of p.habits) {
+      const stance = habitStance(habit, ts);
+      const fit = habitFit(habit, tactic, ts.pos);
+      if (stance < 0) out.push({ slot, habit, kind: 'clash', obey });
+      else if (stance > 0) out.push({ slot, habit, kind: 'agree', obey });
+      if (fit > 0) out.push({ slot, habit, kind: 'fit', obey });
+      else if (fit < 0) out.push({ slot, habit, kind: 'misfit', obey });
+    }
+  });
+  const order = { clash: 0, misfit: 1, fit: 2, agree: 3 };
+  return out.sort((a, b) => order[a.kind] - order[b.kind] || a.slot - b.slot || a.habit - b.habit);
 }
 
 /** Kayıtlı düzenin özeti: diziliş, varyant, plan ve elle değiştirilmiş mi. */
@@ -147,7 +197,7 @@ export interface PresetPlanView {
 const round2 = (v: number): number => Math.round(v * 100) / 100;
 
 /** Taktiğin plan paneli (kullanıcının kalıcı taktiği ya da maç içindeki taktiği için). */
-export function planPanel(tactic: Tactic, canUndo = false, oneOff: Tactic | null = null): PlanPanelView {
+export function planPanel(tactic: Tactic, canUndo = false, oneOff: Tactic | null = null, source?: HabitSource): PlanPanelView {
   const status = planStatus(tactic);
   const own: PitchSpot[] = [];
   const opp: PitchSpot[] = [];
@@ -178,6 +228,7 @@ export function planPanel(tactic: Tactic, canUndo = false, oneOff: Tactic | null
     actors: actorsOf(layoutOf(tactic), tactic.slots, base, tactic.mirror === 1 ? 1 : -1),
     topRisk: buildPlan(tactic.formation, tactic.variant, base, tactic.mirror).risk,
     conflicts: planConflicts(tactic),
+    habitNotes: habitNotes(tactic, source),
     canUndo,
     oneOff: once && oneOff ? { plan: once.plan, custom: once.custom, formation: oneOff.formation, variant: oneOff.variant } : null,
   };
@@ -266,6 +317,6 @@ export function tacticView(state: GameState): TacticView {
       const status = planStatus(preset);
       return { formation: preset.formation, variant: preset.variant, plan: status.plan, custom: status.custom };
     }),
-    plan: planPanel(club.tactic, state.user.undo.length > 0, state.user.oneOff),
+    plan: planPanel(club.tactic, state.user.undo.length > 0, state.user.oneOff, (id) => findPlayer(state, id)),
   };
 }

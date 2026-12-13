@@ -39,12 +39,15 @@ describe('bedel ve istek', () => {
     expect(isInterested(g, g.players.find((p) => p.clubId === null)!, small)).toBe(true);
   });
 
-  it('mevki grupları: her kadroda her grup temsil edilir', () => {
+  it('mevki grupları: her kadroda kaleci, stoper, merkez orta saha ve forvet vardır; en çok bir grup eksik kalır', () => {
+    // V3: kadrosu gerçek oyuncularla dolan kulüpte gerçek kadronun boşluğu görünür (ör. kanatsız, üç stoperli bir
+    // kadroda kanat grubu). Üretilen yuvalar şablonun karşılanmayan mevkilerini doldurur.
     const g = newGame('grup');
     for (const club of g.clubs) {
       const counts = groupCounts(squadOf(g, club));
       expect(counts.reduce((a, b) => a + b, 0)).toBe(club.squad.length);
-      for (const n of counts) expect(n).toBeGreaterThan(0);
+      for (const group of [0, 1, 3, 5]) expect(counts[group], club.name).toBeGreaterThan(0);
+      expect(counts.filter((n) => n === 0).length, club.name).toBeLessThanOrEqual(1);
     }
     expect(groupOf(squadOf(g, g.clubs[0]!).find((p) => p.pos[0]! >= 18)!)).toBe(0);
   });
@@ -96,11 +99,14 @@ describe('kiralama', () => {
     const player = squadOf(g, owner)[20]!;
     const wage = player.contract!.wage;
     const bills = [wageBill(g, owner), wageBill(g, borrower)];
+    const before = [...owner.loanedOut];
+    const loanedIn = loansIn(g, borrower);
     startLoan(g, player, borrower, { ...cashDeal(100_000), share: 60, option: 0 });
     expect(player.clubId).toBe(borrower.id);
     expect(ownerOf(player)).toBe(owner.id);
-    expect(owner.loanedOut).toEqual([player.id]);
-    expect(loansIn(g, borrower)).toBe(1);
+    // Kulübün başlangıçta (paketteki gerçek kiralıklarla) dışarıda olan oyuncuları listede kalır.
+    expect(owner.loanedOut).toEqual([...before, player.id]);
+    expect(loansIn(g, borrower)).toBe(loanedIn + 1);
     expect(player.contract!.wage).toBe(wage);
     const paid = Math.round(wage * 0.6);
     expect(wageBill(g, borrower)).toBe(bills[1]! + paid);
@@ -112,7 +118,7 @@ describe('kiralama', () => {
     endLoan(g, player);
     expect(player.clubId).toBe(owner.id);
     expect(player.loan).toBeNull();
-    expect(owner.loanedOut).toEqual([]);
+    expect(owner.loanedOut).toEqual(before);
     expect(wageBill(g, owner)).toBe(bills[0]);
     expect(stateProblems(g)).toEqual([]);
   });

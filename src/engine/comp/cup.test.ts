@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { H } from '../model/attrs';
 import { BALANCE } from '../balance';
 import { weekdayOf } from '../core/gameDate';
 import { deriveRng } from '../core/rng';
@@ -364,6 +365,10 @@ describe('kıta kupaları', () => {
     // İlgi eşiği: itibarı eşiğin biraz altında kalan kulüp, kıta kupasında oynadığı için yine de düşünülür.
     const current = g.clubs.find((club) => !inEurope.has(club.id) && club.id !== plain.id && club.nation !== 0)!;
     const player = squadOf(g, current)[0]!;
+    // İlgi eşiğini kaydıran kişilik özellikleri (V3: hırs, sadakat) ortada; para önceliği talebi etkiler.
+    player.hidden[H.ambition] = 11;
+    player.hidden[H.loyalty] = 11;
+    player.hidden[H.moneyFocus] = 11;
     const need = clubAppeal(g, current) * BALANCE.transfer.minRepRatio;
     euro.rep = Math.floor(need) - 100;
     plain.rep = Math.floor(need) - 100;

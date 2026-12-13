@@ -11,7 +11,7 @@ import { useGame } from '../store';
 import { Button } from './Button';
 import { CheckRow } from './CheckRow';
 import { Pitch } from './Pitch';
-import { ChangeList, CoverChooser, PhaseOverlay, PhaseSwitch, phaseSpot, PlanGrid, SlotPlanInfo, type Phase } from './PlanParts';
+import { ChangeList, CoverChooser, HabitNoteList, PhaseOverlay, PhaseSwitch, phaseSpot, PlanGrid, SlotPlanInfo, type Phase } from './PlanParts';
 import { changeLines, layoutSlots, planStatusText, presetText, shapeName, slotDiffText, variantDiff, variantName } from './planText';
 import { PlanSheet } from './PlanSheet';
 import { Sheet } from './Sheet';
@@ -95,6 +95,7 @@ export function LivePlan({ match, catalog, compact = false }: { match: MatchView
         <span className="font-semibold text-danger">{t('tactic.plan.topRisk')}: </span>
         {t(`tactic.plan.risk.${panel.topRisk}`)}
       </p>
+      <HabitNoteList catalog={catalog} notes={panel.habitNotes} label={slotName} max={4} />
 
       {changed.length > 0 && (
         <div className="rounded-xl border border-accent/50 bg-accent/10 px-3 py-2 text-[13px] leading-snug" data-testid="live-plan-diff">

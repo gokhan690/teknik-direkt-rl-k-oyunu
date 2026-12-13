@@ -11,17 +11,21 @@
 
 import { BALANCE } from '../balance';
 import { clamp } from '../core/detMath';
-import { ageOn, fromYmd, type Day } from '../core/gameDate';
+import { ageOn, daysInMonth, fromYmd, type Day } from '../core/gameDate';
 import { deriveRng, type Rng } from '../core/rng';
 import { PACK_POSITIONS, type PackLine, type PackSquadPlayer } from '../datapack/schema';
-import { A, ATTR_COUNT, ATTR_KEYS, ATTR_MAX, ATTR_MIN, HIDDEN_COUNT, P, POS_NATURAL } from '../model/attrs';
+import { A, ATTR_COUNT, ATTR_KEYS, ATTR_MAX, ATTR_MIN, P, POS_NATURAL } from '../model/attrs';
 import type { Player } from '../model/state';
-import { assemblePlayer, fitToTarget, generateAttrs, generatePositions, heightRange, leftFootChance } from '../player/generate';
+import { assemblePlayer, fitToTarget, generateAttrs, generateHidden, generatePositions, heightRange, leftFootChance, rollWeight } from '../player/generate';
+import { generateHabits, profileOf } from '../player/habits';
 import { ovrToCa } from '../player/scale';
 import { STAT_MEASURED, statAttrs } from './statAttrs';
 
-/** Adlı oyuncuların tahminî alanlarının üretim sürümü. Tahmin yöntemi değiştiğinde artırılır. */
-export const PACK_GEN = 1;
+/**
+ * Adlı oyuncuların tahminî alanlarının üretim sürümü. Tahmin yöntemi değiştiğinde artırılır.
+ * 2 (V3): 54 özellik (şema 18), alışkanlık ve kilo tahmini.
+ */
+export const PACK_GEN = 2;
 
 /** Tahmin akışlarının kökü: kariyer tohumu yerine kullanılır. */
 export function packSeed(): string {
@@ -72,7 +76,11 @@ export function namedBirth(entry: PackSquadPlayer, key: string, startYear: numbe
   const dom = rng.int(1, 28);
   const guessAge = clamp(Math.round(rng.normal(26, 4)), 17, 36);
   const year = clamp(entry.born ?? startYear - guessAge, startYear - 45, startYear - 15);
-  if (entry.bd !== undefined) return fromYmd(year, Number(entry.bd.slice(0, 2)), Number(entry.bd.slice(3, 5)));
+  if (entry.bd !== undefined) {
+    const m = Number(entry.bd.slice(0, 2));
+    // 29 Şubat: yıl sınıra çekildiyse ve artık değilse 28 Şubat.
+    return fromYmd(year, m, Math.min(Number(entry.bd.slice(3, 5)), daysInMonth(year, m)));
+  }
   return fromYmd(year, month, dom);
 }
 
@@ -121,9 +129,7 @@ export function createNamedPlayer(entry: PackSquadPlayer, key: string, spec: Nam
   }
   target = clamp(target, 15, 195);
 
-  const hiddenRng = stream(key, 'gizli');
-  const hidden = new Array<number>(HIDDEN_COUNT);
-  for (let i = 0; i < HIDDEN_COUNT; i++) hidden[i] = clamp(Math.round(hiddenRng.normal(11, 3.6)), 1, 20);
+  const hidden = generateHidden(stream(key, 'gizli'));
 
   const attrs = generateAttrs(stream(key, 'ozellik'), pos, target, traitAttrs(entry.plus), traitAttrs(entry.minus));
   // Pakette ölçülmüş özellik aynen alınır; genel hedef yalnızca ölçülmemiş (tahminî) özelliklerle tutturulur.
@@ -160,9 +166,14 @@ export function createNamedPlayer(entry: PackSquadPlayer, key: string, spec: Nam
   const foot: 0 | 1 | 2 = entry.foot !== undefined ? (entry.foot === 'L' ? 1 : entry.foot === 'B' ? 2 : 0) : footRoll < 0.07 ? 2 : footRoll < 0.07 + leftChance ? 1 : 0;
 
   const player = assemblePlayer({
-    id: spec.id, first: entry.first, last: entry.last, nation: spec.nation, birth, foot, height: entry.h ?? rolledHeight,
+    id: spec.id, first: entry.first, last: entry.last, nation: spec.nation, birth, foot, height: entry.h ?? rolledHeight, weight: 0,
     attrs, pos: posFam, hidden, pa: target + growth, today: spec.today,
   });
+
+  player.weight = entry.w ?? rollWeight(stream(key, 'kilo'), player.height, pos);
+
+  // Alışkanlıklar: pakette alışkanlık verisi yok; özellik, mevki, ayak, boy ve kişilikten tahmin (kendi akışından).
+  player.habits = generateHabits(stream(key, 'aliskanlik'), profileOf(player));
 
   const deal = stream(key, 'sozlesme');
   const years = age >= 32 ? deal.int(1, 2) : age <= 21 ? deal.int(2, 4) : deal.int(1, 4);

@@ -5,7 +5,7 @@
 
 import { watchMatch } from '../scout/scouting';
 import { BALANCE } from '../balance';
-import { applyCupResult, applyLeagueResult, fixtureRules, isNeutral, noteFirstLeg, tieContext, wipeYellowsAfter } from '../comp/cup';
+import { applyCupResult, applyLeagueResult, fixtureRules, isBigMatch, isNeutral, noteFirstLeg, tieContext, wipeYellowsAfter } from '../comp/cup';
 import { stakeOutcome } from '../comp/tie';
 import { coachOf } from '../career/managers';
 import { planMatch } from '../career/matchPlan';
@@ -113,6 +113,7 @@ export function setupMatch(state: GameState, fixture: Fixture, verbose: boolean,
     auto,
     drills: [home.regime.focus, away.regime.focus],
     neutral: isNeutral(state, fixture),
+    big: isBigMatch(state, fixture),
     today: state.today,
     hands,
     // Turu belirleyen kupa maçı: toplam skor eşit biterse uzatma oynanır.

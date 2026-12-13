@@ -6,7 +6,7 @@ import { Chip, OvrBadge, ovrTier, pctClass, PosTag } from '../ui/badges';
 import { Button } from '../ui/Button';
 import { CloseIcon } from '../ui/icons';
 import { Pitch } from '../ui/Pitch';
-import { ActorList, ConflictList, PhaseOverlay, PhaseSwitch, phaseSpot, PlanGrid, SlotPlanInfo, type Phase } from '../ui/PlanParts';
+import { ActorList, ConflictList, HabitNoteList, PhaseOverlay, PhaseSwitch, phaseSpot, PlanGrid, SlotPlanInfo, type Phase } from '../ui/PlanParts';
 import { PlanSheet } from '../ui/PlanSheet';
 import { layoutSlots, planStatusText, presetText, shapeName, variantDiff, variantName } from '../ui/planText';
 import { Sheet } from '../ui/Sheet';
@@ -148,6 +148,7 @@ export function Tactics() {
             onFix={(index) => void cmd('fixPlan', { index }, { quiet: true })}
           />
         )}
+        <HabitNoteList catalog={catalog} notes={panel.habitNotes} label={slotName} />
       </section>
 
       <section className="flex flex-col gap-2">

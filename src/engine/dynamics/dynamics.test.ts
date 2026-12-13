@@ -36,6 +36,8 @@ describe('kadro dinamikleri', () => {
     p.contract!.role = 1;
     p.listed = false;
     p.stats.apps = 0;
+    // Kişilik (V3): yedek kalmaya tolerans ortada, etken tam olarak alt sınırdadır (tolerans payı ayrıca personality.test).
+    p.hidden[H.benchTolerance] = 11;
     const benched = moodFactors(state, mood, p);
     p.stats.apps = mood.played;
     const regular = moodFactors(state, mood, p);

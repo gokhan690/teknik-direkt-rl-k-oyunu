@@ -107,7 +107,11 @@ function Game() {
         )}
         {data && (
           <p className="mt-2 text-xs text-muted" data-testid="data-coverage-none">
-            {data.coverage.none.map((n) => t('club.data.coverageNone', { name: n.name })).concat(t('club.data.coverageEurope')).join(' ')}
+            {data.coverage.none
+              .map((n) => t('club.data.coverageNone', { name: n.name }))
+              .concat(data.coverage.press.map((n) => t('club.data.coveragePress', { name: n.name })))
+              .concat(t('club.data.coverageEurope'))
+              .join(' ')}
           </p>
         )}
       </section>

@@ -1,6 +1,7 @@
 /** Testler için ortak yardımcılar (yalnızca *.test.ts dosyaları kullanır). */
 
 import { takeJob } from './career/jobs';
+import type { DataPack } from './datapack/schema';
 import type { GameState } from './model/state';
 import { advance, type StopReason } from './sim/advance';
 import { createGame } from './sim/newGame';
@@ -54,4 +55,19 @@ export function findSeed(prefix: string, ok: (seed: string) => boolean, tries = 
     if (ok(seed)) return seed;
   }
   throw new Error(`findSeed: '${prefix}' için ${tries} denemede uygun tohum yok`);
+}
+
+/**
+ * Paketin kaynağa bağlı bütün kayıtlarını çıkarır (kadro kaynağı, doğrulanmış alanlar, sözleşme, geliş, kiralık, ayrılış,
+ * eşleştirme ve ansiklopedi biyografisi): kendi kaynaklarını tanımlayan testler yalnız kendi kayıtlarını ölçer.
+ */
+export function stripSourced(pack: DataPack): void {
+  for (const nation of pack.nations) {
+    for (const team of [...nation.leagues.flatMap((l) => l.teams ?? []), ...(nation.light?.teams ?? [])]) {
+      delete team.squad;
+      for (const p of team.players ?? []) {
+        for (const k of ['facts', 'deal', 'link', 'move', 'loan', 'left', 'bio', 'wiki', 'no', 'since', 'car', 'intl', 'nat2', 'press'] as const) delete p[k];
+      }
+    }
+  }
 }

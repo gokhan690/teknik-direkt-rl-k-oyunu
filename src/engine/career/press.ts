@@ -37,6 +37,7 @@ import { canPlay, findPlayer, isListYouth, squadOf } from '../world/lookup';
 import { packNation } from '../world/pack';
 import { BOARD_NOTE, logBoard } from './board';
 import { PLAN_STORY, planStory, type PlanStory } from './pressPlan';
+import { mediaShift } from '../player/personality';
 
 const P = BALANCE.press;
 
@@ -166,11 +167,13 @@ export function personalDelta(p: Player, base: number, captain: boolean): number
   const role = p.contract?.role ?? 4;
   const h = p.hidden;
   let scale: number;
+  // Medyayla ilişkisi iyi oyuncu (V3) olumsuz sözü daha az dert eder, olumlu sözden daha çok güç alır.
+  const media = mediaShift(p) * P.traitStep;
   if (base < 0) {
-    scale = (1 + (h[H.ambition]! - 10) * P.traitStep + (10 - h[H.professionalism]!) * P.traitStep + (10 - h[H.temperament]!) * P.traitStep) *
+    scale = (1 + (h[H.ambition]! - 10) * P.traitStep + (10 - h[H.professionalism]!) * P.traitStep + (10 - h[H.temperament]!) * P.traitStep - media) *
       (P.roleNeg[role]! + (captain ? P.captainNeg : 0));
   } else {
-    scale = (1 + (h[H.loyalty]! - 10) * P.traitStep + (10 - h[H.ambition]!) * P.traitStep * 0.5) * P.rolePos[role]!;
+    scale = (1 + (h[H.loyalty]! - 10) * P.traitStep + (10 - h[H.ambition]!) * P.traitStep * 0.5 + media * 0.5) * P.rolePos[role]!;
   }
   return Math.round(base * clamp(scale, P.scaleMin, P.scaleMax));
 }
@@ -437,7 +440,9 @@ function settlePledge(state: GameState, pledge: PressPledge, result: number): vo
   let mates = 0;
   for (const mate of mood.squad) {
     if (mate.id === p.id) continue;
-    const base = mood.leaders.has(mate.id) ? row[1]! : mate.hidden[H.professionalism]! < P.grudgePro ? row[2]! : 0;
+    // Kırgınlığı liderler ve profesyonelliği ya da takım arkadaşlarıyla uyumu (V3) düşük olanlar taşır.
+    const sore = mate.hidden[H.professionalism]! < P.grudgePro || mate.hidden[H.harmony]! < BALANCE.personality.grudgeHarmony;
+    const base = mood.leaders.has(mate.id) ? row[1]! : sore ? row[2]! : 0;
     const d = personalDelta(mate, base, captain?.id === mate.id);
     if (d === 0) continue;
     mate.morale = clamp(mate.morale + d, 0, 100);

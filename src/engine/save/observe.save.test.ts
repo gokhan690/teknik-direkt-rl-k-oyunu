@@ -6,7 +6,7 @@ import { advance } from '../sim/advance';
 import { hashGame } from '../sim/queries';
 import { finishUserMatch, startUserMatch, stepUserMatch } from '../sim/userMatch';
 import { newGame, play, playToFirstMatch } from '../testkit';
-import { deserializeGame, serializeGame, type SaveEnvelope } from './save';
+import { deserializeGame, expandPlayerRows, serializeGame, type SaveEnvelope } from './save';
 
 describe('v15 kaydı — gözlem alanları', () => {
   it('kulüpler boş gösterilen oyun geçmişiyle, süren maç sıfırdan sayan gözlemle açılır; oyun kaldığı yerden sürer', () => {
@@ -24,13 +24,15 @@ describe('v15 kaydı — gözlem alanları', () => {
       for (const key of keys) delete copy[key];
       return copy;
     };
-    const live = envelope.chunks.live as Raw & { teams: Raw[] };
+    // v15 kaydında oyuncu alt kayıtları nesne biçimindedir (anahtarsız dizi biçimi şema 18 ile geldi).
+    const chunks = expandPlayerRows(envelope.chunks);
+    const live = chunks.live as Raw & { teams: Raw[] };
     const old: SaveEnvelope = {
       ...envelope,
       schemaVersion: 15,
       chunks: {
-        ...envelope.chunks,
-        clubs: (envelope.chunks.clubs as Raw[]).map((c) => drop(c, ['shown'])),
+        ...chunks,
+        clubs: (chunks.clubs as Raw[]).map((c) => drop(c, ['shown'])),
         live: { ...live, teams: live.teams.map((t) => drop(t, ['longs', 'read', 'log'])) },
       },
     };

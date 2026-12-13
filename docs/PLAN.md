@@ -20,6 +20,8 @@ Faz 0 sonrası); her faz "kapanış kapısı"ndan geçer ve kısa bir durum notu
 | Faz 3 — çok ülke, kupalar, YZ menajerler, yönetim ve basın | tamamlandı |
 | Faz 4 — 2D maç, kadro dinamikleri, personel, milli takımlar | tamamlandı |
 | Faz 5 — editör, denge ayarı, mağaza hazırlığı | tamamlandı |
+| V2 — oyun planları ve gerçekçilik (şema v17) | tamamlandı |
+| V3 — gerçekçi veritabanı, 54 özellik, alışkanlık, kişilik (şema v18) | tamamlandı; commit ve push kullanıcı onayını bekliyor |
 
 ### Verilen kararlar (Faz 0 sonrası)
 
@@ -995,6 +997,144 @@ Görevler (kullanıcının 15 bölümlük talimatı; parçalar ayrı çalışıl
   ortalama hafta"), hızlı modda en az 100 hafta ölçüldüğü de denetlenir. Yerel ölçüm (paylaşılan, yavaş makine): hızlı
   mod en yavaş 294 ms, ortalama 131 ms; bot yurt dışında en yavaş 400 ms; tam mod ortalama 291 ms. Havuzlu dünya en
   yavaş haftası bu makinede 564 ms (yerel eşik 450; aynı makinede eski sürüm 823 ms; CI eşiği 720 ms).
+
+
+
+### V3 talimatı: gerçekçi futbolcu veritabanı, 54 özellik, alışkanlıklar, kişilik (kullanıcı isteği) — şema v18
+
+Durum: **tamamlandı, commit ve push kullanıcı onayını bekliyor.** Teslim raporu: `docs/V3-SONUC-RAPORU.md`.
+
+İlk tur (6 bölümlük talimat):
+
+- ✅ §1 Kadrolar.
+  - 306 kulübün 1 Temmuz 2026 kadrosu ansiklopedi maddelerinden araştırıldı, işlendi ve paket oyuncularıyla eşleştirildi
+    (6 ligli ülkede 216, 27 kıta ülkesinde 90).
+  - 26 sınırı kalktı: paket gerçek kadronun tamamını taşır, dünya kulüp başına kadro planı kullanır.
+  - Kiralıklar, sonradan gelen/giden oyuncular ve transfer tarihleri işlendi; yinelenen kişi yok.
+- ✅ §2 Güç ve gelişim.
+  - 1–99 genel güç korundu; CA ile PA ayrı.
+  - Gizli potansiyel hiçbir kulübe ve arayüze tam görünmez.
+  - Tahmin edilen güç dayanağı (`est.by`) ve güveniyle (`est.conf`) işaretli.
+- ✅ §3 Sözleşme ve değer alanları.
+- ✅ §4 306 kulüp ve 36 takımlı kıta kupaları korundu.
+- ✅ §5 Sürümlü paket; denetim komutu `npm run audit:data` → `docs/VERI-DENETIM.md`.
+- ✅ §6 Önce/Sonra tablosu ve testler.
+
+İkinci tur (kullanıcı onayı: ağ erişimi, denge ayarları, maç motoru genişletmesi):
+
+- ✅ Veri araştırması.
+  - Türkiye'de resmî kaynaklar işlendi: TFF futbolcu bilgileri (kişi numarasıyla, 679 oyuncu) ve KAP özel durum
+    açıklamaları (55 bildirim).
+  - Vikipedi maddesine bağlı Vikiveri öğesinden boy, kilo, doğum ve uyruk alındı.
+  - Resmî doğrulanmış hücre 592 → 1.443; kaynaklı sözleşme 220 → 362; açıklanmış maaş 19 → 33.
+- ✅ 54 özellik (53 sayısal + gizli sakatlığa yatkınlık).
+  - Model, üretim, reyting, v17 → v18 geçişi, arayüz ve i18n.
+  - Her özellik en az bir maç kararına bağlı (`match/attrEffect.test.ts`).
+- ✅ 36 alışkanlık (`model/habits.ts`, `match/habits.ts`, `player/habits.ts`).
+  - Talimat ve taktik disiplinle etkileşir; takım planına uyum ve çatışma bedeli var.
+  - Antrenmanla kazanılır ya da bırakılır; oyuncu ve antrenman ekranında görünür.
+- ✅ 12 kişilik özelliği (`player/personality.ts`).
+  - Sözleşme talebi ve pazarlık, transfer seçimi, gelişim, soyunma odası, basın ve maç içi etkiler.
+  - Değerler gizli; tanındıkça bant olarak görünür.
+- ✅ Etki raporu: `npm run audit:effects` → `docs/V3-ETKI-RAPORU.md` (612 eşleştirilmiş lig maçı).
+- ✅ Kayıt: şema v18, `v17to18`, `tests/fixtures/saves/v18.json`; oyuncu alt kayıtları anahtarsız yazılır.
+- ✅ Denge: `npm run balance` 109/109.
+- ✅ Uzun koşular: 3 kariyer × 10 sezon ve 1 × 20 sezon ekonomi; iflas 0.
+- ✅ Kapı:
+  - `npm run check` yeşil (963 test);
+  - `npm run e2e` 15/15;
+  - commit ve push yapılmadı (kullanıcı onayı bekleniyor).
+
+#### V3 sonuç notları
+
+- **Kaynak düzeyleri.**
+  - Resmî doğrulama (`facts`) yalnız federasyon, KAP, kulüp ya da sağlayıcı kaynağıyla verilir.
+  - Ansiklopedi maddesi ve bağlı Vikiveri öğesi **basın düzeyi** sayılır (`press`).
+  - Oyunda resmî ve basın teyidi ayrı gösterilir.
+  - Avrupa liglerinde resmî kişi kaydı işlenmedi. Transfermarkt, FBref ve sofifa kullanılmadı.
+- **Adlar.**
+  - Depoya gerçek ad yazılmadı: oyuncu ve kulüp benzetilmiş adla durur.
+  - Kaynak bağlantısı yalnız kimlik numarasıyla tutulur (`curid`, `tff:…`, `KAP …`).
+  - Ham kaynak dosyaları (gerçek adlı) depoya girmedi.
+- **Sayılar** (ayrıntı `docs/VERI-DENETIM.md`):
+  - adlı futbolcu 5.087 → 9.489;
+  - Süper Lig paket 299 → 412, üretilen 169 → 59;
+  - maddeye bağlı 8.051;
+  - kilosu kaynaktan gelen 1.665;
+  - dayanaklı güç tahmini 4.402;
+  - teyit oranı (resmî + basın) %1,7 → %53,9;
+  - sayısal özellik verisi 0 (izinli kaynak yok).
+- **Basitleştirildi: TFF eşleşmesi.** Ad, doğum ve kulüp birlikte tutmayan 266 TFF adayı bağlanmadı.
+  Eşleşme yalnız kimlikle yapılır; tahminle bağ kurulmaz.
+- **Basitleştirildi: KAP sözleşmeleri.** Açıklama metinleri biçim olarak çok farklı olduğu için kalemler (süre, ücret,
+  imza parası, maç başı ücret, opsiyon) bildirim bildirim elle işlendi; otomatik ayrıştırıcı yok.
+- **Basitleştirildi: kilo.** Kaynakta kilo yoksa boydan ve mevkiden üretilir ve oyunda tahmin işaretlidir. Eski kayıtta
+  geçiş de böyle doldurur.
+- **Basitleştirildi: hafif kulüp transferleri.** Hafif kıta kulübünün kendi aralarındaki imzaları serbest transfer
+  (`free`) olarak kaydedilir; bonservis ekonomisi yalnız ligi oynanan ülkelerde işler.
+- **Basitleştirildi: veri çelişkileri.** Kaynaklar arası çelişkiler veride düzeltilmedi; denetim raporunda listelenir
+  (forma çakışması 4, kariyer–kulüp 1, eskimiş madde ya da adaş 28, eşleşmeyen 99).
+- **Kadro planı (basitleştirildi).**
+  - Dünya kulüp başına kadro planı kullanır; planı aşan tahminli eklemeler başlangıç dünyasına girmez.
+  - Eski kulübünde sayılan ve sonra paket kulübüne giden oyuncu, eski kulübünün planı + `startSlack` yuvasına sığmazsa
+    yeni kulübünde erken başlar.
+  - Oyuncu başına neden: `docs/BASLANGIC-DURUMU.csv`.
+- **Tarihler ve düzey (basitleştirildi).**
+  - Tarihi bilinmeyen transfer ve kiralıklar 1 Temmuz 2026 itibarıyla gerçekleşmiş sayılır.
+  - Doğum yılı bilinmeyen eklemelerin gücü kulüp ve rol dayanaklı tahmindir.
+- **Kulüp/rol tahmini (veri 2026.12.4).**
+  - Yalnız kulüp ve rol dayanaklı 1.189 tahmin, kulübün en iyi 11'inin 18 iç puan altına ortalanacak biçimde kaydırıldı.
+  - Kulüp içi sıra korundu, hiçbir değer düşürülmedi (ortalama +8 genel güç).
+  - Önceki tahminler 15–25 puan aşağı yığılmıştı; tek ülkede dünya ortalaması yapay yükseliyordu.
+  - Test: `tests/veri/tahmin.test.ts`.
+- **Tahmin akışı.** `PACK_GEN` 1 → 2: adlı oyuncuların özellik, alışkanlık ve kilo tahmini 54 özellikle yeni akıştan
+  üretilir. Aynı paket ve aynı tohum yine aynı dünyayı verir.
+- **Gizli potansiyel.**
+  - Hiçbir kulüp (kullanıcı dahil) gizli potansiyeli tam okuyamaz.
+  - YZ kulübünün kadro kararları ve kullanıcının potansiyel göstergeleri bu tahmini kullanır.
+- **Alışkanlıklar.**
+  - Pakette alışkanlık verisi yoktur: hepsi özellik, mevki, ayak, boy ve kişilikten tahmin.
+  - Oyuncu başına en çok 4; 12 çelişen çift birlikte bulunmaz.
+- **Ölçek kalibrasyonu.** Özellik sayısı 29 → 53 olunca bir gelişim puanının CA karşılığı azaldı (ölçüm 0,050):
+  `develop.caPerPoint` 0,08 → 0,06. Testi: `player/develop.test.ts`.
+- **Denge ayarları** (gerekçeleri `balance.ts` içinde):
+  - `player.wageBase` 8.500 → 9.100;
+  - `economy.heatBack` 0,02 → 0,05;
+  - `world.importsWorld` 2 → 3, `importCaShift` 7 → 11;
+  - `match.skillScale` 73 → 76;
+  - `match.shotXg` %6 aşağı;
+  - uzak şut ağırlığı 0,016 / 0,034 → 0,014 / 0,029.
+- **Teknik direktör kuralları.**
+  - Rahat önde (55. dakikadan sonra 3+ fark) takım geri çekilir ve oyunu yavaşlatır.
+  - Beraberliğin geçerli olduğu maçta düşük riskli deplasman takımı 78. dakikadan sonra beraberliğe razı olur. Eşli
+    ölçüm (22.032 maç): beraberlik +0,37 puan, 0-0 +0,42 puan.
+- **Mali baskı kuralları.**
+  - Mali baskıdaki YZ kulübü bütçesine sığmayan zammı vermez; oyuncu serbest kalır.
+  - Kasası eksideki mali baskılı kulüp açığı kadar satış arar (`aiSaleNeed`).
+  - Önceden satış yalnız krizde yapılıyordu; havuzlu dünyada bir kulüp sahibinin taban desteğine yapışıp iflas
+    sayılıyordu.
+- **Testler.**
+  - Dünyaya bağlı senaryo testleri yeniden tohumlandı: yönetim, kırmızı kart akışı, basın sözü.
+  - Dondurulmuş durum özetleri güncellendi.
+  - Yoğun baskı testi sahadaki oyuncuların ortalama kondisyonunu ölçer.
+  - Değer sızıntısı testi sözleşme süresiyle de arındırılır.
+- **Uygulama boyutu.**
+  - Veri paketi motor dosyasının içinde: worker 4,5 MB.
+  - Çevrimdışı önbellek sınırı 6 MiB (`vite.config.ts`); önbellek 23 dosya, 5,4 MB.
+- **Kayıt boyutu.** Altı ülke 14,1 MB, tam mod 12,5 MB, havuzlu dünya 18,8 MB (sınır 20 MB).
+- **Açık: uzun vadeli maaş/gelir.**
+  - 20 sezonluk koşuda maaş/gelir ikinci on yılda %41–42'ye iner (10 sezonluk hedef %45–70). Nedeni: ücret tarifesi
+    kulüp gelirinin 0,55 üssüyle ölçeklenir (`finance.payExp`); zengin liglerde gelir sabitken ücretler oyuncu düzeyine
+    iner.
+  - Dışarıdan gelen yıldız sayısı ve düzeyi denendi, etkisi olmadı.
+  - Düzeltme Türkiye tek ülke dengesini (maaş/gelir %57) ters etkiler; ayrı ekonomi turu.
+- **Açık: tek ülke para artışı.** %−4,8 (hedef ±5): denge tohumu dağılımın kenarında; beş tohumun ortalaması %−1,7.
+- **Açık: kaynaklar.** Kalan eksikler:
+  - Avrupa'da resmî doğrulama, sözleşme ve ücret;
+  - ölçülmüş sayısal özellik;
+  - zayıf ayak ve sakatlık geçmişi;
+  - ayak bilgisinin teyidi (7.674 teyitsiz);
+  - kaynak kadro listesinde olup pakette olmayan oyuncular (ayrıntı denetim raporunda).
 
 
 ---

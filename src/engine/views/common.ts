@@ -1,10 +1,12 @@
 /** Görünüm modellerinin (DTO) ortak parçaları. Arayüz oyun durumunu değil yalnızca bu düz verileri görür. */
 
 import { ageOn, toYmd, weekdayOf, type Day, type Weekday, type Ymd } from '../core/gameDate';
+import { H } from '../model/attrs';
 import type { Club, GameState, Player } from '../model/state';
 import { bestPosition, naturalPositions, ratingAt } from '../player/rating';
 import { shownOverall } from '../player/scale';
 import { activeBan } from '../player/stats';
+import { estimatePa } from '../transfer/insight';
 import { fogFor, knownOf } from './fog';
 
 export interface DateView extends Ymd {
@@ -36,6 +38,13 @@ export function clubRefById(state: GameState, id: number | null): ClubRef | null
 /** İç ölçek (10..200) → görünen özellik (1..20). */
 export function toAttr(value: number): number {
   return Math.max(1, Math.min(20, Math.round(value / 10)));
+}
+
+/** Ekrandaki 54 özellik (1..20): 53 özellik + gizli sakatlığa yatkınlık (`DISPLAY_INJURY`, yüksek değer kötü). */
+export function shownAttrs(p: Player): number[] {
+  const out = p.attrs.map(toAttr);
+  out.push(p.hidden[H.injuryProne]!);
+  return out;
 }
 
 /**
@@ -130,7 +139,9 @@ export function playerRow(state: GameState, p: Player): PlayerRow {
   const s = p.stats;
   const fog = fogFor(state, p, 'row');
   const [ovr, ovrHi] = fog.range(toOverall(ratingAt(p.attrs, p.pos, best)), fog.width * 2, 1, 99);
-  const [pot, potHi] = fog.range(toStars(p.pa), Math.ceil(fog.width / 2) + (fog.raw ? 1 : 0), 1, 10);
+  // Potansiyel kulübün tahminidir (gizli değer hiçbir zaman tam okunmaz); bilgi sisi bu tahminin çevresine kurulur.
+  const seen = estimatePa(state, state.clubs[state.user.clubId]!, p);
+  const [pot, potHi] = fog.range(toStars(seen), Math.ceil(fog.width / 2) + (fog.raw ? 1 : 0), 1, 10);
   return {
     id: p.id,
     first: p.first,

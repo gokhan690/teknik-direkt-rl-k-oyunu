@@ -221,12 +221,23 @@ export function sellerKeeps(state: GameState, target: Player): boolean {
 }
 
 /**
- * Mali krizdeki kulübün zorunlu satışı (bkz. finance/owner.ts): satış borcu kapanana kadar, dönem açıkken kadronun
- * verilebilecek en değerli oyuncusunu indirimli fiyatla, bütçesi ve maaş payı yeten bir YZ kulübüne satar.
- * Kulüp önce yerine adam bulamayacağı as oyuncusunu korur; yoksa onu da satar (kriz kriz).
+ * YZ kulübünün dönem içinde satıştan toplaması gereken tutar: krizdeki kulübün satış borcu (`sellNeeded`) ya da mali
+ * baskı altındaki (maaş kuralı aşımı, borç) kulübün eksi kasası. Baskıdaki kulüp kasası eksiye düşünce satışla sıfıra
+ * döner; yoksa sezon sonunda sahibin tabanına (`ownerFloor`) yapışıp krediyle döner ve borcu her sezon büyür.
+ */
+export function aiSaleNeed(club: Club): number {
+  const overdrawn = club.fin.stress > 0 ? Math.max(0, -club.fin.balance) : 0;
+  return Math.max(sellNeeded(club), overdrawn);
+}
+
+/**
+ * Mali krizdeki ya da baskı altında kasası eksiye düşmüş kulübün zorunlu satışı (bkz. finance/owner.ts, `aiSaleNeed`):
+ * gereken tutar kapanana kadar, dönem açıkken kadronun verilebilecek en değerli oyuncusunu indirimli fiyatla, bütçesi
+ * ve maaş payı yeten bir YZ kulübüne satar. Kulüp önce yerine adam bulamayacağı as oyuncusunu korur; yoksa onu da
+ * satar (kriz kriz).
  */
 export function aiForcedSale(state: GameState, rng: Rng, club: Club): boolean {
-  if (!isWindowOpen(state) || sellNeeded(club) <= 0) return false;
+  if (!isWindowOpen(state) || aiSaleNeed(club) <= 0) return false;
   const squad = squadOf(state, club);
   if (squad.length <= T.squadMin) return false;
   const options = squad
@@ -280,11 +291,17 @@ function aiLoanOut(state: GameState, rng: Rng, club: Club): boolean {
   if (squad.length <= T.squadMin + 1) return false;
   const counts = groupCounts(squad);
   let player: Player | null = null;
+  let best = 0;
   for (const p of squad) {
     if (p.loan !== null || p.pre !== null || p.injury !== null || state.today - p.joined < 60) continue;
-    if (ageOn(p.birth, state.today) > 22 || p.pa - p.ca < 12) continue;
+    if (ageOn(p.birth, state.today) > 22) continue;
+    const pa = estimatePa(state, club, p);
+    if (pa - p.ca < 12) continue;
     if (rankInSquad(squad, p) < 16 || counts[groupOf(p)]! <= GROUP_MIN[groupOf(p)]!) continue;
-    if (!player || p.pa > player.pa) player = p;
+    if (!player || pa > best) {
+      player = p;
+      best = pa;
+    }
   }
   if (!player) return false;
   const wage = player.contract?.wage ?? 0;
@@ -472,8 +489,8 @@ function runTransferDay(state: GameState): boolean {
   const deadline = open && left >= 0 && left <= T.deadlineDays;
   for (const club of state.clubs) {
     if (club.id === state.user.clubId) continue;
-    // Mali krizdeki kulüp dönem açıkken satışa zorlanır.
-    if (open && club.fin.mustSell > 0 && sellNeeded(club) > 0 && rng.float() < T.forcedDaily && aiForcedSale(state, rng, club)) continue;
+    // Mali krizdeki (ya da baskı altında kasası eksiye düşmüş) kulüp dönem açıkken satışa zorlanır.
+    if (open && aiSaleNeed(club) > 0 && rng.float() < T.forcedDaily && aiForcedSale(state, rng, club)) continue;
     // Son günlerde her kulüp (o gün başka işi olmasa da) kullanıcının oyuncusuna teklif yapmayı düşünür.
     if (deadline && rng.float() < T.deadlineOffer && aiDeadlineBid(state, rng, club)) {
       attention = true;

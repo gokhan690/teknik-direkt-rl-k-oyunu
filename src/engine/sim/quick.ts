@@ -11,7 +11,7 @@
 
 import { BALANCE } from '../balance';
 import { coachOf } from '../career/managers';
-import { applyCupResult, applyLeagueResult, fixtureRules, isNeutral, tieContext, wipeYellowsAfter } from '../comp/cup';
+import { applyCupResult, applyLeagueResult, fixtureRules, isBigMatch, isNeutral, tieContext, wipeYellowsAfter } from '../comp/cup';
 import { stakeOutcome } from '../comp/tie';
 import { clamp, exp } from '../core/detMath';
 import { poisson } from '../core/dist';
@@ -22,6 +22,7 @@ import { penSideOfPlayers } from '../match/shootout';
 import { A, H, P, POS_LINE } from '../model/attrs';
 import type { Club, Fixture, GameState, Player, PlayerStats, Tactic } from '../model/state';
 import { injuryDays, pickInjuryKind, relapseFactor } from '../player/injury';
+import { bigMatchForm } from '../player/personality';
 import { bookCards, cardRulesOf, fixtureComp, fixtureDisc, fixtureScope, recordMatch, serveBan, statLine, yellowLimitOf } from '../player/stats';
 import { physioFactor } from '../staff/staff';
 import { condFactor, staminaFactor } from './planLoad';
@@ -214,6 +215,8 @@ interface Team {
   shift: number;
   /** Gol dakikaları. */
   goals: number[];
+  /** Büyük maç: oyuncunun gücüne büyük maç karakteri eklenir (V3). */
+  big: boolean;
 }
 
 /** Hızlı maçın akışı: dünyaya işlenmeden önceki hâli (sınamalar da buradan okur). */
@@ -242,7 +245,7 @@ function power(team: Team, minute: number): number {
   for (const x of team.parts) {
     if (!onPitch(x)) continue;
     // Maça yorgun giren daha az verir (tam motorun kondisyon çarpanı): önceki maçın planı burada hissedilir.
-    sum += x.p.ca * condFactor(x.p.cond) * (!x.started && minute - x.from < Q.freshFor ? 1 + Q.fresh : 1);
+    sum += x.p.ca * condFactor(x.p.cond) * (!x.started && minute - x.from < Q.freshFor ? 1 + Q.fresh : 1) * (team.big ? bigMatchForm(x.p) : 1);
     n++;
   }
   const missing = Math.max(0, 11 - team.side.eleven.length);
@@ -439,7 +442,8 @@ function incidents(rng: Rng, team: Team, t0: number, t1: number, last: number, d
     if (start >= t1) continue;
     const len = (t1 - start) / FULL_TIME;
     const pos = x.goalFrom >= 0 ? P.GK : x.pos;
-    const temper = 0.6 + (0.4 * x.p.attrs[A.aggression]!) / 120;
+    // Kart eğilimi: agresiflik ve sportmenlik (V3; gizli 1..20, ortası 11), tam motordaki gibi.
+    const temper = (0.6 + (0.4 * x.p.attrs[A.aggression]!) / 120) * (1 + Q.cardSport * (11 - x.p.hidden[H.sportsmanship]!));
     if (x.yellow === 0) {
       // Dakikası eşit dağılan tek bir sarı kart: o ana kadar görmemiş olana koşullu olasılık.
       const base = Q.yellowPos[pos]! * temper;
@@ -496,7 +500,7 @@ function posture(team: Team, t0: number, diff: number): [number, number] {
  */
 export function playQuick(
   rng: Rng, sides: readonly [QuickSide, QuickSide], coaches: readonly [readonly number[] | null, readonly number[] | null],
-  maxSubs: number, edge: number, tie: readonly number[] | null, today: number,
+  maxSubs: number, edge: number, tie: readonly number[] | null, today: number, big = false,
 ): QuickMatch {
   const teams = sides.map((side, i): Team => ({
     side,
@@ -508,6 +512,7 @@ export function playQuick(
     coach: coaches[i] ?? NEUTRAL,
     shift: 0,
     goals: [],
+    big,
   })) as [Team, Team];
   const agg = tie ?? [0, 0];
   const lead = (s: number): number => teams[s]!.goals.length + agg[s]! - teams[1 - s]!.goals.length - agg[1 - s]!;
@@ -581,8 +586,20 @@ const skillFactor = (skill: number, scale: number) => {
   const x = (skill - Q.skillMid) / scale;
   return x >= 0 ? 1 + x : 1 / (1 - x);
 };
-const scorerSkill = (p: Player) => skillFactor(0.5 * p.attrs[A.finishing]! + 0.25 * p.attrs[A.offTheBall]! + 0.25 * p.attrs[A.composure]!, Q.goalSkill);
-const creatorSkill = (p: Player) => skillFactor(0.4 * p.attrs[A.passing]! + 0.35 * p.attrs[A.vision]! + 0.25 * p.attrs[A.crossing]!, Q.assistSkill);
+const scorerSkill = (p: Player) => {
+  const a = p.attrs;
+  return skillFactor(
+    0.4 * a[A.finishing]! + 0.2 * a[A.offTheBall]! + 0.15 * a[A.composure]! + 0.1 * a[A.anticipation]! + 0.1 * a[A.shotPower]! + 0.05 * a[A.technique]!,
+    Q.goalSkill,
+  );
+};
+const creatorSkill = (p: Player) => {
+  const a = p.attrs;
+  return skillFactor(
+    0.3 * a[A.passing]! + 0.25 * a[A.vision]! + 0.15 * a[A.crossing]! + 0.15 * a[A.throughBalls]! + 0.1 * a[A.technique]! + 0.05 * a[A.longPassing]!,
+    Q.assistSkill,
+  );
+};
 
 /** Maçın yarışma bilgisi: istatistik satırı ve kart cezası buna göre işlenir. */
 interface MatchScope {
@@ -599,7 +616,7 @@ interface MatchScope {
  * Duran top golünün sahibi: belirlenmiş atıcı o dakikada sahadaysa o, değilse sahadaki en iyi duran topçu (kaleci
  * ve kaleye geçen oyuncu kendiliğinden seçilmez); kimse yoksa -1. Tam motorla aynı kural (bkz. match/engine.ts `bestSlot`).
  */
-function setPieceTaker(parts: readonly QuickPart[], minute: number, preferred: number | null): number {
+function setPieceTaker(parts: readonly QuickPart[], minute: number, preferred: number | null, penalty: boolean): number {
   let best = -1;
   let bestSkill = -1;
   for (let i = 0; i < parts.length; i++) {
@@ -608,8 +625,10 @@ function setPieceTaker(parts: readonly QuickPart[], minute: number, preferred: n
     if (preferred !== null && x.p.id === preferred) return i;
     if (x.pos === P.GK || (x.goalFrom >= 0 && minute >= x.goalFrom)) continue;
     const a = x.p.attrs;
-    // Tam motorun duran top becerisiyle aynı karışım (bkz. match/prepare.ts `setp`).
-    const skill = a[A.setPieces]! * 0.6 + a[A.composure]! * 0.2 + a[A.finishing]! * 0.2;
+    // Tam motorun penaltı ve serbest vuruş becerileriyle aynı karışım (bkz. match/prepare.ts `pen`, `setp`).
+    const skill = penalty
+      ? a[A.penalties]! * 0.6 + a[A.composure]! * 0.2 + a[A.finishing]! * 0.1 + a[A.shotPower]! * 0.1
+      : a[A.setPieces]! * 0.5 + a[A.shotPower]! * 0.15 + a[A.technique]! * 0.15 + a[A.composure]! * 0.2;
     if (skill > bestSkill) {
       bestSkill = skill;
       best = i;
@@ -640,7 +659,7 @@ export function quickCredits(
     const kind = rng.float();
     if (kind < Q.penGoal + Q.freeKickGoal) {
       const penalty = kind < Q.penGoal;
-      const taker = setPieceTaker(parts, minute, penalty ? pens : freeKicks);
+      const taker = setPieceTaker(parts, minute, penalty ? pens : freeKicks, penalty);
       if (taker >= 0) {
         scored[taker]!++;
         if (penalty) penalties++;
@@ -767,7 +786,8 @@ export function quickMatch(state: GameState, fixture: Fixture, rng: Rng): { matc
   const a = quickSide(state, away, rules.bench, disc);
   const edge = isNeutral(state, fixture) ? 0 : Q.home / 2;
   const tie = fixture.cup >= 0 ? tieContext(state, fixture) : null;
-  return { match: playQuick(rng, [h, a], [coachOf(state, home), coachOf(state, away)], rules.subs, edge, tie, state.today), sides: [h, a] };
+  const big = isBigMatch(state, fixture);
+  return { match: playQuick(rng, [h, a], [coachOf(state, home), coachOf(state, away)], rules.subs, edge, tie, state.today, big), sides: [h, a] };
 }
 
 /** Fikstürü hızlı sonuçla oynatır ve sonucu dünyaya işler. */

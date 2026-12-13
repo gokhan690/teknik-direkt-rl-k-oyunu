@@ -11,6 +11,7 @@ import {
   promoteUserYouth, releaseOwnPlayer, renewContract, runQuery, serializeGame, stateProblems, type GameState, type MatchState,
   type TeamStats,
 } from '../../src/engine';
+import { ageOn } from '../../src/engine/core/gameDate';
 import { expectedIncome, wageBill } from '../../src/engine/finance/finance';
 import { matchRatings, minutesPlayed, positionPlayed } from '../../src/engine/match/rating';
 import { POS_LINE } from '../../src/engine/model/attrs';
@@ -101,6 +102,10 @@ export interface SimulationRun {
   seasons: SeasonSnapshot[];
   /** Oyun başındaki dünya (1 Temmuz). */
   start: { avgCa: number; avgAge: number; valueMedian: number; valueTop: number };
+  /** Başlangıçta kulübü olan 21 yaş ve altı oyuncular: kimlik, CA, hafif kıta kulübünde mi (V3 Avrupa gelişimi). */
+  startYoung: { id: number; ca: number; light: boolean }[];
+  /** Başlangıçtan sonra dünyaya giren oyuncuların (altyapı, dış dünya, serbest) ilk kimliği. */
+  firstNewId: number;
   totals: MatchTotals;
   weeks: number;
   /** Simülasyonun toplam süresi (ms). */
@@ -336,6 +341,10 @@ export function simulateSeasons(
 ): SimulationRun {
   const game = createGame({ seed, managerName: 'Denge Testi', clubId, ...world });
   const start = worldStats(game);
+  const startYoung = game.players
+    .filter((p) => p.clubId !== null && ageOn(p.birth, game.today) <= 21)
+    .map((p) => ({ id: p.id, ca: p.ca, light: game.world.light.includes(game.clubs[p.clubId!]!.nation) }));
+  const firstNewId = game.nextPlayerId;
   const totals = emptyTotals();
   const snapshots: SeasonSnapshot[] = [];
   const onMatch = (ms: MatchState) => {
@@ -433,7 +442,7 @@ export function simulateSeasons(
   const weeks = Math.floor(days / 7);
   const elapsedMs = performance.now() - t0;
   return {
-    game, seasons: snapshots, start, totals, weeks, elapsedMs, slowestWeekMs, slowestNormalWeekMs, rolloverWeekMs,
+    game, seasons: snapshots, start, startYoung, firstNewId, totals, weeks, elapsedMs, slowestWeekMs, slowestNormalWeekMs, rolloverWeekMs,
     fastWeeks, fastElapsedMs, movedWeeks: weeks - fastWeeks, movedElapsedMs: elapsedMs - fastElapsedMs, movedSlowestWeekMs,
   };
 }

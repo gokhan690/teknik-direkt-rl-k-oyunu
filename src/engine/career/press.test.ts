@@ -47,7 +47,9 @@ describe('basın toplantısı', () => {
   });
 
   it('iddialı söz maçtan sonra hesaplaşır ve maç sonu toplantısı açılır', () => {
-    const state = newGame('soz', 0);
+    // Tohum: maç sonu toplantısına maça bağlı olay konusu düşmez (iki genel konu; V3 dünyasında 'soz' tohumunda olay
+    // konusu çıkıyordu, ton etkisi o konuda farklıdır).
+    const state = newGame('soz-3', 0);
     playToFirstMatch(state);
     answerPress(state, [2, 2]);
     const board = state.clubs[0]!.board;

@@ -2,8 +2,10 @@
 
 import { EngineError } from '../model/errors';
 import { P, POS_COUNT, POS_NATURAL } from '../model/attrs';
+import { HABIT_COUNT } from '../model/habits';
 import type { GameState, Player } from '../model/state';
 import { findPlayer } from '../world/lookup';
+import { canTrainHabit } from './habits';
 
 function bad(reason: string): never {
   throw new EngineError('game.badCommand', { reason });
@@ -45,4 +47,27 @@ export function setPlayerRetrain(state: GameState, playerId: number, pos: number
   if (!p || p.clubId !== state.user.clubId) bad('noPlayer');
   if (pos !== -1 && !retrainable(p).includes(pos)) bad('retrainPosition');
   p.retrain = pos;
+}
+
+/** Oyuncunun antrenmanla kazanabileceği alışkanlıklar (yer varsa, çelişmiyorsa, mevkisine uyuyorsa). */
+export function learnableHabits(p: Player): number[] {
+  const out: number[] = [];
+  for (let h = 0; h < HABIT_COUNT; h++) if (canTrainHabit(p, h, true)) out.push(h);
+  return out;
+}
+
+/**
+ * Kullanıcının A takım oyuncusuna alışkanlık kazandırır (`learn`) ya da bıraktırır (V3). `habit` -1 çalışmayı bırakır.
+ * Aynı çalışma yeniden seçilirse ilerleme korunur.
+ */
+export function setPlayerHabit(state: GameState, playerId: number, habit: number, learn: boolean): void {
+  const p = findPlayer(state, playerId);
+  if (!p || p.clubId !== state.user.clubId) bad('noPlayer');
+  if (habit === -1) {
+    p.habitTrain = null;
+    return;
+  }
+  if (!Number.isInteger(habit) || !canTrainHabit(p, habit, learn)) bad('habitTraining');
+  if (p.habitTrain && p.habitTrain.habit === habit && p.habitTrain.learn === learn) return;
+  p.habitTrain = { habit, learn, progress: 0 };
 }

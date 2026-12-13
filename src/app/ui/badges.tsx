@@ -20,18 +20,20 @@ const TIER_CLASS = [
 ];
 
 /** Özellik rozeti: 1..20 arası sayı, kademesine göre renkli. Az tanınan oyuncuda `value`–`hi` aralığı gösterilir. */
-export function AttrBadge({ value, hi }: { value: number; hi?: number }) {
+/** `invert`: yüksek değeri kötü olan özellik (sakatlığa yatkınlık): renk kademesi ters çevrilir. */
+export function AttrBadge({ value, hi, invert = false }: { value: number; hi?: number; invert?: boolean }) {
+  const tier = (v: number) => attrTier(invert ? 21 - v : v);
   if (hi !== undefined && hi > value) {
     return (
       <span
-        className={`inline-flex h-7 w-12 shrink-0 items-center justify-center rounded-md border border-dashed border-current/40 text-[12px] font-semibold tabular-nums ${TIER_CLASS[attrTier(Math.round((value + hi) / 2))]}`}
+        className={`inline-flex h-7 w-12 shrink-0 items-center justify-center rounded-md border border-dashed border-current/40 text-[12px] font-semibold tabular-nums ${TIER_CLASS[tier(Math.round((value + hi) / 2))]}`}
       >
         {value}–{hi}
       </span>
     );
   }
   return (
-    <span className={`inline-flex h-7 w-8 shrink-0 items-center justify-center rounded-md text-sm font-bold tabular-nums ${TIER_CLASS[attrTier(value)]}`}>
+    <span className={`inline-flex h-7 w-8 shrink-0 items-center justify-center rounded-md text-sm font-bold tabular-nums ${TIER_CLASS[tier(value)]}`}>
       {value}
     </span>
   );

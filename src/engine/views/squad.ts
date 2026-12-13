@@ -17,12 +17,13 @@ import { askingPrice, foreignCount, foreignLimit, hasForeignRoom, isWindowOpen, 
 import { releaseCost } from '../transfer/offers';
 import { findPlayer, squadOf } from '../world/lookup';
 import {
-  awayDays, clubRef, clubRefById, dateView, injuryView, playerRow, toAttr, toOverall, type ClubRef, type DateView,
+  awayDays, clubRef, clubRefById, dateView, injuryView, playerRow, shownAttrs, toOverall, type ClubRef, type DateView,
   type InjuryView, type PlayerRow,
 } from './common';
 import { playerDataView, type PlayerDataView } from './data';
 import { askView, type AskView } from './price';
 import { fogFor } from './fog';
+import { band as traitBand, personalityValues } from '../player/personality';
 
 export interface SquadView {
   club: ClubRef;
@@ -93,6 +94,7 @@ export interface PlayerView {
   nation: string;
   nationName: string;
   height: number;
+  weight: number;
   foot: number;
   club: ClubRef | null;
   own: boolean;
@@ -115,6 +117,17 @@ export interface PlayerView {
    * Sisli oyuncuda genel güçle aynı kadar kaydırılır.
    */
   roleFits: { role: string; fit: number }[];
+  /**
+   * Alışkanlıklar (HABIT_KEYS indeksleri, V3). Oyuncu yeterince tanınmıyorsa (`habit.knownToSee` altında) null.
+   * `habitTrain`: kendi oyuncusunda süren alışkanlık çalışması.
+   */
+  habits: number[] | null;
+  habitTrain: { habit: number; learn: boolean; progress: number } | null;
+  /**
+   * Kişilik (V3): `CatalogView.personality` sırasıyla on iki özelliğin bandı (0 düşük, 1 orta, 2 yüksek). Değerin
+   * kendisi gizlidir; kendi oyuncusunda ve yeterince tanınan (`personality.knownToSee`) oyuncuda görünür, yoksa null.
+   */
+  personality: number[] | null;
   caps: number;
   intGoals: number;
   ovr: number;
@@ -265,8 +278,8 @@ export function playerView(state: GameState, id: number): PlayerView {
   const fog = fogFor(state, p, 'attrs');
   const attrs: number[] = [];
   const attrsHi: number[] = [];
-  for (const raw of p.attrs) {
-    const [lo, hi] = fog.range(toAttr(raw), fog.width, 1, 20);
+  for (const value of shownAttrs(p)) {
+    const [lo, hi] = fog.range(value, fog.width, 1, 20);
     attrs.push(lo);
     attrsHi.push(hi);
   }
@@ -283,6 +296,7 @@ export function playerView(state: GameState, id: number): PlayerView {
     nation: row.nation,
     nationName: state.nations[p.nation]?.name ?? '',
     height: p.height,
+    weight: p.weight,
     foot: p.foot,
     club: row.club,
     own,
@@ -294,6 +308,9 @@ export function playerView(state: GameState, id: number): PlayerView {
     positions: [...p.pos],
     posOvr,
     bestPos: row.positions[0]!,
+    habits: own || row.known >= BALANCE.habit.knownToSee ? [...p.habits] : null,
+    habitTrain: own && p.habitTrain ? { ...p.habitTrain, progress: Math.floor(p.habitTrain.progress) } : null,
+    personality: own || row.known >= BALANCE.personality.knownToSee ? personalityValues(p).map((v) => traitBand(v)) : null,
     roleFits: (ROLES_BY_POS[row.positions[0]!] ?? [])
       .map((index) => {
         const role = ROLES[index]!;

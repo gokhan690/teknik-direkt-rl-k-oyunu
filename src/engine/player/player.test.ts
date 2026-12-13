@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../balance';
 import { fromYmd } from '../core/gameDate';
 import { deriveRng } from '../core/rng';
-import { A, ATTR_COUNT, ATTR_MAX, ATTR_MIN, P, POS_COUNT, POS_NATURAL } from '../model/attrs';
+import { A, ATTR_COUNT, ATTR_MAX, ATTR_MIN, HIDDEN_COUNT, P, POS_COUNT, POS_NATURAL } from '../model/attrs';
 import { developPlayer, focusGroup, retirementChance, retrainPlayer, teamFocusHits } from './develop';
 import { retrainable, setPlayerFocus, setPlayerRetrain, setTraining, TEAM_FOCUS_COUNT } from './training';
 import { runQuery } from '../sim/queries';
@@ -57,7 +57,8 @@ describe('oyuncu üretimi', () => {
       expect(v).toBeLessThanOrEqual(ATTR_MAX);
     }
     expect(a.pa).toBeGreaterThanOrEqual(a.ca);
-    expect(a.hidden).toHaveLength(8);
+    expect(a.hidden).toHaveLength(HIDDEN_COUNT);
+    expect(a.attrs).toHaveLength(ATTR_COUNT);
   });
 
   it('yaş, doğum gününden bağımsız olarak istenen değerdir', () => {

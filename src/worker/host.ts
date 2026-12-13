@@ -7,7 +7,7 @@
 import {
   acceptCounter, acknowledgeSeasonEnd, answerPress, talkToPlayer, teamTalk, hireStaff, fireStaff, loadPreset, savePreset, takeJob, advance, autoPickUserLineup, chooseRotation, counterOffer, createGame, dateView, deserializeGame, EngineError,
   finishUserMatch, extendByOption, makeOffer, DEFAULT_PACK, packStats, markInboxRead, previewClubs, previewWorld, proposeContract, releaseOwnPlayer, renewContract,
-  cancelScouting, chooseSponsor, promoteUserYouth, releaseUserYouth, repayLoan, setPlayerFocus, setPlayerRetrain, setTraining, startScouting, respondOffer, reviseOffer, runQuery, serializeGame, setForLoan, setListed, setTicketPrice, startUserProject, takeLoan, setEuroList, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
+  cancelScouting, chooseSponsor, promoteUserYouth, releaseUserYouth, repayLoan, setPlayerFocus, setPlayerHabit, setPlayerRetrain, setTraining, startScouting, respondOffer, reviseOffer, runQuery, serializeGame, setForLoan, setListed, setTicketPrice, startUserProject, takeLoan, setEuroList, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
   userMatchTactic, userSubstitute, withdrawOffer,
   clearUserOneOff, fixUserPlan, setUserLock, setUserMirror, setUserPlan, setUserVariant, undoUserTactic, userMatchCover, userMatchPlan, userMatchShape, type GameState, type SaveEnvelope,
 } from '../engine';
@@ -261,6 +261,8 @@ export class EngineHost {
         return this.mutate((g) => setPlayerFocus(g, request.args.playerId, request.args.focus)) ?? null;
       case 'setPlayerRetrain':
         return this.mutate((g) => setPlayerRetrain(g, request.args.playerId, request.args.pos)) ?? null;
+      case 'setPlayerHabit':
+        return this.mutate((g) => setPlayerHabit(g, request.args.playerId, request.args.habit, request.args.learn)) ?? null;
       case 'promoteYouth':
         return this.mutate((g) => promoteUserYouth(g, request.args.playerId));
       case 'releaseYouth':

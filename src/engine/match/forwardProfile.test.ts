@@ -74,8 +74,8 @@ function scene() {
   // Korner atıcısı dört bileşimde aynı oyuncudur. Tercih boşsa motor her kornerde o anki en iyi orta yapanı seçer;
   // kaynaklı kadroda (veri 2026.12.1) denenen hava topçusu bu sayede kornerlerin yarısını kendisi kullanıp kafa
   // vuramıyordu (186 kornerin 87'si), ölçülen fark profil değil atıcı seçimi oluyordu. Forvet yuvası dışındaki
-  // saha oyuncularından en iyi orta yapan (motorun `cross` karışımı) atıcı yapılır.
-  const crossValue = (p: Player) => p.attrs[A.crossing]! * 0.6 + p.attrs[A.vision]! * 0.2 + p.attrs[A.decisions]! * 0.2;
+  // saha oyuncularından en iyi kornerci (motorun `corn` karışımı) atıcı yapılır.
+  const crossValue = (p: Player) => p.attrs[A.corners]! * 0.6 + p.attrs[A.crossing]! * 0.2 + p.attrs[A.technique]! * 0.2;
   const others = base.slots.filter((s, i) => i !== stSlot && s.pos !== P.GK && s.player !== null).map((s) => squad.find((p) => p.id === s.player)!);
   base.corners = others.reduce((a, b) => (crossValue(b) > crossValue(a) ? b : a)).id;
   const rivals = g.clubs.filter((c) => c.comp === club.comp && c.id !== club.id);

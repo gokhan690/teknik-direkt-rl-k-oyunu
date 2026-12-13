@@ -4,7 +4,7 @@ import { leagueTie, PACK_RULE_KEYS, RULE_GUESS, RULE_SOURCED, validatePack, type
 import type { Fixture, LeagueRules, TableRow } from '../model/state';
 import { runQuery } from '../sim/queries';
 import { createGame } from '../sim/newGame';
-import { newWorldGame } from '../testkit';
+import { newWorldGame, stripSourced } from '../testkit';
 import { leagueRules } from './rules';
 import { applyHeadToHead, applyResult, createTable, tieMode } from './table';
 
@@ -194,14 +194,7 @@ describe('paketteki lig kuralları ve kaynakları', () => {
     pack.id = 'test-kaynaksiz';
     pack.sources = [{ id: 'baska', name: 'Başka kaynak', kind: 'press' }];
     // Oyuncu ve kadro kayıtları bilinmeyen kaynağa bağlanamaz (paket reddedilir): kaynaklı kayıtları çıkarılır.
-    for (const n of pack.nations) {
-      for (const l of n.leagues) {
-        for (const t of l.teams ?? []) {
-          delete t.squad;
-          for (const p of t.players) for (const k of ['facts', 'deal', 'link', 'move', 'loan'] as const) delete p[k];
-        }
-      }
-    }
+    stripSourced(pack);
     const g = createGame({ seed: 'kaynaksiz', managerName: 'Test Menajer', clubId: 0, nations: [0, 1, 2, 3, 4, 5], pack });
     expect(g.world.prev).toEqual([]);
     const view = runQuery(g, 'table', { comp: 0 });

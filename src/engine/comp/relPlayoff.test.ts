@@ -39,7 +39,8 @@ describe("düşme play-off'u", () => {
     const season = g.season;
     let pair: [number, number] | null = null;
     let before: { upper: number[]; lower: number[] } | null = null;
-    for (let week = 0; week < 60 && g.season === season; week++) {
+    // Adım sınırı yalnızca güvence: her durak (maç, gelen kutusu, kovulma) bir adım sayılır.
+    for (let step = 0; step < 200 && g.season === season; step++) {
       const result = advance(g, { maxDays: 7 });
       if (result.stop === 'seasonEnd') {
         pair = relPlayoffPair(g, upper);
@@ -49,6 +50,7 @@ describe("düşme play-off'u", () => {
     }
     expect(pair).not.toBeNull();
     expect(before).not.toBeNull();
+    expect(g.season).toBe(season + 1);
     // Eşleşme: üst ligin 16.'sı ile alt ligin 3.'sü; ilk maç üst lig kulübünün sahasında.
     expect(pair).toEqual([before!.upper[15], before!.lower[2]]);
     const archive = g.archive[g.archive.length - 1]!;

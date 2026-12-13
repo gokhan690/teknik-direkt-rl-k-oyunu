@@ -193,7 +193,7 @@ export function matchView(state: GameState, from = 0): MatchView | null {
     lines: [defensiveLine(ms, 0), defensiveLine(ms, 1)],
     diagnosis: diagnose(ms.events, userSide, minute, wideDefenders(onPitch)),
     rival: rivalView(state, userSide === 0 ? fixture.away : fixture.home),
-    plan: planPanel(mine.tactic),
+    plan: planPanel(mine.tactic, false, null, (id) => ms.players.find((p) => p.id === id && p.side === userSide)),
     // Rakibin plan değişiklikleri gösterilmez (gizli seçim); yalnızca kullanıcının kendi tarafı.
     changes: changeViews(planLog(ms)).filter((c) => c.side === userSide),
     cover: { men: mine.xi.filter((index) => index >= 0).length, mode: mine.cover, pending: mine.hole >= 0 },

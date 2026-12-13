@@ -37,7 +37,10 @@ function borrowed(id: string, loan: Partial<PackLoan>): { g: GameState; player: 
   pack.id = id;
   const teams = pack.nations[0]!.leagues[0]!.teams!;
   const index = teams.findIndex((t) => t.name === CLUB);
-  const entry = teams[index]!.players.find((x) => !x.move && !x.loan && !x.deal)!;
+  // Gelişi ve kiralığı olmayan en güçlü oyuncu: kadro planına kesin girer (en alttakiler U19'da ya da kesilmiş başlayabilir).
+  // Kulübün hemen her oyuncusunun federasyon sözleşme kaydı var (2026.12.3); kiralık kaydı tek başına sınansın diye kaldırılır.
+  const entry = teams[index]!.players.filter((x) => !x.move && !x.loan && !x.left).sort((a, b) => (b.ovr ?? 0) - (a.ovr ?? 0))[0]!;
+  delete entry.deal;
   const src = pack.sources!.find((s) => s.kind === 'federation')!.id;
   entry.loan = { until: 2027, src, date: '2026-06-20', ...loan };
   expect(() => validatePack(pack)).not.toThrow();
@@ -95,7 +98,9 @@ describe('sahibi yüklenmemiş kulüpten kiralık', () => {
   });
 
   it('kiralama bitince oyuncu sahibine döner: dünyadan ayrılır, kulüpte ve serbest havuzda kalmaz', () => {
-    const { g, player } = borrowed('dis-kiralik-donus', { owner: abroad });
+    // Tohum, kullanıcının sezon boyunca kulüpte kaldığı bir akış (V3 kadrolarıyla 'dis-kiralik-donus'ta kovuluyordu):
+    // dönüş mesajı kulübün menajerine gider.
+    const { g, player } = borrowed('dis-kiralik-donus-1', { owner: abroad });
     const club = g.clubs[g.user.clubId]!;
     const id = player.id;
     const name = `${player.first} ${player.last}`;

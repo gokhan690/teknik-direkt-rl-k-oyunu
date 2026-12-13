@@ -4,7 +4,8 @@ import { ageOn } from '../core/gameDate';
 import type { Club, GameState, Player } from '../model/state';
 import { groupOf } from '../player/groups';
 import { newGame, play, playUntilSeason } from '../testkit';
-import { candidateScore, sellerKeeps } from '../transfer/ai';
+import { aiSaleNeed, candidateScore, sellerKeeps } from '../transfer/ai';
+import { startSeason } from '../comp/season';
 import { cashDeal } from '../transfer/deal';
 import { clubKnowledge } from '../transfer/insight';
 import { askingPrice, executeTransfer } from '../transfer/market';
@@ -241,6 +242,10 @@ describe('kulüp sahibi: mali denge yalnızca kasadan okunmaz', () => {
     const club = g.clubs.find((c) => c.id !== g.user.clubId)!;
     club.fin.owner = 0;
     club.fin.balance = Math.round(expectedIncome(g, club) * (F.ownerCap + 0.2));
+    // Tesisleri en üst düzeyde: dolu kasalı YZ kulübü sezon devrinde sahipten önce tesis yatırımı yapabilir
+    // (`aiInvest`, tohuma bağlı); test yalnız sahibin taksit hesabını ölçsün diye yatırım kapısı kapalı.
+    club.training = BALANCE.facility.maxLevel;
+    club.youth = BALANCE.facility.maxLevel;
     return { g, club };
   }
 
@@ -307,5 +312,51 @@ describe('kulüp sahibi: mali denge yalnızca kasadan okunmaz', () => {
     const view = financeView(g);
     expect(view).toMatchObject({ installmentsOwed: 3_000_000, installmentsDue: 1_000_000 });
     expect(view.netPosition).toBe(Math.round(club.fin.balance - 4_000_000 - 3_000_000 + 1_000_000));
+  });
+});
+
+describe('mali baskıdaki YZ kulübü maaş yükünü düşürür', () => {
+  it('baskı altında kasası eksi kulübün satış ihtiyacı eksi kasa kadardır; baskı yoksa yalnız kriz borcu sayılır', () => {
+    const g = newGame('baski-satis');
+    const club = g.clubs.find((c) => c.id !== g.user.clubId)!;
+    club.fin.balance = -500_000;
+    club.fin.mustSell = 0;
+    club.fin.stress = 0;
+    expect(aiSaleNeed(club)).toBe(0);
+    club.fin.stress = 1;
+    expect(aiSaleNeed(club)).toBe(500_000);
+    club.fin.stress = 2;
+    club.fin.mustSell = 2_000_000;
+    expect(aiSaleNeed(club)).toBe(Math.max(sellNeeded(club), 500_000));
+    club.fin.balance = 100_000;
+    club.fin.stress = 1;
+    club.fin.mustSell = 0;
+    expect(aiSaleNeed(club)).toBe(0);
+  });
+
+  it('baskıdaki kulüp maaş bütçesine sığmayan zammı vermez: sözleşmesi biten oyuncu serbest kalır', () => {
+    const base = newGame('baski-yenileme');
+    const club = base.clubs.find((c) => c.id !== base.user.clubId && c.nation === 0)!;
+    // Kadronun en iyisi (her durumda tutulmak istenen), ücreti piyasa beklentisinin çok altında: yenileme zam ister.
+    const star = squadOf(base, club).filter((p) => p.loan === null && p.pre === null).sort((a, b) => b.ca - a.ca || a.id - b.id)[0]!;
+    const setup = (stress: number): GameState => {
+      const g = clone(base);
+      const c = g.clubs[club.id]!;
+      const p = g.players.find((x) => x.id === star.id)!;
+      p.contract!.end = g.today - 1;
+      p.contract!.option = 0;
+      p.contract!.wage = Math.max(BALANCE.player.minWage, Math.round(p.contract!.wage / 5));
+      c.fin.stress = stress;
+      // Bütçe yükün altında (kriz payı gibi): sezon devrinde emeklilik ve kiralık dönüşleri yükü biraz azaltsa da zam
+      // sığmaz. Baskısız kulüp aynı bütçeyle oyuncusunu yeniler (bütçe yalnız baskıda bağlar).
+      c.fin.wageBudget = Math.round(wageBill(g, c) * 0.5);
+      return g;
+    };
+    const calm = setup(0);
+    startSeason(calm);
+    expect(calm.players.find((x) => x.id === star.id)!.clubId).toBe(club.id);
+    const tight = setup(1);
+    startSeason(tight);
+    expect(tight.players.find((x) => x.id === star.id)?.clubId ?? null).not.toBe(club.id);
   });
 });

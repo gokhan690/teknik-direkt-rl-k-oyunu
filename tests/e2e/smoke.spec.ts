@@ -426,6 +426,11 @@ test('antrenman, altyapı ve gözlem: düzen değişir, genç A takıma çıkar,
 
   // Antrenman: yoğunluk ve odak; etkiler yüzdeyle görünür.
   await page.getByRole('link', { name: 'Kadro' }).click();
+  // Başlangıç kadrosu gerçek kadrodan gelir (V3: kulübe göre değişir); genç çıkınca bir artar.
+  await expect(page.getByTestId('squad-summary')).toContainText('oyuncu');
+  const before = /(\d+) \/ (\d+) oyuncu/.exec((await page.getByTestId('squad-summary').textContent()) ?? '');
+  expect(before).not.toBeNull();
+  const [squadNow, squadOf] = [Number(before![1]), Number(before![2])];
   await page.getByTestId('tab-training').click();
   await expect(page.getByTestId('training-effects')).toContainText('%100');
   await page.getByTestId('training-intensity').getByRole('radio', { name: 'Ağır' }).click();
@@ -462,7 +467,7 @@ test('antrenman, altyapı ve gözlem: düzen değişir, genç A takıma çıkar,
   await expect(page).toHaveURL(/\/game\/player\/\d+/);
   await expect(page.getByTestId('player-focus')).toBeVisible();
   await page.getByRole('link', { name: 'Kadro' }).click();
-  await expect(page.getByTestId('squad-summary')).toContainText('27 / 27 oyuncu');
+  await expect(page.getByTestId('squad-summary')).toContainText(`${squadNow + 1} / ${squadOf + 1} oyuncu`);
   await page.getByTestId('tab-youth').click();
   await expect(page.getByTestId('youth-row')).toHaveCount(11);
 

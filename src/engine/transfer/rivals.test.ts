@@ -9,6 +9,8 @@ import type { Club, ContractTerms, GameState, Player } from '../model/state';
 import { GROUP_MIN, groupCounts, groupOf, rankInSquad } from '../player/groups';
 import { advance } from '../sim/advance';
 import { newGame, play } from '../testkit';
+import { playerRow, toStars } from '../views/common';
+import { youthView } from '../views/staff';
 import { squadOf } from '../world/lookup';
 import { aiBuy, candidateScore } from './ai';
 import { careerGoal, choose, GOAL } from './choice';
@@ -40,7 +42,7 @@ function setPosition(g: GameState, club: Club, position: number): void {
 }
 
 describe('gizli potansiyel: rakip kulüpler tahmin eder, izledikçe öğrenir', () => {
-  it('kendi oyuncusunu tam bilir; başkasının gencini kulüpten kulübe değişen bir sapmayla görür', () => {
+  it('kendi oyuncusunu en iyi bilir ama tam okuyamaz; başkasının gencini kulüpten kulübe değişen bir sapmayla görür', () => {
     const g = newGame('tahmin', 0);
     const young = g.players.filter((p) => p.clubId !== null && ageOn(p.birth, g.today) <= 20 && p.pa - p.ca >= 15);
     expect(young.length).toBeGreaterThan(20);
@@ -48,8 +50,11 @@ describe('gizli potansiyel: rakip kulüpler tahmin eder, izledikçe öğrenir', 
     let differ = 0;
     for (const p of young.slice(0, 40)) {
       const own = g.clubs[p.clubId!]!;
-      expect(estimatePa(g, own, p)).toBe(p.pa);
+      // Kendi oyuncusunda bile gizli potansiyel tam okunmaz: dar ama sıfır olmayan bir sapma kalır.
       expect(clubKnowledge(g, own, p)).toBe(100);
+      const ownSpread = paSpread(g, own, p);
+      expect(ownSpread).toBeGreaterThan(0);
+      expect(Math.abs(estimatePa(g, own, p) - p.pa)).toBeLessThanOrEqual(Math.ceil(ownSpread));
       const a = g.clubs.find((c) => c.id !== own.id && c.comp === own.comp)!;
       const b = g.clubs.find((c) => c.comp !== own.comp)!;
       const ea = estimatePa(g, a, p);
@@ -59,13 +64,33 @@ describe('gizli potansiyel: rakip kulüpler tahmin eder, izledikçe öğrenir', 
         expect(est).toBeGreaterThanOrEqual(p.ca);
         expect(Math.abs(est - p.pa)).toBeLessThanOrEqual(Math.ceil(paSpread(g, club, p)));
       }
-      // Uzaktaki kulüp daha az bilir.
+      // Uzaktaki kulüp daha az bilir; kendi kulübü herkesten dar sapmayla görür.
       expect(clubKnowledge(g, b, p)).toBeLessThan(clubKnowledge(g, a, p));
+      expect(ownSpread).toBeLessThan(paSpread(g, a, p));
       if (ea !== p.pa || eb !== p.pa) off++;
       if (ea !== eb) differ++;
     }
     expect(off).toBeGreaterThan(30);
     expect(differ).toBeGreaterThan(25);
+  });
+
+  it('ekran gizli potansiyeli değil kulübün tahminini gösterir (kendi gençleri ve kadrosu dahil)', () => {
+    const g = newGame('gizli-pot', 0);
+    const club = g.clubs[g.user.clubId]!;
+    let differs = 0;
+    for (const row of youthView(g).players) {
+      const p = club.u19.find((x) => x.id === row.id)!;
+      expect(row.pot).toBe(toStars(estimatePa(g, club, p)));
+      if (row.pot !== toStars(p.pa)) differs++;
+    }
+    for (const p of squadOf(g, club)) {
+      const row = playerRow(g, p);
+      const seen = toStars(estimatePa(g, club, p));
+      expect(row.pot).toBeLessThanOrEqual(seen);
+      expect(row.potHi).toBeGreaterThanOrEqual(seen);
+      if (row.pot !== toStars(p.pa) || row.potHi !== toStars(p.pa)) differs++;
+    }
+    expect(differs).toBeGreaterThan(3);
   });
 
   it('az oynamış gençte belirsizlik olgun oyuncudan geniştir', () => {
@@ -87,7 +112,7 @@ describe('gizli potansiyel: rakip kulüpler tahmin eder, izledikçe öğrenir', 
     expect(young).toBeGreaterThan(prime * 3);
   });
 
-  it('izleme süresi arttıkça tahmin gerçeğe yaklaşır ve sonunda tam oturur', () => {
+  it('izleme süresi arttıkça tahmin gerçeğe yaklaşır, okunamayan pay kadar sapma kalır', () => {
     const g = newGame('izleme', 0);
     const club = g.clubs.find((c) => c.id !== 0 && c.comp !== g.clubs[0]!.comp)!;
     const p = g.players
@@ -114,7 +139,8 @@ describe('gizli potansiyel: rakip kulüpler tahmin eder, izledikçe öğrenir', 
       expect(knows[i]).toBeGreaterThanOrEqual(knows[i - 1]!);
     }
     expect(knows.at(-1)).toBe(100);
-    expect(errors.at(-1)).toBe(0);
+    expect(errors.at(-1)).toBeLessThan(errors[0]!);
+    expect(errors.at(-1)).toBeLessThanOrEqual(Math.ceil(paSpread(g, club, p)));
   });
 
   it('kulüp adayı gerçek potansiyeliyle değil kendi tahminiyle puanlar', () => {
@@ -128,9 +154,13 @@ describe('gizli potansiyel: rakip kulüpler tahmin eder, izledikçe öğrenir', 
     const weight = BALANCE.transfer.policy.potential[POLICY.develop]!;
     expect(score).toBeCloseTo(p.ca + (estimatePa(g, club, p) - p.ca) * weight + 0, 6);
     expect(score).not.toBeCloseTo(p.ca + (p.pa - p.ca) * weight, 3);
-    // Gerçek potansiyel değişse bile tahmin (ve puan) aynı sapmayı taşır: kulüp gerçeği okuyamaz.
+    // Tam izlenen oyuncuda tahmin gerçeğe yaklaşır ama okunamayan pay kalır; puan yine tahminden gelir.
+    const first = Math.abs(estimatePa(g, club, p) - p.pa);
     club.watch = [{ player: p.id, know: 100 }];
-    expect(candidateScore(g, club, POLICY.develop, p, age, 0, 1, 0, 1)).toBeCloseTo(p.ca + (p.pa - p.ca) * weight, 6);
+    const seen = estimatePa(g, club, p);
+    expect(Math.abs(seen - p.pa)).toBeLessThanOrEqual(first);
+    expect(Math.abs(seen - p.pa)).toBeLessThanOrEqual(Math.ceil(paSpread(g, club, p)));
+    expect(candidateScore(g, club, POLICY.develop, p, age, 0, 1, 0, 1)).toBeCloseTo(p.ca + (seen - p.ca) * weight, 6);
   });
 
   it('haftalar geçtikçe YZ kulüplerinin izleme listeleri dolar; kullanıcının listesi boş kalır', () => {
@@ -230,6 +260,9 @@ describe('çok talipli transfer: oyuncu maaşa, forma süresine ve kariyer hedef
   function persona(g: GameState, p: Player, age: number, ambition: number): void {
     setAge(g, p, age);
     p.hidden[H.ambition] = ambition;
+    // Kişiliğin seçime giren diğer özellikleri (V3) ortada: senaryo yalnızca yaş ve hırsı ölçer.
+    p.hidden[H.moneyFocus] = 11;
+    p.hidden[H.benchTolerance] = 11;
   }
 
   it('kariyer hedefi yaştan ve hırstan gelir', () => {
@@ -290,6 +323,10 @@ describe('kullanıcının teklifinde rakip talip', () => {
     p.hidden[H.ambition] = 17; // hedef: üst düzey kulüp
     p.hidden[H.professionalism] = 20;
     p.hidden[H.temperament] = 20;
+    // Kişiliğin pazarlığa ve seçime giren diğer özellikleri (V3) ortada.
+    p.hidden[H.moneyFocus] = 11;
+    p.hidden[H.benchTolerance] = 11;
+    p.hidden[H.loyalty] = 11;
     rival.watch = [{ player: p.id, know: 50 }];
     return { g, p, club, rival };
   }

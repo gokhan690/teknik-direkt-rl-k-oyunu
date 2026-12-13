@@ -4,7 +4,7 @@
  */
 
 import { useTranslation } from 'react-i18next';
-import type { CatalogView, PlanActors, PlanConflict, PlanPanelView, PlanPreview, PlanSlot } from '../../engine';
+import type { CatalogView, HabitNote, PlanActors, PlanConflict, PlanPanelView, PlanPreview, PlanSlot } from '../../engine';
 import { Chip } from './badges';
 import { Button } from './Button';
 import { pitchLeft, pitchTop } from './Pitch';
@@ -166,6 +166,50 @@ export function ActorList({ actors, label }: { actors: PlanActors; label: SlotLa
 }
 
 /** Çakışmalar ve önerilen çözümleri; `onFix` verilirse her çakışmanın yanında "Önerilen çözümü uygula". */
+const NOTE_TONE: Record<HabitNote['kind'], string> = {
+  clash: 'border-warn/50 bg-warn/10',
+  misfit: 'border-warn/30 bg-warn/5',
+  fit: 'border-accent/40 bg-accent/10',
+  agree: 'border-white/10 bg-white/5',
+};
+
+/**
+ * Oyuncu alışkanlığı ile verilen talimat / takım planı arasındaki ilişki: talimata ters alışkanlık (oyuncu disiplinine göre
+ * talimata uyma payıyla), talimatı destekleyen alışkanlık, plana uyan ya da uymayan alışkanlık. En fazla `max` satır.
+ */
+export function HabitNoteList({
+  catalog, notes, label, max = 6,
+}: {
+  catalog: Pick<CatalogView, 'habits'>;
+  notes: readonly HabitNote[];
+  label: SlotLabel;
+  max?: number;
+}) {
+  const { t } = useTranslation();
+  if (notes.length === 0) return null;
+  const shown = notes.slice(0, max);
+  return (
+    <div className="flex flex-col gap-1" data-testid="plan-habit-notes">
+      <p className="text-[12px] font-semibold uppercase tracking-wide text-muted">{t('tactic.habitNote.title')}</p>
+      <ul className="flex flex-col gap-1">
+        {shown.map((n) => (
+          <li
+            key={`${n.kind}-${n.slot}-${n.habit}`}
+            className={`rounded-lg border px-3 py-1.5 text-[13px] leading-snug ${NOTE_TONE[n.kind]}`}
+            data-testid="plan-habit-note"
+            data-kind={n.kind}
+          >
+            {t(`tactic.habitNote.${n.kind}`, { player: label(n.slot), habit: t(`habit.${catalog.habits[n.habit]!}`), obey: n.obey })}
+          </li>
+        ))}
+      </ul>
+      {notes.length > shown.length && (
+        <p className="text-[12px] text-muted">{t('tactic.habitNote.more', { count: notes.length - shown.length })}</p>
+      )}
+    </div>
+  );
+}
+
 export function ConflictList({
   catalog, conflicts, slots, label, onFix, disabled = false,
 }: {

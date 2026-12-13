@@ -34,10 +34,14 @@ export function watchKnow(club: Club, playerId: number): number {
   return 0;
 }
 
-/** Kulübün bu oyuncu hakkındaki bilgisi 0..100 (kendi oyuncusu 100). */
+/**
+ * Kulübün bu oyuncu hakkındaki bilgisi 0..100 (kendi oyuncusu 100). Kullanıcının kulübünde gözlemci bilgisi
+ * (`player.known`) de sayılır: kullanıcı oyuncuyu ne kadar tanıyorsa kulübü de o kadar tanır.
+ */
 export function clubKnowledge(state: GameState, club: Club, p: Player): number {
   const own = owner(p);
   if (own === club.id || p.clubId === club.id) return 100;
+  const scouted = club.id === state.user.clubId ? p.known : 0;
   let know: number;
   if (own === null) know = I.know[1]!;
   else {
@@ -46,15 +50,17 @@ export function clubKnowledge(state: GameState, club: Club, p: Player): number {
   }
   know += Math.min(I.appsCap, careerApps(p) * I.appsGain);
   know += watchKnow(club, p.id);
-  return Math.max(0, Math.min(100, Math.round(know)));
+  return Math.max(scouted, Math.min(100, Math.round(know)));
 }
 
-/** Potansiyel tahminindeki en büyük sapma (CA puanı): bilgiyle daralır, genç ve az oynamış oyuncuda genişler. */
+/**
+ * Potansiyel tahminindeki en büyük sapma (CA puanı): bilgiyle daralır, genç ve az oynamış oyuncuda genişler.
+ * Gizli potansiyel hiçbir zaman tam okunmaz: kendi oyuncusunda bile sapma `paWidth × ownWidth` tabanına iner.
+ */
 export function paSpread(state: GameState, club: Club, p: Player): number {
   const know = clubKnowledge(state, club, p);
-  if (know >= 100) return 0;
   const age = ageOn(p.birth, state.today);
-  let width = I.paWidth * (1 - know / 100);
+  let width = I.paWidth * Math.max(I.ownWidth, 1 - know / 100);
   if (age <= I.youngAge) {
     width *= I.young;
     if (careerApps(p) < I.lowApps) width *= I.lowMinutes;
@@ -64,7 +70,8 @@ export function paSpread(state: GameState, club: Club, p: Player): number {
 
 /**
  * Kulübün gözünde oyuncunun potansiyeli. Gerçek değerden `paSpread` kadar sapabilir; asla bugünkü yeteneğin
- * altına inmez (o zaten sahada görülür).
+ * altına inmez (o zaten sahada görülür). Kendi kadrosundaki kararlar (sözleşme yenileme, kadro ayıklama,
+ * kiralık, altyapıdan alma) ve arayüzdeki potansiyel yıldızları da bu tahmini kullanır, gerçek değeri değil.
  */
 export function estimatePa(state: GameState, club: Club, p: Player): number {
   const spread = paSpread(state, club, p);

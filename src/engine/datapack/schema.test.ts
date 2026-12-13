@@ -67,6 +67,26 @@ describe('veri paketi', () => {
     }
   });
 
+  it('basın teyidi (press): bilinen alan, tekrarsız, resmî kaynaklı alanla çakışmaz, ansiklopedi ya da biyografi kaynağı ister', () => {
+    const find = (pack: DataPack) => pack.nations[1]!.leagues[0]!.teams!.flatMap((t) => t.players).find((p) => p.wiki !== undefined && p.press !== undefined)!;
+    expect(pathOf(clone())).toBe('');
+    const unknown = clone();
+    (find(unknown) as { press: string[] }).press = ['shoe'];
+    expect(pathOf(unknown)).toContain('press');
+    const twice = clone();
+    find(twice).press = ['born', 'born'];
+    expect(pathOf(twice)).toContain('press');
+    const official = clone();
+    const p = find(official);
+    p.press = ['height'];
+    p.facts = { height: { src: official.sources!.find((s) => s.kind === 'federation')!.id, date: '2026-09-01' } };
+    expect(pathOf(official)).toContain('press');
+    const orphan = clone();
+    const q = find(orphan);
+    for (const k of ['wiki', 'bio', 'no', 'since', 'car', 'intl', 'nat2'] as const) delete q[k];
+    expect(pathOf(orphan)).toContain('bio');
+  });
+
   it('biçimi bozuk paketi yol bilgisiyle reddeder', () => {
     expect(pathOf(null)).toBe('format');
     expect(pathOf({ ...clone(), format: 'baska' })).toBe('format');

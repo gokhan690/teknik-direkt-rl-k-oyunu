@@ -31,14 +31,14 @@ function tired(value: number, cond: number): number {
   return value * (1 - (C.penTired * (100 - clamp(cond, 0, 100))) / 100);
 }
 
-/** Penaltı vuruş becerisi: duran top, bitiricilik ve soğukkanlılık. */
+/** Penaltı vuruş becerisi: penaltı, soğukkanlılık, baskı altında performans ve bitiricilik. */
 export function penTakerSkill(attrs: readonly number[], cond: number): number {
-  return tired(attrs[A.setPieces]! * 0.4 + attrs[A.finishing]! * 0.3 + attrs[A.composure]! * 0.3, cond);
+  return tired(attrs[A.penalties]! * 0.5 + attrs[A.composure]! * 0.2 + attrs[A.pressure]! * 0.2 + attrs[A.finishing]! * 0.1, cond);
 }
 
-/** Penaltı kurtarma becerisi: refleks, bire bir ve çeviklik. Kaleye geçen saha oyuncusunda düşüktür. */
+/** Penaltı kurtarma becerisi: penaltı kurtarma, refleks, sezgi ve çeviklik. Kaleye geçen saha oyuncusunda düşüktür. */
 export function penKeeperSkill(attrs: readonly number[], cond: number): number {
-  return tired(attrs[A.reflexes]! * 0.5 + attrs[A.oneOnOnes]! * 0.3 + attrs[A.agility]! * 0.2, cond);
+  return tired(attrs[A.penaltySaving]! * 0.5 + attrs[A.reflexes]! * 0.25 + attrs[A.anticipation]! * 0.15 + attrs[A.agility]! * 0.1, cond);
 }
 
 /** Atış sırası: belirlenmiş penaltıcı önce, sonra beceriye göre; kaledeki oyuncu en sona kalır. */
