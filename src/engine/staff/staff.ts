@@ -3,16 +3,30 @@
  * sakatlık süresini, gözlem hızını ve yardımcının önerilerini etkiler. Çalışanlar kulüpte, boştakiler havuzda durur.
  */
 
-import { BALANCE } from '../balance';
-import { clamp } from '../core/detMath';
-import { ageOn, fromYmd } from '../core/gameDate';
-import { deriveRng, type Rng } from '../core/rng';
-import { L, spend } from '../finance/ledger';
-import { EngineError } from '../model/errors';
+import { BALANCE as BALANCE_i } from '../balance';
+import { clamp as clamp_i } from '../core/detMath';
+import { ageOn as ageOn_i, fromYmd as fromYmd_i } from '../core/gameDate';
+import { deriveRng as deriveRng_i, type Rng } from '../core/rng';
+import { L as L_i, spend as spend_i } from '../finance/ledger';
+import { EngineError as EngineError_i } from '../model/errors';
 import type { Club, GameState, Staff } from '../model/state';
-import { addInboxItem } from '../sim/inbox';
-import { pickName } from '../world/names';
-import { packNation } from '../world/pack';
+import { addInboxItem as addInboxItem_i } from '../sim/inbox';
+import { pickName as pickName_i } from '../world/names';
+import { packNation as packNation_i } from '../world/pack';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const BALANCE = BALANCE_i;
+const clamp = clamp_i;
+const ageOn = ageOn_i;
+const fromYmd = fromYmd_i;
+const deriveRng = deriveRng_i;
+const L = L_i;
+const spend = spend_i;
+const EngineError = EngineError_i;
+const addInboxItem = addInboxItem_i;
+const pickName = pickName_i;
+const packNation = packNation_i;
 
 const ST = BALANCE.staff;
 

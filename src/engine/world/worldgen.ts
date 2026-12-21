@@ -3,12 +3,14 @@
  * Her kulübün kadrosu kendi RNG akışından üretilir; bir kulübü değiştirmek diğerlerini kaydırmaz.
  */
 
+import { NEUTRAL_IDENT } from '../transfer/identity';
 import { BALANCE } from '../balance';
 import { leagueRules } from '../comp/rules';
 import { clamp } from '../core/detMath';
 import { ageOn, fromYmd, toYmd, type Day } from '../core/gameDate';
 import { deriveRng, type Rng } from '../core/rng';
-import { isVerifiedSource, packBase, packKeys, packSquadTeams, type DataPack, type PackLeague, type PackLine, type PackNation, type PackSquadPlayer } from '../datapack/schema';
+import { isVerifiedSource, packBase, packKeys, type DataPack, type PackLeague, type PackLine, type PackNation, type PackSquadPlayer } from '../datapack/schema';
+import { calibratePlayer, type LocalCalibration } from '../datapack/localCalibration';
 import { annualIncome, payFactor } from '../finance/income';
 import { emptyLedger } from '../finance/ledger';
 import { ownerKind } from '../finance/owner';
@@ -17,7 +19,8 @@ import type { Club, Competition, Nation, Player, SquadRole } from '../model/stat
 import { createPlayer, type PlayerSpec } from '../player/generate';
 import { ovrToCa } from '../player/scale';
 import { groupOf } from '../player/groups';
-import { marketValue, roundMoney, splitDemand, wageDemand } from '../player/value';
+import { marketValue, roundMoney, splitDemand, wageAge, wageDemand } from '../player/value';
+import { anchorWage, slotOfIncome, softBeat } from '../transfer/wages';
 import { pickFormation } from '../tactics/formations';
 import { pickLineup } from '../tactics/select';
 import { createTactic } from '../tactics/tactic';
@@ -25,6 +28,7 @@ import { pickName } from './names';
 import { dealAmount, dealCost, dealSteps } from './dealCost';
 import { playerDataOf } from './packData';
 import { withProvenance } from './provenance';
+import { applyLocalSquads } from './localRoster';
 import { applyStartLoans, startLoanActive, startRoster, type StartRoster } from './startRoster';
 import { createNamedPlayer, namedBirth, namedPosition, packSeed } from './packPlayer';
 
@@ -237,18 +241,20 @@ const TEMPLATE_KEEPERS = SQUAD_TEMPLATE.filter((pos) => pos === P.GK).length;
  * Kadro dolu olmasa da tahmin işaretli kaleci, kadrodaki kaleci sayısını dördün üstüne çıkarmaz.
  * Dışarıda kalan gerçek oyuncu başlangıç dünyasına girmez (`StartRoster.capped`, `worldRoster`).
  */
-export function pickNamed(listed: readonly PackSquadPlayer[], size: number, keys?: ReadonlyMap<PackSquadPlayer, string>): PackSquadPlayer[] {
+export function pickNamed(listed: readonly PackSquadPlayer[], size: number, keys?: ReadonlyMap<PackSquadPlayer, string>, strict = false): PackSquadPlayer[] {
   const key = (e: PackSquadPlayer) => keys?.get(e) ?? '';
-  const rank = (a: PackSquadPlayer, b: PackSquadPlayer) => (a.est ? 1 : 0) - (b.est ? 1 : 0) || (b.ovr ?? 50) - (a.ovr ?? 50) || (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0);
+  // `strict`: kaynak ayrımı yok, yalnız güç (başlangıç kadro kesimi, `worldRoster`).
+  const est = (e: PackSquadPlayer) => (strict ? false : e.est !== undefined);
+  const rank = (a: PackSquadPlayer, b: PackSquadPlayer) => (est(a) ? 1 : 0) - (est(b) ? 1 : 0) || (b.ovr ?? 50) - (a.ovr ?? 50) || (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0);
   let named = listed;
   const allKeepers = listed.filter((e) => e.pos === 'G');
-  const keeperCap = Math.max(TEMPLATE_KEEPERS + 1, allKeepers.filter((e) => !e.est).length);
+  const keeperCap = Math.max(TEMPLATE_KEEPERS + 1, (strict ? 0 : allKeepers.filter((e) => !est(e)).length));
   if (allKeepers.length > keeperCap) {
     const drop = new Set(allKeepers.sort(rank).slice(keeperCap));
     named = listed.filter((e) => !drop.has(e));
   }
   if (named.length <= size) return [...named];
-  const core = named.filter((e) => !e.est);
+  const core = strict ? [] : named.filter((e) => !est(e));
   if (core.length >= size) return core;
   const keepers = named.filter((e) => e.pos === 'G').sort(rank);
   const outfield = named.filter((e) => e.pos !== 'G').sort(rank);
@@ -285,7 +291,8 @@ function generateSquad(
   const W = BALANCE.world;
   const keys = listed.length + late.length > 0 ? packKeys(pack) : undefined;
   // Başlangıç kadrosu `worldRoster` ile zaten kesilmiştir; kadrosuz (eski) yolda kesme burada yapılır.
-  const named = pickNamed(listed, W.squadSize, keys);
+  // `worldRoster` ile kesilen (ya da yedek olarak korunan) kadro yeniden kesilmez; kadrosuz yolda kesme burada yapılır.
+  const named = roster ? [...listed] : pickNamed(listed, W.squadSize, keys);
   // Yabancılar: itibarlı kulüplerde daha çok; ülkenin yabancı sınırının altında kalınır. Kendi RNG akışı vardır.
   const chance = pack.nations.length > 1 ? clamp((club.rep - W.foreignRepFrom) * W.foreignPerRep, 0, W.foreignMax) : 0;
   const cap = nation.foreignLimit > 0 ? nation.foreignLimit - 2 : W.squadSize;
@@ -328,19 +335,27 @@ function generateSquad(
   const disclosed = new Set<number>();
   /** Dolgu yuvalarının tohumsuz ücret beklentisi: adlı oyuncuların ücret ölçeği üretilen oyunculara bağlı kalmasın diye. */
   let nominalFill = 0;
+  // Dolgu oyuncusunun düzeyi (V4 A3): belgelenmiş kadrosu olan kulüpte üretilen oyuncu, eksik rolü (yuvanın mevkisi)
+  // kulübün düzeyinde ama YEDEK sırasında doldurur: kademesi en çok rotasyondur (ilk 11 ve yıldız rolü adlı oyuncularındır)
+  // ve yeteneği paketteki en iyi on birin en zayıfını aşmaz. Yaş dağılımı yuvanınki olarak kalır. Eskiden sonradan gelen bir yıldızın yuvasını
+  // tutan oyuncu o yuvanın düzeyinde (ilk 11, yıldız rolü) üretiliyordu: 25 adlı oyunculu kadronun ikinci en iyisi
+  // çıkabiliyordu. Sabit bir fiyat tavanı yoktur; genç yuvalarındaki gelişim payı ve altyapı üretimi değişmez.
+  const benchFill = rated.length >= 11;
   for (let i = 0; i < slots.length; i++) {
-    const tier = slotTier(i);
-    const role = slotRole(i);
     const slot = slots[i]!;
     const pos = slot.pos;
     const entry = slot.named && !standIn.has(slot.named) ? slot.named : null;
+    const rank = !entry && benchFill ? Math.max(i, 11) : i;
+    const tier = slotTier(rank);
+    const role = slotRole(rank);
     // Tohumlu çekilişler her yuvada yapılır (adlı yuvada kullanılmaz): bir yuvaya ad gelmesi öteki dolguları kaydırmaz.
     let age: number;
     if (tier === 2) age = rng.int(17, 21);
     else if (tier === 1) age = clamp(Math.round(rng.normal(25, 4.5)), 18, 35);
     else age = clamp(Math.round(rng.normal(27, 3.2)), 20, 34);
     if (pos === P.GK && tier < 2) age = Math.min(36, age + rng.int(0, 3));
-    const peak = base + W.tierOffset[tier]! + rng.normal(0, W.tierSpread[tier]!);
+    const rolled = base + W.tierOffset[tier]! + rng.normal(0, W.tierSpread[tier]!);
+    const peak = !entry && benchFill ? Math.min(rolled, rated[10]!) : rolled;
     // Gençler henüz zirvelerinde değildir; yaşlılar zirveyi geçmiştir.
     const ca = age <= 23 ? peak - (24 - age) * rng.range(0.6, 2.2) * (tier === 2 ? 0.4 : 1) : age >= 32 ? peak - (age - 31) * 1.5 : peak;
     const growth = age <= 23 ? (24 - age) * rng.range(1.5, 6) + rng.range(0, 8) : age <= 26 ? rng.range(0, 5) : 0;
@@ -358,10 +373,12 @@ function generateSquad(
       });
       const player = made.player;
       player.clubId = club.id;
+      // Yerel kalibrasyon (yalnız yeni oyun, katman varsa): ücret ve değer kalibre CA'dan türesin diye sözleşmeden önce.
+      if (roster?.calibration) calibratePlayer(player, keys!.get(entry)!, roster.calibration, today);
       const split = splitDemand(wageDemand(player, today) * pay * made.wageNoise, role, groupOf(player));
       player.contract = {
         wage: split.wage, start: today, end: fromYmd(year + made.years, 6, 30), role, clause: null, signing: 0,
-        appFee: split.appFee, goalBonus: split.goalBonus, steps: [], wageSeason: year, agentBp: 0, option: 0, disclosed: false,
+        appFee: split.appFee, goalBonus: split.goalBonus, steps: [], wageSeason: year, agentBp: 0, option: 0, disclosed: false, relCut: 0,
       };
       const asOf = roster?.asOf ?? '9999-12-31';
       player.data = withProvenance(pack, entry, playerDataOf(pack, entry, asOf, year));
@@ -388,7 +405,7 @@ function generateSquad(
         if (d.agentPct !== undefined) c.agentBp = Math.round(d.agentPct * 100);
         if (d.option !== undefined) c.option = d.option;
       }
-      if (roster && startLoanActive(entry.loan, asOf, today, roster.early.has(entry))) roster.loans.push({ player: player.id, loan: entry.loan! });
+      if (roster && startLoanActive(entry.loan, asOf, today)) roster.loans.push({ player: player.id, loan: entry.loan! });
       isNamed.add(player.id);
       players.push(player);
       continue;
@@ -405,7 +422,7 @@ function generateSquad(
     const split = splitDemand(wageDemand(player, today) * pay * rng.range(0.9, 1.15), role, groupOf(player));
     player.contract = {
       wage: split.wage, start: today, end: fromYmd(year + years, 6, 30), role, clause: null, signing: 0,
-      appFee: split.appFee, goalBonus: split.goalBonus, steps: [], wageSeason: year, agentBp: 0, option: 0, disclosed: false,
+      appFee: split.appFee, goalBonus: split.goalBonus, steps: [], wageSeason: year, agentBp: 0, option: 0, disclosed: false, relCut: 0,
     };
     nominalFill += nominalWage(base + W.tierOffset[tier]!, pay, role, today, year);
     players.push(player);
@@ -414,6 +431,23 @@ function generateSquad(
   // gerçek kadro, oyunun ilk gününde kulübü zarara sokmaz. Açıklanmış (doğrulanmış) ücrete dokunulmaz.
   // Adlı oyuncuların ölçeği yalnızca paketten bilinenlerle (adlıların kendi ücretleri + dolgu yuvalarının tohumsuz
   // beklentisi) hesaplanır: kariyer tohumuyla üretilen dolgu oyuncuları adlı oyuncunun başlangıç ücretini oynatmaz.
+  // V4.1 (W1): başlangıç ücreti de oyun içindeki gibi kulübün ücret yapısına çekilir (`transfer/wages.ts`
+  // anchorToStructure): oyuncu düzeyi × ödeme gücü, gelirin kadro sırasına düşen payına `slotWeight` kadar yaklaşır,
+  // `slotClamp` aralığında kalır. Adlı oyuncunun sırası yalnız adlı oyuncular arasında sayılır (dolgu tohumu oynatmaz).
+  const income = annualIncome(club.rep, nation.wealth);
+  for (const player of players) {
+    if (disclosed.has(player.id)) continue;
+    const named = isNamed.has(player.id);
+    let rank = 0;
+    for (const q of players) if (q.id !== player.id && (!named || isNamed.has(q.id))) rank += softBeat(q.ca - player.ca);
+    const base = wageDemand(player, today) * pay;
+    const slot = slotOfIncome(income, rank) * wageAge(ageOn(player.birth, today));
+    const factor = anchorWage(base, slot) / Math.max(1, base);
+    const c = player.contract!;
+    c.wage = Math.max(BALANCE.player.minWage, roundMoney(c.wage * factor));
+    c.appFee = roundMoney(c.appFee * factor);
+    c.goalBonus = roundMoney(c.goalBonus * factor);
+  }
   let namedBill = 0;
   let fillBill = 0;
   let fixed = 0;
@@ -437,6 +471,18 @@ function generateSquad(
       c.appFee = roundMoney(c.appFee * scale);
       c.goalBonus = roundMoney(c.goalBonus * scale);
     }
+  }
+  // V4.1 (W1): tek oyuncunun başlangıç maaşı kulübün beklenen gelirinin `wageModel.startTopShare` payını aşmaz (oyun
+  // içindeki ücret yapısının en üst sırası ≈ %8; küçük kulüpteki yıldız gelirin sekizde birini almaz). Açıklanan ücrete
+  // dokunulmaz; primler aynı oranla iner.
+  const top = (income * BALANCE.wageModel.startTopShare) / 52;
+  for (const player of players) {
+    const c = player.contract!;
+    if (disclosed.has(player.id) || c.wage <= top) continue;
+    const scale = top / c.wage;
+    c.wage = roundMoney(top);
+    c.appFee = roundMoney(c.appFee * scale);
+    c.goalBonus = roundMoney(c.goalBonus * scale);
   }
   // Piyasa değeri sözleşmenin son hâliyle hesaplanır.
   for (const player of players) player.value = marketValue(player, today);
@@ -474,6 +520,15 @@ function lightView(nation: PackNation): PackNation {
       repTop: Math.max(...reps), repBottom: Math.min(...reps), teams: light.teams.map((t) => ({ ...t, players: t.players ?? [] })),
     }],
   };
+}
+
+/**
+ * Kulübün itibar basamaklarının ligi (sezon sonu itibar kayması, kıta kazancının tavanı): paketteki lig; ligi olmayan hafif
+ * kıta ülkesinde kulüp künyelerinden kurulan kısa lig (V4.1 / P1c-2: önceden hafif kulübün itibarı yalnız kıta kazancıyla
+ * değişiyor, hiç geri çekilmiyordu; 30 sezonda ortalama itibar 6.480 → 7.890).
+ */
+export function repLeague(nation: PackNation, tier: number): PackLeague | undefined {
+  return nation.leagues[tier - 1] ?? (nation.leagues.length === 0 && nation.light ? lightView(nation).leagues[0] : undefined);
 }
 // --- ligler son ---
 
@@ -574,12 +629,15 @@ function generateNation(
         regime: { intensity: 1, focus: 0 },
         euro: [],
         u19: [],
+        reserve: [],
         tactic: createTactic(pickFormation(rng)),
         manager: null,
         board: { target: 0, confidence: 60, warned: false, euroCup: -1, euroGoal: -1, wageGoal: 0, notes: [] },
         staff: [],
         watch: [],
         shown: [],
+        // Kulüp kimliği yeni oyunda bütün kulüpler kurulduktan sonra atanır (`transfer/identity.ts assignIdentities`).
+        ident: { ...NEUTRAL_IDENT },
         history: [],
       };
       world.clubs.push(club);
@@ -651,6 +709,7 @@ function generateNation(
       id: world.nextPlayerId++, nation: natIndex >= 0 ? natIndex : nationIndex, today: startDay, startYear: year,
       levelCa: W.caBase + top.repTop * W.caPerRep + W.tierOffset[1]!,
     });
+    if (roster!.calibration) calibratePlayer(made.player, keys!.get(entry)!, roster!.calibration, startDay);
     made.player.data = withProvenance(pack, entry, playerDataOf(pack, entry, roster!.asOf, year));
     made.player.sharp = 40;
     made.player.value = marketValue(made.player, startDay);
@@ -659,62 +718,65 @@ function generateNation(
 }
 
 /**
- * Dünya üretiminin kullandığı başlangıç kadroları: `startRoster` sonucu, kadro planına göre iki adımda kesilmiş.
- * 1. 1 Temmuz'da eski kulübünde sayılan (sonradan başka paket kulübüne giden) oyuncular, kulübün kendi tahminsiz
- *    kadrosunun bıraktığı yuvaya (kadro planı + `startSlack`) sığmıyorsa, güçlüleri kalır, ötekiler başlangıçta
- *    paketteki yeni kulübündedir (`StartRoster.early`): gerçek
- *    oyuncu dünyadan düşmez; geliş tarihi birkaç hafta öne alınır (yaz döneminde kiralıksa kiralığıyla).
- *    Karar her kulübün yalnız kendi ilk listesinden verilir: sonuç kulüplerin işlenme sırasına bağlı değildir.
+ * Dünya üretiminin kullandığı başlangıç kadroları: `startRoster` sonucu, kadro planına göre kesilmiş.
+ * 1. 1 Temmuz'da eski kulübünde sayılan (sonradan başka paket kulübüne giden) oyuncular eski kulübünde başlar. Eski
+ *    kulübün kadro planı dolu olsa da geliş tarihi öne alınmaz (V4): kadro planı geçici olarak aşılır; fazlalık
+ *    tescil listelerinden (kıta listesi, yabancı sınırı) ayrıdır ve kulüp onu transfer döneminde kendisi eritir.
+ *    Gerçek tarihli geçiş yalnız "gerçek takvim" seçeneği açıkken, kendi gününde gerçekleşir (`transfer/planned.ts`).
  * 2. Kadro planını aşan, güç tahmini işaretli eklemeler başlangıç dünyasına girmez (`pickNamed`, `capped`).
  * Kadrolar her zaman tam paketten kurulur (görünümde de): kesim yüklenen ülkelere bağlı kalmaz. Testler ve
  * ölçümler beklenen oyuncu sayısını buradan okur.
  */
-export function worldRoster(pack: DataPack, startDay: Day): StartRoster {
+export function worldRoster(pack: DataPack, startDay: Day, calibration?: LocalCalibration): StartRoster {
   const base = packBase(pack);
   const roster = startRoster(base, startDay);
   const keys = packKeys(base);
+  // Yerel kalibrasyon katmanı (yalnız yeni oyun): güncel kipte kadrolar katmana göre yeniden dağıtılır (kesim aşağıda).
+  if (calibration) {
+    roster.calibration = calibration;
+    if (calibration.squad) applyLocalSquads(base, roster, calibration, keys, startDay);
+  }
   const size = BALANCE.world.squadSize;
   const key = (e: PackSquadPlayer) => keys.get(e) ?? '';
   const rank = (a: PackSquadPlayer, b: PackSquadPlayer) =>
-    (a.est ? 1 : 0) - (b.est ? 1 : 0) || (b.ovr ?? 50) - (a.ovr ?? 50) || (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0);
-  // Sonradan gelenin paketteki kulübü.
-  const home = new Map<PackSquadPlayer, string>();
-  for (const [club, list] of roster.late) for (const entry of list) home.set(entry, club);
-  const early: { club: string; entry: PackSquadPlayer }[] = [];
-  for (const [club, list] of roster.squads) {
-    const back = list.filter((e) => home.has(e));
-    if (back.length === 0) continue;
-    let ownCore = 0;
-    for (const e of list) if (!home.has(e) && !e.est) ownCore++;
-    const room = Math.max(0, size + BALANCE.world.startSlack - ownCore);
-    if (back.length <= room) continue;
-    const keep = new Set([...back].sort(rank).slice(0, room));
-    roster.squads.set(club, list.filter((e) => !home.has(e) || keep.has(e)));
-    for (const e of back) if (!keep.has(e)) early.push({ club: home.get(e)!, entry: e });
-  }
-  for (const { club, entry } of early) {
-    roster.squads.get(club)!.push(entry);
-    const late = roster.late.get(club)!;
-    late.splice(late.indexOf(entry), 1);
-    roster.early.add(entry);
-  }
-  for (const [club, list] of roster.squads) {
-    const kept = pickNamed(list, size, keys);
-    roster.capped += list.length - kept.length;
-    if (kept.length < list.length) {
-      const stays = new Set(kept);
-      for (const e of list) if (!stays.has(e)) roster.cut.set(e, club);
-    }
-    roster.squads.set(club, kept);
-  }
-  // 3. Kesilen ekleme, doğum yılı bilinen ve başlangıçta U19 yaşında (en çok `u19MaxAge` − 1) bir gençse kulübünün
-  //    U19 kadrosunda başlar (hafif kıta kulübünün U19'u yoktur; başlangıçta kiralıkta olan genç kesik kalır).
-  //    Kulüp başına en çok `u19Max`, güçlüleri önce.
-  const light = new Set(packSquadTeams(base.nations).filter((t) => t.light).map((t) => `${t.nation.code}|${t.name}`));
+    (b.ovr ?? 50) - (a.ovr ?? 50) || (a.left && !b.left ? -1 : !a.left && b.left ? 1 : 0) || (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0);
   const year = toYmd(startDay).year;
+  const info = startClubInfo(base);
+  const reserveOn = (BALANCE.world.startReserve as number) === 1;
+  // 1. Kadro kesimi GÜCE göre (kaynak ayrımı yok): gerçek oyuncu, kaynaklı olsun olmasın, güçsüz birinin yüzünden düşmez.
+  //    Korunanlar (kesilmez, plan yuvalarını tutar): sonradan başka paket kulübüne giden (V4: eski kulübünde başlar, plan geçici aşılır)
+  //    ve başlangıçta yürüyen kiralıkla gelenler (kiralık kaydı kiralayan kulübündedir).
+  for (const [club, list] of [...roster.squads].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+    const guarded = reserveOn ? list.filter((e) => startLoanActive(e.loan, roster.asOf, startDay)) : [];
+    const rest = list.filter((e) => !guarded.includes(e));
+    const slots = Math.max(0, size - guarded.length);
+    const kept = reserveOn ? pickNamed(rest, slots, keys, true) : pickNamed(list, size, keys);
+    // Yabancı sınırı (tescil kuralı): sınırı aşan en zayıf yabancılar yerlerini kulübün en güçlü yerli yedeğine bırakır; kendileri rezerve gider.
+    const own = info.get(club);
+    const flim = own?.nation.foreignLimit ?? 0;
+    if (reserveOn && flim > 0 && own) {
+      const isForeign = (e: PackSquadPlayer) => e.nat !== undefined && e.nat !== own.nation.code;
+      const out = [...guarded, ...kept];
+      const domestic = rest.filter((e) => !kept.includes(e) && !isForeign(e)).sort(rank);
+      const foreignKept = kept.filter(isForeign).sort(rank);
+      for (let over = out.filter(isForeign).length - flim; over > 0 && foreignKept.length > 0; over--) {
+        const drop = foreignKept.pop()!;
+        kept.splice(kept.indexOf(drop), 1);
+        const swap = domestic.shift();
+        if (swap) kept.push(swap);
+      }
+    }
+    const keptAll = reserveOn ? [...guarded, ...kept] : kept;
+    const stays = new Set(keptAll);
+    roster.squads.set(club, list.filter((e) => stays.has(e)));
+    roster.capped += list.length - keptAll.length;
+    for (const e of list) if (!stays.has(e)) roster.cut.set(e, club);
+  }
+  // 2. Kesilen, doğum yılı bilinen ve başlangıçta U19 yaşında (en çok `u19MaxAge` − 1) bir gençse kulübünün U19 kadrosunda başlar
+  //    (hafif kıta kulübünün U19'u yoktur). Kulüp başına en çok `u19Max`, güçlüleri önce.
   const young = new Map<string, PackSquadPlayer[]>();
   for (const [entry, club] of roster.cut) {
-    if (light.has(club) || entry.born === undefined || startLoanActive(entry.loan, roster.asOf, startDay)) continue;
+    if (info.get(club)?.light === true || entry.born === undefined) continue;
     if (ageOn(namedBirth(entry, key(entry), year), startDay) >= BALANCE.youth.u19MaxAge) continue;
     const list = young.get(club) ?? [];
     list.push(entry);
@@ -726,7 +788,118 @@ export function worldRoster(pack: DataPack, startDay: Day): StartRoster {
     roster.capped -= chosen.length;
     roster.youth.set(club, chosen);
   }
+  if (!reserveOn) return roster;
+  // 3. Kalan kesilenler (yetişkin ya da doğum yılı bilinmeyen) kulübünün REZERV (kadro dışı) listesinde başlar: gerçek oyuncu
+  //    düşmez, kadro planı aşılmaz; sözleşmeli ve maaşlıdır (`placeReserve`).
+  for (const [entry, club] of roster.cut) roster.reserve.set(entry, club);
+  roster.cut.clear();
+  roster.capped = 0;
   return roster;
+}
+
+/** Kulübün başlangıçtaki yeri: ülke, kademe (hafif kulüpte 0), paket itibarı, ad. Kiralık hedefi seçimi için. */
+function startClubInfo(pack: DataPack): Map<string, { nation: PackNation; tier: number; rep: number; light: boolean; name: string }> {
+  const out = new Map<string, { nation: PackNation; tier: number; rep: number; light: boolean; name: string }>();
+  for (const nation of pack.nations) {
+    nation.leagues.forEach((league, li) => (league.teams ?? []).forEach((team, ti) => {
+      out.set(`${nation.code}|${team.name}`, { nation, tier: li + 1, rep: team.rep ?? repTarget(league, ti), light: false, name: team.name });
+    }));
+    for (const team of nation.light?.teams ?? []) out.set(`${nation.code}|${team.name}`, { nation, tier: 0, rep: team.rep, light: true, name: team.name });
+  }
+  return out;
+}
+
+/**
+ * Kadro planına sığmayan gerçek oyuncuları (`StartRoster.reserve`) kulübün rezerv (kadro dışı) listesine koyar: sözleşmeli ve maaşlıdır,
+ * `players` ve `squad` dışındadır. Kimlikleri gençlerden sonra verilir (A takım kimlikleri değişmez). Ücret, yedek kademesi
+ * (`slotRole`) ve `reserveWagePct` ile kulübün ödeme gücüne göre kurulur; tek oyuncunun tavanı (`startTopShare`) aynıdır. Açıklanmış
+ * (doğrulanmış) sözleşmenin yalnız bitiş yılı uygulanır, ücreti uygulanmaz: rezervin ücreti emsal kademeden gelir.
+ */
+function placeReserve(pack: DataPack, world: World, roster: StartRoster, startDay: Day, year: number): void {
+  if (roster.reserve.size === 0) return;
+  const keys = packKeys(pack);
+  const W = BALANCE.world;
+  const byClub = new Map<string, PackSquadPlayer[]>();
+  for (const [entry, club] of roster.reserve) byClub.set(club, [...(byClub.get(club) ?? []), entry]);
+  const senior = new Map<number, number>();
+  for (const p of world.players) if (p.clubId !== null && p.contract) senior.set(p.clubId, (senior.get(p.clubId) ?? 0) + p.contract.wage);
+  for (const club of world.clubs) {
+    const nation = pack.nations[club.nation]!;
+    const list = byClub.get(`${nation.code}|${club.name}`);
+    if (!list) continue;
+    const placed: Player[] = [];
+    const fixed = new Set<Player>();
+    const pay = payFactor(annualIncome(club.rep, nation.wealth));
+    const top = (annualIncome(club.rep, nation.wealth) * BALANCE.wageModel.startTopShare) / 52;
+    for (const entry of [...list].sort((a, b) => (b.ovr ?? 50) - (a.ovr ?? 50) || (keys.get(a)! < keys.get(b)! ? -1 : 1))) {
+      const natIndex = entry.nat === undefined ? club.nation : pack.nations.findIndex((n) => n.code === entry.nat);
+      const made = createNamedPlayer(entry, keys.get(entry)!, {
+        id: world.nextPlayerId++, nation: natIndex >= 0 ? natIndex : club.nation, today: startDay, startYear: year,
+        levelCa: W.caBase + club.rep * W.caPerRep + W.tierOffset[1]!,
+      });
+      const player = made.player;
+      if (roster.calibration) calibratePlayer(player, keys.get(entry)!, roster.calibration, startDay);
+      player.clubId = club.id;
+      player.sharp = 50;
+      const role = slotRole(W.squadSize);
+      const split = splitDemand(wageDemand(player, startDay) * pay * made.wageNoise * (W.reserveWagePct / 100), role, groupOf(player));
+      const scale = split.wage > top ? top / split.wage : 1;
+      player.contract = {
+        wage: Math.max(BALANCE.player.minWage, roundMoney(split.wage * scale)), start: startDay, end: fromYmd(year + made.years, 6, 30), role, clause: null, signing: 0,
+        appFee: roundMoney(split.appFee * scale), goalBonus: roundMoney(split.goalBonus * scale), steps: [], wageSeason: year, agentBp: 0, option: 0,
+        disclosed: false, relCut: 0,
+      };
+      // Açıklanan (doğrulanmış, başlangıçtan önce) sözleşme A takım oyuncusundaki gibi uygulanır ve ölçeklenmez (kaynaklı ücrete dokunulmaz).
+      const d = entry.deal;
+      if (d && isVerifiedSource(pack, d.src) && d.date <= roster.asOf) {
+        const c = player.contract;
+        c.disclosed = true;
+        if (d.until !== undefined && fromYmd(d.until, 6, 30) > startDay) c.end = fromYmd(d.until, 6, 30);
+        const cost = dealCost(pack, d, year);
+        if (cost.weekly !== null) {
+          c.wage = cost.weekly;
+          c.steps = dealSteps(pack, d);
+          fixed.add(player);
+        }
+        if (cost.signing !== null) c.signing = cost.signing;
+        const appFee = dealAmount(pack, d, d.appFee).value;
+        if (appFee !== null) c.appFee = roundMoney(appFee);
+        const goalBonus = dealAmount(pack, d, d.goalBonus).value;
+        if (goalBonus !== null) c.goalBonus = roundMoney(goalBonus);
+        if (d.agentPct !== undefined) c.agentBp = Math.round(d.agentPct * 100);
+        if (d.option !== undefined) c.option = d.option;
+      }
+      player.data = withProvenance(pack, entry, playerDataOf(pack, entry, roster.asOf, year));
+      player.value = marketValue(player, startDay);
+      placed.push(player);
+    }
+    // Rezerv ücret toplamı kulübün A takım maaş yükünün `reserveWageCap` yüzdesini aşmaz (orantılı küçülür; açıklanmış ücret yok sayılır);
+    // maaş bütçesi rezervle birlikte aynı gevşeklikle (`wageBudgetSlack`) genişler: başlangıçta oran A takım değerinde kalır.
+    let total = 0;
+    let fixedTotal = 0;
+    for (const p of placed) {
+      if (fixed.has(p)) fixedTotal += p.contract!.wage;
+      else total += p.contract!.wage;
+    }
+    const cap = Math.max(0, ((senior.get(club.id) ?? 0) * W.reserveWageCap) / 100 - fixedTotal);
+    if (total > cap) {
+      const scale = cap / total;
+      for (const p of placed) {
+        if (fixed.has(p)) continue;
+        const c = p.contract!;
+        c.wage = Math.max(BALANCE.player.minWage, roundMoney(c.wage * scale));
+        c.appFee = roundMoney(c.appFee * scale);
+        c.goalBonus = roundMoney(c.goalBonus * scale);
+      }
+    }
+    let paid = 0;
+    for (const p of placed) {
+      p.value = marketValue(p, startDay);
+      paid += p.contract!.wage;
+      club.reserve.push(p);
+    }
+    club.fin.wageBudget += roundMoney(paid * BALANCE.finance.wageBudgetSlack);
+  }
 }
 
 /**
@@ -747,6 +920,7 @@ function placeYouth(pack: DataPack, world: World, roster: StartRoster, startDay:
         levelCa: W.caBase + club.rep * W.caPerRep + W.tierOffset[2]!,
       });
       const player = made.player;
+      if (roster.calibration) calibratePlayer(player, keys.get(entry)!, roster.calibration, startDay);
       player.clubId = club.id;
       player.contract = null;
       player.sharp = 50;
@@ -762,11 +936,11 @@ function placeYouth(pack: DataPack, world: World, roster: StartRoster, startDay:
  * Bir ülkenin kulüpleri kendi RNG akışından üretilir: başka ülkelerin yüklenmesi onları değiştirmez.
  */
 export function generateWorld(
-  pack: DataPack, seed: string, startDay: Day, year: number, loaded?: readonly number[], light: readonly number[] = [],
+  pack: DataPack, seed: string, startDay: Day, year: number, loaded?: readonly number[], light: readonly number[] = [], calibration?: LocalCalibration,
 ): World {
   const world: World = { nations: [], clubs: [], players: [], comps: [], nextPlayerId: 1 };
   pack.nations.forEach((nation, index) => world.nations.push({ id: index, code: nation.code, name: nation.name, coef: [Math.round((nation.leagues[0]?.repTop ?? 0) / 10)] }));
-  const roster = worldRoster(pack, startDay);
+  const roster = worldRoster(pack, startDay, calibration);
   pack.nations.forEach((nation, index) => {
     if (nation.leagues.length > 0 && (!loaded || loaded.includes(index))) generateNation(pack, seed, index, startDay, year, world, roster);
   });
@@ -779,6 +953,7 @@ export function generateWorld(
     world.nations[index]!.coef = [Math.round(Math.max(...nation.light.teams.map((t) => t.rep)) / 10)];
   }
   placeYouth(pack, world, roster, startDay, year);
+  placeReserve(pack, world, roster, startDay, year);
   applyStartLoans(pack, world, roster.loans);
   return world;
 }

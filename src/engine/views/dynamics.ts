@@ -6,6 +6,7 @@ import { clubMood, mainConcern, moodFactors, moodTarget, type MoodFactor } from 
 import { suggestTone, talkTopics, teamTalkContext, teamTalkPhase, TEAM_TONES } from '../dynamics/talks';
 import type { GameState } from '../model/state';
 import { bestPosition } from '../player/rating';
+import { joinName } from './common';
 
 const D = BALANCE.dynamics;
 
@@ -75,7 +76,7 @@ export function dynamicsView(state: GameState): DynamicsView {
     tally(days < 180 ? 'new' : age <= 21 ? 'young' : age >= 30 ? 'senior' : 'core', p.morale);
     players.push({
       id: p.id,
-      name: `${p.first} ${p.last}`,
+      name: joinName(p.first, p.last),
       pos: bestPosition(p.attrs, p.pos),
       age,
       morale: p.morale,

@@ -1,0 +1,149 @@
+{
+ "tek": {
+  "pack": 9489,
+  "inWorld": 889,
+  "league": {
+   "club": {
+    "named": 876,
+    "generated": 65
+   },
+   "u19": {
+    "named": 3,
+    "generated": 429
+   },
+   "loans": 9,
+   "loansExternal": 1,
+   "clubs": 36
+  },
+  "light": {
+   "club": {
+    "named": 0,
+    "generated": 0
+   },
+   "u19": {
+    "named": 0,
+    "generated": 0
+   },
+   "loans": 0,
+   "loansExternal": 0,
+   "clubs": 0
+  },
+  "free": {
+   "named": 10,
+   "generated": 70
+  },
+  "total": 1453,
+  "surplus": {
+   "plan": 26,
+   "clubs": 2,
+   "players": 5,
+   "max": 4,
+   "foreignOver": 0
+  },
+  "planned": 0,
+  "missing": [
+   7085,
+   1135,
+   380,
+   0
+  ]
+ },
+ "alti": {
+  "pack": 9489,
+  "inWorld": 5663,
+  "league": {
+   "club": {
+    "named": 5561,
+    "generated": 193
+   },
+   "u19": {
+    "named": 78,
+    "generated": 2514
+   },
+   "loans": 25,
+   "loansExternal": 7,
+   "clubs": 216
+  },
+  "light": {
+   "club": {
+    "named": 0,
+    "generated": 0
+   },
+   "u19": {
+    "named": 0,
+    "generated": 0
+   },
+   "loans": 0,
+   "loansExternal": 0,
+   "clubs": 0
+  },
+  "free": {
+   "named": 24,
+   "generated": 420
+  },
+  "total": 8790,
+  "surplus": {
+   "plan": 26,
+   "clubs": 38,
+   "players": 138,
+   "max": 11,
+   "foreignOver": 0
+  },
+  "planned": 0,
+  "missing": [
+   2311,
+   1135,
+   380,
+   0
+  ]
+ },
+ "havuz": {
+  "pack": 9489,
+  "inWorld": 7974,
+  "league": {
+   "club": {
+    "named": 5561,
+    "generated": 193
+   },
+   "u19": {
+    "named": 78,
+    "generated": 2514
+   },
+   "loans": 25,
+   "loansExternal": 7,
+   "clubs": 216
+  },
+  "light": {
+   "club": {
+    "named": 2304,
+    "generated": 36
+   },
+   "u19": {
+    "named": 0,
+    "generated": 0
+   },
+   "loans": 22,
+   "loansExternal": 22,
+   "clubs": 90
+  },
+  "free": {
+   "named": 31,
+   "generated": 420
+  },
+  "total": 11137,
+  "surplus": {
+   "plan": 26,
+   "clubs": 38,
+   "players": 138,
+   "max": 11,
+   "foreignOver": 0
+  },
+  "planned": 0,
+  "missing": [
+   0,
+   1135,
+   380,
+   0
+  ]
+ }
+}

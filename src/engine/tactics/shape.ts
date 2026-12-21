@@ -8,11 +8,19 @@
  * Hareket talimatları (`mv`) 1 iken hiçbir etki yoktur; eski taktikler aynı konumları verir.
  */
 
-import { BALANCE } from '../balance';
-import { P } from '../model/attrs';
+import { BALANCE as BALANCE_i } from '../balance';
+import { P as P_i } from '../model/attrs';
 import type { Tactic } from '../model/state';
-import { layoutOf } from './formations';
-import { DUTY_SHIFT, ROLES } from './roles';
+import { layoutOf as layoutOf_i } from './formations';
+import { DUTY_SHIFT as DUTY_SHIFT_i, ROLES as ROLES_i } from './roles';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const BALANCE = BALANCE_i;
+const P = P_i;
+const layoutOf = layoutOf_i;
+const DUTY_SHIFT = DUTY_SHIFT_i;
+const ROLES = ROLES_i;
 
 const ATK_Y = [0.2, 2.0, 1.3, 2.0, 2.7, 2.7, 2.3, 3.3, 3.0, 3.3, 4.1, 3.9, 4.1, 4.6];
 const DEF_Y = [0.0, 0.8, 0.5, 0.8, 1.1, 1.1, 1.2, 1.8, 1.8, 1.8, 2.4, 2.4, 2.4, 3.0];
@@ -40,9 +48,31 @@ export interface SlotShape {
    * bir önceki dilimde olduğu anlarda da pas seçeneğidir (küçük değer = geldiği alanda daha çok görünür).
    */
   trail: number;
+  /**
+   * Hücumda kendi yarı sahada (dilim 0–2) topa bağlanma varlığı çarpanı (1 etkisiz): tek ön libero savunmadan çıkan
+   * topun ilk durağıdır, oyunu onun üzerinden kurarlar.
+   */
+  hub: number;
 }
 
-const KEEPER: SlotShape = { ax: 1, ay: 0.2, dx: 1, dy: 0, expo: 0, press: 0, reach: 1, trail: 1 };
+const KEEPER: SlotShape = { ax: 1, ay: 0.2, dx: 1, dy: 0, expo: 0, press: 0, reach: 1, trail: 1, hub: 1 };
+
+/** Dizilişte tek ön libero (DM) var mı ve bu mevki o mu? Mevki sayımından gelir, belirli bir dizilişin adından değil. */
+function loneHolder(t: Tactic, pos: number): boolean {
+  if (pos !== P.DM) return false;
+  let holders = 0;
+  for (const s of t.slots) if (s.pos === P.DM) holders++;
+  return holders === 1;
+}
+
+/**
+ * Tek ön libero etkisi (hücumdaki dilim kayması): dizilişte tek DM varsa o oyuncu hattın önünü yalnız kapattığı için
+ * daha geride durur. Çift ön liberoda (4-2-3-1) iki kişi yükü bölüştüğü, hiç ön liberosu olmayan dizilişte (4-4-2,
+ * 4-5-1) kapatan olmadığı için etki yoktur.
+ */
+function holderShift(t: Tactic, pos: number): number {
+  return loneHolder(t, pos) ? -BALANCE.match.holder.depth : 0;
+}
 
 /** Mevkinin şekli. Kaleci sabit döner (motor onu ayrıca ele alır). */
 export function slotShape(t: Tactic, slot: number): SlotShape {
@@ -71,7 +101,7 @@ export function slotShape(t: Tactic, slot: number): SlotShape {
     dx = Math.max(0, Math.min(2, dx + out * V.wide * 0.5));
   }
   const duty = DUTY_SHIFT[ts.duty]!;
-  const ay = Math.max(0.4, Math.min(5.2, ATK_Y[pos]! + role.adv + duty + mentality * 0.18 + V.run * run));
+  const ay = Math.max(0.4, Math.min(5.2, ATK_Y[pos]! + role.adv + duty + mentality * 0.18 + V.run * run + holderShift(t, pos)));
   const dy = Math.max(
     0.2,
     Math.min(
@@ -82,7 +112,7 @@ export function slotShape(t: Tactic, slot: number): SlotShape {
   const expo = Math.max(0, Math.min(1, V.expose[0]! * Math.max(0, run) + V.expose[1]! * Math.max(0, -back) - V.expose[1]! * Math.max(0, back)));
   const reach = back > 0 ? V.reach[0]! : back < 0 ? V.reach[1]! : 1;
   const trail = run > 0 ? V.trail : 1;
-  return { ax, ay, dx, dy, expo, press, reach, trail };
+  return { ax, ay, dx, dy, expo, press, reach, trail, hub: loneHolder(t, pos) ? BALANCE.match.holder.hub : 1 };
 }
 
 /** Ek presin kondisyona göre kalan payı (0..1): yorgun oyuncunun presi boşa gider. */

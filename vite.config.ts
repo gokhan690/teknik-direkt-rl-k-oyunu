@@ -1,8 +1,9 @@
 import { execSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
@@ -22,11 +23,51 @@ function buildId(): string {
   return `${commit} · ${pad(d.getUTCDate())}.${pad(d.getUTCMonth() + 1)}.${d.getUTCFullYear()}`;
 }
 
-export default defineConfig({
-  define: { __APP_VERSION__: JSON.stringify(pkg.version), __APP_BUILD__: JSON.stringify(buildId()) },
+/**
+ * Yerel kalibrasyon katmanı (YALNIZ geliştirme sunucusu, açık bayrakla): Git dışı `veri-yerel/kalibrasyon/` klasöründeki iki
+ * katman dosyasını (ve isteğe bağlı editör `kulup-ayari.json` dosyasını) worker'ın getirmesi için sunar. `apply: 'serve'` olduğundan üretim derlemesinde bu eklenti yoktur; yalnız
+ * `VITE_YEREL_KATMAN=1` iken ve yalnız iki sabit dosya adı için yanıt verir (başka yol/dosya sunulmaz).
+ */
+function yerelKatman(): Plugin {
+  const IZINLI = new Set(['kalibrasyon-katmani.json', 'kalibrasyon-katmani-guncel.json', 'kulup-ayari.json']);
+  let acik = false;
+  return {
+    name: 'yerel-katman',
+    apply: 'serve',
+    configResolved(config) {
+      acik = config.env.VITE_YEREL_KATMAN === '1';
+    },
+    configureServer(server) {
+      if (!acik) return;
+      const klasor = resolve(process.env.API_FOOTBALL_YEREL?.trim() ? process.env.API_FOOTBALL_YEREL : 'veri-yerel/kalibrasyon');
+      server.middlewares.use('/__yerel-katman', (req, res) => {
+        const ad = (req.url ?? '').replace(/^\/+/, '').split('?')[0] ?? '';
+        const dosya = resolve(klasor, ad);
+        const yerel = /^(::1|::ffff:127\.0\.0\.1|127\.0\.0\.1)$/.test(req.socket.remoteAddress ?? '');
+        if (!yerel || !IZINLI.has(ad) || !existsSync(dosya)) {
+          res.statusCode = 404;
+          res.end();
+          return;
+        }
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Cache-Control', 'no-store');
+        res.end(readFileSync(dosya));
+      });
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => ({
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    __APP_BUILD__: JSON.stringify(buildId()),
+    // Beta yapısı (`npm run build:beta`): yerel veri sunucusundan okuma kodu yalnız burada pakete girer.
+    __BETA_YEREL__: JSON.stringify(mode === 'beta'),
+  },
   // Göreli taban: alt dizinden (GitHub Pages) ve Capacitor içinden de çalışır.
   base: './',
   plugins: [
+    yerelKatman(),
     react(),
     tailwindcss(),
     VitePWA({
@@ -63,4 +104,4 @@ export default defineConfig({
   // keşfedip sayfayı yeniler ve açık oyun kaybolur.
   optimizeDeps: { include: ['dexie'] },
   build: { target: 'es2022' },
-});
+}));

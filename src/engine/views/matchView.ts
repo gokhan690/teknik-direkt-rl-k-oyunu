@@ -4,13 +4,14 @@ import type { GameState, Tactic } from '../model/state';
 import { tieOf } from '../comp/cup';
 import { periodBase } from '../match/clock';
 import { planLog } from '../match/planLog';
+import { GK_LINE, keeperLine } from '../match/keeper';
 import { defensiveLine, teamSpots } from '../match/spots';
 import { ratingOf } from '../match/rating';
 import type { MatchEvent, MatchReport, MatchState, ReportPlayer, Shootout, TeamStats } from '../match/types';
 import { layoutOf } from '../tactics/formations';
 import { cloneTactic } from '../tactics/tactic';
 import { findPlayer } from '../world/lookup';
-import { clubRef, dateView, type ClubRef, type DateView } from './common';
+import { clubRef, dateView, joinName, type ClubRef, type DateView } from './common';
 import { cupTag, type CupTag } from './cup';
 import { diagnose, type DiagnosisView } from './diagnosis';
 import { planPanel, type PlanPanelView } from './tacticView';
@@ -61,9 +62,23 @@ export interface MatchView {
   reg: number[];
   /** Turu belirleyen eleme maçı mı (toplam skor eşit biterse uzatma ve penaltılara gidilir). İlk maçın skoru `cup.first`. */
   decider: boolean;
+  /**
+   * Rövanşta canlı toplam skor [ev, deplasman] (ilk maç + bu maçın o anki skoru); rövanş değilse boş. Maçın kendi
+   * skoru `score` içinde ayrı durur: ikisi karıştırılmaz.
+   */
+  agg: number[];
+  /**
+   * Maç böyle biterse turu kimin geçeceği, maçın tarafıyla: 0 ev sahibi, 1 deplasman, -1 toplam skor eşit (uzatma /
+   * penaltılar). Yalnızca rövanşta dolar; diğer maçlarda -2.
+   */
+  through: number;
+  /** Kullanıcının farkı (artı: önde): rövanşta toplam skorla, diğer bütün maçlarda maçın kendi skoruyla. */
+  lead: number;
   /** Maç bitti ve tur penaltılarla belirlenecek (uzatma oynanmayan kupada 90 dakika, diğerlerinde uzatma sonunda eşitlik). */
   toPens: boolean;
   stats: [TeamStats, TeamStats];
+  /** Kaleci hareketleri [ev, deplasman] (`GK_LINE` sırasıyla; sayaç yoksa null). */
+  keeper: [KeeperLineView, KeeperLineView] | null;
   /** `from` indeksinden itibaren olaylar ve toplam olay sayısı. */
   events: MatchEvent[];
   eventCount: number;
@@ -116,7 +131,7 @@ export function rivalView(state: GameState, clubId: number): { name: string; coa
   const club = state.clubs[clubId];
   const manager = club ? managerOf(state, club) : undefined;
   const coach = club ? coachOf(state, club) : null;
-  return manager && coach ? { name: `${manager.first} ${manager.last}`, coach } : null;
+  return manager && coach ? { name: joinName(manager.first, manager.last), coach } : null;
 }
 
 function bestFam(fam: readonly number[]): number {
@@ -128,7 +143,7 @@ function bestFam(fam: readonly number[]): number {
 function names(state: GameState, ms: MatchState): string[] {
   return ms.players.map((mp) => {
     const p = findPlayer(state, mp.id);
-    return p ? `${p.first} ${p.last}` : '';
+    return p ? joinName(p.first, p.last) : '';
   });
 }
 
@@ -154,7 +169,9 @@ export function matchView(state: GameState, from = 0): MatchView | null {
   const tie = tieOf(state, fixture);
   const firstLeg = tie && tie.second === fixture.id ? state.fixtures[tie.fixture] : undefined;
   const deciding = tie !== undefined && (tie.second < 0 || tie.second === fixture.id);
-  const level = ms.score[0] + (firstLeg ? firstLeg.ag : 0) === ms.score[1] + (firstLeg ? firstLeg.hg : 0);
+  // Toplam skor ilk maçın fikstüründen okunur (maçın kendi skoruyla karışmasın diye tek yerde hesaplanır).
+  const agg: [number, number] = [ms.score[0] + (firstLeg ? firstLeg.ag : 0), ms.score[1] + (firstLeg ? firstLeg.hg : 0)];
+  const level = agg[0] === agg[1];
   return {
     fixture: ms.fixture,
     comp: state.comps[fixture.comp]?.short ?? '',
@@ -167,8 +184,12 @@ export function matchView(state: GameState, from = 0): MatchView | null {
     score: [ms.score[0], ms.score[1]],
     reg: [...ms.reg],
     decider: ms.tieAgg.length === 2,
+    agg: firstLeg ? agg : [],
+    through: firstLeg ? (level ? -1 : agg[0] > agg[1] ? 0 : 1) : -2,
+    lead: agg[userSide]! - agg[1 - userSide]!,
     toPens: ms.period === 4 && deciding && level,
     stats: [{ ...ms.teams[0].stats }, { ...ms.teams[1].stats }],
+    keeper: liveKeeper(ms),
     events: ms.events.slice(start).map((e) => ({ ...e })),
     eventCount: ms.events.length,
     players: ms.players.map((mp, index) => ({
@@ -209,6 +230,8 @@ export interface ReportView {
   clubs: [ClubRef, ClubRef];
   score: [number, number];
   stats: [TeamStats, TeamStats];
+  /** Kaleci hareketleri [ev, deplasman] (`GK_LINE` sırasıyla); eski raporda null. */
+  keeper: [KeeperLineView, KeeperLineView] | null;
   players: ReportPlayer[];
   events: MatchEvent[];
   motm: number;
@@ -224,6 +247,35 @@ export interface ReportView {
   plans: PlanChangeView[];
   /** Rakibin maça çıktığı plan ve maç içindeki değişiklikleri (maç bittikten sonra görülür). */
   rivalPlans: PlanChangeView[];
+}
+
+/** Kalecinin maç satırı (V4.1 M2b): arkaya atılan topa çıkış, yüksek top, karşı karşıya, dağıtım, hızlı oyuna sokma. */
+export interface KeeperLineView {
+  out: number;
+  outWon: number;
+  claim: number;
+  punch: number;
+  miss: number;
+  oneFaced: number;
+  oneSaved: number;
+  short: number;
+  long: number;
+  quick: number;
+}
+
+function lineView(v: readonly number[]): KeeperLineView {
+  const at = (k: number): number => v[k] ?? 0;
+  return {
+    out: at(GK_LINE.out), outWon: at(GK_LINE.outWon), claim: at(GK_LINE.claim), punch: at(GK_LINE.punch), miss: at(GK_LINE.miss),
+    oneFaced: at(GK_LINE.oneFaced), oneSaved: at(GK_LINE.oneSaved), short: at(GK_LINE.short), long: at(GK_LINE.long), quick: at(GK_LINE.quick),
+  };
+}
+
+/** Süren maçın kaleci satırı (iki takımda da sayaç varsa). */
+function liveKeeper(ms: MatchState): [KeeperLineView, KeeperLineView] | null {
+  const home = keeperLine(ms.teams[0]!.gk);
+  const away = keeperLine(ms.teams[1]!.gk);
+  return home && away ? [lineView(home), lineView(away)] : null;
 }
 
 /** Raporun kupa etiketi: rapor bu sezonun fikstürüne aitse oradan okunur. */
@@ -251,6 +303,7 @@ export function reportView(state: GameState, report: MatchReport | null = state.
     score: [report.score[0], report.score[1]],
     reg: [...report.reg],
     stats: [{ ...report.stats[0] }, { ...report.stats[1] }],
+    keeper: report.keeper ? [lineView(report.keeper[0]), lineView(report.keeper[1])] : null,
     players: report.players.map((p) => ({ ...p })),
     events: report.events.map((e) => ({ ...e })),
     motm: report.motm,

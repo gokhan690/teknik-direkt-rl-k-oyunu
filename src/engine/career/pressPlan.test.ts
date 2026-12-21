@@ -178,9 +178,11 @@ describe('§14 — kaptan, genç oyuncu ve yeni transfer aynı açıklamaya fark
     const club = state.clubs[0]!;
     const lineup = new Set(club.tactic.slots.map((s) => s.player));
     const squad = state.players.filter((p) => p.clubId === 0 && p.loan === null).sort((a, b) => b.ca - a.ca || a.id - b.id);
-    const captain = captainOf(state, club)!;
+    // Senaryo elle kurulur: kaptan ilk 11'de oynayan en yetenekli yetişkin oyuncudur. (`captainOf` etkisi en yüksek
+    // oyuncuyu seçer; bazı dünyalarda bu yedek bir kaleci olur ve ilk 11 önkoşulu tohuma bağlı kalırdı.)
+    const captain = squad.find((p) => lineup.has(p.id) && ageOn(p.birth, state.today) > P.youthAge)!;
     club.tactic.captain = captain.id;
-    expect(lineup.has(captain.id)).toBe(true);
+    expect(captainOf(state, club)!.id).toBe(captain.id);
     const signing = squad.find((p) => p.id !== captain.id && lineup.has(p.id) && ageOn(p.birth, state.today) > P.youthAge)!;
     signing.deals.push({ day: state.today - 10, from: 1, to: 0, fee: 1_500_000, kind: 'transfer', value: signing.value, later: 0, months: 0, bonus: 0, sellOn: 0 });
     const young = squad.slice(P.starTop).find((p) => p.id !== captain.id && ageOn(p.birth, state.today) <= P.youthAge && p.deals.every((d) => d.to !== 0 || d.kind === 'youth'))!;

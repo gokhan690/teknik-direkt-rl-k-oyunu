@@ -25,6 +25,13 @@ export interface GameMeta {
   managerName: string;
   startDay: Day;
   /**
+   * Gerçek takvimi izle (şema 19): veri paketindeki, kariyer başlangıcından sonraki tarihli geçişler kendi gününde
+   * planlı geçiş olarak gerçekleşir. Kapalıyken (varsayılan) başlangıçtan sonra alınmış gerçek kararlar kariyere
+   * dayatılmaz: dünya 1 Temmuz görüntüsünden kendi yoluna gider. Kullanıcının kulübünü ilgilendiren geçiş iki
+   * durumda da dayatılmaz (satışta teklif olarak gelir, alımda yalnızca bilgi notu düşer).
+   */
+  realCalendar: boolean;
+  /**
    * Kariyerin başladığı veri paketinin sürümü ve tarihi. Paket sonradan güncellense de değişmez: yeni veri
    * yalnızca yeni kariyerlere uygulanır, süren kariyerin kadroları ve transfer geçmişi olduğu gibi kalır.
    */
@@ -40,6 +47,11 @@ export interface GameMeta {
     /** Yerleşik paketle başlayan kariyerin ülke kuralları (lig düzeni, ekonomi ölçeği, yabancı sınırı); özel pakette null. */
     rules: PackRules[] | null;
   };
+  /**
+   * Kariyer yerel kalibrasyon katmanıyla kurulduysa: katmanın kipi ve içerik özeti (`datapack/localCalibration.ts`). Yalnız
+   * yeni oyun kurulurken yazılır; açılan kayıtta hiçbir şey yeniden uygulanmaz. Katmansız kariyerde alan yoktur.
+   */
+  calib?: { kip: string; digest: string };
 }
 
 /** Bir oyuncu alanının dayandığı doğrulanmış kaynak. */
@@ -52,6 +64,9 @@ export interface PlayerFact {
   /** Kaynağın bağlantısı (kayıt başına sayfa varsa oyuncunun sayfası) ve türü (güven düzeyi: `PACK_SOURCE_KINDS`). v17 öncesi kayıtta yoktur. */
   url?: string;
   kind?: string;
+  /** Adresi paketlenmeyen kaynakta (K1): kaynağın nötr kimliği ve parmak izinin ilk 12 hanesi (`PackSource.fp`). */
+  rec?: string;
+  fp?: string;
 }
 
 /** Açıklanan sözleşme (KAP / kulüp duyurusu), paketteki haliyle: açıklanmayan kalem null. */
@@ -71,6 +86,9 @@ export interface DisclosedDeal {
   /** Kaynağın bağlantısı ve türü (güven düzeyi); v17 öncesi kayıtta yoktur. */
   url?: string;
   kind?: string;
+  /** Adresi paketlenmeyen kaynakta (K1): kaynağın nötr kimliği ve parmak izinin ilk 12 hanesi. */
+  rec?: string;
+  fp?: string;
   /** Kaynak resmî açıklama ya da lisanslı sağlayıcı mı? Değilse kayıt oyunda tahmin olarak görünür. */
   verified: boolean;
   /** Sezon sezon açıklanan ücretler (sezonun başladığı yıl), ücretin dönemi ve garanti olup olmadığı (null = açıklanmamış). */
@@ -107,6 +125,27 @@ export interface PlayerData {
   bdEst: boolean;
   /** Pakette ölçülmüş gelen özelliklerin indeksleri (`ATTR_KEYS` sırası); kalan özellikler profil tahminidir. */
   measured: number[];
+  /**
+   * Başlangıç alışkanlıklarının dayanağı (V4 A3). Yoksa alışkanlıklar tohumdan üretilmiş model tahminidir.
+   * `basis`: 'stats' istatistikten hesap, 'editor' editör değerlendirmesi, 'cited' kaynakta yazılı oyun tarzı;
+   * `arch` yazılan arketip (yoksa null); `ev` kanıt türleri; `conf` güven (2 orta, 3 yüksek).
+   */
+  prof?: PlayerProfileMark;
+  // Kariyer başlangıcından önceki son sezonun lig satırı kayda yazılmaz (V4.1 V3): paket verisidir, kariyer boyunca
+  // değişmez; görünüm sorgu anında paketten okur (`views/data.ts` `packPrevSeason`).
+}
+
+export interface PlayerProfileMark {
+  basis: 'stats' | 'editor' | 'cited';
+  arch: string | null;
+  ev: string[];
+  conf: number;
+  /** Kariyer başındaki alışkanlıklar (`HABIT_KEYS` indeksleri); antrenmanla değişip değişmediği buna bakılarak görülür. */
+  habits: number[];
+  /** Yalnız 'cited': `habits` sırasıyla her alışkanlığın güveni (2 orta, 3 yüksek). */
+  hc?: number[];
+  /** Yalnız 'cited': atıflanan madde sürümü sayısı. */
+  cites?: number;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -156,6 +195,12 @@ export interface Contract {
    * geçmiş bilgisi olarak kalır.
    */
   disclosed: boolean;
+  /**
+   * Küme düşme maddesi (V4.1 / EKONOMI-2): kulüp alt lige düşerse ücretin (basamaklar, maç başı ücret ve gol primi dahil)
+   * bu yüzde kadar inmesi; tam sayı, 0 = madde yok. Yalnız imza anında belirlenir (yeni sözleşme, transfer, yenileme):
+   * sonradan tek taraflı eklenemez. Kaynaklı (`disclosed`) başlangıç sözleşmelerinde madde yoktur (kaynakta bilgi yok).
+   */
+  relCut: number;
 }
 
 /** Pazarlıkta konuşulan sözleşme şartları (süre yıl olarak). */
@@ -168,6 +213,8 @@ export interface ContractTerms {
   goalBonus: Money;
   /** Serbest kalma bedeli; 0 = yok. */
   clause: Money;
+  /** Küme düşme maddesi: düşmede ücret indirimi yüzdesi (bkz. `Contract.relCut`); yok ya da 0 = madde yok. */
+  relCut?: number;
 }
 
 /** Sahibi bu kariyerde yüklü olmayan (yurt dışındaki ya da açılmamış ligdeki) kulüp: `Loan.from` değeri. */
@@ -287,6 +334,16 @@ export interface Player {
   /** Mevcut / potansiyel yetenek 1..200. */
   ca: number;
   pa: number;
+  /**
+   * Gizli gelişim profili (V8, `player/devProfile.ts`): olgunlaşma zamanı, ulaşma eğilimi ve sıçrama tuzu tek tam sayıda.
+   * Yoksa (eski kayıt) ilk gelişimde kimlikten sabit olarak türetilir. Değer, aday ve YZ kararına girmez.
+   */
+  dev?: number;
+  /**
+   * Gözlenebilir gelişim eğilimi (V8): son bir yılda kazanılan CA'nın ×10 kayan toplamı (haftalık sönümlü). Gerçekleşmiş
+   * gelişimin kaydıdır; gerçek PA'yı ya da profili açığa vurmaz. Yoksa 0.
+   */
+  trend?: number;
   /** Kondisyon 0..100. */
   cond: number;
   /** Maç hazırlığı 0..100. */
@@ -298,6 +355,11 @@ export interface Player {
   played: Day;
   /** Milli takım izni: kulübüne döneceği gün (0 = izinde değil). O güne kadar kulüp maçında oynayamaz. */
   away: Day;
+  /**
+   * Maçta oynama hakkının başladığı gün (şema 19): kulübe katılmış ama tescili henüz geçerli olmayan oyuncu o güne
+   * kadar maçta oynayamaz, antrenmana çıkar. Kısıt yoksa alan yoktur (günü geçince silinir).
+   */
+  eligible?: Day;
   /**
    * Son sakatlığından döndüğü gün (hiç yoksa 0). Dönüşten sonraki `BALANCE.sim.backDays` gün içinde maç eksiği
    * (düşük `sharp`) olan oyuncunun tekrar sakatlanma riski yüksektir (bkz. player/injury.ts `relapseFactor`).
@@ -367,6 +429,31 @@ export interface Player {
   habits: number[];
   /** Süren alışkanlık antrenmanı (yalnızca kullanıcının oyuncularında); yoksa null. */
   habitTrain: HabitTraining | null;
+  /**
+   * V4.1 (B4.2): sakatlık geçmişi, sıkıştırılmış: [bu sezonun hücresi, bir önceki sezonun, …] (sezonlar
+   * `transfers.injSeason`e bağlı); hücre = sakatlık sayısı × 1000 + kaybedilen gün (en çok `valueModel.injSeasons`
+   * hücre, sondaki boşlar yazılmaz; hastalık sayılmaz). Penceresi geçen ya da hiç sakatlanmamış oyuncuda alan yoktur.
+   */
+  inj?: number[];
+  /**
+   * V4.1: sezon başı değer kaydı (tek kayıt, sezon devrinde yenilenir): [değer kodu, sözleşme, milli takım, süren
+   * sakatlık] (`player/value.ts markValues`; "değer neden değişti?"; pazar payı `transfers.vhHeat`ten ve doyumdan,
+   * sakatlık geçmişinin payı `inj`den türetilir).
+   * Sezon içinde gelen oyuncuda ve eski kayıtta yoktur.
+   */
+  vh?: number[];
+  /**
+   * V8: oyun öncesi (kaynak paketten gelen) sezonların süre kaydı, düz üçlüler [sezon, dakika, maç] (en yeni sezon önce,
+   * en çok `valueModel.confidence.seasons`). `dakika` / `maç` −1 = bilinmiyor (sıfır DEĞİL). Yalnız kariyer başında paket
+   * oyuncusuna yazılır; oyun içi sezonlar `history`dedir. Piyasa değeri bu kaydı son üç sezonun doğrulanmış süresi olarak okur
+   * (`player/priorRecord.ts`). Kaydı olmayan oyuncuda alan yoktur: veri yok = bilinmiyor.
+   */
+  rec?: number[];
+  /**
+   * V8: yetenek (CA) geçmişi: her sezon başı kaydında (`markValues`) o günkü CA, en yeni önce, en çok 3. Piyasa değeri bundan
+   * GÖZLENEN gelişim hızını okur (gizli potansiyeli değil). Kariyer başında tek öğedir (geçmiş bilinmiyor).
+   */
+  caLog?: number[];
 }
 
 /** Alışkanlık antrenmanı: kazandırılmak (`learn`) ya da bıraktırılmak istenen alışkanlık ve ilerlemesi (0..100). */
@@ -611,6 +698,13 @@ export interface Club {
   regime: { intensity: number; focus: number };
   /** U19 kadrosu. Bu oyuncular `players` dizisinde değildir; A takıma çıkınca oraya taşınır. */
   u19: Player[];
+  /**
+   * Rezerv (kadro dışı) listesi (V4.1): 1 Temmuz'da pakete göre kulüpte olan ama kadro planına (squadSize) sığmayan gerçek oyuncular.
+   * `players` dizisinde ve `squad` içinde değildir (U19 gibi); sözleşmeli ve maaşlıdır (`wageBill` sayar), `clubId` = bu kulüp. Kadro
+   * sınırına, maça, kayda sayılmaz. A takıma `youth/reserve.ts promoteReserve` ile çıkar (yeni kimlik), YZ kulübü fazlasını
+   * sezon devrinde erit (`reserveNewSeason`).
+   */
+  reserve: Player[];
   tactic: Tactic;
   history: ClubSeasonLine[];
   /** Menajerin kimliği (`managers`); koltuk boşsa ya da kulübü kullanıcı yönetiyorsa null. */
@@ -630,11 +724,47 @@ export interface Club {
    */
   euro: PlayerId[];
   /**
+   * Lig kayıt listesi (V4.1 / A1.2, şema 19, isteğe bağlı): ligin kuralında yetişmiş oyuncu kotalı liste varsa (ör. 25
+   * kişi, en az 8 yetişmiş) ligde yalnızca bu oyuncular ve liste dışı gençler oynar. Yoksa ya da boşsa kısıt yoktur.
+   */
+  lg?: PlayerId[];
+  /**
    * Sahada gösterilen oyun: tam motorla oynanan son maçlarda herkesin görebildiği [diziliş, pres, pas oyunu]
    * üçlüleri (eskiden yeniye; pas oyunu oynanan uzun top payından sınıflanır: 1 kısa, 2 karışık, 3 uzun).
    * Rakip hocalar maç önü tahminini talimattan değil buradan kurar (career/observe.ts). Hoca değişince sıfırlanır.
    */
   shown: number[];
+  /** Kulübün kalıcı transfer ve altyapı kimliği (şema 19, C8): hoca değişse de kulüpte kalır. */
+  ident: ClubIdent;
+  /**
+   * V4.1 (T1): tamamlanmış son üç sezonun bonservis satış ve alım toplamı, en yeni başta [satış, alım, satış, alım,
+   * satış, alım] (`transfer/economy.ts`); YZ harcama tavanı ve kimlik kayması okur. Eski kayıtta boş.
+   */
+  trade?: number[];
+}
+
+/**
+ * Kulüp kimliği (`transfer/identity.ts`). `transfer`: 0 genç alıp geliştirip satar, 1 hazır yıldız alır (şampiyonluk
+ * ister), 2 yerli çekirdeği korur, 3 düşük bütçeyle ligde kalmaya çalışır. `youth`: altyapıya güven 1..5.
+ * `profile`: altyapının ürettiği oyuncu: 0 dengeli, 1 savunma, 2 oyun kurucu, 3 hücum.
+ */
+export interface ClubIdent {
+  transfer: number;
+  youth: number;
+  profile: number;
+}
+
+/**
+ * Hocanın bir rakipten öğrendiği (C6): türü `MEMO` (career/coachStyle.ts), değeri, öğrendiği gün ve güveni (0..100).
+ * `coach`: o maçta rakibi yöneten (menajer kimliği; kullanıcı -2, menajersiz -1); rakibin hocası değişince bulgu zayıflar.
+ */
+export interface CoachMemo {
+  club: ClubId;
+  coach: number;
+  day: Day;
+  kind: number;
+  value: number;
+  conf: number;
 }
 
 export interface WatchEntry {
@@ -722,6 +852,20 @@ export interface Manager {
   risk: number;
   patience: number;
   adapt: number;
+  /**
+   * Hocanın kulüpten kulübe taşıdığı anlayış (şema 19, C6; `career/coachStyle.ts`): ikinci tercih diziliş ailesi
+   * (FORMATIONS indeksi), savunma hattı 1..3, gençlere güven 1..5, rotasyon eğilimi 1..5 ve oyuncu değiştirme eğilimi
+   * (1 geç ve az … 5 erken ve çok).
+   */
+  alt: number;
+  line: number;
+  youth: number;
+  rotation: number;
+  subs: number;
+  /** Rakiplerden öğrendikleri (en yeni sonda; rakip başına en çok iki bulgu ve bir tepki). */
+  memo: CoachMemo[];
+  /** Tam motorla yönettiği son maçlardaki ilk oyuncu değişikliği dakikaları (herkesin gördüğü; değişiklik yoksa 0). */
+  subMins: number[];
   clubId: ClubId | null;
   /** Şimdiki görevine (ya da boşta kalmaya) başladığı gün. */
   since: Day;
@@ -852,6 +996,17 @@ export interface CupRound {
   ties: CupTie[];
 }
 
+/**
+ * Kıta kupasında play-off turundan önceki ön tur (V4.1 / D9.2): fikstürlerinin `round` değeri −1, −2 … (oynanış
+ * sırasıyla). Kura tur günü yaklaşmadan, önceki ön tur bitince çekilir; en güçlüler (itibar sırası) bay geçer.
+ */
+export interface PreRound extends CupRound {
+  /** Bu turda kuraya ilk kez giren kulüpler. */
+  enter: ClubId[];
+  /** Turda oynanacak eşleşme sayısı (kuradan önce bilinir; fikstür yer tutucuları bu kadardır). */
+  size: number;
+}
+
 export interface CupGroup {
   clubs: ClubId[];
   table: TableRow[];
@@ -879,6 +1034,18 @@ export interface Cup {
   /** Lig aşamasından önceki çift maçlı ön eleme turu (fikstürlerinin `round` değeri 0); yoksa null. */
   qual: CupRound | null;
   rounds: CupRound[];
+  /**
+   * Play-off turundan önceki ön turlar (V4.1 / D9.2, kıta havuzlu dünyada), oynanış sırasıyla; yoksa alan yok. Ön tur
+   * varken play-off kurası ön turlar bitince çekilir: `wait` play-off'a doğrudan girenler, `champs` şampiyonlar yolu.
+   */
+  pre?: PreRound[];
+  wait?: ClubId[];
+  champs?: ClubId[];
+  /**
+   * Üst kupanın ön turlarında elenip bu kupaya düşecek kulüp sayısı (V4.1 / D9.2): `wait` varsa play-off'a, yoksa
+   * doğrudan lig aşamasına girerler. Yoksa alan yok.
+   */
+  late?: number;
   /** Kupayı kazanan; final oynanana kadar -1. */
   winner: ClubId;
   /** Bu kupada kaç sarı kartın bir maç ceza getirdiği (o sezonun kuralı). */
@@ -904,6 +1071,11 @@ export interface Fixture {
   att: number;
   /** Goller, düz üçlüler hâlinde: dakika, oyuncu, taraf (0 ev, 1 deplasman; +2 penaltı, +4 kendi kalesine). */
   goals: number[];
+  /**
+   * Ertelenen lig maçının asıl günü (V4.1 / D9.4, şema 19, isteğe bağlı): kulüplerden birinin kupa maçı en kısa dinlenme
+   * süresini bozduğu için maç `day` gününe alındı. Ertelenmemiş maçta yoktur.
+   */
+  orig?: Day;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -960,6 +1132,16 @@ export interface Offer {
   rivals: RivalBid[];
   day: Day;
   status: OfferStatus;
+  /** V4: satıcının yanıt anındaki açılış talebi (gizli kabul sınırı değil); yanıt yoksa alan yok. */
+  ask?: Money;
+  /** V4: satıcının yanıt gerekçeleri (`PRICE_REASONS` indeksleri, transfer/pricing.ts). */
+  why?: number[];
+  /**
+   * V4.1 (T2, D10.2): kullanıcının alımında oyuncuyla anlaşıldıktan sonraki sağlık kontrolü raporu [bulgu (1 hafif, 2 ciddi,
+   * 3 kaldı), bulgu bitleri (`MED_FLAG`), yeniden yapılandırma denendi mi (0/1)]. Rapor açıkken imza kullanıcının kararını
+   * bekler (imzala, yeniden yapılandır, vazgeç); para imzadan önce el değiştirmez. Temiz raporda alan yazılmaz.
+   */
+  med?: number[];
 }
 
 export type TransferKind = 'transfer' | 'free' | 'release' | 'youth' | 'retire' | 'loan' | 'loanEnd';
@@ -981,6 +1163,22 @@ export interface Installment {
   amount: Money;
   /** Kalan taksit sayısı. */
   left: number;
+  /** Taksitin bağlı olduğu oyuncu (V4 ödeme defteri için; eski kayıtlarda yok). */
+  player?: PlayerId;
+}
+
+/**
+ * Ödeme defterinin kalemi (V4): kulüpler arası her bonservis ödemesi tek satırdır; ödeyenin gideri ile alacaklının
+ * geliri aynı gün, aynı tutarla yazılır. `kind`: 0 peşinat, 1 taksit, 2 başarı (maç sayısı) bonusu, 3 sonraki satış
+ * payı, 4 kiralama bedeli, 5 satın alma opsiyonu, 6 dünya dışına ödenen bedel. Dünya dışı taraf −1.
+ */
+export interface TransferPayment {
+  day: Day;
+  payer: number;
+  payee: number;
+  player: PlayerId;
+  kind: number;
+  amount: Money;
 }
 
 /** Koşullu madde: 0 sonraki satış payı (value = %), 1 maç sayısı bonusu (value = tutar, left = kalan maç). */
@@ -992,6 +1190,43 @@ export interface DealClause {
   to: ClubId;
   value: number;
   left: number;
+}
+
+/**
+ * Planlı geçiş (şema 19): bugün anlaşılmış, ileri bir günde gerçekleşecek transfer ya da kiralama. Üç tarih ayrıdır:
+ * `agreed` anlaşma günü, `join` oyuncunun kulübe katıldığı gün (para ve sözleşme o gün işler), `eligible` maçta
+ * oynama hakkının başladığı gün (`join` ya da sonrası). Geçiş `join` günü sabahı, o günün maçlarından önce ve tam
+ * bir kez gerçekleşir; koşulları tutmuyorsa (oyuncu artık satıcıda değil, yabancı sınırı dolu) düşer.
+ * `origin`: 0 oyun içi anlaşma (transfer dönemi kapalıyken), 1 veri paketindeki gerçek takvim (yalnız "gerçek
+ * takvimi izle" seçeneğiyle). `est`: gün ya da bedel kaynakta yok, tahmin.
+ */
+export interface PlannedMove {
+  id: number;
+  player: PlayerId;
+  /** Anlaşma günündeki sahibi kulüp; serbest oyuncuda null. */
+  from: ClubId | null;
+  to: ClubId;
+  kind: 'transfer' | 'loan';
+  agreed: Day;
+  join: Day;
+  eligible: Day;
+  deal: DealTerms;
+  /** Oyuncunun yeni sözleşmesi (kiralamada null); null ise geçiş günü olağan şartlar üretilir. */
+  terms: ContractTerms | null;
+  /** Anlaşma günü alıcının transfer bütçesinden ayrılan tutar (geçişte ya da düşüşte geri yazılır). */
+  reserved: Money;
+  /** Bedel geçiş günü oyuncunun piyasa değerinden hesaplanır (gerçek takvimde bedeli açıklanmamış geçiş). */
+  feeAtJoin: boolean;
+  /** Kiralamanın son günü (kiralama değilse 0). */
+  until: Day;
+  origin: number;
+  est: boolean;
+  /**
+   * Tarihli katman işlemi (V8): `return` kiralık oyuncu `join` gününde sahibine döner (`to` = sahibi), `exit` oyuncu satılıp oyun dünyasından
+   * ayrılır (`to` = `from`; bedel satan kulübe yazılır), `release` sözleşmesi bitip serbest kalır (`to` = `from`). Yoksa olağan transfer/kiralama.
+   * Eski kayıtlarda alan yoktur (tolere edilir).
+   */
+  act?: 'return' | 'exit' | 'release';
 }
 
 export interface TransferState {
@@ -1007,6 +1242,56 @@ export interface TransferState {
   clauses: DealClause[];
   /** Emsal bedellerden doğan mevki grubu çarpanları (GROUP sırasıyla; 1 = nötr). */
   heat: number[];
+  /** V4: mevki grubu başına emsal sayısı (haftalık sönümlenir); yoksa 0 sayılır. */
+  heatN?: number[];
+  /**
+   * V4.1 (B4.2): emsal kapsamları, müsabaka × mevki grubu ve ülke × mevki grubu düz dizileri (satıcının ligi ve ülkesi;
+   * `player/value.ts scopedHeat`) ve söndürülmüş emsal sayıları. Eski kayıtta yoktur (kapsamda emsal yok sayılır).
+   */
+  heatComp?: number[];
+  heatCompN?: number[];
+  heatNat?: number[];
+  heatNatN?: number[];
+  /** V4.1: oyuncuların değer kaydının (`Player.vh`) yazıldığı gün; yoksa kayıt açıklanmaz. */
+  vhDay?: Day;
+  /** V4.1: oyuncu sakatlık kayıtlarının (`Player.inj`) bağlı olduğu sezon; yoksa kayıt yok sayılır, ilk sakatlıkta yazılır. */
+  injSeason?: number;
+  /**
+   * V4.1 / P1c-3: dünyanın kulüplü oyuncularının CA dağılımı (×100; `valueModel.anchorKnots` binde-yüzdelik düğümleri):
+   * kariyer başında (`caQBase`) ve bu hafta (`caQNow`). Değerlemenin para ölçeği çapası (`player/value.ts caShiftTable`).
+   * Eski kayıtta yoktur: ilk haftalık ölçümde o günün dağılımı başlangıç sayılır.
+   */
+  caQBase?: number[];
+  caQNow?: number[];
+  /**
+   * V8: mevki kıtlığı çarpanı (mevki grubu sırasıyla, ×1000 tam sayı): grubun nitelikli oyuncu arzının kulüplerin kadro ihtiyacına
+   * oranı, gruplar arası ağırlıklı ortalamaya göre (haftalık, `player/value.ts updateCaAnchor`). Yoksa 1 (nötr).
+   */
+  scarcity?: number[];
+  /** V4.1: o günün emsal çarpanları ([dünya, lig, lig sayısı, ülke, ülke sayısı]; 4 basamak), değer kaydının pazar payı için. */
+  vhHeat?: number[][];
+  /** V4: bu sezonun kulüpler arası bonservis ödemeleri (bkz. `TransferPayment`); yoksa boş. */
+  book?: TransferPayment[];
+  /** Planlı geçişler (şema 19), katılma gününe göre değil anlaşma sırasına göre. */
+  moves: PlannedMove[];
+  nextMoveId: number;
+  /**
+   * Hafif kıta kulüplerinin yetişkin takviyesi (şema 19, C8): sezon başına bir satır, `LIGHT_STRIDE` sayılık
+   * [sezon, takviye sayısı, CA toplamı, yaş toplamı, haftalık maaş toplamı, değer toplamı, (CA − kulüp düzeyi)
+   * toplamı, dünya içinden gelen]. Takviyeler dünya dışı pazardan gelir (bonservis ödenmez); `transfers/identity.ts`.
+   */
+  light: number[];
+  /**
+   * V4.1 (T1): hafif kulüp takviyesinin bedelleri, sezon başına bir satır [sezon, dünya dışına ödenen bonservis toplamı,
+   * dünya içinden bonservisle gelen oyuncu sayısı, onların bonservis toplamı] (`transfer/identity.ts`). Eski kayıtta boş.
+   */
+  lightFee?: number[];
+  /**
+   * V4.1 (T2, C8.2): YZ transfer kararlarının gerekçesi, satır başına `WHY_STRIDE` sayı [oyuncu, paketlenmiş kod: alan
+   * kulüp, alım/satış gerekçesi, parametre] (`transfer/squadPlan.ts`; yalnız kulübünde duran son bir yılın gelişleri, en çok `WHY_MAX`).
+   * Eski kayıtta boş.
+   */
+  why?: number[];
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1131,6 +1416,87 @@ export interface Journalist {
   club: number;
   /** Menajere güveni 0..100. */
   trust: number;
+  /** Uzmanlık (şema 19; career/pressDesk.ts `BEAT`): 0 kulüp muhabiri, 1 transfer takipçisi, 2 taktik yorumcu, 3 ulusal gazeteci. */
+  beat: number;
+  /** Kaynaklarının olduğu (yakın olduğu) kulüp; yoksa -1. O kulüple ilgili haberi tahmin değil, doğrulanmış haberdir. */
+  near: number;
+  /** Sonucu belli olan iddialarının sayısı ve bunlardan doğru çıkanlar. */
+  claims: number;
+  hits: number;
+}
+
+/**
+ * Transfer haberi (şema 19): bir oyuncu için kullanıcının kulübünü ilgilendiren, motorun gerçek transfer durumundan
+ * (teklifler, planlı geçişler, kısa liste) türetilen öykü. Aşamalar `career/pressDesk.ts` `STAGE` sırasıyladır.
+ */
+export interface TransferStory {
+  id: number;
+  player: PlayerId;
+  /** 0 kullanıcı alıyor, 1 kullanıcı satıyor. */
+  dir: number;
+  /** Karşı kulüp; serbest oyuncuda -1. */
+  club: number;
+  /** Bağlı teklif (`Offer.id`); söylenti aşamasında -1. */
+  offer: number;
+  /** Kiralama mı (bonservisli transfer değil). */
+  loan: boolean;
+  stage: number;
+  /** Bir önceki aşama; yoksa -1. */
+  was: number;
+  /** Geçilen aşamalar (bit maskesi: 1 << aşama). */
+  path: number;
+  /** Öykünün başladığı ve son aşama değişikliğinin günü. */
+  day: Day;
+  at: Day;
+  /** Haberi izleyen gazeteci. */
+  journalist: number;
+  /** Haber doğrulanmış mı (yoksa gazetecinin iddiasıdır). */
+  sure: boolean;
+  /** Bu öykünün haber akışındaki kaydı (`NewsItem.id`); yoksa -1. */
+  news: number;
+  /** Menajerin basındaki son tutumu: -1 sorulmadı, 0 yalanladı, 1 yorum yok, 2 doğruladı; hangi aşamada soruldu (-1 sorulmadı). */
+  said: number;
+  asked: number;
+  /** Gazetecinin tahmini: -1 yok, 0 "olmaz", 1 "olur". Söylentinin iddia durumu: 0 iddia değil, 1 sonucu bekliyor, 2 sonuçlandı. */
+  guess: number;
+  rumour: number;
+  /** Gerçekleşmediyse nedeni (`COLLAPSE`); değilse -1. */
+  why: number;
+  /** Kapandığı gün; açıksa -1. */
+  closed: Day;
+}
+
+/**
+ * Basın önünde verilen açık söz / hedef (şema 19; `career/pressDesk.ts` `VOW`): 0 oyuncuya süre, 1 transfer, 2 lig sırası.
+ * Sonucu gerçek olaylardan okunur; tutulmazsa sözü alan gazeteci sorar, soru geçiştirilirse bedel büyür.
+ */
+export interface PressVow {
+  id: number;
+  kind: number;
+  journalist: number;
+  /** İlgili oyuncu; yoksa -1. */
+  player: number;
+  made: Day;
+  /** Son gün (transfer, lig); oyuncuya süre sözünde kalan maç sayısı `left` belirleyicidir. */
+  due: Day;
+  /** Hedef: lig sırası ya da söz verilen maç sayısı. */
+  target: number;
+  /** Söz anındaki ölçü (oyuncunun o sezonki dakikası). */
+  base: number;
+  /** Oyuncunun oynayabilir durumda olduğu maçlardan kalan hak. */
+  left: number;
+  /** 0 bekliyor, 1 tutuldu, 2 tutulmadı, 3 düştü, 4 tutulmadı ve soru geçiştirildi (kapandı). */
+  state: number;
+  /** Oynayamama gerekçesi (0 sakatlık, 1 ceza, 2 milli takım); yoksa -1. */
+  excuse: number;
+  /** Takip sorusunun kaç kez sorulduğu ve kaç kez geçiştirildiği. */
+  asked: number;
+  dodged: number;
+  /** Takip sorusuna verilen son yanıt (ton); yoksa -1. */
+  reply: number;
+  /** Sonuçlandığı gün; açıksa -1. Zincir kapandı mı (takip sorusu yanıtlandı ya da süresi doldu). */
+  settled: Day;
+  done: boolean;
 }
 
 /** Basın önünde verilen söz: oyuncu `due` gününe kadar bir maça ilk 11'de çıkacak. */
@@ -1177,7 +1543,16 @@ export interface Media {
   follow: PressMemory[];
   /** Kaptanın ilk 11 takibi: oynayabilir durumdayken üst üste kaç maç ilk 11'e alınmadı, en son ne zaman başladı. */
   bench: { player: number; missed: number; since: Day; asked: number };
+  /** Transfer haberleri (şema 19): açık olanlar ve son kapananlar (en çok `MAX_PRESS_STORIES`). */
+  stories: TransferStory[];
+  /** Açık sözler ve hedefler (şema 19): bekleyenler ve son sonuçlananlar (en çok `MAX_PRESS_VOWS`). */
+  vows: PressVow[];
+  /** Haber ve söz kimlikleri için sayaç. */
+  nextDeskId: number;
 }
+
+export const MAX_PRESS_STORIES = 24;
+export const MAX_PRESS_VOWS = 16;
 
 /** Takım konuşması: hangi maç için hangi anlarda konuşuldu (bit: 1 maç önü, 2 devre arası, 4 maç sonu). */
 export interface TeamTalkState {

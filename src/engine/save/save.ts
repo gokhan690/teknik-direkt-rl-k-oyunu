@@ -6,11 +6,13 @@
  * dizisine `vN → vN+1` adımı eklenir. Durum düz veridir; her üst düzey alan bir parçadır.
  */
 
-import { coachTraits } from '../career/coach';
+import { coachStyle, coachTraits } from '../career/coach';
+import { identFor, rankShares } from '../transfer/identity';
 import { canonicalParse, canonicalStringify, hashHex } from '../core/hash';
 import { fromYmd, toYmd, type Day } from '../core/gameDate';
 import { DEFAULT_PACK } from '../datapack/defaultPack';
-import { packDataInfo, packRules, packSquadTeams, type DataPack, type PackRules, type PackSquadPlayer } from '../datapack/schema';
+import { neutraliseSourceList, neutralisePlayers } from './neutralSources';
+import { packDataInfo, packRules, packSquadTeams, renamePackSources, type DataPack, type PackRules, type PackSquadPlayer } from '../datapack/schema';
 import { createTable } from '../comp/table';
 import { annualIncome } from '../finance/income';
 import { ownerKind } from '../finance/owner';
@@ -25,7 +27,7 @@ import { rateOf, wageSteps } from '../world/dealCost';
 import { playerDataOf } from '../world/packData';
 
 export const SAVE_FORMAT = 'tdsave';
-export const SCHEMA_VERSION = 18;
+export const SCHEMA_VERSION = 19;
 /** Açılabilen en eski şema sürümü. Daha eskisi `save.tooOld` ile reddedilir (v1 = Faz 0 iskeleti). */
 export const MIN_SUPPORTED_VERSION = 2;
 
@@ -233,6 +235,9 @@ function v12to13(chunks: SaveChunks): SaveChunks {
   return {
     ...chunks,
     players: (chunks.players as Raw[]).map((p) => ({ ...p, caps: 0, intGoals: 0 })),
+    // U19 kadroları (v5'ten beri) da oyuncu kaydıdır: milli sayaçlar onlara da eklenir (W1b: eksik kalınca terfi eden
+    // gencin `caps` alanı tanımsız kalıyor, değeri NaN oluyordu).
+    clubs: (chunks.clubs as Raw[]).map((c) => (Array.isArray(c.u19) ? { ...c, u19: (c.u19 as Raw[]).map((y) => ({ ...y, caps: 0, intGoals: 0 })) } : c)),
     intl: { season: 0, table: [], fixtures: [], squads: [], history: [], called: false },
     sim: { ...sim, records: [], monthAwards: [], user: { ...(sim.user as Raw), history: [] } },
   };
@@ -813,7 +818,160 @@ function v17to18(chunks: SaveChunks): SaveChunks {
   };
 }
 
-export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14, v14to15, v15to16, v16to17, v17to18];
+/**
+ * v18 → v19 (V4): planlı geçişler (`transfers.moves`, boş başlar), gerçek takvim seçeneği (`meta.realCalendar`; eski
+ * kariyerde kapalıdır: başlangıçtan sonraki gerçek geçişler süren kariyere sonradan dayatılmaz). Oyuncular,
+ * alışkanlıklar, kişilikler, sözleşmeler ve transfer geçmişi olduğu gibi kalır; hiçbiri yeniden üretilmez.
+ * Kayıttaki paketin eski kaynak kimlikleri nötr kimliklere eşlenir.
+ */
+function v18to19(chunks: SaveChunks): SaveChunks {
+  const meta = chunks.meta as Raw;
+  const counted = intlCountsV19(chunks);
+  const transfers = chunks.transfers as Raw;
+  // Kendi paketini taşıyan kariyer: V2'den kalan, kişi ya da kulüp adı taşıyan kaynak kimlikleri nötr karşılıklarına çevrilir
+  // (`PACK_SOURCE_ALIASES`). Kayıtların kaynağa bağı korunur; oyuncuların kalıcı kimliği (`data.key`) değişmez.
+  let pack = chunks.pack;
+  if (isRecord(pack)) {
+    pack = deepCopy(pack);
+    renamePackSources(pack);
+    neutraliseSourceList(pack);
+  }
+  // Süren maç: oyuncu sayaçlarına V4'ün dört sayacı (arkaya koşu, koşuda top alma, ceza sahasında pas alma, kaleci çıkışı)
+  // sıfırdan eklenir; oynanmış bölümde sayılmadıkları için geriye dönük doldurulmaz.
+  const live = chunks.live as Raw | null;
+  const padded = live && Array.isArray(live.players)
+    ? {
+        ...live,
+        players: (live.players as Raw[]).map((p) => {
+          const c = Array.isArray(p.c) ? (p.c as number[]).slice() : [];
+          while (c.length < 25) c.push(0);
+          return { ...p, c };
+        }),
+      }
+    : live;
+  return {
+    ...chunks,
+    pack,
+    live: padded,
+    meta: { ...meta, realCalendar: meta.realCalendar === true },
+    transfers: {
+      ...transfers, moves: Array.isArray(transfers.moves) ? transfers.moves : [], nextMoveId: typeof transfers.nextMoveId === 'number' ? transfers.nextMoveId : 1,
+      light: Array.isArray(transfers.light) ? transfers.light : [],
+      // B4: eski kariyerin emsal çarpanı birikmiş emsallerle kurulmuştur; sayısı bilinmez, olgun piyasa sayılır (yeni
+      // emsal ağırlığı düşük kalır, değerler devirde sıçramaz). Ödeme defteri boş başlar.
+      heatN: Array.isArray(transfers.heatN) ? transfers.heatN : ((transfers.heat as number[] | undefined) ?? [1, 1, 1, 1, 1, 1]).map(() => 30),
+      book: Array.isArray(transfers.book) ? transfers.book : [],
+      // T1: hafif lig dışarıdan alım bedeli sayacı boş başlar; kulüplerin üç sezonluk alım-satım özeti (`club.trade`)
+      // isteğe bağlıdır, yoksa boş sayılır.
+      lightFee: Array.isArray(transfers.lightFee) ? transfers.lightFee : [],
+      // T2: YZ transfer gerekçeleri boş başlar (eski işlemlerin gerekçesi bilinmez, üretilmez).
+      why: Array.isArray(transfers.why) ? transfers.why : [],
+    },
+    sim: pressDeskV19(chunks.sim as Raw),
+    // K1: künyedeki kaynak bağlantıları nötr kayda çevrilir (`neutralSources.ts`).
+    // EKONOMI-2: eski kariyerde mevcut sözleşmelerde küme düşme maddesi yoktur (0); yeni imzalarla gelir.
+    players: padRelCut(neutralisePlayers(counted.players as Raw[])),
+    ...withReserve(padU19RelCut(coachAndClubV19(counted, meta.seed as string))),
+  };
+}
+
+/**
+ * v19 küme düşme maddesi (`Contract.relCut`): sözleşme satırına ya da nesnesine 0 (madde yok) eklenir. Anahtarsız satırda
+ * (dizi, `CONTRACT_KEYS` sırası) madde son alandır; zaten tamamsa dokunulmaz. U19 kadrolarının sözleşmesi de aynı.
+ */
+function padRelCut(players: Raw[]): Raw[] {
+  const fixContract = (c: unknown): unknown => {
+    if (Array.isArray(c)) return c.length === CONTRACT_KEYS.length - 1 ? [...c, 0] : c;
+    return isRecord(c) && typeof c.relCut !== 'number' ? { ...c, relCut: 0 } : c;
+  };
+  const fix = (p: Raw): Raw => {
+    if (Array.isArray(p)) {
+      // Anahtarsız oyuncu satırı: sözleşme `PLAYER_KEYS` içindeki yerindedir.
+      const at = PLAYER_KEYS.indexOf('contract');
+      const copy = p.slice();
+      copy[at] = fixContract(copy[at]);
+      return copy as unknown as Raw;
+    }
+    return isRecord(p) && p.contract !== undefined ? { ...p, contract: fixContract(p.contract) } : p;
+  };
+  return players.map(fix);
+}
+
+/** v19 rezerv listesi (`club.reserve`): eski kayıtta boş başlar (yeni alan; var olan kayıt aynen kalır). */
+function withReserve(parts: { managers: unknown; clubs: unknown }): { managers: unknown; clubs: unknown } {
+  return { ...parts, clubs: (parts.clubs as Raw[]).map((c) => (Array.isArray(c.reserve) ? c : { ...c, reserve: [] })) };
+}
+
+function padU19RelCut(parts: { managers: unknown; clubs: unknown }): { managers: unknown; clubs: unknown } {
+  if (!Array.isArray(parts.clubs)) return parts;
+  return { ...parts, clubs: (parts.clubs as Raw[]).map((c) => (Array.isArray(c.u19) ? { ...c, u19: padRelCut(c.u19 as Raw[]) } : c)) };
+}
+
+/**
+ * W1b onarımı: v13 göçü eskiden U19 kadrolarına milli maç/gol sayacı eklemiyordu; o sürümlerden kaydedilmiş kariyerde
+ * U19'dan (ya da oradan terfi etmiş) oyuncunun `caps`/`intGoals` alanı eksik olabilir. Eksik sayaç 0 olur.
+ */
+function intlCountsV19(chunks: SaveChunks): SaveChunks {
+  // Anahtarsız satır (dizi) yalnız listedeki her alan tanımlıyken yazılır: sayaçları zaten vardır, olduğu gibi kalır.
+  const fix = (p: Raw): Raw => (Array.isArray(p) || !isRecord(p) || (typeof p.caps === 'number' && typeof p.intGoals === 'number')
+    ? p
+    : { ...p, caps: typeof p.caps === 'number' ? p.caps : 0, intGoals: typeof p.intGoals === 'number' ? p.intGoals : 0 });
+  return {
+    ...chunks,
+    players: (chunks.players as Raw[]).map(fix),
+    clubs: (chunks.clubs as Raw[]).map((c) => (Array.isArray(c.u19) ? { ...c, u19: (c.u19 as Raw[]).map(fix) } : c)),
+  };
+}
+
+/**
+ * v19 hoca anlayışı (C6) ve kulüp kimliği (C8): eski kayıttaki menajer, yeni menajerle aynı kuralla (kimliğinden ve
+ * kendi adlandırılmış akışından) ikinci diziliş ailesi, hat, gençlere güven, rotasyon ve değişiklik eğilimi alır; hafızası
+ * ve değişiklik geçmişi boş başlar. Kulüp kimliği ligdeki itibar sırasından ve altyapı tesisinden türetilir.
+ */
+function coachAndClubV19(chunks: SaveChunks, seed: string): { managers: unknown; clubs: unknown } {
+  const managers = Array.isArray(chunks.managers)
+    ? (chunks.managers as Raw[]).map((m) => {
+        if (typeof m.subs === 'number' && Array.isArray(m.memo)) return m;
+        return { ...m, ...coachStyle(seed, m.id as number, m.formation as number), memo: [], subMins: [] };
+      })
+    : chunks.managers;
+  const raw = Array.isArray(chunks.clubs) ? (chunks.clubs as Raw[]) : [];
+  const shares = rankShares(raw.map((c) => ({ id: c.id as number, comp: c.comp as number, rep: c.rep as number })));
+  const clubs = Array.isArray(chunks.clubs)
+    ? raw.map((c) => (isRecord(c.ident) ? c : { ...c, ident: identFor(seed, c.id as number, shares.get(c.id as number) ?? 0.5, c.youth as number) }))
+    : chunks.clubs;
+  return { managers, clubs };
+}
+
+/**
+ * v19 basın masası (D10): gazetecilere uzmanlık (çalıştığı yerden: yerel → kulüp muhabiri, ulusal → ulusal gazeteci,
+ * televizyon → transfer takipçisi), yakın olduğu kulüp (yerel muhabirde izlediği kulüp; ötekilerde ilk toplantıda
+ * atanır) ve boş iddia sayaçları; transfer haberleri ve açık sözler boş başlar. Var olan güven, sözler ve hafıza
+ * olduğu gibi kalır.
+ */
+function pressDeskV19(sim: Raw): Raw {
+  const media = sim.media as Raw | undefined;
+  if (!media) return sim;
+  const beats = [0, 3, 1, 2];
+  const journalists = ((media.journalists as Raw[]) ?? []).map((j) => ({
+    ...j,
+    beat: typeof j.beat === 'number' ? j.beat : beats[j.outlet as number] ?? 3,
+    near: typeof j.near === 'number' ? j.near : j.outlet === 0 ? (j.club as number) : -1,
+    claims: typeof j.claims === 'number' ? j.claims : 0,
+    hits: typeof j.hits === 'number' ? j.hits : 0,
+  }));
+  return {
+    ...sim,
+    media: {
+      ...media, journalists,
+      stories: Array.isArray(media.stories) ? media.stories : [],
+      vows: Array.isArray(media.vows) ? media.vows : [],
+      nextDeskId: typeof media.nextDeskId === 'number' ? media.nextDeskId : 1,
+    },
+  };
+}
+
+export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14, v14to15, v15to16, v16to17, v17to18, v18to19];
 
 function deepCopy<T>(value: T): T {
   return canonicalParse(canonicalStringify(value)) as T;
@@ -842,11 +1000,57 @@ const HISTORY_KEYS = ['season', 'clubId', 'scope', 'apps', 'goals', 'assists', '
 const STATS_KEYS = ['apps', 'subs', 'mins', 'goals', 'assists', 'yellows', 'reds', 'ratingSum', 'rated', 'motm', 'cleanSheets', 'shots'] as const;
 const LINE_KEYS = ['club', 'scope', 'comp', 'stats'] as const;
 const CONTRACT_KEYS = [
-  'wage', 'start', 'end', 'role', 'clause', 'signing', 'appFee', 'goalBonus', 'steps', 'wageSeason', 'agentBp', 'option', 'disclosed',
+  'wage', 'start', 'end', 'role', 'clause', 'signing', 'appFee', 'goalBonus', 'steps', 'wageSeason', 'agentBp', 'option', 'disclosed', 'relCut',
 ] as const;
 const STEP_KEYS = ['season', 'wage'] as const;
 const AVAIL_KEYS = ['season', 'league', 'all', 'rated', 'ratingSum'] as const;
 const DEAL_KEYS = ['day', 'from', 'to', 'fee', 'kind', 'value', 'later', 'months', 'bonus', 'sellOn'] as const;
+
+/**
+ * Oyuncu kaydının kendisi de anahtarsız yazılır (şema 19, kodlama değişikliği; durum şekli aynı): 49 alan adı oyuncu
+ * başına ~500 bayt tutuyordu ve havuzlu dünyanın sezon sonu kaydı 20 MB bütçesini aşıyordu. Satır bu listenin
+ * sırasıyla değerlerdir; listede olmayan alanlar (ör. isteğe bağlı `eligible`) varsa satırın son öğesi onları taşıyan
+ * nesnedir. Listedeki bir alanı eksik oyuncu (yalnızca bozuk ya da çok eski durumda olur) nesne olarak kalır, böylece
+ * açılan durum yazılanla birebir aynıdır. Okurken iki biçim de kabul edilir (v19'un önceki kayıtları ve göçler nesne).
+ */
+const PLAYER_KEYS = [
+  'id', 'first', 'last', 'nation', 'birth', 'foot', 'height', 'weight', 'attrs', 'pos', 'hidden', 'ca', 'pa', 'cond', 'sharp',
+  'played', 'away', 'back', 'ill', 'morale', 'form', 'injury', 'susp', 'yellowAcc', 'suspRed', 'clubId', 'contract', 'joined',
+  'value', 'listed', 'forLoan', 'loan', 'pre', 'focus', 'retrain', 'known', 'promise', 'talked', 'wantAway', 'caps', 'intGoals',
+  'stats', 'lines', 'history', 'seasonAvail', 'deals', 'data', 'habits', 'habitTrain',
+] as const;
+const PLAYER_KEY_SET: ReadonlySet<string> = new Set(PLAYER_KEYS);
+
+function toPlayerRow(p: Raw): unknown {
+  for (const k of PLAYER_KEYS) if (p[k] === undefined) return p;
+  const row: unknown[] = PLAYER_KEYS.map((k) => p[k]);
+  const extra: Raw = {};
+  let extras = 0;
+  for (const k of Object.keys(p).sort()) {
+    if (PLAYER_KEY_SET.has(k) || p[k] === undefined) continue;
+    extra[k] = p[k];
+    extras++;
+  }
+  if (extras > 0) row.push(extra);
+  return row;
+}
+
+function fromPlayerRow(value: unknown): unknown {
+  if (!Array.isArray(value)) return value;
+  const n = PLAYER_KEYS.length;
+  if (value.length !== n && value.length !== n + 1) corrupt('players.row');
+  const out: Raw = {};
+  if (value.length === n + 1) {
+    const extra = value[n] as unknown;
+    if (!isRecord(extra)) corrupt('players.row');
+    for (const k of Object.keys(extra)) {
+      if (PLAYER_KEY_SET.has(k)) corrupt('players.row');
+      out[k] = extra[k];
+    }
+  }
+  PLAYER_KEYS.forEach((k, i) => { out[k] = value[i]; });
+  return out;
+}
 
 /** Nesneyi anahtar listesinin sırasıyla diziye çevirir (eksik alan null); nesne değilse olduğu gibi bırakır. */
 function toRow(keys: readonly string[], value: unknown): unknown {
@@ -854,11 +1058,12 @@ function toRow(keys: readonly string[], value: unknown): unknown {
 }
 
 /** `toRow`un tersi: dizi değilse olduğu gibi bırakır; uzunluğu tutmayan dizi bozuk kayıttır. */
-function fromRow(keys: readonly string[], value: unknown, path: string): unknown {
+function fromRow(keys: readonly string[], value: unknown, path: string, legacyTail = false): unknown {
   if (!Array.isArray(value)) return value;
-  if (value.length !== keys.length) corrupt(path);
+  // `legacyTail` (yalnız eski sürüm örneklerini açan test yardımcısı): son alan sonradan eklenmiştir, eksikse 0 sayılır.
+  if (value.length !== keys.length && !(legacyTail && value.length === keys.length - 1)) corrupt(path);
   const out: Raw = {};
-  keys.forEach((k, i) => { out[k] = value[i]; });
+  keys.forEach((k, i) => { out[k] = i < value.length ? value[i] : 0; });
   return out;
 }
 
@@ -867,7 +1072,7 @@ const mapList = (value: unknown, fn: (item: unknown) => unknown): unknown => (Ar
 /** Oyuncu listeleri: `players` parçası ve kulüplerin U19 kadroları (aynı oyuncu kaydı). */
 function eachPlayerList(chunks: Record<string, unknown>, fn: (players: unknown) => void): void {
   fn(chunks.players);
-  if (Array.isArray(chunks.clubs)) for (const c of chunks.clubs as unknown[]) if (isRecord(c)) fn(c.u19);
+  if (Array.isArray(chunks.clubs)) for (const c of chunks.clubs as unknown[]) if (isRecord(c)) { fn(c.u19); fn(c.reserve); }
 }
 
 /**
@@ -876,13 +1081,15 @@ function eachPlayerList(chunks: Record<string, unknown>, fn: (players: unknown) 
  */
 export function expandPlayerRows(chunks: SaveEnvelope['chunks']): SaveEnvelope['chunks'] {
   const copy = deepCopy<SaveEnvelope['chunks']>(chunks);
-  eachPlayerList(copy as Record<string, unknown>, unpackPlayers);
+  eachPlayerList(copy as Record<string, unknown>, (players) => unpackPlayers(players, true));
   return copy;
 }
 
 function packPlayers(players: unknown): void {
   if (!Array.isArray(players)) return;
-  for (const p of players as Raw[]) {
+  const list = players as unknown[];
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i];
     if (!isRecord(p)) continue;
     p.history = mapList(p.history, (h) => toRow(HISTORY_KEYS, h));
     p.stats = toRow(STATS_KEYS, p.stats);
@@ -890,11 +1097,30 @@ function packPlayers(players: unknown): void {
     if (isRecord(p.contract)) p.contract = toRow(CONTRACT_KEYS, { ...p.contract, steps: mapList(p.contract.steps, (s) => toRow(STEP_KEYS, s)) });
     p.seasonAvail = toRow(AVAIL_KEYS, p.seasonAvail);
     p.deals = mapList(p.deals, (d) => toRow(DEAL_KEYS, d));
+    list[i] = toPlayerRow(p);
   }
 }
 
-function unpackPlayers(players: unknown): void {
+/** Oyuncu kayıtlarını satırdan nesneye açar (alt kayıtlar olduğu gibi kalır). */
+function unpackPlayerRecords(players: unknown): void {
   if (!Array.isArray(players)) return;
+  const list = players as unknown[];
+  for (let i = 0; i < list.length; i++) list[i] = fromPlayerRow(list[i]);
+}
+
+/**
+ * Parçaların, oyuncu kayıtları nesneye açılmış (alt kayıtları anahtarsız kalmış) bir kopyası: alt kayıt biçimini
+ * sınayan testler içindir.
+ */
+export function expandPlayerRecords(chunks: SaveEnvelope['chunks']): SaveEnvelope['chunks'] {
+  const copy = deepCopy<SaveEnvelope['chunks']>(chunks);
+  eachPlayerList(copy as Record<string, unknown>, unpackPlayerRecords);
+  return copy;
+}
+
+function unpackPlayers(players: unknown, legacy = false): void {
+  if (!Array.isArray(players)) return;
+  unpackPlayerRecords(players);
   for (const p of players as Raw[]) {
     if (!isRecord(p)) continue;
     p.history = mapList(p.history, (h) => fromRow(HISTORY_KEYS, h, 'players.history'));
@@ -903,8 +1129,10 @@ function unpackPlayers(players: unknown): void {
       const l = fromRow(LINE_KEYS, raw, 'players.lines');
       return isRecord(l) ? { ...l, stats: fromRow(STATS_KEYS, l.stats, 'players.lines.stats') } : l;
     });
-    const c = fromRow(CONTRACT_KEYS, p.contract, 'players.contract');
-    p.contract = isRecord(c) ? { ...c, steps: mapList(c.steps, (s) => fromRow(STEP_KEYS, s, 'players.contract.steps')) } : c;
+    const c = fromRow(CONTRACT_KEYS, p.contract, 'players.contract', legacy);
+    p.contract = isRecord(c)
+      ? { ...c, steps: mapList(c.steps, (s) => fromRow(STEP_KEYS, s, 'players.contract.steps')), relCut: typeof c.relCut === 'number' ? c.relCut : 0 }
+      : c;
     p.seasonAvail = fromRow(AVAIL_KEYS, p.seasonAvail, 'players.seasonAvail');
     p.deals = mapList(p.deals, (d) => fromRow(DEAL_KEYS, d, 'players.deals'));
   }
@@ -1028,6 +1256,8 @@ function nullableRec(value: unknown, path: string): Record<string, unknown> | nu
 export function deserializeGame(input: unknown): GameState {
   assertEnvelope(input);
   const { chunks } = migrateEnvelope(input);
+  // Rezerv listesi sonradan eklenmiş isteğe bağlı alandır: yoksa (şema 19'un önceki yapıları) boş sayılır.
+  if (Array.isArray(chunks.clubs)) for (const c of chunks.clubs as unknown[]) if (isRecord(c) && !Array.isArray(c.reserve)) c.reserve = [];
   eachPlayerList(chunks, unpackPlayers);
 
   const meta = rec(chunks.meta, 'meta');
@@ -1076,12 +1306,15 @@ export function deserializeGame(input: unknown): GameState {
       packId: str(meta.packId, 'meta.packId'),
       managerName: str(meta.managerName, 'meta.managerName'),
       startDay: num(meta.startDay, 'meta.startDay'),
+      realCalendar: meta.realCalendar === true,
       data: {
         version: str(rec(meta.data, 'meta.data').version, 'meta.data.version'),
         date: typeof rec(meta.data, 'meta.data').date === 'string' ? (rec(meta.data, 'meta.data').date as string) : '',
         gen: num(rec(meta.data, 'meta.data').gen, 'meta.data.gen'),
         rules: Array.isArray(rec(meta.data, 'meta.data').rules) ? (rec(meta.data, 'meta.data').rules as PackRules[]) : null,
       },
+      // Yerel kalibrasyon katmanıyla kurulan kariyerin kipi ve özeti (isteğe bağlı; eski ve katmansız kayıtta yoktur).
+      ...(isRecord(meta.calib) && typeof meta.calib.kip === 'string' && typeof meta.calib.digest === 'string' ? { calib: { kip: meta.calib.kip, digest: meta.calib.digest } } : {}),
     },
     pack: nullableRec(chunks.pack, 'pack'),
     today: num(sim.today, 'sim.today'),

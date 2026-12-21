@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useGame, useQuery } from '../store';
 import { OvrBadge, PosTag } from '../ui/badges';
 import { Sheet } from '../ui/Sheet';
+import { joinName, ShortName } from '../ui/ShortName';
 import { Loading, SectionTitle } from '../ui/SubHeader';
 import { Segment } from '../ui/Tabs';
 
@@ -80,7 +81,7 @@ export function Training() {
             {view.summary.map((row) => (
               <li key={row.id} className="flex min-h-11 items-center justify-between gap-2 px-3 text-[14px]">
                 <span className="min-w-0 truncate">
-                  <span className="text-muted">{row.first.charAt(0)}.</span> {row.last}
+                  <ShortName first={row.first} last={row.last} />
                 </span>
                 <span className={`shrink-0 tabular-nums ${row.delta > 0 ? 'text-tier-3' : 'text-danger'}`}>
                   {t(row.delta > 0 ? 'training.summaryUp' : 'training.summaryDown', { count: Math.abs(row.delta) })}
@@ -104,7 +105,7 @@ export function Training() {
               >
                 <PosTag pos={catalog.positions[p.pos]!} line={catalog.posLine[p.pos]!} />
                 <span className="min-w-0 flex-1 truncate text-[15px]">
-                  <span className="text-muted">{p.first.charAt(0)}.</span> {p.last}
+                  <ShortName first={p.first} last={p.last} />
                 </span>
                 <span className="flex shrink-0 flex-col items-end text-[12px] leading-tight">
                   <span className={p.focus === 0 && p.retrain < 0 ? 'text-muted' : 'text-accent'}>
@@ -125,7 +126,7 @@ export function Training() {
           ))}
         </ul>
       </section>
-      <Sheet open={player !== undefined} title={player ? `${player.first} ${player.last}` : ''} onClose={() => setEditing(null)}>
+      <Sheet open={player !== undefined} title={player ? joinName(player.first, player.last) : ''} onClose={() => setEditing(null)}>
         {player && (
           <div className="flex flex-col gap-3 pb-2">
             <p className="text-[13px] text-muted">{t('training.ownFocusHint')}</p>

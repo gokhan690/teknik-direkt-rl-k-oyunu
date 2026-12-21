@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AUDIT_ISSUES, auditPack } from './audit';
 import { DEFAULT_PACK } from './defaultPack';
-import { packSquadTeams, type DataPack } from './schema';
+import { PACK_SOURCE_ALIASES, packJoin, packKeys, packSource, packSquadTeams, renamePackSources, sourceAlias, type DataPack } from './schema';
 
 const clone = (): DataPack => JSON.parse(JSON.stringify(DEFAULT_PACK)) as DataPack;
 const count = (pack: DataPack, kind: (typeof AUDIT_ISSUES)[number]) => auditPack(pack).issueCounts[AUDIT_ISSUES.indexOf(kind)]!;
@@ -56,5 +56,65 @@ describe('veri paketi denetimi', () => {
     expect(auditPack(pack).unconfirmed[index]).toBe(before + 1);
     // Görünen ad bilerek benzetilmiştir: ad alanı teyit sayımına girmez.
     expect(audit.unconfirmed[0]).toBe(0);
+  });
+});
+
+describe('çelişki taraması (V4 A1)', () => {
+  const base = auditPack(DEFAULT_PACK, 5000);
+
+  it('adaşları listeler ama birleştirmez: her kaydın kimliği ayrıdır', () => {
+    const keys = packKeys(DEFAULT_PACK);
+    const namesakes = base.issues.filter((x) => x.kind === 'namesake');
+    expect(namesakes.length).toBe(base.issueCounts[AUDIT_ISSUES.indexOf('namesake')]);
+    expect(new Set(namesakes.map((x) => x.key)).size).toBe(namesakes.length);
+    // Paketin bütün kimlikleri tekildir: adaş iki kayıt tek kişiye indirilmemiştir.
+    expect(new Set(keys.values()).size).toBe(packSquadTeams(DEFAULT_PACK.nations).reduce((n, t) => n + t.players.length, 0));
+    const pack = clone();
+    const [team, other] = pack.nations[0]!.leagues[0]!.teams!;
+    const a = team!.players.find((p) => p.wiki !== undefined && p.born !== undefined)!;
+    other!.players.push({ first: a.first, last: a.last, pos: a.pos, p: a.p, ovr: 55, nat: a.nat, born: a.born! + 3 });
+    expect(count(pack, 'namesake')).toBeGreaterThanOrEqual(count(DEFAULT_PACK, 'namesake') + 2);
+    expect(count(pack, 'duplicate')).toBe(0);
+    const added = packKeys(pack).get(other!.players[other!.players.length - 1]!)!;
+    expect(added).not.toBe(packKeys(pack).get(a));
+  });
+
+  it('doğumla çelişen kariyeri ve çelişen katılış tarihini yakalar', () => {
+    const pack = clone();
+    const team = pack.nations[0]!.leagues[0]!.teams![0]!;
+    const a = team.players.find((p) => p.born !== undefined && !p.move)!;
+    a.car = [{ y: a.born! + 9 }];
+    expect(count(pack, 'birthClash')).toBe(count(DEFAULT_PACK, 'birthClash') + 1);
+    a.car = undefined;
+    a.since = '2024-01-10';
+    a.move = { date: '2026-08-20', src: pack.sources![0]!.id };
+    expect(count(pack, 'joinClash')).toBe(count(DEFAULT_PACK, 'joinClash') + 1);
+  });
+
+  it('katılış günü bilinmeyen kayıt başlangıçta kulübünde sayılır ve tahmin olarak işaretlenir', () => {
+    expect(packJoin({ since: '2026' }, 2026)).toEqual({ date: null, est: true });
+    expect(packJoin({ since: '2025' }, 2026)).toEqual({ date: null, est: false });
+    expect(packJoin({ since: '2026-08-04' }, 2026)).toEqual({ date: '2026-08-04', est: false });
+    expect(packJoin({ since: '2026', move: { date: '2026-08-12', src: 'x' } }, 2026)).toEqual({ date: '2026-08-12', est: false });
+    expect(base.issueCounts[AUDIT_ISSUES.indexOf('joinUnknown')]).toBeGreaterThan(0);
+  });
+
+  it('kaynak kimlikleri ve adları kişi ya da kulüp adı taşımaz; eski kimlik nötr kimliğe çözülür', () => {
+    const blocked = new Set<string>();
+    for (const n of DEFAULT_PACK.nations) for (const name of n.blockedNames ?? []) for (const part of name.toLowerCase().split(/[^a-zçğıöşüâîûéèáàäëïñóòôõøúùćčšžłđ]+/)) if (part.length >= 4) blocked.add(part);
+    for (const src of DEFAULT_PACK.sources ?? []) {
+      expect(src.id, src.id).toMatch(/^[a-z0-9-]+$/);
+      expect(sourceAlias(src.id), src.id).toBeUndefined();
+      for (const part of src.id.split('-')) expect(blocked.has(part), `${src.id}: ${part}`).toBe(false);
+    }
+    // Eski kimlikler depoda yazılı değildir: eşleme özetle kurulur. Gerçek eski kimlikle çözümleme ve göç
+    // `tests/fixtures/kaynakAdsiz.test.ts` içinde, değiştirilmeyen örnek kayıtlarla sınanır.
+    for (const [hash, next] of Object.entries(PACK_SOURCE_ALIASES)) {
+      expect(hash).toMatch(/^[0-9a-f]{16}$/);
+      expect(packSource(DEFAULT_PACK, next)).not.toBeNull();
+    }
+    expect(Object.keys(PACK_SOURCE_ALIASES)).toHaveLength(9);
+    const raw = { sources: [{ id: 'kap-1', name: 'x' }], nations: [{ leagues: [{ teams: [{ players: [{ move: { date: '2026-07-04', src: 'kap-1' } }] }] }] }] };
+    expect(renamePackSources(raw)).toBe(0);
   });
 });

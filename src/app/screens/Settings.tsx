@@ -4,6 +4,7 @@ import { formatBytes } from '../i18n/format';
 import { LANGUAGES, usePrefs, ZOOMS } from '../store/prefs';
 import { AttrBadge } from '../ui/badges';
 import { Button } from '../ui/Button';
+import { NamePackBox } from '../ui/NamePackBox';
 import { ListCard, ListRow } from '../ui/ListRow';
 import { Screen } from '../ui/Screen';
 import { Segment } from '../ui/Tabs';
@@ -88,6 +89,8 @@ export function Settings() {
         <ListCard>
           <ListRow title={t('settings.guide')} subtitle={t('settings.guideHint')} onClick={() => prefs.set({ guideSeen: false })} trailing={prefs.guideSeen ? undefined : t('settings.guideOn')} testId="settings-guide" />
         </ListCard>
+
+        <NamePackBox />
 
         <section>
           <h2 className="mb-2 text-sm font-semibold text-muted">{t('settings.storage')}</h2>

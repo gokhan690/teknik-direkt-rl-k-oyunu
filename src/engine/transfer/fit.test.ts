@@ -8,12 +8,16 @@ import { GROUP_MIN, GROUP_TARGET, groupOf } from '../player/groups';
 import { FORMATIONS } from '../tactics/formations';
 import { newGame, newWorldGame, playUntilSeason } from '../testkit';
 import { squadOf } from '../world/lookup';
-import { candidateScore, squadNeed } from './ai';
-import { formationSlots, groupTargets, passerProfile, runnerProfile, STYLE, styleFit, styleOf } from './fit';
+import { applyStyle } from '../career/managers';
+import { buyProbe, candidateScore, squadNeed, type BuyDecision } from './ai';
+import { formationSlots, groupTargets, passerProfile, PHIL, PHIL_COUNT, philosophies, philosophyProfile, runnerProfile, STYLE, styleFit, styleOf } from './fit';
 import type * as Market from './market';
 import { POLICY } from './policy';
 
 const PO = BALANCE.transfer.policy;
+
+/** Ölçülen sayıları test çıktısına yazar (motor tiplerinde `console` yok). */
+declare const console: { log: (...args: unknown[]) => void };
 
 // Gerçekleşen her YZ alımında alıcının oyun anlayışı ve oyuncunun profili yakalanır (normal oyun akışı).
 interface Seen {
@@ -113,6 +117,27 @@ describe('hocanın oyunu: aday sırası', () => {
     expect(styles.size).toBe(3);
   });
 
+  it('beş oyun anlayışı taktik alanlarından okunur ve birlikte bulunabilir (V4.1 / T3)', () => {
+    const g = newGame('oyun-bes');
+    const club = g.clubs[2]!;
+    const set = (t: Record<string, number>) => {
+      Object.assign(club.tactic, { passing: 2, tempo: 2, counter: 0, pressing: 2, width: 2, focus: 0 }, t);
+      return philosophies(club);
+    };
+    expect(set({})).toEqual([0, 0, 0, 0, 0]);
+    expect(set({ passing: 1, tempo: 1 })[PHIL.possession]).toBe(1);
+    expect(set({ counter: 1 })[PHIL.counter]).toBe(1);
+    expect(set({ pressing: 3 })[PHIL.press]).toBe(1);
+    expect(set({ width: 3 })[PHIL.wings]).toBe(1);
+    expect(set({ focus: 1 })[PHIL.wings]).toBe(1);
+    expect(set({ passing: 3 })[PHIL.direct]).toBe(1);
+    expect(set({ counter: 1, pressing: 3, passing: 3 })).toEqual([0, 1, 1, 0, 1]);
+    // Dünyadaki kulüplerde beşi de görülür.
+    const seen = new Array<number>(PHIL_COUNT).fill(0);
+    for (const c of g.clubs) philosophies(c).forEach((v, i) => { seen[i] = seen[i]! + v; });
+    for (const n of seen) expect(n).toBeGreaterThan(0);
+  });
+
   it('rölanti oynayan takım pres altında pas yapabilen orta sahayı, kontracı takım koşucuyu öne alır; dengeli takım ayırmaz', () => {
     const g = newGame('oyun');
     const club = g.clubs[2]!;
@@ -124,16 +149,19 @@ describe('hocanın oyunu: aday sırası', () => {
         know: 100, best: 0, shortage: true, fit: styleFit(club, p),
       });
 
-    Object.assign(club.tactic, { passing: 1, tempo: 1, counter: 0 });
-    expect(styleFit(club, passer)).toBeGreaterThan(0);
-    expect(styleFit(club, runner)).toBeLessThan(0);
+    // Topa sahip olma (kısa pas, yavaş tempo); baskı, genişlik ve hücum yönü nötr.
+    Object.assign(club.tactic, { passing: 1, tempo: 1, counter: 0, pressing: 2, width: 2, focus: 0 });
+    expect(styleFit(club, passer)).toBeGreaterThan(styleFit(club, runner));
     expect(score(passer)).toBeGreaterThan(score(runner));
 
-    Object.assign(club.tactic, { passing: 3, tempo: 3, counter: 1 });
-    expect(styleFit(club, runner)).toBeGreaterThan(0);
+    // Kontra: merkez orta sahada koşucu aranır (direkt oyun orta sahada ayrıca bir şey aramaz).
+    Object.assign(club.tactic, { passing: 3, tempo: 3, counter: 1, pressing: 2, width: 2, focus: 0 });
+    expect(styleFit(club, runner)).toBeGreaterThan(styleFit(club, passer));
     expect(score(runner)).toBeGreaterThan(score(passer));
 
-    Object.assign(club.tactic, { passing: 2, tempo: 2, counter: 0 });
+    // Hiçbir anlayışı olmayan takım (olağan pas ve tempo, kontra yok, orta baskı ve genişlik, dengeli hücum yönü) ayırmaz.
+    Object.assign(club.tactic, { passing: 2, tempo: 2, counter: 0, pressing: 2, width: 2, focus: 0 });
+    expect(philosophies(club)).toEqual([0, 0, 0, 0, 0]);
     expect(styleFit(club, passer)).toBe(0);
     expect(score(passer)).toBe(score(runner));
   });
@@ -151,9 +179,9 @@ describe('hocanın oyunu: aday sırası', () => {
         know: 100, best: 0, shortage: true, fit: styleFit(club, p),
       });
     expect(score(runner)).toBeGreaterThan(score(passer));
-    // Profilin aranmadığı mevkide (stoper) uygunluk 0.
-    const back = g.players.find((p) => groupOf(p) === 1)!;
-    expect(styleFit(club, back)).toBe(0);
+    // Profilin aranmadığı mevkide (kaleci) uygunluk 0.
+    const keeper = g.players.find((p) => groupOf(p) === 0)!;
+    expect(styleFit(club, keeper)).toBe(0);
   });
 });
 
@@ -164,33 +192,221 @@ describe('normal oyun akışı: dört sezonda YZ alımları', () => {
   // / 0,29 / 0,73; sekiz tohumda 0,22..2,04, ortalama 0,85): etki dünyanın kendi gürültüsünden küçük olduğundan sınama
   // aynı tohumu uygunluk açık ve kapalı oynatıp farkın farkını ölçer (eşli farklar +1,00 / +0,27 / +0,69 / +0,61).
   // Topa sahip olan kulüplerin merkez orta saha alımı bu sürede çok azdır: akıştan ölçülemez, yukarıda aday sırasında doğrulanır.
-  const runnerGap = (): { gap: number; counter: number; rest: number; styles: number } => {
+  // V4.1 / T2: tek tohumun eşli farkı tohuma göre oynadığından iddia birkaç sabit tohumda havuzlanır ('oyun-akis' özgün
+  // tohumdur, ikisi eklendi); fark, havuzlanmış alımların ortalama farkı ve standart hatasından bir güven aralığıyla ölçülür.
+  const SEEDS = ['oyun-akis', 'oyun-akis-t2a', 'oyun-akis-t2b'] as const;
+  interface Run { counter: number[]; rest: number[]; styles: number }
+  const runOnce = (seed: string): Run => {
     seen.length = 0;
-    const g = newWorldGame('oyun-akis', 0, [0, 1, 2, 3, 4, 5]);
+    const g = newWorldGame(seed, 0, [0, 1, 2, 3, 4, 5]);
     playUntilSeason(g, g.season + 4);
     const front = seen.filter((s) => s.group >= 3);
-    const counter = front.filter((s) => s.style === STYLE.counter);
-    const rest = front.filter((s) => s.style !== STYLE.counter);
-    const gap = mean(counter.map((s) => s.runner)) - mean(rest.map((s) => s.runner));
-    return { gap, counter: counter.length, rest: rest.length, styles: new Set(seen.map((s) => s.style)).size };
+    return {
+      counter: front.filter((s) => s.style === STYLE.counter).map((s) => s.runner),
+      rest: front.filter((s) => s.style !== STYLE.counter).map((s) => s.runner),
+      styles: new Set(seen.map((s) => s.style)).size,
+    };
   };
+  const variance = (list: readonly number[]): number => {
+    const m = mean(list);
+    return list.reduce((s, x) => s + (x - m) * (x - m), 0) / Math.max(1, list.length - 1);
+  };
+  /** Kontracı − öbürleri koşucu profili farkı ve standart hatası. */
+  const gapOf = (counter: readonly number[], rest: readonly number[]): { gap: number; se: number } => ({
+    gap: mean(counter) - mean(rest),
+    se: Math.sqrt(variance(counter) / Math.max(1, counter.length) + variance(rest) / Math.max(1, rest.length)),
+  });
 
   it('kontracı kulüplerin aldığı orta saha ve hücum oyuncuları, uygunluk kapalı aynı dünyaya göre belirgin daha koşucudur', () => {
-    const on = runnerGap();
-    expect(on.counter).toBeGreaterThan(100);
-    expect(on.rest).toBeGreaterThan(100);
-    expect(on.gap).toBeGreaterThan(0);
-    // Üç anlayıştan da alım yapan kulüp vardır.
-    expect(on.styles).toBe(3);
     const policy = PO as { styleFit: number };
     const saved = policy.styleFit;
-    policy.styleFit = 0;
-    let off: ReturnType<typeof runnerGap>;
-    try {
-      off = runnerGap();
-    } finally {
-      policy.styleFit = saved;
+    const on: Run[] = [];
+    const off: Run[] = [];
+    for (const seed of SEEDS) {
+      on.push(runOnce(seed));
+      policy.styleFit = 0;
+      try {
+        off.push(runOnce(seed));
+      } finally {
+        policy.styleFit = saved;
+      }
     }
-    expect(on.gap - off.gap).toBeGreaterThan(0.5);
-  }, 480_000);
+    const pool = (runs: Run[]) => gapOf(runs.flatMap((r) => r.counter), runs.flatMap((r) => r.rest));
+    const pOn = pool(on);
+    const pOff = pool(off);
+    const diff = pOn.gap - pOff.gap;
+    const se = Math.sqrt(pOn.se * pOn.se + pOff.se * pOff.se);
+    const paired = SEEDS.map((_, i) => gapOf(on[i]!.counter, on[i]!.rest).gap - gapOf(off[i]!.counter, off[i]!.rest).gap);
+    console.log(`[T2 koşucu] tohum başına eşli fark=${paired.map((x) => x.toFixed(2)).join(' / ')} | havuz açık=${pOn.gap.toFixed(2)}±${pOn.se.toFixed(2)} `
+      + `kapalı=${pOff.gap.toFixed(2)}±${pOff.se.toFixed(2)} fark=${diff.toFixed(2)} (%95 alt sınır ${(diff - 1.96 * se).toFixed(2)}) `
+      + `| alım açık=${on.map((r) => `${r.counter.length}/${r.rest.length}`).join(',')}`);
+    for (const r of on) {
+      expect(r.counter.length).toBeGreaterThan(100);
+      expect(r.rest.length).toBeGreaterThan(100);
+      // Üç anlayıştan da alım yapan kulüp vardır.
+      expect(r.styles).toBe(3);
+    }
+    expect(pOn.gap).toBeGreaterThan(0);
+    // Havuzlanmış iddia: uygunluk açıkken fark kapalıya göre belirgin (0,5'ten büyük ve %95 güven aralığı sıfırın üstünde).
+    expect(diff).toBeGreaterThan(0.5);
+    expect(diff - 1.96 * se).toBeGreaterThan(0);
+  }, 1_800_000);
+});
+
+/**
+ * V4.1 / T3 — karar düzeyi. Aday sırası (`aiBuy`) her kararda hem uygunlukla hem uygunluk olmadan (puan − uygunluk payı)
+ * okunur; aynı kısa listede iki seçim karşılaştırılır. Bu, dünyanın kendi gürültüsünü (kimin alım yaptığı, kimin satıldığı)
+ * dışarıda bırakan eşli bir ölçüdür: her karar kendi karşı olgusuyla eşlenir, yüzlerce karar havuzlanır.
+ */
+describe('karar düzeyi: hocanın oyun anlayışı alım seçimini çevirir (V4.1 / T3)', () => {
+  const SEEDS = ['oyun-akis', 'oyun-akis-t2a', 'oyun-akis-t2b'] as const;
+  const FAMILY = ['topa sahip (pas)', 'kontra (koşucu)', 'önde baskı', 'kanat (orta, dripling)', 'direkt (kafa, güç)'];
+
+  interface Row {
+    /** Kararın mevki grubu ve kulübün o andaki anlayışları. */
+    group: number;
+    phil: number[];
+    /** Seçilen − uygunluksuz seçilen: her anlayışın profili (özellik puanı) ve CA. */
+    dProf: number[];
+    dCa: number;
+    flipped: boolean;
+    /** 0 hoca değişiminden önce, 1 sonra; hoca değişiminde kazanılan / bırakılan anlayışlar (değişmeyen kulüpte boş). */
+    phase: 0 | 1;
+    gained: number[];
+    lost: number[];
+  }
+  const rows: Row[] = [];
+  let ran = false;
+
+  /** Eşli sonuç: ortalama ve %95 güven aralığı (normal yaklaşım; yüzlerce karar). */
+  const interval = (xs: readonly number[]): { n: number; mean: number; lo: number; hi: number } => {
+    const n = xs.length;
+    const m = mean(xs);
+    const half = n > 1 ? (1.96 * Math.sqrt(xs.reduce((s, x) => s + (x - m) * (x - m), 0) / (n - 1))) / Math.sqrt(n) : Infinity;
+    return { n, mean: m, lo: m - half, hi: m + half };
+  };
+
+  function collect(): void {
+    if (ran) return;
+    ran = true;
+    for (const seed of SEEDS) {
+      const g = newWorldGame(seed, 0, [0, 1, 2, 3, 4, 5]);
+      let phase: 0 | 1 = 0;
+      const changed = new Map<number, { gained: number[]; lost: number[] }>();
+      buyProbe.on = (d: BuyDecision) => {
+        const club = g.clubs[d.club]!;
+        let off = 0;
+        let offBest = -Infinity;
+        d.cands.forEach((c, i) => {
+          if (c.score - c.fit > offBest) {
+            offBest = c.score - c.fit;
+            off = i;
+          }
+        });
+        const a = d.cands[d.chosen]!.player;
+        const b = d.cands[off]!.player;
+        const dProf: number[] = [];
+        for (let k = 0; k < PHIL_COUNT; k++) dProf.push(philosophyProfile(a, k) - philosophyProfile(b, k));
+        const ch = changed.get(club.id);
+        rows.push({ group: d.group, phil: philosophies(club), dProf, dCa: a.ca - b.ca, flipped: a.id !== b.id, phase, gained: ch?.gained ?? [], lost: ch?.lost ?? [] });
+      };
+      try {
+        playUntilSeason(g, g.season + 1);
+        // Hoca değişimi (sezon ortası kaydı: hocaların oyun anlayışı döner: pas, tempo ve baskı bir basamak kayar; kulüp
+        // taktiği hocanın tercihinden yeniden yazılır, `applyStyle`).
+        for (const club of g.clubs) {
+          if (club.id === g.user.clubId || club.manager === null) continue;
+          const m = g.managers.find((x) => x.id === club.manager)!;
+          const before = philosophies(club);
+          m.passing = (m.passing % 3) + 1;
+          m.tempo = (m.tempo % 3) + 1;
+          m.pressing = (m.pressing % 3) + 1;
+          applyStyle(g, club, m, false);
+          const after = philosophies(club);
+          const gained: number[] = [];
+          const lost: number[] = [];
+          for (let k = 0; k < PHIL_COUNT; k++) {
+            if (after[k] === 1 && before[k] === 0) gained.push(k);
+            if (after[k] === 0 && before[k] === 1) lost.push(k);
+          }
+          changed.set(club.id, { gained, lost });
+        }
+        phase = 1;
+        playUntilSeason(g, g.season + 1);
+      } finally {
+        buyProbe.on = null;
+      }
+    }
+  }
+
+  const relevant = (r: Row, k: number): boolean => r.phil[k] === 1 && PO.fitGroupW[k]![r.group]! > 0;
+
+  it('her anlayış için: kulübün aradığı profil, uygunluksuz seçime göre seçilen adayda belirgin yüksektir (%95 aralık sıfırın üstünde)', () => {
+    collect();
+    const lines: string[] = [];
+    for (let k = 0; k < PHIL_COUNT; k++) {
+      const r = interval(rows.filter((x) => relevant(x, k)).map((x) => x.dProf[k]!));
+      lines.push(`${FAMILY[k]}: ${r.n} karar, profil farkı ${r.mean.toFixed(2)} [${r.lo.toFixed(2)}; ${r.hi.toFixed(2)}]`);
+      expect(r.n, FAMILY[k]).toBeGreaterThan(150);
+      expect(r.lo, `${FAMILY[k]} alt sınır`).toBeGreaterThan(0);
+    }
+    console.log(`[T3 karar düzeyi] ${rows.length} karar\n${lines.join('\n')}`);
+  }, 1_800_000);
+
+  it('uygunluk seçimi gerçekten çevirir ama yeteneği feda etmez: çevrilen karar payı anlamlı, seçilen adayın CA farkı küçüktür', () => {
+    collect();
+    const withPhil = rows.filter((r) => r.phil.some((v, k) => v === 1 && PO.fitGroupW[k]![r.group]! > 0));
+    const share = withPhil.filter((r) => r.flipped).length / withPhil.length;
+    const ca = interval(withPhil.map((r) => r.dCa));
+    console.log(`[T3 karar düzeyi] anlayışı olan ve profil arayan kararlarda çevrilen pay ${(100 * share).toFixed(1)} %, CA farkı ${ca.mean.toFixed(2)} [${ca.lo.toFixed(2)}; ${ca.hi.toFixed(2)}] (n=${ca.n})`);
+    expect(share).toBeGreaterThan(0.05);
+    // Uygunluk birkaç CA puanlık bir tartıdır: seçilen aday ortalama bir CA puanından fazla zayıf değildir.
+    expect(ca.hi).toBeGreaterThan(-1);
+    expect(ca.mean).toBeGreaterThan(-1);
+  }, 1_800_000);
+
+  it('negatif kontrol: hiçbir anlayışı olmayan (ya da profil aramayan mevkideki) kararlar uygunlukla hiç çevrilmez', () => {
+    collect();
+    const none = rows.filter((r) => !r.phil.some((v, k) => v === 1 && PO.fitGroupW[k]![r.group]! > 0));
+    expect(none.length).toBeGreaterThan(100);
+    expect(none.filter((r) => r.flipped)).toHaveLength(0);
+  }, 1_800_000);
+
+  it('negatif kontrol: mevkide yalnız tek anlayışı etkin kulüp, aradığı profille ilgisiz bir ailede adayı aranan kadar kaydırmaz', () => {
+    collect();
+    // Aranan profille ortak özelliği olmayan aile (topa sahip: pas, ilk dokunuş, soğukkanlılık… ↔ direkt: kafa, güç, sıçrama).
+    // Pas yeteneği ile hava gücü doğal olarak ters yönde değişir (pasör olan oyuncu çoğu zaman daha az havalıdır): ilgisiz
+    // ailedeki kayma bu yüzden tam sıfır değil, hafif eksi çıkabilir; sınanan, aranan ailedeki kaymanın yarısından küçük
+    // olması ve artı yönde bir kayma olmamasıdır.
+    const unrelated: [number, number][] = [[PHIL.possession, PHIL.direct], [PHIL.direct, PHIL.possession]];
+    for (const [k, other] of unrelated) {
+      // Kararın mevki grubunda yalnız `k` etkin olan kulüpler (öbür anlayışların bu mevkide ağırlığı sıfır ya da kulüpte yok).
+      const only = rows.filter((r) => relevant(r, k) && r.phil.every((v, j) => j === k || v === 0 || PO.fitGroupW[j]![r.group]! === 0));
+      const target = interval(only.map((r) => r.dProf[k]!));
+      const control = interval(only.map((r) => r.dProf[other]!));
+      console.log(`[T3 negatif kontrol] ${FAMILY[k]} (mevkide yalnız bu anlayış, ${only.length} karar): aranan ${target.mean.toFixed(2)} [${target.lo.toFixed(2)}; ${target.hi.toFixed(2)}], ilgisiz ${FAMILY[other]} ${control.mean.toFixed(2)} [${control.lo.toFixed(2)}; ${control.hi.toFixed(2)}]`);
+      expect(only.length).toBeGreaterThan(100);
+      expect(target.lo).toBeGreaterThan(0);
+      expect(Math.abs(control.mean)).toBeLessThan(target.mean / 2);
+      expect(control.hi).toBeLessThan(target.lo);
+    }
+  }, 1_800_000);
+
+  it('hoca değişimi: yeni anlayışı kazanan kulübün sonraki alımları o profile kayar; bıraktığı anlayışı aramaz', () => {
+    collect();
+    const lines: string[] = [];
+    for (let k = 0; k < PHIL_COUNT; k++) {
+      const won = rows.filter((r) => r.phase === 1 && r.gained.includes(k) && relevant(r, k)).map((r) => r.dProf[k]!);
+      const lost = rows.filter((r) => r.phase === 1 && r.lost.includes(k) && PO.fitGroupW[k]![r.group]! > 0 && r.phil[k] === 0).map((r) => r.dProf[k]!);
+      const a = interval(won);
+      const b = interval(lost);
+      lines.push(`${FAMILY[k]}: kazanan ${a.n} karar ${a.mean.toFixed(2)} [${a.lo.toFixed(2)}; ${a.hi.toFixed(2)}] | bırakan ${b.n} karar ${b.mean.toFixed(2)} [${b.lo.toFixed(2)}; ${b.hi.toFixed(2)}]`);
+      if (a.n >= 40) expect(a.lo, `${FAMILY[k]} kazanan`).toBeGreaterThan(0);
+      if (a.n >= 40 && b.n >= 40) expect(b.mean, `${FAMILY[k]} bırakan`).toBeLessThan(a.mean);
+    }
+    console.log(`[T3 hoca değişimi]\n${lines.join('\n')}`);
+    // En az üç anlayışta kazanan kulüp gözlenir (sınama boşa çıkmaz).
+    const observed = [0, 1, 2, 3, 4].filter((k) => rows.filter((r) => r.phase === 1 && r.gained.includes(k) && relevant(r, k)).length >= 40);
+    expect(observed.length).toBeGreaterThanOrEqual(3);
+  }, 1_800_000);
 });

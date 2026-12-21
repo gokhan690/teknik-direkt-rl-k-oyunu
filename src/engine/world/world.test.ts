@@ -13,6 +13,7 @@ import { pickName } from './names';
 import { packNation, packOf, packTeam } from './pack';
 import { packSquadTeams, type DataPack } from '../datapack/schema';
 import { generateWorld, leagueRep, planSquad, repTarget, worldRoster } from './worldgen';
+import { startStatus } from './startStatus';
 
 const START = fromYmd(2026, 7, 1);
 const world = (seed: string) => generateWorld(DEFAULT_PACK, seed, START, 2026, [0]);
@@ -43,16 +44,24 @@ describe('dünya üretimi', () => {
     expect(free.filter((p) => p.data)).toHaveLength(namedFree);
     expect(free).toHaveLength(BALANCE.world.freeAgents + namedFree);
     expect(w.players).toHaveLength(w.clubs.reduce((n, c) => n + c.squad.length, 0) + free.length);
-    // V3: başlangıçta eski kulübüne dönen kayıtlı oyuncular kulüp başına en çok `startSlack` (+1 kaleci) aşım yapar;
-    // toplam aşım küçük kalır (ölçüm, tohum 'sayim': üç kulüpte 4).
-    for (const club of w.clubs) expect(club.squad.length - BALANCE.world.squadSize).toBeLessThanOrEqual(BALANCE.world.startSlack + 1);
-    expect(w.clubs.reduce((n, c) => n + c.squad.length, 0) - 36 * 26).toBeLessThanOrEqual(6);
+    // V4: geliş tarihi öne alınmaz. Sonradan başka kulübe giden kayıtlı oyuncu 1 Temmuz'da eski kulübündedir; kadro
+    // planı doluysa kulüp geçici olarak plandan kalabalık başlar. Fazlalık yalnız bu dönenlerden doğar.
+    const returning = new Map<string, number>();
+    for (const s of startStatus(DEFAULT_PACK, fromYmd(2026, 7, 1))) if (s.reason === 'oldClub' && s.at) returning.set(s.at, (returning.get(s.at) ?? 0) + 1);
+    let surplus = 0;
+    for (const club of w.clubs) {
+      const over = Math.max(0, club.squad.length - BALANCE.world.squadSize);
+      surplus += over;
+      expect(over, club.name).toBeLessThanOrEqual(returning.get(`${DEFAULT_PACK.nations[0]!.code}|${club.name}`) ?? 0);
+    }
+    expect(w.clubs.reduce((n, c) => n + c.squad.length, 0)).toBe(36 * 26 + surplus);
     // V3: kadro planına sığmayan adlı gençler U19'da başlar; kimlikleri A takım oyuncularından sonra gelir.
     const youth = w.clubs.flatMap((c) => c.u19);
     expect(youth.length).toBeGreaterThan(0);
     for (const p of youth) expect(p.data !== null && p.contract === null && w.clubs[p.clubId!]!.u19.includes(p)).toBe(true);
     expect(Math.min(...youth.map((p) => p.id))).toBe(w.players.length + 1);
-    expect(w.nextPlayerId).toBe(w.players.length + youth.length + 1);
+    // V4.1: rezerv (kadro dışı) oyuncuların kimlikleri gençlerden sonra gelir.
+    expect(w.nextPlayerId).toBe(w.players.length + youth.length + w.clubs.reduce((n, c) => n + c.reserve.length, 0) + 1);
   });
 
   it('kulüp adları ve kısaltmaları benzersizdir; gerçek kulüp adı üretilmez', () => {
@@ -197,9 +206,9 @@ describe('hazır kadro adları', () => {
           const squad = w.players.filter((p) => p.clubId === club.id);
           const full = new Set(squad.map((p) => `${p.first} ${p.last}`));
           // Başlangıç kadrosu `worldRoster`dan: başlangıçtan (1 Temmuz) sonra bu kulübe gelen oyuncu başlangıçta burada
-          // değildir (eski kulübünde ya da serbesttir), eski kulübünün kadrosuna sığmadıysa erken gelmiştir (`early`).
+          // değildir (eski kulübünde ya da serbesttir); eski kulübü dolu olsa da geliş öne alınmaz (V4).
           const expected = roster.squads.get(`${nation.code}|${team.name}`)!;
-          for (const p of team.players.filter((q) => q.move && q.move.date > '2026-07-01' && !roster.early.has(q))) {
+          for (const p of team.players.filter((q) => q.move && q.move.date > '2026-07-01')) {
             expect(full.has(`${p.first} ${p.last}`), `${team.name}: ${p.first} ${p.last}`).toBe(false);
           }
           for (const p of expected) expect(full.has(`${p.first} ${p.last}`), `${team.name}: ${p.first} ${p.last}`).toBe(true);

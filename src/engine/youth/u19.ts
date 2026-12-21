@@ -4,24 +4,59 @@
  * ya da ayrılır. U19 ligi hızlı sonuçla oynanır.
  */
 
-import { BALANCE } from '../balance';
-import { applyResult, createTable } from '../comp/table';
-import { exp } from '../core/detMath';
-import { poisson } from '../core/dist';
-import { ageOn } from '../core/gameDate';
-import { deriveRng, type Rng } from '../core/rng';
-import { P } from '../model/attrs';
-import { EngineError } from '../model/errors';
+import { BALANCE as BALANCE_i } from '../balance';
+import { applyResult as applyResult_i, createTable as createTable_i } from '../comp/table';
+import { exp as exp_i } from '../core/detMath';
+import { poisson as poisson_i } from '../core/dist';
+import { ageOn as ageOn_i } from '../core/gameDate';
+import { deriveRng as deriveRng_i, type Rng } from '../core/rng';
+import { P as P_i } from '../model/attrs';
+import { EngineError as EngineError_i } from '../model/errors';
 import type { Club, Competition, GameState, Player } from '../model/state';
-import { developPlayer } from '../player/develop';
-import { createPlayer, emptyStats } from '../player/generate';
-import { pushDeal } from '../player/deals';
-import { roundMoney, valueOf, wageDemand } from '../player/value';
-import { makeContract, standardTerms } from '../transfer/contract';
-import { estimatePa } from '../transfer/insight';
-import { addPlayer, squadOf } from '../world/lookup';
-import { pickName } from '../world/names';
-import { packNation } from '../world/pack';
+import { developPlayer as developPlayer_i } from '../player/develop';
+import { coachFactor as coachFactor_i } from '../staff/staff';
+import { createPlayer as createPlayer_i, emptyStats as emptyStats_i } from '../player/generate';
+import { pushDeal as pushDeal_i } from '../player/deals';
+import { valueOf as valueOf_i } from '../player/value';
+import { makeContract as makeContract_i } from '../transfer/contract';
+import { promoteCount as promoteCount_i, youthPositions as youthPositions_i } from '../transfer/identity';
+import { aiPotential as aiPotential_i } from '../transfer/insight';
+import { wageAtClub as wageAtClub_i } from '../transfer/wages';
+import { addPlayer as addPlayer_i, squadOf as squadOf_i } from '../world/lookup';
+import { groupOf as groupOf_i } from '../player/groups';
+import { promotionNeeds as promotionNeeds_i } from './aiDevelop';
+import { pickName as pickName_i } from '../world/names';
+import { packNation as packNation_i } from '../world/pack';
+
+const groupOf = groupOf_i;
+const promotionNeeds = promotionNeeds_i;
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const BALANCE = BALANCE_i;
+const applyResult = applyResult_i;
+const createTable = createTable_i;
+const exp = exp_i;
+const poisson = poisson_i;
+const ageOn = ageOn_i;
+const deriveRng = deriveRng_i;
+const P = P_i;
+const EngineError = EngineError_i;
+const developPlayer = developPlayer_i;
+const coachFactor = coachFactor_i;
+const createPlayer = createPlayer_i;
+const emptyStats = emptyStats_i;
+const pushDeal = pushDeal_i;
+const valueOf = valueOf_i;
+const wageAtClub = wageAtClub_i;
+const makeContract = makeContract_i;
+const promoteCount = promoteCount_i;
+const youthPositions = youthPositions_i;
+const aiPotential = aiPotential_i;
+const addPlayer = addPlayer_i;
+const squadOf = squadOf_i;
+const pickName = pickName_i;
+const packNation = packNation_i;
 
 const Y = BALANCE.youth;
 const W = BALANCE.world;
@@ -60,9 +95,11 @@ export function createU19Player(state: GameState, rng: Rng, club: Club, pos: num
 
 function intake(state: GameState, rng: Rng, club: Club, count: number, ages: readonly [number, number]): void {
   const start = rng.int(0, YOUTH_POSITIONS.length - 1);
+  // Altyapının profili (C8) mevki listesini belirler; liste boyu aynıdır, rastgele dizi kaymaz.
+  const positions = youthPositions(club);
   for (let i = 0; i < count; i++) {
     // Mevkiler listeden kaydırılarak seçilir: her kuşakta farklı hatlardan oyuncu çıkar.
-    const pos = YOUTH_POSITIONS[(start + i * 4) % YOUTH_POSITIONS.length]!;
+    const pos = positions[(start + i * 4) % positions.length]!;
     createU19Player(state, rng, club, pos, rng.int(ages[0], ages[1]));
   }
 }
@@ -85,40 +122,12 @@ function isLight(state: GameState, nation: number): boolean {
   return state.world.light.includes(nation);
 }
 
-/**
- * Hafif kıta kulübünün yurt içi takviyesi. Ligi oynanmadığı için oyuncu aldığı yurt içi pazar da yoktur; YZ transferleri
- * onu neredeyse hiç kapsamaz (havuzlu dünyada on sezonda ligden 6 bonservis). Yalnız gençler ve serbestlerle yenilenen
- * kadro her sezon zayıflıyor, kıta kupası düzeyi eriyordu (on sezonda 10–20 CA). Sezon başında birkaç yetişkin oyuncu,
- * kulübün itibar düzeyinden (kadro düzeyi daha yüksekse ondan) gelir; kalabalaşan kadroyu kadro ayıklaması toplar.
- * Kendi RNG akışı vardır (gençlik akışını kaydırmaz).
+/*
+ * Hafif kıta kulübünün yetişkin takviyesi V4.1'de (T1) bedellidir ve buradan değil transfer döneminden gelir: kulüp önce
+ * dünya içinden bonservisle alır (`transfer/ai.ts`), yaz döneminin son günlerinde hâlâ eksikse dünya dışı pazardan
+ * bedelini ödeyerek tamamlar (`transfer/economy.ts lightImport`). Eskiden burada her sezon kulüp başına 2–3 oyuncu
+ * bedelsiz üretiliyordu (dünyada sezonda ~220–230 bedelsiz oyuncu).
  */
-function lightSignings(state: GameState, club: Club): void {
-  const rng = deriveRng(state.meta.seed, 'hafif-takviye', `${state.season}-${club.id}`);
-  const nation = packNation(state, club.nation);
-  const level = Math.max(clubLevel(state, club), W.caBase + club.rep * W.caPerRep);
-  const count = rng.int(Y.lightSigns[0]!, Y.lightSigns[1]!);
-  const start = rng.int(0, YOUTH_POSITIONS.length - 1);
-  for (let i = 0; i < count; i++) {
-    const age = rng.int(Y.lightSignAge[0]!, Y.lightSignAge[1]!);
-    const ca = level + rng.normal(Y.lightSignShift, Y.lightSignSpread);
-    const pos = YOUTH_POSITIONS[(start + i * 5) % YOUTH_POSITIONS.length]!;
-    const player = createPlayer(rng, {
-      id: state.nextPlayerId++, ...pickName(rng, nation), nation: club.nation, pos, age, ca, pa: ca + (age <= 23 ? rng.range(0, 10) : 0), today: state.today,
-    });
-    player.clubId = club.id;
-    player.sharp = 60;
-    player.joined = state.today;
-    player.known = club.id === state.user.clubId ? 100 : BALANCE.scouting.knownNew;
-    player.contract = makeContract(state, standardTerms(state, player, club, rng.int(2, 3), 2));
-    player.value = valueOf(state, player);
-    addPlayer(state, player);
-    club.squad.push(player.id);
-    state.transfers.history.push({
-      day: state.today, player: player.id, name: `${player.first} ${player.last}`, from: null, to: club.id, fee: 0, kind: 'free',
-    });
-    pushDeal(state, player, null, club.id, 0, 'free');
-  }
-}
 
 /** Genci A takıma çıkarır: yeni kimlikle `players` dizisine geçer, genç sözleşmesi imzalar. */
 export function promote(state: GameState, club: Club, youth: Player): Player {
@@ -131,7 +140,7 @@ export function promote(state: GameState, club: Club, youth: Player): Player {
   youth.form = [];
   youth.known = club.id === state.user.clubId ? 100 : BALANCE.scouting.knownNew;
   youth.contract = makeContract(state, {
-    wage: roundMoney(wageDemand(youth, state.today)), years: 3, role: 4, signing: 0, appFee: 0, goalBonus: 0, clause: 0,
+    wage: wageAtClub(state, club, youth), years: 3, role: 4, signing: 0, appFee: 0, goalBonus: 0, clause: 0,
   });
   youth.value = valueOf(state, youth);
   addPlayer(state, youth);
@@ -164,9 +173,9 @@ export function releaseUserYouth(state: GameState, playerId: number): void {
   club.u19 = club.u19.filter((p) => p !== youth);
 }
 
-/** Sıralama: önce kulübün gözündeki yetenek (bugünkü güç + tahmini potansiyelin yarısı), eşitlikte kimlik. */
-function byTalent(state: GameState, club: Club, list: Player[]): Player[] {
-  const talent = new Map(list.map((p) => [p.id, p.ca + estimatePa(state, club, p) / 2]));
+/** Sıralama: önce kulübün gözündeki yetenek (bugünkü güç + tahmini potansiyelin yarısı + plandaki mevki eksiği), eşitlikte kimlik. */
+function byTalent(state: GameState, club: Club, list: Player[], needs?: readonly number[]): Player[] {
+  const talent = new Map(list.map((p) => [p.id, p.ca + aiPotential(state, club, p) / 2 + (needs ? needs[groupOf(p)]! : 0)]));
   return [...list].sort((a, b) => talent.get(b.id)! - talent.get(a.id)! || a.id - b.id);
 }
 
@@ -188,12 +197,13 @@ export function u19NewSeason(state: GameState, rng: Rng): YouthSeasonNotes {
       // Hafif kıta kulübü: sezonun gençleri U19 kadrosunda beklemeden A takıma çıkar.
       intake(state, rng, club, rng.int(Y.intake[0]!, Y.intake[1]!), [17, 18]);
       for (const youth of [...club.u19]) promote(state, club, youth);
-      lightSignings(state, club);
       continue;
     }
     if (!user) {
-      const count = rng.int(Y.intake[0]!, Y.intake[1]!);
-      const ready = byTalent(state, club, club.u19.filter((p) => ageOn(p.birth, state.today) >= Y.aiPromoteAge));
+      // Altyapıya güven (C8) A takıma çıkan genç sayısını kaydırır (rastgele çekiliş aynı kalır).
+      const count = promoteCount(club, rng.int(Y.intake[0]!, Y.intake[1]!));
+      // V4.1 / T2 (C8.3): kadro planında eksik olan mevkideki genç öne alınır (kulübün tahminiyle; rastgele çekiliş aynı).
+      const ready = byTalent(state, club, club.u19.filter((p) => ageOn(p.birth, state.today) >= Y.aiPromoteAge), promotionNeeds(state, club));
       for (const youth of ready.slice(0, count)) promote(state, club, youth);
     }
     // Boş altyapı (eski kayıttan taşınan ya da tamamen boşaltılan) baştan kurulur.
@@ -222,8 +232,16 @@ export function agingOut(club: Club, seasonStart: number): number {
 
 /** Haftalık: U19 oyuncuları altyapı tesisinin seviyesiyle gelişir. */
 export function developU19(state: GameState, rng: Rng): void {
+  const plan = { rate: 1, team: 0, own: 0 };
   for (const club of state.clubs) {
-    for (const p of club.u19) developPlayer(rng, p, state.today, club.youth);
+    // Takımın teknik ekibi (antrenör becerisi), takım odağı ve gencin kendi odağı altyapıya da işler; yoğunluk (A takımın
+    // sakatlık/hazırlık bedeliyle birlikte gelen hız çarpanı) işlemez.
+    plan.rate = coachFactor(club);
+    plan.team = club.regime.focus;
+    for (const p of club.u19) {
+      plan.own = p.focus;
+      developPlayer(rng, p, state.today, club.youth, plan);
+    }
   }
 }
 

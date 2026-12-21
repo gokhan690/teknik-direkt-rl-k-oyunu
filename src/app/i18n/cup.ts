@@ -1,17 +1,27 @@
 import type { TFunction } from 'i18next';
+import { realCupName } from './realNames';
 
 const STAGES = new Set([1, 2, 4, 8, 16, 32]);
 
 /** Kupanın adı: ulusal kupalarda ülke adıyla, kıta kupalarında sabit. */
 export function cupName(t: TFunction, cup: { kind: number; nationName: string }): string {
-  return t(`cup.name.${cup.kind}`, { nation: cup.nationName });
+  return realCupName(cup.kind, cup.nationName) ?? t(`cup.name.${cup.kind}`, { nation: cup.nationName });
 }
 
 /**
- * Tur adı: 0 grup aşaması, -1 ön eleme, -2 play-off turu, -3 kıta ön elemesi, -4 lig aşaması; aksi halde
- * turdaki eşleşme sayısı (1 final, 2 yarı final …).
+ * Kupanın kısa etiketi: kıta kupalarının kısa adları ("Yıldızlar K." gibi) kurgusal özel addır; gerçek isim modunda gerçek
+ * ad bilindiğinde onun yerine gerçek ad (satırda sığmazsa kırpılır) gösterilir. Ulusal/süper kupa kısa adı ("Kupa", "Süper Kupa") genel sözcüktür.
+ */
+export function cupShort(t: TFunction, kind: number): string {
+  return (kind >= 2 && kind <= 4 ? realCupName(kind, '') : undefined) ?? t(`cup.short.${kind}`);
+}
+
+/**
+ * Tur adı: 0 grup aşaması, -1 ön eleme, -2 play-off turu, -3 kıta ön elemesi, -4 lig aşaması, -10 ve altı kıta
+ * kupasının ön turları (-10 birinci, -11 ikinci …); aksi halde turdaki eşleşme sayısı (1 final, 2 yarı final …).
  */
 export function cupStage(t: TFunction, left: number): string {
+  if (left <= -10) return t('cup.stage.pre', { n: -9 - left });
   if (left === 0) return t('cup.stage.group');
   if (left === -2) return t('cup.stage.playoff');
   if (left === -3) return t('cup.stage.qual');

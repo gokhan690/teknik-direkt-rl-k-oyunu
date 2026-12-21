@@ -1,5 +1,10 @@
 /** Yeni oyun: tohumdan dünyayı üretir, ilk sezonun fikstürünü ve takvim olaylarını kurar. */
 
+import { applyCeilings } from '../transfer/economy';
+import { assignIdentities } from '../transfer/identity';
+import { seedRelegationClauses } from '../transfer/relClause';
+import { layerSkipKeys, seedLayerMoves } from '../transfer/layerMoves';
+import { seedRealMoves } from '../transfer/planned';
 import { ensureManagers, setTargets } from '../career/managers';
 import { emptyMedia } from '../career/press';
 import { ensureStaff } from '../staff/staff';
@@ -10,8 +15,10 @@ import { seedU19 } from '../youth/u19';
 import { sellSeasonTickets } from '../finance/finance';
 import { scheduleFixtures, scheduleRecurring, scheduleSeasonEvents } from '../comp/season';
 import { europeShape, type EuropeShape } from '../comp/cup';
+import { syncRegistrations } from '../comp/lists';
 import { fromYmd } from '../core/gameDate';
 import { DEFAULT_PACK } from '../datapack/defaultPack';
+import { parseLocalLayer, type LocalCalibration } from '../datapack/localCalibration';
 import { isSourced, packDataInfo, packRules, packView, validatePack, type DataPack, type PackNation } from '../datapack/schema';
 import { BALANCE } from '../balance';
 import { EngineError } from '../model/errors';
@@ -19,6 +26,7 @@ import { DEFAULT_PACK_ID, type GameState } from '../model/state';
 import { PACK_GEN } from '../world/packPlayer';
 import { generateWorld, type World } from '../world/worldgen';
 import { addInboxItem } from './inbox';
+import { markValues, marketContext, marketValue } from '../player/value';
 
 export interface NewGameOptions {
   seed: string;
@@ -41,6 +49,17 @@ export interface NewGameOptions {
    * dünyaya arka plan ülkesi olarak alınır. Üç kıta kupası gerçek büyüklüğüyle (36 takımlı lig aşaması) kurulur.
    */
   light?: boolean;
+  /**
+   * Gerçek takvimi izle (`GameMeta.realCalendar`): paketteki, başlangıçtan sonraki tarihli geçişler kendi gününde
+   * gerçekleşir. Verilmezse kapalıdır.
+   */
+  realCalendar?: boolean;
+  /**
+   * Yerel kalibrasyon katmanı (ayrıştırılmış JSON; `datapack/localCalibration.ts`): yalnız yeni kariyer kurulurken adlı
+   * oyuncuların özelliklerine uygulanır (güncel kipte ayrıca kadrolar). Verilmezse dünya bugünküyle bit bit aynıdır.
+   * Katmanın özeti `meta.calib` alanına yazılır (aynı tohum + aynı katman + aynı komutlar = aynı durum özeti).
+   */
+  calibration?: unknown;
 }
 
 export const START_YEAR = 2026;
@@ -142,8 +161,8 @@ function seedContinent(pack: DataPack, world: World, loaded: readonly number[]):
 }
 // --- b9 son ---
 
-function buildWorld(pack: DataPack, seed: string, loaded?: readonly number[], light: readonly number[] = []): World {
-  return generateWorld(pack, seed, fromYmd(START_YEAR, 7, 1), START_YEAR, loaded, light);
+function buildWorld(pack: DataPack, seed: string, loaded?: readonly number[], light: readonly number[] = [], calibration?: LocalCalibration): World {
+  return generateWorld(pack, seed, fromYmd(START_YEAR, 7, 1), START_YEAR, loaded, light, calibration);
 }
 
 // --- ligler başlangıç ---
@@ -261,7 +280,8 @@ export function createGame(options: NewGameOptions): GameState {
   const view = worldPack(pack, background);
   const inWorld = [...loaded, ...background].sort((a, b) => a - b);
   const light = options.light === true ? lightNations(pack) : [];
-  const world = buildWorld(view, seed, inWorld, light);
+  const calibration = options.calibration === undefined || options.calibration === null ? undefined : parseLocalLayer(options.calibration, START_YEAR);
+  const world = buildWorld(view, seed, inWorld, light, calibration);
   const sizeIn = (n: number) => view.nations[n]!.leagues.reduce((sum, l) => sum + l.clubs, 0);
   const clubId = inWorld.filter((n) => n < nation).reduce((sum, n) => sum + sizeIn(n), 0) + index;
   const prev = seedContinent(pack, world, [...inWorld, ...light]);
@@ -269,8 +289,9 @@ export function createGame(options: NewGameOptions): GameState {
   const startDay = fromYmd(START_YEAR, 7, 1);
   const state: GameState = {
     meta: {
-      seed, packId: pack === DEFAULT_PACK ? DEFAULT_PACK_ID : pack.id, managerName, startDay,
+      seed, packId: pack === DEFAULT_PACK ? DEFAULT_PACK_ID : pack.id, managerName, startDay, realCalendar: options.realCalendar === true,
       data: { ...packDataInfo(pack), gen: PACK_GEN, rules: pack === DEFAULT_PACK ? packRules(pack) : null },
+      ...(calibration ? { calib: { kip: calibration.kip, digest: calibration.digest } } : {}),
     },
     pack: pack === DEFAULT_PACK ? null : pack,
     today: startDay,
@@ -285,7 +306,7 @@ export function createGame(options: NewGameOptions): GameState {
     players: world.players,
     comps: world.comps,
     fixtures: [],
-    transfers: { window: 1, offers: [], nextOfferId: 1, history: [], shortlist: [], installments: [], clauses: [], heat: [1, 1, 1, 1, 1, 1] },
+    transfers: { window: 1, offers: [], nextOfferId: 1, history: [], shortlist: [], installments: [], clauses: [], heat: [1, 1, 1, 1, 1, 1], moves: [], nextMoveId: 1, light: [] },
     user: { clubId, rep: world.clubs[clubId]!.rep, since: startDay, fired: false, offers: [], presets: [null, null, null], undo: [], oneOff: null, history: [], trainLog: [], rotation: [] },
     managers: [],
     nextManagerId: 1,
@@ -310,6 +331,12 @@ export function createGame(options: NewGameOptions): GameState {
     cups: [],
   };
   ensureManagers(state, deriveRng(seed, 'managers', 0));
+  // Kulüplerin kalıcı transfer ve altyapı kimliği (C8): gençler gelmeden önce (altyapı profili mevkileri belirler).
+  assignIdentities(state);
+  // V4.1 / T1: ilk sezonun YZ transfer bütçesi de kimliğin harcama tavanına iner (geçmiş satış yok: gelir payı).
+  applyCeilings(state);
+  // V4.1 / EKONOMI-2: üretilmiş (kaynaksız) sözleşmelere küme düşme maddesi, tohumdan ve aynı karar işleviyle.
+  seedRelegationClauses(state);
   ensureStaff(state, deriveRng(seed, 'staff', 0));
   setTargets(state);
   seedU19(state);
@@ -323,6 +350,16 @@ export function createGame(options: NewGameOptions): GameState {
   scheduleFixtures(state);
   scheduleSeasonEvents(state);
   scheduleRecurring(state);
+  // Katmanın doğrulanmış tarihli işlemleri (V8) önce; paketin tarihli gelişi, katmanın belirlediği ya da güncel kadro tablosunda olan oyuncu için kurulmaz.
+  seedLayerMoves(state, calibration);
+  seedRealMoves(state, calibration ? layerSkipKeys(state, calibration) : undefined);
+  // Lig ve kıta kayıt listeleri ilk günden hazırdır (günlük eşitlemeyi beklemez); eşitleme rastgele sayı çekmez.
+  syncRegistrations(state);
+  // V4.1 (W1): başlangıç değerleri tam bağlamla (lig → ülke → dünya emsali, kulüp düzeyi) kurulur ve değer geçmişinin
+  // ilk kaydı yazılır.
+  const market = marketContext(state);
+  for (const p of state.players) p.value = marketValue(p, state.today, market);
+  markValues(state, market);
   const club = state.clubs[clubId]!;
   addInboxItem(state, 'inbox.welcome', { manager: managerName, club: club.name }, { t: 'club', id: club.id });
   return state;

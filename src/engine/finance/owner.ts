@@ -45,7 +45,20 @@ export const OWNER_REASON = {
    * hesaba katıldı (bkz. `settleOwner`).
    */
   obligations: 10,
+  /** Düzenli gelir, maaş + işletme + tesis + faiz giderini karşılamıyor ve kasa bir sezonluk açığı taşımıyor (V4.1 / EKONOMI). */
+  deficit: 11,
 } as const;
+
+/**
+ * Kulüp bu devirde alt lige düştü mü (aynı ülkenin bir alt kademesi)? Son sezon satırının yarışması ile bugünkü yarışma
+ * karşılaştırılır; küme değişimi devirde, sahibin kararından önce uygulanmıştır.
+ */
+export function relegatedNow(state: GameState, club: Club): boolean {
+  const last = club.history[club.history.length - 1];
+  const before = last ? state.comps[last.comp] : undefined;
+  const now = state.comps[club.comp];
+  return !!before && !!now && before.nation === now.nation && now.tier > before.tier;
+}
 
 /** Kulüp sahibinin tutumu (0 temkinli, 1 dengeli, 2 yatırımcı); kariyer tohumu ve kulüpten türer. */
 export function ownerKind(seed: string, nation: number, clubId: number): number {
@@ -82,7 +95,12 @@ export function sellNeeded(club: Club): number {
 export function settleOwner(state: GameState, club: Club, debtLimit: number, ratio: number): OwnerNote {
   const fin = club.fin;
   const e = income(state, club);
-  const cap = e * F.ownerCap;
+  // V4.1 / EKONOMI: alt lige düşen kulübün beklenen geliri devirde birkaç kat küçülür (itibar alt ligin tavanına iner); tavan
+  // yeni küçük gelire göre hesaplanırsa sahip, kulübün düşme sezonunu karşılayacak kasayı tam o anda çeker (ölçüm: 106 milyonluk
+  // kasadan 59 milyon, maaş/gelir 1,7'ye çıkacak kulüpten). Düşen kulüpte tavan, bitmiş sezonun gerçekleşen düzenli gelirine
+  // (kıta kupası hariç) göre de en az o kadar yüksektir; açığı kapatma tabanı değişmez.
+  const ended = (fin.ledger[L.tickets] ?? 0) + (fin.ledger[L.tv] ?? 0) + (fin.ledger[L.sponsor] ?? 0) + (fin.ledger[L.prize] ?? 0) - fin.euro;
+  const cap = (relegatedNow(state, club) ? Math.max(e, ended) : e) * F.ownerCap;
   const floor = e * F.ownerFloor;
   const sales = fin.ledger[L.sales] ?? 0;
   const purchases = fin.ledger[L.purchases] ?? 0;
@@ -138,7 +156,26 @@ export function settleOwner(state: GameState, club: Club, debtLimit: number, rat
   let stress = 0;
   if (overRule || debtShare > F.stressDebt[0]!) stress = 1;
   if (fin.balance - owed + due < floor || (overRule && debtShare > F.stressDebt[1]!)) stress = 2;
+  // V4.1 / EKONOMI: sezonun düzenli geliri maaş, işletme, tesis bakımı ve faizi karşılamıyorsa (alım-satım hariç) kasa, bu
+  // açık bir sezon daha sürerse nereye varır? Bugünkü net konuma sezonun açığı eklenir: eksiye inecekse mali baskı, sahibin
+  // tabanının altına inecekse kriz bir sezon önceden ilan edilir (eskiden yalnız bugünkü konuma bakılırdı: kulüp açığı
+  // finanse ederek eksi kasaya yıllarca inebilirdi). Para eklenmez; yalnız bütçe kısıtı ve zorunlu satış erken devreye girer.
+  const l = fin.ledger;
+  const operating = (l[L.tickets] ?? 0) + (l[L.tv] ?? 0) + (l[L.sponsor] ?? 0) + (l[L.prize] ?? 0)
+    - (l[L.wages] ?? 0) - (l[L.operations] ?? 0) - (l[L.facilities] ?? 0) - (l[L.interest] ?? 0) - (l[L.agent] ?? 0);
+  let deficitFlag = false;
+  if (operating < 0) {
+    const projected = fin.balance - owed + due + operating;
+    if (projected < floor) {
+      stress = 2;
+      deficitFlag = true;
+    } else if (projected < 0 && stress < 1) {
+      stress = 1;
+      deficitFlag = true;
+    }
+  }
   fin.stress = stress;
+  if (deficitFlag) note.reasons.push(OWNER_REASON.deficit);
   if (overRule) note.reasons.push(OWNER_REASON.wageRule);
   if (debtShare > F.stressDebt[0]!) note.reasons.push(OWNER_REASON.debt);
   if (fin.euro > 0) note.reasons.push(OWNER_REASON.euro);

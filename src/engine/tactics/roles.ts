@@ -26,6 +26,11 @@ export interface Role {
   target: number;
   /** Savunmada topa basma eğilimi. */
   press: number;
+  /**
+   * Ceza sahasına varış çarpanı (V4.1 M2b): oyuncunun yerinden bağımsız olarak ceza sahasına geç koşuyla gelip pas alma
+   * payı (ara pası, orta ve kısa pasta ceza sahası hedefi). Gizli forvet orta sahadan geç gelir; fırsatçı ceza sahasında yaşar.
+   */
+  box: number;
   /** Rol için kilit özellikler (uygunluk gösterimi). */
   keyAttrs: readonly number[];
 }
@@ -35,7 +40,7 @@ function role(
 ): Role {
   return {
     key, positions, keyAttrs: keyAttrs,
-    adv: 0, back: 0, inside: 0, shoot: 1, dribble: 1, cross: 1, through: 1, long: 1, target: 1, press: 1, ...o,
+    adv: 0, back: 0, inside: 0, shoot: 1, dribble: 1, cross: 1, through: 1, long: 1, target: 1, press: 1, box: 1, ...o,
   };
 }
 
@@ -61,10 +66,10 @@ export const ROLES: readonly Role[] = [
   /* 13 */ role('winger', WIDE_ATT, [A.crossing, A.dribbling, A.pace, A.acceleration, A.agility], { adv: 0.15, cross: 1.5, dribble: 1.4, shoot: 0.8 }),
   /* 14 */ role('insideForward', [P.AML, P.AMR], [A.dribbling, A.finishing, A.offTheBall, A.acceleration, A.composure], { adv: 0.25, inside: 0.55, cross: 0.5, dribble: 1.4, shoot: 1.5, through: 1.1 }),
   /* 15 */ role('attackingMid', [P.AMC], [A.passing, A.offTheBall, A.firstTouch, A.vision, A.longShots], { shoot: 1.2, through: 1.2 }),
-  /* 16 */ role('shadowStriker', [P.AMC], [A.offTheBall, A.finishing, A.composure, A.acceleration, A.firstTouch], { adv: 0.4, shoot: 1.6, through: 0.8, press: 0.8 }),
+  /* 16 */ role('shadowStriker', [P.AMC], [A.offTheBall, A.finishing, A.composure, A.acceleration, A.firstTouch], { adv: 0.2, box: 1.5, shoot: 1.6, through: 0.8, press: 0.8 }),
   /* 17 */ role('advancedForward', [P.ST], [A.finishing, A.offTheBall, A.pace, A.composure, A.acceleration], { adv: 0.15, shoot: 1.2, dribble: 1.1 }),
   /* 18 */ role('targetMan', [P.ST], [A.heading, A.strength, A.jumping, A.firstTouch, A.finishing], { target: 1.8, dribble: 0.6, through: 0.8 }),
-  /* 19 */ role('poacher', [P.ST], [A.finishing, A.offTheBall, A.composure, A.acceleration, A.firstTouch], { adv: 0.3, shoot: 1.5, dribble: 0.7, through: 0.5, press: 0.6 }),
+  /* 19 */ role('poacher', [P.ST], [A.finishing, A.offTheBall, A.composure, A.acceleration, A.firstTouch], { adv: 0.3, box: 1.3, shoot: 1.5, dribble: 0.7, through: 0.5, press: 0.6 }),
   /* 20 */ role('deepForward', [P.ST], [A.firstTouch, A.passing, A.vision, A.offTheBall, A.finishing], { adv: -0.4, through: 1.4, shoot: 0.9, press: 1.1 }),
 ];
 

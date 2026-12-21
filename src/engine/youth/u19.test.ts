@@ -6,6 +6,13 @@ import { stateProblems } from '../model/integrity';
 import { newGame, play, playUntilSeason } from '../testkit';
 import { deriveRng } from '../core/rng';
 import { createGame } from '../sim/newGame';
+import { wageBill } from '../finance/finance';
+import { lightImport } from '../transfer/economy';
+import { releasePlayer } from '../transfer/market';
+import { lightIntake } from '../transfer/identity';
+import { wageAtClub } from '../transfer/wages';
+import { developU19 } from './u19';
+import { ROLE } from '../staff/staff';
 import { agingOut, playU19Round, promoteUserYouth, releaseUserYouth, u19NewSeason, u19Pairings, u19Strength } from './u19';
 
 const Y = BALANCE.youth;
@@ -95,6 +102,17 @@ describe('altyapı (U19)', () => {
     expect(club.u19).toHaveLength(count - 1);
   });
 
+  it('V8: terfi eden gencin sözleşme ücreti kulübün ücret yapısına göredir (`wageAtClub`), ham talebe değil', () => {
+    const g = newGame('u19-ucret');
+    const club = g.clubs[g.user.clubId]!;
+    const ready = club.u19.find((p) => ageOn(p.birth, g.today) >= Y.promoteAge)!;
+    const expected = wageAtClub(g, club, ready);
+    const id = promoteUserYouth(g, ready.id);
+    const promoted = g.players.find((p) => p.id === id)!;
+    expect(promoted.contract!.wage).toBe(expected);
+    expect(expected).toBeGreaterThan(0);
+  });
+
   it('sezon devri: YZ kulüpleri genç çıkarır, yaşı dolanlar ayrılır, yeni kuşak gelir; kullanıcıya haber verilir', () => {
     const g = newGame();
     const user = g.clubs[g.user.clubId]!;
@@ -127,46 +145,95 @@ describe('altyapı (U19)', () => {
   }, 60000);
 });
 
+/** Ölçülen sayıları test çıktısına yazar (motor tiplerinde `console` yok). */
+declare const console: { log: (...args: unknown[]) => void };
+
 describe('hafif kıta kulübünün yurt içi takviyesi', () => {
-  // Hafif kulübün ligi oynanmaz: sezon başında gençlerin yanında itibar düzeyinden birkaç yetişkin oyuncu gelir.
-  const g = createGame({ seed: 'hafif-takviye', managerName: 'Test', clubId: 0, nations: [0, 1, 2, 3, 4, 5], active: [0], light: true });
-  const light = new Set(g.world.light);
-  const firstId = g.nextPlayerId;
-  const before = new Map(g.clubs.map((c) => [c.id, c.squad.length]));
-  u19NewSeason(g, deriveRng(g.meta.seed, 'u19', 'test'));
-  const signed = g.transfers.history.filter((t) => t.kind === 'free' && t.player >= firstId);
+  // Davranış değişikliği bilerek yapıldı (V4.1, kullanıcının isteği): eskiden sezon başında her hafif kulübe 2–3 yetişkin
+  // BEDELSİZ üretiliyordu (dünyada sezonda ~220–230 bedelsiz oyuncu); bunlar kalktı. Hafif kulüp artık önce dünya içinden
+  // bonservisle alır, yaz döneminin son günlerinde hâlâ eksikse dünya dışı pazardan bedelini ödeyerek tamamlar
+  // (`transfer/economy.ts lightImport`). Eski iki test ("2–3 yetişkin gelir", "takviyenin düzeyi") bu doğrulara göre yazıldı.
+  const make = () => createGame({ seed: 'hafif-takviye', managerName: 'Test', clubId: 0, nations: [0, 1, 2, 3, 4, 5], active: [0], light: true });
 
-  it('her hafif kulübe 2–3 yetişkin, kulübün ülkesinden ve sözleşmeli gelir; lig kulübüne gelmez', () => {
+  it('sezon başında bedelsiz yetişkin gelmez; dış pazardan alım bedelli, kayıtlı (geliş, bedel, maaş) ve itibar düzeyine yakındır', () => {
+    const g = make();
+    const light = new Set(g.world.light);
     expect(light.size).toBeGreaterThan(0);
-    for (const club of g.clubs) {
-      const mine = signed.filter((t) => t.to === club.id);
-      if (!light.has(club.nation)) {
-        expect(mine).toHaveLength(0);
-        continue;
-      }
-      expect(mine.length).toBeGreaterThanOrEqual(BALANCE.youth.lightSigns[0]!);
-      expect(mine.length).toBeLessThanOrEqual(BALANCE.youth.lightSigns[1]!);
-      expect(club.squad.length).toBeGreaterThan(before.get(club.id)!);
-      for (const t of mine) {
-        const p = g.players.find((x) => x.id === t.player)!;
-        expect(p.clubId).toBe(club.id);
-        expect(p.nation).toBe(club.nation);
-        expect(p.contract).not.toBeNull();
-        const age = ageOn(p.birth, g.today);
-        expect(age).toBeGreaterThanOrEqual(BALANCE.youth.lightSignAge[0]!);
-        expect(age).toBeLessThanOrEqual(BALANCE.youth.lightSignAge[1]!);
-      }
-    }
-  });
+    const firstId = g.nextPlayerId;
+    u19NewSeason(g, deriveRng(g.meta.seed, 'u19', 'test'));
+    // Bedelsiz yetişkin girişi yok.
+    const free = g.transfers.history.filter((t) => t.kind === 'free' && t.player >= firstId);
+    expect(free).toEqual([]);
+    for (const p of g.players) if (p.id >= firstId) expect(ageOn(p.birth, g.today)).toBeLessThan(BALANCE.youth.lightSignAge[0]!);
 
-  it('takviyenin düzeyi kulübün itibar düzeyine yakındır (gençlerden belirgin yüksek)', () => {
+    // Dış pazardan alım: kadrosu hedefin altına inmiş hafif kulüp, bütçesi yetiyorsa bedelini ödeyerek tamamlar.
     const W = BALANCE.world;
-    const gaps = signed.map((t) => {
-      const p = g.players.find((x) => x.id === t.player)!;
-      return p.ca - (W.caBase + g.clubs[t.to!]!.rep * W.caPerRep);
-    });
-    const mean = gaps.reduce((s, x) => s + x, 0) / gaps.length;
+    const gaps: number[] = [];
+    let checked = 0;
+    for (const club of g.clubs.filter((c) => light.has(c.nation)).slice(0, 12)) {
+      while (club.squad.length > BALANCE.clubIdent.lightTarget - 2) {
+        releasePlayer(g, g.players.find((x) => x.id === club.squad[club.squad.length - 1])!);
+      }
+      club.fin.transferBudget = 20_000_000;
+      club.fin.balance = Math.max(club.fin.balance, 20_000_000);
+      club.fin.wageBudget = wageBill(g, club) + 200_000;
+      const from = g.transfers.history.length;
+      const before = club.fin.balance;
+      const n = lightImport(g, club);
+      const rows = g.transfers.history.slice(from);
+      expect(rows.length).toBe(n);
+      let paid = 0;
+      for (const t of rows) {
+        const p = g.players.find((x) => x.id === t.player)!;
+        expect(t).toMatchObject({ from: null, to: club.id, kind: 'transfer' });
+        expect(t.fee).toBeGreaterThan(0);
+        expect(p.clubId).toBe(club.id);
+        expect(p.contract!.wage).toBeGreaterThan(0);
+        expect(p.deals[p.deals.length - 1]).toMatchObject({ from: null, to: club.id, kind: 'transfer', fee: t.fee });
+        gaps.push(p.ca - (W.caBase + club.rep * W.caPerRep));
+        paid += t.fee;
+        checked++;
+      }
+      expect(club.fin.balance).toBe(before - paid);
+    }
+    expect(checked).toBeGreaterThan(0);
+    const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
     expect(mean).toBeGreaterThan(-8);
+    expect(mean).toBeLessThan(8);
+    const fees = lightIntake(g).reduce((a, l) => a + l.outsideFee, 0);
+    expect(fees).toBeGreaterThan(0);
     expect(stateProblems(g)).toEqual([]);
   });
+
+  it('bir sezonda dış pazardan alım yalnız hafif kulübe olur ve hacmi ölçülen aralıktadır', () => {
+    const g = make();
+    const light = new Set(g.world.light);
+    const lightClubs = g.clubs.filter((c) => light.has(c.nation)).length;
+    const from = g.transfers.history.length;
+    playUntilSeason(g, g.season + 1);
+    const outside = g.transfers.history.slice(from).filter((t) => t.from === null && t.kind === 'transfer');
+    for (const t of outside) expect(light.has(g.clubs[t.to!]!.nation)).toBe(true);
+    const free = g.transfers.history.slice(from).filter((t) => t.kind === 'free' && t.to !== null && light.has(g.clubs[t.to]!.nation));
+    // Ölçülen hacim: bu tohumun ilk sezonunda 0 dış alım (hafif kulübe dünya içinden 21 serbest); uzun koşuda (havuz,
+    // ayar tohumları v4-ayar-1/-2, 90 hafif kulüp) sezonda 4–121 bedelli dış alım, ilk sezon 4, 5.–10. sezon 66–121.
+    // Eskiden sezonda ~220–230 BEDELSİZ oyuncu geliyordu. Sınır: sezonda hafif kulüp sayısından fazla dış alım olmaz.
+    console.log(`[T2 hafif] hafif kulüp=${lightClubs} dış alım=${outside.length} hafif kulübe serbest=${free.length}`);
+    expect(outside.length).toBeLessThanOrEqual(lightClubs);
+    expect(stateProblems(g)).toEqual([]);
+  }, 300_000);
+
+  it('V8: altyapı gelişimi antrenör becerisinden ve gencin bireysel odağından etkilenir', () => {
+    const grow = (coachSkill: number, focus: number): number => {
+      const g = newGame('u19-antrenor', 0);
+      const club = g.clubs[1]!;
+      for (const s of club.staff) if (s.role === ROLE.coach) s.skill = coachSkill;
+      club.regime.focus = 0;
+      for (const p of club.u19) { p.focus = focus; p.pa = Math.min(200, p.ca + 60); }
+      const before = club.u19.reduce((s, p) => s + p.ca, 0);
+      const rng = deriveRng('u19-antrenor', 'hafta', 1);
+      for (let w = 0; w < 52 * 2; w++) { developU19(g, rng); g.today += 7; }
+      return club.u19.reduce((s, p) => s + p.ca, 0) - before;
+    };
+    expect(grow(20, 0)).toBeGreaterThan(grow(1, 0));
+  }, 120_000);
 });

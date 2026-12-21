@@ -22,6 +22,16 @@ describe(`denge testi: ${SEASONS} sezon arayüzsüz simülasyon`, () => {
   // tek tohumda bu ortalamalar aralığın kenarında gürültüyle oynar.
   const second = simulateSeasons(`${SEED}-b`, SEASONS, 0, false);
   const league = [...seasons, ...second.seasons];
+  // Kadro gücü ↔ puan korelasyonu 22 tohumun ortalamasından ölçülür (kullanıcı onayı, 20 Aralık; 0,72 alt sınırı
+  // ve 0,90 üst sınırı DEĞİŞMEDİ). Gerekçe (KOREL8): iki tohumluk ortalamanın sd'si ≈ 0,023, popülasyon ortalaması
+  // ≈ 0,725 olduğundan iki tohumla ölçüm aynı kodda ~%45 olasılıkla 0,72'nin altına düşüyordu (tek tohum sd 0,033).
+  // Tohumlar sabit kuraldır, seçme yoktur: `SEED`, `${SEED}-b`, `${SEED}-k3` … `${SEED}-k22`. İlk ikisinin koşusu
+  // yeniden kullanılır; ek 20 tohum yalnız bu ölçüt içindir (diğer league.* ölçütleri hâlâ iki tohumdan).
+  // Bağımsız doğrulama (ayrı 22 tohumluk aile) sonucu KOREL8b raporunda.
+  const CORRELATION_SEEDS = 22;
+  const correlationRuns = [seasons, second.seasons];
+  for (let k = 3; k <= CORRELATION_SEEDS; k++) correlationRuns.push(simulateSeasons(`${SEED}-k${k}`, SEASONS, 0, false).seasons);
+  const correlation = correlationRuns.reduce((sum, list) => sum + avg(list, (s) => s.strengthCorrelation), 0) / correlationRuns.length;
   // Sonuç dağılımı (ev / beraberlik / deplasman) da iki tohumun toplamından ölçülür: tek tohumun dünyasında
   // beraberlik oranı sezonlar arasında %20–26 oynar ve on sezonluk ortalama aralığın alt kenarına gürültüyle değer
   // (yedi tohumda ölçülen ortalama %24,2; tek tek %22,6–24,9).
@@ -57,7 +67,7 @@ describe(`denge testi: ${SEASONS} sezon arayüzsüz simülasyon`, () => {
     { id: 'match.fouls', label: 'Maç başına faul', value: per(t.fouls), min: 22, max: 28 },
     { id: 'league.champion', label: 'Şampiyon maç başına puan', value: avg(league, (s) => s.championPpg), min: 2.1, max: 2.5 },
     { id: 'league.bottom', label: 'Sonuncu maç başına puan', value: avg(league, (s) => s.bottomPpg), min: 0.5, max: 0.95 },
-    { id: 'league.correlation', label: 'Kadro gücü ↔ puan korelasyonu', value: avg(league, (s) => s.strengthCorrelation), min: 0.72, max: 0.9 },
+    { id: 'league.correlation', label: 'Kadro gücü ↔ puan korelasyonu', value: correlation, min: 0.72, max: 0.9 },
     { id: 'player.topScorer', label: 'Gol kralı (34 maç)', value: avg(league, (s) => s.topScorer), min: 18, max: 33 },
     { id: 'player.rating', label: 'Ortalama maç puanı', value: avg(seasons, (s) => s.avgRating), min: 6.6, max: 6.9 },
     { id: 'rating.mean', label: 'Maç puanı ortalaması (45+ dk oynayanlar)', value: t.lineRating.reduce((a, b) => a + b, 0) / t.lineRated.reduce((a, b) => a + b, 0), min: 6.6, max: 7 },

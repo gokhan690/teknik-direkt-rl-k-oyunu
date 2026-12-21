@@ -8,18 +8,38 @@
  * sakatlık hesaba girmez. Katsayılar motorla ortaktır (BALANCE.match yorgunluk, BALANCE.sim dinlenme).
  */
 
-import { BALANCE } from '../balance';
-import { MATCH_TICKS } from '../match/engine';
-import { WORKLOAD } from '../match/prepare';
-import { A, P } from '../model/attrs';
+import { BALANCE as BALANCE_i } from '../balance';
+import { MATCH_TICKS as MATCH_TICKS_i } from '../match/engine';
+import { WORKLOAD as WORKLOAD_i } from '../match/prepare';
+import { A as A_i, P as P_i } from '../model/attrs';
 import type { Club, Fixture, GameState, Player, Tactic } from '../model/state';
-import { relapseFactor } from '../player/injury';
-import { staminaDrain, tacticLoad } from '../sim/planLoad';
-import { fixtureDisc } from '../player/stats';
-import { bestPosition, ratingAt } from '../player/rating';
-import { pickLineup, selectionScore } from '../tactics/select';
-import { cloneTactic } from '../tactics/tactic';
-import { benchFor, canPlay, squadOf } from '../world/lookup';
+import { relapseFactor as relapseFactor_i } from '../player/injury';
+import { staminaDrain as staminaDrain_i, tacticLoad as tacticLoad_i } from '../sim/planLoad';
+import { fixtureDisc as fixtureDisc_i } from '../player/stats';
+import { bestPosition as bestPosition_i, ratingAt as ratingAt_i } from '../player/rating';
+import { pickLineup as pickLineup_i, selectionScore as selectionScore_i } from '../tactics/select';
+import { cloneTactic as cloneTactic_i } from '../tactics/tactic';
+import { benchFor as benchFor_i, canPlay as canPlay_i, squadOf as squadOf_i } from '../world/lookup';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const BALANCE = BALANCE_i;
+const MATCH_TICKS = MATCH_TICKS_i;
+const WORKLOAD = WORKLOAD_i;
+const A = A_i;
+const P = P_i;
+const relapseFactor = relapseFactor_i;
+const staminaDrain = staminaDrain_i;
+const tacticLoad = tacticLoad_i;
+const fixtureDisc = fixtureDisc_i;
+const bestPosition = bestPosition_i;
+const ratingAt = ratingAt_i;
+const pickLineup = pickLineup_i;
+const selectionScore = selectionScore_i;
+const cloneTactic = cloneTactic_i;
+const benchFor = benchFor_i;
+const canPlay = canPlay_i;
+const squadOf = squadOf_i;
 
 const M = BALANCE.match;
 const S = BALANCE.sim;

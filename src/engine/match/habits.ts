@@ -17,11 +17,21 @@
  * Ortalama oyuncuda ve alışkanlığı olmayan oyuncuda her çarpan 1, her ek 0'dır.
  */
 
-import { BALANCE } from '../balance';
-import { A, P, POS_LINE } from '../model/attrs';
-import { HB } from '../model/habits';
+import { BALANCE as BALANCE_i } from '../balance';
+import { A as A_i, P as P_i, POS_LINE as POS_LINE_i } from '../model/attrs';
+import { HB as HB_i } from '../model/habits';
 import type { Tactic, TacticSlot } from '../model/state';
-import { SK, SK_COUNT } from './skills';
+import { SK as SK_i, SK_COUNT as SK_COUNT_i } from './skills';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const BALANCE = BALANCE_i;
+const A = A_i;
+const P = P_i;
+const POS_LINE = POS_LINE_i;
+const HB = HB_i;
+const SK = SK_i;
+const SK_COUNT = SK_COUNT_i;
 
 const F = BALANCE.match.habit;
 
@@ -108,6 +118,17 @@ export function habitFit(habit: number, t: Tactic, pos: number): number {
   }
 }
 
+/**
+ * `habitMods` sonucunun taktiğe bağlı kısmının anahtarı: alışkanlık başına talimatla ilişki (`habitStance`) ve plana
+ * uyum (`habitFit`), ikisi de −1, 0 ya da 1. Alışkanlıkları ve özellikleri aynı oyuncuda anahtar aynıysa
+ * `habitMods` aynı sonucu verir (harita her kondisyon diliminde yeniden kurulurken yeniden hesaplanmaz).
+ */
+export function habitKey(habits: readonly number[], ts: TacticSlot, t: Tactic): number {
+  let key = 0;
+  for (const h of habits) key = key * 9 + (habitStance(h, ts) + 1) * 3 + (habitFit(h, t, ts.pos) + 1);
+  return key;
+}
+
 /** Oyuncu başına alışkanlık etkileri (harita kurulurken bir kez hesaplanır). */
 export interface HabitMods {
   /** Eğilim çarpanları. `far`: ceza sahası dışından şut (genel şut eğilimine ek). */
@@ -126,6 +147,10 @@ export interface HabitMods {
   press: number;
   /** Beceri çarpanları (SK sırası). */
   sk: Float64Array;
+  /** Orta alan dilimlerinde (1–3) topa bağlanma varlığı çarpanı (oyunu yönlendiren oyuncu daha çok pas ister). */
+  link: number;
+  /** Savunma varlığı çarpanı (sıkı markaj ve kayarak müdahale: topa ve adama daha çok girer; M2b). */
+  mark: number;
   /** Bütün becerilere uyum çarpanı (takım planına uyum ve talimat çatışması). */
   fit: number;
   /** Talimata karşı gelen alışkanlık sayısı, plana uyan ve ters düşen alışkanlık sayısı. */
@@ -136,7 +161,7 @@ export interface HabitMods {
 
 function blank(): HabitMods {
   return {
-    shoot: 1, far: 1, dribble: 1, through: 1, cross: 1, long: 1, target: 1, box: 1, ay: 0, wide: 0, expo: 0, press: 0,
+    shoot: 1, far: 1, dribble: 1, through: 1, cross: 1, long: 1, target: 1, box: 1, ay: 0, wide: 0, expo: 0, press: 0, link: 1, mark: 1,
     sk: new Float64Array(SK_COUNT).fill(1), fit: 1, clashes: 0, fits: 0, misfits: 0,
   };
 }
@@ -203,6 +228,7 @@ export function habitMods(habits: readonly number[], attrs: readonly number[], t
       case HB.dictatesTempo:
         skill(SK.pass, 1.03);
         skill(SK.thru, 1.02);
+        out.link *= mul(1 + F.link);
         break;
       case HB.buildsFromBack:
         out.long *= mul(0.65);
@@ -214,15 +240,17 @@ export function habitMods(habits: readonly number[], attrs: readonly number[], t
         out.expo += add(F.expo);
         break;
       case HB.lateRuns:
-        out.box *= mul(1.25);
+        out.box *= mul(1 + F.lateBox);
         break;
       case HB.tightMarking:
+        out.mark *= mul(1 + F.mark);
         skill(SK.intc, 1.05);
         skill(SK.headD, 1.03);
         skill(SK.cover, 0.96);
         skill(SK.aggr, 1.1);
         break;
       case HB.slidingTackles:
+        out.mark *= mul(1 + F.slide);
         skill(SK.tack, 1.04);
         skill(SK.aggr, 1.15);
         break;
@@ -267,6 +295,7 @@ export function habitMods(habits: readonly number[], attrs: readonly number[], t
         skill(SK.pass, 1.04);
         out.through *= mul(0.7);
         out.dribble *= mul(0.85);
+        out.long *= mul(F.simpleLong);
         break;
       case HB.crossesEarly:
         out.cross *= mul(1.25);
@@ -318,14 +347,6 @@ export function habitLoad(habits: readonly number[]): number {
     else if (h === HB.staysBack) load *= 1 - F.load / 2;
   }
   return load;
-}
-
-/**
- * Aşırtma: karşı karşıya pozisyonda isabetli şutun gol çarpanı; teknik ve yaratıcılıkla artar, ikisi zayıfsa
- * aşırtma ters teper.
- */
-export function chipFactor(attrs: readonly number[]): number {
-  return 1 + F.chip * (1 + (attrs[A.technique]! - 100) / 50 + (attrs[A.flair]! - 100) / 50);
 }
 
 /** Oyuncuda alışkanlık var mı (alışkanlık listesi sıralıdır ve kısadır). */

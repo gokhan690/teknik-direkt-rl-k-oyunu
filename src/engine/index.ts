@@ -6,9 +6,16 @@
 export type { Day, Weekday, Ymd } from './core/gameDate';
 export { hashHex } from './core/hash';
 export { DEFAULT_PACK } from './datapack/defaultPack';
+export { CALIBRATION_KIPS, parseLocalLayer, type CalibrationKip, type LocalCalibration } from './datapack/localCalibration';
 export { PACK_FORMAT, PACK_VERSION, packStats, validatePack, type DataPack, type PackLeague, type PackNation, type PackStats } from './datapack/schema';
 export { EV, SHOT, type MatchEvent, type MatchReport, type MatchState, type ReportPlayer, type TeamStats } from './match/types';
 export { EngineError, type EngineErrorCode } from './model/errors';
+export {
+  NAME_PACK_MAX_BYTES, NamePackError, validateNamePack, namePackForStorage, type NamePack, type NamePackCounts, type NamePackReason,
+} from './names/namePack';
+export { NameBook, type MatchCount, type WorldMatch } from './names/book';
+/** Yalnız testler ve e2e için uydurma paket üretici (hiçbir uygulama modülü kullanmaz; üretim paketine girmez). */
+export { fakeNamePack, type FakePackOptions } from './names/fakePack';
 export { stateProblems } from './model/integrity';
 export {
   DEFAULT_PACK_ID,
@@ -74,10 +81,13 @@ export {
 export type { TacticProblem } from './tactics/tactic';
 export type { ContractAnswer } from './transfer/contract';
 export { setEuroList } from './comp/cup';
+export { setLeagueList } from './comp/lists';
 export {
   acceptCounter, counterOffer, extendByOption, makeOffer, openRenewal, proposeContract, releaseOwnPlayer, renewContract, respondOffer,
   reviseOffer, setForLoan, setListed, simpleTerms, toggleShortlist, withdrawOffer, type CounterResult, type OfferInput,
+  MED_CHOICE, medicalDecision, type MedicalOutcome,
 } from './transfer/offers';
+export { MED_FINDING, MED_FLAG } from './transfer/medical';
 export { dateView, type ClubRef, type DateView, type InjuryView, type PlayerRow } from './views/common';
 export type {
   ClubView, CompRef, FixturesArgs, FixturesView, FixtureView, SeasonSummaryView, StatLine, StatsView, TableRowView,
@@ -92,22 +102,36 @@ export type {
 export type { FacilitiesView, FacilityRow } from './views/facilities';
 export type { ScoutingView, TrainingView, YouthRow, YouthView } from './views/staff';
 export type { CupRef, CupRoundView, CupRowView, CupTag, CupTieView, CupView, EuroListRow, EuroListView, NationRankRow } from './views/cup';
+export type { RegListRow, RegListView } from './views/regList';
+export type { CupRuleKey, CupRuleRow, CupRulesView } from './views/cupRules';
 export { TEAM_FOCUS_COUNT, setPlayerFocus, setPlayerHabit, setPlayerRetrain, setTraining } from './player/training';
 export { cancelScouting, startScouting } from './scout/scouting';
 export { promoteUserYouth, releaseUserYouth } from './youth/u19';
-export type { FinanceView, OffersView, OfferView, TransferRecordView } from './views/money';
+export { demoteUserToReserve, promoteUserReserve, releaseUserReserve } from './youth/reserve';
+export type { FinanceView, OffersView, OfferView, PlannedMoveView, TransferRecordView } from './views/money';
+export { cancelPlannedMove } from './transfer/planned';
+export { CENSUS_MISSING, censusPreview, type CensusGroup, type CensusMissing, type CensusSplit, type CensusView } from './views/census';
 export { chooseSponsor, repayLoan, setTicketPrice, startUserProject, takeLoan } from './finance/commands';
-export type { HistoryLineView, PlayerView, SearchArgs, SearchView, SquadView } from './views/squad';
+export type { HistoryLineView, PlayerView, SearchArgs, SearchView, SquadView, ValueWhyView } from './views/squad';
+export type { ContractCostArgs, ContractCostView, CostLinesView, DisclosedWageView, WageInfoView } from './views/wages';
+export type {
+  CompareArgs, CompareCandidate, CompareCost, CompareMove, ComparePlayerView, CompareReason, CompareSlotOption, CompareView,
+} from './views/compare';
+export type { PostMatchCount, PostMatchFinding, PostMatchView } from './views/postMatch';
+export type { DeskArgs, DeskPayment, DeskView } from './views/desk';
 export type { CatalogView, HabitNote, PitchSpot, PlanPanelView, PresetPlanView, TacticPlayerView, TacticView } from './views/tacticView';
+export type { BlockReason } from './views/eligibility';
 export { PLAN, PLAN_COUNT, PLAN_KEYS } from './tactics/plans';
 export type { ConflictKind, PlanActors, PlanChange, PlanConflict, PlanPreview, PlanSlot } from './tactics/plans';
-export type { PlanChangeView } from './views/matchView';
+export type { KeeperLineView, PlanChangeView } from './views/matchView';
 export { takeJob } from './career/jobs';
 export type { BoardSourceView, CareerView, JobRow } from './views/career';
 export { answerPress, type PressOutcome, type PressReaction } from './career/press';
-export type { BriefView, LegBrief, PayoffGroup, PayoffRowView, PayoffView, RotationRowView, RotationView } from './views/brief';
+export type { BriefView, LegBrief, PayoffGroup, PayoffRowView, PayoffView, RotationRowView, RotationView, TravelBrief } from './views/brief';
+export type { RivalCoachProfile, RivalCoachView, RivalMemoryView } from './views/rivalCoach';
+export type { MeasureField, RivalAnalysisView, RivalFinding, RivalMeasure, RivalRisk } from './views/rivalAnalysis';
 export type { CoverView } from './views/money';
-export type { JournalistView, MediaView, NewsItemView, PledgeView, PlanStoryView, PressMemoryView, PressQuestionView, PressView } from './views/press';
+export type { JournalistView, MediaView, NewsItemView, PledgeView, PlanStoryView, PressMemoryView, PressQuestionView, PressView, StoryView, VowView } from './views/press';
 export { talkToPlayer, teamTalk, type TalkOutcome, type TeamTalkOutcome } from './dynamics/talks';
 export type { MoodFactor } from './dynamics/dynamics';
 export { fireStaff, hireStaff } from './staff/staff';

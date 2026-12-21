@@ -250,11 +250,12 @@ describe('basın hafızası: sorular gerçek olaylardan doğar', () => {
   const reopen = (state: GameState) => openPress(state, state.fixtures[state.press!.fixture]!, 0);
   const squad = (state: GameState) => state.players.filter((p) => p.clubId === 0 && p.loan === null).sort((a, b) => b.ca - a.ca);
 
-  it('olay yokken sorular geneldir ve üç gazeteci atanmıştır', () => {
+  it('olay yokken sorular geneldir ve dört gazeteci atanmıştır', () => {
     const state = ready('olay-yok');
     expect(state.press!.topics.every((t) => t < 3)).toBe(true);
-    expect(state.media.journalists.map((j) => j.outlet)).toEqual([OUTLET.local, OUTLET.national, OUTLET.tv]);
-    expect(new Set(state.media.journalists.map((j) => `${j.first} ${j.last}`)).size).toBe(3);
+    // V4: taktik yorumcu dördüncü gazetecidir (uzmanlıklar pressDesk.test.ts içinde sınanır).
+    expect(state.media.journalists.map((j) => j.outlet)).toEqual([OUTLET.local, OUTLET.national, OUTLET.tv, OUTLET.pundit]);
+    expect(new Set(state.media.journalists.map((j) => `${j.first} ${j.last}`)).size).toBe(4);
     for (const ask of state.press!.asks) expect(ask.journalist).toBeGreaterThanOrEqual(0);
   });
 

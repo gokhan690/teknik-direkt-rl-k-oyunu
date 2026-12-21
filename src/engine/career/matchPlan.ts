@@ -16,20 +16,44 @@
  * sarı kartlı bek, bir kanattan gelen tehlike) motordadır, bkz. match/engine.ts `aiTick`.
  */
 
-import { BALANCE } from '../balance';
-import { A, P } from '../model/attrs';
-import { returnLegOf } from '../comp/cup';
+import { BALANCE as BALANCE_i } from '../balance';
+import { A as A_i, P as P_i } from '../model/attrs';
+import { returnLegOf as returnLegOf_i } from '../comp/cup';
 import type { Club, Duty, Fixture, GameState, Player, Tactic } from '../model/state';
-import { ratingAt } from '../player/rating';
-import { layoutOf } from '../tactics/formations';
-import { applyPlan, PLAN, planOfDials } from '../tactics/plans';
-import { cloneTactic } from '../tactics/tactic';
-import { findPlayer } from '../world/lookup';
-import { COACH } from '../match/types';
-import { managerOf } from './managers';
-import { estimateStyle, SOURCE, type StyleEstimate } from './observe';
+import { ratingAt as ratingAt_i } from '../player/rating';
+import { layoutOf as layoutOf_i } from '../tactics/formations';
+import { applyPlan as applyPlan_i, buildPlan as buildPlan_i, PLAN as PLAN_i, PLAN_COUNT as PLAN_COUNT_i, planOfDials as planOfDials_i } from '../tactics/plans';
+import { cloneTactic as cloneTactic_i } from '../tactics/tactic';
+import { findPlayer as findPlayer_i } from '../world/lookup';
+import { COACH as COACH_i } from '../match/types';
+import { managerOf as managerOf_i } from './managers';
+import { estimateStyle as estimateStyle_i, SOURCE as SOURCE_i, type StyleEstimate } from './observe';
+import { MEMO as MEMO_i, usableMemory as usableMemory_i, type MemoFinding } from './coachStyle';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const BALANCE = BALANCE_i;
+const A = A_i;
+const P = P_i;
+const returnLegOf = returnLegOf_i;
+const ratingAt = ratingAt_i;
+const layoutOf = layoutOf_i;
+const applyPlan = applyPlan_i;
+const buildPlan = buildPlan_i;
+const PLAN = PLAN_i;
+const PLAN_COUNT = PLAN_COUNT_i;
+const planOfDials = planOfDials_i;
+const cloneTactic = cloneTactic_i;
+const findPlayer = findPlayer_i;
+const COACH = COACH_i;
+const managerOf = managerOf_i;
+const estimateStyle = estimateStyle_i;
+const SOURCE = SOURCE_i;
+const MEMO = MEMO_i;
+const usableMemory = usableMemory_i;
 
 const K = BALANCE.plan;
+const AI = BALANCE.coachAi;
 
 /** Plan kararı (görünüm ve testler için): hangi ayar, hangi yöne, neden. */
 export interface PlanNote {
@@ -39,7 +63,8 @@ export interface PlanNote {
   to: number;
   /**
    * 'stronger' | 'weaker' | 'risk' | 'shortPassing' | 'direct' | 'highPress' | 'tired' | 'weakFlank' | 'deep';
-   * rövanşta ayrıca 'chase' | 'protect' | 'lessonGuard' | 'lessonAttack'.
+   * rövanşta ayrıca 'chase' | 'protect' | 'lessonGuard' | 'lessonAttack'; önceki karşılaşmanın dersi (C6)
+   * 'memoGuard' | 'memoAttack' | 'memoPress'; hocanın hat tercihi (C6) 'highLine' | 'deepLine'.
    */
   why: string;
   /** Kararın dayandığı gözlem: bakılan `of` maçın `n` tanesinde görüldü (gözleme dayanmayan kararda yok). */
@@ -145,9 +170,9 @@ function standoutLane(byLane: readonly number[] | null): number {
 /**
  * Kulübün `opponent` karşısındaki maç planı. Kullanıcının kulübü ve menajersiz kulüp için taktik olduğu gibi
  * döner. İki kulübün de ilk 11'i seçilmiş olmalıdır (bkz. `prepareLineup`). `fixture` verilirse ve bu bir
- * rövanşsa plan ilk maçın skorunu ve dersini de hesaba katar.
+ * rövanşsa plan ilk maçın skorunu ve dersini de hesaba katar. `loaded`: kulübü yakında Avrupa maçı bekliyor (V4.1).
  */
-export function planMatch(state: GameState, club: Club, opponent: Club, home: boolean, fixture?: Fixture): MatchPlan {
+export function planMatch(state: GameState, club: Club, opponent: Club, home: boolean, fixture?: Fixture, loaded = false): MatchPlan {
   const tactic = cloneTactic(club.tactic);
   const manager = club.id === state.user.clubId ? undefined : managerOf(state, club);
   const edge = xiStrength(state, club.tactic) / xiStrength(state, opponent.tactic) - 1;
@@ -178,12 +203,21 @@ export function planMatch(state: GameState, club: Club, opponent: Club, home: bo
   };
 
   // Mentalite: uyumlu menajer güç farkına göre açılır ya da kapanır; risk iştahı ve saha her menajeri biraz iter.
-  const lean = edge * K.edgeScale * a + r * K.riskLean + (home ? K.homeLean : -K.homeLean);
+  const edgeLean = edge * K.edgeScale * a * (edge > 0 ? K.strongerLean : 1);
+  const lean = edgeLean + r * K.riskLean + (home ? K.homeLean : -K.homeLean);
   const shift = clampInt(lean, -2, 2);
   if (shift !== 0) {
-    const why = Math.abs(edge * K.edgeScale * a) >= Math.abs(r * K.riskLean) ? (shift > 0 ? 'stronger' : 'weaker') : 'risk';
+    const why = Math.abs(edgeLean) >= Math.abs(r * K.riskLean) ? (shift > 0 ? 'stronger' : 'weaker') : 'risk';
     set('mentality', clampInt(tactic.mentality + shift, 1, 5), why);
   }
+
+  // Hocanın hat tercihi (C6, hocayla kulüpten kulübe taşınır). Kendi oyununu oynayan (uyumu düşük) hoca hattını her
+  // maçta tercihine göre kurar; uyumlu hoca önde kurmayı belirgin üstün, geride kurmayı belirgin zayıf olduğu maça
+  // saklar. Olağan hatlı hoca kulübün hattına dokunmaz.
+  const line = manager.line ?? 2;
+  const own = manager.adapt < K.adaptFrom;
+  if (line === 3 && (own || edge > K.closeEdge) && tactic.defLine < 3) set('defLine', tactic.defLine + 1, 'highLine');
+  else if (line === 1 && (own || edge < -K.closeEdge) && tactic.defLine > 1) set('defLine', tactic.defLine - 1, 'deepLine');
 
   // Rövanş: toplam skor her menajeri iter. Gerideki açılır (fark büyükse tempoyu da artırır), rahat öndeki
   // skoru korur; temkinli menajer tek farkı da korur.
@@ -226,6 +260,8 @@ export function planMatch(state: GameState, club: Club, opponent: Club, home: bo
     set('tempo', Math.max(1, tactic.tempo - 1), 'tired');
     set('pressing', Math.max(1, tactic.pressing - 1), 'tired');
   }
+  // Maç önü analiz (V4.1 / C6.2): yük, rakibin dinlenmesi ve hava topu dengesi.
+  if (manager.adapt >= K.adaptFrom) preMatchLoad(state, club, opponent, tactic, loaded, set, log);
   // Kapanan takım kontraya çıkar; hattı en geriye çeken ofsayt tuzağı kurmaz.
   if (tactic.mentality <= 2) set('counter', 1, 'weaker');
   if (tactic.defLine === 1) tactic.offsideTrap = 0;
@@ -250,6 +286,26 @@ export function planMatch(state: GameState, club: Club, opponent: Club, home: bo
     }
   }
 
+  // Önceki karşılaşmanın dersi (C6, uyumlu menajer): aynı rakiple son maçta yediği kanadı kapalı başlatır, bulduğu
+  // kanada yüklenir, kırılan presini bir basamak indirir. Bulgu zamanla ve rakibin hocası değişince zayıflar
+  // (`usableMemory`); rövanş dersi varsa o önce gelir. Rakip oyununu değiştirdiyse bu tahmin yanılabilir.
+  if (!leg && manager.adapt >= K.adaptFrom) {
+    for (const found of usableMemory(state, manager, opponent)) {
+      let used = false;
+      if (found.kind === MEMO.guard && guarded < 0) {
+        guarded = found.value;
+        used = set('guard', found.value === 0 ? 1 : 2, 'memoGuard');
+      } else if (found.kind === MEMO.attack && !learned) {
+        used = set('flank', found.value === 0 ? 1 : 2, 'memoAttack');
+        if (tactic.focus === 2) tactic.focus = 0;
+        learned = true;
+      } else if (found.kind === MEMO.press && found.value < 0 && tactic.pressing > 1) {
+        used = set('pressing', tactic.pressing - 1, 'memoPress');
+      }
+      if (used) log.push(COACH.planMemo, found.kind, found.weight);
+    }
+  }
+
   // Rakibin zayıf beki: rakibin sol beki bizim sağ kanadımızdadır (yüklenilen kanat 2), sağ beki solumuzda (1).
   if (!learned && manager.adapt >= K.adaptFrom) {
     const left = flankGuard(state, lineup, 0);
@@ -267,7 +323,9 @@ export function planMatch(state: GameState, club: Club, opponent: Club, home: bo
   // hareketleri o planın kurucusundan yazılır (takım ayarlarına dokunulmaz; kullanıcıyla aynı kurucu). Güçlü
   // kanat yüklenilen kanattır, yoksa kanat oyuncusu daha iyi olan taraf; kontrada ilk hedef santrforun
   // yapısına göre seçilir (güçlü ve hava topuna hâkim: ayağa, hızlı: arkaya).
-  const plan = planOfDials(tactic);
+  // V4.1 / M1: altı plan puanlanır — hocanın vardığı ayarlara uzaklık, kadronun plana yatkınlığı, rakibin görülen
+  // oyunu ve hafıza. Ayarlara uzaklık ağır basar; öbür etkenler ancak yakın iki plan arasında seçtirir.
+  const plan = manager.adapt >= K.adaptFrom ? choosePlan(state, tactic, seen, edge, manager.adapt, usableMemory(state, manager, opponent)) : planOfDials(tactic);
   const mirror = tactic.flank === 2 ? 1 : tactic.flank === 1 ? 0 : strongSide(state, tactic);
   applyPlan(tactic, plan, { dials: false, mirror, outlet: plan === PLAN.counter ? outletFor(state, tactic) : -1, force: true });
   // Rövanş dersi plandan sonra uygulanır: kapatılan kanadın beki ve kanadı plan ne derse desin geride başlar.
@@ -276,6 +334,103 @@ export function planMatch(state: GameState, club: Club, opponent: Club, home: bo
   const guess = guessPlan(seen);
   if (guess >= 0 && seen.source === SOURCE.matches) log.push(COACH.planGuess, Math.max(seen.seen[1]!, seen.seen[2]!), seen.of);
   return { tactic, notes, edge, estimate: seen, read, plan, guess, log };
+}
+
+type Setter = (field: 'mentality' | 'pressing' | 'defLine' | 'passing' | 'tempo' | 'flank' | 'counter' | 'guard', to: number, why: string) => boolean;
+
+/** İlk 11'in hava gücü: saha oyuncularının en iyi üçünün (sıçrama + kafa + güç) / 3 ortalaması. */
+function airPower(state: GameState, tactic: Tactic): number {
+  const v: number[] = [];
+  for (const { p, pos } of xiPlayers(state, tactic)) {
+    if (pos === P.GK) continue;
+    // Özellikler iç ölçekte (10..200); ekran ölçeğine (1..20) çevrilir: `airMargin` ekran puanıdır (M1b düzeltmesi).
+    v.push((p.attrs[A.jumping]! + p.attrs[A.heading]! + p.attrs[A.strength]!) / 30);
+  }
+  v.sort((a, b) => b - a);
+  const top = v.slice(0, 3);
+  return top.length > 0 ? top.reduce((a, b) => a + b, 0) / top.length : 0;
+}
+
+/** Açıklanan ilk 11'in son maçından bu yana geçen gün (oyuncuların son oynadığı günlerin ortancası; yoksa -1). */
+function restOf(state: GameState, tactic: Tactic): number {
+  const days: number[] = [];
+  for (const { p } of xiPlayers(state, tactic)) if (p.played > 0 && p.played < state.today) days.push(state.today - p.played);
+  if (days.length < 6) return -1;
+  days.sort((a, b) => a - b);
+  return days[Math.floor(days.length / 2)]!;
+}
+
+/**
+ * Maç önü analiz (V4.1 / C6.2), yalnızca herkese açık bilgiyle: kendi Avrupa yükü (yakında kıta maçı varsa pres bir
+ * basamak iner), rakibin dinlenmesi (açıklanan ilk 11 son maçından bu yana en çok `restDays` gün dinlendiyse tempo
+ * bir basamak artar) ve duran top / hava topu dengesi (iki ilk 11'in en iyi üç hava oyuncusu; `airMargin` farkla
+ * üstünse pas uzar, belirgin altındaysa top yerde oynanır). Her karar karar kaydına yazılır.
+ */
+function preMatchLoad(state: GameState, club: Club, opponent: Club, tactic: Tactic, loaded: boolean, set: Setter, log: number[]): void {
+  if (loaded && tactic.pressing > 1 && set('pressing', tactic.pressing - 1, 'load')) log.push(COACH.planLoad, 0, 1);
+  const rest = restOf(state, opponent.tactic);
+  if (rest > 0 && rest <= AI.restDays && tactic.tempo < 3 && set('tempo', tactic.tempo + 1, 'oppTired')) log.push(COACH.planLoad, rest, 2);
+  const air = airPower(state, club.tactic) - airPower(state, opponent.tactic);
+  if (air >= AI.airMargin && tactic.passing < 3 && set('passing', tactic.passing + 1, 'aerial')) log.push(COACH.planAir, Math.round(air), 1);
+  else if (air <= -AI.airMargin && tactic.passing > 1 && set('passing', tactic.passing - 1, 'grounded')) log.push(COACH.planAir, Math.round(-air), 2);
+}
+
+/** Kadronun plana yatkınlığı (−1..1): santrforun hızı (kontra), ilk 11'in dayanıklılığı (pres), orta sahanın pası (rölanti). */
+function squadLean(state: GameState, tactic: Tactic, plan: number): number {
+  let sum = 0;
+  let n = 0;
+  for (const { p, pos } of xiPlayers(state, tactic)) {
+    const at = p.attrs;
+    if (plan === PLAN.counter && pos === P.ST) sum += (at[A.pace]! + at[A.acceleration]! + at[A.offTheBall]!) / 3;
+    else if (plan === PLAN.press && pos !== P.GK) sum += (at[A.stamina]! + at[A.workRate]! + at[A.aggression]!) / 3;
+    else if (plan === PLAN.hold && (pos === P.DM || pos === P.MC || pos === P.AMC)) sum += (at[A.passing]! + at[A.composure]! + at[A.firstTouch]!) / 3;
+    else continue;
+    n++;
+  }
+  // İç ölçek (10..200) ekran ölçeğine (1..20) çevrilir (M1b düzeltmesi: önceden her kadro sınırda, 1, çıkıyordu).
+  return n === 0 ? 0 : Math.max(-1, Math.min(1, (sum / n / 10 - 12) / 4));
+}
+
+/**
+ * Plan seçimi (V4.1 / M1): her planın kurucusundaki ayarlara uzaklık (`planDist` ağırlığıyla), kadronun yatkınlığı,
+ * rakibin sahada görülen oyunu (yoğun pres → kontra; top saklayan rakip → önde baskı; güç farkı → atak / defans) ve
+ * hafıza (bu rakipte presi kırıldıysa önde baskıdan kaçınır; son karşılaşmada ağır yenildiyse temkine, rahat
+ * kazandıysa atağa döner). Ayarlara en yakın plan eşitlikte önce gelir.
+ */
+function choosePlan(state: GameState, tactic: Tactic, seen: StyleEstimate, edge: number, adapt: number, memo: readonly MemoFinding[]): number {
+  const keys = ['mentality', 'tempo', 'pressing', 'defLine', 'passing', 'counter'] as const;
+  const dialPlan = planOfDials(tactic);
+  const w = adapt / 5;
+  let best = dialPlan;
+  let bestScore = -Infinity;
+  for (let plan = 0; plan < PLAN_COUNT; plan++) {
+    const d = buildPlan(tactic.formation, tactic.variant, plan, tactic.mirror).dials;
+    let dist = 0;
+    for (const k of keys) dist += Math.abs(d[k] - tactic[k]) * (k === 'counter' ? 2 : 1);
+    let score = -AI.planDist[plan]! * dist + AI.planSquad * squadLean(state, tactic, plan);
+    let opp = 0;
+    if (seen.pressing === 3) opp += plan === PLAN.counter ? 1 : plan === PLAN.hold ? -0.5 : 0;
+    if (seen.passing === 1 && seen.pressing === 1) opp += plan === PLAN.press ? 1 : 0;
+    // M1c: belirgin favori kontraya da yatmaz (rakip geride kapanır, koşacak alan yoktur): zayıfın atağa −0,5'inin simetriği.
+    if (edge > 0.15) opp += plan === PLAN.attack ? 1 : plan === PLAN.defend ? -1 : plan === PLAN.counter ? -0.5 : 0;
+    if (edge < -0.15) opp += plan === PLAN.defend || plan === PLAN.counter ? 0.5 : plan === PLAN.attack ? -0.5 : 0;
+    score += AI.planOpp * w * opp;
+    for (const f of memo) {
+      if (f.kind === MEMO.press && f.value < 0 && plan === PLAN.press) score -= AI.planMemo * (f.weight / 100);
+      // Son karşılaşmanın sonucu (tam ya da hızlı modelden): ağır yenilgi temkine, rahat galibiyet atağa iter.
+      if (f.kind === MEMO.result) {
+        const lean = f.value <= -2 ? (plan === PLAN.defend || plan === PLAN.counter ? 1 : plan === PLAN.attack ? -1 : 0)
+          : f.value >= 2 ? (plan === PLAN.attack ? 1 : plan === PLAN.defend ? -1 : 0) : 0;
+        score += AI.planMemo * (f.weight / 100) * lean;
+      }
+    }
+    if (plan === dialPlan) score += 1e-6;
+    if (score > bestScore) {
+      bestScore = score;
+      best = plan;
+    }
+  }
+  return best;
 }
 
 /** İlk 11'de sağ kanat oyuncuları soldakilerden belirgin iyiyse 1 (plan sağa çevrilir), değilse 0. */
@@ -314,7 +469,7 @@ function outletFor(state: GameState, tactic: Tactic): number {
  * Rakibin geçmişte gösterdiği oyundan plan tahmini: yoğun pres → önde baskı; kısa pas ve düşük pres → rölanti;
  * uzun pas ve düşük pres → kontra; belirgin bir şey görülmediyse -1.
  */
-function guessPlan(seen: StyleEstimate): number {
+export function guessPlan(seen: StyleEstimate): number {
   if (seen.pressing === 3) return PLAN.press;
   if (seen.passing === 1 && seen.pressing === 1) return PLAN.hold;
   if (seen.passing === 3 && seen.pressing === 1) return PLAN.counter;

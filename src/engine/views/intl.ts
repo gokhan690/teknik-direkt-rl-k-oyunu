@@ -4,7 +4,7 @@ import { intlNationCount } from '../world/pack';
 import { BALANCE } from '../balance';
 import { callUp, intlKind, intlPhase, intlWinner, isFinalsSeason, summerKind } from '../intl/intl';
 import type { GameState } from '../model/state';
-import { clubRef, dateView, playerRow, type ClubRef, type DateView } from './common';
+import { clubRef, dateView, joinName, playerRow, type ClubRef, type DateView } from './common';
 
 export interface NationRef {
   id: number;
@@ -66,7 +66,7 @@ export function intlView(state: GameState, nationArg?: number): IntlView {
   const squad = callUp(state, nation).map((p) => {
     const row = playerRow(state, p);
     return {
-      id: p.id, name: `${p.first} ${p.last}`, pos: row.positions[0]!, ovr: row.ovr, club: p.clubId === null ? null : clubRef(state.clubs[p.clubId]!),
+      id: p.id, name: joinName(p.first, p.last), pos: row.positions[0]!, ovr: row.ovr, club: p.clubId === null ? null : clubRef(state.clubs[p.clubId]!),
       caps: p.caps, goals: p.intGoals, mine: p.clubId === user,
     };
   });

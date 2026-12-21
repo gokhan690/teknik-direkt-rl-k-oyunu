@@ -11,6 +11,7 @@ import { deriveRng } from '../core/rng';
 import { playToEnd } from '../match/engine';
 import { EV } from '../match/types';
 import type { GameState } from '../model/state';
+import { restRisk } from '../comp/restRisk';
 import { relapseFactor } from '../player/injury';
 import { advance } from '../sim/advance';
 import { setupMatch } from '../sim/matchday';
@@ -198,9 +199,13 @@ describe('sakatlıktan yeni dönen oyuncu: maç eksiği riski yorgunluk riskinde
     expect(briefView(g).rotation!.rows.find((r) => r.id === p.id)).toMatchObject({ back: mine.back, relapse: mine.relapse });
     const ms = setupMatch(g, g.fixtures[rotation.next.id]!, false, [true, true]);
     const mp = ms.players.find((x) => x.id === p.id)!;
-    expect(mp.relapse).toBeCloseTo(relapseFactor(p.back, p.sharp, g.today), 6);
+    // Maç kurulumunda `relapse`, dönüş çarpanına ek olarak kısa dinlenme çarpanını (`comp/restRisk.ts`, V4.1 D9.4) da taşır:
+    // kayıtlı senaryo 3 günlük aralıkta çıkarsa son maçta oynayanların çarpanı 1 değil 1,1'dir. Dönüş riskinin ayrılığı
+    // aranan şey olduğundan beklenti, yalnız dinlenme çarpanıyla çarpılmış hâlidir (yeni dönmemiş oyuncuda dönüş payı yine 0).
+    const rest = (id: number) => restRisk(g, USER, findPlayer(g, id)!, g.today);
+    expect(mp.relapse).toBeCloseTo(relapseFactor(p.back, p.sharp, g.today) * rest(p.id), 6);
     const ids = new Set(others.map((r) => r.id));
-    expect(ms.players.filter((x) => ids.has(x.id)).every((x) => x.relapse === 1)).toBe(true);
+    expect(ms.players.filter((x) => ids.has(x.id)).every((x) => x.relapse === rest(x.id))).toBe(true);
   });
 
   it('iki motorda da maç eksiğiyle dönenler daha çok sakatlanır; maç hazırlığı tam olan yeni dönmüş oyuncu sakatlanmaz fazladan', () => {

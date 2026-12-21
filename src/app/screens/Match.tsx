@@ -12,7 +12,7 @@ import { Button } from '../ui/Button';
 import { Diagnosis } from '../ui/Diagnosis';
 import { LivePlan, PrePlan } from '../ui/LivePlan';
 import { MatchCanvas } from '../ui/MatchCanvas';
-import { Scoreboard, StatCompare } from '../ui/MatchParts';
+import { KeeperCompare, Scoreboard, StatCompare } from '../ui/MatchParts';
 import { POS_ROW } from '../ui/Pitch';
 import { frameKind, sceneFrames, type Frame } from '../ui/pitchLayout';
 import { Sheet } from '../ui/Sheet';
@@ -178,8 +178,9 @@ function LiveMatch() {
   if (!match || !catalog || !pitch) return <Loading />;
 
   // Toplam skor (rövanşta ilk maçla birlikte): turu belirleyen maçta eşitse uzatma ve penaltılar gelir.
-  const first = match.cup && match.cup.leg === 2 && match.cup.first.length === 2 ? match.cup.first : null;
-  const agg = [match.score[0] + (first ? first[0]! : 0), match.score[1] + (first ? first[1]! : 0)];
+  // Toplam skoru motor verir (`match.agg`); ekranda maçın skoruyla ayrı satırda durur.
+  const first = match.cup && match.cup.leg === 2 && match.cup.first.length === 2 && match.agg.length === 2 ? match.cup.first : null;
+  const agg = match.agg;
   const status =
     period === 4
       ? match.toPens
@@ -213,6 +214,11 @@ function LiveMatch() {
       {(first || match.reg.length === 2 || (match.decider && period !== 4)) && (
         <div className="border-b border-line bg-surface px-3 py-1.5 text-center text-[12px] leading-snug text-muted tabular-nums" data-testid="tie-live">
           {first && <p>{t('tie.live.first', { home: first[0], away: first[1], aggHome: agg[0], aggAway: agg[1] })}</p>}
+          {first && period !== 4 && (
+            <p className={match.through < 0 ? '' : match.lead > 0 ? 'font-semibold text-accent' : 'font-semibold text-warn'} data-testid="tie-through">
+              {match.through < 0 ? t('tie.live.level') : t('tie.live.through', { club: match.clubs[match.through]!.name })}
+            </p>
+          )}
           {match.reg.length === 2 && <p>{t('tie.live.normal', { home: match.reg[0], away: match.reg[1] })}</p>}
           {match.decider && period !== 4 && match.reg.length === 0 && <p>{t('tie.live.decider')}</p>}
         </div>
@@ -284,7 +290,12 @@ function LiveMatch() {
         </ol>
       )}
 
-      {tab === 'stats' && <StatCompare stats={match.stats} />}
+      {tab === 'stats' && (
+        <>
+          <StatCompare stats={match.stats} />
+          {match.keeper && <KeeperCompare keeper={match.keeper} />}
+        </>
+      )}
 
       {tab === 'diag' && (
         <>

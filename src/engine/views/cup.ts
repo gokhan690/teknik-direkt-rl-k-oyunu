@@ -1,15 +1,12 @@
 /** Kupa görünümleri: kupa listesi, gruplar, eleme turları ve fikstürlerdeki kupa etiketi. */
 
 import { EngineError } from '../model/errors';
-import { BALANCE } from '../balance';
-import { ageOn } from '../core/gameDate';
 import type { Cup, CupRound, Fixture, GameState } from '../model/state';
-import { continentalCupOf, euroListOpen, nationRanking, roundSize, STAGE_QUAL, stageOf, tieOf } from '../comp/cup';
+import { continentalCupOf, nationRanking, roundSize, STAGE_PRE, STAGE_QUAL, stageOf, tieOf } from '../comp/cup';
 import { tieResult } from '../comp/tie';
-import { POS_COUNT } from '../model/attrs';
-import { ratingAt } from '../player/rating';
-import { isListYouth, squadOf } from '../world/lookup';
-import { clubRef, clubRefById, dateView, toOverall, type ClubRef, type DateView } from './common';
+import { clubRef, clubRefById, dateView, type ClubRef, type DateView } from './common';
+import { cupRulesView, type CupRulesView } from './cupRules';
+import { euroRegView, type RegListRow, type RegListView } from './regList';
 
 export interface CupRef {
   id: number;
@@ -130,28 +127,11 @@ export interface CupRoundView {
 }
 
 /** Kıta kupası listesindeki bir oyuncu satırı (kullanıcının kadrosu). */
-export interface EuroListRow {
-  id: number;
-  first: string;
-  last: string;
-  age: number;
-  ovr: number;
-  listed: boolean;
-  /** Genç oyuncu: listeye girmeden oynayabilir. */
-  youth: boolean;
-}
+/** Kıta kupası listesinin oyuncu satırı (bkz. `views/registration.ts`: yetişme düzeyi dahil). */
+export type EuroListRow = RegListRow;
 
 /** Kullanıcının kıta kupası listesi: lig aşamasından itibaren yalnızca listedekiler ve gençler oynar. */
-export interface EuroListView {
-  /** Şu an değiştirilebilir mi (ilk lig aşaması maçına kadar ve transfer dönemlerinde). */
-  open: boolean;
-  count: number;
-  max: number;
-  youthAge: number;
-  /** Listesiz oynayabilen gençlerin en erken doğum yılı (1 Ocak; UEFA B listesi, 2026/27 için 2005). */
-  youthYear: number;
-  players: EuroListRow[];
-}
+export type EuroListView = RegListView;
 
 /** Ülke sıralaması satırı: son beş sezonun katsayı toplamı (yüzde bir puan) ve son sezonun katsayısı. */
 export interface NationRankRow {
@@ -172,6 +152,8 @@ export interface CupView {
   /** Gruptan / lig aşamasından doğrudan çıkan takım sayısı ve (lig aşamasında) play-off oynayacak takım sayısı. */
   advance: number;
   playoff: number;
+  /** Play-off'tan önceki ön turlar (V4.1 / D9.2), oynanış sırasıyla; yoksa boş. */
+  pre: CupRoundView[];
   /** Kıta ön elemesi (çift maçlı); yoksa null. */
   qual: CupRoundView | null;
   rounds: CupRoundView[];
@@ -181,6 +163,8 @@ export interface CupView {
   userClub: number;
   /** Kıta kupalarında ülke sıralaması (katılım kontenjanını belirler); ulusal kupalarda boş. */
   ranking: NationRankRow[];
+  /** Kupanın bu sezon uygulanan kuralları ve başlık başına kaynak durumu (bkz. `views/cupRules.ts`). */
+  rules: CupRulesView;
 }
 
 function roundView(state: GameState, round: CupRound, left: number): CupRoundView {
@@ -209,15 +193,7 @@ function roundView(state: GameState, round: CupRound, left: number): CupRoundVie
 function euroListView(state: GameState, cup: Cup): EuroListView | null {
   const club = state.clubs[state.user.clubId]!;
   if (club.euro.length === 0 || continentalCupOf(state, club.id) !== cup) return null;
-  const C = BALANCE.cup;
-  const players = squadOf(state, club).map((p): EuroListRow => {
-    let best = 0;
-    for (let pos = 0; pos < POS_COUNT; pos++) best = Math.max(best, toOverall(ratingAt(p.attrs, p.pos, pos)));
-    const age = ageOn(p.birth, state.today);
-    return { id: p.id, first: p.first, last: p.last, age, ovr: best, listed: club.euro.includes(p.id), youth: isListYouth(state, p) };
-  });
-  players.sort((a, b) => b.ovr - a.ovr || a.id - b.id);
-  return { open: euroListOpen(state, club), count: players.filter((p) => p.listed).length, max: C.listSize, youthAge: C.listYouthAge, youthYear: state.season - C.listYouthAge, players };
+  return euroRegView(state);
 }
 
 export function cupView(state: GameState, id = 0): CupView {
@@ -235,6 +211,7 @@ export function cupView(state: GameState, id = 0): CupView {
     phaseMatches: phase ? cup.groupRounds : 0,
     advance: phase ? cup.direct : cup.groups.length > 0 ? 2 : 0,
     playoff: phase && first ? (first.fixtures.length / first.legs) * 2 : 0,
+    pre: (cup.pre ?? []).map((round, j) => roundView(state, round, STAGE_PRE - j)),
     qual: cup.qual ? roundView(state, cup.qual, STAGE_QUAL) : null,
     rounds: cup.rounds.map((round, index) => roundView(state, round, roundSize(cup, index))),
     list: cup.nation < 0 ? euroListView(state, cup) : null,
@@ -244,5 +221,6 @@ export function cupView(state: GameState, id = 0): CupView {
       const coef = state.nations[n]!.coef;
       return { nation: n, name: state.nations[n]!.name, total: coef.reduce((a, b) => a + b, 0), last: coef[coef.length - 1] ?? 0 };
     }),
+    rules: cupRulesView(state, cup),
   };
 }

@@ -12,10 +12,23 @@
  * Dengeli plan `createTactic` çıktısıyla aynıdır (varsayılan roller, bütün ayarlar ortada).
  */
 
-import { P, POS_LINE } from '../model/attrs';
+import { P as P_i, POS_LINE as POS_LINE_i } from '../model/attrs';
 import type { Duty, Tactic, TacticSlot } from '../model/state';
-import { FORMATIONS, layoutOf, variantCount, type FormationSlot } from './formations';
-import { defaultDuty, defaultRole, roleAllowed, ROLES } from './roles';
+import { FORMATIONS as FORMATIONS_i, layoutOf as layoutOf_i, variantCount as variantCount_i, variantMove as variantMove_i, type FormationSlot } from './formations';
+import { defaultDuty as defaultDuty_i, defaultRole as defaultRole_i, roleAllowed as roleAllowed_i, ROLES as ROLES_i } from './roles';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const P = P_i;
+const POS_LINE = POS_LINE_i;
+const FORMATIONS = FORMATIONS_i;
+const layoutOf = layoutOf_i;
+const variantCount = variantCount_i;
+const variantMove = variantMove_i;
+const defaultDuty = defaultDuty_i;
+const defaultRole = defaultRole_i;
+const roleAllowed = roleAllowed_i;
+const ROLES = ROLES_i;
 
 export const PLAN = { custom: -1, balanced: 0, attack: 1, defend: 2, hold: 3, counter: 4, press: 5 } as const;
 export const PLAN_KEYS: readonly string[] = ['balanced', 'attack', 'defend', 'hold', 'counter', 'press'];
@@ -338,7 +351,11 @@ const H = PLAN.hold;
 
 const CHARACTER: readonly Character[] = [
   /* 0 4-4-2: biri tutan biri koşan iki forvet / iki kompakt dörtlü / ikinci forvet geriye gelir. Ortak kurallar yeter. */ {},
-  /* 1 4-2-3-1: 10 santrforun yanına koşar / iki ön libero merkezi korur / 10 ön liberolara yaklaşır. */ {},
+  /* 1 4-2-3-1: 10 santrforun yanına koşar / iki ön libero merkezi korur / 10 ön liberolara yaklaşır. */ {
+    // M3b: defans planında tek 10 numara savunma görevine geçer (ortak kural destek görevi veriyordu): ölçülen geriye gelme
+    // yalnızca 0,10 dilimdi (iddia 0,12); savunma görevi onu ön liberolara gerçekten yaklaştırır.
+    [D]: { s: { 8: [[15], 0, [0, 1, 1, 2]] } },
+  },
   /* 2 4-3-3: ortak kurallar bu dizilişin altı örneğinden çıkarıldı. */ {},
   /* 3 4-1-4-1 */ {
     // Merkezler bağlantıyı koruyup topu ters kanada çevirir: ikisi de yerinde kalır, takım geniş oynar.
@@ -498,6 +515,11 @@ export function buildPlan(formation: number, variant: number, plan: number, mirr
       if (role < 0) continue;
       slots[slot] = { role, duty: rule[1], mv: [...rule[2]], ins: rule[3] ? [...rule[3]] : [1, 1, 1] };
     }
+  }
+  // Dar / geniş varyant: kayan oyuncunun hareketi bütün planlarda varyantındır (bkz. `variantMove`).
+  for (let slot = 1; slot < slots.length; slot++) {
+    const move = variantMove(formation, v, slot);
+    if (move) slots[slot]!.mv[move[0]] = move[1];
   }
   if (character?.d) Object.assign(dials, character.d);
   if (plan === PLAN.attack || plan === PLAN.counter) dials.flank = 0;

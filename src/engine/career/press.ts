@@ -17,27 +17,70 @@
  * oyuncu farklı karşılar.
  */
 
-import { BALANCE } from '../balance';
-import { fixtureOutcome } from '../comp/cup';
-import { stakeOutcome } from '../comp/tie';
-import { clamp } from '../core/detMath';
-import { ageOn, toYmd, weekdayOf, type Weekday, type Ymd } from '../core/gameDate';
-import { deriveRng } from '../core/rng';
-import { clubMood, influence } from '../dynamics/dynamics';
-import { H } from '../model/attrs';
-import { EngineError } from '../model/errors';
-import {
-  MAX_PRESS_MEMORY, type Club, type Fixture, type GameState, type Journalist, type Media, type Player, type PressAsk,
-  type PressMemory, type PressPledge,
-} from '../model/state';
-import { fixtureDisc } from '../player/stats';
-import { addInboxItem } from '../sim/inbox';
-import { addNews } from '../sim/news';
-import { canPlay, findPlayer, isListYouth, squadOf } from '../world/lookup';
-import { packNation } from '../world/pack';
-import { BOARD_NOTE, logBoard } from './board';
-import { PLAN_STORY, planStory, type PlanStory } from './pressPlan';
-import { mediaShift } from '../player/personality';
+import { BALANCE as BALANCE_i } from '../balance';
+import { fixtureOutcome as fixtureOutcome_i } from '../comp/cup';
+import { stakeOutcome as stakeOutcome_i } from '../comp/tie';
+import { clamp as clamp_i } from '../core/detMath';
+import { ageOn as ageOn_i, toYmd as toYmd_i, weekdayOf as weekdayOf_i, type Weekday, type Ymd } from '../core/gameDate';
+import { deriveRng as deriveRng_i } from '../core/rng';
+import { clubMood as clubMood_i, influence as influence_i } from '../dynamics/dynamics';
+import { H as H_i } from '../model/attrs';
+import { EngineError as EngineError_i } from '../model/errors';
+import { MAX_PRESS_MEMORY as MAX_PRESS_MEMORY_i, type Club, type Fixture, type GameState, type Journalist, type Media, type Player, type PressAsk, type PressMemory, type PressPledge } from '../model/state';
+import { fixtureDisc as fixtureDisc_i } from '../player/stats';
+import { addInboxItem as addInboxItem_i } from '../sim/inbox';
+import { addNews as addNews_i } from '../sim/news';
+import { canPlay as canPlay_i, findPlayer as findPlayer_i, isListYouth as isListYouth_i, squadOf as squadOf_i } from '../world/lookup';
+import { packNation as packNation_i } from '../world/pack';
+import { BOARD_NOTE as BOARD_NOTE_i, logBoard as logBoard_i } from './board';
+import { BEAT as BEAT_i, beatJournalist as beatJournalist_i, DESK as DESK_i, DESK_FIRST as DESK_FIRST_i, DESK_TOPIC_COUNT as DESK_TOPIC_COUNT_i, deskQuestions as deskQuestions_i, deskReply as deskReply_i, nearClubFor as nearClubFor_i, nightlyDesk as nightlyDesk_i, OUTLET_BEAT as OUTLET_BEAT_i, resetDeskForNewClub as resetDeskForNewClub_i, syncStories as syncStories_i, VOW as VOW_i, VOW_STATE as VOW_STATE_i, vowsAfterMatch as vowsAfterMatch_i, vowWatch as vowWatch_i, type React } from './pressDesk';
+import { PLAN_STORY as PLAN_STORY_i, planStory as planStory_i, type PlanStory } from './pressPlan';
+import { mediaShift as mediaShift_i } from '../player/personality';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const BALANCE = BALANCE_i;
+const fixtureOutcome = fixtureOutcome_i;
+const stakeOutcome = stakeOutcome_i;
+const clamp = clamp_i;
+const ageOn = ageOn_i;
+const toYmd = toYmd_i;
+const weekdayOf = weekdayOf_i;
+const deriveRng = deriveRng_i;
+const clubMood = clubMood_i;
+const influence = influence_i;
+const H = H_i;
+const EngineError = EngineError_i;
+const MAX_PRESS_MEMORY = MAX_PRESS_MEMORY_i;
+const fixtureDisc = fixtureDisc_i;
+const addInboxItem = addInboxItem_i;
+const addNews = addNews_i;
+const canPlay = canPlay_i;
+const findPlayer = findPlayer_i;
+const isListYouth = isListYouth_i;
+const squadOf = squadOf_i;
+const packNation = packNation_i;
+const BOARD_NOTE = BOARD_NOTE_i;
+const logBoard = logBoard_i;
+const BEAT = BEAT_i;
+const beatJournalist = beatJournalist_i;
+const DESK = DESK_i;
+const DESK_FIRST = DESK_FIRST_i;
+const DESK_TOPIC_COUNT = DESK_TOPIC_COUNT_i;
+const deskQuestions = deskQuestions_i;
+const deskReply = deskReply_i;
+const nearClubFor = nearClubFor_i;
+const nightlyDesk = nightlyDesk_i;
+const OUTLET_BEAT = OUTLET_BEAT_i;
+const resetDeskForNewClub = resetDeskForNewClub_i;
+const syncStories = syncStories_i;
+const VOW = VOW_i;
+const VOW_STATE = VOW_STATE_i;
+const vowsAfterMatch = vowsAfterMatch_i;
+const vowWatch = vowWatch_i;
+const PLAN_STORY = PLAN_STORY_i;
+const planStory = planStory_i;
+const mediaShift = mediaShift_i;
 
 const P = BALANCE.press;
 
@@ -54,7 +97,8 @@ export const PRESS_EVENT = {
   /** Maç sonu: geride ya da berabereyken hücum planına geçildi, ardından gol atıldı. */
   planTurn: 22,
 } as const;
-export const PRESS_TOPIC_COUNT = 23;
+/** Basın masası konuları (`DESK`, 23..32) dahil. */
+export const PRESS_TOPIC_COUNT = DESK_TOPIC_COUNT;
 /** Sözün ertelenme nedeni (`PressPledge.excuse`). */
 export const EXCUSE = { none: -1, injury: 0, suspension: 1, national: 2 } as const;
 /** Kadro geneline dönük açıklamayı farklı karşılayan gruplar (`PressReaction.group`). */
@@ -62,7 +106,7 @@ export const AUDIENCE = { none: -1, signing: 0, outcast: 1, youth: 2, captain: 3
 /** Yanıt tonları: 0 sert/temkinli, 1 sakin, 2 iddialı/sahiplenen. */
 export const PRESS_TONES = 3;
 /** Gazetecinin çalıştığı yer. */
-export const OUTLET = { local: 0, national: 1, tv: 2 } as const;
+export const OUTLET = { local: 0, national: 1, tv: 2, pundit: 3 } as const;
 /** Söz durumu (`PressMemory.pledge`). */
 export const PLEDGE = { none: -1, open: 0, kept: 1, broken: 2, void: 3 } as const;
 
@@ -71,7 +115,10 @@ function bad(reason: string): never {
 }
 
 export function emptyMedia(today: number): Media {
-  return { journalists: [], pledges: [], log: [], follow: [], bench: { player: -1, missed: 0, since: today, asked: 0 } };
+  return {
+    journalists: [], pledges: [], log: [], follow: [], bench: { player: -1, missed: 0, since: today, asked: 0 },
+    stories: [], vows: [], nextDeskId: 1,
+  };
 }
 
 function opponentOf(state: GameState, fixture: Fixture): number {
@@ -102,7 +149,10 @@ export function captainOf(state: GameState, club: Club): Player | null {
   return best;
 }
 
-/** Kullanıcının kulübünü izleyen yerel muhabir ile ulusal gazete ve televizyon muhabiri (yoksa atanır). */
+/**
+ * Kullanıcının kulübünü izleyen yerel muhabir (kulüp muhabiri), ulusal gazeteci, televizyonun transfer takipçisi ve
+ * taktik yorumcu (yoksa atanır). Uzmanlık çalıştığı yerden gelir (`OUTLET_BEAT`).
+ */
 function ensureJournalists(state: GameState): void {
   const club = state.clubs[state.user.clubId]!;
   const media = state.media;
@@ -112,11 +162,21 @@ function ensureJournalists(state: GameState): void {
     const rng = deriveRng(state.meta.seed, 'journalist', id);
     const first = names.firstNames[rng.int(0, names.firstNames.length - 1)]!;
     const last = names.lastNames[rng.int(0, names.lastNames.length - 1)]!;
-    media.journalists.push({ id, first, last, outlet, club: clubId, trust: P.trustStart });
+    media.journalists.push({ id, first, last, outlet, club: clubId, trust: P.trustStart, beat: OUTLET_BEAT[outlet]!, near: clubId, claims: 0, hits: 0 });
   };
   if (!media.journalists.some((j) => j.outlet === OUTLET.local && j.club === club.id)) add(OUTLET.local, club.id);
   if (!media.journalists.some((j) => j.outlet === OUTLET.national)) add(OUTLET.national, -1);
   if (!media.journalists.some((j) => j.outlet === OUTLET.tv)) add(OUTLET.tv, -1);
+  if (!media.journalists.some((j) => j.outlet === OUTLET.pundit)) add(OUTLET.pundit, -1);
+  // Transfer takipçisinin kaynakları ligdeki başka bir kulüptedir (kullanıcı lig değiştirirse yenisi seçilir).
+  const chaser = beatJournalist(state, BEAT.transfer);
+  if (chaser && !(state.comps[club.comp]?.clubs ?? []).some((id) => id === chaser.near && id !== club.id)) chaser.near = nearClubFor(state, chaser.id);
+}
+
+/** Kişisel tepki ölçeği: basın masası (pressDesk.ts) oyuncuya düşen payı bununla ölçekler. */
+function reactOf(state: GameState): React {
+  const captain = captainOf(state, state.clubs[state.user.clubId]!)?.id ?? -1;
+  return (p, base) => personalDelta(p, base, captain === p.id);
 }
 
 function journalistOf(state: GameState, outlet: number): Journalist {
@@ -253,7 +313,8 @@ function eventQuestions(state: GameState, fixture: Fixture, phase: 0 | 1, match?
       topic: follow.topic,
       ask: {
         journalist: follow.journalist, player: follow.player,
-        n: follow.topic === PRESS_EVENT.pledgeExcused ? follow.ref : Math.max(1, state.today - follow.day),
+        // Masa konularında `n` öykünün ya da sözün kimliğidir.
+        n: follow.topic === PRESS_EVENT.pledgeExcused || follow.topic >= DESK_FIRST ? follow.ref : Math.max(1, state.today - follow.day),
       },
     });
   }
@@ -274,7 +335,7 @@ function eventQuestions(state: GameState, fixture: Fixture, phase: 0 | 1, match?
     const story = matchPlanStory(state, fixture);
     if (story) {
       const topic = story.kind === PLAN_STORY.held ? PRESS_EVENT.planChange : PRESS_EVENT.planTurn;
-      out.push({ topic, ask: { journalist: lastAsker(state, topic) ?? national, player: -1, n: story.minute } });
+      out.push({ topic, ask: { journalist: lastAsker(state, topic) ?? beatJournalist(state, BEAT.tactic)?.id ?? national, player: -1, n: story.minute } });
     }
     return out;
   }
@@ -317,7 +378,7 @@ function eventQuestions(state: GameState, fixture: Fixture, phase: 0 | 1, match?
     const deal = p.deals[p.deals.length - 1]!;
     if (deal.kind !== 'transfer' || deal.from !== club.id || deal.day < state.user.since || state.today - deal.day > P.signingDays) continue;
     if (deal.fee < BALANCE.news.feeMin && p.ca < floor) continue;
-    if (askedRecently(state, PRESS_EVENT.sold, p.id, P.memoryDays) || media.follow.some((f) => f.topic === PRESS_EVENT.soldAfterStay && f.player === p.id)) continue;
+    if (askedRecently(state, PRESS_EVENT.sold, p.id, P.memoryDays) || media.follow.some((f) => (f.topic === PRESS_EVENT.soldAfterStay || f.topic === DESK.deniedSold) && f.player === p.id)) continue;
     if (sold === null || p.ca > sold.ca || (p.ca === sold.ca && p.id < sold.id)) sold = p;
   }
   if (sold) out.push({ topic: PRESS_EVENT.sold, ask: { journalist: tv, player: sold.id, n: 0 } });
@@ -328,6 +389,8 @@ function eventQuestions(state: GameState, fixture: Fixture, phase: 0 | 1, match?
   const due = (n: number, from: number) => n >= from && (n - from) % P.runEvery === 0;
   if (due(run.winless, P.runWinless)) out.push({ topic: PRESS_EVENT.winless, ask: { journalist: national, player: -1, n: run.winless } });
   else if (due(run.wins, P.runWins)) out.push({ topic: PRESS_EVENT.winning, ask: { journalist: national, player: -1, n: run.wins } });
+  // Basın masası (V4): transfer haberleri ve açık sözlere açılan sorular; günün olaylarından sonra gelir.
+  for (const q of deskQuestions(state, fixture, new Set(out.map((x) => x.ask.player)))) out.push(q);
   return out;
 }
 
@@ -356,6 +419,8 @@ export function audienceOf(
 /** Kullanıcının maçı için toplantı açar (`phase` 0 maç önü, 1 maç sonu). */
 export function openPress(state: GameState, fixture: Fixture, phase: 0 | 1, match?: MatchContext): void {
   ensureJournalists(state);
+  // Transfer haberleri toplantıdan önce bugünkü gerçek duruma getirilir.
+  syncStories(state);
   const rng = deriveRng(state.meta.seed, 'press', fixture.id, phase);
   const skip = rng.int(0, 2);
   const generic = [0, 1, 2].filter((t) => t !== skip).map((t) => t + phase * 3);
@@ -374,7 +439,7 @@ export function openPress(state: GameState, fixture: Fixture, phase: 0 | 1, matc
     // Maç sabahı: kaptan ve söz verilen oyuncular oynayabilir durumda mı (maç sonunda hesaplaşır).
     const club = state.clubs[state.user.clubId]!;
     const disc = fixtureDisc(state, fixture);
-    const watched = new Set<number>(state.media.pledges.map((x) => x.player));
+    const watched = new Set<number>([...state.media.pledges.map((x) => x.player), ...vowWatch(state)]);
     const captain = captainOf(state, club);
     if (captain) watched.add(captain.id);
     fit = [...watched].filter((id) => {
@@ -569,6 +634,7 @@ export function pressAfterMatch(state: GameState, fixture: Fixture, starters: Re
       else excusePledge(state, pledge, p, fixture, reason);
     }
   }
+  vowsAfterMatch(state, fixture, fit, reactOf(state));
   openPress(state, fixture, 1, { sentOff });
 }
 
@@ -611,6 +677,7 @@ export function expirePress(state: GameState): void {
     }
   }
   settleStayPromises(state);
+  nightlyDesk(state, reactOf(state));
   if (media.follow.length > 0) media.follow = media.follow.filter((f) => state.today - f.at <= P.followDays);
   const press = state.press;
   if (press === null) return;
@@ -638,6 +705,7 @@ export function resetPressForNewClub(state: GameState): void {
   media.pledges = [];
   media.follow = [];
   media.bench = { player: -1, missed: 0, since: state.today, asked: 0 };
+  resetDeskForNewClub(state);
   if (closed > 0) addInboxItem(state, 'inbox.pledgesClosed', { count: closed });
 }
 
@@ -674,6 +742,13 @@ export interface PressOutcome {
   reactions: PressReaction[];
   /** Verilen söz: oyuncu ve en geç oynayacağı gün; yoksa null. */
   pledge: { player: number; name: string; due: number; date: Ymd & { dayNumber: number; weekday: Weekday } } | null;
+  /**
+   * Bu toplantıda verilen açık sözler (pressDesk.ts `VOW`: 0 oyuncuya süre, 1 transfer, 2 lig sırası): `target` maç
+   * sayısı ya da lig sırası, `due` son gün (süre sözünde -1). Söz verilmediyse alan yoktur.
+   */
+  vows?: { kind: number; player: number; name: string; target: number; due: number; date: (Ymd & { dayNumber: number; weekday: Weekday }) | null }[];
+  /** Önceki yanıtının tersini duyup not eden gazeteciler (ad). Yoksa alan yoktur. */
+  flips?: string[];
 }
 
 /** "Gelecek hafta oynayacak" sözünün günü: bu maçtan sonraki maç (takvimde yoksa `pledgeDays` gün sonrası). */
@@ -695,6 +770,8 @@ interface Plan {
   pledge: PressPledge | null;
   /** Yanıtla kapanan (geri alınan) söz: oyuncu kimliği ya da -1. */
   withdrawn: number;
+  /** Basın masası yanıtlarının durum değişiklikleri (yanıt verilince çalışır). */
+  desk: ((state: GameState) => void)[];
 }
 
 /** Kadro geneline dönük açıklamanın tonu hangi tabloyla okunur: maç önü (temkinli … iddialı) ya da maç sonu (eleştir … sahiplen); kişiye dönük soruda null. */
@@ -724,6 +801,9 @@ function plan(state: GameState, tones: readonly number[]): Plan {
   const memories: PressMemory[] = [];
   const audience = [0, 0, 0, 0];
   const bump = (map: Map<number, number>, id: number, by: number) => map.set(id, (map.get(id) ?? 0) + by);
+  const desk: ((state: GameState) => void)[] = [];
+  const vows: NonNullable<PressOutcome['vows']> = [];
+  const flips: string[] = [];
   let captainId: number | undefined;
   let leaders: Set<number> | undefined;
 
@@ -748,11 +828,16 @@ function plan(state: GameState, tones: readonly number[]): Plan {
     const ask = press.asks[i]!;
     const row = P.events[topic - PRESS_TOPICS]![tone]!;
     const journalist = state.media.journalists[ask.journalist];
+    // Masa konularında yanıtın payı soran gazetecinin uzmanlığına göre büyür (yarım birim ölçek).
+    const onDesk = topic >= DESK_FIRST;
+    const beat = journalist ? journalist.beat : BEAT.national;
+    const room = onDesk ? P.desk.roomReach[beat]! : 2;
+    const reach = onDesk ? P.desk.boardReach[beat]! : 2;
     const subject = ask.player >= 0 ? findPlayer(state, ask.player) : undefined;
     if (captainId === undefined) captainId = captainOf(state, club)?.id ?? -1;
     let made: number = PLEDGE.none;
     if (subject && subject.clubId === club.id) {
-      let delta = personalDelta(subject, row[0]!, captainId === subject.id);
+      let delta = personalDelta(subject, (row[0]! * room) / 2, captainId === subject.id);
       if (topic === PRESS_EVENT.captainBenched && tone === 2) {
         made = PLEDGE.open;
         pledge = { player: subject.id, journalist: ask.journalist, made: state.today, due: pledgeDue(state, fixture), missed: 0, excuse: EXCUSE.none };
@@ -778,9 +863,25 @@ function plan(state: GameState, tones: readonly number[]): Plan {
       }
     }
     morale += row[2]!;
-    const boardDelta = row[3]! * (journalist && row[3]! < 0 && journalistMood(journalist) === 2 ? 2 : 1);
+    const boardDelta = ((row[3]! * reach) / 2) * (journalist && row[3]! < 0 && journalistMood(journalist) === 2 ? 2 : 1);
     board += boardDelta;
     if (journalist && row[4] !== 0) bump(trust, journalist.id, row[4]!);
+    if (onDesk) {
+      const effect = deskReply(state, topic, ask, tone, captainId);
+      for (const [id, base] of effect.personal) {
+        const mate = findPlayer(state, id);
+        if (mate && mate.clubId === club.id) bump(personal, id, personalDelta(mate, base, captainId === id));
+      }
+      board += effect.board;
+      if (journalist && effect.trust !== 0) bump(trust, journalist.id, effect.trust);
+      if (journalist && effect.flip) flips.push(journalistName(journalist));
+      if (effect.vow) {
+        const about = effect.vow.player >= 0 ? findPlayer(state, effect.vow.player) : undefined;
+        const due = effect.vow.due;
+        vows.push({ ...effect.vow, name: about ? nameOf(about) : '', date: due >= 0 ? { ...toYmd(due), dayNumber: due, weekday: weekdayOf(due) } : null });
+      }
+      desk.push(effect.apply);
+    }
     if (topic === PRESS_EVENT.winning && tone === 2 && press.phase === 0) {
       promised++;
       if (claimTo < 0) claimTo = ask.journalist;
@@ -833,7 +934,10 @@ function plan(state: GameState, tones: readonly number[]): Plan {
   const promise = made
     ? { player: made.player, name: nameOf(findPlayer(state, made.player)!), due: made.due, date: { ...toYmd(made.due), dayNumber: made.due, weekday: weekdayOf(made.due) } }
     : null;
-  return { outcome: { morale, board, promised, reactions, pledge: promise }, personal, trust, memories, pledge: made, withdrawn };
+  const outcome: PressOutcome = { morale, board, promised, reactions, pledge: promise };
+  if (vows.length > 0) outcome.vows = vows;
+  if (flips.length > 0) outcome.flips = flips;
+  return { outcome, personal, trust, memories, pledge: made, withdrawn, desk };
 }
 
 /** Yanıtların toplam etkisi (durumu değiştirmez). */
@@ -848,7 +952,7 @@ export function answerPress(state: GameState, tones: readonly number[]): PressOu
   if (state.live !== null) bad('matchInProgress');
   if (!Array.isArray(tones) || tones.length !== press.topics.length || tones.some((t) => !Number.isInteger(t) || t < 0 || t >= PRESS_TONES)) bad('pressAnswer');
   if (press.topics.length === 0) bad('noPress');
-  const { outcome, personal, trust, memories, pledge, withdrawn } = plan(state, tones);
+  const { outcome, personal, trust, memories, pledge, withdrawn, desk } = plan(state, tones);
   const club = state.clubs[state.user.clubId]!;
   for (const p of state.players) {
     if (p.clubId !== club.id) continue;
@@ -873,6 +977,16 @@ export function answerPress(state: GameState, tones: readonly number[]): PressOu
     if (open) closePledge(state, open, PLEDGE.void);
   }
   for (const m of memories) remember(state, m);
+  for (const apply of desk) apply(state);
+  if (press.phase === 0) {
+    // Maç sabahı verilen "süre alacak" sözü: oyuncu bugün oynayabilir durumdaysa bugünkü maç da sayılır.
+    const fixture = state.fixtures[press.fixture]!;
+    for (const vow of media.vows) {
+      if (vow.kind !== VOW.minutes || vow.state !== VOW_STATE.open || vow.made !== state.today || press.fit.includes(vow.player)) continue;
+      const p = findPlayer(state, vow.player);
+      if (p && canPlay(state, club, p, fixtureDisc(state, fixture))) press.fit = [...press.fit, p.id].sort((a, b) => a - b);
+    }
+  }
   if (pledge) {
     media.pledges.push(pledge);
     if (!press.fit.includes(pledge.player)) {

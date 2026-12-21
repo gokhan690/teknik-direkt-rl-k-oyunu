@@ -3,17 +3,45 @@
  * oyuncular ve altyapı gençleri aynı fonksiyonu kullanır.
  */
 
-import { BALANCE } from '../balance';
-import { clamp } from '../core/detMath';
-import { fromYmd, toYmd, type Day } from '../core/gameDate';
+import { BALANCE as BALANCE_i } from '../balance';
+import { clamp as clamp_i } from '../core/detMath';
+import { fromYmd as fromYmd_i, toYmd as toYmd_i, type Day } from '../core/gameDate';
 import type { Rng } from '../core/rng';
-import {
-  ATTR_COUNT, ATTR_COUNT_V17, ATTR_GROUP_OF, ATTR_MAX, ATTR_MIN, ATTR_PARENTS, H, HIDDEN_COUNT, HIDDEN_COUNT_V17, P, POS_AFFINITY,
-  POS_COUNT, POS_MAX, POS_NATURAL, POS_WEIGHTS, POS_WEIGHT_SUMS,
-} from '../model/attrs';
+import { ATTR_COUNT as ATTR_COUNT_i, ATTR_COUNT_V17 as ATTR_COUNT_V17_i, ATTR_GROUP_OF as ATTR_GROUP_OF_i, ATTR_MAX as ATTR_MAX_i, ATTR_MIN as ATTR_MIN_i, ATTR_PARENTS as ATTR_PARENTS_i, H as H_i, HIDDEN_COUNT as HIDDEN_COUNT_i, HIDDEN_COUNT_V17 as HIDDEN_COUNT_V17_i, P as P_i, POS_AFFINITY as POS_AFFINITY_i, POS_COUNT as POS_COUNT_i, POS_MAX as POS_MAX_i, POS_NATURAL as POS_NATURAL_i, POS_WEIGHTS as POS_WEIGHTS_i, POS_WEIGHT_SUMS as POS_WEIGHT_SUMS_i } from '../model/attrs';
 import type { Player, PlayerStats } from '../model/state';
-import { generateHabits, profileOf } from './habits';
-import { bestPosition, computeCa, naturalPositions, positionRating } from './rating';
+import { rollDev as rollDev_i } from './devProfile';
+import { generateHabits as generateHabits_i, profileOf as profileOf_i } from './habits';
+import { bestPosition as bestPosition_i, computeCa as computeCa_i, naturalPositions as naturalPositions_i, positionRating as positionRating_i } from './rating';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const BALANCE = BALANCE_i;
+const clamp = clamp_i;
+const fromYmd = fromYmd_i;
+const toYmd = toYmd_i;
+const ATTR_COUNT = ATTR_COUNT_i;
+const ATTR_COUNT_V17 = ATTR_COUNT_V17_i;
+const ATTR_GROUP_OF = ATTR_GROUP_OF_i;
+const ATTR_MAX = ATTR_MAX_i;
+const ATTR_MIN = ATTR_MIN_i;
+const ATTR_PARENTS = ATTR_PARENTS_i;
+const H = H_i;
+const HIDDEN_COUNT = HIDDEN_COUNT_i;
+const HIDDEN_COUNT_V17 = HIDDEN_COUNT_V17_i;
+const P = P_i;
+const POS_AFFINITY = POS_AFFINITY_i;
+const POS_COUNT = POS_COUNT_i;
+const POS_MAX = POS_MAX_i;
+const POS_NATURAL = POS_NATURAL_i;
+const POS_WEIGHTS = POS_WEIGHTS_i;
+const POS_WEIGHT_SUMS = POS_WEIGHT_SUMS_i;
+const rollDev = rollDev_i;
+const generateHabits = generateHabits_i;
+const profileOf = profileOf_i;
+const bestPosition = bestPosition_i;
+const computeCa = computeCa_i;
+const naturalPositions = naturalPositions_i;
+const positionRating = positionRating_i;
 
 export interface PlayerSpec {
   id: number;
@@ -317,5 +345,7 @@ export function createPlayer(rng: Rng, spec: PlayerSpec): Player {
   player.weight = spec.weight ?? rollWeight(rng.fork('kilo'), player.height, spec.pos);
   // Alışkanlıklar çatallanmış akıştan: üretimin öteki çekilişlerini kaydırmaz.
   player.habits = generateHabits(rng.fork('aliskanlik'), profileOf(player));
+  // Gizli gelişim profili (V8) çatallanmış akıştan: üretimin öteki çekilişlerini kaydırmaz.
+  player.dev = rollDev(rng.fork('gelisim'));
   return player;
 }

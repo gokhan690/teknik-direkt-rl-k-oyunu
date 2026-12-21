@@ -13,7 +13,7 @@ import { EngineError } from '../model/errors';
 import { stateProblems } from '../model/integrity';
 import { EXTERNAL_OWNER, type GameState, type Player } from '../model/state';
 import { createGame } from '../sim/newGame';
-import { playUntilSeason } from '../testkit';
+import { play } from '../testkit';
 import { reservationFor, standardTerms } from '../transfer/contract';
 import { contractClubOf, isExternalLoan, ownerOf } from '../transfer/market';
 import { makeOffer, openRenewal, proposeContract, releaseOwnPlayer, setForLoan, setListed } from '../transfer/offers';
@@ -98,13 +98,20 @@ describe('sahibi yüklenmemiş kulüpten kiralık', () => {
   });
 
   it('kiralama bitince oyuncu sahibine döner: dünyadan ayrılır, kulüpte ve serbest havuzda kalmaz', () => {
-    // Tohum, kullanıcının sezon boyunca kulüpte kaldığı bir akış (V3 kadrolarıyla 'dis-kiralik-donus'ta kovuluyordu):
-    // dönüş mesajı kulübün menajerine gider.
-    const { g, player } = borrowed('dis-kiralik-donus-1', { owner: abroad });
+    // Önkoşul (kullanıcı sezon boyunca kulüpte kalır: dönüş mesajı kulübün menajerine gider) tohum aranarak değil, kurulumla
+    // sağlanır: yönetim güveni her hafta tavana çekilir, maç sonuçlarına bağlı kovulma senaryoyu bozmaz. Bu yüzden testin
+    // özgün tohumu ('dis-kiralik-donus'; V3 kadrolarıyla orada kullanıcı kovuluyordu ve test '-1' tohumuna taşınmıştı) geri
+    // geldi. Bu test yönetimin sabrını değil, kiralığın dönüşünü ölçer.
+    const { g, player } = borrowed('dis-kiralik-donus', { owner: abroad });
     const club = g.clubs[g.user.clubId]!;
     const id = player.id;
     const name = `${player.first} ${player.last}`;
-    playUntilSeason(g, g.season + 1);
+    const season = g.season + 1;
+    while (g.season < season) {
+      club.board.confidence = 100;
+      play(g, 7);
+    }
+    expect(g.user.clubId).toBe(club.id);
     expect(g.players.some((p) => p.id === id)).toBe(false);
     expect(club.squad).not.toContain(id);
     expect(club.tactic.slots.some((s) => s.player === id) || club.tactic.bench.includes(id)).toBe(false);

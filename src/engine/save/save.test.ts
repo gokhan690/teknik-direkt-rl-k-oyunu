@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { coachTraits } from '../career/coach';
+import { deriveRng } from '../core/rng';
+import { developPlayer } from '../player/develop';
+import { legacyDev } from '../player/devProfile';
 import { EngineError } from '../model/errors';
 import { stateProblems } from '../model/integrity';
 import { ENGINE_VERSION } from '../model/state';
@@ -11,7 +14,7 @@ import { newGame, play, playUntilSeason } from '../testkit';
 import { cashDeal } from '../transfer/deal';
 import { simpleTerms } from '../transfer/offers';
 import {
-  decodeSaveFile, deserializeGame, encodeSaveFile, expandPlayerRows, migrateEnvelope, MIGRATIONS, MIN_SUPPORTED_VERSION,
+  decodeSaveFile, deserializeGame, encodeSaveFile, expandPlayerRecords, expandPlayerRows, migrateEnvelope, MIGRATIONS, MIN_SUPPORTED_VERSION,
   SCHEMA_VERSION, serializeGame, type Migration, type SaveEnvelope,
 } from './save';
 
@@ -160,7 +163,8 @@ describe('oyuncu geçmişi kayıtta sıkıştırılır', () => {
   // Geçmiş satırları kayıttaki en büyük parçadır: dosyada alan adı tekrar etmeden dizi olarak durur.
   const g = newGame('kayıt-geçmiş', 3);
   playUntilSeason(g, 2027);
-  const envelope = serializeGame(g);
+  // Oyuncu kaydı da satırdır (bkz. aşağıdaki blok): alt kayıtlar, kayıtları nesneye açılmış biçimde sınanır.
+  const envelope: SaveEnvelope = { ...serializeGame(g), chunks: expandPlayerRecords(serializeGame(g).chunks) };
   type Raw = Record<string, unknown>;
   const players = envelope.chunks.players as Raw[];
   const withHistory = players.find((p) => (p.history as unknown[]).length > 0)!;
@@ -201,7 +205,7 @@ describe('oyuncu alt kayıtları kayıtta sıkıştırılır (şema 18)', () => 
   const g = newGame('kayıt-alt-kayıt', 3);
   playUntilSeason(g, 2027);
   play(g, 45);
-  const envelope = serializeGame(g);
+  const envelope: SaveEnvelope = { ...serializeGame(g), chunks: expandPlayerRecords(serializeGame(g).chunks) };
   type Raw = Record<string, unknown>;
   const players = envelope.chunks.players as Raw[];
   const u19 = (envelope.chunks.clubs as Raw[]).flatMap((c) => c.u19 as Raw[]);
@@ -211,7 +215,7 @@ describe('oyuncu alt kayıtları kayıtta sıkıştırılır (şema 18)', () => 
   it('dizi olarak yazılır ve aynı duruma geri açılır', () => {
     expect(signed).toBeDefined();
     expect((signed.stats as unknown[]).length).toBe(12);
-    expect((signed.contract as unknown[]).length).toBe(13);
+    expect((signed.contract as unknown[]).length).toBe(14);
     expect(((signed.deals as unknown[])[0] as unknown[]).length).toBe(10);
     expect(((signed.lines as unknown[])[0] as unknown[]).length).toBe(4);
     expect(players.some((p) => Array.isArray(p.seasonAvail) && (p.seasonAvail as unknown[]).length === 5)).toBe(true);
@@ -236,6 +240,91 @@ describe('oyuncu alt kayıtları kayıtta sıkıştırılır (şema 18)', () => 
       target[field] = (target[field] as unknown[]).slice(1);
       expect(() => deserializeGame(broken)).toThrow(EngineError);
     }
+  });
+});
+
+describe('oyuncu kaydı kayıtta satır olarak yazılır (şema 19 kodlaması)', () => {
+  // Kariyer ortası: geçmiş, sezon kırılımı, ücret tarifeli sözleşme, süre paydası ve kulüp değişiklikleri dolu; U19
+  // kadroları da satırdır. İsteğe bağlı alan (`eligible`) satırın sonundaki ek nesneye yazılır.
+  type Raw = Record<string, unknown>;
+  const g = newGame('kayıt-satır', 4);
+  playUntilSeason(g, 2028);
+  play(g, 40);
+  const late = g.players.find((p) => p.clubId !== null && p.eligible === undefined)!;
+  late.eligible = g.today + 9;
+  const envelope = serializeGame(g);
+  const records = envelope.chunks.players as unknown[];
+  // Satır genişliği: ek nesnesi olmayan satırın uzunluğu (oyuncu kaydının 49 alanı). Değer geçmişi (`vh`, V4.1) her
+  // oyuncuda dolu olduğundan her satır ek nesne taşıyabilir: son öğesi nesne olan satırda o öğe sayılmaz.
+  const isExtra = (x: unknown): boolean => typeof x === 'object' && x !== null && !Array.isArray(x);
+  const width = Math.min(...(records as unknown[][]).map((r) => r.length - (isExtra(r[r.length - 1]) ? 1 : 0)));
+
+  it('satır genişliği oyuncu kaydının alan sayısıdır', () => expect(width).toBe(49));
+
+  it('her oyuncu satırdır; ek alan satırın son öğesinde; gidiş-dönüş durumu ve özeti birebir korur', () => {
+    expect(records.every((r) => Array.isArray(r))).toBe(true);
+    expect((envelope.chunks.clubs as Raw[]).flatMap((c) => c.u19 as unknown[]).every((r) => Array.isArray(r))).toBe(true);
+    const withExtra = records.filter((r) => (r as unknown[]).length === width + 1) as unknown[][];
+    expect(withExtra.map((r) => r[0])).toContain(late.id);
+    // V4.1: değer kaydı (`vh`) ve sakatlık geçmişi (`inj`) de isteğe bağlı ek alandır.
+    expect(withExtra.find((r) => r[0] === late.id)![width]).toEqual({
+      eligible: late.eligible, ...(late.vh ? { vh: late.vh } : {}), ...(late.inj ? { inj: late.inj } : {}),
+      // V8: gizli gelişim profili (`dev`) ve gözlenebilir gelişim eğilimi (`trend`) de isteğe bağlı ek alandır.
+      ...(late.dev !== undefined ? { dev: late.dev } : {}), ...(late.trend ? { trend: late.trend } : {}),
+      // V8 (değer): oyun öncesi süre kaydı (`rec`) ve sezon başı CA işaretleri (`caLog`) de isteğe bağlı ek alandır.
+      ...(late.rec ? { rec: late.rec } : {}), ...(late.caLog ? { caLog: late.caLog } : {}),
+    });
+    // Bütün sıkıştırılmış alt kayıt türleri bu durumda gerçekten dolu.
+    const objects = expandPlayerRecords(envelope.chunks).players as Raw[];
+    const nonEmpty = (field: string) => objects.some((p) => Array.isArray(p[field]) && (p[field] as unknown[]).length > 0);
+    for (const field of ['history', 'lines', 'deals', 'stats']) expect(nonEmpty(field), field).toBe(true);
+    expect(objects.some((p) => Array.isArray(p.contract) && ((p.contract as unknown[])[8] as unknown[]).length > 0)).toBe(true);
+    expect(objects.some((p) => Array.isArray(p.seasonAvail))).toBe(true);
+    const restored = deserializeGame(decodeSaveFile(encodeSaveFile(envelope)));
+    expect(restored).toEqual(g);
+    expect(hashGame(restored)).toBe(hashGame(g));
+    expect(restored.players.find((p) => p.id === late.id)!.eligible).toBe(late.eligible);
+    expect(restored.players.filter((p) => p.eligible !== undefined).length).toBe(g.players.filter((p) => p.eligible !== undefined).length);
+  });
+
+  it('V8: gelişim profili ve eğilimi gidiş-dönüşte korunur; profili olmayan eski kayıt açılır ve ilk gelişimde sabit profil alır', () => {
+    const withDev = g.players.filter((p) => p.dev !== undefined);
+    expect(withDev.length).toBe(g.players.length);
+    const restored = deserializeGame(decodeSaveFile(encodeSaveFile(envelope)));
+    expect(restored.players.map((p) => p.dev)).toEqual(g.players.map((p) => p.dev));
+    expect(restored.players.map((p) => p.trend)).toEqual(g.players.map((p) => p.trend));
+    // Eski kayıt: ek nesnelerden `dev` ve `trend` çıkarılmış satırlar.
+    const old = JSON.parse(JSON.stringify(envelope)) as SaveEnvelope;
+    for (const row of old.chunks.players as unknown[][]) {
+      const last = row[row.length - 1];
+      if (row.length === width + 1 && typeof last === 'object' && last !== null) {
+        delete (last as Record<string, unknown>).dev;
+        delete (last as Record<string, unknown>).trend;
+        if (Object.keys(last as object).length === 0) row.pop();
+      }
+    }
+    const loaded = deserializeGame(old);
+    expect(loaded.players.every((p) => p.dev === undefined)).toBe(true);
+    const first = loaded.players.find((p) => p.ca < p.pa && p.clubId !== null)!;
+    developPlayer(deriveRng('v8-eski', 'a', 1), first, loaded.today, 5);
+    expect(first.dev).toBe(legacyDev(first.id));
+  });
+
+  it('nesne biçimli oyuncu kaydı (şema 19\'un önceki kayıtları) de aynı duruma açılır; satır biçimi belirgin biçimde küçüktür', () => {
+    const objects: SaveEnvelope = { ...envelope, chunks: expandPlayerRecords(envelope.chunks) };
+    expect((objects.chunks.players as unknown[]).every((p) => !Array.isArray(p))).toBe(true);
+    expect(hashGame(deserializeGame(objects))).toBe(hashGame(g));
+    expect(encodeSaveFile(envelope).length).toBeLessThan(0.8 * encodeSaveFile(objects).length);
+  });
+
+  it('uzunluğu tutmayan ya da ek nesnesi listedeki alanı taşıyan satır bozuk kayıt sayılır', () => {
+    const short = JSON.parse(JSON.stringify(envelope)) as SaveEnvelope;
+    (short.chunks.players as unknown[][])[0] = (short.chunks.players as unknown[][])[0]!.slice(1);
+    expect(() => deserializeGame(short)).toThrow(EngineError);
+    const clash = JSON.parse(JSON.stringify(envelope)) as SaveEnvelope;
+    const row = (clash.chunks.players as unknown[][])[0]!;
+    row.splice(width, row.length - width, { id: 5 });
+    expect(() => deserializeGame(clash)).toThrow(EngineError);
   });
 });
 
@@ -382,11 +471,16 @@ describe('migration zinciri', () => {
     expect(loaded.cups.every((c) => c.direct === 0 && c.qual === null && c.rounds.every((r) => r.legs === 1 && r.ties.every((t) => t.second === -1)))).toBe(true);
     expect(loaded.clubs.every((c) => c.euro.length === 0)).toBe(true);
     // Basın hafızası boş başlar; gazeteciler ilk toplantıda atanır.
-    expect(loaded.media).toEqual({ journalists: [], pledges: [], log: [], follow: [], bench: { player: -1, missed: 0, since: g.today, asked: 0 } });
+    expect(loaded.media).toEqual({
+      journalists: [], pledges: [], log: [], follow: [], bench: { player: -1, missed: 0, since: g.today, asked: 0 },
+      // Şema 19 (basın masası): transfer haberleri ve açık sözler boş başlar.
+      stories: [], vows: [], nextDeskId: 1,
+    });
     // Taşınan kayıt oynanmaya devam eder ve sezon sonunda geçmiş satırı yarışmaya göre yazılır.
     play(loaded, 30);
     expect(stateProblems(loaded)).toEqual([]);
-    expect(loaded.media.journalists).toHaveLength(3);
+    // Dört uzmanlık (V4): kulüp muhabiri, ulusal gazeteci, transfer takipçisi, taktik yorumcu.
+    expect(loaded.media.journalists).toHaveLength(4);
     // Sezon eski kuralla kapanır (ikinci ligin ilk üçü çıkar); yeni sezonun kuralları paketten okunur.
     const lower = loaded.comps.find((c) => c.tier === 2)!;
     playUntilSeason(loaded, loaded.season + 1);
@@ -417,7 +511,7 @@ describe('migration zinciri', () => {
     const again = loaded.live!;
     for (const p of again.players) {
       expect(p.playedPos).toBe(-1);
-      expect(p.c).toHaveLength(21);
+      expect(p.c).toHaveLength(25); // v19: dört yeni sayaç sıfırla eklenir (arkaya koşu, koşuda top alma, ceza sahasında pas alma, kaleci çıkışı)
     }
     // O an kalede duran oyunculara, rakibin o ana kadarki beklenen golü yazılır; diğerlerinde sayaç sıfırdır.
     again.players.forEach((p, index) => {

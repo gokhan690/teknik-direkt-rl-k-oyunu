@@ -137,20 +137,34 @@ describe('sezona göre ücret: normal oyun akışı', () => {
     const g = newGame(SEED, 5);
     const before = entries.map((e) => ({ wage: find(g, e).contract!.wage, club: find(g, e).clubId, start: find(g, e).contract!.start }));
     let checked = 0;
+    let moved = 0;
     for (const [y, m, d] of [[2027, 7, 1], [2027, 8, 30]] as const) {
       playTo(g, y, m, d);
       entries.forEach((e, i) => {
         const p = find(g, e);
+        // Önkoşul durumdan okunur: aynı kulüp (kiradaysa asıl kulüp) ve aynı sözleşme (başlangıç günü aynı).
         const same = p.contract !== null && p.contract.start === before[i]!.start && (p.loan ? p.loan.from : p.clubId) === before[i]!.club;
-        if (!same) return;
+        if (!same) {
+          // Tamamlayıcı doğru: oyuncu olağan bir YZ transferiyle gittiyse yeni sözleşme geçerlidir; eski açıklanan
+          // sözleşmenin tarifesi geri gelmez, ücret yeni sözleşmenin ücretidir.
+          moved++;
+          expect(p.contract, `${e.first} ${e.last} ${y}-${m}-${d} sözleşmesiz`).not.toBeNull();
+          expect(p.contract!.start, `${e.first} ${e.last} ${y}-${m}-${d} yeni sözleşme`).not.toBe(before[i]!.start);
+          expect(p.contract!.steps).toEqual([]);
+          expect(p.contract!.disclosed).toBe(false);
+          expect(p.contract!.wage).toBe(wageInSeason(p.contract!, 2027));
+          return;
+        }
         checked++;
         expect(p.contract!.wage, `${e.first} ${e.last} ${y}-${m}-${d}`).toBe(expected(e, 2027));
         expect(p.contract!.wage).not.toBe(before[i]!.wage);
         expect(p.contract!.wageSeason).toBe(2027);
       });
     }
-    // Bu tohumda beş oyuncu da iki tarihte aynı kulüpte ve aynı sözleşmededir.
-    expect(checked).toBe(10);
+    // Her (oyuncu, tarih) çifti ya önkoşulu sağlar ya da tamamlayıcı doğruyla sınanır; hiçbiri sınanmadan kalmaz ve test
+    // boşa çıkmaz: on çiftin en az sekizi önkoşulu sağlar.
+    expect(checked + moved).toBe(10);
+    expect(checked).toBeGreaterThanOrEqual(8);
     expect(stateProblems(g)).toEqual([]);
   }, 120000);
 
@@ -165,7 +179,9 @@ describe('sezona göre ücret: normal oyun akışı', () => {
       const was = snap.get(p.id);
       if (!was || !p.contract || p.contract.start !== was.start) continue;
       if (was.steps === 0) {
-        expect(p.contract.wage, `${p.first} ${p.last}`).toBe(was.wage);
+        // Küme düşme maddesi (V4.1 / EKONOMI-2): kulübü düşen oyuncunun maddesi işlemişse (madde tüketilmiştir) ücret maddedeki oranda iner.
+        const cut = was.relCut > 0 && p.contract.relCut === 0 ? Math.round((was.wage * (100 - was.relCut)) / 100) : was.wage;
+        expect(p.contract.wage, `${p.first} ${p.last}`).toBe(cut);
         fixedKept++;
       } else {
         expect(p.contract.wage).toBe(wageInSeason(p.contract, 2027));
@@ -184,6 +200,8 @@ describe('sezona göre ücret: normal oyun akışı', () => {
     const g = newGame(SEED, 5);
     playTo(g, 2027, 7, 1);
     const wages = entries.map((e) => find(g, e).contract!.wage);
+    // Önkoşulun durumdan okunacağı anlık görüntü: kulüp (kiradaysa asıl kulüp) ve sözleşme başlangıcı.
+    const snap = entries.map((e) => ({ club: find(g, e).loan ? find(g, e).loan!.from : find(g, e).clubId, start: find(g, e).contract!.start }));
     const loaded = deserializeGame(serializeGame(g));
     expect(hashGame(loaded)).toBe(hashGame(g));
     expect(entries.map((e) => find(loaded, e).contract!.wage)).toEqual(wages);
@@ -194,7 +212,22 @@ describe('sezona göre ücret: normal oyun akışı', () => {
     const twice = deserializeGame(serializeGame(deserializeGame(serializeGame(loaded))));
     playTo(twice, 2027, 8, 30);
     playTo(g, 2027, 8, 30);
-    expect(entries.map((e) => find(twice, e).contract!.wage)).toEqual(wages);
+    let same = 0;
+    entries.forEach((e, i) => {
+      const p = find(twice, e);
+      const kept = p.contract !== null && p.contract.start === snap[i]!.start && (p.loan ? p.loan.from : p.clubId) === snap[i]!.club;
+      if (kept) {
+        // Aynı kulüp ve aynı sözleşme: kayıttan yüklemek ücreti kaydırmaz.
+        same++;
+        expect(p.contract!.wage, `${e.first} ${e.last}`).toBe(wages[i]);
+      } else {
+        // 30 Ağustos'a kadar olağan bir YZ transferi oyuncuyu götürdüyse yeni sözleşmenin ücreti geçerlidir.
+        expect(p.contract!.start).not.toBe(snap[i]!.start);
+        expect(p.contract!.steps).toEqual([]);
+        expect(p.contract!.wage).toBe(wageInSeason(p.contract!, 2027));
+      }
+    });
+    expect(same).toBeGreaterThanOrEqual(4);
     expect(hashGame(twice)).toBe(hashGame(g));
   }, 120000);
 });
@@ -309,6 +342,8 @@ describe('kadro, finans, transfer, bütçe ve oyuncu profili aynı yürürlükte
       const bill = wageBill(g, club);
       let sum = 0;
       for (const p of g.players) if (p.clubId === GS && p.contract && !p.loan) sum += p.contract.wage;
+      // Rezerv (kadro dışı) oyuncuların ücreti de yüke girer.
+      for (const p of club.reserve) if (p.contract) sum += p.contract.wage;
       expect(finance.wageBill).toBe(bill);
       expect(offers.wageBill).toBe(bill);
       expect(squad.wageBill).toBe(bill);
@@ -322,9 +357,12 @@ describe('kadro, finans, transfer, bütçe ve oyuncu profili aynı yürürlükte
     }
     // Kullanıcı ücret değişiminden haberdar edilir: sayı ve haftalık yük farkı sözleşmelerden hesaplanır.
     const note = runQuery(g, 'inbox', {}).find((i) => i.key === 'inbox.seasonWages')!;
+    // Güce göre kesilen başlangıç kadrosunda (V4.1) kulübün açıklanmış ücretli öteki oyuncuları da kadrodadır; bildirim onları da sayar.
+    const extra = g.players.filter((p) => p.clubId === GS && p.contract?.disclosed && p.data && !mine.some((e) => find(g, e) === p))
+      .map((p) => [...keys].find(([, k]) => k === p.data!.key)![0]).filter((e) => e.deal !== undefined && (e.deal.wages?.length ?? 0) > 1 && expected(e, 2027) !== expected(e, 2026));
     let delta = 0;
-    for (const e of mine) delta += expected(e, 2027) - before.get(e)!;
-    expect(note.params).toEqual({ count: mine.length, amount: delta });
+    for (const e of [...mine, ...extra]) delta += expected(e, 2027) - (before.get(e) ?? expected(e, 2026));
+    expect(note.params).toEqual({ count: mine.length + extra.length, amount: delta });
     expect(delta).toBeGreaterThan(0);
   }, 120000);
 
@@ -361,7 +399,7 @@ describe('menajer ücreti ve uzatma opsiyonu ayrı işlenir', () => {
     expect(agentFee(batagav.contract!)).toBe(Math.round((batagav.contract!.wage * 4.8) / 100));
     let sumWages = 0;
     let sumAgents = 0;
-    for (const p of g.players) {
+    for (const p of [...g.players, ...club.reserve]) {
       if (p.clubId !== TS || !p.contract) continue;
       sumWages += p.contract.wage;
       sumAgents += agentFee(p.contract);

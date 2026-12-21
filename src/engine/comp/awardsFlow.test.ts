@@ -59,7 +59,11 @@ function shakeLeaders(): void {
   const view = statsView(g, comp.id);
   const user = g.user.clubId;
   // Lider, golleri bugünkü kulübündeki lig satırında olan ilk oyuncu (sezon içinde kulüp değiştirmiş olan atlanır).
-  const top = view.goals.find((x) => x.club !== null && x.club.id !== user && playerOf(g, x.player).clubId === x.club.id)!;
+  // Listedeki kulüp oyuncunun son kulübüdür; V4'te sezon içi (tarihli) geçişler arttı, bu yüzden ligde tek kulübü
+  // olması da açıkça istenir (yoksa önceki kulübün satırı ödülün kulüp listesine girer).
+  const top = view.goals.find(
+    (x) => x.club !== null && x.club.id !== user && playerOf(g, x.player).clubId === x.club.id && leagueClubs(playerOf(g, x.player), comp.id).length === 1,
+  )!;
   scorer = playerOf(g, top.player);
   scorerClub = scorer.clubId!;
   // "Açık ara lider": gerçek maçlarda attıklarının üstüne, lig satırı 35 gole tamamlanır (denge testinin gol kralı

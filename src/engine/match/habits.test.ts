@@ -9,10 +9,11 @@ import { setupMatch } from '../sim/matchday';
 import { createTactic } from '../tactics/tactic';
 import { newGame } from '../testkit';
 import { playToEnd } from './engine';
+import { GKC } from './keeper';
 import { habitAxis, habitFit, habitLoad, habitMods, habitStance, obeyShare } from './habits';
 import { cacheOf } from './prepare';
 import { SK } from './skills';
-import { CT, EV, SHOT, type MatchState } from './types';
+import { EV, SHOT, type MatchState } from './types';
 
 const attrsWith = (discipline: number, teamwork = 100): number[] => {
   const a = new Array<number>(ATTR_COUNT).fill(100);
@@ -41,9 +42,9 @@ function play(fixture: number, habits: number[] | null, tweak?: (ms: MatchState)
 }
 
 const N = 50;
-const sum = (habits: number[] | null, read: (ms: MatchState) => number, tweak?: (ms: MatchState) => void, keeper = false): number => {
+const sum = (habits: number[] | null, read: (ms: MatchState) => number, tweak?: (ms: MatchState) => void, keeper = false, n = N): number => {
   let s = 0;
-  for (let f = 0; f < N; f++) s += read(play(f, habits, tweak, keeper));
+  for (let f = 0; f < n; f++) s += read(play(f % league.length, habits, tweak, keeper));
   return s;
 };
 const longShots = (ms: MatchState) =>
@@ -105,11 +106,15 @@ describe('alışkanlıklar ve talimatlar', () => {
   });
 
   it('eşleştirilmiş maçlar: uzaktan şut, hakemle tartışma, yoğun baskı ve sert müdahale ölçülür', () => {
-    expect(sum([HB.shootsFromDistance], longShots)).toBeGreaterThan(sum(null, longShots) * 1.2);
+    // Uzaktan şut alışkanlığı uzun şutu gerçekten artırır (eşik aynı: en az %20): 600 eşli maçta oran 1,51, eşit-eşik farkı z = 8,1;
+    // 50 maçta oran ±%25 oynadığı için (123 / 103 çıktı, eşik 124) örneklem 300 eşli maça çıkarıldı.
+    expect(sum([HB.shootsFromDistance], longShots, undefined, false, 300)).toBeGreaterThan(sum(null, longShots, undefined, false, 300) * 1.2);
     const yellows = (ms: MatchState) => ms.teams[0]!.stats.yellows;
     expect(sum([HB.arguesWithReferee], yellows)).toBeGreaterThan(sum(null, yellows));
     const fouls = (ms: MatchState) => ms.teams[0]!.stats.fouls;
-    expect(sum([HB.divesIn], fouls)).toBeGreaterThan(sum(null, fouls));
+    // Faul farkı küçüktür (≈ +%4,5; 400 eşli maçta ölçüldü) ve 50 maçta maç akışındaki en küçük kayma işareti çevirebilir:
+    // iddia aynı, örneklem 300 eşli maça çıkarıldı (kapanma bedeli eklenirken tek tohumluk akış kaymasıyla kırılmıştı).
+    expect(sum([HB.divesIn], fouls, undefined, false, 300)).toBeGreaterThan(sum(null, fouls, undefined, false, 300));
     // Sahada kalan saha oyuncularının ortalama kondisyonu: toplam, sakatlanıp ya da kırmızı kartla çıkan (yerine kimse
     // girmeyen) oyuncu sayısına bağlı kalırdı. Veri 2026.12.4 dünyasında bu 50 maçta baskısız takımda 11, baskılıda 5
     // sakatlık çıktı ve toplam yorulmayı gizledi.
@@ -118,7 +123,7 @@ describe('alışkanlıklar ve talimatlar', () => {
       return on.reduce((s, p) => s + p.cond, 0) / Math.max(1, on.length);
     };
     expect(sum([HB.pressesHard], cond)).toBeLessThan(sum(null, cond));
-  }, 60000);
+  }, 240000);
 
   it('talimat × disiplin: "az şut" talimatına karşın uzaktan şut alışkanlığını disiplinsiz takım daha çok sürdürür', () => {
     const order = (discipline: number) => (ms: MatchState) => {
@@ -138,9 +143,18 @@ describe('alışkanlıklar ve talimatlar', () => {
   }, 60000);
 
   it('kaleci: hızlı oyuna sokan kaleci daha az top taşır, süpüren kaleci çıkış becerisi kazanır', () => {
-    const keeperPasses = (ms: MatchState) => ms.players[ms.teams[0]!.xi[0]!]!.c[CT.pass]!;
-    expect(sum([HB.quickDistribution], keeperPasses, undefined, true)).toBeLessThan(sum(null, keeperPasses));
+    // M3b: "top taşıma" = kalecinin kurmada oynadığı pas (`GKC.keeperPass`). Hızlı oyuna sokma kurma değil dağıtımdır: kalecinin
+    // `CT.pass` sayısına girer ama kurma sayısını artırmaz; eski ölçü (`CT.pass`, alışkanlıksız taban = paketin kendi
+    // alışkanlıkları) iki etkiyi karıştırıyordu (200 eşli maçta CT.pass farkı +0,17 ± 0,43; kurma pası −0,75 ± 0,39, hızlı atış
+    // +0,94 ± 0,18, yavaş başlatma −1,04 ± 0,20). Eşleştirilmiş: aynı maçlar, kalecide alışkanlık yok / hızlı oyuna sokma.
+    const buildPasses = (ms: MatchState) => ms.teams[0]!.gk![GKC.keeperPass]!;
+    const quickThrows = (ms: MatchState) => ms.teams[0]!.gk![GKC.quick]!;
+    const M = 200;
+    expect(sum([HB.quickDistribution], buildPasses, undefined, true, M)).toBeLessThan(sum([], buildPasses, undefined, true, M));
+    expect(sum([HB.quickDistribution], quickThrows, undefined, true, M)).toBeGreaterThan(sum([], quickThrows, undefined, true, M));
     const ms = setupMatch(g, league[0]!, false, [false, true]);
+    // Paketin bu kaleciye verdiği alışkanlıklardan bağımsız: önce alışkanlıksız kaleci ölçülür.
+    ms.players[ms.teams[0]!.xi[0]!]!.habits = [];
     const before = cacheOf(ms)[0]!.sk[SK.gkOut * 11]!;
     const ms2 = setupMatch(g, league[0]!, false, [false, true]);
     ms2.players[ms2.teams[0]!.xi[0]!]!.habits = [HB.sweeperKeeper];

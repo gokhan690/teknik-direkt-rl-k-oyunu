@@ -5,6 +5,10 @@
  *  - Mevki: her mevki grubunun 90 dakikadaki olağan üretimi farklıdır (forvetin 0,42 golü ile stoperin 0,04 golü).
  *  - Rol: rol o işi ne kadar çok yaptırıyorsa beklenen üretim o kadar yüksektir (kanat oyuncusunun ortası,
  *    bitirici forvetin şutu); aynı sayı, işi rolü gereği sık yapan oyuncu için daha az şey söyler.
+ *  - Topa sahip olma (V4): takım topa ne kadar çok sahipse hücum sayıları o kadar kolay, savunma sayıları o kadar
+ *    seyrek gelir. `poss` verilmişse hücum sayıları 50/poss, savunma sayıları 50/(100−poss) ile düzeltilir.
+ *  - Penaltı (V4): bitiricilik penaltısız gole bakar (`goals − pens`).
+ *  - Hız: hiçbir istatistik hız ölçmez; hız özelliği doğrudan verilmedikçe profil tahminidir ve öyle etiketlenir.
  *  - Rakip düzeyi: ligin olağan üretimi, o ligin olağan oyuncusunun özelliğine (ortak ölçekte) karşılık gelir;
  *    güçlü ligde olağan üretim, zayıf ligdeki aynı üretimden daha yüksek özellik demektir.
  *
@@ -38,7 +42,7 @@ const GROUP: readonly number[] = (() => {
   return out;
 })();
 
-type CountStat = 'goals' | 'shots' | 'keyPasses' | 'crosses' | 'dribbles' | 'tackles' | 'interceptions' | 'claims';
+export type CountStat = 'goals' | 'shots' | 'keyPasses' | 'crosses' | 'dribbles' | 'tackles' | 'interceptions' | 'claims';
 
 interface CountRule {
   stat: CountStat;
@@ -47,18 +51,35 @@ interface CountRule {
   per90: readonly number[];
   /** Rolün bu işi ne kadar çok yaptırdığı (olağan üretimi çarpar). */
   role: (r: Role) => number;
+  /** Topa sahip olma düzeltmesi: 1 hücum (topla yapılan iş), −1 savunma (topsuz yapılan iş), 0 düzeltme yok. */
+  side: number;
+}
+
+/** Topa sahip olma düzeltmesi: 50'den sapma en çok bu orana kadar sayılır (uç değer tek başına sonucu sürüklemesin). */
+const POSS_CAP = 0.35;
+
+/** Sayının topa sahip olma oranına göre çarpanı. */
+export function possFactor(poss: number | undefined, side: number): number {
+  if (poss === undefined || side === 0) return 1;
+  const share = side > 0 ? poss : 100 - poss;
+  return clamp(50 / share, 1 - POSS_CAP, 1 + POSS_CAP);
 }
 
 const COUNT_RULES: readonly CountRule[] = [
-  { stat: 'goals', attr: A.finishing, per90: [0, 0.04, 0.04, 0.05, 0.1, 0.22, 0.25, 0.42], role: (r) => r.shoot },
-  { stat: 'shots', attr: A.offTheBall, per90: [0, 0.4, 0.5, 0.7, 1.2, 1.9, 2, 2.6], role: (r) => r.shoot },
-  { stat: 'keyPasses', attr: A.vision, per90: [0, 0.3, 0.9, 0.8, 1.2, 1.6, 1.9, 0.9], role: (r) => r.through },
-  { stat: 'crosses', attr: A.crossing, per90: [0, 0.05, 0.8, 0.2, 0.4, 1, 0.5, 0.2], role: (r) => r.cross },
-  { stat: 'dribbles', attr: A.dribbling, per90: [0, 0.3, 0.8, 0.6, 0.9, 1.8, 1.5, 1], role: (r) => r.dribble },
-  { stat: 'tackles', attr: A.tackling, per90: [0, 1.7, 2.3, 2.6, 2, 1.3, 1.1, 0.6], role: (r) => r.press },
-  { stat: 'interceptions', attr: A.positioning, per90: [0, 1.6, 1.4, 1.6, 1.1, 0.6, 0.5, 0.3], role: () => 1 },
-  { stat: 'claims', attr: A.aerial, per90: [0.9, 0, 0, 0, 0, 0, 0, 0], role: () => 1 },
+  { stat: 'goals', attr: A.finishing, per90: [0, 0.04, 0.04, 0.05, 0.1, 0.22, 0.25, 0.42], role: (r) => r.shoot, side: 1 },
+  { stat: 'shots', attr: A.offTheBall, per90: [0, 0.4, 0.5, 0.7, 1.2, 1.9, 2, 2.6], role: (r) => r.shoot, side: 1 },
+  { stat: 'keyPasses', attr: A.vision, per90: [0, 0.3, 0.9, 0.8, 1.2, 1.6, 1.9, 0.9], role: (r) => r.through, side: 1 },
+  { stat: 'crosses', attr: A.crossing, per90: [0, 0.05, 0.8, 0.2, 0.4, 1, 0.5, 0.2], role: (r) => r.cross, side: 1 },
+  { stat: 'dribbles', attr: A.dribbling, per90: [0, 0.3, 0.8, 0.6, 0.9, 1.8, 1.5, 1], role: (r) => r.dribble, side: 1 },
+  { stat: 'tackles', attr: A.tackling, per90: [0, 1.7, 2.3, 2.6, 2, 1.3, 1.1, 0.6], role: (r) => r.press, side: -1 },
+  { stat: 'interceptions', attr: A.positioning, per90: [0, 1.6, 1.4, 1.6, 1.1, 0.6, 0.5, 0.3], role: () => 1, side: -1 },
+  { stat: 'claims', attr: A.aerial, per90: [0.9, 0, 0, 0, 0, 0, 0, 0], role: () => 1, side: 0 },
 ];
+
+/** Mevki grubunun 90 dakikadaki olağan üretimi (profil çıkarımı için; rol etkisiz). */
+export function typicalPer90(stat: CountStat, pos: number): number {
+  return COUNT_RULES.find((r) => r.stat === stat)!.per90[GROUP[pos]!]!;
+}
 
 /** Oran istatistikleri: mevki grubunun olağan yüzdesi ve yüzde puanı başına özellik puanı (1..20). */
 const PASS_PCT: readonly number[] = [0, 86, 79, 86, 84, 76, 80, 72];
@@ -115,9 +136,11 @@ export function statAttrs(stats: PackPlayerStats, pos: number): StatEstimate[] {
     out.push({ attr, value: clamp(Math.round(clamp(shown, 1, 20) * 10), ATTR_MIN, ATTR_MAX), weight });
   };
   for (const rule of COUNT_RULES) {
-    const count = stats[rule.stat];
+    const raw = stats[rule.stat];
     const base = rule.per90[group]!;
-    if (count === undefined || base <= 0) continue;
+    if (raw === undefined || base <= 0) continue;
+    // Penaltı golü bitiricilik göstermez; topa sahip olma oranı sayının ne kadar kolay geldiğini düzeltir.
+    const count = (rule.stat === 'goals' ? Math.max(0, raw - (stats.pens ?? 0)) : raw) * possFactor(stats.poss, rule.side);
     const expected = base * (role ? rule.role(role) : 1);
     const ratio = ((count * 90) / stats.min) / expected;
     push(rule.attr, typical + (SPREAD * (ratio - 1)) / (ratio + 1), w);

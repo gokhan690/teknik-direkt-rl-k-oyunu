@@ -14,7 +14,8 @@ import { aiTerms } from '../transfer/rivals';
 import { replacementReadiness } from '../transfer/readiness';
 import { financeView } from '../views/money';
 import { squadOf } from '../world/lookup';
-import { expectedIncome, rolloverFinance, setBudgets, wageBill } from './finance';
+import { expectedIncome, planIncome, relegationClause, rolloverFinance, setBudgets, wageBill } from './finance';
+import { upkeep } from './facilities';
 import { L, spend } from './ledger';
 import { earnEuro, OWNER_REASON, ownerKind, sellNeeded } from './owner';
 
@@ -334,12 +335,12 @@ describe('mali baskıdaki YZ kulübü maaş yükünü düşürür', () => {
     expect(aiSaleNeed(club)).toBe(0);
   });
 
-  it('baskıdaki kulüp maaş bütçesine sığmayan zammı vermez: sözleşmesi biten oyuncu serbest kalır', () => {
+  describe('yenileme zammı ve maaş bütçesi', () => {
     const base = newGame('baski-yenileme');
     const club = base.clubs.find((c) => c.id !== base.user.clubId && c.nation === 0)!;
     // Kadronun en iyisi (her durumda tutulmak istenen), ücreti piyasa beklentisinin çok altında: yenileme zam ister.
     const star = squadOf(base, club).filter((p) => p.loan === null && p.pre === null).sort((a, b) => b.ca - a.ca || a.id - b.id)[0]!;
-    const setup = (stress: number): GameState => {
+    const setup = (stress: number, share: number): GameState => {
       const g = clone(base);
       const c = g.clubs[club.id]!;
       const p = g.players.find((x) => x.id === star.id)!;
@@ -347,16 +348,231 @@ describe('mali baskıdaki YZ kulübü maaş yükünü düşürür', () => {
       p.contract!.option = 0;
       p.contract!.wage = Math.max(BALANCE.player.minWage, Math.round(p.contract!.wage / 5));
       c.fin.stress = stress;
-      // Bütçe yükün altında (kriz payı gibi): sezon devrinde emeklilik ve kiralık dönüşleri yükü biraz azaltsa da zam
-      // sığmaz. Baskısız kulüp aynı bütçeyle oyuncusunu yeniler (bütçe yalnız baskıda bağlar).
-      c.fin.wageBudget = Math.round(wageBill(g, c) * 0.5);
+      // Bütçe yükün `share` katı. 0,5'te (kriz payı gibi) sezon devrinde emeklilik ve kiralık dönüşleri yükü biraz
+      // azaltsa da zam sığmaz.
+      c.fin.wageBudget = Math.round(wageBill(g, c) * share);
       return g;
     };
-    const calm = setup(0);
-    startSeason(calm);
-    expect(calm.players.find((x) => x.id === star.id)!.clubId).toBe(club.id);
-    const tight = setup(1);
-    startSeason(tight);
-    expect(tight.players.find((x) => x.id === star.id)?.clubId ?? null).not.toBe(club.id);
+
+    it('baskıdaki kulüp maaş bütçesine sığmayan zammı vermez: sözleşmesi biten oyuncu serbest kalır', () => {
+      const tight = setup(1, 0.5);
+      startSeason(tight);
+      expect(tight.players.find((x) => x.id === star.id)?.clubId ?? null).not.toBe(club.id);
+    });
+
+    it('bütçesinde yer olan baskısız kulüp oyuncusunu yeniler', () => {
+      const calm = setup(0, 2);
+      startSeason(calm);
+      expect(calm.players.find((x) => x.id === star.id)!.clubId).toBe(club.id);
+    });
+  });
+
+  it('V4.1 / P1c: yükü bütçesini zaten aşan baskısız kulüp de sığmayan zammı vermez', () => {
+    // Eskiden bütçe yalnız baskıda bağlıyordu; bütçe artık yükün altına inebilir (`finance.ts setBudgets wageGlide`).
+    const g = newGame('baski-yenileme');
+    const c = g.clubs.find((x) => x.id !== g.user.clubId && x.nation === 0)!;
+    const p = squadOf(g, c).filter((x) => x.loan === null && x.pre === null).sort((a, b) => b.ca - a.ca || a.id - b.id)[0]!;
+    p.contract!.end = g.today - 1;
+    p.contract!.option = 0;
+    p.contract!.wage = Math.max(BALANCE.player.minWage, Math.round(p.contract!.wage / 5));
+    c.fin.stress = 0;
+    c.fin.wageBudget = Math.round(wageBill(g, c) * 0.5);
+    startSeason(g);
+    expect(g.players.find((x) => x.id === p.id)?.clubId ?? null).not.toBe(c.id);
+  });
+});
+
+describe('V4.1 / EKONOMI: bütçe gerçek gelire dayanır, açık erken görülür', () => {
+  function aiClub(seed: string): { g: GameState; club: Club; e: number } {
+    const g = newGame(seed, 3);
+    const club = g.clubs.find((c) => c.id !== g.user.clubId && c.rep > 4000)!;
+    club.training = BALANCE.facility.maxLevel;
+    club.youth = BALANCE.facility.maxLevel;
+    return { g, club, e: expectedIncome(g, club) };
+  }
+
+  it('planlanan gelir: tam sezon değilse beklenen; tamsa beklenenin ve geçen sezonun (kıta kupası hariç) küçüğü', () => {
+    const { club, e } = aiClub('plan-gelir');
+    const fin = club.fin;
+    fin.prev = new Array<number>(fin.ledger.length).fill(0);
+    fin.prev[L.tickets] = e * 0.1;
+    fin.prev[L.tv] = e * 0.2;
+    fin.prev[L.sponsor] = e * 0.2;
+    fin.prev[L.prize] = e * 0.2 + 5_000_000;
+    fin.prevEuro = 5_000_000;
+    expect(planIncome(fin, e, false)).toBe(e);
+    expect(planIncome(fin, e, true)).toBeCloseTo(e * 0.7, 0);
+    fin.prev[L.tv] = e * 2;
+    expect(planIncome(fin, e, true)).toBe(e);
+    fin.prev.fill(0);
+    expect(planIncome(fin, e, true)).toBe(e);
+  });
+
+  it('beklentinin çok altında kazanan kulübün maaş bütçesi düşer; bütçe sabit giderler düşülmüş gelirin payını aşmaz', () => {
+    const full = aiClub('plan-butce');
+    const low = aiClub('plan-butce');
+    for (const x of [full, low]) {
+      x.club.fin.stress = 0;
+      x.club.fin.warned = false;
+      x.club.fin.prevEuro = 0;
+      x.club.fin.balance = 0;
+      x.club.fin.prev = new Array<number>(x.club.fin.ledger.length).fill(0);
+    }
+    full.club.fin.prev[L.tv] = full.e * 1.1;
+    low.club.fin.prev[L.tv] = low.e * 0.55;
+    // Maaş yükü bütçenin altında kalsın ki bütçe taşınan yükten değil hedeften çıksın.
+    for (const x of [full, low]) for (const p of squadOf(x.g, x.club)) if (p.contract) p.contract.wage = 1_000;
+    setBudgets(full.g, full.club, true);
+    setBudgets(low.g, low.club, true);
+    expect(low.club.fin.wageBudget).toBeLessThan(full.club.fin.wageBudget);
+    const fixed = full.e * F.operationsShare + upkeep(full.club, full.e);
+    expect(full.club.fin.wageBudget * 52).toBeLessThanOrEqual((full.e - fixed) * F.wageHeadroom * 1.01);
+    expect(low.club.fin.wageBudget * 52).toBeLessThanOrEqual((low.e * 0.55 - fixed) * F.wageHeadroom * 1.01);
+  });
+
+  it('düzenli gelirin giderleri karşılamadığı sezonda kasa bir sezon daha açığı taşıyamıyorsa baskı ve kriz erken ilan edilir; açık yoksa değil', () => {
+    const run = (operating: number, balanceShare: number) => {
+      const { g, club, e } = aiClub('acik-erken');
+      club.fin.owner = 0;
+      club.fin.ledger.fill(0);
+      club.fin.ledger[L.tickets] = e;
+      club.fin.ledger[L.operations] = e * 0.5;
+      club.fin.ledger[L.wages] = e * 0.5 - operating;
+      club.fin.balance = Math.round(e * balanceShare);
+      rolloverFinance(g);
+      return club;
+    };
+    const e0 = aiClub('acik-erken').e;
+    // Açık yok: kasa düşük olsa da erken ilan yok.
+    const ok = run(e0 * 0.05, 0.1);
+    expect(ok.fin.ownerNote!.reasons).not.toContain(OWNER_REASON.deficit);
+    // Açık var, kasa bir sezonluk açığı taşıyor: ilan yok.
+    const covered = run(-e0 * 0.1, 0.5);
+    expect(covered.fin.ownerNote!.reasons).not.toContain(OWNER_REASON.deficit);
+    // Açık var, kasa küçük: mali baskı.
+    const pressure = run(-e0 * 0.1, 0.05);
+    expect(pressure.fin.ownerNote!.reasons).toContain(OWNER_REASON.deficit);
+    expect(pressure.fin.stress).toBeGreaterThanOrEqual(1);
+    // Açık büyük, kasa taban üstünde ama açık bir sezon daha sürerse tabanın altına inecek: kriz.
+    const crisis = run(-e0 * 0.3, 0.05);
+    expect(crisis.fin.stress).toBe(2);
+    expect(crisis.fin.mustSell).toBeGreaterThan(0);
+  });
+
+  it('küme düşme maddesi: yalnız maddesi olan sözleşme maddedeki oranla iner (basamak ve primler dahil); maddesiz, kaynaklı ve düşmeyen kulüp etkilenmez; madde tüketilir', () => {
+    const { g, club } = aiClub('dusme-maddesi');
+    const lower = g.comps.find((c) => c.nation === g.comps[club.comp]!.nation && c.tier === g.comps[club.comp]!.tier + 1)!;
+    const upperId = club.comp;
+    const squad = squadOf(g, club).filter((p) => p.contract && !p.loan);
+    squad.forEach((p) => { p.contract!.disclosed = false; p.contract!.relCut = 0; });
+    squad[0]!.contract!.relCut = 20;
+    squad[0]!.contract!.steps = [{ season: g.season, wage: squad[0]!.contract!.wage }, { season: g.season + 1, wage: squad[0]!.contract!.wage * 2 }];
+    squad[1]!.contract!.relCut = 40;
+    const w0 = squad[0]!.contract!.wage;
+    const w0b = squad[0]!.contract!.steps[1]!.wage;
+    const w1 = squad[1]!.contract!.wage;
+    const w2 = squad[2]!.contract!.wage;
+    // Düşmeyen kulüp (geçmiş satırı aynı kademede): kesinti yok.
+    club.history.push({ season: g.season - 1, comp: upperId, pos: 5, pts: 50 });
+    expect(relegationClause(g, club)).toEqual({ count: 0, weekly: 0 });
+    expect(squad[0]!.contract!.wage).toBe(w0);
+    // Düştü.
+    club.history[club.history.length - 1]!.pos = 19;
+    club.comp = lower.id;
+    const out = relegationClause(g, club);
+    expect(out.count).toBe(2);
+    expect(squad[0]!.contract!.wage).toBe(Math.round(w0 * 0.8));
+    expect(squad[0]!.contract!.steps[1]!.wage).toBe(Math.round(w0b * 0.8));
+    expect(squad[1]!.contract!.wage).toBe(Math.round(w1 * 0.6));
+    expect(squad[2]!.contract!.wage).toBe(w2);
+    expect(out.weekly).toBe(w0 - Math.round(w0 * 0.8) + w1 - Math.round(w1 * 0.6));
+    // Madde tüketildi: ikinci çağrıda ücret değişmez.
+    expect(relegationClause(g, club).count).toBe(0);
+  });
+
+  it('küme düşme maddesi kullanıcının kulübünde de aynı kuralla işler (kullanıcı ayrımı yok)', () => {
+    const run = (asUser: boolean) => {
+      const { g, club } = aiClub('dusme-simetri');
+      if (asUser) g.user.clubId = club.id;
+      const lower = g.comps.find((c) => c.nation === g.comps[club.comp]!.nation && c.tier === g.comps[club.comp]!.tier + 1)!;
+      const squad = squadOf(g, club).filter((p) => p.contract && !p.loan);
+      squad.forEach((p) => { p.contract!.disclosed = false; p.contract!.relCut = 0; });
+      squad[0]!.contract!.relCut = 30;
+      const before = squad[0]!.contract!.wage;
+      club.history.push({ season: g.season - 1, comp: club.comp, pos: 19, pts: 20 });
+      club.comp = lower.id;
+      const out = relegationClause(g, club);
+      return { out, before, after: squad[0]!.contract!.wage };
+    };
+    const ai = run(false);
+    const user = run(true);
+    expect(user.out.count).toBe(1);
+    expect(user.after).toBe(Math.round(user.before * 0.7));
+    expect(user).toEqual(ai);
+  });
+
+  it('sezon devrinde kullanıcının kulübü düşerse işleyen madde sayısı ve haftalık tasarruf bildirim için döner', () => {
+    const { g, club } = aiClub('dusme-bildirim');
+    g.user.clubId = club.id;
+    const lower = g.comps.find((c) => c.nation === g.comps[club.comp]!.nation && c.tier === g.comps[club.comp]!.tier + 1)!;
+    const squad = squadOf(g, club).filter((p) => p.contract && !p.loan);
+    squad.forEach((p) => { p.contract!.disclosed = false; p.contract!.relCut = 0; });
+    squad[0]!.contract!.relCut = 10;
+    squad[1]!.contract!.relCut = 20;
+    const saved = squad[0]!.contract!.wage - Math.round(squad[0]!.contract!.wage * 0.9) + squad[1]!.contract!.wage - Math.round(squad[1]!.contract!.wage * 0.8);
+    club.history.push({ season: g.season - 1, comp: club.comp, pos: 19, pts: 20 });
+    club.comp = lower.id;
+    club.rep = 3000;
+    const notes = rolloverFinance(g);
+    expect(notes.relegation).toEqual({ count: 2, weekly: saved });
+    expect(squad[0]!.contract!.relCut).toBe(0);
+  });
+
+  it('kiralıkta madde sözleşmenin sahibi kulübe aittir: sahibi düşen kulübün kiralıktaki oyuncusunun ücreti iner, kiralayan kulübünki etkilenmez', () => {
+    const { g, club } = aiClub('dusme-kiralik');
+    const lower = g.comps.find((c) => c.nation === g.comps[club.comp]!.nation && c.tier === g.comps[club.comp]!.tier + 1)!;
+    const other = g.clubs.find((c) => c.id !== club.id && c.id !== g.user.clubId)!;
+    const p = squadOf(g, club).find((x) => x.contract && !x.loan)!;
+    p.contract!.disclosed = false;
+    p.contract!.relCut = 25;
+    const before = p.contract!.wage;
+    // Oyuncu başka kulüpte kiralık: kadrosu kiralayanda, sözleşmesi sahibinde.
+    club.squad = club.squad.filter((id) => id !== p.id);
+    other.squad.push(p.id);
+    p.clubId = other.id;
+    p.loan = { from: club.id, owner: null, until: g.today + 100, share: 50, option: 0 };
+    club.history.push({ season: g.season - 1, comp: club.comp, pos: 19, pts: 20 });
+    club.comp = lower.id;
+    expect(relegationClause(g, other).count).toBe(0);
+    expect(p.contract!.wage).toBe(before);
+    expect(relegationClause(g, club).count).toBe(1);
+    expect(p.contract!.wage).toBe(Math.round(before * 0.75));
+  });
+
+  it('alt lige düşen kulübün kasası, küçülen yeni gelire göre değil bitmiş sezonun gerçek gelirine göre sahibin tavanına bakar', () => {
+    const run = (relegated: boolean) => {
+      const { g, club } = aiClub('dusme-tavan');
+      club.fin.owner = 0;
+      const upperId = club.comp;
+      const lower = g.comps.find((c) => c.nation === g.comps[upperId]!.nation && c.tier === g.comps[upperId]!.tier + 1)!;
+      const bigEarned = expectedIncome(g, club);
+      club.fin.ledger.fill(0);
+      club.fin.ledger[L.tickets] = bigEarned;
+      // Kontrol: aynı küçük gelirli kulüp ama geçen sezon da alt ligdeydi (düşme yok).
+      club.history.push({ season: g.season - 1, comp: relegated ? upperId : lower.id, pos: 19, pts: 20 });
+      club.comp = lower.id;
+      club.rep = 3000;
+      const e = expectedIncome(g, club);
+      // Kasa, yeni gelirin tavanını aşar; eski (kazanılan) gelirin tavanını aşmaz.
+      club.fin.balance = Math.round(Math.min(bigEarned * F.ownerCap * 0.8, e * F.ownerCap + 50_000_000));
+      return { g, club, e, bigEarned };
+    };
+    const stay = run(false);
+    expect(stay.club.fin.balance).toBeGreaterThan(stay.e * F.ownerCap);
+    rolloverFinance(stay.g);
+    expect(stay.club.fin.ownerNote!.take).toBeGreaterThan(0);
+    const down = run(true);
+    rolloverFinance(down.g);
+    expect(down.club.fin.ownerNote!.take).toBe(0);
   });
 });

@@ -12,24 +12,62 @@
  * finale kadar turlar çift maçlı, final tek maçtır.
  */
 
-import { fromYmd, nextWeekday, type Day, type Weekday } from '../core/gameDate';
-import { deriveRng } from '../core/rng';
-import { BALANCE } from '../balance';
-import { penSideOfPlayers, runShootout, type PenSide } from '../match/shootout';
+import { fromYmd as fromYmd_i, nextWeekday as nextWeekday_i, type Day, type Weekday } from '../core/gameDate';
+import { deriveRng as deriveRng_i } from '../core/rng';
+import { BALANCE as BALANCE_i } from '../balance';
+import { penSideOfPlayers as penSideOfPlayers_i, runShootout as runShootout_i, type PenSide } from '../match/shootout';
 import type { Shootout } from '../match/types';
-import { EngineError } from '../model/errors';
-import { earnEuro } from '../finance/owner';
-import { P } from '../model/attrs';
-import { discOf, fixtureDisc } from '../player/stats';
+import { EngineError as EngineError_i } from '../model/errors';
+import { earnEuro as earnEuro_i } from '../finance/owner';
+import { P as P_i } from '../model/attrs';
+import { discOf as discOf_i, fixtureDisc as fixtureDisc_i } from '../player/stats';
 import type {
-  Club, ClubId, Competition, Cup, CupRound, CupTie, Fixture, GameState, LeagueRules, SeasonArchive, SeasonCupSummary,
+  Club, ClubId, Competition, Cup, CupRound, CupTie, Fixture, GameState, LeagueRules, PreRound, SeasonArchive, SeasonCupSummary,
 } from '../model/state';
-import { addInboxItem } from '../sim/inbox';
-import { addNews } from '../sim/news';
-import { cardRules, wipeCupYellows, wipesAfterRound } from '../player/discipline';
-import { canPlay, isListYouth, squadOf } from '../world/lookup';
-import { doubleRoundRobin, leaguePhaseBy, pottedPhase, roundDays } from './schedule';
-import { applyHeadToHead, applyResult, createTable, positionOf } from './table';
+import { addInboxItem as addInboxItem_i } from '../sim/inbox';
+import { addNews as addNews_i } from '../sim/news';
+import { packNation } from '../world/pack';
+import { repLeague } from '../world/worldgen';
+import { cardRules as cardRules_i, wipeCupYellows as wipeCupYellows_i, wipesAfterRound as wipesAfterRound_i } from '../player/discipline';
+import { canPlay as canPlay_i, isListYouth as isListYouth_i, squadOf as squadOf_i } from '../world/lookup';
+import { buildList as buildList_i, contCupOf as contCupOf_i, countList as countList_i, euroListOpen as euroListOpen_i } from './registration';
+import { contListRule as contListRule_i } from './ruleBook';
+import { doubleRoundRobin as doubleRoundRobin_i, leaguePhaseBy as leaguePhaseBy_i, pottedPhase as pottedPhase_i, roundDays as roundDays_i } from './schedule';
+import { applyHeadToHead as applyHeadToHead_i, applyResult as applyResult_i, createTable as createTable_i, positionOf as positionOf_i } from './table';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const fromYmd = fromYmd_i;
+const nextWeekday = nextWeekday_i;
+const deriveRng = deriveRng_i;
+const BALANCE = BALANCE_i;
+const penSideOfPlayers = penSideOfPlayers_i;
+const runShootout = runShootout_i;
+const EngineError = EngineError_i;
+const earnEuro = earnEuro_i;
+const P = P_i;
+const discOf = discOf_i;
+const fixtureDisc = fixtureDisc_i;
+const addInboxItem = addInboxItem_i;
+const addNews = addNews_i;
+const cardRules = cardRules_i;
+const wipeCupYellows = wipeCupYellows_i;
+const wipesAfterRound = wipesAfterRound_i;
+const canPlay = canPlay_i;
+const isListYouth = isListYouth_i;
+const squadOf = squadOf_i;
+const buildList = buildList_i;
+const contCupOf = contCupOf_i;
+const countList = countList_i;
+const contListRule = contListRule_i;
+const doubleRoundRobin = doubleRoundRobin_i;
+const leaguePhaseBy = leaguePhaseBy_i;
+const pottedPhase = pottedPhase_i;
+const roundDays = roundDays_i;
+const applyHeadToHead = applyHeadToHead_i;
+const applyResult = applyResult_i;
+const createTable = createTable_i;
+const positionOf = positionOf_i;
 
 
 export const CUP = { national: 0, super: 1, contA: 2, contB: 3, contC: 4, playoff: 5 } as const;
@@ -48,6 +86,11 @@ const NATIONAL_WEEKDAY = 2;
 const SUPER_WEEK = 0;
 /** Kıta kupaları: ön eleme (ilk maç, rövanş), lig aşaması ve eleme turları (son tur final, tek maç). */
 const CONT_QUAL_WEEKS = [1, 2];
+/**
+ * Play-off turundan önceki ön turlar (V4.1 / D9.2; yalnız kıta havuzlu dünyada): tur başına [ilk maç, rövanş]
+ * haftası. En çok iki ön tur oynanır; tek ön tur varsa sondaki haftaları kullanır (temmuzun ikinci yarısı).
+ */
+export const CONT_PRE_WEEKS: readonly (readonly number[])[] = [[-4, -3], [-2, -1]];
 const CONT_PHASE_WEEKS = [6, 8, 11, 13, 16, 18, 24, 25];
 /** Lig aşamasında takım başına maç sayısı, kupaya göre [üst, orta, alt] (2026/27 düzeni: 8, 8, 6). */
 const CONT_PHASE_MATCHES = [8, 8, 6];
@@ -74,6 +117,8 @@ export const STAGE_PRELIM = -1;
 export const STAGE_PLAYOFF = -2;
 export const STAGE_QUAL = -3;
 export const STAGE_PHASE = -4;
+/** Kıta kupası ön turu (V4.1 / D9.2): ilk ön tur `STAGE_PRE`, ikincisi `STAGE_PRE - 1` … (arayüz "1. ön tur" yazar). */
+export const STAGE_PRE = -10;
 
 function cupDay(year: number, week: number, weekday: number): Day {
   const anchor = nextWeekday(fromYmd(year, 8, 1), 0 as Weekday);
@@ -143,45 +188,27 @@ export function isBigMatch(state: GameState, fixture: Fixture): boolean {
   return above[0]! < top && above[1]! < top;
 }
 
-/** Kulübün bu sezon oynadığı kıta kupası; yoksa undefined. */
+/** Kulübün bu sezon oynadığı kıta kupası; yoksa undefined (ön elemede elenip alt kupaya düşende sonuncusu). */
 export function continentalCupOf(state: GameState, club: ClubId): Cup | undefined {
-  let found: Cup | undefined;
-  // Ön elemede elenip alt kupaya düşen kulüp iki kupanın da listesindedir: geçerli olan sonuncusudur.
-  for (const cup of state.cups) if (isContinental(cup) && cup.clubs.includes(club)) found = cup;
-  return found;
+  return contCupOf(state, club);
 }
 
 /**
- * Kıta kupası listesini kurar ya da onarır: ayrılan oyuncular düşer, boş yerler en güçlü oyuncularla dolar
- * (gençler yer tutmaz). Kullanıcının seçtikleri korunur.
+ * Kıta kupası listesini kurar ya da onarır (V4.1: yetişmiş oyuncu kotasıyla, `comp/registration.ts` `buildList`):
+ * ayrılan oyuncular düşer, kota bozuluyorsa yetişmemiş en zayıflar çıkar, boş yerler kotayı bozmadan en güçlü
+ * oyuncularla dolar (liste dışı gençler yer tutmaz). Kullanıcının seçtikleri olabildiğince korunur.
  */
 export function refreshEuroList(state: GameState, club: Club): void {
-  const squad = squadOf(state, club);
-  const ids = new Set(squad.map((p) => p.id));
-  const list = club.euro.filter((id) => ids.has(id));
-  const rest = squad
-    .filter((p) => !list.includes(p.id) && !isListYouth(state, p))
-    .sort((a, b) => b.ca - a.ca || a.id - b.id);
-  // En az iki kaleci listede olsun.
-  const keepers = (members: readonly number[]) => squad.filter((p) => members.includes(p.id) && p.pos[P.GK]! >= 15).length;
-  for (const p of rest) {
-    if (list.length >= C.listSize) break;
-    if (p.pos[P.GK]! >= 15 && keepers(list) >= 3) continue;
-    list.push(p.id);
-  }
-  club.euro = list.sort((a, b) => a - b);
+  club.euro = buildList(state, club.id, squadOf(state, club), contListRule(), club.euro);
 }
 
-/** Liste değişikliğine açık mı: lig aşamasının ilk maç gününe kadar ve transfer dönemi açıkken. */
-export function euroListOpen(state: GameState, club: Club): boolean {
-  const cup = continentalCupOf(state, club.id);
-  if (!cup) return false;
-  if (state.transfers.window !== 0) return true;
-  for (const f of state.fixtures) if (f.cup === cup.id && f.round >= 1 && f.played) return false;
-  return true;
-}
+/** Liste değişikliğe açık mı: lig aşamasının ilk maç gününe kadar ve transfer dönemi açıkken. */
+export const euroListOpen = euroListOpen_i;
 
-/** Kullanıcı bir oyuncusunu kıta kupası listesine alır ya da listeden çıkarır. */
+/**
+ * Kullanıcı bir oyuncusunu kıta kupası listesine alır ya da listeden çıkarır. Geçersiz liste gönderilemez: liste
+ * doluysa (`euroListFull`) ya da oyuncu yetişmiş oyuncu kotasını bozacaksa (`euroListLocal`) ekleme reddedilir.
+ */
 export function setEuroList(state: GameState, playerId: number, on: boolean): void {
   const bad = (reason: string): never => {
     throw new EngineError('game.badCommand', { reason });
@@ -201,7 +228,11 @@ export function setEuroList(state: GameState, playerId: number, on: boolean): vo
   if (index >= 0) return;
   // Kadrodan ayrılanların yeri boş sayılır.
   club.euro = club.euro.filter((id) => club.squad.includes(id));
-  if (club.euro.length >= C.listSize) bad('euroListFull');
+  const rule = contListRule();
+  if (club.euro.length >= rule.max) bad('euroListFull');
+  const next = squadOf(state, club).filter((p) => club.euro.includes(p.id) || p.id === playerId).filter((p) => !isListYouth(state, p) || p.id === playerId);
+  const count = countList(state, club.id, next, rule);
+  if (count.total > count.cap) bad('euroListLocal');
   club.euro.push(playerId);
   club.euro.sort((a, b) => a - b);
 }
@@ -234,6 +265,9 @@ interface Draft {
   /** Lig aşamasına girecek takım sayısı (lig aşaması yoksa 0) ve ön elemenin günleri. */
   phaseSize: number;
   qualDays: Day[];
+  /** Play-off (ön eleme) turunun eşleşme sayısı ve ön turların [ilk maç, rövanş] günleri (V4.1 / D9.2). */
+  qualTies: number;
+  preDays: Day[][];
 }
 
 function emptyFixture(cup: number, round: number, day: Day, home: ClubId, away: ClubId): Fixture {
@@ -296,8 +330,27 @@ export function nationRanking(state: GameState): number[] {
 export interface ContEntry {
   direct: ClubId[];
   qual: ClubId[];
-  /** Ön elemeyi şampiyonlar yolundan oynayanlar (`qual` içindedirler); öbürleri lig yolundadır. */
+  /** Ön elemeyi şampiyonlar yolundan oynayanlar (`qual` ya da `pre` içindedirler); öbürleri lig yolundadır. */
   champs: ClubId[];
+  /**
+   * Play-off'tan önceki ön turları oynayanlar (V4.1 / D9.2; erişim satırında p) ve play-off'a kaçının çıkacağı; `late`
+   * üst kupanın ön turlarından bu kupanın play-off'una düşecek kulüp sayısı (kura onlar belli olunca çekilir).
+   */
+  pre: ClubId[];
+  adv: number;
+  late: number;
+  /** Üst kupanın ön tur kaybedenlerinden doğrudan bu kupanın lig aşamasına düşecek sayı (play-off'ta yer yoksa). */
+  lateIn: number;
+}
+
+/**
+ * Erişim satırı harfinin kupası (0 üst, 1 orta, 2 alt; kupa dışı harf -1): A/a/m/p üst, B/b/K/k orta, C/c alt.
+ * p üst kupanın play-off'tan önceki ön turlarıdır (V4.1 / D9.2).
+ */
+export function accessCup(ch: string): number {
+  if (ch === 'K' || ch === 'k') return 1;
+  if (ch === 'm' || ch === 'p') return 0;
+  return 'ABC'.indexOf(ch.toUpperCase());
 }
 
 /**
@@ -311,8 +364,9 @@ function nationSlots(row: string, order: readonly ClubId[], winner: ClubId, out:
   for (let i = 0; i < row.length; i++) {
     const ch = row[i]!;
     const cupSlot = ch === 'K' || ch === 'k';
-    // m: üst kupanın ön elemesi, şampiyonlar yolu.
-    const cup = cupSlot ? 1 : ch === 'm' ? 0 : 'ABC'.indexOf(ch.toUpperCase());
+    // m: üst kupanın ön elemesi, şampiyonlar yolu; p: üst kupanın ön turları (şampiyonlar yolu).
+    const preSlot = ch === 'p';
+    const cup = accessCup(ch);
     if (cup < 0 || !out[cup]) continue;
     const qual = ch === ch.toLowerCase();
     // Kupa şampiyonu kendi yerini bekler; ondan önce yalnızca daha üst kupanın yeri ona ligden verilir.
@@ -321,8 +375,8 @@ function nationSlots(row: string, order: readonly ClubId[], winner: ClubId, out:
     if (club < 0) club = order.find((c) => !taken.has(c) && !(waits && c === winner)) ?? -1;
     if (club < 0) continue;
     taken.add(club);
-    (qual ? out[cup]!.qual : out[cup]!.direct).push(club);
-    if (ch === 'm') out[cup]!.champs.push(club);
+    (preSlot ? out[cup]!.pre : qual ? out[cup]!.qual : out[cup]!.direct).push(club);
+    if (ch === 'm' || ch === 'p') out[cup]!.champs.push(club);
   }
 }
 
@@ -334,7 +388,7 @@ export function continentalEntrants(state: GameState, archive: SeasonArchive | u
   const ranking = nationRanking(state);
   if (ranking.length < CONT_MIN_NATIONS) return [];
   if (state.world.light.length > 0) return fullEntrants(state, archive, ranking);
-  const out: ContEntry[] = CONT_KINDS.map(() => ({ direct: [], qual: [], champs: [] }));
+  const out: ContEntry[] = CONT_KINDS.map(() => ({ direct: [], qual: [], champs: [], pre: [], adv: 0, late: 0, lateIn: 0 }));
   ranking.forEach((nation, rank) => {
     const row = C.access[Math.min(rank, C.access.length - 1)]!;
     const winner = lastWinner(state, archive, CUP.national, nation);
@@ -361,7 +415,7 @@ export function continentalEntrants(state: GameState, archive: SeasonArchive | u
  * lig aşaması en büyük çift sayıya iner; böylece yüklü lig sayısı az olsa da kupalar kurulur.
  */
 function fullEntrants(state: GameState, archive: SeasonArchive | undefined, ranking: readonly number[]): ContEntry[] {
-  const out: ContEntry[] = CONT_KINDS.map(() => ({ direct: [], qual: [], champs: [] }));
+  const out: ContEntry[] = CONT_KINDS.map(() => ({ direct: [], qual: [], champs: [], pre: [], adv: 0, late: 0, lateIn: 0 }));
   ranking.forEach((nation, rank) => {
     const row = C.accessFull[Math.min(rank, C.accessFull.length - 1)]!;
     const winner = lastWinner(state, archive, CUP.national, nation);
@@ -371,12 +425,13 @@ function fullEntrants(state: GameState, archive: SeasonArchive | undefined, rank
     entry.direct = entry.direct.filter((id) => id !== club);
     entry.qual = entry.qual.filter((id) => id !== club);
     entry.champs = entry.champs.filter((id) => id !== club);
+    entry.pre = entry.pre.filter((id) => id !== club);
   };
   CONT_KINDS.forEach((kind, k) => {
     const holder = lastWinner(state, archive, kind, -1);
     if (holder < 0 || !state.clubs[holder]) return;
     const target = HOLDER_CUP[k]!;
-    const at = out.findIndex((e) => e.direct.includes(holder) || e.qual.includes(holder));
+    const at = out.findIndex((e) => e.direct.includes(holder) || e.qual.includes(holder) || e.pre.includes(holder));
     // Ligden aynı ya da daha iyi bir yer aldıysa unvan yeri kullanılmaz (sığdırma boşalan yeri sıradakine verir).
     if (at >= 0 && (at < target || (at === target && out[at]!.direct.includes(holder)))) return;
     for (const entry of out) remove(entry, holder);
@@ -384,8 +439,35 @@ function fullEntrants(state: GameState, archive: SeasonArchive | undefined, rank
   });
   const held: ContEntry[] = [];
   let drop = 0;
+  let preLosers = 0;
   for (const entry of out) {
-    const total = () => entry.direct.length + entry.qual.length;
+    // Ön turlar (V4.1 / D9.2): lig aşamasında doğrudan girenlerden ve play-off'a doğrudan girenlerden kalan yer kadar
+    // ön tur kulübü play-off'a çıkar. Yer hepsine yetiyorsa ön tur oynanmaz (play-off'a doğrudan girerler); hiç
+    // yer yoksa ya da ön tur kulübü çıkacak sayının dört katını aşıyorsa (iki turdan fazlası gerekirdi) sıranın
+    // sonundakiler dışarıda kalır. Üst kupanın ön turlarında elenenler alt kupanın play-off'una düşer (`late`).
+    entry.adv = 0;
+    entry.late = 0;
+    entry.lateIn = 0;
+    if (entry.pre.length > 0) {
+      const room = 2 * (C.phaseSize - drop - entry.direct.length) - entry.qual.length;
+      if (room >= entry.pre.length) entry.qual.push(...entry.pre.splice(0));
+      else if (room <= 0) for (const id of [...entry.pre]) remove(entry, id);
+      else {
+        while (entry.pre.length > room << CONT_PRE_WEEKS.length) remove(entry, entry.pre[entry.pre.length - 1]!);
+        entry.adv = room;
+        if (entry === out[0]) preLosers = entry.pre.length - room;
+      }
+    }
+    // Üst kupanın ön tur kaybedenleri play-off'ta boş kalan yere düşer; yer yoksa ya da açığı doğrudan girenlerden
+    // kapatacak kulüp yoksa düşmezler (elenirler).
+    if (entry === out[2] && preLosers > 0) {
+      const room = 2 * (C.phaseSize - drop - entry.direct.length) - entry.qual.length;
+      const late = Math.min(preLosers, Math.max(0, room));
+      if (late > 0 && entry.qual.length >= room - late) entry.late = late;
+      // Lig aşaması dolmuyorsa (küçük dünya) kaybedenler doğrudan lig aşamasına düşer (üst kupanın play-off kaybedenleri gibi).
+      else if (entry.direct.length + entry.qual.length + preLosers + drop <= C.phaseSize) entry.lateIn = preLosers;
+    }
+    const total = () => entry.direct.length + entry.qual.length + entry.adv + entry.late + entry.lateIn;
     let size = Math.min(C.phaseSize, total() + drop);
     size -= size % 2;
     if (size < CONT_MIN_CLUBS) break;
@@ -394,7 +476,8 @@ function fullEntrants(state: GameState, archive: SeasonArchive | undefined, rank
     while (total() > 2 * (size - drop)) last();
     while (total() > 0 && total() - 2 * (total() + drop - size) < 0) last();
     const ties = total() + drop - size;
-    const direct = total() - 2 * ties;
+    // Ön tur kaybedenleri (`lateIn`) lig aşamasına doğrudan girer ama henüz kulüp değildir: gerçek doğrudan girenler azalır.
+    const direct = total() - 2 * ties - entry.lateIn;
     while (entry.direct.length > direct) entry.qual.unshift(entry.direct.pop()!);
     while (entry.direct.length < direct) {
       const club = entry.qual.shift()!;
@@ -406,11 +489,30 @@ function fullEntrants(state: GameState, archive: SeasonArchive | undefined, rank
   }
   return held;
 }
-/** Bir kıta kupasının kuruluş biçimi: lig aşamasındaki takım, takım başına maç ve ön eleme eşleşmesi sayısı. */
+/**
+ * Ön turların planı (V4.1 / D9.2): `count` kulüpten `adv` kulüp play-off'a çıkacak; tur başına eşleşme sayısı,
+ * oynanış sırasıyla. Her turda en zayıflar eşleşir, kalan en güçlüler bay geçer; tur başına en çok yarısı elenir.
+ */
+export function prePlan(count: number, adv: number): number[] {
+  const sizes: number[] = [];
+  let pool = count;
+  while (pool > adv && adv > 0) {
+    const ties = Math.min(pool - adv, Math.floor(pool / 2));
+    sizes.push(ties);
+    pool -= ties;
+  }
+  return sizes;
+}
+
+/**
+ * Bir kıta kupasının kuruluş biçimi: lig aşamasındaki takım, takım başına maç, play-off eşleşmesi sayısı ve
+ * play-off'tan önceki ön turlar (tur başına eşleşme; ön tur yoksa boş).
+ */
 export interface EuropeShape {
   teams: number;
   matches: number;
   ties: number;
+  pre: number[];
 }
 
 /**
@@ -423,29 +525,53 @@ export function europeShape(clubCounts: readonly number[], pool: boolean): Europ
   const table = pool ? C.accessFull : C.access;
   const direct = CONT_KINDS.map(() => 0);
   const qual = CONT_KINDS.map(() => 0);
+  const pre = CONT_KINDS.map(() => 0);
   clubCounts.forEach((count, rank) => {
     const row = table[Math.min(rank, table.length - 1)]!;
     let left = count;
     for (const ch of row) {
-      const cup = ch === 'K' || ch === 'k' ? 1 : ch === 'm' ? 0 : 'ABC'.indexOf(ch.toUpperCase());
+      const cup = accessCup(ch);
       if (cup < 0 || left <= 0) continue;
       left--;
-      if (ch === ch.toLowerCase()) qual[cup]!++;
+      if (ch === 'p') pre[cup]!++;
+      else if (ch === ch.toLowerCase()) qual[cup]!++;
       else direct[cup]!++;
     }
   });
   const out: EuropeShape[] = [];
   let drop = 0;
+  let preLosers = 0;
   for (let k = 0; k < CONT_KINDS.length; k++) {
     let d = direct[k]!;
     let q = qual[k]!;
     let size: number;
     let ties: number;
+    let rounds: number[] = [];
     if (pool) {
-      size = Math.min(C.phaseSize, d + q + drop);
+      // Ön turlar `fullEntrants` ile aynı hesapla.
+      let p = pre[k]!;
+      let adv = 0;
+      if (p > 0) {
+        const room = 2 * (C.phaseSize - drop - d) - q;
+        if (room >= p) q += p;
+        else if (room > 0) {
+          p = Math.min(p, room << CONT_PRE_WEEKS.length);
+          adv = room;
+          rounds = prePlan(p, adv);
+          if (k === 0) preLosers = p - adv;
+        }
+      }
+      let late = 0;
+      if (k === 2 && preLosers > 0) {
+        const room = 2 * (C.phaseSize - drop - d) - q;
+        const fit = Math.min(preLosers, Math.max(0, room));
+        if (fit > 0 && q >= room - fit) late = fit;
+        else if (d + q + preLosers + drop <= C.phaseSize) late = preLosers;
+      }
+      size = Math.min(C.phaseSize, d + q + adv + late + drop);
       size -= size % 2;
       if (size < CONT_MIN_CLUBS) break;
-      let total = d + q;
+      let total = d + q + adv + late;
       while (total > 2 * (size - drop)) total--;
       while (total > 0 && total - 2 * (total + drop - size) < 0) total--;
       ties = total + drop - size;
@@ -456,7 +582,7 @@ export function europeShape(clubCounts: readonly number[], pool: boolean): Europ
       if (size < CONT_MIN_CLUBS) break;
       ties = q / 2;
     }
-    out.push({ teams: size, matches: phaseMatches(CONT_KINDS[k]!, size), ties });
+    out.push({ teams: size, matches: phaseMatches(CONT_KINDS[k]!, size), ties, pre: rounds });
     drop = ties;
   }
   return out;
@@ -475,7 +601,7 @@ function draftKnockout(state: GameState, kind: number, nation: number, clubs: Cl
       id: 0, kind, nation, clubs: ranked.sort((a, b) => a - b), byes: byes.sort((a, b) => a - b), groups: [], groupRounds: 0,
       direct: 0, qual: null, rounds: [], winner: -1, yellowLimit: C.yellowLimit[kind]!, cards: cardRules(discOf(kind + 1)),
     },
-    days, returnDays: [], plan, groupDays: [], phaseSize: 0, qualDays: [],
+    days, returnDays: [], plan, groupDays: [], phaseSize: 0, qualDays: [], qualTies: 0, preDays: [],
   };
 }
 
@@ -504,9 +630,28 @@ function phaseMatches(kind: number, size: number): number {
 }
 // --- b9 son ---
 
+/**
+ * Kıta kupası play-off (ön eleme) kurası: itibarı yüksek yarı seri başıdır ve rövanşı kendi sahasında oynar. Şampiyonlar
+ * yolu ile lig yolu ayrı çekilir (iki yolda da çift sayıda kulüp varsa); yoksa tek kura.
+ */
+function drawQual(state: GameState, kind: number, clubs: readonly ClubId[], champs: readonly ClubId[]): CupTie[] {
+  const rng = deriveRng(state.meta.seed, 'cupqual', state.season, kind);
+  const draw = (list: readonly ClubId[]): CupTie[] => {
+    const ranked = byRep(state, list);
+    const seeded = ranked.slice(0, ranked.length / 2);
+    const others = rng.shuffle(ranked.slice(ranked.length / 2));
+    separateNations(state, seeded, others);
+    return seeded.map((club, i) => emptyTie(others[i]!, club));
+  };
+  const path = clubs.filter((id) => champs.includes(id));
+  const league = clubs.filter((id) => !champs.includes(id));
+  const split = path.length >= 2 && league.length >= 2 && path.length % 2 === 0;
+  return split ? [...draw(path), ...draw(league)] : draw(clubs);
+}
+
 function draftContinental(state: GameState, kind: number, entry: ContEntry, dropIn: number): Draft {
   const weekday = CONT_WEEKDAY[kind - CUP.contA]!;
-  const size = entry.direct.length + entry.qual.length / 2 + dropIn;
+  const size = entry.direct.length + entry.lateIn + (entry.qual.length + entry.adv + entry.late) / 2 + dropIn;
   const bracket = phaseBracket(size);
   // Eleme: play-off turu (ağacın yarısı kadar eşleşme), ardından ağacın turları.
   const plan = [bracket / 2];
@@ -516,34 +661,41 @@ function draftContinental(state: GameState, kind: number, entry: ContEntry, drop
   const slots = weeks.slice(weeks.length - plan.length);
   const qualDays = CONT_QUAL_WEEKS.map((w) => cupDay(state.season, w, weekday));
   let qual: CupRound | null = null;
-  if (entry.qual.length > 0) {
-    // Ön eleme kurası: itibarı yüksek yarı seri başıdır ve rövanşı kendi sahasında oynar.
-    const rng = deriveRng(state.meta.seed, 'cupqual', state.season, kind);
-    const draw = (list: readonly ClubId[]): CupTie[] => {
-      const ranked = byRep(state, list);
-      const seeded = ranked.slice(0, ranked.length / 2);
-      const others = rng.shuffle(ranked.slice(ranked.length / 2));
-      separateNations(state, seeded, others);
-      return seeded.map((club, i) => emptyTie(others[i]!, club));
-    };
-    // Şampiyonlar yolu ile lig yolu ayrı çekilir (iki yolda da çift sayıda kulüp varsa); yoksa tek kura.
-    const league = entry.qual.filter((id) => !entry.champs.includes(id));
-    const split = entry.champs.length >= 2 && league.length >= 2 && entry.champs.length % 2 === 0;
-    const ties = split ? [...draw(entry.champs), ...draw(league)] : draw(entry.qual);
+  let qualTies = 0;
+  const sizes = prePlan(entry.pre.length, entry.adv);
+  const preDays = CONT_PRE_WEEKS.slice(CONT_PRE_WEEKS.length - sizes.length).map((w) => w.map((x) => cupDay(state.season, x, weekday)));
+  const late = sizes.length > 0 || entry.late > 0;
+  if (late) {
+    // Ön turlu kupa ya da üst kupanın ön turlarından kulüp bekleyen kupa (V4.1 / D9.2): play-off kurası ön turlar
+    // bitince çekilir; yer tutucular eşleşme sayısı kadardır.
+    qualTies = (entry.qual.length + entry.adv + entry.late) / 2;
+    qual = { day: qualDays[0]!, legs: 2, fixtures: [], ties: [] };
+  } else if (entry.qual.length > 0) {
+    const ties = drawQual(state, kind, entry.qual, entry.champs);
+    qualTies = ties.length;
     qual = { day: qualDays[0]!, legs: 2, fixtures: [], ties };
   }
+  const cup: Cup = {
+    id: 0, kind, nation: -1, clubs: [...entry.direct, ...entry.qual, ...(sizes.length > 0 ? entry.pre : [])].sort((a, b) => a - b),
+    byes: [], groups: [], groupRounds: phaseMatches(kind, size), direct: bracket / 2, qual, rounds: [], winner: -1,
+    yellowLimit: C.yellowLimit[kind]!, cards: cardRules(discOf(kind + 1)),
+  };
+  if (sizes.length > 0) cup.pre = sizes.map((ties, j): PreRound => ({ day: preDays[j]![0]!, legs: 2, fixtures: [], ties: [], enter: j === 0 ? [...entry.pre] : [], size: ties }));
+  if (late) {
+    cup.wait = [...entry.qual];
+    cup.champs = [...entry.champs];
+  }
+  if (entry.late + entry.lateIn > 0) cup.late = entry.late + entry.lateIn;
   return {
-    cup: {
-      id: 0, kind, nation: -1, clubs: [...entry.direct, ...entry.qual].sort((a, b) => a - b), byes: [], groups: [],
-      groupRounds: phaseMatches(kind, size), direct: bracket / 2, qual, rounds: [], winner: -1,
-      yellowLimit: C.yellowLimit[kind]!, cards: cardRules(discOf(kind + 1)),
-    },
+    cup,
     days: slots.map((weeks) => cupDay(state.season, weeks[0]!, weekday)),
     returnDays: slots.map((weeks) => (weeks.length > 1 ? cupDay(state.season, weeks[1]!, weekday) : -1)),
     plan,
     groupDays: CONT_PHASE_WEEKS.map((w) => cupDay(state.season, w, weekday)),
     phaseSize: size,
     qualDays,
+    qualTies,
+    preDays,
   };
 }
 
@@ -566,7 +718,7 @@ function draftPlayoff(state: GameState, comp: Competition): Draft {
         rounds: [], winner: -1, yellowLimit: comp.rules.yellowLimit,
         cards: { ...comp.rules.cards, redBan: [...comp.rules.cards.redBan] },
       },
-      days: [end + PLAYOFF_DAYS[0]!], returnDays: [end + PLAYOFF_DAYS[1]!], plan: [1], groupDays: [], phaseSize: 0, qualDays: [],
+      days: [end + PLAYOFF_DAYS[0]!], returnDays: [end + PLAYOFF_DAYS[1]!], plan: [1], groupDays: [], phaseSize: 0, qualDays: [], qualTies: 0, preDays: [],
     };
   }
   // --- ligler son ---
@@ -577,7 +729,7 @@ function draftPlayoff(state: GameState, comp: Competition): Draft {
       // Play-off ligin devamıdır: kart kuralları da ligin o sezonki kurallarıdır.
       cards: { ...comp.rules.cards, redBan: [...comp.rules.cards.redBan] },
     },
-    days: PLAYOFF_DAYS.map((d) => end + d), returnDays: [], plan: [2, 1], groupDays: [], phaseSize: 0, qualDays: [],
+    days: PLAYOFF_DAYS.map((d) => end + d), returnDays: [], plan: [2, 1], groupDays: [], phaseSize: 0, qualDays: [], qualTies: 0, preDays: [],
   };
 }
 
@@ -695,7 +847,9 @@ export function buildCups(state: GameState, archive: SeasonArchive | undefined):
   }
   const entries = continentalEntrants(state, archive);
   entries.forEach((entry, k) => {
-    drafts.push(draftContinental(state, CONT_KINDS[k]!, entry, k > 0 ? entries[k - 1]!.qual.length / 2 : 0));
+    // Üst kupanın play-off'unda elenenler bu kupanın lig aşamasına düşer (ön turdan çıkanlar dahil).
+    const upper = k > 0 ? entries[k - 1]! : undefined;
+    drafts.push(draftContinental(state, CONT_KINDS[k]!, entry, upper ? (upper.qual.length + upper.adv + upper.late) / 2 : 0));
   });
   // Yükselme play-off'ları en sonda kurulur (kupa kimlikleri diğer kupaların kurasını etkilemesin diye).
   for (const nation of nations) for (const comp of playoffComps(state, nation)) drafts.push(draftPlayoff(state, comp));
@@ -704,8 +858,11 @@ export function buildCups(state: GameState, archive: SeasonArchive | undefined):
   state.cups = drafts.map((draft, id) => {
     const cup = draft.cup;
     cup.id = id;
+    (cup.pre ?? []).forEach((round, j) => {
+      for (const day of draft.preDays[j]!) for (let i = 0; i < round.size; i++) fixtures.push(emptyFixture(id, -(j + 1), day, -1, -1));
+    });
     if (cup.qual) {
-      for (const day of draft.qualDays) for (let i = 0; i < cup.qual.ties.length; i++) fixtures.push(emptyFixture(id, 0, day, -1, -1));
+      for (const day of draft.qualDays) for (let i = 0; i < draft.qualTies; i++) fixtures.push(emptyFixture(id, 0, day, -1, -1));
     }
     // Lig aşaması: kura ön elemeden sonra çekilir, o yüzden maçlar yer tutucudur.
     for (let round = 1; round <= (draft.phaseSize > 0 ? cup.groupRounds : 0); round++) {
@@ -733,11 +890,13 @@ export function bindCupFixtures(state: GameState): void {
   for (const f of state.fixtures) {
     if (f.cup < 0) continue;
     const cup = state.cups[f.cup]!;
-    if (f.round === 0) cup.qual?.fixtures.push(f.id);
+    if (f.round < 0) cup.pre?.[-f.round - 1]?.fixtures.push(f.id);
+    else if (f.round === 0) cup.qual?.fixtures.push(f.id);
     else if (f.round > cup.groupRounds) cup.rounds[f.round - cup.groupRounds - 1]!.fixtures.push(f.id);
   }
   for (const cup of state.cups) {
-    if (cup.qual) {
+    if (cup.pre && cup.pre.length > 0) drawPre(state, cup, 0);
+    else if (cup.qual && !cup.wait) {
       const pairs = cup.qual.ties.map((t): [ClubId, ClubId] => [t.home, t.away]);
       cup.qual.ties = [];
       fillRound(state, cup, cup.qual, STAGE_QUAL, pairs);
@@ -761,6 +920,7 @@ export function roundSize(cup: Cup, index: number): number {
 
 /** Fikstürün turu: ön eleme, eleme turu ya da (grup / lig aşaması maçında) undefined. */
 export function roundOf(cup: Cup, fixture: Fixture): CupRound | undefined {
+  if (fixture.round < 0) return cup.pre?.[-fixture.round - 1];
   if (fixture.round === 0) return cup.qual ?? undefined;
   return fixture.round > cup.groupRounds ? cup.rounds[fixture.round - cup.groupRounds - 1] : undefined;
 }
@@ -829,6 +989,7 @@ export function returnLegOf(state: GameState, fixture: Fixture, clubId: ClubId):
 
 /** Fikstürün tur adı kodu (`roundSize` ile aynı ölçek; grup maçında 0). */
 export function stageOf(cup: Cup, fixture: Fixture): number {
+  if (fixture.round < 0) return STAGE_PRE + fixture.round + 1;
   if (fixture.round === 0) return STAGE_QUAL;
   if (fixture.round <= cup.groupRounds) return cup.direct > 0 ? STAGE_PHASE : 0;
   return roundSize(cup, fixture.round - cup.groupRounds - 1);
@@ -963,12 +1124,95 @@ function tieLoser(tie: CupTie): ClubId {
 }
 
 function qualDone(cup: Cup | undefined): boolean {
-  return !cup || !cup.qual || cup.qual.ties.every((t) => t.winner >= 0);
+  // Ön turlu kupada play-off kurası geç çekilir: kurası çekilmemiş play-off bitmiş sayılmaz.
+  return !cup || !cup.qual || (cup.qual.ties.length > 0 && cup.qual.ties.every((t) => t.winner >= 0));
+}
+
+/** Ön tur `index` kuraya giren kulüpler: turda ilk kez girenler, önceki ön turun bay geçenleri ve kazananları. */
+function prePool(cup: Cup, index: number): ClubId[] {
+  const round = cup.pre![index]!;
+  if (index === 0) return [...round.enter];
+  const prev = cup.pre![index - 1]!;
+  const played = new Set(prev.ties.flatMap((t) => [t.home, t.away]));
+  const byes = prePool(cup, index - 1).filter((id) => !played.has(id));
+  return [...round.enter, ...byes, ...prev.ties.map((t) => t.winner)];
+}
+
+/** Kulüp bu kupada daha önce bir ön tur eşleşmesi oynadı mı (ön eleme katılım primi bir kez ödenir). */
+function playedPre(cup: Cup, before: number, club: ClubId): boolean {
+  for (let j = 0; j < before; j++) if (cup.pre![j]!.ties.some((t) => t.home === club || t.away === club)) return true;
+  return false;
+}
+
+/**
+ * Ön turun kurası (V4.1 / D9.2): kuraya girenler itibar sırasına dizilir; en güçlüler bay geçer, kalanların üst yarısı
+ * seri başıdır ve rövanşı kendi sahasında oynar (aynı ülkeden eşleşme olabildiğince ayrılır). Katılım primi kulübün
+ * kupadaki ilk eşleşmesinde bir kez yazılır: bay geçen oynamadığı tur için para almaz.
+ */
+function drawPre(state: GameState, cup: Cup, index: number): void {
+  const round = cup.pre![index]!;
+  if (round.ties.length > 0) return;
+  const ranked = byRep(state, prePool(cup, index));
+  const players = ranked.slice(ranked.length - 2 * round.size);
+  const rng = deriveRng(state.meta.seed, 'cuppre', state.season, cup.kind, index);
+  const seeded = players.slice(0, round.size);
+  const others = rng.shuffle(players.slice(round.size));
+  separateNations(state, seeded, others);
+  const pairs = seeded.map((club, i): [ClubId, ClubId] => [others[i]!, club]);
+  fillRound(state, cup, round, STAGE_PRE - index, pairs);
+  payEntryMoney(state, cup, pairs.flat().filter((id) => !playedPre(cup, index, id)), true);
+}
+
+/** Son ön tur bitti: play-off'a doğrudan girenler ile ön turlardan çıkanların kurası (yer tutucular dolar). */
+function drawQualAfterPre(state: GameState, cup: Cup): void {
+  const pre = cup.pre!;
+  const lastIndex = pre.length - 1;
+  const last = pre[lastIndex]!;
+  const played = new Set(last.ties.flatMap((t) => [t.home, t.away]));
+  const through = [...prePool(cup, lastIndex).filter((id) => !played.has(id)), ...last.ties.map((t) => t.winner)];
+  const clubs = [...(cup.wait ?? []), ...through];
+  const ties = drawQual(state, cup.kind, clubs, cup.champs ?? []);
+  const pairs = ties.map((t): [ClubId, ClubId] => [t.home, t.away]);
+  fillRound(state, cup, cup.qual!, STAGE_QUAL, pairs);
+  payEntryMoney(state, cup, pairs.flat().filter((id) => !playedPre(cup, pre.length, id)), true);
+  // Ön turlarda elenenler alt kupanın play-off'una düşer; alt kupanın play-off kurası şimdi çekilir.
+  const lower = preDropCup(state, cup);
+  if (!lower) return;
+  const own = lower.wait ?? [];
+  // Yer kadar kaybeden düşer (itibar sırasıyla); kalanlar elenir.
+  const allLosers = pre.flatMap((r) => r.ties.map(tieLoser));
+  const losers = byRep(state, allLosers).slice(0, lower.late ?? 0);
+  for (const id of losers) if (!lower.clubs.includes(id)) lower.clubs.push(id);
+  lower.clubs.sort((a, b) => a - b);
+  const user = state.user.clubId;
+  if (allLosers.includes(user)) {
+    const j = pre.findIndex((r) => r.ties.some((t) => tieLoser(t) === user));
+    const tie = pre[j]!.ties.find((t) => tieLoser(t) === user)!;
+    const opp = state.clubs[tie.winner]!.name;
+    if (losers.includes(user)) addInboxItem(state, 'inbox.cupQualDrop', { cup: cup.kind, nation: '', opp, lower: lower.kind }, { t: 'cup', id: lower.id });
+    else addInboxItem(state, 'inbox.cupOut', { cup: cup.kind, nation: '', left: STAGE_PRE - j, opp }, { t: 'cup', id: cup.id });
+  }
+  // Play-off'u bekleyen alt kupa: kurası şimdi çekilir; play-off'u olmayan alt kupada kaybedenler lig aşamasına girer.
+  if (lower.wait && lower.qual && lower.qual.ties.length === 0) {
+    const lowerTies = drawQual(state, lower.kind, [...own, ...losers], lower.champs ?? []);
+    const lowerPairs = lowerTies.map((t): [ClubId, ClubId] => [t.home, t.away]);
+    fillRound(state, lower, lower.qual, STAGE_QUAL, lowerPairs);
+    payEntryMoney(state, lower, own, true);
+  }
+  drawLeaguePhases(state);
+}
+
+/** Üst kupanın ön turlarında elenenlerin düştüğü kupa: lig aşaması kurası çekilmemiş, kaybeden bekleyen alt kupa. */
+function preDropCup(state: GameState, cup: Cup): Cup | undefined {
+  if (cup.kind !== CUP.contA) return undefined;
+  return state.cups.find((c) => c.kind === CUP.contC && c.nation < 0 && (c.late ?? 0) > 0 && c.groups.length === 0);
 }
 
 /** Lig aşamasının kurası: ön elemeyi geçenler, doğrudan girenler ve üst kupanın ön elemesinden düşenler. */
 function drawLeaguePhase(state: GameState, cup: Cup): void {
   const losers = new Set(cup.qual ? cup.qual.ties.map(tieLoser) : []);
+  // Ön turda elenenler (V4.1 / D9.2) de lig aşamasına girmez.
+  for (const round of cup.pre ?? []) for (const tie of round.ties) losers.add(tieLoser(tie));
   const clubs = cup.clubs.filter((id) => !losers.has(id));
   if (clubs.length % 2 === 1) clubs.pop();
   cup.groups = [{ clubs, table: createTable(clubs) }];
@@ -1006,7 +1250,10 @@ function drawLeaguePhases(state: GameState): void {
   for (const cup of state.cups) {
     if (!isContinental(cup) || cup.direct === 0 || cup.groups.length > 0) continue;
     const upper = state.cups.find((c) => isContinental(c) && c.kind === cup.kind - 1);
-    if (qualDone(cup) && qualDone(upper)) drawLeaguePhase(state, cup);
+    // Üst kupanın ön tur kaybedenlerini bekleyen kupa, onlar düşmeden (üst kupanın play-off kurası) çekilmez.
+    const top = (cup.late ?? 0) > 0 ? state.cups.find((c) => c.kind === CUP.contA && c.nation < 0) : undefined;
+    const preDone = !top || !top.qual || top.qual.ties.length > 0;
+    if (qualDone(cup) && qualDone(upper) && preDone) drawLeaguePhase(state, cup);
   }
 }
 
@@ -1144,9 +1391,14 @@ export function applyEuropeReputation(state: GameState): void {
     add(f.away, per * ((f.ag > f.hg ? 2 : f.hg === f.ag ? 1 : 0) + ko));
   }
   for (const cup of state.cups) if (isContinental(cup) && cup.winner >= 0) add(cup.winner, C.repPerPoint[cup.kind - CUP.contA]! * 6);
+  // V4.1 / P1c: kıta başarısının itibar kazancı ülkenin en üst lig basamağının (`repTop`) `repHead` üstünde doyar. Lig sırası
+  // itibarı her sezon basamağına `reputation.drift` payıyla çekerken kazanç sınırsız eklenince denge itibarı basamak +
+  // kazanç / drift oluyordu: sürekli kıtada oynayan en büyük kulüpler 10 sezonda itibar tavanına (10000) dayanıyor, gelir
+  // %30–60 artıyordu (havuz, `v4-ayar-1`: en zengin gelir 1,05 → 1,36 Mr; enflasyonsuz modelde zirve durağan olmalı).
   for (const [id, value] of gain) {
     const club = state.clubs[id]!;
-    club.rep = Math.max(1, Math.min(10000, club.rep + value));
+    const ceiling = (repLeague(packNation(state, club.nation), 1)?.repTop ?? 10000) + C.repHead;
+    club.rep = Math.max(1, Math.min(10000, club.rep + Math.min(value, Math.max(0, ceiling - club.rep))));
   }
 }
 
@@ -1217,6 +1469,22 @@ export function applyCupResult(
   const cup = state.cups[fixture.cup]!;
   const user = state.user.clubId;
   payMatchMoney(state, cup, fixture);
+  if (fixture.round < 0) {
+    // Ön tur (V4.1 / D9.2): elenen alt kupanın play-off'una düşer (alt kupa yoksa elenir); tur bitince sonraki kura.
+    const index = -fixture.round - 1;
+    const round = cup.pre?.[index];
+    if (!round) return null;
+    const pens = settleTie(state, round, fixture, sides, extra);
+    const tie = round.ties.find((t) => t.fixture === fixture.id || t.second === fixture.id)!;
+    // Kullanıcı elendiyse: alt kupa bekliyorsa haber play-off kurasında verilir (düşüp düşmediği orada belli olur).
+    if (tie.winner >= 0 && tie.winner !== user && (tie.home === user || tie.away === user) && !preDropCup(state, cup)) {
+      addInboxItem(state, 'inbox.cupOut', { cup: cup.kind, nation: '', left: STAGE_PRE - index, opp: state.clubs[tie.winner]!.name }, { t: 'cup', id: cup.id });
+    }
+    if (round.ties.some((t) => t.winner < 0)) return pens;
+    if (index + 1 < cup.pre!.length) drawPre(state, cup, index + 1);
+    else drawQualAfterPre(state, cup);
+    return pens;
+  }
   if (fixture.round === 0) {
     if (!cup.qual) return null;
     const pens = settleTie(state, cup.qual, fixture, sides, extra);
@@ -1311,7 +1579,7 @@ export function updateCoefficients(state: GameState): void {
     if (f.cup < 0 || !f.played) continue;
     const cup = state.cups[f.cup]!;
     if (cup.nation >= 0) continue;
-    const share = pool && f.round === 0 ? C.coefQualShare : 1;
+    const share = pool && f.round <= 0 ? C.coefQualShare : 1;
     if (f.hg > f.ag) add(f.home, 2 * share);
     else if (f.hg < f.ag) add(f.away, 2 * share);
     else {

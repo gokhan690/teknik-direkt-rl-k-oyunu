@@ -4,6 +4,16 @@ import { boardReviewText, signed } from './board';
 import { cupName, cupStage } from './cup';
 import { formatMoney } from './format';
 
+/**
+ * YZ transfer kararının gerekçe metni (V4.1 / C8.2; kodlar motordaki `transfer/squadPlan.ts WHY`). `param` alımda mevki
+ * grubu, kiralıkta 0 ilk 11 / 1 rotasyon, geri çağırmada 1 sakatlık krizi / 0 süre bulamadı. Kod 0 ise boş.
+ */
+export function transferWhyText(t: TFunction, code: number, param: number): string {
+  if (code <= 0) return '';
+  if (code === 30 || code === 31) return t(`transferWhy.${code}_${param === 1 ? 1 : 0}`);
+  return t(`transferWhy.${code}`, { group: t(`transfers.groups.${param}`).toLocaleLowerCase('tr') });
+}
+
 /** Motorun gönderdiği ham parametreleri (tutar, sakatlık türü, dönem) okunur metne çevirir. */
 export function inboxParams(t: TFunction, item: Pick<InboxItemView, 'params'>, catalog: CatalogView | undefined): Record<string, string | number> {
   const out: Record<string, string | number> = { ...item.params };
@@ -23,6 +33,38 @@ export function inboxParams(t: TFunction, item: Pick<InboxItemView, 'params'>, c
   if (typeof out.left === 'number') out.stage = cupStage(t, out.left);
   if (typeof out.home === 'number') out.venue = t(`cup.venue.${out.home}`);
   if (typeof out.why === 'number') out.why = t(`press.why.${out.why}`);
+  // Transfer haberi (basın masası): aşama metni, doğrulanmamışsa "iddia" başlığı, önceki aşama ve gazetecinin tahmini.
+  if (typeof out.st === 'number' && typeof out.dir === 'number') {
+    const end = typeof out.end === 'number' && out.end >= 0 ? t(`press.storyEnd.${out.end}`) : '';
+    const tag = out.loan === 1 ? t('news.loanTag') : '';
+    out.text = t(`news.storyText.${out.dir}.${out.st}`, { player: out.player, club: out.club, tag, end });
+    out.lead = out.sure === 1 ? '' : t('news.claimLead', { journalist: out.journalist });
+    const was = typeof out.was === 'number' && out.was >= 0 ? t('news.storyWas', { was: t(`press.stage.${out.was}`) }) : '';
+    const guess = typeof out.guess === 'number' && out.guess >= 0 ? t(`news.storyGuess.${out.guess}`, { journalist: out.journalist }) : '';
+    out.update = `${was}${guess}`;
+  }
+  // Basın önünde verilen açık söz: türü, sözün kendisi olarak yazılır.
+  if (typeof out.vow === 'number') out.vow = t(`press.vow.kind.${out.vow}`, { player: out.player, n: out.n });
+  if (typeof out.cause === 'number') out.cause = t(`transfers.moveFail.${out.cause}`);
+  // YZ transferinin gerekçesi (V4.1 / C8.2): alan kulübün nedeni ve satan kulübün nedeni.
+  if (typeof out.rb === 'number' && typeof out.rs === 'number') {
+    const buy = transferWhyText(t, out.rb, typeof out.rg === 'number' ? out.rg : 0);
+    const sell = transferWhyText(t, out.rs, 0);
+    out.reason = [buy && t('transferWhy.buyLine', { why: buy }), sell && t('transferWhy.sellLine', { why: sell })].filter((x) => x).join(' ');
+  }
+  // Sağlık raporu (D10.2): bulgunun derecesi.
+  if (typeof out.finding === 'number') out.finding = t(`medicalReport.finding.${out.finding}`);
+  // Ertelenen lig maçı (V4.1 / D9.4): eski ve yeni gün.
+  for (const side of ['old', 'new'] as const) {
+    const day = out[`${side}Day`];
+    const month = out[`${side}Month`];
+    if (typeof day === 'number' && typeof month === 'number') {
+      out[`${side}Date`] = t('date.medium', { day, month: t(`date.months.${month - 1}`), year: out[`${side}Year`] ?? '' });
+    }
+  }
+  if (typeof out.joinDay === 'number' && typeof out.joinMonth === 'number') {
+    out.date = t('date.medium', { day: out.joinDay, month: t(`date.months.${out.joinMonth - 1}`), year: out.joinYear ?? '' });
+  }
   // Yönetimin sezon değerlendirmesi: lig, kıta kupası, kupa ve bütçe ayrı satırlarda, her biri kendi payıyla.
   if (typeof out.league === 'number' && typeof out.total === 'number') {
     out.review = boardReviewText(t, out);

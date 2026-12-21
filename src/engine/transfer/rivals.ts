@@ -4,30 +4,73 @@
  * tutan kulüplerden, sonra düzeyi ve bütçesi uyan diğer kulüplerden çıkar.
  */
 
-import { BALANCE } from '../balance';
-import { ageOn } from '../core/gameDate';
-import { deriveRng } from '../core/rng';
-import { expectedIncome, wageBill } from '../finance/finance';
+import { BALANCE as BALANCE_i } from '../balance';
+import { ageOn as ageOn_i } from '../core/gameDate';
+import { deriveRng as deriveRng_i } from '../core/rng';
+import { expectedIncome as expectedIncome_i, wageBill as wageBill_i } from '../finance/finance';
 import type { Club, ContractTerms, DealTerms, GameState, Offer, Player, RivalBid } from '../model/state';
-import { groupCounts, groupOf, GROUP_TARGET } from '../player/groups';
-import { roundMoney } from '../player/value';
-import { addInboxItem } from '../sim/inbox';
-import { squadOf } from '../world/lookup';
-import { choose, type Choice } from './choice';
-import { isInterested, standardTerms, wageDemandFor } from './contract';
-import { budgetCost, cashDeal, installmentTotals } from './deal';
-import { watchKnow } from './insight';
-import { askingPrice, executeTransfer, fullName, hasForeignRoom, isWindowOpen, ownerOf } from './market';
-import { yearsFor } from './policy';
+import { groupCounts as groupCounts_i, groupOf as groupOf_i, GROUP_TARGET as GROUP_TARGET_i } from '../player/groups';
+import { roundMoney as roundMoney_i } from '../player/value';
+import { addInboxItem as addInboxItem_i } from '../sim/inbox';
+import { squadOf as squadOf_i } from '../world/lookup';
+import { choose as choose_i, type Choice } from './choice';
+import { isInterested as isInterested_i, standardTerms as standardTerms_i } from './contract';
+import { withRelClause as withRelClause_i } from './relClause';
+import { aiWeeklyLoad as aiWeeklyLoad_i } from './contractCost';
+import { budgetCost as budgetCost_i, cashDeal as cashDeal_i, installmentTotals as installmentTotals_i } from './deal';
+import { watchKnow as watchKnow_i } from './insight';
+import { askingPrice as askingPrice_i, executeTransfer as executeTransfer_i, fullName as fullName_i, hasForeignRoom as hasForeignRoom_i, isWindowOpen as isWindowOpen_i, ownerOf as ownerOf_i } from './market';
+import { yearsFor as yearsFor_i } from './policy';
+import { aiPackage as aiPackage_i, sellerStance as sellerStance_i } from './pricing';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const BALANCE = BALANCE_i;
+const ageOn = ageOn_i;
+const deriveRng = deriveRng_i;
+const expectedIncome = expectedIncome_i;
+const wageBill = wageBill_i;
+const groupCounts = groupCounts_i;
+const groupOf = groupOf_i;
+const GROUP_TARGET = GROUP_TARGET_i;
+const roundMoney = roundMoney_i;
+const addInboxItem = addInboxItem_i;
+const squadOf = squadOf_i;
+const choose = choose_i;
+const isInterested = isInterested_i;
+const standardTerms = standardTerms_i;
+const withRelClause = withRelClause_i;
+const aiWeeklyLoad = aiWeeklyLoad_i;
+const budgetCost = budgetCost_i;
+const cashDeal = cashDeal_i;
+const installmentTotals = installmentTotals_i;
+const watchKnow = watchKnow_i;
+const askingPrice = askingPrice_i;
+const executeTransfer = executeTransfer_i;
+const fullName = fullName_i;
+const hasForeignRoom = hasForeignRoom_i;
+const isWindowOpen = isWindowOpen_i;
+const ownerOf = ownerOf_i;
+const yearsFor = yearsFor_i;
+const aiPackage = aiPackage_i;
+const sellerStance = sellerStance_i;
 
 const T = BALANCE.transfer;
 const C = T.choice;
 const F = BALANCE.finance;
 
 export function squadAverage(squad: readonly Player[]): number {
-  if (squad.length === 0) return 0;
-  const top = [...squad].sort((a, b) => b.ca - a.ca).slice(0, 16);
-  return top.reduce((s, p) => s + p.ca, 0) / top.length;
+  const n = squad.length;
+  if (n === 0) return 0;
+  // En yüksek 16 yeteneğin ortalaması: yetenekler sayı dizisinde sıralanır, toplam azalan sırayla (ilk önce en yüksek)
+  // soldan sağa toplanır (nesne dizisini karşılaştırıcıyla sıralayıp toplamakla aynı sayı dizisi, aynı toplama sırası).
+  const cas = new Float64Array(n);
+  for (let i = 0; i < n; i++) cas[i] = squad[i]!.ca;
+  cas.sort();
+  const k = Math.min(16, n);
+  let sum = 0;
+  for (let i = 0; i < k; i++) sum += cas[n - 1 - i]!;
+  return sum / k;
 }
 
 /** Kulübün harcayabileceği para: transfer bütçesi, kasadaki parayı aşamaz. */
@@ -59,15 +102,18 @@ export function canBid(state: GameState, club: Club, p: Player, price: number): 
   if (club.squad.length >= T.squadMax) return false;
   if (!isInterested(state, p, club) || !hasForeignRoom(state, club, p)) return false;
   if (price * 0.5 > spendable(club)) return false;
-  if (wageDemandFor(state, p, club) > club.fin.wageBudget - wageBill(state, club)) return false;
   const squad = squadOf(state, club);
   const group = groupOf(p);
-  return p.ca >= squadAverage(squad) - C.rivalGap || (groupCounts(squad)[group]! < GROUP_TARGET[group]! && p.ca >= squadAverage(squad) - 12);
+  // Kadro ortalaması (saf) bir kez hesaplanır; mevki sayısına yalnızca ilk koşul tutmazsa bakılır. Bütün koşullar saf
+  // olduğundan sıra sonucu değiştirmez: ucuz kadro koşulu önce bakılır, pahalı maaş yükü (`aiWeeklyLoad`) yalnızca gerekirse.
+  const average = squadAverage(squad);
+  if (!(p.ca >= average - C.rivalGap || (groupCounts(squad)[group]! < GROUP_TARGET[group]! && p.ca >= average - 12))) return false;
+  return !(aiWeeklyLoad(state, p, club) > club.fin.wageBudget - wageBill(state, club));
 }
 
 /** YZ kulübünün oyuncuya önereceği sözleşme (süre yaşa göre; `raise` standart maaşın üstüne konan pay). */
 export function aiTerms(state: GameState, club: Club, p: Player, years: number, raise = 0): ContractTerms {
-  const terms = standardTerms(state, p, club, years);
+  const terms = withRelClause(state, club, p, standardTerms(state, p, club, years));
   return raise > 0 ? { ...terms, wage: roundMoney(terms.wage * (1 + raise)) } : terms;
 }
 
@@ -118,15 +164,18 @@ export function chooseAmong(state: GameState, p: Player, userClub: number, terms
 }
 
 /**
- * Oyuncuyu rakibe kaptırmamak için gereken paket: maaş adım adım yükseltilir. Makul bir artışla (yaklaşık
- * iki katına kadar) kazanılamıyorsa null — oyuncu parayla ikna olmuyor demektir.
+ * Oyuncuyu rakibe kaptırmamak için gereken paket: önce aynı rolde maaş adım adım yükseltilir; makul bir artışla
+ * (yaklaşık iki katına kadar) kazanılamıyorsa (oyuncu forma süresini ya da kulübü tartıyor) daha önemli bir rol vaadiyle
+ * aynı arama yapılır (W1b: "orada daha çok oynayacak" yanıtında da uygulanabilir bir öneri olur). Hiçbiri yetmezse null.
  */
 export function beatingTerms(state: GameState, p: Player, userClub: number, terms: ContractTerms, rivals: readonly RivalBid[]): ContractTerms | null {
-  let wage = terms.wage;
-  for (let step = 0; step < 16; step++) {
-    wage = roundMoney(wage * 1.05 + 1);
-    const next = { ...terms, wage };
-    if (chooseAmong(state, p, userClub, next, rivals).winner === 0) return next;
+  for (let role = terms.role; role >= 0; role--) {
+    let wage = terms.wage;
+    for (let step = 0; step < 16; step++) {
+      wage = roundMoney(wage * 1.05 + 1);
+      const next = { ...terms, role: role as ContractTerms['role'], wage };
+      if (chooseAmong(state, p, userClub, next, rivals).winner === 0) return next;
+    }
   }
   return null;
 }
@@ -157,7 +206,11 @@ export function rivalSigns(state: GameState, offer: Offer, p: Player): Club | nu
     executeTransfer(state, p, club, cashDeal(0), pick.terms);
   } else {
     if (!isWindowOpen(state) || p.loan) return null;
-    const deal = rivalDeal(state, club, askingPrice(state, p));
+    // Satıcının bu alıcıya açılış talebi (kullanıcıya uygulanan modelin aynısı, transfer/pricing.ts).
+    const stance = sellerStance(state, p, club);
+    if (!stance || stance.refuse !== null) return null;
+    const first = rivalDeal(state, club, stance.opening);
+    const deal = first && aiPackage(state, club, stance, first, p.value, deriveRng(state.meta.seed, 'aiAsk', p.id, state.today).float());
     if (!deal) return null;
     executeTransfer(state, p, club, deal, pick.terms);
   }

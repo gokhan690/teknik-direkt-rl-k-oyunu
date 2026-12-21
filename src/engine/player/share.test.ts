@@ -37,7 +37,7 @@ describe('süre payı: aynı yarışma, aynı dönem', () => {
     const clubId = clubWithLeagueGames(g, 10);
     const ctx = marketContext(g);
     const leagueGames = ctx.played[clubId]!;
-    const p: Player = { ...g.players.find((x) => x.clubId === clubId)!, history: [], seasonAvail: null };
+    const p: Player = { ...g.players.find((x) => x.clubId === clubId)!, rec: undefined, history: [], seasonAvail: null };
     p.stats = stats(900, 10, 10, 70);
     p.lines = [{ club: clubId, scope: 1, comp: 0, stats: stats(900, 10, 10, 70) }];
     const avail = availability(p, ctx)!;
@@ -81,8 +81,8 @@ describe('süre payı: aynı yarışma, aynı dönem', () => {
     const ctx: MarketContext = { played: [], total: [], heat: [], leagueDays: g.clubs.map(() => []), allDays: g.clubs.map(() => []) };
     const line = (mins: number, apps: number) => ({ season: g.season - 1, clubId: base.clubId, scope: SCOPE_LEAGUE, apps, goals: 0, assists: 0, avg: 0, comp: 0, mins, starts: mins >= 90 * apps ? apps : 0 });
     const avail = { season: g.season - 1, league: 34, all: 36, rated: 0, ratingSum: 0 };
-    const subs: Player = { ...base, stats: emptyStats(), lines: [], history: [line(10, 10)], seasonAvail: avail };
-    const full: Player = { ...base, stats: emptyStats(), lines: [], history: [line(900, 10)], seasonAvail: avail };
+    const subs: Player = { ...base, rec: undefined, stats: emptyStats(), lines: [], history: [line(10, 10)], seasonAvail: avail };
+    const full: Player = { ...base, rec: undefined, stats: emptyStats(), lines: [], history: [line(900, 10)], seasonAvail: avail };
     expect(trackRecord(subs, ctx).share).toBeCloseTo(10 / (34 * 90), 9);
     expect(trackRecord(full, ctx).share).toBeCloseTo(900 / (34 * 90), 9);
   });

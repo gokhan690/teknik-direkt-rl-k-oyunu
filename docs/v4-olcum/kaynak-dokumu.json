@@ -1,0 +1,1934 @@
+{
+ "pack": {
+  "id": "default",
+  "version": "2026.12.4",
+  "date": "2026-12-13"
+ },
+ "groups": [
+  "TUR1",
+  "ENG1",
+  "GER1",
+  "ESP1",
+  "ITA1",
+  "FRA1",
+  "TOP6",
+  "TIER2",
+  "POOL",
+  "ALL"
+ ],
+ "players": {
+  "TUR1": {
+   "players": 530
+  },
+  "ENG1": {
+   "players": 644
+  },
+  "GER1": {
+   "players": 554
+  },
+  "ESP1": {
+   "players": 487
+  },
+  "ITA1": {
+   "players": 595
+  },
+  "FRA1": {
+   "players": 511
+  },
+  "TOP6": {
+   "players": 3321
+  },
+  "TIER2": {
+   "players": 3344
+  },
+  "POOL": {
+   "players": 2824
+  },
+  "ALL": {
+   "players": 9489
+  }
+ },
+ "bio": {
+  "TUR1": {
+   "name.kaynaksız": 530,
+   "born.resmî.dağıtılamaz": 418,
+   "born.gerçek(resmî)": 418,
+   "nat.basın/ansiklopedi": 380,
+   "pos.resmî.dağıtılamaz": 74,
+   "pos.gerçek(resmî)": 74,
+   "height.basın/ansiklopedi": 344,
+   "weight.basın/ansiklopedi": 100,
+   "foot.kaynaksız": 390,
+   "club.resmî.dağıtılamaz": 306,
+   "club.gerçek(resmî)": 306,
+   "birthday.gerçek(resmî)": 418,
+   "height.kaynaksız": 89,
+   "weight.yok(üretilir)": 430,
+   "club.basın/ansiklopedi": 112,
+   "pos.basın/ansiklopedi": 325,
+   "foot.basın/ansiklopedi": 21,
+   "nat.resmî.dağıtılamaz": 44,
+   "nat.gerçek(resmî)": 44,
+   "born.basın/ansiklopedi": 13,
+   "foot.yok(üretilir)": 119,
+   "club.kaynaksız": 112,
+   "birthday.basın/ansiklopedi": 13,
+   "height.yok(üretilir)": 97,
+   "born.yok(üretilir)": 96,
+   "nat.kaynaksız": 106,
+   "pos.kaynaksız": 131,
+   "birthday.yok(üretilir)": 99,
+   "born.kaynaksız": 3
+  },
+  "ENG1": {
+   "name.kaynaksız": 644,
+   "born.basın/ansiklopedi": 635,
+   "nat.basın/ansiklopedi": 609,
+   "pos.basın/ansiklopedi": 614,
+   "height.basın/ansiklopedi": 575,
+   "weight.yok(üretilir)": 475,
+   "foot.kaynaksız": 410,
+   "club.basın/ansiklopedi": 478,
+   "birthday.basın/ansiklopedi": 635,
+   "weight.basın/ansiklopedi": 169,
+   "foot.basın/ansiklopedi": 60,
+   "pos.kaynaksız": 30,
+   "height.kaynaksız": 46,
+   "nat.kaynaksız": 35,
+   "club.kaynaksız": 166,
+   "foot.yok(üretilir)": 174,
+   "height.yok(üretilir)": 23,
+   "born.yok(üretilir)": 7,
+   "birthday.yok(üretilir)": 9,
+   "born.kaynaksız": 2
+  },
+  "GER1": {
+   "name.kaynaksız": 554,
+   "born.basın/ansiklopedi": 522,
+   "nat.basın/ansiklopedi": 516,
+   "pos.basın/ansiklopedi": 490,
+   "height.basın/ansiklopedi": 427,
+   "weight.basın/ansiklopedi": 124,
+   "foot.kaynaksız": 433,
+   "club.basın/ansiklopedi": 483,
+   "birthday.basın/ansiklopedi": 521,
+   "weight.yok(üretilir)": 430,
+   "height.kaynaksız": 96,
+   "foot.basın/ansiklopedi": 33,
+   "foot.yok(üretilir)": 88,
+   "club.kaynaksız": 71,
+   "nat.kaynaksız": 38,
+   "height.yok(üretilir)": 31,
+   "pos.kaynaksız": 64,
+   "born.yok(üretilir)": 29,
+   "birthday.yok(üretilir)": 33,
+   "born.kaynaksız": 3
+  },
+  "ESP1": {
+   "name.kaynaksız": 487,
+   "born.basın/ansiklopedi": 481,
+   "nat.basın/ansiklopedi": 480,
+   "pos.basın/ansiklopedi": 453,
+   "height.kaynaksız": 78,
+   "weight.yok(üretilir)": 331,
+   "foot.kaynaksız": 426,
+   "club.basın/ansiklopedi": 452,
+   "birthday.basın/ansiklopedi": 481,
+   "height.basın/ansiklopedi": 406,
+   "weight.basın/ansiklopedi": 156,
+   "foot.basın/ansiklopedi": 24,
+   "club.kaynaksız": 35,
+   "pos.kaynaksız": 34,
+   "foot.yok(üretilir)": 37,
+   "born.yok(üretilir)": 3,
+   "nat.kaynaksız": 7,
+   "height.yok(üretilir)": 3,
+   "birthday.yok(üretilir)": 6,
+   "born.kaynaksız": 3
+  },
+  "ITA1": {
+   "name.kaynaksız": 595,
+   "born.basın/ansiklopedi": 577,
+   "nat.basın/ansiklopedi": 565,
+   "pos.basın/ansiklopedi": 557,
+   "height.basın/ansiklopedi": 508,
+   "weight.basın/ansiklopedi": 154,
+   "foot.kaynaksız": 412,
+   "club.basın/ansiklopedi": 478,
+   "birthday.basın/ansiklopedi": 576,
+   "weight.yok(üretilir)": 441,
+   "foot.basın/ansiklopedi": 67,
+   "height.kaynaksız": 66,
+   "foot.yok(üretilir)": 116,
+   "club.kaynaksız": 117,
+   "nat.kaynaksız": 30,
+   "pos.kaynaksız": 38,
+   "born.yok(üretilir)": 17,
+   "height.yok(üretilir)": 21,
+   "birthday.yok(üretilir)": 19,
+   "born.kaynaksız": 1
+  },
+  "FRA1": {
+   "name.kaynaksız": 511,
+   "born.basın/ansiklopedi": 468,
+   "nat.basın/ansiklopedi": 465,
+   "pos.basın/ansiklopedi": 441,
+   "height.basın/ansiklopedi": 388,
+   "weight.yok(üretilir)": 419,
+   "foot.kaynaksız": 423,
+   "club.basın/ansiklopedi": 442,
+   "birthday.basın/ansiklopedi": 467,
+   "height.kaynaksız": 89,
+   "weight.basın/ansiklopedi": 92,
+   "club.kaynaksız": 69,
+   "foot.basın/ansiklopedi": 14,
+   "pos.kaynaksız": 70,
+   "foot.yok(üretilir)": 74,
+   "nat.kaynaksız": 46,
+   "birthday.yok(üretilir)": 44,
+   "height.yok(üretilir)": 34,
+   "born.yok(üretilir)": 30,
+   "born.kaynaksız": 13
+  },
+  "TOP6": {
+   "name.kaynaksız": 3321,
+   "born.resmî.dağıtılamaz": 418,
+   "born.gerçek(resmî)": 418,
+   "nat.basın/ansiklopedi": 3015,
+   "pos.resmî.dağıtılamaz": 74,
+   "pos.gerçek(resmî)": 74,
+   "height.basın/ansiklopedi": 2648,
+   "weight.basın/ansiklopedi": 795,
+   "foot.kaynaksız": 2494,
+   "club.resmî.dağıtılamaz": 306,
+   "club.gerçek(resmî)": 306,
+   "birthday.gerçek(resmî)": 418,
+   "height.kaynaksız": 464,
+   "weight.yok(üretilir)": 2526,
+   "club.basın/ansiklopedi": 2445,
+   "pos.basın/ansiklopedi": 2880,
+   "foot.basın/ansiklopedi": 219,
+   "nat.resmî.dağıtılamaz": 44,
+   "nat.gerçek(resmî)": 44,
+   "born.basın/ansiklopedi": 2696,
+   "foot.yok(üretilir)": 608,
+   "club.kaynaksız": 570,
+   "birthday.basın/ansiklopedi": 2693,
+   "height.yok(üretilir)": 209,
+   "born.yok(üretilir)": 182,
+   "nat.kaynaksız": 262,
+   "pos.kaynaksız": 367,
+   "birthday.yok(üretilir)": 210,
+   "born.kaynaksız": 25
+  },
+  "TIER2": {
+   "name.kaynaksız": 3344,
+   "born.kaynaksız": 230,
+   "nat.kaynaksız": 835,
+   "pos.kaynaksız": 985,
+   "height.kaynaksız": 715,
+   "weight.yok(üretilir)": 2915,
+   "foot.kaynaksız": 2349,
+   "club.kaynaksız": 1110,
+   "birthday.yok(üretilir)": 794,
+   "born.resmî.dağıtılamaz": 261,
+   "born.gerçek(resmî)": 261,
+   "nat.resmî.dağıtılamaz": 231,
+   "nat.gerçek(resmî)": 231,
+   "pos.basın/ansiklopedi": 2359,
+   "height.basın/ansiklopedi": 2030,
+   "weight.basın/ansiklopedi": 429,
+   "club.resmî.dağıtılamaz": 261,
+   "club.gerçek(resmî)": 261,
+   "birthday.gerçek(resmî)": 261,
+   "nat.basın/ansiklopedi": 2278,
+   "born.yok(üretilir)": 558,
+   "height.yok(üretilir)": 599,
+   "foot.yok(üretilir)": 907,
+   "born.basın/ansiklopedi": 2295,
+   "club.basın/ansiklopedi": 1973,
+   "birthday.basın/ansiklopedi": 2289,
+   "foot.basın/ansiklopedi": 88
+  },
+  "POOL": {
+   "name.kaynaksız": 2824,
+   "born.basın/ansiklopedi": 2380,
+   "nat.basın/ansiklopedi": 2356,
+   "pos.basın/ansiklopedi": 2376,
+   "height.basın/ansiklopedi": 2310,
+   "weight.basın/ansiklopedi": 441,
+   "foot.yok(üretilir)": 2754,
+   "club.basın/ansiklopedi": 2067,
+   "birthday.basın/ansiklopedi": 2377,
+   "weight.yok(üretilir)": 2383,
+   "height.yok(üretilir)": 514,
+   "born.yok(üretilir)": 444,
+   "nat.kaynaksız": 468,
+   "pos.kaynaksız": 448,
+   "club.kaynaksız": 757,
+   "birthday.yok(üretilir)": 447,
+   "foot.basın/ansiklopedi": 70
+  },
+  "ALL": {
+   "name.kaynaksız": 9489,
+   "born.resmî.dağıtılamaz": 679,
+   "born.gerçek(resmî)": 679,
+   "nat.basın/ansiklopedi": 7649,
+   "pos.resmî.dağıtılamaz": 74,
+   "pos.gerçek(resmî)": 74,
+   "height.basın/ansiklopedi": 6988,
+   "weight.basın/ansiklopedi": 1665,
+   "foot.kaynaksız": 4843,
+   "club.resmî.dağıtılamaz": 567,
+   "club.gerçek(resmî)": 567,
+   "birthday.gerçek(resmî)": 679,
+   "height.kaynaksız": 1179,
+   "weight.yok(üretilir)": 7824,
+   "club.basın/ansiklopedi": 6485,
+   "pos.basın/ansiklopedi": 7615,
+   "foot.basın/ansiklopedi": 377,
+   "nat.resmî.dağıtılamaz": 275,
+   "nat.gerçek(resmî)": 275,
+   "born.basın/ansiklopedi": 7371,
+   "foot.yok(üretilir)": 4269,
+   "club.kaynaksız": 2437,
+   "birthday.basın/ansiklopedi": 7359,
+   "height.yok(üretilir)": 1322,
+   "born.yok(üretilir)": 1184,
+   "nat.kaynaksız": 1565,
+   "pos.kaynaksız": 1800,
+   "birthday.yok(üretilir)": 1451,
+   "born.kaynaksız": 255
+  }
+ },
+ "wage": {
+  "TUR1": {
+   "gerçek(açıklanmış tutar)": 49,
+   "net": 17,
+   "sezon sezon": 24,
+   "başlangıçta yürürlükte": 35,
+   "para:TRY": 11,
+   "dayanak:netAssumed": 17,
+   "dayanak: kurla çevrildi": 11,
+   "dayanak: net → brüt varsayımı": 17,
+   "dayanak: oyundaki karşılık tahmin": 48,
+   "tahmin": 481,
+   "sözleşme var, tutar yok": 341,
+   "para:EUR": 38,
+   "net/brüt belirtilmemiş": 31,
+   "dayanak:unspecified": 31,
+   "dayanak: net/brüt belirtilmemiş (brüt varsayıldı)": 31,
+   "brüt": 1,
+   "dayanak:exactGross": 1,
+   "dayanak: kesin brüt (varsayımsız)": 1
+  },
+  "ENG1": {
+   "tahmin": 644
+  },
+  "GER1": {
+   "tahmin": 554
+  },
+  "ESP1": {
+   "tahmin": 487
+  },
+  "ITA1": {
+   "tahmin": 595
+  },
+  "FRA1": {
+   "tahmin": 511
+  },
+  "TOP6": {
+   "gerçek(açıklanmış tutar)": 49,
+   "net": 17,
+   "sezon sezon": 24,
+   "başlangıçta yürürlükte": 35,
+   "para:TRY": 11,
+   "dayanak:netAssumed": 17,
+   "dayanak: kurla çevrildi": 11,
+   "dayanak: net → brüt varsayımı": 17,
+   "dayanak: oyundaki karşılık tahmin": 48,
+   "tahmin": 3272,
+   "sözleşme var, tutar yok": 341,
+   "para:EUR": 38,
+   "net/brüt belirtilmemiş": 31,
+   "dayanak:unspecified": 31,
+   "dayanak: net/brüt belirtilmemiş (brüt varsayıldı)": 31,
+   "brüt": 1,
+   "dayanak:exactGross": 1,
+   "dayanak: kesin brüt (varsayımsız)": 1
+  },
+  "TIER2": {
+   "tahmin": 3344,
+   "sözleşme var, tutar yok": 261
+  },
+  "POOL": {
+   "tahmin": 2824
+  },
+  "ALL": {
+   "gerçek(açıklanmış tutar)": 49,
+   "net": 17,
+   "sezon sezon": 24,
+   "başlangıçta yürürlükte": 35,
+   "para:TRY": 11,
+   "dayanak:netAssumed": 17,
+   "dayanak: kurla çevrildi": 11,
+   "dayanak: net → brüt varsayımı": 17,
+   "dayanak: oyundaki karşılık tahmin": 48,
+   "tahmin": 9440,
+   "sözleşme var, tutar yok": 602,
+   "para:EUR": 38,
+   "net/brüt belirtilmemiş": 31,
+   "dayanak:unspecified": 31,
+   "dayanak: net/brüt belirtilmemiş (brüt varsayıldı)": 31,
+   "brüt": 1,
+   "dayanak:exactGross": 1,
+   "dayanak: kesin brüt (varsayımsız)": 1
+  }
+ },
+ "contract": {
+  "TUR1": {
+   "deal.var": 390,
+   "bitiş.gerçek": 390,
+   "belge/başlangıç tarihi(deal.date).gerçek": 390,
+   "bonservis.gerçek": 20,
+   "kulübe katılış(since).basın/ansiklopedi": 427,
+   "opsiyon.gerçek": 21,
+   "geliş tarihi(move).gerçek": 121,
+   "kiralık.gerçek": 21,
+   "kiralık bedeli": 2,
+   "prim.gerçek": 2,
+   "geliş tarihi(move).basın/ansiklopedi": 20,
+   "imza parası.gerçek": 6,
+   "kiralık.basın/ansiklopedi": 1,
+   "menajer payı.gerçek": 17
+  },
+  "ENG1": {
+   "deal.var": 0,
+   "kulübe katılış(since).basın/ansiklopedi": 627,
+   "geliş tarihi(move).basın/ansiklopedi": 118,
+   "kiralık.basın/ansiklopedi": 2
+  },
+  "GER1": {
+   "deal.var": 0,
+   "kulübe katılış(since).basın/ansiklopedi": 511,
+   "geliş tarihi(move).basın/ansiklopedi": 74,
+   "kiralık.basın/ansiklopedi": 1
+  },
+  "ESP1": {
+   "deal.var": 0,
+   "kulübe katılış(since).basın/ansiklopedi": 476,
+   "geliş tarihi(move).basın/ansiklopedi": 85
+  },
+  "ITA1": {
+   "deal.var": 0,
+   "geliş tarihi(move).basın/ansiklopedi": 143,
+   "kulübe katılış(since).basın/ansiklopedi": 569,
+   "kiralık.basın/ansiklopedi": 3
+  },
+  "FRA1": {
+   "deal.var": 0,
+   "kulübe katılış(since).basın/ansiklopedi": 463,
+   "geliş tarihi(move).basın/ansiklopedi": 79,
+   "kiralık.basın/ansiklopedi": 3
+  },
+  "TOP6": {
+   "deal.var": 390,
+   "bitiş.gerçek": 390,
+   "belge/başlangıç tarihi(deal.date).gerçek": 390,
+   "bonservis.gerçek": 20,
+   "kulübe katılış(since).basın/ansiklopedi": 3073,
+   "opsiyon.gerçek": 21,
+   "geliş tarihi(move).gerçek": 121,
+   "kiralık.gerçek": 21,
+   "kiralık bedeli": 2,
+   "prim.gerçek": 2,
+   "geliş tarihi(move).basın/ansiklopedi": 519,
+   "imza parası.gerçek": 6,
+   "kiralık.basın/ansiklopedi": 10,
+   "menajer payı.gerçek": 17
+  },
+  "TIER2": {
+   "deal.var": 261,
+   "bitiş.gerçek": 261,
+   "belge/başlangıç tarihi(deal.date).gerçek": 261,
+   "kulübe katılış(since).basın/ansiklopedi": 2535,
+   "geliş tarihi(move).basın/ansiklopedi": 453,
+   "kiralık.basın/ansiklopedi": 65
+  },
+  "POOL": {
+   "deal.var": 0,
+   "kulübe katılış(since).basın/ansiklopedi": 2300,
+   "geliş tarihi(move).basın/ansiklopedi": 283,
+   "kiralık.basın/ansiklopedi": 125
+  },
+  "ALL": {
+   "deal.var": 651,
+   "bitiş.gerçek": 651,
+   "belge/başlangıç tarihi(deal.date).gerçek": 651,
+   "bonservis.gerçek": 20,
+   "kulübe katılış(since).basın/ansiklopedi": 7908,
+   "opsiyon.gerçek": 21,
+   "geliş tarihi(move).gerçek": 121,
+   "kiralık.gerçek": 21,
+   "kiralık bedeli": 2,
+   "prim.gerçek": 2,
+   "geliş tarihi(move).basın/ansiklopedi": 1255,
+   "imza parası.gerçek": 6,
+   "kiralık.basın/ansiklopedi": 200,
+   "menajer payı.gerçek": 17
+  }
+ },
+ "attrs": {
+  "TUR1": {
+   "sezon kaydı olan oyuncu": 248,
+   "hücre.tahmin": 27525,
+   "hücre.yön": 476,
+   "hücre.toplam": 28090,
+   "en az bir özelliğin yönü kaynakta yazılı oyuncu": 114,
+   "ct.oyuncu": 114,
+   "ct.okur1": 58,
+   "ct.sözcük": 459,
+   "özellikleri tümüyle tahmin oyuncu": 366,
+   "ct.okur2": 56,
+   "hücre.zayıf": 77,
+   "en az bir özelliği zayıf çekilen oyuncu": 89,
+   "hücre.zayıf+yön": 12
+  },
+  "ENG1": {
+   "sezon kaydı olan oyuncu": 513,
+   "hücre.tahmin": 32505,
+   "hücre.yön": 1461,
+   "hücre.toplam": 34132,
+   "en az bir özelliğin yönü kaynakta yazılı oyuncu": 370,
+   "ct.oyuncu": 370,
+   "ct.okur1": 254,
+   "ct.sözcük": 1408,
+   "ct.okur2": 116,
+   "hücre.zayıf": 126,
+   "en az bir özelliği zayıf çekilen oyuncu": 166,
+   "hücre.zayıf+yön": 40,
+   "özellikleri tümüyle tahmin oyuncu": 220
+  },
+  "GER1": {
+   "sezon kaydı olan oyuncu": 399,
+   "hücre.tahmin": 28421,
+   "hücre.yön": 793,
+   "hücre.toplam": 29362,
+   "en az bir özelliğin yönü kaynakta yazılı oyuncu": 212,
+   "ct.oyuncu": 212,
+   "ct.okur1": 148,
+   "ct.sözcük": 756,
+   "özellikleri tümüyle tahmin oyuncu": 275,
+   "ct.okur2": 64,
+   "hücre.zayıf+yön": 26,
+   "en az bir özelliği zayıf çekilen oyuncu": 148,
+   "hücre.zayıf": 122
+  },
+  "ESP1": {
+   "sezon kaydı olan oyuncu": 369,
+   "hücre.tahmin": 24785,
+   "hücre.yön": 894,
+   "hücre.toplam": 25811,
+   "en az bir özelliğin yönü kaynakta yazılı oyuncu": 227,
+   "ct.oyuncu": 227,
+   "ct.okur2": 71,
+   "ct.sözcük": 871,
+   "ct.okur1": 156,
+   "özellikleri tümüyle tahmin oyuncu": 212,
+   "hücre.zayıf": 106,
+   "en az bir özelliği zayıf çekilen oyuncu": 132,
+   "hücre.zayıf+yön": 26
+  },
+  "ITA1": {
+   "sezon kaydı olan oyuncu": 451,
+   "hücre.tahmin": 29767,
+   "hücre.toplam": 31535,
+   "özellikleri tümüyle tahmin oyuncu": 171,
+   "hücre.yön": 1632,
+   "en az bir özelliğin yönü kaynakta yazılı oyuncu": 390,
+   "ct.oyuncu": 390,
+   "ct.okur1": 282,
+   "ct.sözcük": 1553,
+   "ct.okur2": 108,
+   "hücre.zayıf+yön": 31,
+   "en az bir özelliği zayıf çekilen oyuncu": 136,
+   "hücre.zayıf": 105
+  },
+  "FRA1": {
+   "hücre.tahmin": 26364,
+   "hücre.toplam": 27083,
+   "özellikleri tümüyle tahmin oyuncu": 285,
+   "sezon kaydı olan oyuncu": 329,
+   "hücre.yön": 612,
+   "en az bir özelliğin yönü kaynakta yazılı oyuncu": 167,
+   "ct.oyuncu": 167,
+   "ct.okur2": 35,
+   "ct.sözcük": 603,
+   "ct.okur1": 132,
+   "hücre.zayıf": 87,
+   "en az bir özelliği zayıf çekilen oyuncu": 107,
+   "hücre.zayıf+yön": 20
+  },
+  "TOP6": {
+   "sezon kaydı olan oyuncu": 2309,
+   "hücre.tahmin": 169367,
+   "hücre.yön": 5868,
+   "hücre.toplam": 176013,
+   "en az bir özelliğin yönü kaynakta yazılı oyuncu": 1480,
+   "ct.oyuncu": 1480,
+   "ct.okur1": 1030,
+   "ct.sözcük": 5650,
+   "özellikleri tümüyle tahmin oyuncu": 1529,
+   "ct.okur2": 450,
+   "hücre.zayıf": 623,
+   "en az bir özelliği zayıf çekilen oyuncu": 778,
+   "hücre.zayıf+yön": 155
+  },
+  "TIER2": {
+   "hücre.tahmin": 175861,
+   "hücre.toplam": 177232,
+   "özellikleri tümüyle tahmin oyuncu": 2703,
+   "sezon kaydı olan oyuncu": 1219,
+   "hücre.yön": 925,
+   "en az bir özelliğin yönü kaynakta yazılı oyuncu": 274,
+   "ct.oyuncu": 274,
+   "ct.okur1": 196,
+   "ct.sözcük": 887,
+   "hücre.zayıf": 414,
+   "en az bir özelliği zayıf çekilen oyuncu": 446,
+   "hücre.zayıf+yön": 32,
+   "ct.okur2": 78
+  },
+  "POOL": {
+   "sezon kaydı olan oyuncu": 1456,
+   "hücre.zayıf": 486,
+   "hücre.tahmin": 148039,
+   "hücre.yön": 1124,
+   "hücre.toplam": 149672,
+   "en az bir özelliği zayıf çekilen oyuncu": 509,
+   "en az bir özelliğin yönü kaynakta yazılı oyuncu": 263,
+   "ct.oyuncu": 263,
+   "ct.okur2": 105,
+   "ct.sözcük": 1057,
+   "özellikleri tümüyle tahmin oyuncu": 2139,
+   "ct.okur1": 158,
+   "hücre.zayıf+yön": 23
+  },
+  "ALL": {
+   "sezon kaydı olan oyuncu": 4984,
+   "hücre.tahmin": 493267,
+   "hücre.yön": 7917,
+   "hücre.toplam": 502917,
+   "en az bir özelliğin yönü kaynakta yazılı oyuncu": 2017,
+   "ct.oyuncu": 2017,
+   "ct.okur1": 1384,
+   "ct.sözcük": 7594,
+   "özellikleri tümüyle tahmin oyuncu": 6371,
+   "ct.okur2": 633,
+   "hücre.zayıf": 1523,
+   "en az bir özelliği zayıf çekilen oyuncu": 1733,
+   "hücre.zayıf+yön": 210
+  }
+ },
+ "familyCells": {
+  "TUR1": {
+   "passing.tahmin": 479,
+   "finishing.tahmin": 422,
+   "pace.tahmin": 489,
+   "dribbling.tahmin": 460,
+   "defending.tahmin": 505,
+   "physical.tahmin": 482,
+   "aerial.tahmin": 501,
+   "goalkeeping.yön": 7,
+   "goalkeeping.yön(her durumda)": 7,
+   "mental.tahmin": 493,
+   "goalkeeping.tahmin": 523,
+   "pace.yön": 41,
+   "pace.yön(her durumda)": 41,
+   "physical.yön": 48,
+   "physical.yön(her durumda)": 48,
+   "aerial.yön": 29,
+   "aerial.yön(her durumda)": 29,
+   "mental.yön": 37,
+   "mental.yön(her durumda)": 37,
+   "dribbling.yön": 70,
+   "dribbling.yön(her durumda)": 70,
+   "passing.yön": 51,
+   "passing.yön(her durumda)": 51,
+   "defending.yön": 25,
+   "defending.yön(her durumda)": 25,
+   "finishing.yön": 19,
+   "finishing.yön(her durumda)": 44,
+   "finishing.zayıf": 89
+  },
+  "ENG1": {
+   "passing.tahmin": 501,
+   "finishing.tahmin": 439,
+   "pace.tahmin": 489,
+   "dribbling.tahmin": 446,
+   "defending.tahmin": 526,
+   "physical.tahmin": 489,
+   "aerial.tahmin": 551,
+   "goalkeeping.yön": 23,
+   "goalkeeping.yön(her durumda)": 23,
+   "mental.yön": 145,
+   "mental.yön(her durumda)": 145,
+   "passing.yön": 143,
+   "passing.yön(her durumda)": 143,
+   "pace.yön": 155,
+   "pace.yön(her durumda)": 155,
+   "dribbling.yön": 198,
+   "dribbling.yön(her durumda)": 198,
+   "aerial.yön": 93,
+   "aerial.yön(her durumda)": 93,
+   "goalkeeping.tahmin": 621,
+   "defending.yön": 118,
+   "defending.yön(her durumda)": 118,
+   "physical.yön": 155,
+   "physical.yön(her durumda)": 155,
+   "mental.tahmin": 499,
+   "finishing.yön": 39,
+   "finishing.yön(her durumda)": 94,
+   "finishing.zayıf": 166
+  },
+  "GER1": {
+   "passing.tahmin": 458,
+   "finishing.tahmin": 383,
+   "pace.yön": 80,
+   "pace.yön(her durumda)": 80,
+   "dribbling.tahmin": 437,
+   "defending.tahmin": 491,
+   "physical.yön": 81,
+   "physical.yön(her durumda)": 81,
+   "aerial.tahmin": 491,
+   "goalkeeping.yön": 8,
+   "goalkeeping.yön(her durumda)": 8,
+   "mental.yön": 61,
+   "mental.yön(her durumda)": 61,
+   "pace.tahmin": 474,
+   "physical.tahmin": 473,
+   "mental.tahmin": 493,
+   "goalkeeping.tahmin": 546,
+   "dribbling.yön": 117,
+   "dribbling.yön(her durumda)": 117,
+   "defending.yön": 63,
+   "defending.yön(her durumda)": 63,
+   "aerial.yön": 63,
+   "aerial.yön(her durumda)": 63,
+   "passing.yön": 96,
+   "passing.yön(her durumda)": 96,
+   "finishing.yön": 23,
+   "finishing.yön(her durumda)": 61,
+   "finishing.zayıf": 148
+  },
+  "ESP1": {
+   "passing.tahmin": 389,
+   "finishing.tahmin": 333,
+   "pace.tahmin": 393,
+   "dribbling.tahmin": 354,
+   "defending.tahmin": 430,
+   "physical.tahmin": 402,
+   "aerial.tahmin": 439,
+   "goalkeeping.yön": 18,
+   "goalkeeping.yön(her durumda)": 18,
+   "mental.yön": 88,
+   "mental.yön(her durumda)": 88,
+   "mental.tahmin": 399,
+   "passing.yön": 98,
+   "passing.yön(her durumda)": 98,
+   "defending.yön": 57,
+   "defending.yön(her durumda)": 57,
+   "physical.yön": 85,
+   "physical.yön(her durumda)": 85,
+   "aerial.yön": 48,
+   "aerial.yön(her durumda)": 48,
+   "goalkeeping.tahmin": 469,
+   "pace.yön": 94,
+   "pace.yön(her durumda)": 94,
+   "dribbling.yön": 133,
+   "dribbling.yön(her durumda)": 133,
+   "finishing.yön": 22,
+   "finishing.yön(her durumda)": 62,
+   "finishing.zayıf": 132
+  },
+  "ITA1": {
+   "passing.tahmin": 455,
+   "finishing.tahmin": 414,
+   "pace.tahmin": 438,
+   "dribbling.tahmin": 371,
+   "defending.tahmin": 468,
+   "physical.tahmin": 383,
+   "aerial.tahmin": 485,
+   "goalkeeping.tahmin": 564,
+   "mental.tahmin": 459,
+   "goalkeeping.yön": 31,
+   "goalkeeping.yön(her durumda)": 31,
+   "passing.yön": 140,
+   "passing.yön(her durumda)": 140,
+   "dribbling.yön": 224,
+   "dribbling.yön(her durumda)": 224,
+   "defending.yön": 127,
+   "defending.yön(her durumda)": 127,
+   "aerial.yön": 110,
+   "aerial.yön(her durumda)": 110,
+   "mental.yön": 136,
+   "mental.yön(her durumda)": 136,
+   "pace.yön": 157,
+   "pace.yön(her durumda)": 157,
+   "physical.yön": 212,
+   "physical.yön(her durumda)": 212,
+   "finishing.yön": 45,
+   "finishing.yön(her durumda)": 95,
+   "finishing.zayıf": 136
+  },
+  "FRA1": {
+   "passing.tahmin": 440,
+   "finishing.tahmin": 381,
+   "pace.tahmin": 443,
+   "dribbling.tahmin": 421,
+   "defending.tahmin": 478,
+   "physical.tahmin": 439,
+   "aerial.tahmin": 482,
+   "goalkeeping.tahmin": 501,
+   "mental.tahmin": 452,
+   "physical.yön": 72,
+   "physical.yön(her durumda)": 72,
+   "goalkeeping.yön": 10,
+   "goalkeeping.yön(her durumda)": 10,
+   "mental.yön": 59,
+   "mental.yön(her durumda)": 59,
+   "pace.yön": 68,
+   "pace.yön(her durumda)": 68,
+   "aerial.yön": 29,
+   "aerial.yön(her durumda)": 29,
+   "passing.yön": 71,
+   "passing.yön(her durumda)": 71,
+   "dribbling.yön": 90,
+   "dribbling.yön(her durumda)": 90,
+   "defending.yön": 33,
+   "defending.yön(her durumda)": 33,
+   "finishing.zayıf": 107,
+   "finishing.yön(her durumda)": 50,
+   "finishing.yön": 23
+  },
+  "TOP6": {
+   "passing.tahmin": 2722,
+   "finishing.tahmin": 2372,
+   "pace.tahmin": 2726,
+   "dribbling.tahmin": 2489,
+   "defending.tahmin": 2898,
+   "physical.tahmin": 2668,
+   "aerial.tahmin": 2949,
+   "goalkeeping.yön": 97,
+   "goalkeeping.yön(her durumda)": 97,
+   "mental.tahmin": 2795,
+   "goalkeeping.tahmin": 3224,
+   "pace.yön": 595,
+   "pace.yön(her durumda)": 595,
+   "physical.yön": 653,
+   "physical.yön(her durumda)": 653,
+   "aerial.yön": 372,
+   "aerial.yön(her durumda)": 372,
+   "mental.yön": 526,
+   "mental.yön(her durumda)": 526,
+   "dribbling.yön": 832,
+   "dribbling.yön(her durumda)": 832,
+   "passing.yön": 599,
+   "passing.yön(her durumda)": 599,
+   "defending.yön": 423,
+   "defending.yön(her durumda)": 423,
+   "finishing.yön": 171,
+   "finishing.yön(her durumda)": 406,
+   "finishing.zayıf": 778
+  },
+  "TIER2": {
+   "passing.tahmin": 3238,
+   "finishing.tahmin": 2864,
+   "pace.tahmin": 3254,
+   "dribbling.tahmin": 3208,
+   "defending.tahmin": 3284,
+   "physical.tahmin": 3233,
+   "aerial.tahmin": 3274,
+   "goalkeeping.tahmin": 3330,
+   "mental.tahmin": 3269,
+   "passing.yön": 106,
+   "passing.yön(her durumda)": 106,
+   "dribbling.yön": 136,
+   "dribbling.yön(her durumda)": 136,
+   "mental.yön": 75,
+   "mental.yön(her durumda)": 75,
+   "finishing.zayıf": 446,
+   "pace.yön": 90,
+   "pace.yön(her durumda)": 90,
+   "finishing.yön(her durumda)": 76,
+   "defending.yön": 60,
+   "defending.yön(her durumda)": 60,
+   "aerial.yön": 70,
+   "aerial.yön(her durumda)": 70,
+   "physical.yön": 111,
+   "physical.yön(her durumda)": 111,
+   "finishing.yön": 34,
+   "goalkeeping.yön": 14,
+   "goalkeeping.yön(her durumda)": 14
+  },
+  "POOL": {
+   "passing.yön": 130,
+   "passing.yön(her durumda)": 130,
+   "finishing.zayıf": 509,
+   "pace.tahmin": 2730,
+   "dribbling.yön": 135,
+   "dribbling.yön(her durumda)": 135,
+   "defending.yön": 81,
+   "defending.yön(her durumda)": 81,
+   "physical.yön": 105,
+   "physical.yön(her durumda)": 105,
+   "aerial.yön": 90,
+   "aerial.yön(her durumda)": 90,
+   "goalkeeping.tahmin": 2815,
+   "mental.tahmin": 2721,
+   "passing.tahmin": 2694,
+   "finishing.yön(her durumda)": 100,
+   "pace.yön": 94,
+   "pace.yön(her durumda)": 94,
+   "defending.tahmin": 2743,
+   "aerial.tahmin": 2734,
+   "mental.yön": 103,
+   "mental.yön(her durumda)": 103,
+   "finishing.tahmin": 2267,
+   "dribbling.tahmin": 2689,
+   "physical.tahmin": 2719,
+   "finishing.yön": 48,
+   "goalkeeping.yön": 9,
+   "goalkeeping.yön(her durumda)": 9
+  },
+  "ALL": {
+   "passing.tahmin": 8654,
+   "finishing.tahmin": 7503,
+   "pace.tahmin": 8710,
+   "dribbling.tahmin": 8386,
+   "defending.tahmin": 8925,
+   "physical.tahmin": 8620,
+   "aerial.tahmin": 8957,
+   "goalkeeping.yön": 120,
+   "goalkeeping.yön(her durumda)": 120,
+   "mental.tahmin": 8785,
+   "goalkeeping.tahmin": 9369,
+   "pace.yön": 779,
+   "pace.yön(her durumda)": 779,
+   "physical.yön": 869,
+   "physical.yön(her durumda)": 869,
+   "aerial.yön": 532,
+   "aerial.yön(her durumda)": 532,
+   "mental.yön": 704,
+   "mental.yön(her durumda)": 704,
+   "dribbling.yön": 1103,
+   "dribbling.yön(her durumda)": 1103,
+   "passing.yön": 835,
+   "passing.yön(her durumda)": 835,
+   "defending.yön": 564,
+   "defending.yön(her durumda)": 564,
+   "finishing.yön": 253,
+   "finishing.yön(her durumda)": 582,
+   "finishing.zayıf": 1733
+  }
+ },
+ "profile": {
+  "TUR1": {
+   "profil: cited": 83,
+   "kaynaklı: alışkanlıklı": 83,
+   "kaynaklı: orta": 42,
+   "kaynaklı + ct": 83,
+   "kaynaklı + sezon satırı": 66,
+   "profil yok: tohumdan": 396,
+   "kaynaklı: yüksek": 41,
+   "kaynaklı: en az bir alışkanlık iki okurlu": 39,
+   "kaynaklı: bütün alışkanlıklar iki okurlu": 38,
+   "profil: editor": 12,
+   "profil yok: okundu, kanıt yok": 39,
+   "noStyle": 44,
+   "kaynaklı: bütün alışkanlıklar yüksek güvenli": 21,
+   "kaynaklı: hepsi yüksek güvenli ve iki okurlu": 12
+  },
+  "ENG1": {
+   "profil: cited": 271,
+   "kaynaklı: alışkanlıklı": 271,
+   "kaynaklı: yüksek": 162,
+   "kaynaklı: bütün alışkanlıklar yüksek güvenli": 68,
+   "kaynaklı + ct": 266,
+   "kaynaklı + sezon satırı": 238,
+   "kaynaklı: orta": 109,
+   "profil yok: okundu, kanıt yok": 113,
+   "noStyle": 117,
+   "kaynaklı: en az bir alışkanlık iki okurlu": 90,
+   "kaynaklı: bütün alışkanlıklar iki okurlu": 83,
+   "profil: editor": 4,
+   "profil yok: tohumdan": 256,
+   "kaynaklı: hepsi yüksek güvenli ve iki okurlu": 15
+  },
+  "GER1": {
+   "profil: cited": 146,
+   "kaynaklı: alışkanlıklı": 146,
+   "kaynaklı: yüksek": 80,
+   "kaynaklı: bütün alışkanlıklar yüksek güvenli": 35,
+   "kaynaklı + ct": 145,
+   "kaynaklı + sezon satırı": 122,
+   "profil yok: tohumdan": 306,
+   "kaynaklı: orta": 66,
+   "kaynaklı: en az bir alışkanlık iki okurlu": 46,
+   "kaynaklı: bütün alışkanlıklar iki okurlu": 43,
+   "profil yok: okundu, kanıt yok": 100,
+   "noStyle": 102,
+   "profil: editor": 2,
+   "kaynaklı: hepsi yüksek güvenli ve iki okurlu": 7
+  },
+  "ESP1": {
+   "profil: editor": 9,
+   "noStyle": 105,
+   "profil: cited": 143,
+   "kaynaklı: alışkanlıklı": 143,
+   "kaynaklı: yüksek": 79,
+   "kaynaklı: bütün alışkanlıklar yüksek güvenli": 36,
+   "kaynaklı + ct": 141,
+   "kaynaklı + sezon satırı": 121,
+   "profil yok: okundu, kanıt yok": 96,
+   "kaynaklı: en az bir alışkanlık iki okurlu": 51,
+   "kaynaklı: bütün alışkanlıklar iki okurlu": 49,
+   "kaynaklı: orta": 64,
+   "kaynaklı: hepsi yüksek güvenli ve iki okurlu": 11,
+   "profil yok: tohumdan": 239
+  },
+  "ITA1": {
+   "profil yok: tohumdan": 188,
+   "profil: cited": 286,
+   "kaynaklı: alışkanlıklı": 285,
+   "kaynaklı: yüksek": 192,
+   "kaynaklı: bütün alışkanlıklar yüksek güvenli": 109,
+   "kaynaklı + ct": 284,
+   "kaynaklı + sezon satırı": 242,
+   "profil yok: okundu, kanıt yok": 116,
+   "noStyle": 121,
+   "kaynaklı: en az bir alışkanlık iki okurlu": 82,
+   "kaynaklı: bütün alışkanlıklar iki okurlu": 79,
+   "kaynaklı: hepsi yüksek güvenli ve iki okurlu": 30,
+   "kaynaklı: orta": 94,
+   "profil: editor": 5,
+   "kaynaklı: boş liste (çizgi kalecisi)": 1
+  },
+  "FRA1": {
+   "profil: editor": 2,
+   "profil yok: okundu, kanıt yok": 73,
+   "noStyle": 74,
+   "profil yok: tohumdan": 326,
+   "profil: cited": 110,
+   "kaynaklı: alışkanlıklı": 110,
+   "kaynaklı: orta": 47,
+   "kaynaklı + ct": 107,
+   "kaynaklı + sezon satırı": 89,
+   "kaynaklı: yüksek": 63,
+   "kaynaklı: en az bir alışkanlık iki okurlu": 24,
+   "kaynaklı: bütün alışkanlıklar iki okurlu": 20,
+   "kaynaklı: bütün alışkanlıklar yüksek güvenli": 25,
+   "kaynaklı: hepsi yüksek güvenli ve iki okurlu": 3
+  },
+  "TOP6": {
+   "profil: cited": 1039,
+   "kaynaklı: alışkanlıklı": 1038,
+   "kaynaklı: orta": 422,
+   "kaynaklı + ct": 1026,
+   "kaynaklı + sezon satırı": 878,
+   "profil yok: tohumdan": 1711,
+   "kaynaklı: yüksek": 617,
+   "kaynaklı: en az bir alışkanlık iki okurlu": 332,
+   "kaynaklı: bütün alışkanlıklar iki okurlu": 312,
+   "profil: editor": 34,
+   "profil yok: okundu, kanıt yok": 537,
+   "noStyle": 563,
+   "kaynaklı: bütün alışkanlıklar yüksek güvenli": 294,
+   "kaynaklı: hepsi yüksek güvenli ve iki okurlu": 78,
+   "kaynaklı: boş liste (çizgi kalecisi)": 1
+  },
+  "TIER2": {
+   "profil yok: tohumdan": 3051,
+   "profil yok: okundu, kanıt yok": 116,
+   "noStyle": 116,
+   "profil: cited": 177,
+   "kaynaklı: alışkanlıklı": 177,
+   "kaynaklı: orta": 87,
+   "kaynaklı + ct": 174,
+   "kaynaklı + sezon satırı": 120,
+   "kaynaklı: en az bir alışkanlık iki okurlu": 53,
+   "kaynaklı: bütün alışkanlıklar iki okurlu": 51,
+   "kaynaklı: yüksek": 90,
+   "kaynaklı: bütün alışkanlıklar yüksek güvenli": 56,
+   "kaynaklı: hepsi yüksek güvenli ve iki okurlu": 10
+  },
+  "POOL": {
+   "profil: cited": 210,
+   "kaynaklı: alışkanlıklı": 210,
+   "kaynaklı: yüksek": 100,
+   "kaynaklı: en az bir alışkanlık iki okurlu": 89,
+   "kaynaklı: bütün alışkanlıklar iki okurlu": 85,
+   "kaynaklı + ct": 209,
+   "kaynaklı + sezon satırı": 159,
+   "profil yok: tohumdan": 2552,
+   "profil yok: okundu, kanıt yok": 62,
+   "noStyle": 62,
+   "kaynaklı: orta": 110,
+   "kaynaklı: bütün alışkanlıklar yüksek güvenli": 32,
+   "kaynaklı: hepsi yüksek güvenli ve iki okurlu": 13
+  },
+  "ALL": {
+   "profil: cited": 1426,
+   "kaynaklı: alışkanlıklı": 1425,
+   "kaynaklı: orta": 619,
+   "kaynaklı + ct": 1409,
+   "kaynaklı + sezon satırı": 1157,
+   "profil yok: tohumdan": 7314,
+   "kaynaklı: yüksek": 807,
+   "kaynaklı: en az bir alışkanlık iki okurlu": 474,
+   "kaynaklı: bütün alışkanlıklar iki okurlu": 448,
+   "profil: editor": 34,
+   "profil yok: okundu, kanıt yok": 715,
+   "noStyle": 741,
+   "kaynaklı: bütün alışkanlıklar yüksek güvenli": 382,
+   "kaynaklı: hepsi yüksek güvenli ve iki okurlu": 101,
+   "kaynaklı: boş liste (çizgi kalecisi)": 1
+  }
+ },
+ "cells": {
+  "total": 502917,
+  "kinds": {
+   "tahmin": 493267,
+   "yön": 7917,
+   "zayıf": 1523,
+   "zayıf+yön": 210
+  },
+  "evidenceByAttr": {
+   "finishing": 1740
+  },
+  "attrCount": 53
+ },
+ "keysSeen": {
+  "first": 9489,
+  "last": 9489,
+  "pos": 9489,
+  "nat": 9489,
+  "p": 9489,
+  "born": 8305,
+  "ovr": 9489,
+  "pot": 5087,
+  "h": 8167,
+  "foot": 5220,
+  "plus": 3426,
+  "deal": 651,
+  "link": 1961,
+  "facts": 679,
+  "sid": 679,
+  "bd": 8038,
+  "wiki": 8051,
+  "no": 8616,
+  "since": 7908,
+  "car": 8042,
+  "intl": 6540,
+  "press": 8043,
+  "w": 1665,
+  "prof": 1460,
+  "sl": 4984,
+  "ct": 2017,
+  "minus": 827,
+  "alt": 2737,
+  "move": 1376,
+  "loan": 221,
+  "nat2": 553,
+  "noStyle": 741,
+  "left": 724,
+  "est": 4402,
+  "bio": 1320,
+  "id": 232
+ },
+ "sourceUse": {
+  "deal": {
+   "kap-*": 53,
+   "tff-oyuncu": 598
+  }
+ },
+ "profiles": {
+  "citedCount": 1426,
+  "habitCount": {
+   "0": 1,
+   "1": 722,
+   "2": 439,
+   "3": 169,
+   "4": 95
+  },
+  "citesPerProfile": {
+   "1": 976,
+   "2": 328,
+   "3": 103,
+   "4": 19
+  },
+  "distinctCites": 2017,
+  "sharedRevisions": 0,
+  "sharedRevisionProfiles": 0,
+  "distinctSets": 394,
+  "setSizes": {
+   "1": 269,
+   "2": 43,
+   "3": 19,
+   "4": 14,
+   "5": 6,
+   "6": 11,
+   "7": 5,
+   "8": 3,
+   "10": 1,
+   "11": 2,
+   "12": 1,
+   "13": 1,
+   "14": 1,
+   "15": 3,
+   "16": 1,
+   "17": 1,
+   "19": 1,
+   "23": 1,
+   "27": 2,
+   "30": 1,
+   "32": 1,
+   "38": 1,
+   "43": 1,
+   "54": 1,
+   "72": 1,
+   "73": 1,
+   "95": 1,
+   "121": 1
+  },
+  "top5Sets": [
+   {
+    "set": "-|buildsFromBack",
+    "n": 121
+   },
+   {
+    "set": "-|getsForward",
+    "n": 95
+   },
+   {
+    "set": "-|tightDribble",
+    "n": 73
+   },
+   {
+    "set": "-|powerShots",
+    "n": 72
+   },
+   {
+    "set": "-|lateRuns",
+    "n": 54
+   }
+  ],
+  "profilesInSetsOf5Plus": 958,
+  "conflicts": 0,
+  "keeperRule": 0,
+  "emptyLists": 1,
+  "readers2": 474,
+  "withCt": 1409,
+  "withSl": 1157,
+  "sources": {
+   "vikipedi-tarz": {
+    "id": "vikipedi-tarz",
+    "kind": "press",
+    "lic": "attribution",
+    "verified": false,
+    "hasUrl": true
+   }
+  },
+  "setsOf3Plus": 264,
+  "dupSetsOf3Plus": 23,
+  "biggestSetOf3Plus": 4
+ },
+ "ctStat": {
+  "distinctCites": 3400,
+  "totalCites": 3400,
+  "sharedAcrossPlayers": 0,
+  "profVsCt": {
+   "equal": 983,
+   "overlap": 426,
+   "disjoint": 0,
+   "noCt": 17
+  }
+ },
+ "generatedHabits": {
+  "players": 4424,
+  "habitCount": {
+   "0": 1493,
+   "1": 1541,
+   "2": 926,
+   "3": 346,
+   "4": 118
+  },
+  "setsOf3Plus": 464,
+  "distinctSetsOf3Plus": 345,
+  "dupSetsOf3Plus": 64,
+  "biggestSetOf3Plus": 10
+ },
+ "sources": [
+  {
+   "id": "derleme",
+   "kind": "estimate",
+   "lic": "open",
+   "verified": false
+  },
+  {
+   "id": "vikipedi-2026",
+   "kind": "press",
+   "lic": "unknown",
+   "verified": false
+  },
+  {
+   "id": "kadro-01",
+   "kind": "federation",
+   "lic": "nonCommercial",
+   "verified": true
+  },
+  {
+   "id": "kadro-02",
+   "kind": "federation",
+   "lic": "nonCommercial",
+   "verified": true
+  },
+  {
+   "id": "kadro-03",
+   "kind": "club",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kadro-04",
+   "kind": "federation",
+   "lic": "nonCommercial",
+   "verified": true
+  },
+  {
+   "id": "kadro-05",
+   "kind": "federation",
+   "lic": "nonCommercial",
+   "verified": true
+  },
+  {
+   "id": "kadro-06",
+   "kind": "federation",
+   "lic": "nonCommercial",
+   "verified": true
+  },
+  {
+   "id": "kadro-07",
+   "kind": "federation",
+   "lic": "nonCommercial",
+   "verified": true
+  },
+  {
+   "id": "kadro-08",
+   "kind": "federation",
+   "lic": "nonCommercial",
+   "verified": true
+  },
+  {
+   "id": "kadro-09",
+   "kind": "federation",
+   "lic": "nonCommercial",
+   "verified": true
+  },
+  {
+   "id": "kadro-10",
+   "kind": "federation",
+   "lic": "nonCommercial",
+   "verified": true
+  },
+  {
+   "id": "kadro-11",
+   "kind": "club",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kadro-12",
+   "kind": "federation",
+   "lic": "nonCommercial",
+   "verified": true
+  },
+  {
+   "id": "kadro-13",
+   "kind": "federation",
+   "lic": "nonCommercial",
+   "verified": true
+  },
+  {
+   "id": "kadro-14",
+   "kind": "federation",
+   "lic": "nonCommercial",
+   "verified": true
+  },
+  {
+   "id": "kadro-15",
+   "kind": "federation",
+   "lic": "nonCommercial",
+   "verified": true
+  },
+  {
+   "id": "kadro-16",
+   "kind": "federation",
+   "lic": "nonCommercial",
+   "verified": true
+  },
+  {
+   "id": "kadro-17",
+   "kind": "federation",
+   "lic": "nonCommercial",
+   "verified": true
+  },
+  {
+   "id": "kadro-18",
+   "kind": "club",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kulup-ulasilamadi",
+   "kind": "unreached",
+   "lic": "unknown",
+   "verified": false
+  },
+  {
+   "id": "ecb-20260701",
+   "kind": "federation",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1470783",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1448324",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1392008",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1484720",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1483524",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1485790",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1552721",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1657686",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1633942",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1655994",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1656994",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1653724",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1462819",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1474556",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1554181",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1633941",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1649384",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1450732",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1391056",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1315976",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1456398",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1324640",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1614126",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1614127",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1615081",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1613347",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1623923",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1644289",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1654649",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1657704",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1634747",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-liste-53",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "vikipedi-uefa-2627",
+   "kind": "press",
+   "lic": "unknown",
+   "verified": false
+  },
+  {
+   "id": "uefa-ucl-yon-2627",
+   "kind": "federation",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "uefa-ucl-torba-2627",
+   "kind": "federation",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "uefa-uecl-torba-2627",
+   "kind": "federation",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "tff-yabanci-2627",
+   "kind": "press",
+   "lic": "unknown",
+   "verified": false
+  },
+  {
+   "id": "fifa-takvim-2530",
+   "kind": "federation",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "uefa-euro28-eleme",
+   "kind": "federation",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "tff-yabanci-2627b",
+   "kind": "press",
+   "lic": "unknown",
+   "verified": false
+  },
+  {
+   "id": "tff-1lig-statu-2627",
+   "kind": "federation",
+   "lic": "nonCommercial",
+   "verified": true
+  },
+  {
+   "id": "uefa-ucl-liste-2627",
+   "kind": "federation",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "tff-oyuncu",
+   "kind": "federation",
+   "lic": "nonCommercial",
+   "verified": true
+  },
+  {
+   "id": "tff-mac",
+   "kind": "federation",
+   "lic": "nonCommercial",
+   "verified": true
+  },
+  {
+   "id": "kap-1484752",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1552536",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1633934",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "basin-001",
+   "kind": "press",
+   "lic": "unknown",
+   "verified": false
+  },
+  {
+   "id": "basin-002",
+   "kind": "press",
+   "lic": "unknown",
+   "verified": false
+  },
+  {
+   "id": "kulup-duyuru-001",
+   "kind": "club",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "basin-003",
+   "kind": "press",
+   "lic": "unknown",
+   "verified": false
+  },
+  {
+   "id": "kulup-duyuru-002",
+   "kind": "club",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "basin-004",
+   "kind": "press",
+   "lic": "unknown",
+   "verified": false
+  },
+  {
+   "id": "basin-005",
+   "kind": "press",
+   "lic": "unknown",
+   "verified": false
+  },
+  {
+   "id": "basin-006",
+   "kind": "press",
+   "lic": "unknown",
+   "verified": false
+  },
+  {
+   "id": "basin-007",
+   "kind": "press",
+   "lic": "unknown",
+   "verified": false
+  },
+  {
+   "id": "vikipedi-en",
+   "kind": "press",
+   "lic": "attribution",
+   "verified": false
+  },
+  {
+   "id": "vikipedi-kadro",
+   "kind": "press",
+   "lic": "attribution",
+   "verified": false
+  },
+  {
+   "id": "vikipedi-transfer",
+   "kind": "press",
+   "lic": "attribution",
+   "verified": false
+  },
+  {
+   "id": "kap-1193469",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1659252",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1630025",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1302900",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1184838",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1622387",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1319562",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1320688",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1191493",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1392011",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1334221",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1552720",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1186170",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1487077",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1534907",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1470919",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1622388",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1302448",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1622390",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "kap-1549017",
+   "kind": "kap",
+   "lic": "unknown",
+   "verified": true
+  },
+  {
+   "id": "vikipedi-tarz",
+   "kind": "press",
+   "lic": "attribution",
+   "verified": false
+  },
+  {
+   "id": "ansiklopedi-kariyer-nl",
+   "kind": "press",
+   "lic": "attribution",
+   "verified": false
+  },
+  {
+   "id": "ansiklopedi-kariyer-it",
+   "kind": "press",
+   "lic": "attribution",
+   "verified": false
+  },
+  {
+   "id": "ansiklopedi-kariyer-tr",
+   "kind": "press",
+   "lic": "attribution",
+   "verified": false
+  },
+  {
+   "id": "ansiklopedi-kariyer-es",
+   "kind": "press",
+   "lic": "attribution",
+   "verified": false
+  },
+  {
+   "id": "ansiklopedi-kariyer",
+   "kind": "press",
+   "lic": "attribution",
+   "verified": false
+  }
+ ],
+ "game": {
+  "paket oyuncusu": 5585,
+  "contractEnd.disclosed": 362,
+  "wage.derived": 33,
+  "clause.model": 5561,
+  "potential.editor": 4739,
+  "ücret dönüştürülmüş: netAssumed": 11,
+  "özellik.model": 289595,
+  "özellik.cited": 6410,
+  "wage.model": 5528,
+  "ücret: tahmin gösterilir": 5528,
+  "contractEnd.model": 5199,
+  "ücret dönüştürülmüş: unspecified": 22,
+  "potential.model": 846,
+  "üretilen oyuncu": 613,
+  "contractEnd.unknown": 24,
+  "wage.unknown": 24,
+  "clause.unknown": 24
+ }
+}

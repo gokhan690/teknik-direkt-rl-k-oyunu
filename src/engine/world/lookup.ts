@@ -3,9 +3,15 @@
  * oyuncuya erişim buradan yapılır. Dizin durumun parçası değildir (kaydedilmez), diziden türetilir.
  */
 
-import { BALANCE } from '../balance';
-import { fromYmd } from '../core/gameDate';
+import { BALANCE as BALANCE_i } from '../balance';
+import { dataEpoch } from '../core/dataEpoch';
 import type { Club, GameState, Player, PlayerId } from '../model/state';
+import { isListYouth as isListYouth_i, regAllowed as regAllowed_i } from '../comp/registration';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const BALANCE = BALANCE_i;
+const regAllowed = regAllowed_i;
 
 const indexes = new WeakMap<Player[], Map<PlayerId, Player>>();
 
@@ -38,6 +44,7 @@ export function addPlayer(state: GameState, player: Player): void {
 /** Verilen oyuncuları dünyadan çıkarır (emeklilik). Kulüp kadrolarından önceden çıkarılmış olmalıdır. */
 export function removePlayers(state: GameState, ids: ReadonlySet<PlayerId>): void {
   if (ids.size === 0) return;
+  dataEpoch.n++;
   let write = 0;
   for (let read = 0; read < state.players.length; read++) {
     const p = state.players[read]!;
@@ -57,31 +64,24 @@ export function squadOf(state: GameState, club: Club): Player[] {
   return out;
 }
 
-/** Oyuncu bugün oynayabilir mi (sakat, cezalı ya da milli takım izninde değil). */
+/** Oyuncu bugün oynayabilir mi (sakat, cezalı ya da milli takım izninde değil; oynama hakkı başlamış). */
 export function isAvailable(player: Player, today: number, disc = 0): boolean {
-  return player.susp[disc] === 0 && (player.injury === null || player.injury.until <= today) && player.away <= today;
+  return player.susp[disc] === 0 && (player.injury === null || player.injury.until <= today) && player.away <= today
+    && (player.eligible === undefined || player.eligible <= today);
 }
 
 /**
- * Oyuncu bu kapsamdaki maçta oynayabilir mi: müsait olmalı; kıta kupasında (kapsam 2) kulübün listesi
- * kurulduysa listede ya da liste dışı hakkı olan genç oyuncu olmalı.
+ * Oyuncu bu kapsamdaki maçta oynayabilir mi: müsait olmalı ve yarışmanın kayıt kuralı izin vermeli (kıta kupasında
+ * kıta listesi, ligde liginin kayıt listesi; bkz. `comp/registration.ts`). Maç günü seçimi, YZ ilk 11'i ve kullanıcı
+ * ekranları hep bu fonksiyonu okur.
  */
 export function canPlay(state: GameState, club: Club, player: Player, disc = 0): boolean {
   if (!isAvailable(player, state.today, disc)) return false;
-  if (disc !== 2 || club.euro.length === 0) return true;
-  return club.euro.includes(player.id) || isListYouth(state, player);
+  return regAllowed(state, club, player, disc);
 }
 
-// --- ligler başlangıç ---
-/**
- * Kıta kupasında listeye yazılmadan oynayabilen genç (UEFA B listesi): sezonun başladığı yıldan
- * `BALANCE.cup.listYouthAge` yıl önceki 1 Ocak'ta ya da sonra doğmuş oyuncu (2026/27: 1 Ocak 2005 ve sonrası).
- * Sınır sezon boyunca değişmez; gerçek kuraldaki "kulüpte iki yıl" koşulu oyunda aranmaz.
- */
-export function isListYouth(state: GameState, player: Pick<Player, 'birth'>): boolean {
-  return player.birth >= fromYmd(state.season - BALANCE.cup.listYouthAge, 1, 1);
-}
-// --- ligler son ---
+/** Listeye yazılmadan oynayabilen genç (`comp/registration.ts` `isListYouth`). */
+export const isListYouth = isListYouth_i;
 
 /** Bu kapsamdaki maçta yedek kulübesinin büyüklüğü (kıta kupasının kendi kuralı vardır). */
 export function benchFor(state: GameState, club: Club, disc = 0): number {

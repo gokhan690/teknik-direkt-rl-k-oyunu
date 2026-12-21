@@ -1,0 +1,36 @@
+{
+ "scope": 456,
+ "generated": 17,
+ "lines": {
+  "kaleci": 35,
+  "hücum": 182,
+  "orta saha": 94,
+  "savunma": 145
+ },
+ "why": {
+  "deger": 180,
+  "guc": 180,
+  "ucret": 180,
+  "onbir": 198,
+  "havuz": 50
+ },
+ "reviewed": 439,
+ "written": 272,
+ "backed": 242,
+ "styleOnly": 30,
+ "fromStats": 0,
+ "cited": 239,
+ "citedHigh": 162,
+ "editor": 33,
+ "noEvidence": 167,
+ "byArch": {
+  "-": 226,
+  "invertedWinger": 15,
+  "lineKeeper": 4,
+  "linkStriker": 3,
+  "overlappingFullback": 12,
+  "runnerStriker": 3,
+  "sweeperKeeper": 9
+ },
+ "quotaFilled": 0
+}

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { CatalogView, PlayerRow } from '../../engine';
 import { formatMoney, formatNumber, formatRating } from '../i18n/format';
 import { Chip, OvrBadge, pctClass, PosTag } from './badges';
+import { ShortName } from './ShortName';
 
 /** Seçilebilir sütun setleri: her biri addan sonra en çok üç sütun gösterir (yatay kaydırma yok). */
 export const COLUMN_SETS = ['general', 'status', 'stats', 'contract'] as const;
@@ -98,7 +99,7 @@ export function PlayerList({ rows, catalog, columns, onSelect, showClub = false,
                 <PosTag pos={catalog.positions[pos]!} line={catalog.posLine[pos]!} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px]">
-                    <span className="text-muted">{row.first.charAt(0)}.</span> {row.last}
+                    <ShortName first={row.first} last={row.last} />
                   </span>
                   <span className="flex min-h-4 items-center gap-1 overflow-hidden text-[11px] text-muted">
                     {showLineup && row.lineup === 0 && <Chip tone="accent">{t('squad.xi')}</Chip>}

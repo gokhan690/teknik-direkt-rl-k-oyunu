@@ -5,11 +5,13 @@
  *
  * Nedenler:
  * - `squad`: paketteki kulübünün başlangıç kadrosunda.
- * - `oldClub`: kulübüne 1 Temmuz'dan sonra geldi; başlangıçta paketteki eski kulübünde.
- * - `early`: sonradan geldi, eski kulübünün kadrosuna sığmadı; başlangıçta paketteki yeni kulübünde (geliş öne alındı).
+ * - `oldClub`: kulübüne 1 Temmuz'dan sonra geldi; başlangıçta paketteki eski kulübünde (kadro planı dolu olsa da:
+ *   V4'te geliş tarihi öne alınmaz).
  * - `free`: sonradan serbest olarak geldi; başlangıçta kendi ülkesinin serbest oyuncusu.
  * - `youth`: kadro planına sığmayan, başlangıçta U19 yaşındaki ekleme; kulübün U19 kadrosunda başlar.
- * - `capped`: güç tahmini işaretli ekleme; kulübün kadro planı (kaynaklı kayıtlarla) dolu olduğu için dışarıda.
+ * - `reserve`: kulübünün gerçek oyuncusu ama kadro planı (`squadSize`) dolu olduğu için rezerv (kadro dışı) listede başlar (V4.1;
+ *   önceden `capped`: dünyadan düşerdi). Sözleşmeli ve maaşlıdır; AI kulübü sezon devrinde eritir (`youth/reserve.ts`).
+ * - `capped`: `BALANCE.world.startReserve` kapalıyken güç tahmini işaretli ekleme; kulübün kadro planı dolu olduğu için dışarıda.
  * - `abroad`: sonradan geldi; eski kulübü pakette yok (yurt dışında, yüklenmeyen bir kulüp): başlangıçta dünyada yok.
  *
  * `world` oyuncunun hangi dünyada bulunduğunu söyler: `league` ligi olan ülkelerin kulübünde ya da serbest
@@ -21,7 +23,7 @@ import { isVerifiedSource, packBase, packKeys, packSquadTeams, type DataPack, ty
 import { dealCost } from './dealCost';
 import { worldRoster } from './worldgen';
 
-export const START_REASONS = ['squad', 'oldClub', 'early', 'free', 'youth', 'capped', 'abroad'] as const;
+export const START_REASONS = ['squad', 'oldClub', 'free', 'youth', 'reserve', 'capped', 'abroad'] as const;
 export type StartReason = (typeof START_REASONS)[number];
 
 /**
@@ -74,12 +76,17 @@ export function startStatus(pack: DataPack, startDay: Day): StartStatus[] {
     const own = `${team.nation.code}|${team.name}`;
     for (const entry of team.players) {
       const where = at.get(entry);
+      const held = roster.reserve.get(entry);
       let reason: StartReason;
       let place: string | null = where ?? null;
       let world: StartStatus['world'];
       if (where !== undefined) {
-        reason = where !== own ? 'oldClub' : roster.early.has(entry) ? 'early' : 'squad';
+        reason = where !== own ? 'oldClub' : 'squad';
         world = lightKey.has(where) ? 'pool' : 'league';
+      } else if (held !== undefined) {
+        reason = 'reserve';
+        place = held;
+        world = lightKey.has(held) ? 'pool' : 'league';
       } else if (youth.has(entry)) {
         reason = 'youth';
         place = youth.get(entry)!;
@@ -90,8 +97,9 @@ export function startStatus(pack: DataPack, startDay: Day): StartStatus[] {
         world = 'none';
       } else if (free.has(entry)) {
         reason = 'free';
-        // Serbest oyuncu yalnızca ligi olan ülkelerde üretilir (hafif kıta ülkesinin serbest oyuncusu yoktur).
-        world = base.nations[free.get(entry)!]!.leagues.length > 0 ? 'league' : 'none';
+        // Ligi olan ülkenin serbest oyuncusu altı ülkeli dünyadadır; hafif kıta ülkesininki yalnız kıta havuzu açıkken
+        // (V4 sayımı: havuzlu dünyada 7 adlı serbest oyuncu daha vardır; önceki sürüm bunları "dünyada yok" sayıyordu).
+        world = base.nations[free.get(entry)!]!.leagues.length > 0 ? 'league' : 'pool';
       } else {
         reason = 'abroad';
         world = 'none';

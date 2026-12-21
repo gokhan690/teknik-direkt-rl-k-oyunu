@@ -1,0 +1,2149 @@
+{
+ "surum": 1,
+ "paketSurumu": "2026.12.4",
+ "aciklama": "Paket kulüp kimliği -> kurgusal ad ve kısa ad. Eski ad yoktur: `eski` eski adın SHA-256 özetinin ilk 12 hanesidir (ad|ÜLKE|ad). siddet: ihlal | supheli | elle.",
+ "kulupler": {
+  "TUR/L1/0": {
+   "ad": "Tuzla Bora SK",
+   "kisa": "Tuzla",
+   "eski": "50000ae8f84e",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L1/1": {
+   "ad": "Esenyurt Ayaz SK",
+   "kisa": "Ayaz",
+   "eski": "3f5fc258ffbb",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L1/2": {
+   "ad": "Silivri Güneş",
+   "kisa": "Güneş",
+   "eski": "85278c6b418f",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L1/3": {
+   "ad": "Atak Trabzon",
+   "kisa": "Trabzon",
+   "eski": "9214988f6de4",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L1/4": {
+   "ad": "Beykoz Dalga",
+   "kisa": "Dalga",
+   "eski": "09c969c741f6",
+   "siddet": "ihlal",
+   "kural": "SK:D1"
+  },
+  "TUR/L1/5": {
+   "ad": "Evren Samsun",
+   "kisa": "Evren",
+   "eski": "dc6b1e8edcb4",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L1/6": {
+   "ad": "İzmir Emek FK",
+   "kisa": "Emek",
+   "eski": "1940d74c7012",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L1/7": {
+   "ad": "Çorum Çınarspor",
+   "kisa": "Çınar",
+   "eski": "120ebf3de618",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L1/8": {
+   "ad": "Kocaeli Umut",
+   "kisa": "Umut",
+   "eski": "2020897b260a",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L1/9": {
+   "ad": "Diyarbakır Kıyıspor",
+   "kisa": "Kıyı",
+   "eski": "61ab75a4765f",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L1/10": {
+   "ad": "Konya Gençlik FK",
+   "kisa": "Gençlik",
+   "eski": "0b65bb89e774",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L1/11": {
+   "ad": "Gaziantep Bozkır SK",
+   "kisa": "Bozkır",
+   "eski": "658cee8faf65",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L1/12": {
+   "ad": "Rize Fidan FK",
+   "kisa": "Fidan",
+   "eski": "d8c07672b095",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L1/13": {
+   "ad": "Konyaaltı Barış",
+   "kisa": "Konyaaltı",
+   "eski": "6133b106eae8",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L1/14": {
+   "ad": "Maltepe Kervan SK",
+   "kisa": "Maltepe",
+   "eski": "14eb7bcd5fed",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L1/15": {
+   "ad": "Çatalca Liman SK",
+   "kisa": "Liman",
+   "eski": "78e51c68d0aa",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L1/16": {
+   "ad": "Mamak Hamle",
+   "kisa": "Mamak",
+   "eski": "6fd8d110fd62",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L1/17": {
+   "ad": "Erzurum Anka SK",
+   "kisa": "Erzurum",
+   "eski": "889618e69c6b",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L2/0": {
+   "ad": "Bursa Zirve FK",
+   "kisa": "Zirve",
+   "eski": "f78f4da13b2c",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L2/1": {
+   "ad": "Manavgat Fırtına SK",
+   "kisa": "Manavgat",
+   "eski": "b0e0976ab302",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L2/2": {
+   "ad": "Sarıyer Pusula SK",
+   "kisa": "Pusula",
+   "eski": "dda7ab2580d0",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L2/3": {
+   "ad": "Kayseri Kıvılcım FK",
+   "kisa": "Kıvılcım",
+   "eski": "f1930583088c",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L2/4": {
+   "ad": "Bakırköy Meşale",
+   "kisa": "Meşale",
+   "eski": "618edb27f24b",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L2/5": {
+   "ad": "Uğur Muğla",
+   "kisa": "Uğur",
+   "eski": "22a0882f9ede",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L2/6": {
+   "ad": "Pendik Bahar",
+   "kisa": "Bahar",
+   "eski": "b27b26ce709e",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L2/7": {
+   "ad": "Sivas Sancakspor",
+   "kisa": "Sancak",
+   "eski": "19513eda0a57",
+   "siddet": "supheli",
+   "kural": "D2"
+  },
+  "TUR/L2/8": {
+   "ad": "Iğdır Tufan SK",
+   "kisa": "Tufan",
+   "eski": "dc948d9f9089",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L2/9": {
+   "ad": "Balıkesir Sedef SK",
+   "kisa": "Sedef",
+   "eski": "226e290a5431",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L2/10": {
+   "ad": "Etimesgut Akıncı SK",
+   "kisa": "Akıncı",
+   "eski": "022503913b90",
+   "siddet": "ihlal",
+   "kural": "SK:D1"
+  },
+  "TUR/L2/11": {
+   "ad": "Batman Çağlayan SK",
+   "kisa": "Çağlayan",
+   "eski": "3f86ff8d53eb",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L2/12": {
+   "ad": "Manisa Ova SK",
+   "kisa": "Ova",
+   "eski": "a8193095cf19",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L2/13": {
+   "ad": "Zeytinburnu Doruk",
+   "kisa": "Doruk",
+   "eski": "2711ae8ee8a2",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L2/14": {
+   "ad": "Boğaz Kalkan SK",
+   "kisa": "Kalkan",
+   "eski": "13d8a87c7f7e",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L2/15": {
+   "ad": "Van Yıldız SK",
+   "kisa": "Yıldız",
+   "eski": "768f48af8f31",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L2/16": {
+   "ad": "Ataşehir Ufuk SK",
+   "kisa": "Ufuk",
+   "eski": "a2d7bf80c478",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "TUR/L2/17": {
+   "ad": "Bolu Şafakspor",
+   "kisa": "Şafak",
+   "eski": "3abe4203b243",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L1/0": {
+   "ad": "Peckham Vale",
+   "kisa": "Vale",
+   "eski": "c653d4e75514",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L1/1": {
+   "ad": "Moston Harriers",
+   "kisa": "Harriers",
+   "eski": "a43946992843",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L1/2": {
+   "ad": "Toxteth County",
+   "kisa": "County",
+   "eski": "3eed60b4cf45",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L1/3": {
+   "ad": "Greenwich Swifts",
+   "kisa": "Swifts",
+   "eski": "430de329e3db",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L1/4": {
+   "ad": "Didsbury Rovers",
+   "kisa": "Rovers",
+   "eski": "0cd1570460a1",
+   "siddet": "ihlal",
+   "kural": "K1"
+  },
+  "ENG/L1/5": {
+   "ad": "Camden Rangers",
+   "kisa": "Rangers",
+   "eski": "de7fbffdfa20",
+   "siddet": "ihlal",
+   "kural": "K1"
+  },
+  "ENG/L1/6": {
+   "ad": "Newcastle Stanley",
+   "kisa": "Stanley",
+   "eski": "685559e034d1",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L1/7": {
+   "ad": "Digbeth Borough",
+   "kisa": "Borough",
+   "eski": "fd78eebb1021",
+   "siddet": "supheli",
+   "kural": "D2"
+  },
+  "ENG/L1/8": {
+   "ad": "Brighton Victoria",
+   "kisa": "Victoria",
+   "eski": "d326f3097015",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L1/9": {
+   "ad": "Bournemouth Wanderers",
+   "kisa": "Wanderers",
+   "eski": "033ca89cfded",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L1/10": {
+   "ad": "Nottingham Olympic",
+   "kisa": "Olympic",
+   "eski": "24e6868ff5e9",
+   "siddet": "supheli",
+   "kural": "D2"
+  },
+  "ENG/L1/11": {
+   "ad": "Hackney Athletic",
+   "kisa": "Athletic",
+   "eski": "6dfd4ee77116",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L1/12": {
+   "ad": "Anfield Road Argyle",
+   "kisa": "Argyle",
+   "eski": "7f3d39cef880",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L1/13": {
+   "ad": "Islington Albion",
+   "kisa": "Albion",
+   "eski": "264965b4df03",
+   "siddet": "supheli",
+   "kural": "D2"
+  },
+  "ENG/L1/14": {
+   "ad": "Ealing Orient",
+   "kisa": "Orient",
+   "eski": "a90d68dfb4f8",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L1/15": {
+   "ad": "Sunderland City",
+   "kisa": "City",
+   "eski": "444682b35553",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L1/16": {
+   "ad": "Leeds Vale",
+   "kisa": "Leeds",
+   "eski": "bdaf452a6c61",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L1/17": {
+   "ad": "Coventry Rangers",
+   "kisa": "Coventry",
+   "eski": "cbf1ed373fc4",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L2/0": {
+   "ad": "Barnet Town",
+   "kisa": "Town",
+   "eski": "b03698076741",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L2/1": {
+   "ad": "Wolverhampton Olympic",
+   "kisa": "W. Olympic",
+   "eski": "56d8f6a739ea",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L2/2": {
+   "ad": "Burnley Orient",
+   "kisa": "Burnley",
+   "eski": "17313d17a469",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L2/3": {
+   "ad": "Southampton Athletic",
+   "kisa": "Southampton",
+   "eski": "d5735a643bc4",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L2/4": {
+   "ad": "Handsworth Stanley",
+   "kisa": "Handsworth",
+   "eski": "51e48ad30a4e",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L2/5": {
+   "ad": "Middlesbrough Wanderers",
+   "kisa": "M. Wanderers",
+   "eski": "78d42bfedd59",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L2/6": {
+   "ad": "Wrexham Rovers",
+   "kisa": "Wrexham",
+   "eski": "b1c9bb9ab321",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L2/7": {
+   "ad": "Sheffield Albion",
+   "kisa": "Sheffield",
+   "eski": "fd3c946162cb",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L2/8": {
+   "ad": "Hendon Argyle",
+   "kisa": "London",
+   "eski": "c2d8bbf45af5",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L2/9": {
+   "ad": "Stoke-on-Trent City",
+   "kisa": "S. City",
+   "eski": "803dab30a4da",
+   "siddet": "supheli",
+   "kural": "D2"
+  },
+  "ENG/L2/10": {
+   "ad": "Norwich Harriers",
+   "kisa": "Norwich",
+   "eski": "1690a902cfce",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L2/11": {
+   "ad": "Bristol Victoria",
+   "kisa": "Bristol",
+   "eski": "c41c0a51e1f1",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L2/12": {
+   "ad": "Watford Borough",
+   "kisa": "Watford",
+   "eski": "d02ea7a863a7",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L2/13": {
+   "ad": "Swansea Swifts",
+   "kisa": "Swansea",
+   "eski": "3eb6f306c3d9",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L2/14": {
+   "ad": "Derby Argyle",
+   "kisa": "Derby",
+   "eski": "8b808535ab06",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L2/15": {
+   "ad": "Wapping County",
+   "kisa": "Wapping",
+   "eski": "07a1b45e5bf4",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L2/16": {
+   "ad": "West Bromwich Town",
+   "kisa": "Bromwich",
+   "eski": "ff780e3095bb",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L2/17": {
+   "ad": "Cardiff Olympic",
+   "kisa": "Cardiff",
+   "eski": "7b8da506623e",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L1/0": {
+   "ad": "München Frisia",
+   "kisa": "Frisia",
+   "eski": "3be8a9d2ac06",
+   "siddet": "supheli",
+   "kural": "D2"
+  },
+  "GER/L1/1": {
+   "ad": "Dortmund Schwarzwald",
+   "kisa": "Schwarzwald",
+   "eski": "7c4d10ea0ddf",
+   "siddet": "ihlal",
+   "kural": "K1"
+  },
+  "GER/L1/2": {
+   "ad": "Leverkusen Blauweiß",
+   "kisa": "Blauweiß",
+   "eski": "d1a9816b71bb",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L1/3": {
+   "ad": "Leipzig Harz",
+   "kisa": "Leipzig",
+   "eski": "e53acdc4530b",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L1/4": {
+   "ad": "Stuttgart Grünweiß",
+   "kisa": "Grünweiß",
+   "eski": "f4c76f2ac543",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L1/5": {
+   "ad": "Leuchtturm Frankfurt",
+   "kisa": "Leuchtturm",
+   "eski": "f8380dfd5cc9",
+   "siddet": "supheli",
+   "kural": "D2"
+  },
+  "GER/L1/6": {
+   "ad": "Rheinland Sinsheim",
+   "kisa": "Rheinland",
+   "eski": "3a4591f6000c",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L1/7": {
+   "ad": "Eiche Freiburg",
+   "kisa": "Freiburg",
+   "eski": "355da203d06c",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L1/8": {
+   "ad": "Wacht Mainz",
+   "kisa": "Wacht",
+   "eski": "77044cffa1aa",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L1/9": {
+   "ad": "Concordia Mönchengladbach",
+   "kisa": "Concordia",
+   "eski": "e432123cbf0b",
+   "siddet": "supheli",
+   "kural": "D2"
+  },
+  "GER/L1/10": {
+   "ad": "Hafen Bremen",
+   "kisa": "Hafen",
+   "eski": "6d19bd2bca33",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L1/11": {
+   "ad": "Köpenick Havel",
+   "kisa": "Havel",
+   "eski": "1949ed785b7e",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L1/12": {
+   "ad": "Biber Köln",
+   "kisa": "Biber",
+   "eski": "6d377bbf4ba2",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L1/13": {
+   "ad": "Harburg Adler",
+   "kisa": "Adler",
+   "eski": "1f60a7e40e1d",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L1/14": {
+   "ad": "Augsburg Anker",
+   "kisa": "Augsburg",
+   "eski": "9201b1b7318c",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L1/15": {
+   "ad": "SV Gelsenkirchen",
+   "kisa": "SV G.",
+   "eski": "8294f3dbfbea",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L1/16": {
+   "ad": "Sachsenring Paderborn",
+   "kisa": "Sachsenring",
+   "eski": "34bc705921cd",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L1/17": {
+   "ad": "Spiesen-Elversberg Elbe",
+   "kisa": "Elbe",
+   "eski": "6140aa5ce262",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L2/0": {
+   "ad": "Wolfsburg Rotweiß",
+   "kisa": "Rotweiß",
+   "eski": "4e14ac1e0c0a",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L2/1": {
+   "ad": "Altona Tannenberg",
+   "kisa": "Tannenberg",
+   "eski": "61d4339eeff2",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L2/2": {
+   "ad": "Heidenheim Lindenhof",
+   "kisa": "Lindenhof",
+   "eski": "5bcd8a4aed4a",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L2/3": {
+   "ad": "Stahlwerk Hannover",
+   "kisa": "Stahlwerk",
+   "eski": "da4296ec8f34",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L2/4": {
+   "ad": "Lichtenberg Lerche",
+   "kisa": "Lerche",
+   "eski": "a2801f7702ba",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L2/5": {
+   "ad": "SpVgg Kaiserslautern",
+   "kisa": "SpVgg K.",
+   "eski": "e6c1e9f4fd1f",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L2/6": {
+   "ad": "Bochum Kaiserstuhl",
+   "kisa": "Kaiserstuhl",
+   "eski": "0ecb226f7081",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L2/7": {
+   "ad": "Darmstadt Silberstern",
+   "kisa": "Silberstern",
+   "eski": "75a0943dd54c",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L2/8": {
+   "ad": "Westfalia Kiel",
+   "kisa": "Westfalia",
+   "eski": "80f12f953174",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L2/9": {
+   "ad": "Germania Nürnberg",
+   "kisa": "Germania",
+   "eski": "154013f226e8",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L2/10": {
+   "ad": "Bielefeld Greif",
+   "kisa": "Bielefeld",
+   "eski": "d409e6460e79",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L2/11": {
+   "ad": "Fels Karlsruhe",
+   "kisa": "Karlsruhe",
+   "eski": "b84eb169d2fa",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L2/12": {
+   "ad": "Magdeburg Bernstein",
+   "kisa": "Bernstein",
+   "eski": "2862d3246111",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L2/13": {
+   "ad": "Dresden Zeche",
+   "kisa": "Zeche",
+   "eski": "83da4dc85f7d",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L2/14": {
+   "ad": "Nordwind Braunschweig",
+   "kisa": "Nordwind",
+   "eski": "ca9b77678628",
+   "siddet": "ihlal",
+   "kural": "K1"
+  },
+  "GER/L2/15": {
+   "ad": "Falke Fürth",
+   "kisa": "Falke",
+   "eski": "7587090a30af",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L2/16": {
+   "ad": "Osnabrück Bergland",
+   "kisa": "Bergland",
+   "eski": "84e0b8f673a5",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "GER/L2/17": {
+   "ad": "SC Cottbus",
+   "kisa": "Cottbus",
+   "eski": "5c9881807e41",
+   "siddet": "supheli",
+   "kural": "D2"
+  },
+  "ESP/L1/0": {
+   "ad": "Poblenou Fénix",
+   "kisa": "Poblenou",
+   "eski": "05512884385f",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L1/1": {
+   "ad": "Chamartín Muralla",
+   "kisa": "Muralla",
+   "eski": "2cf23d22adcb",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L1/2": {
+   "ad": "Carabanchel Mediterráneo",
+   "kisa": "Mediterráneo",
+   "eski": "a7dd7b8ba05e",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L1/3": {
+   "ad": "AD Bilbao",
+   "kisa": "Bilbao",
+   "eski": "a40d8707a514",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L1/4": {
+   "ad": "Juventud Villarreal",
+   "kisa": "Juventud",
+   "eski": "e7d6303788ba",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L1/5": {
+   "ad": "Macarena Arrecife",
+   "kisa": "Arrecife",
+   "eski": "ad447ceeacc4",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L1/6": {
+   "ad": "Puerto San Sebastián",
+   "kisa": "Puerto",
+   "eski": "8314de2a3965",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L1/7": {
+   "ad": "Triunfo Vigo",
+   "kisa": "Triunfo",
+   "eski": "47a20279fdb0",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L1/8": {
+   "ad": "Triana Zorro",
+   "kisa": "Zorro",
+   "eski": "005d6f483add",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L1/9": {
+   "ad": "Saeta Valencia",
+   "kisa": "Valencia",
+   "eski": "6158f43a42e2",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L1/10": {
+   "ad": "Horta Aljibe",
+   "kisa": "Aljibe",
+   "eski": "65dc3d2ef149",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L1/11": {
+   "ad": "Hortaleza Estrella",
+   "kisa": "Hortaleza",
+   "eski": "a8ad023348f1",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L1/12": {
+   "ad": "Vega Pamplona",
+   "kisa": "Pamplona",
+   "eski": "b9aafcc872d3",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L1/13": {
+   "ad": "Unión Elche",
+   "kisa": "Unión",
+   "eski": "52ed98cb1402",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L1/14": {
+   "ad": "Getafe Alborada",
+   "kisa": "Alborada",
+   "eski": "edb1a2684830",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L1/15": {
+   "ad": "Vitoria-Gasteiz Victoria",
+   "kisa": "Victoria",
+   "eski": "9616a94335a7",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L1/16": {
+   "ad": "Halcones Santander",
+   "kisa": "Halcones",
+   "eski": "da68e89cc467",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L1/17": {
+   "ad": "A Coruña Esperanza",
+   "kisa": "Esperanza",
+   "eski": "de2feb772dac",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L2/0": {
+   "ad": "Gaviota Girona",
+   "kisa": "Gaviota",
+   "eski": "de7b36b6b7fa",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L2/1": {
+   "ad": "Pinar Palma",
+   "kisa": "Pinar",
+   "eski": "2dbb37969885",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L2/2": {
+   "ad": "Almería Lince",
+   "kisa": "Lince",
+   "eski": "ce7c406cf37b",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L2/3": {
+   "ad": "SD Oviedo",
+   "kisa": "Oviedo",
+   "eski": "72070dae7482",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L2/4": {
+   "ad": "Sierra Las Palmas",
+   "kisa": "Sierra",
+   "eski": "531df0616f6a",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L2/5": {
+   "ad": "Cumbre Granada",
+   "kisa": "Cumbre",
+   "eski": "5aa2af5b752c",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L2/6": {
+   "ad": "RCD Castellón de la Plana",
+   "kisa": "RCD C.",
+   "eski": "c50b90bf44e4",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L2/7": {
+   "ad": "Tramontana Leganés",
+   "kisa": "Tramontana",
+   "eski": "55e7ca54a392",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L2/8": {
+   "ad": "CA Gijón",
+   "kisa": "Gijón",
+   "eski": "db0894c1b65c",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L2/9": {
+   "ad": "Valladolid Costa",
+   "kisa": "Costa",
+   "eski": "eefd0405c989",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L2/10": {
+   "ad": "Cantábrico Eibar",
+   "kisa": "Cantábrico",
+   "eski": "d6a120c5c5c2",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L2/11": {
+   "ad": "Albatros Cádiz",
+   "kisa": "Albatros",
+   "eski": "a46ce8ec229d",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L2/12": {
+   "ad": "Faro Burgos",
+   "kisa": "Burgos",
+   "eski": "47782a44f796",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L2/13": {
+   "ad": "Cruz Roja Albacete",
+   "kisa": "Cruz Roja",
+   "eski": "0aea1518d569",
+   "siddet": "ihlal",
+   "kural": "K1"
+  },
+  "ESP/L2/14": {
+   "ad": "Marea Córdoba",
+   "kisa": "Córdoba",
+   "eski": "26852f7c0aa7",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L2/15": {
+   "ad": "UD Santa Cruz de Tenerife",
+   "kisa": "UD S.",
+   "eski": "9258b97d2fa8",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L2/16": {
+   "ad": "CD Andorra la Vella",
+   "kisa": "CD A.",
+   "eski": "243ec8b04966",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L2/17": {
+   "ad": "Mediterráneo Ceuta",
+   "kisa": "Ceuta",
+   "eski": "cc6d40898e08",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L1/0": {
+   "ad": "Navigli Sannita",
+   "kisa": "Sannita",
+   "eski": "a7f7d4323c62",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L1/1": {
+   "ad": "Alba Napoli",
+   "kisa": "Napoli",
+   "eski": "b926ddfaf9b1",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L1/2": {
+   "ad": "Mirafiori Falchi",
+   "kisa": "Falchi",
+   "eski": "02d1b9bf6d79",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L1/3": {
+   "ad": "Garbatella Aquile",
+   "kisa": "Garbatella",
+   "eski": "641a1ec3640a",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L1/4": {
+   "ad": "Sesto Sirena",
+   "kisa": "Milano",
+   "eski": "0f816f1ac689",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L1/5": {
+   "ad": "Ulivo Bergamo",
+   "kisa": "Ulivo",
+   "eski": "73ce001f0de0",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L1/6": {
+   "ad": "Como Colli",
+   "kisa": "Como",
+   "eski": "21b4deecf953",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L1/7": {
+   "ad": "Firenze Scalo",
+   "kisa": "Scalo",
+   "eski": "f6eebc3ab0d3",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L1/8": {
+   "ad": "Prati Tirreno",
+   "kisa": "Tirreno",
+   "eski": "270ab0ae55e0",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L1/9": {
+   "ad": "Faro Bologna",
+   "kisa": "Bologna",
+   "eski": "06bbb7c654dc",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L1/10": {
+   "ad": "Vanchiglia Adriatica",
+   "kisa": "Adriatica",
+   "eski": "4675ccb312bc",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L1/11": {
+   "ad": "Sassuolo Italica",
+   "kisa": "Italica",
+   "eski": "b0cb8b3177bc",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L1/12": {
+   "ad": "Udine Lupi",
+   "kisa": "Lupi",
+   "eski": "3c2b6d3639f4",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L1/13": {
+   "ad": "Nervi Stella",
+   "kisa": "Stella",
+   "eski": "de9c4085f0f5",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L1/14": {
+   "ad": "Parma Etrusca",
+   "kisa": "Etrusca",
+   "eski": "2bbd5c358f4c",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L1/15": {
+   "ad": "Cagliari Fortitudo",
+   "kisa": "Fortitudo",
+   "eski": "d4a83e6b0d0f",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L1/16": {
+   "ad": "Cipresso Lecce",
+   "kisa": "Cipresso",
+   "eski": "497f5aaa38d9",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L1/17": {
+   "ad": "Venezia Vulcano",
+   "kisa": "Vulcano",
+   "eski": "fb5cce4eb220",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L2/0": {
+   "ad": "Audace Verona",
+   "kisa": "Verona",
+   "eski": "476efeeb5012",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L2/1": {
+   "ad": "Palermo Torri",
+   "kisa": "Torri",
+   "eski": "b5cb493176e7",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L2/2": {
+   "ad": "Pisa Gioventù",
+   "kisa": "Gioventù",
+   "eski": "b4c47fc22c4e",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L2/3": {
+   "ad": "Carroccio Cremona",
+   "kisa": "Carroccio",
+   "eski": "7497c0408df2",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L2/4": {
+   "ad": "Modena Gabbiano",
+   "kisa": "Gabbiano",
+   "eski": "0c8631ecfa71",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L2/5": {
+   "ad": "Scirocco Empoli",
+   "kisa": "Scirocco",
+   "eski": "08d3f71411fc",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L2/6": {
+   "ad": "Cesena Riviera",
+   "kisa": "Riviera",
+   "eski": "27f69f48c7f3",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L2/7": {
+   "ad": "Foce Leoni",
+   "kisa": "Leoni",
+   "eski": "9eaf9019853d",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L2/8": {
+   "ad": "Polisportiva Avellino",
+   "kisa": "Avellino",
+   "eski": "5fbac058b615",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L2/9": {
+   "ad": "Catanzaro Pinete",
+   "kisa": "Pinete",
+   "eski": "494b202ae80a",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L2/10": {
+   "ad": "Cavalieri Padova",
+   "kisa": "Cavalieri",
+   "eski": "b76b8d4df640",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L2/11": {
+   "ad": "Vicenza Quercia",
+   "kisa": "Quercia",
+   "eski": "a260fbc8d04e",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L2/12": {
+   "ad": "Lucciola Mantova",
+   "kisa": "Lucciola",
+   "eski": "8b0abf333d72",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L2/13": {
+   "ad": "Bolzano Bersaglieri",
+   "kisa": "Bersaglieri",
+   "eski": "9072daef336a",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L2/14": {
+   "ad": "SSD Castellammare di Stabia",
+   "kisa": "Stabia",
+   "eski": "96363a09b7c5",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L2/15": {
+   "ad": "Rondine Benevento",
+   "kisa": "Rondine",
+   "eski": "a294693d6fe6",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L2/16": {
+   "ad": "Ascoli Piceno Navigatori",
+   "kisa": "Navigatori",
+   "eski": "69f870420ec3",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L2/17": {
+   "ad": "Borgo Arezzo",
+   "kisa": "Arezzo",
+   "eski": "e17a6571094f",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L1/0": {
+   "ad": "Batignolles Vaillante",
+   "kisa": "Vaillante",
+   "eski": "a0e6cccfc594",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L1/1": {
+   "ad": "Citadins Lyon",
+   "kisa": "Citadins",
+   "eski": "0a65769afafc",
+   "siddet": "ihlal",
+   "kural": "K1"
+  },
+  "FRA/L1/2": {
+   "ad": "Vignoble Monaco",
+   "kisa": "Vignoble",
+   "eski": "780682446f71",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L1/3": {
+   "ad": "Marseille Atlantique",
+   "kisa": "Atlantique",
+   "eski": "2705213047e9",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L1/4": {
+   "ad": "Lille Rempart",
+   "kisa": "Rempart",
+   "eski": "a79c13dbb597",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L1/5": {
+   "ad": "Rivière Lens",
+   "kisa": "Rivière",
+   "eski": "8c2474bdeffe",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L1/6": {
+   "ad": "Rennes Sablier",
+   "kisa": "Sablier",
+   "eski": "ec632855e89d",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L1/7": {
+   "ad": "Vincennes Phénix",
+   "kisa": "Phénix",
+   "eski": "0e03cd95928e",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L1/8": {
+   "ad": "Espoir Strasbourg",
+   "kisa": "Espoir",
+   "eski": "922a5af2ea60",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L1/9": {
+   "ad": "Hirondelle Nice",
+   "kisa": "Hirondelle",
+   "eski": "4fe7fd835303",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L1/10": {
+   "ad": "Dauphin Toulouse",
+   "kisa": "Dauphin",
+   "eski": "6a9d3cf6f93a",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L1/11": {
+   "ad": "Brest Provence",
+   "kisa": "Provence",
+   "eski": "05bcb306b0e7",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L1/12": {
+   "ad": "Lorient Étoile",
+   "kisa": "Étoile",
+   "eski": "daea856e98c0",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L1/13": {
+   "ad": "Auxerre Sentinelle",
+   "kisa": "Sentinelle",
+   "eski": "d4fd29e25566",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L1/14": {
+   "ad": "Argonne Le Havre",
+   "kisa": "Argonne",
+   "eski": "8d50ea825bbc",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L1/15": {
+   "ad": "Garrigue Angers",
+   "kisa": "Garrigue",
+   "eski": "4e446dfbb78b",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L1/16": {
+   "ad": "Le Mans Cormoran",
+   "kisa": "Cormoran",
+   "eski": "4cb4a8f35696",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L1/17": {
+   "ad": "Troyes Horizon",
+   "kisa": "Horizon",
+   "eski": "177460e524e5",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L2/0": {
+   "ad": "Saint-Étienne Écume",
+   "kisa": "Écume",
+   "eski": "7d34760b9ba7",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L2/1": {
+   "ad": "Nantes Tempête",
+   "kisa": "Tempête",
+   "eski": "17d200b98da3",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L2/2": {
+   "ad": "Corsaires Reims",
+   "kisa": "Corsaires",
+   "eski": "4d36680b3182",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L2/3": {
+   "ad": "Albatros Metz",
+   "kisa": "Albatros",
+   "eski": "f44f5758bd14",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L2/4": {
+   "ad": "Montpellier Phare",
+   "kisa": "Phare",
+   "eski": "d622f275510a",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L2/5": {
+   "ad": "Guingamp Alliance",
+   "kisa": "Alliance",
+   "eski": "2a5f4a7ac2a9",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L2/6": {
+   "ad": "CS Saint-Ouen",
+   "kisa": "Saint-Ouen",
+   "eski": "4d634d503afe",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L2/7": {
+   "ad": "AJ Pau",
+   "kisa": "Pau",
+   "eski": "7946e2623dae",
+   "siddet": "elle",
+   "kural": "elle"
+  },
+  "FRA/L2/8": {
+   "ad": "AS Clermont-Ferrand",
+   "kisa": "AS C.",
+   "eski": "472a7c6e56e5",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L2/9": {
+   "ad": "Annecy Argonne",
+   "kisa": "Annecy",
+   "eski": "13067cbf42ba",
+   "siddet": "supheli",
+   "kural": "D2"
+  },
+  "FRA/L2/10": {
+   "ad": "Grenoble Phénix",
+   "kisa": "Grenoble",
+   "eski": "ce32c34447c3",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L2/11": {
+   "ad": "Dunkerque Corsaires",
+   "kisa": "Dunkerque",
+   "eski": "fb76469511d8",
+   "siddet": "supheli",
+   "kural": "D2"
+  },
+  "FRA/L2/12": {
+   "ad": "FC Rodez",
+   "kisa": "Rodez",
+   "eski": "c1e22836af57",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L2/13": {
+   "ad": "ES Nancy",
+   "kisa": "Nancy",
+   "eski": "e8b89e2c3946",
+   "siddet": "supheli",
+   "kural": "D2"
+  },
+  "FRA/L2/14": {
+   "ad": "ES Laval",
+   "kisa": "Laval",
+   "eski": "d352c88e75d8",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L2/15": {
+   "ad": "AJ Dijon",
+   "kisa": "Dijon",
+   "eski": "0c0c6d399f92",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FRA/L2/16": {
+   "ad": "SC Montbéliard",
+   "kisa": "Montbéliard",
+   "eski": "266bb281547d",
+   "siddet": "ihlal",
+   "kural": "SK:D1"
+  },
+  "FRA/L2/17": {
+   "ad": "Dauphin Boulogne-sur-Mer",
+   "kisa": "B. Dauphin",
+   "eski": "2d8d84761c65",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "NED/H/0": {
+   "ad": "VV Noordster",
+   "kisa": "Noordster",
+   "eski": "cfc3cd4ca720",
+   "siddet": "ihlal",
+   "kural": "K1"
+  },
+  "NED/H/1": {
+   "ad": "Zeemacht Rotterdam",
+   "kisa": "Zeemacht",
+   "eski": "f9a217cc40d7",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "NED/H/2": {
+   "ad": "FC Zeeuwse",
+   "kisa": "Zeeuwse",
+   "eski": "18c1a2f14d58",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "NED/H/3": {
+   "ad": "Vooruit Nijmegen",
+   "kisa": "Vooruit",
+   "eski": "8c007f66b0ad",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "NED/H/4": {
+   "ad": "Amsterdam Hollandia",
+   "kisa": "Hollandia",
+   "eski": "30e671288fd9",
+   "siddet": "supheli",
+   "kural": "D2"
+  },
+  "NED/H/5": {
+   "ad": "SC Eendracht",
+   "kisa": "Eendracht",
+   "eski": "fe12d1902938",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "POR/H/0": {
+   "ad": "FC Vilarinho",
+   "kisa": "Vilarinho",
+   "eski": "3eb5ece3ed81",
+   "siddet": "supheli",
+   "kural": "SK:D2"
+  },
+  "POR/H/1": {
+   "ad": "CD Vencedores",
+   "kisa": "Vencedores",
+   "eski": "7da8e5572d9f",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "POR/H/2": {
+   "ad": "UD Falcões",
+   "kisa": "Falcões",
+   "eski": "be6c66bbf0b9",
+   "siddet": "ihlal",
+   "kural": "SK:D1"
+  },
+  "POR/H/3": {
+   "ad": "GD Aliança",
+   "kisa": "Aliança",
+   "eski": "dd3e6203d969",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "POR/H/4": {
+   "ad": "AD Alvorada",
+   "kisa": "Alvorada",
+   "eski": "9b2ecae65877",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "BEL/H/0": {
+   "ad": "Ardennen Brugge",
+   "kisa": "Ardennen",
+   "eski": "322f2d0a7752",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "BEL/H/1": {
+   "ad": "Racing Fraternité",
+   "kisa": "Fraternité",
+   "eski": "e34946e6bd77",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "BEL/H/2": {
+   "ad": "SK Sterre",
+   "kisa": "Sterre",
+   "eski": "7632a7a4958f",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "BEL/H/3": {
+   "ad": "KFC Vlaamse Leeuw",
+   "kisa": "Gent",
+   "eski": "851dc7ea76ec",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "BEL/H/4": {
+   "ad": "RFC Haven",
+   "kisa": "Haven",
+   "eski": "8635b0ca70b0",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "DEN/H/0": {
+   "ad": "FC Nordlys",
+   "kisa": "Nordlys",
+   "eski": "dfe81349c865",
+   "siddet": "elle",
+   "kural": "elle"
+  },
+  "DEN/H/1": {
+   "ad": "IF Kronborg",
+   "kisa": "Kronborg",
+   "eski": "f765dcdbab99",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "DEN/H/2": {
+   "ad": "BK Midtvest",
+   "kisa": "Midtvest",
+   "eski": "481e473d72ab",
+   "siddet": "supheli",
+   "kural": "D2"
+  },
+  "CRO/H/0": {
+   "ad": "Zagreb Naprijed",
+   "kisa": "Naprijed",
+   "eski": "a8bc621e1abe",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "CRO/H/1": {
+   "ad": "ONK Dalmacija",
+   "kisa": "Dalmacija",
+   "eski": "5763f1e694ed",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "CRO/H/2": {
+   "ad": "NK Sokol",
+   "kisa": "Sokol",
+   "eski": "eb572bb1272b",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "SUI/H/0": {
+   "ad": "SC Engadin",
+   "kisa": "Engadin",
+   "eski": "0f0adf264f7e",
+   "siddet": "elle",
+   "kural": "elle"
+  },
+  "SUI/H/1": {
+   "ad": "FC Sport Bergfalke",
+   "kisa": "Bergfalke",
+   "eski": "05147bcea314",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "SUI/H/2": {
+   "ad": "Basel Rigi",
+   "kisa": "Basel",
+   "eski": "a7e722e330ad",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "SWE/H/0": {
+   "ad": "IK Kamraterna",
+   "kisa": "Kamraterna",
+   "eski": "00141c12c0c8",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "SWE/H/1": {
+   "ad": "BK Skärgård",
+   "kisa": "Skärgård",
+   "eski": "226292af82da",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "SWE/H/2": {
+   "ad": "IF Kungsholm",
+   "kisa": "Kungsholm",
+   "eski": "4a18f9798293",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "NOR/H/0": {
+   "ad": "Idrettslag Ulv",
+   "kisa": "Ulv",
+   "eski": "65f26e92767c",
+   "siddet": "ihlal",
+   "kural": "SK:D1"
+  },
+  "NOR/H/1": {
+   "ad": "IF Kysten",
+   "kisa": "Kysten",
+   "eski": "9da3de53a738",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "NOR/H/2": {
+   "ad": "Nordlys Lillestrom",
+   "kisa": "Nordlys",
+   "eski": "1b9562f5ac0b",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "NOR/H/3": {
+   "ad": "Bergen Isbjørn",
+   "kisa": "Isbjørn",
+   "eski": "6bb33fb05ac5",
+   "siddet": "ihlal",
+   "kural": "SK:D1"
+  },
+  "NOR/H/4": {
+   "ad": "BK Vikingskip",
+   "kisa": "Vikingskip",
+   "eski": "d67bcd862cbc",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "SCO/H/0": {
+   "ad": "Shettleston Harp",
+   "kisa": "Shettleston",
+   "eski": "f3a58366cb11",
+   "siddet": "ihlal",
+   "kural": "SK:D1"
+  },
+  "SCO/H/1": {
+   "ad": "Portobello Albion",
+   "kisa": "Albion",
+   "eski": "3a1606b4f42f",
+   "siddet": "ihlal",
+   "kural": "SK:D1"
+  },
+  "SCO/H/2": {
+   "ad": "Gorbals Wanderers",
+   "kisa": "Wanderers",
+   "eski": "f12a710b377e",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "SCO/H/3": {
+   "ad": "Leith Saltire",
+   "kisa": "Saltire",
+   "eski": "40caa8181bca",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "AUT/H/0": {
+   "ad": "Linz Donau",
+   "kisa": "Donau",
+   "eski": "66c0d22f3b76",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "AUT/H/1": {
+   "ad": "SK Innviertel",
+   "kisa": "Innviertel",
+   "eski": "23ffd6612e5a",
+   "siddet": "ihlal",
+   "kural": "K1"
+  },
+  "AUT/H/2": {
+   "ad": "USK Walzer",
+   "kisa": "Walzer",
+   "eski": "655706a34d67",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "AUT/H/3": {
+   "ad": "ASK Kaiserjäger",
+   "kisa": "Kaiserjäger",
+   "eski": "5d61d542acca",
+   "siddet": "ihlal",
+   "kural": "K1"
+  },
+  "POL/H/0": {
+   "ad": "Poznan Kaszuby",
+   "kisa": "Kaszuby",
+   "eski": "9c9e332b1924",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "POL/H/1": {
+   "ad": "Pomorzanin Bialystok",
+   "kisa": "Pomorzanin",
+   "eski": "fe0808941d48",
+   "siddet": "ihlal",
+   "kural": "SK:D1"
+  },
+  "POL/H/2": {
+   "ad": "GKS Orzel",
+   "kisa": "Orzel",
+   "eski": "2eda22c1febb",
+   "siddet": "supheli",
+   "kural": "SK:D2"
+  },
+  "POL/H/3": {
+   "ad": "KS Mazury",
+   "kisa": "Mazury",
+   "eski": "ddabe78d0e92",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "SRB/H/0": {
+   "ad": "Tamis Belgrad",
+   "kisa": "Tamis",
+   "eski": "4dc36b4fe93f",
+   "siddet": "elle",
+   "kural": "elle"
+  },
+  "SRB/H/1": {
+   "ad": "FK Zlatibor",
+   "kisa": "Zlatibor",
+   "eski": "d58ce6088962",
+   "siddet": "ihlal",
+   "kural": "SK:D1"
+  },
+  "SRB/H/2": {
+   "ad": "Vihor Novi Sad",
+   "kisa": "Novi Sad",
+   "eski": "6f9c447dced1",
+   "siddet": "ihlal",
+   "kural": "SK:D1"
+  },
+  "BIH/H/0": {
+   "ad": "HNK Drina",
+   "kisa": "Drina",
+   "eski": "4b1556088fda",
+   "siddet": "supheli",
+   "kural": "SK:D2"
+  },
+  "BIH/H/1": {
+   "ad": "Mostar Zmaj",
+   "kisa": "Zmaj",
+   "eski": "9d04a17f373e",
+   "siddet": "ihlal",
+   "kural": "SK:D1"
+  },
+  "GRE/H/0": {
+   "ad": "Atina Thyella",
+   "kisa": "Thyella",
+   "eski": "db621967ca9f",
+   "siddet": "supheli",
+   "kural": "D2"
+  },
+  "GRE/H/1": {
+   "ad": "AE Poseidonas",
+   "kisa": "Poseidonas",
+   "eski": "daf8042607ad",
+   "siddet": "supheli",
+   "kural": "SK:D2"
+  },
+  "GRE/H/2": {
+   "ad": "GS Ilios",
+   "kisa": "Ilios",
+   "eski": "3dba40e3da86",
+   "siddet": "elle",
+   "kural": "elle"
+  },
+  "GRE/H/3": {
+   "ad": "PAE Triton",
+   "kisa": "Triton",
+   "eski": "7c127f2932ac",
+   "siddet": "elle",
+   "kural": "elle"
+  },
+  "GRE/H/4": {
+   "ad": "APS Delfinia",
+   "kisa": "Delfinia",
+   "eski": "bd721346a329",
+   "siddet": "ihlal",
+   "kural": "K1"
+  },
+  "HUN/H/0": {
+   "ad": "SC Puszta",
+   "kisa": "Puszta",
+   "eski": "dd868861a591",
+   "siddet": "elle",
+   "kural": "elle"
+  },
+  "HUN/H/1": {
+   "ad": "Mecsek Felcsut",
+   "kisa": "Mecsek",
+   "eski": "319360fc4d43",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "HUN/H/2": {
+   "ad": "SE Györ",
+   "kisa": "Györ",
+   "eski": "19216e6ba143",
+   "siddet": "supheli",
+   "kural": "D2"
+  },
+  "CZE/H/0": {
+   "ad": "1. SK Krkonose",
+   "kisa": "Krkonose",
+   "eski": "8c59dec161b0",
+   "siddet": "supheli",
+   "kural": "SK:D2"
+  },
+  "CZE/H/1": {
+   "ad": "TJ Jiskra",
+   "kisa": "Jiskra",
+   "eski": "57009e10b279",
+   "siddet": "supheli",
+   "kural": "SK:D2"
+  },
+  "CZE/H/2": {
+   "ad": "FC Plzen",
+   "kisa": "Plzen",
+   "eski": "d00c1a298d3c",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "CZE/H/3": {
+   "ad": "Stráž Jablonec",
+   "kisa": "Stráž",
+   "eski": "a58d772315bf",
+   "siddet": "supheli",
+   "kural": "D2"
+  },
+  "CZE/H/4": {
+   "ad": "Ostrava Sever",
+   "kisa": "Sever",
+   "eski": "81fb1b7f0ed5",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "SVK/H/0": {
+   "ad": "MSK Orlík",
+   "kisa": "Orlík",
+   "eski": "30eba6d4649f",
+   "siddet": "ihlal",
+   "kural": "K1"
+  },
+  "SVK/H/1": {
+   "ad": "TJ Vtáčnik",
+   "kisa": "Vtáčnik",
+   "eski": "6e3d8bea844b",
+   "siddet": "supheli",
+   "kural": "D2"
+  },
+  "SVK/H/2": {
+   "ad": "FK Hornád",
+   "kisa": "Hornád",
+   "eski": "6913f5e3d33f",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "UKR/H/0": {
+   "ad": "PFK Kalyna",
+   "kisa": "Kalyna",
+   "eski": "69806b63532f",
+   "siddet": "supheli",
+   "kural": "SK:D2"
+  },
+  "UKR/H/1": {
+   "ad": "Kiev Berehynia",
+   "kisa": "Berehynia",
+   "eski": "c0d6a9cc7ec7",
+   "siddet": "elle",
+   "kural": "elle"
+  },
+  "UKR/H/2": {
+   "ad": "FK Lisovyk",
+   "kisa": "Lisovyk",
+   "eski": "f688a4f7e18f",
+   "siddet": "elle",
+   "kural": "elle"
+  },
+  "ROU/H/0": {
+   "ad": "FC Vulturii",
+   "kisa": "Vulturii",
+   "eski": "571aba452f4c",
+   "siddet": "elle",
+   "kural": "elle"
+  },
+  "ROU/H/1": {
+   "ad": "Bükreş Delta",
+   "kisa": "Bükreş",
+   "eski": "7570fbf39c23",
+   "siddet": "ihlal",
+   "kural": "K1"
+  },
+  "ROU/H/2": {
+   "ad": "CSM Șoimii",
+   "kisa": "Șoimii",
+   "eski": "cb40f3000dcb",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "SVN/H/0": {
+   "ad": "ND Primorec",
+   "kisa": "Celje",
+   "eski": "537f4803941c",
+   "siddet": "supheli",
+   "kural": "D2"
+  },
+  "SVN/H/1": {
+   "ad": "Krim Maribor",
+   "kisa": "Krim",
+   "eski": "5022fd4a23b2",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "FIN/H/0": {
+   "ad": "Kuopio Kalevala",
+   "kisa": "Kalevala",
+   "eski": "b772c826c704",
+   "siddet": "ihlal",
+   "kural": "K1"
+  },
+  "FIN/H/1": {
+   "ad": "IFK Saimaa",
+   "kisa": "Saimaa",
+   "eski": "7a5e692e5ba2",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ISR/H/0": {
+   "ad": "Ironi Tzafon",
+   "kisa": "Tzafon",
+   "eski": "ab03f4a533f6",
+   "siddet": "supheli",
+   "kural": "D2"
+  },
+  "ISR/H/1": {
+   "ad": "Tel Aviv Arbel",
+   "kisa": "Tel Aviv",
+   "eski": "04061b5f759e",
+   "siddet": "supheli",
+   "kural": "D3"
+  },
+  "ISR/H/2": {
+   "ad": "Dror Hayfa",
+   "kisa": "Dror",
+   "eski": "6c8888b4eec3",
+   "siddet": "supheli",
+   "kural": "TR"
+  },
+  "AZE/H/0": {
+   "ad": "PFK Günəş",
+   "kisa": "Günəş",
+   "eski": "d7a5cb11d1d0",
+   "siddet": "ihlal",
+   "kural": "K1"
+  },
+  "AZE/H/1": {
+   "ad": "Zirvə Bakü",
+   "kisa": "Bakü",
+   "eski": "d2e4f74a0c97",
+   "siddet": "supheli",
+   "kural": "D2"
+  },
+  "BUL/H/0": {
+   "ad": "PFK Sofya",
+   "kisa": "Sofya",
+   "eski": "49164eda5c5c",
+   "siddet": "ihlal",
+   "kural": "SK:D1"
+  },
+  "BUL/H/1": {
+   "ad": "SK Strandzha",
+   "kisa": "Strandzha",
+   "eski": "5c9e33f88d80",
+   "siddet": "supheli",
+   "kural": "TR"
+  },
+  "CYP/H/0": {
+   "ad": "FC Paphian",
+   "kisa": "Paphian",
+   "eski": "a5797dd54c27",
+   "siddet": "ihlal",
+   "kural": "SK:D1"
+  },
+  "CYP/H/1": {
+   "ad": "AO Troodos",
+   "kisa": "Troodos",
+   "eski": "28126e8d9d90",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "CYP/H/2": {
+   "ad": "Larnaka Tamassos",
+   "kisa": "Tamassos",
+   "eski": "dff4e99a502b",
+   "siddet": "supheli",
+   "kural": "D2"
+  },
+  "ARM/H/0": {
+   "ad": "FC Tavush",
+   "kisa": "Tavush",
+   "eski": "0a25bd7a404d",
+   "siddet": "supheli",
+   "kural": "D2"
+  },
+  "ARM/H/1": {
+   "ad": "Hrazdan Erivan",
+   "kisa": "Hrazdan",
+   "eski": "016b0cc23aed",
+   "siddet": "elle",
+   "kural": "elle"
+  },
+  "LVA/H/0": {
+   "ad": "BFC Rīgas Vilki",
+   "kisa": "Rīgas Vilki",
+   "eski": "3644a8aa92b4",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "LVA/H/1": {
+   "ad": "Vidzeme Riga",
+   "kisa": "Vidzeme",
+   "eski": "b4448aee5835",
+   "siddet": "elle",
+   "kural": "elle"
+  }
+ }
+}

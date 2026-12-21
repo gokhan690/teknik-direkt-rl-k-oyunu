@@ -7,7 +7,7 @@ import { formatDate, formatNumber, formatRating } from '../i18n/format';
 import { useQuery } from '../store';
 import { Chip, PosTag } from '../ui/badges';
 import { Diagnosis } from '../ui/Diagnosis';
-import { Scoreboard, StatCompare } from '../ui/MatchParts';
+import { KeeperCompare, Scoreboard, StatCompare } from '../ui/MatchParts';
 import { Loading, SubHeader } from '../ui/SubHeader';
 import { Segment, Tabs } from '../ui/Tabs';
 import { TeamTalk } from '../ui/TeamTalk';
@@ -15,6 +15,7 @@ import { TieNote } from '../ui/TieNote';
 import { PayoffCard } from '../ui/MatchBrief';
 import { ChangeList } from '../ui/PlanParts';
 import { changeLines } from '../ui/planText';
+import { PostMatch } from '../ui/PostMatch';
 
 /** Maç raporu: skor, goller, istatistikler ve oyuncu puanları. */
 export function Report() {
@@ -79,6 +80,7 @@ export function Report() {
               )}
             </section>
           )}
+          <PostMatch />
           {keyEvents.length === 0 ? (
             <p className="py-4 text-center text-muted">{t('report.noGoals')}</p>
           ) : (
@@ -124,7 +126,7 @@ export function Report() {
             {motm !== undefined && (
               <div className="flex min-h-10 items-center justify-between gap-3 border-b border-line">
                 <span className="text-[13px] text-muted">{t('report.motm')}</span>
-                <button type="button" className="min-h-10 truncate text-[14px] text-accent" onClick={() => navigate(`/game/player/${report.motm}`)}>
+                <button type="button" className="min-h-11 min-w-11 truncate text-[14px] text-accent" onClick={() => navigate(`/game/player/${report.motm}`)}>
                   {motm}
                 </button>
               </div>
@@ -136,7 +138,12 @@ export function Report() {
           </div>
         </div>
       )}
-      {tab === 'stats' && <StatCompare stats={report.stats} />}
+      {tab === 'stats' && (
+        <>
+          <StatCompare stats={report.stats} />
+          {report.keeper && <KeeperCompare keeper={report.keeper} />}
+        </>
+      )}
       {tab === 'diag' && <Diagnosis diag={report.diagnosis} names={names} catalog={catalog} />}
       {tab === 'ratings' && (
         <div className="p-3">

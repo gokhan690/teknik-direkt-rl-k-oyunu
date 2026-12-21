@@ -9,12 +9,20 @@
  *   kulüpten kulübe taşır, herkes tanır. Kullanıcının ya da menajersiz kulübün kaydı yoksa tahmin de yoktur.
  */
 
-import { BALANCE } from '../balance';
-import { passingClass } from '../match/reading';
+import { BALANCE as BALANCE_i } from '../balance';
+import { passingClass as passingClass_i } from '../match/reading';
 import type { MatchTeam } from '../match/types';
 import type { Club, GameState } from '../model/state';
-import { ROLE, staffOf } from '../staff/staff';
-import { managerOf } from './managers';
+import { ROLE as ROLE_i, staffOf as staffOf_i } from '../staff/staff';
+import { managerOf as managerOf_i } from './managers';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const BALANCE = BALANCE_i;
+const passingClass = passingClass_i;
+const ROLE = ROLE_i;
+const staffOf = staffOf_i;
+const managerOf = managerOf_i;
 
 const K = BALANCE.plan;
 const STRIDE = 3;

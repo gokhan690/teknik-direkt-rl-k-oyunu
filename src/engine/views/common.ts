@@ -123,8 +123,13 @@ export function awayDays(state: GameState, p: Player): number {
   return p.away > state.today ? p.away - state.today : 0;
 }
 
+/** Ad + soyad; tek sözcüklü adda (ad boş) ara boşluk bırakmaz. Görünüm katmanındaki oyuncu/hoca adları için. */
+export function joinName(first: string, last: string): string {
+  return first === '' ? last : `${first} ${last}`;
+}
+
 export function fullName(p: Player): string {
-  return `${p.first} ${p.last}`;
+  return p.first === '' ? p.last : `${p.first} ${p.last}`; // tek sözcüklü gerçek ad (isim paketi): ara boşluk yok
 }
 
 export function playerRow(state: GameState, p: Player): PlayerRow {

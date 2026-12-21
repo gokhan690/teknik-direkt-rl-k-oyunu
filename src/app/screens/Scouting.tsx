@@ -6,6 +6,7 @@ import { useGame, useQuery } from '../store';
 import { OvrBadge, PosTag } from '../ui/badges';
 import { Button } from '../ui/Button';
 import { Sheet } from '../ui/Sheet';
+import { ShortName } from '../ui/ShortName';
 import { Loading, SectionTitle } from '../ui/SubHeader';
 
 /** Gözlem: gözlemci görevleri (lig, gençler, serbestler; tek oyuncu görevi oyuncu ekranından) ve raporlar. */
@@ -88,7 +89,7 @@ export function Scouting() {
                           <PosTag pos={catalog.positions[p.positions[0]!]!} line={catalog.posLine[p.positions[0]!]!} />
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-[15px]">
-                              <span className="text-muted">{p.first.charAt(0)}.</span> {p.last}
+                              <ShortName first={p.first} last={p.last} />
                             </span>
                             <span className="block truncate text-[11px] text-muted">
                               {t('youth.age', { age: p.age })} · {p.club ? p.club.short : t('player.freeAgent')}

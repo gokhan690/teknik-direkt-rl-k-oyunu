@@ -1,0 +1,979 @@
+{
+ "pack": {
+  "id": "default",
+  "version": "2026.12.4",
+  "date": "2026-12-13"
+ },
+ "classes": [
+  "direct",
+  "computed",
+  "weak",
+  "cited",
+  "estimate"
+ ],
+ "families": [
+  "passing",
+  "finishing",
+  "pace",
+  "dribbling",
+  "defending",
+  "physical",
+  "aerial",
+  "goalkeeping",
+  "mental"
+ ],
+ "refSeason": 2025,
+ "groups": {
+  "TUR1": {
+   "players": 530,
+   "withSeasons": 248,
+   "seasonsHist": {
+    "1": 32,
+    "2": 43,
+    "3": 56,
+    "4": 117
+   },
+   "withPrev": 175,
+   "withCited": 114,
+   "families": {
+    "passing": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 51,
+     "estimate": 479,
+     "citedAny": 51,
+     "weakAndCited": 0
+    },
+    "finishing": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 90,
+     "cited": 19,
+     "estimate": 421,
+     "citedAny": 44,
+     "weakAndCited": 25
+    },
+    "pace": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 41,
+     "estimate": 489,
+     "citedAny": 41,
+     "weakAndCited": 0
+    },
+    "dribbling": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 70,
+     "estimate": 460,
+     "citedAny": 70,
+     "weakAndCited": 0
+    },
+    "defending": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 25,
+     "estimate": 505,
+     "citedAny": 25,
+     "weakAndCited": 0
+    },
+    "physical": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 48,
+     "estimate": 482,
+     "citedAny": 48,
+     "weakAndCited": 0
+    },
+    "aerial": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 29,
+     "estimate": 501,
+     "citedAny": 29,
+     "weakAndCited": 0
+    },
+    "goalkeeping": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 7,
+     "estimate": 523,
+     "citedAny": 7,
+     "weakAndCited": 0
+    },
+    "mental": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 37,
+     "estimate": 493,
+     "citedAny": 37,
+     "weakAndCited": 0
+    }
+   }
+  },
+  "ENG1": {
+   "players": 644,
+   "withSeasons": 513,
+   "seasonsHist": {
+    "1": 26,
+    "2": 38,
+    "3": 83,
+    "4": 366
+   },
+   "withPrev": 470,
+   "withCited": 370,
+   "families": {
+    "passing": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 143,
+     "estimate": 501,
+     "citedAny": 143,
+     "weakAndCited": 0
+    },
+    "finishing": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 166,
+     "cited": 39,
+     "estimate": 439,
+     "citedAny": 94,
+     "weakAndCited": 55
+    },
+    "pace": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 155,
+     "estimate": 489,
+     "citedAny": 155,
+     "weakAndCited": 0
+    },
+    "dribbling": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 198,
+     "estimate": 446,
+     "citedAny": 198,
+     "weakAndCited": 0
+    },
+    "defending": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 118,
+     "estimate": 526,
+     "citedAny": 118,
+     "weakAndCited": 0
+    },
+    "physical": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 155,
+     "estimate": 489,
+     "citedAny": 155,
+     "weakAndCited": 0
+    },
+    "aerial": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 93,
+     "estimate": 551,
+     "citedAny": 93,
+     "weakAndCited": 0
+    },
+    "goalkeeping": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 23,
+     "estimate": 621,
+     "citedAny": 23,
+     "weakAndCited": 0
+    },
+    "mental": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 145,
+     "estimate": 499,
+     "citedAny": 145,
+     "weakAndCited": 0
+    }
+   }
+  },
+  "GER1": {
+   "players": 554,
+   "withSeasons": 399,
+   "seasonsHist": {
+    "1": 20,
+    "2": 40,
+    "3": 62,
+    "4": 277
+   },
+   "withPrev": 365,
+   "withCited": 212,
+   "families": {
+    "passing": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 96,
+     "estimate": 458,
+     "citedAny": 96,
+     "weakAndCited": 0
+    },
+    "finishing": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 148,
+     "cited": 23,
+     "estimate": 383,
+     "citedAny": 61,
+     "weakAndCited": 38
+    },
+    "pace": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 80,
+     "estimate": 474,
+     "citedAny": 80,
+     "weakAndCited": 0
+    },
+    "dribbling": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 117,
+     "estimate": 437,
+     "citedAny": 117,
+     "weakAndCited": 0
+    },
+    "defending": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 63,
+     "estimate": 491,
+     "citedAny": 63,
+     "weakAndCited": 0
+    },
+    "physical": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 81,
+     "estimate": 473,
+     "citedAny": 81,
+     "weakAndCited": 0
+    },
+    "aerial": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 63,
+     "estimate": 491,
+     "citedAny": 63,
+     "weakAndCited": 0
+    },
+    "goalkeeping": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 8,
+     "estimate": 546,
+     "citedAny": 8,
+     "weakAndCited": 0
+    },
+    "mental": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 61,
+     "estimate": 493,
+     "citedAny": 61,
+     "weakAndCited": 0
+    }
+   }
+  },
+  "ESP1": {
+   "players": 487,
+   "withSeasons": 369,
+   "seasonsHist": {
+    "1": 18,
+    "2": 41,
+    "3": 94,
+    "4": 216
+   },
+   "withPrev": 317,
+   "withCited": 227,
+   "families": {
+    "passing": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 98,
+     "estimate": 389,
+     "citedAny": 98,
+     "weakAndCited": 0
+    },
+    "finishing": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 132,
+     "cited": 22,
+     "estimate": 333,
+     "citedAny": 62,
+     "weakAndCited": 40
+    },
+    "pace": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 94,
+     "estimate": 393,
+     "citedAny": 94,
+     "weakAndCited": 0
+    },
+    "dribbling": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 133,
+     "estimate": 354,
+     "citedAny": 133,
+     "weakAndCited": 0
+    },
+    "defending": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 57,
+     "estimate": 430,
+     "citedAny": 57,
+     "weakAndCited": 0
+    },
+    "physical": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 85,
+     "estimate": 402,
+     "citedAny": 85,
+     "weakAndCited": 0
+    },
+    "aerial": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 48,
+     "estimate": 439,
+     "citedAny": 48,
+     "weakAndCited": 0
+    },
+    "goalkeeping": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 18,
+     "estimate": 469,
+     "citedAny": 18,
+     "weakAndCited": 0
+    },
+    "mental": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 88,
+     "estimate": 399,
+     "citedAny": 88,
+     "weakAndCited": 0
+    }
+   }
+  },
+  "ITA1": {
+   "players": 595,
+   "withSeasons": 451,
+   "seasonsHist": {
+    "1": 13,
+    "2": 35,
+    "3": 105,
+    "4": 298
+   },
+   "withPrev": 420,
+   "withCited": 390,
+   "families": {
+    "passing": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 140,
+     "estimate": 455,
+     "citedAny": 140,
+     "weakAndCited": 0
+    },
+    "finishing": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 137,
+     "cited": 44,
+     "estimate": 414,
+     "citedAny": 95,
+     "weakAndCited": 51
+    },
+    "pace": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 157,
+     "estimate": 438,
+     "citedAny": 157,
+     "weakAndCited": 0
+    },
+    "dribbling": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 224,
+     "estimate": 371,
+     "citedAny": 224,
+     "weakAndCited": 0
+    },
+    "defending": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 127,
+     "estimate": 468,
+     "citedAny": 127,
+     "weakAndCited": 0
+    },
+    "physical": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 212,
+     "estimate": 383,
+     "citedAny": 212,
+     "weakAndCited": 0
+    },
+    "aerial": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 110,
+     "estimate": 485,
+     "citedAny": 110,
+     "weakAndCited": 0
+    },
+    "goalkeeping": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 31,
+     "estimate": 564,
+     "citedAny": 31,
+     "weakAndCited": 0
+    },
+    "mental": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 136,
+     "estimate": 459,
+     "citedAny": 136,
+     "weakAndCited": 0
+    }
+   }
+  },
+  "FRA1": {
+   "players": 511,
+   "withSeasons": 329,
+   "seasonsHist": {
+    "1": 20,
+    "2": 68,
+    "3": 85,
+    "4": 156
+   },
+   "withPrev": 262,
+   "withCited": 167,
+   "families": {
+    "passing": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 71,
+     "estimate": 440,
+     "citedAny": 71,
+     "weakAndCited": 0
+    },
+    "finishing": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 107,
+     "cited": 23,
+     "estimate": 381,
+     "citedAny": 50,
+     "weakAndCited": 27
+    },
+    "pace": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 68,
+     "estimate": 443,
+     "citedAny": 68,
+     "weakAndCited": 0
+    },
+    "dribbling": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 90,
+     "estimate": 421,
+     "citedAny": 90,
+     "weakAndCited": 0
+    },
+    "defending": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 33,
+     "estimate": 478,
+     "citedAny": 33,
+     "weakAndCited": 0
+    },
+    "physical": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 72,
+     "estimate": 439,
+     "citedAny": 72,
+     "weakAndCited": 0
+    },
+    "aerial": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 29,
+     "estimate": 482,
+     "citedAny": 29,
+     "weakAndCited": 0
+    },
+    "goalkeeping": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 10,
+     "estimate": 501,
+     "citedAny": 10,
+     "weakAndCited": 0
+    },
+    "mental": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 59,
+     "estimate": 452,
+     "citedAny": 59,
+     "weakAndCited": 0
+    }
+   }
+  },
+  "TOP6": {
+   "players": 3321,
+   "withSeasons": 2309,
+   "seasonsHist": {
+    "1": 129,
+    "2": 265,
+    "3": 485,
+    "4": 1430
+   },
+   "withPrev": 2009,
+   "withCited": 1480,
+   "families": {
+    "passing": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 599,
+     "estimate": 2722,
+     "citedAny": 599,
+     "weakAndCited": 0
+    },
+    "finishing": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 780,
+     "cited": 170,
+     "estimate": 2371,
+     "citedAny": 406,
+     "weakAndCited": 236
+    },
+    "pace": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 595,
+     "estimate": 2726,
+     "citedAny": 595,
+     "weakAndCited": 0
+    },
+    "dribbling": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 832,
+     "estimate": 2489,
+     "citedAny": 832,
+     "weakAndCited": 0
+    },
+    "defending": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 423,
+     "estimate": 2898,
+     "citedAny": 423,
+     "weakAndCited": 0
+    },
+    "physical": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 653,
+     "estimate": 2668,
+     "citedAny": 653,
+     "weakAndCited": 0
+    },
+    "aerial": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 372,
+     "estimate": 2949,
+     "citedAny": 372,
+     "weakAndCited": 0
+    },
+    "goalkeeping": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 97,
+     "estimate": 3224,
+     "citedAny": 97,
+     "weakAndCited": 0
+    },
+    "mental": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 526,
+     "estimate": 2795,
+     "citedAny": 526,
+     "weakAndCited": 0
+    }
+   }
+  },
+  "TIER2": {
+   "players": 3344,
+   "withSeasons": 1219,
+   "seasonsHist": {
+    "1": 140,
+    "2": 221,
+    "3": 339,
+    "4": 519
+   },
+   "withPrev": 910,
+   "withCited": 274,
+   "families": {
+    "passing": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 106,
+     "estimate": 3238,
+     "citedAny": 106,
+     "weakAndCited": 0
+    },
+    "finishing": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 450,
+     "cited": 33,
+     "estimate": 2861,
+     "citedAny": 76,
+     "weakAndCited": 43
+    },
+    "pace": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 90,
+     "estimate": 3254,
+     "citedAny": 90,
+     "weakAndCited": 0
+    },
+    "dribbling": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 136,
+     "estimate": 3208,
+     "citedAny": 136,
+     "weakAndCited": 0
+    },
+    "defending": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 60,
+     "estimate": 3284,
+     "citedAny": 60,
+     "weakAndCited": 0
+    },
+    "physical": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 111,
+     "estimate": 3233,
+     "citedAny": 111,
+     "weakAndCited": 0
+    },
+    "aerial": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 70,
+     "estimate": 3274,
+     "citedAny": 70,
+     "weakAndCited": 0
+    },
+    "goalkeeping": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 14,
+     "estimate": 3330,
+     "citedAny": 14,
+     "weakAndCited": 0
+    },
+    "mental": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 75,
+     "estimate": 3269,
+     "citedAny": 75,
+     "weakAndCited": 0
+    }
+   }
+  },
+  "POOL": {
+   "players": 2824,
+   "withSeasons": 1456,
+   "seasonsHist": {
+    "1": 105,
+    "2": 210,
+    "3": 369,
+    "4": 772
+   },
+   "withPrev": 1214,
+   "withCited": 263,
+   "families": {
+    "passing": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 130,
+     "estimate": 2694,
+     "citedAny": 130,
+     "weakAndCited": 0
+    },
+    "finishing": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 510,
+     "cited": 48,
+     "estimate": 2266,
+     "citedAny": 100,
+     "weakAndCited": 52
+    },
+    "pace": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 94,
+     "estimate": 2730,
+     "citedAny": 94,
+     "weakAndCited": 0
+    },
+    "dribbling": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 135,
+     "estimate": 2689,
+     "citedAny": 135,
+     "weakAndCited": 0
+    },
+    "defending": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 81,
+     "estimate": 2743,
+     "citedAny": 81,
+     "weakAndCited": 0
+    },
+    "physical": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 105,
+     "estimate": 2719,
+     "citedAny": 105,
+     "weakAndCited": 0
+    },
+    "aerial": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 90,
+     "estimate": 2734,
+     "citedAny": 90,
+     "weakAndCited": 0
+    },
+    "goalkeeping": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 9,
+     "estimate": 2815,
+     "citedAny": 9,
+     "weakAndCited": 0
+    },
+    "mental": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 103,
+     "estimate": 2721,
+     "citedAny": 103,
+     "weakAndCited": 0
+    }
+   }
+  },
+  "ALL": {
+   "players": 9489,
+   "withSeasons": 4984,
+   "seasonsHist": {
+    "1": 374,
+    "2": 696,
+    "3": 1193,
+    "4": 2721
+   },
+   "withPrev": 4133,
+   "withCited": 2017,
+   "families": {
+    "passing": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 835,
+     "estimate": 8654,
+     "citedAny": 835,
+     "weakAndCited": 0
+    },
+    "finishing": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 1740,
+     "cited": 251,
+     "estimate": 7498,
+     "citedAny": 582,
+     "weakAndCited": 331
+    },
+    "pace": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 779,
+     "estimate": 8710,
+     "citedAny": 779,
+     "weakAndCited": 0
+    },
+    "dribbling": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 1103,
+     "estimate": 8386,
+     "citedAny": 1103,
+     "weakAndCited": 0
+    },
+    "defending": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 564,
+     "estimate": 8925,
+     "citedAny": 564,
+     "weakAndCited": 0
+    },
+    "physical": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 869,
+     "estimate": 8620,
+     "citedAny": 869,
+     "weakAndCited": 0
+    },
+    "aerial": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 532,
+     "estimate": 8957,
+     "citedAny": 532,
+     "weakAndCited": 0
+    },
+    "goalkeeping": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 120,
+     "estimate": 9369,
+     "citedAny": 120,
+     "weakAndCited": 0
+    },
+    "mental": {
+     "direct": 0,
+     "computed": 0,
+     "weak": 0,
+     "cited": 704,
+     "estimate": 8785,
+     "citedAny": 704,
+     "weakAndCited": 0
+    }
+   }
+  }
+ },
+ "note": "weak ve cited gerçek özellik değeri değildir: weak = maç/gol sayısından küçük çekme, cited = yalnız yön (sayı tahmin)."
+}

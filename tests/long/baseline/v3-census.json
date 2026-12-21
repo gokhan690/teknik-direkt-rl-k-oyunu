@@ -1,0 +1,142 @@
+{
+ "tek": {
+  "pack": 9489,
+  "inWorld": 889,
+  "league": {
+   "club": {
+    "named": 876,
+    "generated": 64
+   },
+   "u19": {
+    "named": 3,
+    "generated": 429
+   },
+   "loans": 9,
+   "loansExternal": 1,
+   "clubs": 36
+  },
+  "light": {
+   "club": {
+    "named": 0,
+    "generated": 0
+   },
+   "u19": {
+    "named": 0,
+    "generated": 0
+   },
+   "loans": 0,
+   "loansExternal": 0,
+   "clubs": 0
+  },
+  "free": {
+   "named": 10,
+   "generated": 70
+  },
+  "total": 1452
+ },
+ "alti": {
+  "pack": 9489,
+  "inWorld": 5634,
+  "league": {
+   "club": {
+    "named": 5534,
+    "generated": 162
+   },
+   "u19": {
+    "named": 76,
+    "generated": 2516
+   },
+   "loans": 30,
+   "loansExternal": 7,
+   "clubs": 216
+  },
+  "light": {
+   "club": {
+    "named": 0,
+    "generated": 0
+   },
+   "u19": {
+    "named": 0,
+    "generated": 0
+   },
+   "loans": 0,
+   "loansExternal": 0,
+   "clubs": 0
+  },
+  "free": {
+   "named": 24,
+   "generated": 420
+  },
+  "total": 8732
+ },
+ "havuz": {
+  "pack": 9489,
+  "inWorld": 7948,
+  "league": {
+   "club": {
+    "named": 5534,
+    "generated": 162
+   },
+   "u19": {
+    "named": 76,
+    "generated": 2516
+   },
+   "loans": 30,
+   "loansExternal": 7,
+   "clubs": 216
+  },
+  "light": {
+   "club": {
+    "named": 2307,
+    "generated": 33
+   },
+   "u19": {
+    "named": 0,
+    "generated": 0
+   },
+   "loans": 29,
+   "loansExternal": 22,
+   "clubs": 90
+  },
+  "free": {
+   "named": 31,
+   "generated": 420
+  },
+  "total": 11079
+ },
+ "istanbul": {
+  "pack": 9489,
+  "inWorld": 7948,
+  "league": {
+   "club": {
+    "named": 5534,
+    "generated": 162
+   },
+   "u19": {
+    "named": 76,
+    "generated": 2516
+   },
+   "loans": 30,
+   "loansExternal": 7,
+   "clubs": 216
+  },
+  "light": {
+   "club": {
+    "named": 2307,
+    "generated": 33
+   },
+   "u19": {
+    "named": 0,
+    "generated": 0
+   },
+   "loans": 29,
+   "loansExternal": 22,
+   "clubs": 90
+  },
+  "free": {
+   "named": 31,
+   "generated": 420
+  },
+  "total": 11079
+ }
+}

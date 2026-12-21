@@ -3,15 +3,31 @@
  * (maç önü, devre arası, maç sonu). Etkiler `balance.dynamics` tablosundan gelir.
  */
 
-import { BALANCE } from '../balance';
-import { deriveRng } from '../core/rng';
-import { invalidateCache } from '../match/prepare';
-import { H } from '../model/attrs';
-import { EngineError } from '../model/errors';
+import { BALANCE as BALANCE_i } from '../balance';
+import { deriveRng as deriveRng_i } from '../core/rng';
+import { stakeOutcome as stakeOutcome_i } from '../comp/tie';
+import { aggLead as aggLead_i } from '../match/lead';
+import { invalidateCache as invalidateCache_i } from '../match/prepare';
+import { H as H_i } from '../model/attrs';
+import { EngineError as EngineError_i } from '../model/errors';
 import type { Fixture, GameState, Player } from '../model/state';
-import { assistantSkill } from '../staff/staff';
-import { findPlayer } from '../world/lookup';
-import { clubMood, moodFactors } from './dynamics';
+import { assistantSkill as assistantSkill_i } from '../staff/staff';
+import { findPlayer as findPlayer_i } from '../world/lookup';
+import { clubMood as clubMood_i, moodFactors as moodFactors_i } from './dynamics';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const BALANCE = BALANCE_i;
+const deriveRng = deriveRng_i;
+const stakeOutcome = stakeOutcome_i;
+const aggLead = aggLead_i;
+const invalidateCache = invalidateCache_i;
+const H = H_i;
+const EngineError = EngineError_i;
+const assistantSkill = assistantSkill_i;
+const findPlayer = findPlayer_i;
+const clubMood = clubMood_i;
+const moodFactors = moodFactors_i;
 
 const D = BALANCE.dynamics;
 
@@ -156,7 +172,10 @@ export function teamTalkPhase(state: GameState): number {
   return now.phase;
 }
 
-/** Bağlam: maç önünde 0 favori, 1 denk, 2 zayıf; devre ve maç sonunda 0 geride, 1 berabere, 2 önde. */
+/**
+ * Bağlam: maç önünde 0 favori, 1 denk, 2 zayıf; devre ve maç sonunda 0 geride, 1 berabere, 2 önde. Çift maçlı
+ * eşleşmenin rövanşında "önde / geride" toplam skordur; turu belirleyen maçın sonunda turun sonucudur.
+ */
 export function teamTalkContext(state: GameState): number {
   const now = userFixture(state);
   if (now === null) return 1;
@@ -166,9 +185,13 @@ export function teamTalkContext(state: GameState): number {
     const gap = state.clubs[state.user.clubId]!.rep - state.clubs[home ? fixture.away : fixture.home]!.rep;
     return gap >= D.favGap ? 0 : gap <= -D.favGap ? 2 : 1;
   }
-  const score = phase === TALK_PHASE.half ? state.live!.score : state.lastMatch!.score;
-  const diff = home ? score[0] - score[1] : score[1] - score[0];
-  return diff < 0 ? 0 : diff === 0 ? 1 : 2;
+  // Rövanşta takımın durumu toplam skordur: devrede 0–1 gerideyken turu geçen takıma "geridesiniz" denmez.
+  if (phase === TALK_PHASE.half) {
+    const diff = aggLead(state.live!, home ? 0 : 1);
+    return diff < 0 ? 0 : diff === 0 ? 1 : 2;
+  }
+  // Maç sonunda turu belirleyen eleme maçında tur atlayan kazanmış, elenen kaybetmiştir (toplam skor, uzatma, penaltılar).
+  return stakeOutcome(state, fixture, state.user.clubId);
 }
 
 /** Tona kişiliğe göre küçük düzeltme: sert konuşma profesyonele yarar, övgü gevşeği rehavete sokar. */

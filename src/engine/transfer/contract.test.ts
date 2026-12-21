@@ -6,7 +6,7 @@ import { groupOf } from '../player/groups';
 import { newGame, play } from '../testkit';
 import { squadOf } from '../world/lookup';
 import {
-  checkRolePromises, contractEnd, deservedRole, makeContract, negotiate, openingAsk, reservationFor, splitDemand,
+  checkRolePromises, contractEnd, deservedRole, fairRole, makeContract, negotiate, openingAsk, reservationFor, splitDemand,
   clubPay, standardTerms, validTerms, wageDemandFor, weeklyEquivalent,
 } from './contract';
 import { cashDeal } from './deal';
@@ -110,6 +110,27 @@ describe('sözleşme görüşmesi', () => {
     expect(offer.talks!.ask.wage).toBe(need * 2);
   });
 
+  it('rakip talip beklentiyi yükseltir (V4.1, B5.2): masada başka kulübün paketi varken aynı öneriye daha yüksek talep gelir', () => {
+    const alone = setup();
+    const contested = setup();
+    const club = alone.g.clubs[alone.g.user.clubId]!;
+    const other = alone.g.clubs.find((c) => c.id !== club.id)!;
+    const low = simpleTerms(1000, 3, 1);
+    contested.offer.rivals = [{ club: other.id, terms: simpleTerms(1000, 3, 1) }];
+    const a = negotiate(alone.g, alone.offer, alone.player, club, low);
+    const b = negotiate(contested.g, contested.offer, contested.player, contested.g.clubs[club.id]!, low);
+    expect(b.demand).toBeGreaterThan(a.demand);
+    expect(b.demand / a.demand).toBeCloseTo(1 + C.rivalDemand, 1);
+    // Yenilemede rakip sayılmaz.
+    const renew = setup();
+    renew.offer.kind = 'renew';
+    renew.offer.rivals = [{ club: other.id, terms: simpleTerms(1000, 3, 1) }];
+    const r = negotiate(renew.g, renew.offer, renew.player, renew.g.clubs[club.id]!, low);
+    const plain = setup();
+    plain.offer.kind = 'renew';
+    expect(r.demand).toBe(negotiate(plain.g, plain.offer, plain.player, plain.g.clubs[club.id]!, low).demand);
+  });
+
   it('düşük öneride oyuncu karşı talep bildirir; talep her turda beklentiye yaklaşır', () => {
     const { g, player, offer } = setup();
     const club = g.clubs[g.user.clubId]!;
@@ -173,4 +194,45 @@ describe('sözleşme kaydı ve rol vaadi', () => {
     expect(benched.morale).toBe(Math.max(0, before[0]! - C.promiseMorale));
     expect(regular.morale).toBe(before[1]);
   }, 30000);
+});
+
+describe('V8 / MAAS8: hak edilen rol sürekli', () => {
+  it('sınırdan uzakta tam sayı rolün kendisi; sınırı geçerken basamaksız', () => {
+    const { g } = setup();
+    const club = g.clubs[g.user.clubId]!;
+    const squad = squadOf(g, club);
+    for (const p of squad) {
+      const hard = deservedRole(squad, p, g.today);
+      const soft = fairRole(squad, p);
+      if (hard === 4) continue;
+      expect(Math.abs(soft - hard)).toBeLessThanOrEqual(1.5);
+    }
+    // Aynı oyuncunun CA'sı birer birer artırılırken hak edilen rol tekdüze azalır ve adım başına en çok 3/7'den fazla oynamaz
+    // (tek takım arkadaşının geçilmesi ±roleSpan penceresinde tek örneği oynatır).
+    const probe = squad[8]!;
+    let prev = Infinity;
+    for (let d = -20; d <= 20; d++) {
+      const r = fairRole(squad, { ...probe, ca: probe.ca + d });
+      expect(r).toBeLessThanOrEqual(prev + 1e-9);
+      if (prev !== Infinity) expect(prev - r).toBeLessThanOrEqual(3 / (2 * C.roleSpan + 1) + 1e-9);
+      prev = r;
+    }
+  });
+
+  it('rol bedeli CA ile sıçramaz: aynı şartlarda talep, CA başına en çok %4 oynar (rol farkı kendisi %8)', () => {
+    const { g } = setup();
+    const club = g.clubs[g.user.clubId]!;
+    const squad = squadOf(g, club);
+    const p = { ...squad[8]!, id: -5 } as Player;
+    let prevNeed = 0;
+    let worst = 0;
+    for (let d = -12; d <= 12; d++) {
+      const q = { ...p, ca: p.ca + d };
+      // Rol bedeli ayrı ölçülür: aynı oyuncunun iki rol teklifi arasındaki oran.
+      const ratio = reservationFor(g, q, club, simpleTerms(1, 3, 3)) / reservationFor(g, q, club, simpleTerms(1, 3, 1));
+      if (prevNeed > 0) worst = Math.max(worst, Math.abs(ratio / prevNeed - 1));
+      prevNeed = ratio;
+    }
+    expect(worst).toBeLessThan(0.04);
+  });
 });

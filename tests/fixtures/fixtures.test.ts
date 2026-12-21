@@ -12,7 +12,7 @@ import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import {
   acknowledgeSeasonEnd, advance, createGame, decodeSaveFile, DEFAULT_PACK, deserializeGame, encodeSaveFile,
-  EngineError, finishUserMatch, hashGame, makeOffer, markInboxRead, MIN_SUPPORTED_VERSION, proposeContract, runQuery,
+  EngineError, finishUserMatch, hashGame, makeOffer, markInboxRead, MED_CHOICE, medicalDecision, MIN_SUPPORTED_VERSION, proposeContract, runQuery,
   SCHEMA_VERSION, serializeGame, setPlayerFocus, setTraining, startScouting, stateProblems, toggleShortlist, type DataPack, type GameState,
 } from '../../src/engine';
 
@@ -79,7 +79,11 @@ function buildSample(): GameState {
   const offer = makeOffer(game, free.id, 0);
   const ask = runQuery(game, 'player', { id: free.id }).market!.ask;
   const terms = { ...ask, wage: ask.wage * 2, signing: 1000, clause: 5_000_000 };
-  if (!proposeContract(game, offer.id, terms).accepted) throw new Error('örnek transfer gerçekleşmedi');
+  // Sağlık kontrolü (V4.1): şartlar uzlaşınca muayene sonucu bulgu taşıyorsa imza kullanıcının kararını bekler;
+  // örnek senaryo gerçek akışı izler ve oyuncuyu bulguya rağmen imzalatır.
+  const answer = proposeContract(game, offer.id, terms);
+  const signed = answer.accepted || (answer.reason === 'medical' && medicalDecision(game, offer.id, MED_CHOICE.sign) === 'signed');
+  if (!signed) throw new Error('örnek transfer gerçekleşmedi');
   // Faz 2 alanları: bekleyen taksitli teklif (karşı teklifli), kiralık oyuncu, ön anlaşma, taksit ve maddeler.
   const others = game.players.filter((p) => p.clubId === 0);
   const deal = { fee: 1000, later: 1200, months: 12, sellOn: 10, bonus: 500, share: 100, option: 0 };
@@ -158,6 +162,29 @@ function buildSample(): GameState {
   const learner = mine.find((p) => p.pos[0]! < 18)!;
   learner.retrain = learner.pos.findIndex((fam, pos) => pos > 0 && fam < 18);
   if (game.user.trainLog.length === 0) game.user.trainLog.push({ id: learner.id, d: 2 });
+  // Şema v19 (V4): planlı geçiş (dönem kapalıyken anlaşılan alım), ödeme defteri, satıcının açılış talebi ve gerekçesi,
+  // taksitin oyuncusu, oynama hakkı bekleyen oyuncu, emsal sayısı, basın masası (transfer haberi ve açık söz).
+  const mover = others[7]!;
+  game.transfers.moves.push({
+    id: game.transfers.nextMoveId++, player: mover.id, from: 0, to: 1, kind: 'transfer', agreed: game.today, join: game.today + 30,
+    eligible: game.today + 30, deal: { ...deal, later: 0, months: 0 }, terms: { ...terms }, reserved: 1000, feeAtJoin: false, until: 0, origin: 0, est: false,
+  });
+  game.transfers.book = [{ day: game.today, payer: 1, payee: 0, player: free.id, kind: 0, amount: 1000 }];
+  game.transfers.heatN = [30, 30, 30, 30, 30, 31];
+  const countered = game.transfers.offers[game.transfers.offers.length - 1]!;
+  countered.ask = 2500;
+  countered.why = [0];
+  game.transfers.installments[game.transfers.installments.length - 1]!.player = others[0]!.id;
+  mine[3]!.eligible = game.today + 5;
+  const reporter = game.media.journalists[0]!;
+  game.media.stories.push({
+    id: game.media.nextDeskId++, player: others[0]!.id, dir: 0, club: 0, offer: countered.id, loan: false, stage: 2, was: 1, path: 7,
+    day: game.today - 3, at: game.today, journalist: reporter.id, sure: false, news: -1, said: -1, asked: -1, guess: 1, rumour: 1, why: -1, closed: -1,
+  });
+  game.media.vows.push({
+    id: game.media.nextDeskId++, kind: 0, journalist: reporter.id, player: mine[1]!.id, made: game.today, due: game.today + 60, target: 3,
+    base: mine[1]!.stats.mins, left: 5, state: 0, excuse: -1, asked: 0, dodged: 0, reply: -1, settled: -1, done: false,
+  });
   return game;
 }
 

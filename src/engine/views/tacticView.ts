@@ -1,5 +1,7 @@
 /** Taktik ekranının görünümü ve arayüzün ihtiyaç duyduğu sabit kataloglar (diziliş, rol, mevki adları). */
 
+import { BALANCE } from '../balance';
+import { continentalCupOf, euroListOpen } from '../comp/cup';
 import { LEDGER_INCOME_COUNT, LEDGER_KEYS } from '../finance/ledger';
 import { COACH, ENTRY, EV, OUTCOME, SHOT } from '../match/types';
 import { ATTR_GROUPS, ATTR_KEYS, DISPLAY_INJURY, HIDDEN_KEYS, POS_COUNT, POS_KEYS, POS_LINE, POS_NATURAL } from '../model/attrs';
@@ -19,6 +21,7 @@ import { benchFor, canPlay, findPlayer, squadOf } from '../world/lookup';
 import { habitFit, habitStance, obeyShare } from '../match/habits';
 import { awayDays, injuryView, toOverall, type InjuryView } from './common';
 import { PERSONALITY_KEYS } from '../player/personality';
+import { blockReasons, type BlockReason } from './eligibility';
 
 /** Bu yatkınlığın altındaki oyuncu mevkiye yabancı sayılır (taktik ekranı uyarır). */
 const POS_PLAYABLE = 12;
@@ -112,6 +115,12 @@ export interface TacticPlayerView {
   away: number;
   susp: number;
   available: boolean;
+  /**
+   * Sıradaki maçta oynayamıyorsa nedenleri (kod; bkz. `views/eligibility.ts`): sakat, bu müsabakada cezalı, milli
+   * izinde, oynama hakkı başlamadı, kıta kupası listesinde değil (liste açık / dolu / kapalı / süre geçti).
+   * Oynayabiliyorsa boş. `available` ile her zaman tutarlıdır.
+   */
+  blocks: BlockReason[];
 }
 
 /** Bir mevkinin sahadaki yeri: koridor 0 (sol) … 2 (sağ), dilim 0 (kendi ceza sahası) … 5 (rakip ceza sahası). */
@@ -267,6 +276,13 @@ export interface TacticView {
   presetPlans: (PresetPlanView | null)[];
   /** Oyun planı paneli. */
   plan: PlanPanelView;
+  /** Sıradaki maçın kapsamı: 0 lig, 1 ulusal kupa, 2 kıta kupası (ceza ve kıta listesi buna göre okunur). */
+  scope: number;
+  /**
+   * Sıradaki maç kıta kupası maçıysa ve liste kurulduysa listenin durumu: kayıtlı oyuncu sayısı, üst sınır, liste
+   * değişikliğe açık mı ve kupanın kimliği (liste ekranına gitmek için); aksi halde null.
+   */
+  euro: { count: number; max: number; open: boolean; cup: number } | null;
 }
 
 export function tacticPlayers(state: GameState, clubId: number): TacticPlayerView[] {
@@ -282,6 +298,7 @@ export function tacticPlayers(state: GameState, clubId: number): TacticPlayerVie
     return {
       id: p.id, first: p.first, last: p.last, posOvr, bestPos: best, cond: p.cond, sharp: p.sharp, morale: p.morale,
       injury: injuryView(state, p), away: awayDays(state, p), susp: p.susp[disc]!, available: canPlay(state, club, p, disc),
+      blocks: blockReasons(state, club, p, disc),
     };
   });
 }
@@ -293,6 +310,7 @@ export function tacticView(state: GameState): TacticView {
     const p = findPlayer(state, id);
     return p !== undefined && canPlay(state, club, p, disc);
   });
+  const euroCup = continentalCupOf(state, club.id);
   return {
     tactic: cloneTactic(club.tactic),
     players: tacticPlayers(state, club.id),
@@ -318,5 +336,9 @@ export function tacticView(state: GameState): TacticView {
       return { formation: preset.formation, variant: preset.variant, plan: status.plan, custom: status.custom };
     }),
     plan: planPanel(club.tactic, state.user.undo.length > 0, state.user.oneOff, (id) => findPlayer(state, id)),
+    scope: disc,
+    euro: euroCup && club.euro.length > 0 && disc === 2
+      ? { count: club.euro.filter((id) => club.squad.includes(id)).length, max: BALANCE.cup.listSize, open: euroListOpen(state, club), cup: euroCup.id }
+      : null,
   };
 }

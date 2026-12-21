@@ -52,6 +52,9 @@ export function stateProblems(state: GameState, limit = 20): string[] {
     for (const y of club.u19) {
       if (y.clubId !== i || y.contract !== null || byId.has(y.id) || y.id >= state.nextPlayerId) add(`kulüp ${i}: altyapı oyuncusu ${y.id}`);
     }
+    for (const y of club.reserve) {
+      if (y.clubId !== i || y.contract === null || y.loan !== null || byId.has(y.id) || y.id >= state.nextPlayerId) add(`kulüp ${i}: rezerv oyuncusu ${y.id}`);
+    }
     for (const id of club.loanedOut) {
       const p = byId.get(id);
       if (!p || !p.loan || p.loan.from !== i || p.clubId === i) add(`kulüp ${i}: kiralık oyuncu ${id}`);
@@ -89,7 +92,7 @@ export function stateProblems(state: GameState, limit = 20): string[] {
     for (const group of cup.groups) if (group.table.length !== group.clubs.length) add(`kupa ${i}: grup tablosu`);
     if (cup.groupRounds > 0 && cup.direct > 0 && cup.groups.length > 1) add(`kupa ${i}: lig aşaması tek tablodur`);
     // Ön eleme (varsa) ve eleme turları: çift maçlı turda rövanş ilk maçın tersidir, sonuç rövanşla belli olur.
-    const rounds = cup.qual ? [cup.qual, ...cup.rounds] : cup.rounds;
+    const rounds = [...(cup.pre ?? []), ...(cup.qual ? [cup.qual] : []), ...cup.rounds];
     rounds.forEach((round, r) => {
       if (round.legs !== 1 && round.legs !== 2) add(`kupa ${i} tur ${r}: maç sayısı`);
       if (round.ties.length !== 0 && round.ties.length * round.legs !== round.fixtures.length) add(`kupa ${i} tur ${r}: eşleşme sayısı`);
@@ -168,7 +171,7 @@ export function stateProblems(state: GameState, limit = 20): string[] {
     p.habits.every((h) => p.habits.every((g) => !habitsConflict(h, g))) &&
     (p.habitTrain === null || (p.habitTrain.habit >= 0 && p.habitTrain.habit < HABIT_COUNT && p.habitTrain.progress >= 0 && p.habitTrain.progress <= 100));
   for (const p of state.players) if (!shapeOk(p)) add(`oyuncu ${p.id}: özellik/kilo/alışkanlık`);
-  for (const c of state.clubs) for (const p of c.u19) if (!shapeOk(p)) add(`genç ${p.id}: özellik/kilo/alışkanlık`);
+  for (const c of state.clubs) for (const p of [...c.u19, ...c.reserve]) if (!shapeOk(p)) add(`genç ${p.id}: özellik/kilo/alışkanlık`);
   for (const p of state.players) if (p.caps < 0 || p.intGoals < 0) add(`oyuncu ${p.id}: milli sayaç`);
   for (const p of state.players) if (!(p.away >= 0)) add(`oyuncu ${p.id}: milli izin`);
   // Kart kuralları her yarışmanın (lig / kupa) o sezonki kuralıdır: eksik ya da bozuk olamaz.
@@ -203,6 +206,10 @@ export function stateProblems(state: GameState, limit = 20): string[] {
   });
   for (const x of media.pledges) if (!media.journalists[x.journalist] || x.due < x.made || !(x.excuse >= -1 && x.excuse <= 2)) add(`basın sözü: oyuncu ${x.player}`);
   for (const m of [...media.log, ...media.follow]) if (!Number.isInteger(m.fixture) || !Number.isInteger(m.ref) || !(m.at >= m.day)) add(`basın hafızası: kayıt ${m.day}`);
+  // Basın masası (şema 19): gazetecinin uzmanlığı ve isabeti; haberler ve açık sözler var olan gazeteciye bağlı.
+  for (const j of media.journalists) if (!(j.beat >= 0 && j.beat <= 3) || !(j.hits >= 0 && j.hits <= j.claims)) add(`gazeteci uzmanlığı ${j.id}`);
+  for (const s of media.stories) if (!media.journalists[s.journalist] || !(s.stage >= 0 && s.stage <= 7) || s.at < s.day || (s.closed >= 0) !== (s.stage >= 6)) add(`transfer haberi ${s.id}`);
+  for (const v of media.vows) if (!media.journalists[v.journalist] || !(v.state >= 0 && v.state <= 4) || (v.state === 0 && v.settled >= 0)) add(`açık söz ${v.id}`);
   // Yönetim: kıta hedefi kupasıyla birlikte konur; gerekçe kaydı sınırlıdır.
   for (const club of state.clubs) {
     const board = club.board;

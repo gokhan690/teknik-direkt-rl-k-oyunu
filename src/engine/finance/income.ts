@@ -1,7 +1,14 @@
 /** Kulübün itibarından beklenen yıllık gelir; bütçeler ve gelir kalemleri bundan türetilir. */
 
-import { BALANCE } from '../balance';
-import { clamp, exp, ln } from '../core/detMath';
+import { BALANCE as BALANCE_i } from '../balance';
+import { clamp as clamp_i, exp as exp_i, ln as ln_i } from '../core/detMath';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const BALANCE = BALANCE_i;
+const clamp = clamp_i;
+const exp = exp_i;
+const ln = ln_i;
 
 export function annualIncome(rep: number, wealth: number): number {
   const F = BALANCE.finance;

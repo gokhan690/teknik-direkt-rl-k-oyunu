@@ -1,0 +1,5117 @@
+{
+ "seeds": [
+  "senaryo-a",
+  "senaryo-b",
+  "senaryo-c"
+ ],
+ "perSeed": 200,
+ "rows": [
+  {
+   "group": "kaleci",
+   "name": "Süpürücü − çizgi kalecisi, yüksek hat",
+   "checks": [
+    {
+     "key": "gkRush",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkRushOutside",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkRushWon",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkBehindLost",
+     "sign": -1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkOneFaced",
+     "sign": -1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkOneCloseShare",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkRushBeaten",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkComeShare",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkShortShare",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkKickLong",
+     "sign": -1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "gkRush",
+     "label": "Arkaya atılan topa çıkış",
+     "a": 2.0566666666666666,
+     "b": 0.9383333333333334,
+     "diff": 1.1183333333333334,
+     "ci": 0.12103811029565671,
+     "n": 600
+    },
+    {
+     "key": "gkRushOutside",
+     "label": "Ceza sahası dışında süpürme",
+     "a": 0.735,
+     "b": 0.305,
+     "diff": 0.43,
+     "ci": 0.07080782177003835,
+     "n": 600
+    },
+    {
+     "key": "gkRushWon",
+     "label": "Arkaya atılan topa kalecinin ulaşması",
+     "a": 1.0566666666666666,
+     "b": 0.43166666666666664,
+     "diff": 0.625,
+     "ci": 0.08466558327053436,
+     "n": 600
+    },
+    {
+     "key": "gkBehindLost",
+     "label": "Arkaya atılan topa forvetin ulaşması",
+     "a": 1.3666666666666667,
+     "b": 1.98,
+     "diff": -0.6133333333333333,
+     "ci": 0.12381863868066802,
+     "n": 600
+    },
+    {
+     "key": "gkOneFaced",
+     "label": "Karşı karşıya pozisyon",
+     "a": 0.3616666666666667,
+     "b": 1.4166666666666667,
+     "diff": -1.055,
+     "ci": 0.10829464095640899,
+     "n": 600
+    },
+    {
+     "key": "gkOneCloseShare",
+     "label": "Karşı karşıyada açıyı kapatma payı",
+     "a": 0.7171232876712328,
+     "b": 0.3635844748858448,
+     "diff": 0.35353881278538807,
+     "ci": 0.07548978020636006,
+     "n": 146
+    },
+    {
+     "key": "gkRushBeaten",
+     "label": "Çıkıp açıkta kalma",
+     "a": 0.8783333333333333,
+     "b": 0.44,
+     "diff": 0.43833333333333335,
+     "ci": 0.08099376421879532,
+     "n": 600
+    },
+    {
+     "key": "gkComeShare",
+     "label": "Yüksek topa çıkma payı",
+     "a": 0.20275279057526752,
+     "b": 0.16047374666610642,
+     "diff": 0.04227904390916107,
+     "ci": 0.010625195658009534,
+     "n": 599
+    },
+    {
+     "key": "gkShortShare",
+     "label": "Kalecinin kısa kurma payı",
+     "a": 0.8531420042830392,
+     "b": 0.678775077532733,
+     "diff": 0.1743669267503061,
+     "ci": 0.013510233809379955,
+     "n": 600
+    },
+    {
+     "key": "gkKickLong",
+     "label": "Kalecinin uzun vuruşu",
+     "a": 1.4666666666666666,
+     "b": 3.1733333333333333,
+     "diff": -1.7066666666666668,
+     "ci": 0.14969295041085984,
+     "n": 600
+    },
+    {
+     "key": "gkRushFoul",
+     "label": "Kalecinin faulü (çıkışta / karşı karşıya)",
+     "a": 0.12166666666666667,
+     "b": 0.075,
+     "diff": 0.04666666666666667,
+     "ci": 0.030441068043548795,
+     "n": 600
+    },
+    {
+     "key": "gkCards",
+     "label": "Kalecinin kartı (sarı + 2 × kırmızı)",
+     "a": 0.11,
+     "b": 0.06333333333333334,
+     "diff": 0.04666666666666667,
+     "ci": 0.035013548110541054,
+     "n": 600
+    },
+    {
+     "key": "gkClaim",
+     "label": "Yüksek topa çıkıp tutma denemesi",
+     "a": 1.55,
+     "b": 1.2516666666666667,
+     "diff": 0.29833333333333334,
+     "ci": 0.09450740045358005,
+     "n": 600
+    },
+    {
+     "key": "gkClaimOk",
+     "label": "Başarılı tutma",
+     "a": 1.3883333333333334,
+     "b": 1.135,
+     "diff": 0.25333333333333335,
+     "ci": 0.08854521981741016,
+     "n": 600
+    },
+    {
+     "key": "gkPunch",
+     "label": "Yumruk",
+     "a": 0.26,
+     "b": 0.215,
+     "diff": 0.045,
+     "ci": 0.036374836128765686,
+     "n": 600
+    },
+    {
+     "key": "gkPunchOk",
+     "label": "Başarılı yumruk",
+     "a": 0.22833333333333333,
+     "b": 0.185,
+     "diff": 0.043333333333333335,
+     "ci": 0.035344736665343816,
+     "n": 600
+    },
+    {
+     "key": "gkStay",
+     "label": "Yüksek topta çizgide kalma",
+     "a": 7.395,
+     "b": 7.705,
+     "diff": -0.31,
+     "ci": 0.2621706092149075,
+     "n": 600
+    },
+    {
+     "key": "gkMiss",
+     "label": "Yüksek topta ıska",
+     "a": 0.19333333333333333,
+     "b": 0.14666666666666667,
+     "diff": 0.04666666666666667,
+     "ci": 0.032807066120891855,
+     "n": 600
+    },
+    {
+     "key": "gkOneClose",
+     "label": "Karşı karşıyada açıyı kapatma",
+     "a": 0.25166666666666665,
+     "b": 0.575,
+     "diff": -0.3233333333333333,
+     "ci": 0.07097468407822412,
+     "n": 600
+    },
+    {
+     "key": "gkOneRounded",
+     "label": "Çalımlanma",
+     "a": 0.02666666666666667,
+     "b": 0.055,
+     "diff": -0.028333333333333332,
+     "ci": 0.021814059000981784,
+     "n": 600
+    },
+    {
+     "key": "gkOneGoal",
+     "label": "Karşı karşıyadan yenen gol",
+     "a": 0.5166666666666667,
+     "b": 0.5816666666666667,
+     "diff": -0.065,
+     "ci": 0.06954397815088431,
+     "n": 600
+    },
+    {
+     "key": "gkBackRecv",
+     "label": "Kalecinin aldığı geri pas",
+     "a": 1.2266666666666666,
+     "b": 1.3,
+     "diff": -0.07333333333333333,
+     "ci": 0.10144462973951081,
+     "n": 600
+    },
+    {
+     "key": "gkBuildShort",
+     "label": "Kalecinin kısa kurma pası",
+     "a": 8.428333333333333,
+     "b": 6.558333333333334,
+     "diff": 1.87,
+     "ci": 0.24648399312080002,
+     "n": 600
+    },
+    {
+     "key": "gkBuildShortOk",
+     "label": "İsabetli kısa kurma pası",
+     "a": 7.921666666666667,
+     "b": 6.1883333333333335,
+     "diff": 1.7333333333333334,
+     "ci": 0.2427583406308331,
+     "n": 600
+    },
+    {
+     "key": "gkKeeperPass",
+     "label": "Kalecinin bütün pasları",
+     "a": 9.895,
+     "b": 9.731666666666667,
+     "diff": 0.16333333333333333,
+     "ci": 0.26236732285414466,
+     "n": 600
+    },
+    {
+     "key": "ownThirdPass",
+     "label": "Kendi üçüncü bölgede pas",
+     "a": 148.945,
+     "b": 146.56333333333333,
+     "diff": 2.381666666666667,
+     "ci": 1.3211727065056666,
+     "n": 600
+    },
+    {
+     "key": "ownThirdPassOk",
+     "label": "Kendi üçüncü bölgede isabetli pas",
+     "a": 124.62166666666667,
+     "b": 122.21166666666667,
+     "diff": 2.41,
+     "ci": 1.2246269869482445,
+     "n": 600
+    },
+    {
+     "key": "buildLost",
+     "label": "Kendi üçüncü bölgede top kaybı",
+     "a": 6.915,
+     "b": 6.505,
+     "diff": 0.41,
+     "ci": 0.25503648971302495,
+     "n": 600
+    },
+    {
+     "key": "gkQuick",
+     "label": "Hızlı oyuna sokma",
+     "a": 0.44666666666666666,
+     "b": 0.65,
+     "diff": -0.20333333333333334,
+     "ci": 0.060918994110562695,
+     "n": 600
+    },
+    {
+     "key": "gkQuickOk",
+     "label": "İsabetli hızlı oyuna sokma",
+     "a": 0.34833333333333333,
+     "b": 0.5383333333333333,
+     "diff": -0.19,
+     "ci": 0.05609080562121125,
+     "n": 600
+    },
+    {
+     "key": "gkQuickBox",
+     "label": "Hızlı başlatmadan ceza sahasına giriş",
+     "a": 0.018333333333333333,
+     "b": 0.03333333333333333,
+     "diff": -0.015,
+     "ci": 0.012605192771553095,
+     "n": 600
+    },
+    {
+     "key": "gkQuickShot",
+     "label": "Hızlı başlatmadan şut",
+     "a": 0.018333333333333333,
+     "b": 0.03666666666666667,
+     "diff": -0.018333333333333333,
+     "ci": 0.013399856033468277,
+     "n": 600
+    },
+    {
+     "key": "gkSlow",
+     "label": "Yavaş başlatma",
+     "a": 3.2483333333333335,
+     "b": 2.82,
+     "diff": 0.42833333333333334,
+     "ci": 0.14609898106624786,
+     "n": 600
+    },
+    {
+     "key": "gkSaves",
+     "label": "Kurtarış",
+     "a": 2.85,
+     "b": 3.12,
+     "diff": -0.27,
+     "ci": 0.16729132481006193,
+     "n": 600
+    },
+    {
+     "key": "goalClose",
+     "label": "Yenen gol: yakın şut",
+     "a": 0.3983333333333333,
+     "b": 0.40166666666666667,
+     "diff": -0.0033333333333333335,
+     "ci": 0.057190384617933736,
+     "n": 600
+    },
+    {
+     "key": "goalLong",
+     "label": "Yenen gol: uzak şut",
+     "a": 0.043333333333333335,
+     "b": 0.058333333333333334,
+     "diff": -0.015,
+     "ci": 0.01985062358060012,
+     "n": 600
+    },
+    {
+     "key": "goalHeader",
+     "label": "Yenen gol: kafa (orta / duran top)",
+     "a": 0.23833333333333334,
+     "b": 0.23833333333333334,
+     "diff": 0,
+     "ci": 0.0457714921495951,
+     "n": 600
+    },
+    {
+     "key": "goalOne",
+     "label": "Yenen gol: karşı karşıya (ara pası)",
+     "a": 0.5166666666666667,
+     "b": 0.5816666666666667,
+     "diff": -0.065,
+     "ci": 0.06954397815088431,
+     "n": 600
+    },
+    {
+     "key": "goalFree",
+     "label": "Yenen gol: serbest vuruş",
+     "a": 0.045,
+     "b": 0.03166666666666667,
+     "diff": 0.013333333333333334,
+     "ci": 0.015981053519740693,
+     "n": 600
+    },
+    {
+     "key": "goalPen",
+     "label": "Yenen gol: penaltı",
+     "a": 0.105,
+     "b": 0.11833333333333333,
+     "diff": -0.013333333333333334,
+     "ci": 0.03167994461396414,
+     "n": 600
+    },
+    {
+     "key": "goalBuildErr",
+     "label": "Yenen gol: kurma hatası (kendi üçüncü bölgede kayıp)",
+     "a": 0.15666666666666668,
+     "b": 0.18166666666666667,
+     "diff": -0.025,
+     "ci": 0.035608620379027824,
+     "n": 600
+    },
+    {
+     "key": "goalStranded",
+     "label": "Yenen gol: kaleci açıkta / aşıldı",
+     "a": 0.4633333333333333,
+     "b": 0.285,
+     "diff": 0.17833333333333334,
+     "ci": 0.05699614523213467,
+     "n": 600
+    },
+    {
+     "key": "teamConceded",
+     "label": "Takım: yenen gol",
+     "a": 1.3466666666666667,
+     "b": 1.43,
+     "diff": -0.08333333333333333,
+     "ci": 0.10317164724933763,
+     "n": 600
+    },
+    {
+     "key": "oppXg",
+     "label": "Rakip: xG",
+     "a": 1.3289466378577834,
+     "b": 1.4018038378252213,
+     "diff": -0.07285719996743657,
+     "ci": 0.05150308454560664,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "kaleci",
+   "name": "Süpürücü − çizgi kalecisi, orta hat",
+   "checks": [
+    {
+     "key": "gkRush",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkRushOutside",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkRushWon",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkBehindLost",
+     "sign": -1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkOneFaced",
+     "sign": -1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkOneCloseShare",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkRushBeaten",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkComeShare",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkShortShare",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkKickLong",
+     "sign": -1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "gkRush",
+     "label": "Arkaya atılan topa çıkış",
+     "a": 1.1783333333333332,
+     "b": 0.3933333333333333,
+     "diff": 0.785,
+     "ci": 0.08865209059231716,
+     "n": 600
+    },
+    {
+     "key": "gkRushOutside",
+     "label": "Ceza sahası dışında süpürme",
+     "a": 0.25166666666666665,
+     "b": 0.07,
+     "diff": 0.18166666666666667,
+     "ci": 0.04099123504358955,
+     "n": 600
+    },
+    {
+     "key": "gkRushWon",
+     "label": "Arkaya atılan topa kalecinin ulaşması",
+     "a": 0.6566666666666666,
+     "b": 0.18833333333333332,
+     "diff": 0.4683333333333333,
+     "ci": 0.06384934265013216,
+     "n": 600
+    },
+    {
+     "key": "gkBehindLost",
+     "label": "Arkaya atılan topa forvetin ulaşması",
+     "a": 1.0133333333333334,
+     "b": 1.4483333333333333,
+     "diff": -0.435,
+     "ci": 0.09902886186035743,
+     "n": 600
+    },
+    {
+     "key": "gkOneFaced",
+     "label": "Karşı karşıya pozisyon",
+     "a": 0.4666666666666667,
+     "b": 1.1833333333333333,
+     "diff": -0.7166666666666667,
+     "ci": 0.09023957067166541,
+     "n": 600
+    },
+    {
+     "key": "gkOneCloseShare",
+     "label": "Karşı karşıyada açıyı kapatma payı",
+     "a": 0.7096920289855071,
+     "b": 0.2768115942028986,
+     "diff": 0.43288043478260857,
+     "ci": 0.06629945341400148,
+     "n": 184
+    },
+    {
+     "key": "gkRushBeaten",
+     "label": "Çıkıp açıkta kalma",
+     "a": 0.4633333333333333,
+     "b": 0.18166666666666667,
+     "diff": 0.2816666666666667,
+     "ci": 0.054452642306202545,
+     "n": 600
+    },
+    {
+     "key": "gkComeShare",
+     "label": "Yüksek topa çıkma payı",
+     "a": 0.19473114254862267,
+     "b": 0.16701898347800107,
+     "diff": 0.027712159070621717,
+     "ci": 0.010978949998738673,
+     "n": 598
+    },
+    {
+     "key": "gkShortShare",
+     "label": "Kalecinin kısa kurma payı",
+     "a": 0.8544194669713684,
+     "b": 0.6781145163636596,
+     "diff": 0.17630495060770898,
+     "ci": 0.013472122666905265,
+     "n": 598
+    },
+    {
+     "key": "gkKickLong",
+     "label": "Kalecinin uzun vuruşu",
+     "a": 1.465,
+     "b": 3.1416666666666666,
+     "diff": -1.6766666666666667,
+     "ci": 0.16094157109990623,
+     "n": 600
+    },
+    {
+     "key": "gkRushFoul",
+     "label": "Kalecinin faulü (çıkışta / karşı karşıya)",
+     "a": 0.06666666666666667,
+     "b": 0.025,
+     "diff": 0.041666666666666664,
+     "ci": 0.020142835342091835,
+     "n": 600
+    },
+    {
+     "key": "gkCards",
+     "label": "Kalecinin kartı (sarı + 2 × kırmızı)",
+     "a": 0.05333333333333334,
+     "b": 0.021666666666666667,
+     "diff": 0.03166666666666667,
+     "ci": 0.022269897865847897,
+     "n": 600
+    },
+    {
+     "key": "gkClaim",
+     "label": "Yüksek topa çıkıp tutma denemesi",
+     "a": 1.3616666666666666,
+     "b": 1.1883333333333332,
+     "diff": 0.17333333333333334,
+     "ci": 0.0872366337340966,
+     "n": 600
+    },
+    {
+     "key": "gkClaimOk",
+     "label": "Başarılı tutma",
+     "a": 1.2116666666666667,
+     "b": 1.0733333333333333,
+     "diff": 0.13833333333333334,
+     "ci": 0.08267868003792728,
+     "n": 600
+    },
+    {
+     "key": "gkPunch",
+     "label": "Yumruk",
+     "a": 0.22833333333333333,
+     "b": 0.18833333333333332,
+     "diff": 0.04,
+     "ci": 0.03413972011755603,
+     "n": 600
+    },
+    {
+     "key": "gkPunchOk",
+     "label": "Başarılı yumruk",
+     "a": 0.20166666666666666,
+     "b": 0.16,
+     "diff": 0.041666666666666664,
+     "ci": 0.03268711102039442,
+     "n": 600
+    },
+    {
+     "key": "gkStay",
+     "label": "Yüksek topta çizgide kalma",
+     "a": 6.848333333333334,
+     "b": 7.056666666666667,
+     "diff": -0.20833333333333334,
+     "ci": 0.23101809904195045,
+     "n": 600
+    },
+    {
+     "key": "gkMiss",
+     "label": "Yüksek topta ıska",
+     "a": 0.17666666666666667,
+     "b": 0.14333333333333334,
+     "diff": 0.03333333333333333,
+     "ci": 0.028376617564661363,
+     "n": 600
+    },
+    {
+     "key": "gkOneClose",
+     "label": "Karşı karşıyada açıyı kapatma",
+     "a": 0.32,
+     "b": 0.38333333333333336,
+     "diff": -0.06333333333333334,
+     "ci": 0.06147790635475798,
+     "n": 600
+    },
+    {
+     "key": "gkOneRounded",
+     "label": "Çalımlanma",
+     "a": 0.045,
+     "b": 0.04,
+     "diff": 0.005,
+     "ci": 0.02192809466322301,
+     "n": 600
+    },
+    {
+     "key": "gkOneGoal",
+     "label": "Karşı karşıyadan yenen gol",
+     "a": 0.30666666666666664,
+     "b": 0.325,
+     "diff": -0.018333333333333333,
+     "ci": 0.05198213803633359,
+     "n": 600
+    },
+    {
+     "key": "gkBackRecv",
+     "label": "Kalecinin aldığı geri pas",
+     "a": 1.2733333333333334,
+     "b": 1.2716666666666667,
+     "diff": 0.0016666666666666668,
+     "ci": 0.10061011428047198,
+     "n": 600
+    },
+    {
+     "key": "gkBuildShort",
+     "label": "Kalecinin kısa kurma pası",
+     "a": 8.441666666666666,
+     "b": 6.445,
+     "diff": 1.9966666666666666,
+     "ci": 0.241846504513714,
+     "n": 600
+    },
+    {
+     "key": "gkBuildShortOk",
+     "label": "İsabetli kısa kurma pası",
+     "a": 7.94,
+     "b": 6.065,
+     "diff": 1.875,
+     "ci": 0.23606789648938192,
+     "n": 600
+    },
+    {
+     "key": "gkKeeperPass",
+     "label": "Kalecinin bütün pasları",
+     "a": 9.906666666666666,
+     "b": 9.586666666666666,
+     "diff": 0.32,
+     "ci": 0.2660200666068389,
+     "n": 600
+    },
+    {
+     "key": "ownThirdPass",
+     "label": "Kendi üçüncü bölgede pas",
+     "a": 147.83666666666667,
+     "b": 145.245,
+     "diff": 2.591666666666667,
+     "ci": 1.2779391572056813,
+     "n": 600
+    },
+    {
+     "key": "ownThirdPassOk",
+     "label": "Kendi üçüncü bölgede isabetli pas",
+     "a": 124.02833333333334,
+     "b": 120.97166666666666,
+     "diff": 3.0566666666666666,
+     "ci": 1.1905530241812532,
+     "n": 600
+    },
+    {
+     "key": "buildLost",
+     "label": "Kendi üçüncü bölgede top kaybı",
+     "a": 6.815,
+     "b": 6.506666666666667,
+     "diff": 0.30833333333333335,
+     "ci": 0.2300211691724977,
+     "n": 600
+    },
+    {
+     "key": "gkQuick",
+     "label": "Hızlı oyuna sokma",
+     "a": 0.485,
+     "b": 0.6216666666666667,
+     "diff": -0.13666666666666666,
+     "ci": 0.056702360423626495,
+     "n": 600
+    },
+    {
+     "key": "gkQuickOk",
+     "label": "İsabetli hızlı oyuna sokma",
+     "a": 0.3983333333333333,
+     "b": 0.5016666666666667,
+     "diff": -0.10333333333333333,
+     "ci": 0.05165156984098011,
+     "n": 600
+    },
+    {
+     "key": "gkQuickBox",
+     "label": "Hızlı başlatmadan ceza sahasına giriş",
+     "a": 0.03,
+     "b": 0.04666666666666667,
+     "diff": -0.016666666666666666,
+     "ci": 0.021146002076543432,
+     "n": 600
+    },
+    {
+     "key": "gkQuickShot",
+     "label": "Hızlı başlatmadan şut",
+     "a": 0.025,
+     "b": 0.03666666666666667,
+     "diff": -0.011666666666666667,
+     "ci": 0.01817921276251561,
+     "n": 600
+    },
+    {
+     "key": "gkSlow",
+     "label": "Yavaş başlatma",
+     "a": 3.1866666666666665,
+     "b": 2.716666666666667,
+     "diff": 0.47,
+     "ci": 0.15732062982206965,
+     "n": 600
+    },
+    {
+     "key": "gkSaves",
+     "label": "Kurtarış",
+     "a": 2.9816666666666665,
+     "b": 3.1616666666666666,
+     "diff": -0.18,
+     "ci": 0.15817102329410854,
+     "n": 600
+    },
+    {
+     "key": "goalClose",
+     "label": "Yenen gol: yakın şut",
+     "a": 0.37833333333333335,
+     "b": 0.4,
+     "diff": -0.021666666666666667,
+     "ci": 0.05458204500044932,
+     "n": 600
+    },
+    {
+     "key": "goalLong",
+     "label": "Yenen gol: uzak şut",
+     "a": 0.06333333333333334,
+     "b": 0.065,
+     "diff": -0.0016666666666666668,
+     "ci": 0.02143842351006535,
+     "n": 600
+    },
+    {
+     "key": "goalHeader",
+     "label": "Yenen gol: kafa (orta / duran top)",
+     "a": 0.19166666666666668,
+     "b": 0.19166666666666668,
+     "diff": 0,
+     "ci": 0.03698895141029202,
+     "n": 600
+    },
+    {
+     "key": "goalOne",
+     "label": "Yenen gol: karşı karşıya (ara pası)",
+     "a": 0.30666666666666664,
+     "b": 0.325,
+     "diff": -0.018333333333333333,
+     "ci": 0.05198213803633359,
+     "n": 600
+    },
+    {
+     "key": "goalFree",
+     "label": "Yenen gol: serbest vuruş",
+     "a": 0.041666666666666664,
+     "b": 0.045,
+     "diff": -0.0033333333333333335,
+     "ci": 0.017297938263001755,
+     "n": 600
+    },
+    {
+     "key": "goalPen",
+     "label": "Yenen gol: penaltı",
+     "a": 0.13666666666666666,
+     "b": 0.1,
+     "diff": 0.03666666666666667,
+     "ci": 0.03052872559780134,
+     "n": 600
+    },
+    {
+     "key": "goalBuildErr",
+     "label": "Yenen gol: kurma hatası (kendi üçüncü bölgede kayıp)",
+     "a": 0.14833333333333334,
+     "b": 0.14666666666666667,
+     "diff": 0.0016666666666666668,
+     "ci": 0.03381859349253605,
+     "n": 600
+    },
+    {
+     "key": "goalStranded",
+     "label": "Yenen gol: kaleci açıkta / aşıldı",
+     "a": 0.265,
+     "b": 0.12833333333333333,
+     "diff": 0.13666666666666666,
+     "ci": 0.0439600564044219,
+     "n": 600
+    },
+    {
+     "key": "teamConceded",
+     "label": "Takım: yenen gol",
+     "a": 1.1183333333333334,
+     "b": 1.1266666666666667,
+     "diff": -0.008333333333333333,
+     "ci": 0.09124816695444776,
+     "n": 600
+    },
+    {
+     "key": "oppXg",
+     "label": "Rakip: xG",
+     "a": 1.206321460986353,
+     "b": 1.18972769614156,
+     "diff": 0.01659376484479353,
+     "ci": 0.04344010551603773,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "kaleci",
+   "name": "Süpürücü − çizgi kalecisi, derin hat",
+   "checks": [
+    {
+     "key": "gkRush",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkRushWon",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkBehindLost",
+     "sign": -1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkOneFaced",
+     "sign": -1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkOneCloseShare",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkRushBeaten",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkShortShare",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkKickLong",
+     "sign": -1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "gkRush",
+     "label": "Arkaya atılan topa çıkış",
+     "a": 0.43833333333333335,
+     "b": 0.07833333333333334,
+     "diff": 0.36,
+     "ci": 0.057585869781065835,
+     "n": 600
+    },
+    {
+     "key": "gkRushWon",
+     "label": "Arkaya atılan topa kalecinin ulaşması",
+     "a": 0.245,
+     "b": 0.03166666666666667,
+     "diff": 0.21333333333333335,
+     "ci": 0.0401341486373943,
+     "n": 600
+    },
+    {
+     "key": "gkBehindLost",
+     "label": "Arkaya atılan topa forvetin ulaşması",
+     "a": 0.5666666666666667,
+     "b": 0.7683333333333333,
+     "diff": -0.20166666666666666,
+     "ci": 0.06705031286708593,
+     "n": 600
+    },
+    {
+     "key": "gkOneFaced",
+     "label": "Karşı karşıya pozisyon",
+     "a": 0.3616666666666667,
+     "b": 0.685,
+     "diff": -0.3233333333333333,
+     "ci": 0.06852269805251024,
+     "n": 600
+    },
+    {
+     "key": "gkOneCloseShare",
+     "label": "Karşı karşıyada açıyı kapatma payı",
+     "a": 0.5771144278606964,
+     "b": 0.2444029850746269,
+     "diff": 0.3327114427860697,
+     "ci": 0.08134980131045201,
+     "n": 134
+    },
+    {
+     "key": "gkRushBeaten",
+     "label": "Çıkıp açıkta kalma",
+     "a": 0.17166666666666666,
+     "b": 0.03833333333333333,
+     "diff": 0.13333333333333333,
+     "ci": 0.035414224767695755,
+     "n": 600
+    },
+    {
+     "key": "gkShortShare",
+     "label": "Kalecinin kısa kurma payı",
+     "a": 0.850867677400572,
+     "b": 0.6851312403268678,
+     "diff": 0.16573643707370495,
+     "ci": 0.013483179708240409,
+     "n": 600
+    },
+    {
+     "key": "gkKickLong",
+     "label": "Kalecinin uzun vuruşu",
+     "a": 1.395,
+     "b": 2.895,
+     "diff": -1.5,
+     "ci": 0.1525093536454733,
+     "n": 600
+    },
+    {
+     "key": "gkRushOutside",
+     "label": "Ceza sahası dışında süpürme",
+     "a": 0.018333333333333333,
+     "b": 0.0016666666666666668,
+     "diff": 0.016666666666666666,
+     "ci": 0.011246582778269192,
+     "n": 600
+    },
+    {
+     "key": "gkRushFoul",
+     "label": "Kalecinin faulü (çıkışta / karşı karşıya)",
+     "a": 0.02666666666666667,
+     "b": 0.008333333333333333,
+     "diff": 0.018333333333333333,
+     "ci": 0.012576895075580553,
+     "n": 600
+    },
+    {
+     "key": "gkCards",
+     "label": "Kalecinin kartı (sarı + 2 × kırmızı)",
+     "a": 0.018333333333333333,
+     "b": 0.006666666666666667,
+     "diff": 0.011666666666666667,
+     "ci": 0.010803020730780046,
+     "n": 600
+    },
+    {
+     "key": "gkClaim",
+     "label": "Yüksek topa çıkıp tutma denemesi",
+     "a": 1.1616666666666666,
+     "b": 1.1566666666666667,
+     "diff": 0.005,
+     "ci": 0.07419323789810772,
+     "n": 600
+    },
+    {
+     "key": "gkClaimOk",
+     "label": "Başarılı tutma",
+     "a": 1.0533333333333332,
+     "b": 1.05,
+     "diff": 0.0033333333333333335,
+     "ci": 0.06966133173386292,
+     "n": 600
+    },
+    {
+     "key": "gkPunch",
+     "label": "Yumruk",
+     "a": 0.21666666666666667,
+     "b": 0.19833333333333333,
+     "diff": 0.018333333333333333,
+     "ci": 0.03080842113507612,
+     "n": 600
+    },
+    {
+     "key": "gkPunchOk",
+     "label": "Başarılı yumruk",
+     "a": 0.19,
+     "b": 0.17333333333333334,
+     "diff": 0.016666666666666666,
+     "ci": 0.02884362562821201,
+     "n": 600
+    },
+    {
+     "key": "gkStay",
+     "label": "Yüksek topta çizgide kalma",
+     "a": 6.883333333333334,
+     "b": 6.865,
+     "diff": 0.018333333333333333,
+     "ci": 0.21200183531857847,
+     "n": 600
+    },
+    {
+     "key": "gkMiss",
+     "label": "Yüksek topta ıska",
+     "a": 0.135,
+     "b": 0.13166666666666665,
+     "diff": 0.0033333333333333335,
+     "ci": 0.024897518908183324,
+     "n": 600
+    },
+    {
+     "key": "gkComeShare",
+     "label": "Yüksek topa çıkma payı",
+     "a": 0.16563389255662567,
+     "b": 0.16847357247260272,
+     "diff": -0.0028396799159770697,
+     "ci": 0.010637679158706947,
+     "n": 597
+    },
+    {
+     "key": "gkOneClose",
+     "label": "Karşı karşıyada açıyı kapatma",
+     "a": 0.20666666666666667,
+     "b": 0.16833333333333333,
+     "diff": 0.03833333333333333,
+     "ci": 0.04213818423009699,
+     "n": 600
+    },
+    {
+     "key": "gkOneRounded",
+     "label": "Çalımlanma",
+     "a": 0.03,
+     "b": 0.02,
+     "diff": 0.01,
+     "ci": 0.014599218615935612,
+     "n": 600
+    },
+    {
+     "key": "gkOneGoal",
+     "label": "Karşı karşıyadan yenen gol",
+     "a": 0.15,
+     "b": 0.145,
+     "diff": 0.005,
+     "ci": 0.037130999428117595,
+     "n": 600
+    },
+    {
+     "key": "gkBackRecv",
+     "label": "Kalecinin aldığı geri pas",
+     "a": 1.235,
+     "b": 1.2116666666666667,
+     "diff": 0.023333333333333334,
+     "ci": 0.08915755278757298,
+     "n": 600
+    },
+    {
+     "key": "gkBuildShort",
+     "label": "Kalecinin kısa kurma pası",
+     "a": 8.111666666666666,
+     "b": 6.338333333333333,
+     "diff": 1.7733333333333334,
+     "ci": 0.22790204940211573,
+     "n": 600
+    },
+    {
+     "key": "gkBuildShortOk",
+     "label": "İsabetli kısa kurma pası",
+     "a": 7.626666666666667,
+     "b": 5.951666666666667,
+     "diff": 1.675,
+     "ci": 0.21974657964446748,
+     "n": 600
+    },
+    {
+     "key": "gkKeeperPass",
+     "label": "Kalecinin bütün pasları",
+     "a": 9.506666666666666,
+     "b": 9.233333333333333,
+     "diff": 0.2733333333333333,
+     "ci": 0.2480254458855276,
+     "n": 600
+    },
+    {
+     "key": "ownThirdPass",
+     "label": "Kendi üçüncü bölgede pas",
+     "a": 145.21833333333333,
+     "b": 142.07666666666665,
+     "diff": 3.1416666666666666,
+     "ci": 1.1577571258337573,
+     "n": 600
+    },
+    {
+     "key": "ownThirdPassOk",
+     "label": "Kendi üçüncü bölgede isabetli pas",
+     "a": 122.06333333333333,
+     "b": 118.535,
+     "diff": 3.5283333333333333,
+     "ci": 1.0662706753514568,
+     "n": 600
+    },
+    {
+     "key": "buildLost",
+     "label": "Kendi üçüncü bölgede top kaybı",
+     "a": 6.616666666666666,
+     "b": 6.35,
+     "diff": 0.26666666666666666,
+     "ci": 0.2052004932769543,
+     "n": 600
+    },
+    {
+     "key": "gkQuick",
+     "label": "Hızlı oyuna sokma",
+     "a": 0.3983333333333333,
+     "b": 0.525,
+     "diff": -0.12666666666666668,
+     "ci": 0.047420090571379366,
+     "n": 600
+    },
+    {
+     "key": "gkQuickOk",
+     "label": "İsabetli hızlı oyuna sokma",
+     "a": 0.3333333333333333,
+     "b": 0.42833333333333334,
+     "diff": -0.095,
+     "ci": 0.04232379545431061,
+     "n": 600
+    },
+    {
+     "key": "gkQuickBox",
+     "label": "Hızlı başlatmadan ceza sahasına giriş",
+     "a": 0.025,
+     "b": 0.03166666666666667,
+     "diff": -0.006666666666666667,
+     "ci": 0.01600778515847331,
+     "n": 600
+    },
+    {
+     "key": "gkQuickShot",
+     "label": "Hızlı başlatmadan şut",
+     "a": 0.021666666666666667,
+     "b": 0.025,
+     "diff": -0.0033333333333333335,
+     "ci": 0.015332485520099966,
+     "n": 600
+    },
+    {
+     "key": "gkSlow",
+     "label": "Yavaş başlatma",
+     "a": 2.9033333333333333,
+     "b": 2.6816666666666666,
+     "diff": 0.22166666666666668,
+     "ci": 0.1328644317807605,
+     "n": 600
+    },
+    {
+     "key": "gkSaves",
+     "label": "Kurtarış",
+     "a": 2.9383333333333335,
+     "b": 3.078333333333333,
+     "diff": -0.14,
+     "ci": 0.13833200229998427,
+     "n": 600
+    },
+    {
+     "key": "goalClose",
+     "label": "Yenen gol: yakın şut",
+     "a": 0.41333333333333333,
+     "b": 0.4583333333333333,
+     "diff": -0.045,
+     "ci": 0.053898884492934125,
+     "n": 600
+    },
+    {
+     "key": "goalLong",
+     "label": "Yenen gol: uzak şut",
+     "a": 0.07166666666666667,
+     "b": 0.08,
+     "diff": -0.008333333333333333,
+     "ci": 0.022876013671178617,
+     "n": 600
+    },
+    {
+     "key": "goalHeader",
+     "label": "Yenen gol: kafa (orta / duran top)",
+     "a": 0.235,
+     "b": 0.19166666666666668,
+     "diff": 0.043333333333333335,
+     "ci": 0.039351497272653975,
+     "n": 600
+    },
+    {
+     "key": "goalOne",
+     "label": "Yenen gol: karşı karşıya (ara pası)",
+     "a": 0.15,
+     "b": 0.145,
+     "diff": 0.005,
+     "ci": 0.037130999428117595,
+     "n": 600
+    },
+    {
+     "key": "goalFree",
+     "label": "Yenen gol: serbest vuruş",
+     "a": 0.03833333333333333,
+     "b": 0.045,
+     "diff": -0.006666666666666667,
+     "ci": 0.016007785158473297,
+     "n": 600
+    },
+    {
+     "key": "goalPen",
+     "label": "Yenen gol: penaltı",
+     "a": 0.10833333333333334,
+     "b": 0.08166666666666667,
+     "diff": 0.02666666666666667,
+     "ci": 0.02687538574134436,
+     "n": 600
+    },
+    {
+     "key": "goalBuildErr",
+     "label": "Yenen gol: kurma hatası (kendi üçüncü bölgede kayıp)",
+     "a": 0.15,
+     "b": 0.13,
+     "diff": 0.02,
+     "ci": 0.03265466668852512,
+     "n": 600
+    },
+    {
+     "key": "goalStranded",
+     "label": "Yenen gol: kaleci açıkta / aşıldı",
+     "a": 0.115,
+     "b": 0.04666666666666667,
+     "diff": 0.06833333333333333,
+     "ci": 0.0289111777236069,
+     "n": 600
+    },
+    {
+     "key": "teamConceded",
+     "label": "Takım: yenen gol",
+     "a": 1.0166666666666666,
+     "b": 1.0016666666666667,
+     "diff": 0.015,
+     "ci": 0.08593372360448485,
+     "n": 600
+    },
+    {
+     "key": "oppXg",
+     "label": "Rakip: xG",
+     "a": 1.024693402790947,
+     "b": 0.9990004426728414,
+     "diff": 0.02569296011810561,
+     "ci": 0.03490141179380848,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "kaleci",
+   "name": "Çizgi kalecisi: yüksek − derin hat",
+   "checks": [
+    {
+     "key": "gkOneFaced",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkBehindLost",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "gkOneFaced",
+     "label": "Karşı karşıya pozisyon",
+     "a": 1.4166666666666667,
+     "b": 0.685,
+     "diff": 0.7316666666666667,
+     "ci": 0.11124576708238743,
+     "n": 600
+    },
+    {
+     "key": "gkBehindLost",
+     "label": "Arkaya atılan topa forvetin ulaşması",
+     "a": 1.98,
+     "b": 0.7683333333333333,
+     "diff": 1.2116666666666667,
+     "ci": 0.13167650818724025,
+     "n": 600
+    },
+    {
+     "key": "gkRush",
+     "label": "Arkaya atılan topa çıkış",
+     "a": 0.9383333333333334,
+     "b": 0.07833333333333334,
+     "diff": 0.86,
+     "ci": 0.08539562556646327,
+     "n": 600
+    },
+    {
+     "key": "gkRushOutside",
+     "label": "Ceza sahası dışında süpürme",
+     "a": 0.305,
+     "b": 0.0016666666666666668,
+     "diff": 0.30333333333333334,
+     "ci": 0.044443697675046884,
+     "n": 600
+    },
+    {
+     "key": "gkRushWon",
+     "label": "Arkaya atılan topa kalecinin ulaşması",
+     "a": 0.43166666666666664,
+     "b": 0.03166666666666667,
+     "diff": 0.4,
+     "ci": 0.05332217468130365,
+     "n": 600
+    },
+    {
+     "key": "gkRushBeaten",
+     "label": "Çıkıp açıkta kalma",
+     "a": 0.44,
+     "b": 0.03833333333333333,
+     "diff": 0.40166666666666667,
+     "ci": 0.05492173612394694,
+     "n": 600
+    },
+    {
+     "key": "gkRushFoul",
+     "label": "Kalecinin faulü (çıkışta / karşı karşıya)",
+     "a": 0.075,
+     "b": 0.008333333333333333,
+     "diff": 0.06666666666666667,
+     "ci": 0.023876265467622795,
+     "n": 600
+    },
+    {
+     "key": "gkCards",
+     "label": "Kalecinin kartı (sarı + 2 × kırmızı)",
+     "a": 0.06333333333333334,
+     "b": 0.006666666666666667,
+     "diff": 0.056666666666666664,
+     "ci": 0.025340075253200877,
+     "n": 600
+    },
+    {
+     "key": "gkClaim",
+     "label": "Yüksek topa çıkıp tutma denemesi",
+     "a": 1.2516666666666667,
+     "b": 1.1566666666666667,
+     "diff": 0.095,
+     "ci": 0.09416672801766911,
+     "n": 600
+    },
+    {
+     "key": "gkClaimOk",
+     "label": "Başarılı tutma",
+     "a": 1.135,
+     "b": 1.05,
+     "diff": 0.085,
+     "ci": 0.09017034926447512,
+     "n": 600
+    },
+    {
+     "key": "gkPunch",
+     "label": "Yumruk",
+     "a": 0.215,
+     "b": 0.19833333333333333,
+     "diff": 0.016666666666666666,
+     "ci": 0.039209996870344696,
+     "n": 600
+    },
+    {
+     "key": "gkPunchOk",
+     "label": "Başarılı yumruk",
+     "a": 0.185,
+     "b": 0.17333333333333334,
+     "diff": 0.011666666666666667,
+     "ci": 0.03797541414377989,
+     "n": 600
+    },
+    {
+     "key": "gkStay",
+     "label": "Yüksek topta çizgide kalma",
+     "a": 7.705,
+     "b": 6.865,
+     "diff": 0.84,
+     "ci": 0.2992278145261361,
+     "n": 600
+    },
+    {
+     "key": "gkMiss",
+     "label": "Yüksek topta ıska",
+     "a": 0.14666666666666667,
+     "b": 0.13166666666666665,
+     "diff": 0.015,
+     "ci": 0.031164872210191645,
+     "n": 600
+    },
+    {
+     "key": "gkComeShare",
+     "label": "Yüksek topa çıkma payı",
+     "a": 0.16032403721237082,
+     "b": 0.16819184409054153,
+     "diff": -0.00786780687817076,
+     "ci": 0.013129725813279829,
+     "n": 598
+    },
+    {
+     "key": "gkOneClose",
+     "label": "Karşı karşıyada açıyı kapatma",
+     "a": 0.575,
+     "b": 0.16833333333333333,
+     "diff": 0.4066666666666667,
+     "ci": 0.0667447324788329,
+     "n": 600
+    },
+    {
+     "key": "gkOneCloseShare",
+     "label": "Karşı karşıyada açıyı kapatma payı",
+     "a": 0.4012910798122065,
+     "b": 0.22042253521126765,
+     "diff": 0.18086854460093899,
+     "ci": 0.0579042064969942,
+     "n": 213
+    },
+    {
+     "key": "gkOneRounded",
+     "label": "Çalımlanma",
+     "a": 0.055,
+     "b": 0.02,
+     "diff": 0.035,
+     "ci": 0.021254821967557517,
+     "n": 600
+    },
+    {
+     "key": "gkOneGoal",
+     "label": "Karşı karşıyadan yenen gol",
+     "a": 0.5816666666666667,
+     "b": 0.145,
+     "diff": 0.43666666666666665,
+     "ci": 0.06519084071574581,
+     "n": 600
+    },
+    {
+     "key": "gkBackRecv",
+     "label": "Kalecinin aldığı geri pas",
+     "a": 1.3,
+     "b": 1.2116666666666667,
+     "diff": 0.08833333333333333,
+     "ci": 0.12485133852542243,
+     "n": 600
+    },
+    {
+     "key": "gkBuildShort",
+     "label": "Kalecinin kısa kurma pası",
+     "a": 6.558333333333334,
+     "b": 6.338333333333333,
+     "diff": 0.22,
+     "ci": 0.2509343249474632,
+     "n": 600
+    },
+    {
+     "key": "gkBuildShortOk",
+     "label": "İsabetli kısa kurma pası",
+     "a": 6.1883333333333335,
+     "b": 5.951666666666667,
+     "diff": 0.23666666666666666,
+     "ci": 0.24418647274285873,
+     "n": 600
+    },
+    {
+     "key": "gkKickLong",
+     "label": "Kalecinin uzun vuruşu",
+     "a": 3.1733333333333333,
+     "b": 2.895,
+     "diff": 0.2783333333333333,
+     "ci": 0.16780992663841413,
+     "n": 600
+    },
+    {
+     "key": "gkShortShare",
+     "label": "Kalecinin kısa kurma payı",
+     "a": 0.678775077532733,
+     "b": 0.6851312403268678,
+     "diff": -0.006356162794133921,
+     "ci": 0.014253558338534828,
+     "n": 600
+    },
+    {
+     "key": "gkKeeperPass",
+     "label": "Kalecinin bütün pasları",
+     "a": 9.731666666666667,
+     "b": 9.233333333333333,
+     "diff": 0.49833333333333335,
+     "ci": 0.3153226470192757,
+     "n": 600
+    },
+    {
+     "key": "ownThirdPass",
+     "label": "Kendi üçüncü bölgede pas",
+     "a": 146.56333333333333,
+     "b": 142.07666666666665,
+     "diff": 4.486666666666666,
+     "ci": 1.6530711317030624,
+     "n": 600
+    },
+    {
+     "key": "ownThirdPassOk",
+     "label": "Kendi üçüncü bölgede isabetli pas",
+     "a": 122.21166666666667,
+     "b": 118.535,
+     "diff": 3.6766666666666667,
+     "ci": 1.5198605291039142,
+     "n": 600
+    },
+    {
+     "key": "buildLost",
+     "label": "Kendi üçüncü bölgede top kaybı",
+     "a": 6.505,
+     "b": 6.35,
+     "diff": 0.155,
+     "ci": 0.2829599064708739,
+     "n": 600
+    },
+    {
+     "key": "gkQuick",
+     "label": "Hızlı oyuna sokma",
+     "a": 0.65,
+     "b": 0.525,
+     "diff": 0.125,
+     "ci": 0.07085045424695989,
+     "n": 600
+    },
+    {
+     "key": "gkQuickOk",
+     "label": "İsabetli hızlı oyuna sokma",
+     "a": 0.5383333333333333,
+     "b": 0.42833333333333334,
+     "diff": 0.11,
+     "ci": 0.06295087307338279,
+     "n": 600
+    },
+    {
+     "key": "gkQuickBox",
+     "label": "Hızlı başlatmadan ceza sahasına giriş",
+     "a": 0.03333333333333333,
+     "b": 0.03166666666666667,
+     "diff": 0.0016666666666666668,
+     "ci": 0.019886489048355827,
+     "n": 600
+    },
+    {
+     "key": "gkQuickShot",
+     "label": "Hızlı başlatmadan şut",
+     "a": 0.03666666666666667,
+     "b": 0.025,
+     "diff": 0.011666666666666667,
+     "ci": 0.01986497753815379,
+     "n": 600
+    },
+    {
+     "key": "gkSlow",
+     "label": "Yavaş başlatma",
+     "a": 2.82,
+     "b": 2.6816666666666666,
+     "diff": 0.13833333333333334,
+     "ci": 0.16675562035743732,
+     "n": 600
+    },
+    {
+     "key": "gkSaves",
+     "label": "Kurtarış",
+     "a": 3.12,
+     "b": 3.078333333333333,
+     "diff": 0.041666666666666664,
+     "ci": 0.19534333980040836,
+     "n": 600
+    },
+    {
+     "key": "goalClose",
+     "label": "Yenen gol: yakın şut",
+     "a": 0.40166666666666667,
+     "b": 0.4583333333333333,
+     "diff": -0.056666666666666664,
+     "ci": 0.07148489684346249,
+     "n": 600
+    },
+    {
+     "key": "goalLong",
+     "label": "Yenen gol: uzak şut",
+     "a": 0.058333333333333334,
+     "b": 0.08,
+     "diff": -0.021666666666666667,
+     "ci": 0.027493690748561707,
+     "n": 600
+    },
+    {
+     "key": "goalHeader",
+     "label": "Yenen gol: kafa (orta / duran top)",
+     "a": 0.23833333333333334,
+     "b": 0.19166666666666668,
+     "diff": 0.04666666666666667,
+     "ci": 0.05438340336266078,
+     "n": 600
+    },
+    {
+     "key": "goalOne",
+     "label": "Yenen gol: karşı karşıya (ara pası)",
+     "a": 0.5816666666666667,
+     "b": 0.145,
+     "diff": 0.43666666666666665,
+     "ci": 0.06519084071574581,
+     "n": 600
+    },
+    {
+     "key": "goalFree",
+     "label": "Yenen gol: serbest vuruş",
+     "a": 0.03166666666666667,
+     "b": 0.045,
+     "diff": -0.013333333333333334,
+     "ci": 0.020649864101367293,
+     "n": 600
+    },
+    {
+     "key": "goalPen",
+     "label": "Yenen gol: penaltı",
+     "a": 0.11833333333333333,
+     "b": 0.08166666666666667,
+     "diff": 0.03666666666666667,
+     "ci": 0.033532130179955516,
+     "n": 600
+    },
+    {
+     "key": "goalBuildErr",
+     "label": "Yenen gol: kurma hatası (kendi üçüncü bölgede kayıp)",
+     "a": 0.18166666666666667,
+     "b": 0.13,
+     "diff": 0.051666666666666666,
+     "ci": 0.04075587422226221,
+     "n": 600
+    },
+    {
+     "key": "goalStranded",
+     "label": "Yenen gol: kaleci açıkta / aşıldı",
+     "a": 0.285,
+     "b": 0.04666666666666667,
+     "diff": 0.23833333333333334,
+     "ci": 0.04299199072997628,
+     "n": 600
+    },
+    {
+     "key": "teamConceded",
+     "label": "Takım: yenen gol",
+     "a": 1.43,
+     "b": 1.0016666666666667,
+     "diff": 0.42833333333333334,
+     "ci": 0.12193204304043638,
+     "n": 600
+    },
+    {
+     "key": "oppXg",
+     "label": "Rakip: xG",
+     "a": 1.4018038378252213,
+     "b": 0.9990004426728414,
+     "diff": 0.4028033951523783,
+     "ci": 0.05403985297580094,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "kaleci",
+   "name": "Süpürücü: yüksek − derin hat",
+   "checks": [
+    {
+     "key": "gkRush",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkRushOutside",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkComeShare",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "gkRush",
+     "label": "Arkaya atılan topa çıkış",
+     "a": 2.0555555555555554,
+     "b": 0.42777777777777776,
+     "diff": 1.6277777777777778,
+     "ci": 0.12262281914610992,
+     "n": 720
+    },
+    {
+     "key": "gkRushOutside",
+     "label": "Ceza sahası dışında süpürme",
+     "a": 0.7222222222222222,
+     "b": 0.015277777777777777,
+     "diff": 0.7069444444444445,
+     "ci": 0.06487542195473171,
+     "n": 720
+    },
+    {
+     "key": "gkComeShare",
+     "label": "Yüksek topa çıkma payı",
+     "a": 0.19785190449243356,
+     "b": 0.16450127099681974,
+     "diff": 0.03335063349561383,
+     "ci": 0.0130068912900364,
+     "n": 716
+    },
+    {
+     "key": "gkRushWon",
+     "label": "Arkaya atılan topa kalecinin ulaşması",
+     "a": 1.0472222222222223,
+     "b": 0.23472222222222222,
+     "diff": 0.8125,
+     "ci": 0.07949970453512001,
+     "n": 720
+    },
+    {
+     "key": "gkBehindLost",
+     "label": "Arkaya atılan topa forvetin ulaşması",
+     "a": 1.3805555555555555,
+     "b": 0.5583333333333333,
+     "diff": 0.8222222222222222,
+     "ci": 0.10175377468822096,
+     "n": 720
+    },
+    {
+     "key": "gkRushBeaten",
+     "label": "Çıkıp açıkta kalma",
+     "a": 0.8930555555555556,
+     "b": 0.16944444444444445,
+     "diff": 0.7236111111111111,
+     "ci": 0.07800670547353042,
+     "n": 720
+    },
+    {
+     "key": "gkRushFoul",
+     "label": "Kalecinin faulü (çıkışta / karşı karşıya)",
+     "a": 0.11527777777777778,
+     "b": 0.029166666666666667,
+     "diff": 0.08611111111111111,
+     "ci": 0.025064979856354138,
+     "n": 720
+    },
+    {
+     "key": "gkCards",
+     "label": "Kalecinin kartı (sarı + 2 × kırmızı)",
+     "a": 0.10555555555555556,
+     "b": 0.02361111111111111,
+     "diff": 0.08194444444444444,
+     "ci": 0.029360506650578818,
+     "n": 720
+    },
+    {
+     "key": "gkClaim",
+     "label": "Yüksek topa çıkıp tutma denemesi",
+     "a": 1.5027777777777778,
+     "b": 1.1375,
+     "diff": 0.36527777777777776,
+     "ci": 0.0994556284605694,
+     "n": 720
+    },
+    {
+     "key": "gkClaimOk",
+     "label": "Başarılı tutma",
+     "a": 1.3472222222222223,
+     "b": 1.0319444444444446,
+     "diff": 0.31527777777777777,
+     "ci": 0.09497093226025224,
+     "n": 720
+    },
+    {
+     "key": "gkPunch",
+     "label": "Yumruk",
+     "a": 0.2569444444444444,
+     "b": 0.21805555555555556,
+     "diff": 0.03888888888888889,
+     "ci": 0.041751987850881384,
+     "n": 720
+    },
+    {
+     "key": "gkPunchOk",
+     "label": "Başarılı yumruk",
+     "a": 0.23055555555555557,
+     "b": 0.19305555555555556,
+     "diff": 0.0375,
+     "ci": 0.038906947205797085,
+     "n": 720
+    },
+    {
+     "key": "gkStay",
+     "label": "Yüksek topta çizgide kalma",
+     "a": 7.4375,
+     "b": 6.958333333333333,
+     "diff": 0.4791666666666667,
+     "ci": 0.27603344086815845,
+     "n": 720
+    },
+    {
+     "key": "gkMiss",
+     "label": "Yüksek topta ıska",
+     "a": 0.18194444444444444,
+     "b": 0.13055555555555556,
+     "diff": 0.05138888888888889,
+     "ci": 0.03119064985157318,
+     "n": 720
+    },
+    {
+     "key": "gkOneFaced",
+     "label": "Karşı karşıya pozisyon",
+     "a": 0.36527777777777776,
+     "b": 0.35,
+     "diff": 0.015277777777777777,
+     "ci": 0.06299905680099654,
+     "n": 720
+    },
+    {
+     "key": "gkOneClose",
+     "label": "Karşı karşıyada açıyı kapatma",
+     "a": 0.2513888888888889,
+     "b": 0.2013888888888889,
+     "diff": 0.05,
+     "ci": 0.04704128726410516,
+     "n": 720
+    },
+    {
+     "key": "gkOneCloseShare",
+     "label": "Karşı karşıyada açıyı kapatma payı",
+     "a": 0.6807511737089201,
+     "b": 0.5434272300469483,
+     "diff": 0.13732394366197184,
+     "ci": 0.11500967053323399,
+     "n": 71
+    },
+    {
+     "key": "gkOneRounded",
+     "label": "Çalımlanma",
+     "a": 0.02361111111111111,
+     "b": 0.030555555555555555,
+     "diff": -0.006944444444444444,
+     "ci": 0.014661021371550826,
+     "n": 720
+    },
+    {
+     "key": "gkOneGoal",
+     "label": "Karşı karşıyadan yenen gol",
+     "a": 0.5222222222222223,
+     "b": 0.1486111111111111,
+     "diff": 0.3736111111111111,
+     "ci": 0.059088715724760134,
+     "n": 720
+    },
+    {
+     "key": "gkBackRecv",
+     "label": "Kalecinin aldığı geri pas",
+     "a": 1.2458333333333333,
+     "b": 1.2375,
+     "diff": 0.008333333333333333,
+     "ci": 0.1131721282538528,
+     "n": 720
+    },
+    {
+     "key": "gkBuildShort",
+     "label": "Kalecinin kısa kurma pası",
+     "a": 8.431944444444444,
+     "b": 8.061111111111112,
+     "diff": 0.37083333333333335,
+     "ci": 0.28244205167789566,
+     "n": 720
+    },
+    {
+     "key": "gkBuildShortOk",
+     "label": "İsabetli kısa kurma pası",
+     "a": 7.913888888888889,
+     "b": 7.579166666666667,
+     "diff": 0.3347222222222222,
+     "ci": 0.2761764848355344,
+     "n": 720
+    },
+    {
+     "key": "gkKickLong",
+     "label": "Kalecinin uzun vuruşu",
+     "a": 1.4111111111111112,
+     "b": 1.4,
+     "diff": 0.011111111111111112,
+     "ci": 0.10451200266578914,
+     "n": 720
+    },
+    {
+     "key": "gkShortShare",
+     "label": "Kalecinin kısa kurma payı",
+     "a": 0.8571427905262516,
+     "b": 0.8510109842237042,
+     "diff": 0.006131806302547656,
+     "ci": 0.010931265123254106,
+     "n": 720
+    },
+    {
+     "key": "gkKeeperPass",
+     "label": "Kalecinin bütün pasları",
+     "a": 9.843055555555555,
+     "b": 9.46111111111111,
+     "diff": 0.3819444444444444,
+     "ci": 0.3084145960748233,
+     "n": 720
+    },
+    {
+     "key": "ownThirdPass",
+     "label": "Kendi üçüncü bölgede pas",
+     "a": 149.45416666666668,
+     "b": 144.9013888888889,
+     "diff": 4.552777777777778,
+     "ci": 1.5373808109499172,
+     "n": 720
+    },
+    {
+     "key": "ownThirdPassOk",
+     "label": "Kendi üçüncü bölgede isabetli pas",
+     "a": 125.16944444444445,
+     "b": 121.73333333333333,
+     "diff": 3.436111111111111,
+     "ci": 1.431975261706688,
+     "n": 720
+    },
+    {
+     "key": "buildLost",
+     "label": "Kendi üçüncü bölgede top kaybı",
+     "a": 6.908333333333333,
+     "b": 6.680555555555555,
+     "diff": 0.22777777777777777,
+     "ci": 0.26880047601937035,
+     "n": 720
+    },
+    {
+     "key": "gkQuick",
+     "label": "Hızlı oyuna sokma",
+     "a": 0.425,
+     "b": 0.38472222222222224,
+     "diff": 0.04027777777777778,
+     "ci": 0.050069785903236415,
+     "n": 720
+    },
+    {
+     "key": "gkQuickOk",
+     "label": "İsabetli hızlı oyuna sokma",
+     "a": 0.3375,
+     "b": 0.3194444444444444,
+     "diff": 0.018055555555555554,
+     "ci": 0.046610650264825276,
+     "n": 720
+    },
+    {
+     "key": "gkQuickBox",
+     "label": "Hızlı başlatmadan ceza sahasına giriş",
+     "a": 0.018055555555555554,
+     "b": 0.022222222222222223,
+     "diff": -0.004166666666666667,
+     "ci": 0.014151637832621975,
+     "n": 720
+    },
+    {
+     "key": "gkQuickShot",
+     "label": "Hızlı başlatmadan şut",
+     "a": 0.019444444444444445,
+     "b": 0.020833333333333332,
+     "diff": -0.001388888888888889,
+     "ci": 0.014154550741175883,
+     "n": 720
+    },
+    {
+     "key": "gkSlow",
+     "label": "Yavaş başlatma",
+     "a": 3.213888888888889,
+     "b": 2.8958333333333335,
+     "diff": 0.31805555555555554,
+     "ci": 0.1653015847298978,
+     "n": 720
+    },
+    {
+     "key": "gkSaves",
+     "label": "Kurtarış",
+     "a": 2.8513888888888888,
+     "b": 2.9375,
+     "diff": -0.08611111111111111,
+     "ci": 0.1708752033475845,
+     "n": 720
+    },
+    {
+     "key": "goalClose",
+     "label": "Yenen gol: yakın şut",
+     "a": 0.40694444444444444,
+     "b": 0.4083333333333333,
+     "diff": -0.001388888888888889,
+     "ci": 0.06498019063307751,
+     "n": 720
+    },
+    {
+     "key": "goalLong",
+     "label": "Yenen gol: uzak şut",
+     "a": 0.043055555555555555,
+     "b": 0.07361111111111111,
+     "diff": -0.030555555555555555,
+     "ci": 0.023643020335481067,
+     "n": 720
+    },
+    {
+     "key": "goalHeader",
+     "label": "Yenen gol: kafa (orta / duran top)",
+     "a": 0.24444444444444444,
+     "b": 0.2222222222222222,
+     "diff": 0.022222222222222223,
+     "ci": 0.046680583099877875,
+     "n": 720
+    },
+    {
+     "key": "goalOne",
+     "label": "Yenen gol: karşı karşıya (ara pası)",
+     "a": 0.5222222222222223,
+     "b": 0.1486111111111111,
+     "diff": 0.3736111111111111,
+     "ci": 0.059088715724760134,
+     "n": 720
+    },
+    {
+     "key": "goalFree",
+     "label": "Yenen gol: serbest vuruş",
+     "a": 0.04722222222222222,
+     "b": 0.04583333333333333,
+     "diff": 0.001388888888888889,
+     "ci": 0.021275773158642344,
+     "n": 720
+    },
+    {
+     "key": "goalPen",
+     "label": "Yenen gol: penaltı",
+     "a": 0.10138888888888889,
+     "b": 0.11666666666666667,
+     "diff": -0.015277777777777777,
+     "ci": 0.030919834363116277,
+     "n": 720
+    },
+    {
+     "key": "goalBuildErr",
+     "label": "Yenen gol: kurma hatası (kendi üçüncü bölgede kayıp)",
+     "a": 0.1638888888888889,
+     "b": 0.14444444444444443,
+     "diff": 0.019444444444444445,
+     "ci": 0.03771967110335658,
+     "n": 720
+    },
+    {
+     "key": "goalStranded",
+     "label": "Yenen gol: kaleci açıkta / aşıldı",
+     "a": 0.46944444444444444,
+     "b": 0.11388888888888889,
+     "diff": 0.35555555555555557,
+     "ci": 0.05482024528949576,
+     "n": 720
+    },
+    {
+     "key": "teamConceded",
+     "label": "Takım: yenen gol",
+     "a": 1.3652777777777778,
+     "b": 1.0152777777777777,
+     "diff": 0.35,
+     "ci": 0.10661698831563589,
+     "n": 720
+    },
+    {
+     "key": "oppXg",
+     "label": "Rakip: xG",
+     "a": 1.3356633900369466,
+     "b": 1.025382532546395,
+     "diff": 0.310280857490552,
+     "ci": 0.05020135141865847,
+     "n": 720
+    }
+   ]
+  },
+  {
+   "group": "kaleci-özellik",
+   "name": "Kaleden çıkış: 16 − 6 (yalnız bu özellik)",
+   "checks": [
+    {
+     "key": "gkRush",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkRushWon",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "gkRush",
+     "label": "Arkaya atılan topa çıkış",
+     "a": 0.5466666666666666,
+     "b": 0.16,
+     "diff": 0.38666666666666666,
+     "ci": 0.06031061477159101,
+     "n": 600
+    },
+    {
+     "key": "gkRushWon",
+     "label": "Arkaya atılan topa kalecinin ulaşması",
+     "a": 0.34833333333333333,
+     "b": 0.06,
+     "diff": 0.28833333333333333,
+     "ci": 0.04519789508266459,
+     "n": 600
+    },
+    {
+     "key": "teamConceded",
+     "label": "Takım: yenen gol",
+     "a": 1.0033333333333334,
+     "b": 1.0683333333333334,
+     "diff": -0.065,
+     "ci": 0.05760674792755707,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "kaleci-özellik",
+   "name": "Alan hakimiyeti: 16 − 6 (yalnız bu özellik)",
+   "checks": [
+    {
+     "key": "gkComeShare",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "gkComeShare",
+     "label": "Yüksek topa çıkma payı",
+     "a": 0.19952061856106038,
+     "b": 0.1472744828334256,
+     "diff": 0.052246135727634764,
+     "ci": 0.008690461791031941,
+     "n": 599
+    },
+    {
+     "key": "teamConceded",
+     "label": "Takım: yenen gol",
+     "a": 1.005,
+     "b": 1.0466666666666666,
+     "diff": -0.041666666666666664,
+     "ci": 0.05450757793812156,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "kaleci-özellik",
+   "name": "Top tutma: 16 − 6 (yalnız bu özellik)",
+   "checks": [
+    {
+     "key": "gkClaimOkShare",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkPunchShare",
+     "sign": -1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "gkClaimOkShare",
+     "label": "Tutma başarısı",
+     "a": 0.9724118316268487,
+     "b": 0.7994880546075084,
+     "diff": 0.17292377701934017,
+     "ci": 0.03994198394704485,
+     "n": 293
+    },
+    {
+     "key": "gkPunchShare",
+     "label": "Çıkışta yumruk payı",
+     "a": 0.02362055933484505,
+     "b": 0.5095616024187452,
+     "diff": -0.48594104308390007,
+     "ci": 0.038817281837450104,
+     "n": 441
+    },
+    {
+     "key": "teamConceded",
+     "label": "Takım: yenen gol",
+     "a": 1.01,
+     "b": 1.125,
+     "diff": -0.115,
+     "ci": 0.06547483563385169,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "kaleci-özellik",
+   "name": "Karşı karşıya: 16 − 6 (yalnız bu özellik)",
+   "checks": [
+    {
+     "key": "gkOneGoalShare",
+     "sign": -1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "gkOneGoalShare",
+     "label": "Karşı karşıya pozisyonların gole dönme payı",
+     "a": 0.38490350576681515,
+     "b": 0.4566204179513533,
+     "diff": -0.07171691218453807,
+     "ci": 0.024908312137903822,
+     "n": 417
+    },
+    {
+     "key": "teamConceded",
+     "label": "Takım: yenen gol",
+     "a": 1.385,
+     "b": 1.4766666666666666,
+     "diff": -0.09166666666666666,
+     "ci": 0.04287248415916784,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "kaleci-özellik",
+   "name": "Ayakla oyun: 16 − 6 (yalnız bu özellik)",
+   "checks": [
+    {
+     "key": "gkShortShare",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "gkShortShare",
+     "label": "Kalecinin kısa kurma payı",
+     "a": 0.8177177664326652,
+     "b": 0.6495364177903008,
+     "diff": 0.1681813486423646,
+     "ci": 0.012593435813897427,
+     "n": 599
+    },
+    {
+     "key": "teamConceded",
+     "label": "Takım: yenen gol",
+     "a": 1.1416666666666666,
+     "b": 1.0433333333333332,
+     "diff": 0.09833333333333333,
+     "ci": 0.07689665819494859,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "kaleci-özellik",
+   "name": "Top dağıtımı: 16 − 6 (yalnız bu özellik)",
+   "checks": [
+    {
+     "key": "gkQuickShare",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkQuickOk",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "gkQuickShare",
+     "label": "Hızlı oyuna sokma payı",
+     "a": 0.28162444790351754,
+     "b": 0.13429806627481047,
+     "diff": 0.1473263816287074,
+     "ci": 0.02311097276494267,
+     "n": 559
+    },
+    {
+     "key": "gkQuickOk",
+     "label": "İsabetli hızlı oyuna sokma",
+     "a": 0.8633333333333333,
+     "b": 0.33166666666666667,
+     "diff": 0.5316666666666666,
+     "ci": 0.07335385148279787,
+     "n": 600
+    },
+    {
+     "key": "teamConceded",
+     "label": "Takım: yenen gol",
+     "a": 1.1183333333333334,
+     "b": 1.0533333333333332,
+     "diff": 0.065,
+     "ci": 0.08273985123717037,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "kaleci-özellik",
+   "name": "Refleks: 16 − 6 (yalnız bu özellik)",
+   "checks": [
+    {
+     "key": "gkSaveShare",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "gkSaveShare",
+     "label": "Kurtarış payı (kurtarış / isabetli şut)",
+     "a": 0.7623471002128495,
+     "b": 0.7113392249364716,
+     "diff": 0.051007875276377845,
+     "ci": 0.011584640775061073,
+     "n": 581
+    },
+    {
+     "key": "teamConceded",
+     "label": "Takım: yenen gol",
+     "a": 1.0066666666666666,
+     "b": 1.205,
+     "diff": -0.19833333333333333,
+     "ci": 0.04775980518082943,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "aşırtma",
+   "name": "Aşırtmacı takım: çıkan rakip kaleci − çizgide kalan",
+   "checks": [
+    {
+     "key": "oppChipShare",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "oppChipGoalShare",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "oppChipShare",
+     "label": "Karşı karşıya pozisyonda aşırtma payı",
+     "a": 0.3673870333988213,
+     "b": 0.2510860074219603,
+     "diff": 0.11630102597686084,
+     "ci": 0.03350726848766865,
+     "n": 509
+    },
+    {
+     "key": "oppChipGoalShare",
+     "label": "Aşırtmanın gole dönme payı",
+     "a": 0.4612403100775194,
+     "b": 0.3827519379844961,
+     "diff": 0.07848837209302326,
+     "ci": 0.05896654332884831,
+     "n": 172
+    },
+    {
+     "key": "oppOneFaced",
+     "label": "Rakip kaleci: karşı karşıya pozisyon",
+     "a": 0.6825,
+     "b": 1.9625,
+     "diff": -1.28,
+     "ci": 0.08717003104236329,
+     "n": 1200
+    },
+    {
+     "key": "oppChip",
+     "label": "Rakip kaleci: aşırtma",
+     "a": 0.2525,
+     "b": 0.5183333333333333,
+     "diff": -0.2658333333333333,
+     "ci": 0.044215085780566925,
+     "n": 1200
+    },
+    {
+     "key": "oppChipGoal",
+     "label": "Rakip kaleci: aşırtmadan yenen gol",
+     "a": 0.11833333333333333,
+     "b": 0.19416666666666665,
+     "diff": -0.07583333333333334,
+     "ci": 0.027249321975821417,
+     "n": 1200
+    },
+    {
+     "key": "teamGoals",
+     "label": "Takım: atılan gol",
+     "a": 1.8608333333333333,
+     "b": 1.8925,
+     "diff": -0.03166666666666667,
+     "ci": 0.08663045027171638,
+     "n": 1200
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "cutsInside",
+   "checks": [
+    {
+     "key": "centralShare",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "cross",
+     "sign": -1,
+     "verdict": "works"
+    },
+    {
+     "key": "shot",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "centralShare",
+     "label": "Son üçte birde merkezde topla buluşma payı",
+     "a": 0.4872738557175643,
+     "b": 0.43952505158647587,
+     "diff": 0.04774880413108927,
+     "ci": 0.012741317130987345,
+     "n": 599
+    },
+    {
+     "key": "cross",
+     "label": "Orta",
+     "a": 1.9512353158710691,
+     "b": 3.164346737670607,
+     "diff": -1.213111421799538,
+     "ci": 0.1546130531149457,
+     "n": 600
+    },
+    {
+     "key": "shot",
+     "label": "Şut",
+     "a": 2.2883600292832953,
+     "b": 1.8888910466262578,
+     "diff": 0.3994689826570364,
+     "ci": 0.14585069436991274,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "hugsLine",
+   "checks": [
+    {
+     "key": "cross",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "byline",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "centralShare",
+     "sign": -1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "cross",
+     "label": "Orta",
+     "a": 3.8494238879303113,
+     "b": 3.164346737670607,
+     "diff": 0.6850771502597027,
+     "ci": 0.16458064259786037,
+     "n": 600
+    },
+    {
+     "key": "byline",
+     "label": "Çizgiden orta",
+     "a": 2.76983542993535,
+     "b": 2.3283257278024263,
+     "diff": 0.4415097021329281,
+     "ci": 0.13853444694685843,
+     "n": 600
+    },
+    {
+     "key": "centralShare",
+     "label": "Son üçte birde merkezde topla buluşma payı",
+     "a": 0.4168123689017986,
+     "b": 0.43952505158647587,
+     "diff": -0.022712682684676674,
+     "ci": 0.012351381020640933,
+     "n": 599
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "runsBehind",
+   "checks": [
+    {
+     "key": "run",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "runOk",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "offside",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "run",
+     "label": "Arkaya koşu (ara pası hedefi)",
+     "a": 2.0721794937058933,
+     "b": 1.7452727188735806,
+     "diff": 0.3269067748323141,
+     "ci": 0.07842604170575307,
+     "n": 600
+    },
+    {
+     "key": "runOk",
+     "label": "Arkada top alma",
+     "a": 0.37655316852102244,
+     "b": 0.2941467061639932,
+     "diff": 0.0824064623570293,
+     "ci": 0.035421099351912476,
+     "n": 600
+    },
+    {
+     "key": "offside",
+     "label": "Ofsayt",
+     "a": 0.3224594046349416,
+     "b": 0.2745439316798616,
+     "diff": 0.047915472955079995,
+     "ci": 0.03638634123474737,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "backToGoal",
+   "checks": [
+    {
+     "key": "longRecv",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "aerial",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "longRecv",
+     "label": "Uzun topun hedefi olma",
+     "a": 9.106309592262496,
+     "b": 7.3312260189554275,
+     "diff": 1.775083573307066,
+     "ci": 0.22730088602957324,
+     "n": 600
+    },
+    {
+     "key": "aerial",
+     "label": "Hava topu mücadelesi",
+     "a": 13.451656676241992,
+     "b": 11.2128165970459,
+     "diff": 2.2388400791960943,
+     "ci": 0.26233052143836877,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "shootsFromDistance",
+   "checks": [
+    {
+     "key": "longShot",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "longShot",
+     "label": "Uzak şut",
+     "a": 0.6042910231795983,
+     "b": 0.3827864346219865,
+     "diff": 0.22150458855761182,
+     "ci": 0.0551984877142088,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "shootsEarly",
+   "checks": [
+    {
+     "key": "shot",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "shot",
+     "label": "Şut",
+     "a": 3.198497453433151,
+     "b": 2.9408928313315985,
+     "diff": 0.2576046221015517,
+     "ci": 0.1091302488750672,
+     "n": 600
+    },
+    {
+     "key": "conversion",
+     "label": "Gole çevirme (gol / şut)",
+     "a": 0.11903294336090046,
+     "b": 0.11206360843457629,
+     "diff": 0.006969334926324176,
+     "ci": 0.012099711445615075,
+     "n": 558
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "chipsKeeper",
+   "checks": [
+    {
+     "key": "chip",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "chip",
+     "label": "Aşırtma denemesi",
+     "a": 0.04294919982725148,
+     "b": 0,
+     "diff": 0.04294919982725148,
+     "ci": 0.015547079898294403,
+     "n": 600
+    },
+    {
+     "key": "chipGoal",
+     "label": "Aşırtmayla gol",
+     "a": 0.02295198192877053,
+     "b": 0,
+     "diff": 0.02295198192877053,
+     "ci": 0.011479337390923987,
+     "n": 600
+    },
+    {
+     "key": "oneShot",
+     "label": "Karşı karşıya şut",
+     "a": 0.27009167426284236,
+     "b": 0.2650510350107519,
+     "diff": 0.00504063925209048,
+     "ci": 0.010051786658858718,
+     "n": 600
+    },
+    {
+     "key": "conversion",
+     "label": "Gole çevirme (gol / şut)",
+     "a": 0.11527486229972923,
+     "b": 0.11195647159235093,
+     "diff": 0.0033183907073782745,
+     "ci": 0.005001653875633683,
+     "n": 563
+    },
+    {
+     "key": "goal",
+     "label": "Gol",
+     "a": 0.37426619913509573,
+     "b": 0.36609281735442534,
+     "diff": 0.008173381780670341,
+     "ci": 0.017284019024330143,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "oneTouch",
+   "checks": [
+    {
+     "key": "drib",
+     "sign": -1,
+     "verdict": "works"
+    },
+    {
+     "key": "passOkShare",
+     "sign": 1,
+     "verdict": "weak"
+    }
+   ],
+   "stats": [
+    {
+     "key": "drib",
+     "label": "Topla ilerleme / dripling denemesi",
+     "a": 5.5700294601968965,
+     "b": 6.897371994544258,
+     "diff": -1.3273425343473655,
+     "ci": 0.2312957673424843,
+     "n": 600
+    },
+    {
+     "key": "passOkShare",
+     "label": "Pas isabeti",
+     "a": 0.748200253348912,
+     "b": 0.7467925328765496,
+     "diff": 0.0014077204723622796,
+     "ci": 0.005809471051937026,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "riskyPasses",
+   "checks": [
+    {
+     "key": "thru",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "riskyShare",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "thru",
+     "label": "Ara pası",
+     "a": 2.0924850293359225,
+     "b": 1.605263961537338,
+     "diff": 0.48722106779858393,
+     "ci": 0.11949965768591204,
+     "n": 600
+    },
+    {
+     "key": "riskyShare",
+     "label": "Riskli pas payı",
+     "a": 0.29546012874514826,
+     "b": 0.2896559231266117,
+     "diff": 0.005804205618536277,
+     "ci": 0.0050093166879808864,
+     "n": 600
+    },
+    {
+     "key": "passOkShare",
+     "label": "Pas isabeti",
+     "a": 0.7386820525163005,
+     "b": 0.7467925328765496,
+     "diff": -0.008110480360249119,
+     "ci": 0.005063534840396862,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "dictatesTempo",
+   "checks": [
+    {
+     "key": "passShareTeam",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "passOkShare",
+     "sign": 1,
+     "verdict": "weak"
+    }
+   ],
+   "stats": [
+    {
+     "key": "passShareTeam",
+     "label": "Takım paslarındaki pay",
+     "a": 0.13104437273041242,
+     "b": 0.11515862940481704,
+     "diff": 0.01588574332559553,
+     "ci": 0.0016693313646970781,
+     "n": 600
+    },
+    {
+     "key": "passOkShare",
+     "label": "Pas isabeti",
+     "a": 0.7487122628707785,
+     "b": 0.7467925328765496,
+     "diff": 0.0019197299942282497,
+     "ci": 0.006249943625667163,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "buildsFromBack",
+   "checks": [
+    {
+     "key": "long",
+     "sign": -1,
+     "verdict": "works"
+    },
+    {
+     "key": "passOkShare",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "long",
+     "label": "Uzun top",
+     "a": 4.544368975104993,
+     "b": 6.371494718424557,
+     "diff": -1.8271257433195596,
+     "ci": 0.20039420209727135,
+     "n": 600
+    },
+    {
+     "key": "passOkShare",
+     "label": "Pas isabeti",
+     "a": 0.8101180984989432,
+     "b": 0.7853998612393864,
+     "diff": 0.024718237259557303,
+     "ci": 0.004896152957503847,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "overlaps",
+   "checks": [
+    {
+     "key": "cross",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "final",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "caught",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "cross",
+     "label": "Orta",
+     "a": 2.5210850073255284,
+     "b": 1.9512797293218778,
+     "diff": 0.5698052780036542,
+     "ci": 0.14381669292519839,
+     "n": 600
+    },
+    {
+     "key": "final",
+     "label": "Son iki dilimde topla buluşma",
+     "a": 4.7929556879418085,
+     "b": 4.079908122715895,
+     "diff": 0.7130475652259127,
+     "ci": 0.21840792960668698,
+     "n": 600
+    },
+    {
+     "key": "caught",
+     "label": "Top kaybında açıkta kalma",
+     "a": 20.834174866285824,
+     "b": 4.754169272308355,
+     "diff": 16.080005593977486,
+     "ci": 0.319305796024299,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "lateRuns",
+   "checks": [
+    {
+     "key": "boxRecv",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "boxShot",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "boxRecv",
+     "label": "Ceza sahasında pas alma",
+     "a": 0.38751848183749743,
+     "b": 0.345430111610518,
+     "diff": 0.0420883702269795,
+     "ci": 0.021012678715770474,
+     "n": 600
+    },
+    {
+     "key": "boxShot",
+     "label": "Ceza sahası içi şut",
+     "a": 1.0864065990698817,
+     "b": 0.9347393609315418,
+     "diff": 0.15166723813833996,
+     "ci": 0.04155058209240607,
+     "n": 600
+    },
+    {
+     "key": "final",
+     "label": "Son iki dilimde topla buluşma",
+     "a": 8.016684485404125,
+     "b": 7.995341820798535,
+     "diff": 0.021342664605585385,
+     "ci": 0.07022220291560693,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "tightMarking",
+   "checks": [
+    {
+     "key": "intercept",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "foul",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "intercept",
+     "label": "Pas kesme",
+     "a": 6.613280707907003,
+     "b": 5.597104352528972,
+     "diff": 1.0161763553780305,
+     "ci": 0.2319572205887126,
+     "n": 600
+    },
+    {
+     "key": "foul",
+     "label": "Faul",
+     "a": 0.8478831949858314,
+     "b": 0.7248693349940308,
+     "diff": 0.12301385999180124,
+     "ci": 0.08020444338089835,
+     "n": 600
+    },
+    {
+     "key": "duel",
+     "label": "Driplinge müdahale denemesi",
+     "a": 3.68420166120767,
+     "b": 3.1885320523389953,
+     "diff": 0.495669608868675,
+     "ci": 0.16077992592814694,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "slidingTackles",
+   "checks": [
+    {
+     "key": "duel",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "foul",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "duel",
+     "label": "Driplinge müdahale denemesi",
+     "a": 3.606933216809607,
+     "b": 3.1885320523389953,
+     "diff": 0.4184011644706111,
+     "ci": 0.16236102431953248,
+     "n": 600
+    },
+    {
+     "key": "foul",
+     "label": "Faul",
+     "a": 0.8546204045506732,
+     "b": 0.7248693349940308,
+     "diff": 0.129751069556643,
+     "ci": 0.08251834769309926,
+     "n": 600
+    },
+    {
+     "key": "tackle",
+     "label": "Başarılı müdahale",
+     "a": 2.093539876020982,
+     "b": 1.8302930656342866,
+     "diff": 0.26324681038669573,
+     "ci": 0.11909451886433603,
+     "n": 600
+    },
+    {
+     "key": "tackleShare",
+     "label": "Müdahale başarısı (driplinge karşı)",
+     "a": 0.585824681709638,
+     "b": 0.577409370373972,
+     "diff": 0.008415311335665332,
+     "ci": 0.027002367341221738,
+     "n": 565
+    },
+    {
+     "key": "cards",
+     "label": "Kart (sarı + 2 × kırmızı)",
+     "a": 0.19666666666666666,
+     "b": 0.16166666666666665,
+     "diff": 0.035,
+     "ci": 0.03926879050370447,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "changesDirection",
+   "checks": [
+    {
+     "key": "drib",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "dribOkShare",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "drib",
+     "label": "Topla ilerleme / dripling denemesi",
+     "a": 7.188696062985496,
+     "b": 6.383585626625465,
+     "diff": 0.8051104363600278,
+     "ci": 0.2033650195709868,
+     "n": 600
+    },
+    {
+     "key": "dribOkShare",
+     "label": "Dripling başarısı",
+     "a": 0.4417057672551353,
+     "b": 0.3811334598971017,
+     "diff": 0.060572307358032706,
+     "ci": 0.016596432994678896,
+     "n": 598
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "tightDribble",
+   "checks": [
+    {
+     "key": "dribOkShare",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "dribOkShare",
+     "label": "Dripling başarısı",
+     "a": 0.39235579768347667,
+     "b": 0.3811334598971017,
+     "diff": 0.01122233778637477,
+     "ci": 0.006296381256574669,
+     "n": 598
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "holdsBall",
+   "checks": [
+    {
+     "key": "drib",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "thru",
+     "sign": -1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "drib",
+     "label": "Topla ilerleme / dripling denemesi",
+     "a": 6.902399556269574,
+     "b": 5.859922662393515,
+     "diff": 1.0424768938760596,
+     "ci": 0.3932778996022246,
+     "n": 600
+    },
+    {
+     "key": "thru",
+     "label": "Ara pası",
+     "a": 1.6221174882370029,
+     "b": 1.9174701009623225,
+     "diff": -0.2953526127253175,
+     "ci": 0.11101469089813094,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "switchesPlay",
+   "checks": [
+    {
+     "key": "long",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "long",
+     "label": "Uzun top",
+     "a": 5.820834101794062,
+     "b": 4.4821354924379255,
+     "diff": 1.3386986093561362,
+     "ci": 0.18950135112611452,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "sweeperKeeper",
+   "checks": [
+    {
+     "key": "gkRush",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkRushOutside",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkBehindLost",
+     "sign": -1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "gkRush",
+     "label": "Arkaya atılan topa çıkış",
+     "a": 0.8083333333333333,
+     "b": 0.315,
+     "diff": 0.49333333333333335,
+     "ci": 0.07042284160904791,
+     "n": 600
+    },
+    {
+     "key": "gkRushOutside",
+     "label": "Ceza sahası dışında süpürme",
+     "a": 0.15666666666666668,
+     "b": 0.04833333333333333,
+     "diff": 0.10833333333333334,
+     "ci": 0.02886677770602244,
+     "n": 600
+    },
+    {
+     "key": "gkBehindLost",
+     "label": "Arkaya atılan topa forvetin ulaşması",
+     "a": 0.9383333333333334,
+     "b": 1.1916666666666667,
+     "diff": -0.25333333333333335,
+     "ci": 0.06759766712143045,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "pressesHard",
+   "checks": [
+    {
+     "key": "press",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "highWin",
+     "sign": 1,
+     "verdict": "weak"
+    },
+    {
+     "key": "cond",
+     "sign": -1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "press",
+     "label": "Rakip yarı sahada baskı",
+     "a": 44.15475532166266,
+     "b": 42.1898918027294,
+     "diff": 1.9648635189332557,
+     "ci": 0.5287747898580825,
+     "n": 600
+    },
+    {
+     "key": "highWin",
+     "label": "Rakip yarı sahada top kazanma",
+     "a": 4.674085192691711,
+     "b": 4.552184892980008,
+     "diff": 0.12190029971170321,
+     "ci": 0.149357300741784,
+     "n": 600
+    },
+    {
+     "key": "cond",
+     "label": "Maç sonu kondisyon",
+     "a": 79.7224794979467,
+     "b": 80.90578461761713,
+     "diff": -1.1833051196703677,
+     "ci": 0.1303985886192379,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "staysBack",
+   "checks": [
+    {
+     "key": "final",
+     "sign": -1,
+     "verdict": "works"
+    },
+    {
+     "key": "caught",
+     "sign": -1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "final",
+     "label": "Son iki dilimde topla buluşma",
+     "a": 3.5061796328338946,
+     "b": 4.079908122715895,
+     "diff": -0.5737284898820062,
+     "ci": 0.1902034065310823,
+     "n": 600
+    },
+    {
+     "key": "caught",
+     "label": "Top kaybında açıkta kalma",
+     "a": 4.068693436138751,
+     "b": 4.754169272308355,
+     "diff": -0.6854758361696061,
+     "ci": 0.2068379151621622,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "getsForward",
+   "checks": [
+    {
+     "key": "final",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "caught",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "final",
+     "label": "Son iki dilimde topla buluşma",
+     "a": 4.69286585213938,
+     "b": 4.079908122715895,
+     "diff": 0.6129577294234838,
+     "ci": 0.20865280671705416,
+     "n": 600
+    },
+    {
+     "key": "caught",
+     "label": "Top kaybında açıkta kalma",
+     "a": 20.848084304560512,
+     "b": 4.754169272308355,
+     "diff": 16.09391503225216,
+     "ci": 0.31192398317191083,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "divesIn",
+   "checks": [
+    {
+     "key": "foul",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "cards",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "foul",
+     "label": "Faul",
+     "a": 0.7909387365852727,
+     "b": 0.7248693349940308,
+     "diff": 0.06606940159124179,
+     "ci": 0.032178373117704454,
+     "n": 600
+    },
+    {
+     "key": "cards",
+     "label": "Kart (sarı + 2 × kırmızı)",
+     "a": 0.26666666666666666,
+     "b": 0.16166666666666665,
+     "diff": 0.105,
+     "ci": 0.029312613590839618,
+     "n": 600
+    },
+    {
+     "key": "tackleShare",
+     "label": "Müdahale başarısı (driplinge karşı)",
+     "a": 0.5764553855541723,
+     "b": 0.5753373095227514,
+     "diff": 0.0011180760314209199,
+     "ci": 0.009764185980340104,
+     "n": 577
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "runsWithBall",
+   "checks": [
+    {
+     "key": "drib",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "drib",
+     "label": "Topla ilerleme / dripling denemesi",
+     "a": 8.739168585464235,
+     "b": 6.897371994544258,
+     "diff": 1.8417965909199723,
+     "ci": 0.27368523163641656,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "playsSimple",
+   "checks": [
+    {
+     "key": "passOkShare",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "riskyShare",
+     "sign": -1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "passOkShare",
+     "label": "Pas isabeti",
+     "a": 0.7630730019411083,
+     "b": 0.7467925328765496,
+     "diff": 0.016280469064558763,
+     "ci": 0.005503758683011218,
+     "n": 600
+    },
+    {
+     "key": "riskyShare",
+     "label": "Riskli pas payı",
+     "a": 0.263797403312369,
+     "b": 0.2896559231266117,
+     "diff": -0.025858519814242618,
+     "ci": 0.006501900306732043,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "crossesEarly",
+   "checks": [
+    {
+     "key": "cross",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "bylineShare",
+     "sign": -1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "cross",
+     "label": "Orta",
+     "a": 3.948189622344422,
+     "b": 3.164346737670607,
+     "diff": 0.7838428846738138,
+     "ci": 0.15699641376811294,
+     "n": 600
+    },
+    {
+     "key": "bylineShare",
+     "label": "Ortaların çizgiden (son dilim) açılan payı",
+     "a": 0.6285069675694682,
+     "b": 0.7047059527173168,
+     "diff": -0.07619898514784888,
+     "ci": 0.023331993473358667,
+     "n": 528
+    },
+    {
+     "key": "crossOkShare",
+     "label": "Ortanın ceza sahasına ulaşma payı",
+     "a": 0.4012575781751919,
+     "b": 0.3983713782009238,
+     "diff": 0.002886199974268159,
+     "ci": 0.024311499807755873,
+     "n": 528
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "attacksAerial",
+   "checks": [
+    {
+     "key": "aerial",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "aerialWon",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "aerial",
+     "label": "Hava topu mücadelesi",
+     "a": 12.632215656218449,
+     "b": 11.2128165970459,
+     "diff": 1.419399059172563,
+     "ci": 0.22063914152731906,
+     "n": 600
+    },
+    {
+     "key": "aerialWon",
+     "label": "Kazanılan hava topu",
+     "a": 6.406979297525926,
+     "b": 5.645947043007196,
+     "diff": 0.7610322545187319,
+     "ci": 0.15304343698422554,
+     "n": 600
+    },
+    {
+     "key": "aerialShare",
+     "label": "Kazanılan hava topu payı",
+     "a": 0.5060072779717943,
+     "b": 0.5046533497746996,
+     "diff": 0.001353928197094543,
+     "ci": 0.009067629530208603,
+     "n": 596
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "triesTricks",
+   "checks": [
+    {
+     "key": "drib",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "drib",
+     "label": "Topla ilerleme / dripling denemesi",
+     "a": 7.376246554709871,
+     "b": 6.383585626625465,
+     "diff": 0.9926609280844059,
+     "ci": 0.23662688795562564,
+     "n": 600
+    },
+    {
+     "key": "dribOkShare",
+     "label": "Dripling başarısı",
+     "a": 0.3924304854658948,
+     "b": 0.3811334598971017,
+     "diff": 0.011297025568792725,
+     "ci": 0.01740790395081512,
+     "n": 598
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "placesShots",
+   "checks": [
+    {
+     "key": "onTargetShare",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "onTargetShare",
+     "label": "İsabetli şut payı",
+     "a": 0.40449944766108187,
+     "b": 0.3785648286980437,
+     "diff": 0.02593461896303814,
+     "ci": 0.010256552626955797,
+     "n": 563
+    },
+    {
+     "key": "conversion",
+     "label": "Gole çevirme (gol / şut)",
+     "a": 0.11781792807547704,
+     "b": 0.11195647159235093,
+     "diff": 0.00586145648312611,
+     "ci": 0.008036435861084313,
+     "n": 563
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "powerShots",
+   "checks": [
+    {
+     "key": "onTargetShare",
+     "sign": -1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "onTargetShare",
+     "label": "İsabetli şut payı",
+     "a": 0.3613218585243453,
+     "b": 0.3785648286980437,
+     "diff": -0.01724297017369842,
+     "ci": 0.007664680222364064,
+     "n": 563
+    },
+    {
+     "key": "conversion",
+     "label": "Gole çevirme (gol / şut)",
+     "a": 0.11606191321999505,
+     "b": 0.11195647159235093,
+     "diff": 0.004105441627644113,
+     "ci": 0.006160168781738607,
+     "n": 563
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "dropsDeep",
+   "checks": [
+    {
+     "key": "deep",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "boxRecv",
+     "sign": -1,
+     "verdict": "works"
+    },
+    {
+     "key": "pass",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "deep",
+     "label": "Kendi yarısında topla buluşma",
+     "a": 11.386152408533283,
+     "b": 10.412235881872816,
+     "diff": 0.9739165266604605,
+     "ci": 0.3444643135576559,
+     "n": 600
+    },
+    {
+     "key": "boxRecv",
+     "label": "Ceza sahasında pas alma",
+     "a": 0.8131357092620022,
+     "b": 0.9456967211620033,
+     "diff": -0.13256101189999978,
+     "ci": 0.08122681986691921,
+     "n": 600
+    },
+    {
+     "key": "pass",
+     "label": "Pas",
+     "a": 28.827142403364352,
+     "b": 26.70288555663525,
+     "diff": 2.1242568467290837,
+     "ci": 0.504523762546497,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "driftsWide",
+   "checks": [
+    {
+     "key": "centralShare",
+     "sign": -1,
+     "verdict": "works"
+    },
+    {
+     "key": "cross",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "centralShare",
+     "label": "Son üçte birde merkezde topla buluşma payı",
+     "a": 0.5126126138041456,
+     "b": 0.5290535959449425,
+     "diff": -0.016440982140796933,
+     "ci": 0.008036564883697066,
+     "n": 598
+    },
+    {
+     "key": "cross",
+     "label": "Orta",
+     "a": 1.8907362342856118,
+     "b": 1.4632793012248464,
+     "diff": 0.42745693306076676,
+     "ci": 0.10772562692052742,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "quickDistribution",
+   "checks": [
+    {
+     "key": "gkQuickShare",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkQuickBox",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "gkQuickShare",
+     "label": "Hızlı oyuna sokma payı",
+     "a": 0.5255621693121696,
+     "b": 0.18007653792228273,
+     "diff": 0.3454856313898872,
+     "ci": 0.0274826332991218,
+     "n": 564
+    },
+    {
+     "key": "gkQuickBox",
+     "label": "Hızlı başlatmadan ceza sahasına giriş",
+     "a": 0.09,
+     "b": 0.03166666666666667,
+     "diff": 0.058333333333333334,
+     "ci": 0.024674347192702412,
+     "n": 600
+    },
+    {
+     "key": "gkQuickShot",
+     "label": "Hızlı başlatmadan şut",
+     "a": 0.06666666666666667,
+     "b": 0.028333333333333332,
+     "diff": 0.03833333333333333,
+     "ci": 0.02070801525381379,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "punchesBall",
+   "checks": [
+    {
+     "key": "gkPunchShare",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkComeShare",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "gkPunchShare",
+     "label": "Çıkışta yumruk payı",
+     "a": 0.5874353288987435,
+     "b": 0.14608277900960834,
+     "diff": 0.441352549889135,
+     "ci": 0.03811504910527226,
+     "n": 451
+    },
+    {
+     "key": "gkComeShare",
+     "label": "Yüksek topa çıkma payı",
+     "a": 0.20977507673310036,
+     "b": 0.17387693184215539,
+     "diff": 0.03589814489094508,
+     "ci": 0.008975491252970874,
+     "n": 599
+    }
+   ]
+  },
+  {
+   "group": "alışkanlık",
+   "name": "arguesWithReferee",
+   "checks": [
+    {
+     "key": "cardPerFoul",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "cardPerFoul",
+     "label": "Faul başına kart",
+     "a": 0.2851681957186544,
+     "b": 0.21661569826707439,
+     "diff": 0.06855249745158001,
+     "ci": 0.02597340803712607,
+     "n": 327
+    },
+    {
+     "key": "cards",
+     "label": "Kart (sarı + 2 × kırmızı)",
+     "a": 0.205,
+     "b": 0.16166666666666665,
+     "diff": 0.043333333333333335,
+     "ci": 0.018165978503658045,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "rol",
+   "name": "sweeperKeeper − keeper",
+   "checks": [
+    {
+     "key": "gkRush",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkShortShare",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "gkOneCloseShare",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "gkRush",
+     "label": "Arkaya atılan topa çıkış",
+     "a": 0.43666666666666665,
+     "b": 0.285,
+     "diff": 0.15166666666666667,
+     "ci": 0.042527032135477,
+     "n": 600
+    },
+    {
+     "key": "gkShortShare",
+     "label": "Kalecinin kısa kurma payı",
+     "a": 0.7443635324319468,
+     "b": 0.6880105626384256,
+     "diff": 0.05635296979352083,
+     "ci": 0.008755428538589538,
+     "n": 599
+    },
+    {
+     "key": "gkOneCloseShare",
+     "label": "Karşı karşıyada açıyı kapatma payı",
+     "a": 0.3855780022446688,
+     "b": 0.30168350168350166,
+     "diff": 0.08389450056116723,
+     "ci": 0.03450617258644035,
+     "n": 297
+    }
+   ]
+  },
+  {
+   "group": "rol",
+   "name": "ballPlayingDefender − centreBack",
+   "checks": [
+    {
+     "key": "thru",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "long",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "thru",
+     "label": "Ara pası",
+     "a": 0.8637563172098576,
+     "b": 0.3951278665101345,
+     "diff": 0.46862845069972253,
+     "ci": 0.08574975370530895,
+     "n": 600
+    },
+    {
+     "key": "long",
+     "label": "Uzun top",
+     "a": 6.95904897168135,
+     "b": 6.379521076566291,
+     "diff": 0.5795278951150548,
+     "ci": 0.2444790409045573,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "rol",
+   "name": "wingBack − fullBack",
+   "checks": [
+    {
+     "key": "final",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "cross",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "final",
+     "label": "Son iki dilimde topla buluşma",
+     "a": 4.882332678004934,
+     "b": 3.7937693719103884,
+     "diff": 1.0885633060945443,
+     "ci": 0.22534643395097706,
+     "n": 600
+    },
+    {
+     "key": "cross",
+     "label": "Orta",
+     "a": 2.85412993164353,
+     "b": 1.6396213065219967,
+     "diff": 1.2145086251215305,
+     "ci": 0.1500568843807236,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "rol",
+   "name": "deepPlaymaker − anchor",
+   "checks": [
+    {
+     "key": "thru",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "long",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "thru",
+     "label": "Ara pası",
+     "a": 1.6089508523397404,
+     "b": 0.6875999462940988,
+     "diff": 0.9213509060456422,
+     "ci": 0.12304682949785656,
+     "n": 600
+    },
+    {
+     "key": "long",
+     "label": "Uzun top",
+     "a": 7.620797808795369,
+     "b": 6.072485383127317,
+     "diff": 1.5483124256680385,
+     "ci": 0.2778510599702901,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "rol",
+   "name": "ballWinner − anchor",
+   "checks": [
+    {
+     "key": "press",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "highWin",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "press",
+     "label": "Rakip yarı sahada baskı",
+     "a": 16.241967648287545,
+     "b": 8.416847640732867,
+     "diff": 7.825120007554662,
+     "ci": 0.4129751360720449,
+     "n": 600
+    },
+    {
+     "key": "highWin",
+     "label": "Rakip yarı sahada top kazanma",
+     "a": 2.0495727885101567,
+     "b": 1.0149000502177086,
+     "diff": 1.0346727382924497,
+     "ci": 0.13276187734156014,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "rol",
+   "name": "boxToBox − centralMid",
+   "checks": [
+    {
+     "key": "final",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "shot",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "final",
+     "label": "Son iki dilimde topla buluşma",
+     "a": 8.989189447871867,
+     "b": 7.926872753723698,
+     "diff": 1.0623166941481585,
+     "ci": 0.31725878765052923,
+     "n": 600
+    },
+    {
+     "key": "shot",
+     "label": "Şut",
+     "a": 1.7490423593265965,
+     "b": 1.430789306612883,
+     "diff": 0.3182530527137146,
+     "ci": 0.13329867189020525,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "rol",
+   "name": "playmaker − centralMid",
+   "checks": [
+    {
+     "key": "thru",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "thru",
+     "label": "Ara pası",
+     "a": 2.45690735029749,
+     "b": 1.6427253958531494,
+     "diff": 0.8141819544443404,
+     "ci": 0.14396812764250816,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "rol",
+   "name": "deepPlaymaker − centralMid",
+   "checks": [
+    {
+     "key": "long",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "thru",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "long",
+     "label": "Uzun top",
+     "a": 5.50563862782952,
+     "b": 4.320713030927478,
+     "diff": 1.1849255969020391,
+     "ci": 0.226104131766975,
+     "n": 600
+    },
+    {
+     "key": "thru",
+     "label": "Ara pası",
+     "a": 2.4270164466736843,
+     "b": 1.6427253958531494,
+     "diff": 0.7842910508205373,
+     "ci": 0.14023013570971768,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "rol",
+   "name": "ballWinner − centralMid",
+   "checks": [
+    {
+     "key": "press",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "shot",
+     "sign": -1,
+     "verdict": "weak"
+    }
+   ],
+   "stats": [
+    {
+     "key": "press",
+     "label": "Rakip yarı sahada baskı",
+     "a": 27.912215745262298,
+     "b": 18.152479915746298,
+     "diff": 9.759735829515927,
+     "ci": 0.5515176159234467,
+     "n": 600
+    },
+    {
+     "key": "shot",
+     "label": "Şut",
+     "a": 1.3382494518972328,
+     "b": 1.430789306612883,
+     "diff": -0.0925398547156498,
+     "ci": 0.11695381610575409,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "rol",
+   "name": "winger − wideMid",
+   "checks": [
+    {
+     "key": "drib",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "cross",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "drib",
+     "label": "Topla ilerleme / dripling denemesi",
+     "a": 7.064521705402983,
+     "b": 5.581124105262035,
+     "diff": 1.4833976001409461,
+     "ci": 0.49575446516599336,
+     "n": 175
+    },
+    {
+     "key": "cross",
+     "label": "Orta",
+     "a": 4.297605844975514,
+     "b": 3.796649110043615,
+     "diff": 0.5009567349319034,
+     "ci": 0.38880794258184664,
+     "n": 175
+    }
+   ]
+  },
+  {
+   "group": "rol",
+   "name": "insideForward − winger",
+   "checks": [
+    {
+     "key": "centralShare",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "shot",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "cross",
+     "sign": -1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "centralShare",
+     "label": "Son üçte birde merkezde topla buluşma payı",
+     "a": 0.4896490332338966,
+     "b": 0.4486766149157085,
+     "diff": 0.04097241831818902,
+     "ci": 0.013069652013413733,
+     "n": 599
+    },
+    {
+     "key": "shot",
+     "label": "Şut",
+     "a": 2.6047019004391365,
+     "b": 1.8158443359838972,
+     "diff": 0.7888575644552407,
+     "ci": 0.14967454614792447,
+     "n": 600
+    },
+    {
+     "key": "cross",
+     "label": "Orta",
+     "a": 1.3096549385669387,
+     "b": 3.345952193758123,
+     "diff": -2.0362972551911844,
+     "ci": 0.1784717228153114,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "rol",
+   "name": "shadowStriker − attackingMid",
+   "checks": [
+    {
+     "key": "boxRecv",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "boxShot",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "shot",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "boxRecv",
+     "label": "Ceza sahasında pas alma",
+     "a": 0.988581318123737,
+     "b": 0.7284008089776138,
+     "diff": 0.2601805091461233,
+     "ci": 0.0925829730759382,
+     "n": 600
+    },
+    {
+     "key": "boxShot",
+     "label": "Ceza sahası içi şut",
+     "a": 2.323949891915599,
+     "b": 1.6652302598516937,
+     "diff": 0.6587196320639057,
+     "ci": 0.14470259516478443,
+     "n": 600
+    },
+    {
+     "key": "shot",
+     "label": "Şut",
+     "a": 3.2260599496746303,
+     "b": 2.451304553271383,
+     "diff": 0.7747553964032491,
+     "ci": 0.17561606601931204,
+     "n": 600
+    },
+    {
+     "key": "final",
+     "label": "Son iki dilimde topla buluşma",
+     "a": 10.911767382845252,
+     "b": 11.80626158417426,
+     "diff": -0.8944942013289957,
+     "ci": 0.4264894598808316,
+     "n": 600
+    },
+    {
+     "key": "touch",
+     "label": "Topla buluşma",
+     "a": 33.72998906111145,
+     "b": 38.11157460503403,
+     "diff": -4.381585543922555,
+     "ci": 0.8241987279539349,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "rol",
+   "name": "playmaker − attackingMid",
+   "checks": [
+    {
+     "key": "thru",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "shot",
+     "sign": -1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "thru",
+     "label": "Ara pası",
+     "a": 2.561075103529871,
+     "b": 2.0323853893665214,
+     "diff": 0.5286897141633514,
+     "ci": 0.14379636103303173,
+     "n": 600
+    },
+    {
+     "key": "shot",
+     "label": "Şut",
+     "a": 2.2304624864037614,
+     "b": 2.451304553271383,
+     "diff": -0.22084206686762248,
+     "ci": 0.1459558631058212,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "rol",
+   "name": "targetMan − advancedForward",
+   "checks": [
+    {
+     "key": "longRecv",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "drib",
+     "sign": -1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "longRecv",
+     "label": "Uzun topun hedefi olma",
+     "a": 10.18700049664835,
+     "b": 6.3533246150053655,
+     "diff": 3.8336758816429826,
+     "ci": 0.32621530571961854,
+     "n": 600
+    },
+    {
+     "key": "drib",
+     "label": "Topla ilerleme / dripling denemesi",
+     "a": 3.5923842098666605,
+     "b": 5.17284835465839,
+     "diff": -1.5804641447917276,
+     "ci": 0.21849497622297537,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "rol",
+   "name": "poacher − advancedForward",
+   "checks": [
+    {
+     "key": "shot",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "boxRecv",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "drib",
+     "sign": -1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "shot",
+     "label": "Şut",
+     "a": 3.2870750893943255,
+     "b": 3.013900290858754,
+     "diff": 0.2731747985355704,
+     "ci": 0.1779745159033332,
+     "n": 600
+    },
+    {
+     "key": "boxRecv",
+     "label": "Ceza sahasında pas alma",
+     "a": 1.0838022439325836,
+     "b": 0.9800388350863604,
+     "diff": 0.1037634088462237,
+     "ci": 0.0973741701538737,
+     "n": 600
+    },
+    {
+     "key": "drib",
+     "label": "Topla ilerleme / dripling denemesi",
+     "a": 3.234450009659429,
+     "b": 5.17284835465839,
+     "diff": -1.9383983449989644,
+     "ci": 0.22339539615004192,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "rol",
+   "name": "deepForward − advancedForward",
+   "checks": [
+    {
+     "key": "deep",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "thru",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "shot",
+     "sign": -1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "deep",
+     "label": "Kendi yarısında topla buluşma",
+     "a": 11.468762654766206,
+     "b": 10.050100248673616,
+     "diff": 1.4186624060925956,
+     "ci": 0.3649247071084211,
+     "n": 600
+    },
+    {
+     "key": "thru",
+     "label": "Ara pası",
+     "a": 1.8073880559631184,
+     "b": 1.2558149350531222,
+     "diff": 0.5515731209099966,
+     "ci": 0.12306466458099316,
+     "n": 600
+    },
+    {
+     "key": "shot",
+     "label": "Şut",
+     "a": 2.7362154626735675,
+     "b": 3.013900290858754,
+     "diff": -0.27768482818518997,
+     "ci": 0.16882813183935397,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "aile",
+   "name": "Pas",
+   "checks": [
+    {
+     "key": "passOkShare",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "key",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "passOkShare",
+     "label": "Pas isabeti",
+     "a": 0.7521572397307583,
+     "b": 0.7337692872130719,
+     "diff": 0.01838795251768596,
+     "ci": 0.00607684878911605,
+     "n": 600
+    },
+    {
+     "key": "key",
+     "label": "Kilit pas",
+     "a": 1.856866881731283,
+     "b": 1.3720293524342495,
+     "diff": 0.48483752929703317,
+     "ci": 0.1194239838299739,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "aile",
+   "name": "Bitiricilik",
+   "checks": [
+    {
+     "key": "conversion",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "onTargetShare",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "conversion",
+     "label": "Gole çevirme (gol / şut)",
+     "a": 0.12548372146912307,
+     "b": 0.10200729927007302,
+     "diff": 0.02347642219904993,
+     "ci": 0.01479765852965761,
+     "n": 548
+    },
+    {
+     "key": "onTargetShare",
+     "label": "İsabetli şut payı",
+     "a": 0.39569212721584995,
+     "b": 0.3677579365079365,
+     "diff": 0.02793419070791333,
+     "ci": 0.01892181923708219,
+     "n": 548
+    }
+   ]
+  },
+  {
+   "group": "aile",
+   "name": "Hız",
+   "checks": [
+    {
+     "key": "runOkShare",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "offside",
+     "sign": -1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "runOkShare",
+     "label": "Arkaya koşuda topa ulaşma payı",
+     "a": 0.19818085512833872,
+     "b": 0.12576325935188085,
+     "diff": 0.07241759577645791,
+     "ci": 0.023152726796595805,
+     "n": 457
+    },
+    {
+     "key": "offside",
+     "label": "Ofsayt",
+     "a": 0.24656383621079161,
+     "b": 0.3102752672119861,
+     "diff": -0.06371143100119445,
+     "ci": 0.04065118871449361,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "aile",
+   "name": "Top sürme",
+   "checks": [
+    {
+     "key": "dribOkShare",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "dribOkShare",
+     "label": "Dripling başarısı",
+     "a": 0.42431030739977266,
+     "b": 0.33146931562224513,
+     "diff": 0.09284099177752697,
+     "ci": 0.014664245967819843,
+     "n": 598
+    }
+   ]
+  },
+  {
+   "group": "aile",
+   "name": "Savunma",
+   "checks": [
+    {
+     "key": "tackleShare",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "intercept",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "tackleShare",
+     "label": "Müdahale başarısı (driplinge karşı)",
+     "a": 0.6312256397220807,
+     "b": 0.5054280239333617,
+     "diff": 0.1257976157887189,
+     "ci": 0.029000886589618025,
+     "n": 562
+    },
+    {
+     "key": "intercept",
+     "label": "Pas kesme",
+     "a": 6.031399168495437,
+     "b": 5.048972887597175,
+     "diff": 0.9824262808982623,
+     "ci": 0.18969931897167874,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "aile",
+   "name": "Fizik",
+   "checks": [
+    {
+     "key": "aerialShare",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "cond",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "aerialShare",
+     "label": "Kazanılan hava topu payı",
+     "a": 0.6346428030935602,
+     "b": 0.6138668405943476,
+     "diff": 0.020775962499211834,
+     "ci": 0.009232766945823387,
+     "n": 598
+    },
+    {
+     "key": "cond",
+     "label": "Maç sonu kondisyon",
+     "a": 86.65062729199992,
+     "b": 81.09561165379995,
+     "diff": 5.555015638199978,
+     "ci": 0.10197791893237702,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "aile",
+   "name": "Hava topu",
+   "checks": [
+    {
+     "key": "aerialShare",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "aerialShare",
+     "label": "Kazanılan hava topu payı",
+     "a": 0.5528578948096481,
+     "b": 0.4494601079553913,
+     "diff": 0.10339778685425677,
+     "ci": 0.01211073152985826,
+     "n": 597
+    }
+   ]
+  },
+  {
+   "group": "aile",
+   "name": "Kalecilik",
+   "checks": [
+    {
+     "key": "gkSaveShare",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "teamConceded",
+     "sign": -1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "gkSaveShare",
+     "label": "Kurtarış payı (kurtarış / isabetli şut)",
+     "a": 0.7762253730674794,
+     "b": 0.698305437252806,
+     "diff": 0.07791993581467263,
+     "ci": 0.02450217515015253,
+     "n": 570
+    },
+    {
+     "key": "teamConceded",
+     "label": "Takım: yenen gol",
+     "a": 0.915,
+     "b": 1.3066666666666666,
+     "diff": -0.39166666666666666,
+     "ci": 0.10060798943667462,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "aile",
+   "name": "Zihinsel",
+   "checks": [
+    {
+     "key": "passOkShare",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "lostShare",
+     "sign": -1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "passOkShare",
+     "label": "Pas isabeti",
+     "a": 0.7536192295700084,
+     "b": 0.7395822569136646,
+     "diff": 0.014036972656345036,
+     "ci": 0.006530252467761296,
+     "n": 600
+    },
+    {
+     "key": "lostShare",
+     "label": "Topla buluşma başına top kaybı",
+     "a": 0.1882269473954009,
+     "b": 0.19949889183395142,
+     "diff": -0.011271944438550405,
+     "ci": 0.005941499587237872,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "plan",
+   "name": "Atak − Dengeli",
+   "checks": [
+    {
+     "key": "teamBox",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "teamShots",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "teamXg",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "oppBreakBox",
+     "sign": 1,
+     "verdict": "weak"
+    },
+    {
+     "key": "oppBehind",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "teamBox",
+     "label": "Takım: ceza sahasına giriş",
+     "a": 16.866666666666667,
+     "b": 15.563333333333333,
+     "diff": 1.3033333333333332,
+     "ci": 0.46822895242625506,
+     "n": 600
+    },
+    {
+     "key": "teamShots",
+     "label": "Takım: şut",
+     "a": 14.611666666666666,
+     "b": 13.813333333333333,
+     "diff": 0.7983333333333333,
+     "ci": 0.4234411884304104,
+     "n": 600
+    },
+    {
+     "key": "teamXg",
+     "label": "Takım: xG",
+     "a": 1.5042927277495146,
+     "b": 1.3669062708505273,
+     "diff": 0.1373864568989863,
+     "ci": 0.059704084054440616,
+     "n": 600
+    },
+    {
+     "key": "oppBreakBox",
+     "label": "Rakip: kontrada ceza sahasına giriş",
+     "a": 3.0016666666666665,
+     "b": 2.9983333333333335,
+     "diff": 0.0033333333333333335,
+     "ci": 0.18314414675352358,
+     "n": 600
+    },
+    {
+     "key": "oppBehind",
+     "label": "Rakip: savunma arkasında top alma",
+     "a": 1.7916666666666667,
+     "b": 1.5883333333333334,
+     "diff": 0.20333333333333334,
+     "ci": 0.1425542522284681,
+     "n": 600
+    },
+    {
+     "key": "xgPerShot",
+     "label": "Takım: şut başına xG",
+     "a": 0.10180600588244837,
+     "b": 0.09786099978705977,
+     "diff": 0.003945006095388577,
+     "ci": 0.0032958679351343255,
+     "n": 600
+    },
+    {
+     "key": "oppShots",
+     "label": "Rakip: şut",
+     "a": 13.47,
+     "b": 12.818333333333333,
+     "diff": 0.6516666666666666,
+     "ci": 0.3859018487021762,
+     "n": 600
+    },
+    {
+     "key": "oppXg",
+     "label": "Rakip: xG",
+     "a": 1.3449286990345717,
+     "b": 1.296757010782198,
+     "diff": 0.048171688252374424,
+     "ci": 0.05243984764187305,
+     "n": 600
+    }
+   ]
+  },
+  {
+   "group": "plan",
+   "name": "Atak − Rölanti",
+   "checks": [
+    {
+     "key": "teamBox",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "teamShots",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "teamXg",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "oppBreakBox",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "oppBehind",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "oppShots",
+     "sign": 1,
+     "verdict": "works"
+    },
+    {
+     "key": "oppXg",
+     "sign": 1,
+     "verdict": "works"
+    }
+   ],
+   "stats": [
+    {
+     "key": "teamBox",
+     "label": "Takım: ceza sahasına giriş",
+     "a": 16.866666666666667,
+     "b": 12.725,
+     "diff": 4.141666666666667,
+     "ci": 0.443204182634935,
+     "n": 600
+    },
+    {
+     "key": "teamShots",
+     "label": "Takım: şut",
+     "a": 14.611666666666666,
+     "b": 10.69,
+     "diff": 3.921666666666667,
+     "ci": 0.4154228119804957,
+     "n": 600
+    },
+    {
+     "key": "teamXg",
+     "label": "Takım: xG",
+     "a": 1.5042927277495146,
+     "b": 1.0396361902961129,
+     "diff": 0.46465653745340035,
+     "ci": 0.05618074068007642,
+     "n": 600
+    },
+    {
+     "key": "oppBreakBox",
+     "label": "Rakip: kontrada ceza sahasına giriş",
+     "a": 3.0016666666666665,
+     "b": 2.0966666666666667,
+     "diff": 0.905,
+     "ci": 0.18160834147674548,
+     "n": 600
+    },
+    {
+     "key": "oppBehind",
+     "label": "Rakip: savunma arkasında top alma",
+     "a": 1.7916666666666667,
+     "b": 0.7316666666666667,
+     "diff": 1.06,
+     "ci": 0.1267006574783789,
+     "n": 600
+    },
+    {
+     "key": "oppShots",
+     "label": "Rakip: şut",
+     "a": 13.47,
+     "b": 9.641666666666667,
+     "diff": 3.828333333333333,
+     "ci": 0.37324546218257126,
+     "n": 600
+    },
+    {
+     "key": "oppXg",
+     "label": "Rakip: xG",
+     "a": 1.3449286990345717,
+     "b": 0.8714568221340213,
+     "diff": 0.47347187690055154,
+     "ci": 0.04988833253444597,
+     "n": 600
+    },
+    {
+     "key": "xgPerShot",
+     "label": "Takım: şut başına xG",
+     "a": 0.10180600588244837,
+     "b": 0.09630710496572613,
+     "diff": 0.00549890091672222,
+     "ci": 0.0035052632398033224,
+     "n": 600
+    }
+   ]
+  }
+ ]
+}

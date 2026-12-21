@@ -145,8 +145,13 @@ describe('bonservis teklifi', () => {
     expect(reasonOf(() => makeOffer(g, target.id, club.fin.transferBudget + 1))).toBe('budget');
     expect(reasonOf(() => makeOffer(g, target.id, { terms: { fee: 10, later: 100 } }))).toBe('terms');
     expect(reasonOf(() => makeOffer(g, target.id, { kind: 'pre' }))).toBe('preTooEarly');
+    // V4 A1: dönem kapalıyken kiralama konuşulamaz; bonservis teklifi ise yapılabilir (anlaşılırsa oyuncu bir sonraki
+    // dönemin ilk günü katılır: planlı geçiş, ayrıntısı planned.test.ts).
     g.transfers.window = 0;
-    expect(reasonOf(() => makeOffer(g, target.id, 100))).toBe('windowClosed');
+    expect(reasonOf(() => makeOffer(g, target.id, { kind: 'loan', terms: { fee: 100 } }))).toBe('windowClosed');
+    const closed = makeOffer(g, target.id, 100);
+    expect(closed).toMatchObject({ status: 'pending', kind: 'transfer' });
+    withdrawOffer(g, closed.id);
     g.transfers.window = 1;
     const offer = makeOffer(g, target.id, 100);
     expect(reasonOf(() => proposeContract(g, offer.id, simpleTerms(1000, 3)))).toBe('offerState');

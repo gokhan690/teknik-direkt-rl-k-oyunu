@@ -2,10 +2,12 @@ import { useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import type { LegBrief, PayoffGroup, RotationRowView, RotationView } from '../../engine';
+import type { LegBrief, PayoffGroup, RivalCoachView, RotationRowView, RotationView, TravelBrief } from '../../engine';
 import { formatDate, formatRating } from '../i18n/format';
 import { useGame, useQuery } from '../store';
 import { Button } from './Button';
+import { planName } from './planText';
+import { RivalAnalysisButton } from './RivalAnalysis';
 import { SectionTitle } from './SubHeader';
 
 /** Rövanş hazırlığı: ilk maçın skoru, kanat kanat tehlike ve rakibin beklenen değişiklikleri. */
@@ -254,14 +256,130 @@ function RotationCard({ rotation }: { rotation: RotationView }) {
   );
 }
 
+/** Yurt dışı deplasmanı: yolculuğun maç kadrosuna bindireceği kondisyon yükü, maçtan önce. */
+function TravelCard({ travel }: { travel: TravelBrief }) {
+  const { t } = useTranslation();
+  return (
+    <section data-testid="travel-brief">
+      <SectionTitle>{t('brief.travel.title')}</SectionTitle>
+      <div className="rounded-xl border border-line bg-surface p-3 text-[13px] leading-snug">
+        <p>{t(travel.kind >= 3 ? 'brief.travel.far' : 'brief.travel.near', { club: travel.opponent.short })}</p>
+        <p className="mt-1 text-[12px] text-muted" data-testid="travel-load">
+          {t('brief.travel.load', { count: travel.cond })}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Rakip hoca analizi (C6): sahada gösterilen son maçlardan ve hocanın bilinen anlayışından beklenen oyun, ilk
+ * değişikliğinin zamanı ve aynı rakiple geçen karşılaşmanın izleri. Kısa satır her zaman görünür, ayrıntı açılır.
+ */
+function RivalCoachCard({ rival }: { rival: RivalCoachView }) {
+  const { t } = useTranslation();
+  const catalog = useQuery('catalog');
+  const [open, setOpen] = useState(false);
+  const coach = rival.coach;
+  const formation = rival.formation >= 0 ? catalog?.formations[rival.formation]?.key ?? '' : '';
+  const families = coach && catalog ? coach.families.map((f) => catalog.formations[f]?.key ?? '').filter((k) => k !== '') : [];
+  // Rakibin kendi solu bizim sağımızdır.
+  const lane = (value: number): string => t(`brief.side.${value === 0 ? 2 : 1}`);
+  return (
+    <section data-testid="rival-coach">
+      <SectionTitle>{t('brief.rival.title', { club: rival.opponent.short })}</SectionTitle>
+      <div className="rounded-xl border border-line bg-surface p-3 text-[13px] leading-snug">
+        <p className="text-[14px] font-medium">{coach ? t('brief.rival.coach', { name: coach.name }) : t('brief.rival.noCoach')}</p>
+        {coach?.fullName && <p className="text-muted" data-testid="rival-coach-full">{t('brief.rival.coachFull', { name: coach.fullName })}</p>}
+        <p className="mt-1 text-muted" data-testid="rival-source">
+          {rival.source === 1 ? t('brief.rival.sourceMatches', { count: rival.of }) : rival.source === 2 ? t('brief.rival.sourceProfile') : t('brief.rival.sourceNone')}
+          {rival.thin && rival.source !== 0 && ` ${t('brief.rival.thin')}`}
+        </p>
+        <p className="mt-1" data-testid="rival-expect">
+          {formation ? t('brief.rival.formation', { formation }) : t('brief.rival.formationUnknown')}
+          {' · '}
+          {rival.pressing > 0 ? t(`brief.rival.press.${rival.pressing}`) : t('brief.rival.pressUnknown')}
+          {' · '}
+          {rival.passing > 0 ? t(`brief.rival.pass.${rival.passing}`) : t('brief.rival.passUnknown')}
+        </p>
+        {rival.plan >= 0 && catalog && <p className="mt-1">{t('brief.rival.plan', { plan: planName(t, catalog, rival.plan) })}</p>}
+        <button type="button" className="mt-1 min-h-11 text-accent" onClick={() => setOpen(!open)} aria-expanded={open} data-testid="rival-toggle">
+          {t(open ? 'brief.rotation.hide' : 'brief.rotation.show')}
+        </button>
+        {open && (
+          <div className="flex flex-col gap-1" data-testid="rival-detail">
+            {coach && (
+              <>
+                <p>{t('brief.rival.families', { list: families.join(', ') })}</p>
+                <p className="text-muted">
+                  {t(`coach.risk.${coach.traits[0]}`)} · {t(`coach.patience.${coach.traits[1]}`)} · {t(`coach.adapt.${coach.traits[2]}`)}
+                </p>
+                <p className="text-muted">
+                  {t(`brief.rival.line.${coach.line}`)} · {t(`brief.rival.youth.${coach.youth}`)} · {t(`brief.rival.rotation.${coach.rotation}`)}
+                </p>
+                <p className="text-muted">{t(`brief.rival.subs.${coach.subs}`)}</p>
+              </>
+            )}
+            {(rival.lastShape || rival.rest >= 0) && (
+              <div className="text-muted" data-testid="rival-prep">
+                {rival.lastShape && catalog && (
+                  <p>
+                    {t('brief.rival.lastShape', {
+                      formation: catalog.formations[rival.lastShape[0]]?.key ?? '',
+                      variant: t(`tactic.plan.variantName.${catalog.formations[rival.lastShape[0]]?.variants[rival.lastShape[1]]?.key ?? 'base'}`),
+                    })}
+                  </p>
+                )}
+                {rival.rest >= 0 && <p>{t('brief.rival.rest', { days: rival.rest })}</p>}
+              </div>
+            )}
+            <p data-testid="rival-subs">
+              {rival.firstSub >= 0 ? t('brief.rival.firstSub', { minute: rival.firstSub, count: rival.subSamples }) : t('brief.rival.firstSubUnknown')}
+            </p>
+            {rival.memory.length > 0 ? (
+              <ul className="list-disc pl-5" data-testid="rival-memory">
+                {rival.memory.map((m, i) => (
+                  <li key={i}>
+                    {m.kind === 6 && m.answer
+                      ? t(`brief.rival.memo.answer.${m.answer.outcome === 1 ? 'undone' : m.answer.outcome === 2 ? 'cut' : 'kept'}`, {
+                          trigger: t(`brief.rival.answer.trigger.${m.answer.react}`),
+                          move: t(`brief.rival.answer.move.${m.answer.react}`),
+                          minute: m.conf,
+                        })
+                      : m.kind === 5
+                      ? t('brief.rival.memo.result', { diff: m.value > 0 ? `+${m.value}` : `${m.value}` })
+                      : m.kind === 4
+                      ? t('brief.rival.memo.react', { plan: catalog ? planName(t, catalog, m.value) : '', minute: m.conf })
+                      : m.kind === 3
+                        ? t(m.value > 0 ? 'brief.rival.memo.pressOk' : 'brief.rival.memo.pressBroken')
+                        : t(`brief.rival.memo.${m.kind === 1 ? 'guard' : 'attack'}`, { side: lane(m.value) })}
+                    <span className="text-muted"> · {t('brief.rival.memo.ago', { days: m.ago, weight: m.weight })}</span>
+                    {m.turnover > 0 && <span className="block text-muted" data-testid="rival-memory-turnover">{t('brief.rival.memo.turnover', { share: m.turnover })}</span>}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-muted">{t('brief.rival.memo.none')}</p>
+            )}
+            <p className="text-[12px] text-muted">{t('brief.rival.note')}</p>
+          </div>
+        )}
+        <RivalAnalysisButton club={rival.opponent.short} />
+      </div>
+    </section>
+  );
+}
+
 /** Ana sayfadaki maç öncesi karar kartları (koşulu yoksa hiçbir şey çizmez). */
 export function MatchBrief() {
   const brief = useQuery('brief');
-  if (!brief || (!brief.leg && !brief.rotation && !brief.payoff)) return null;
+  if (!brief || (!brief.leg && !brief.rotation && !brief.payoff && !brief.travel && !brief.rival)) return null;
   return (
     <>
       {brief.payoff && <PayoffCard />}
       {brief.leg && <LegCard leg={brief.leg} />}
+      {brief.rival && <RivalCoachCard rival={brief.rival} />}
+      {brief.travel && <TravelCard travel={brief.travel} />}
       {brief.rotation && <RotationCard rotation={brief.rotation} />}
     </>
   );

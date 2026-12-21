@@ -4,22 +4,48 @@
  * kalır ve boştaki ya da daha küçük bir kulüpte başarılı olmuş bir menajerle dolar.
  */
 
-import { BALANCE } from '../balance';
-import { clamp } from '../core/detMath';
-import { ageOn, fromYmd } from '../core/gameDate';
-import { deriveRng, type Rng } from '../core/rng';
-import { BOARD_NOTE, budgetResult, europeResult, logBoard } from './board';
-import { coachTraits } from './coach';
+import { BALANCE as BALANCE_i } from '../balance';
+import { clamp as clamp_i } from '../core/detMath';
+import { ageOn as ageOn_i, fromYmd as fromYmd_i } from '../core/gameDate';
+import { deriveRng as deriveRng_i, type Rng } from '../core/rng';
+import { BOARD_NOTE as BOARD_NOTE_i, budgetResult as budgetResult_i, europeResult as europeResult_i, logBoard as logBoard_i } from './board';
+import { coachStyle as coachStyle_i, coachTraits as coachTraits_i } from './coach';
 import type { Club, GameState, Manager } from '../model/state';
-import { addInboxItem } from '../sim/inbox';
-import { addNews } from '../sim/news';
-import { pickFormation } from '../tactics/formations';
-import { pickLineup } from '../tactics/select';
-import { createTactic } from '../tactics/tactic';
-import { nextDisc } from '../player/stats';
-import { benchFor, canPlay, squadOf } from '../world/lookup';
-import { packNation } from '../world/pack';
-import { pickName } from '../world/names';
+import { addInboxItem as addInboxItem_i } from '../sim/inbox';
+import { addNews as addNews_i } from '../sim/news';
+import { pickFormation as pickFormation_i } from '../tactics/formations';
+import { pickLineup as pickLineup_i, selectionScore as selectionScore_i } from '../tactics/select';
+import { createTactic as createTactic_i } from '../tactics/tactic';
+import { nextDisc as nextDisc_i } from '../player/stats';
+import { benchFor as benchFor_i, canPlay as canPlay_i, squadOf as squadOf_i } from '../world/lookup';
+import { packNation as packNation_i } from '../world/pack';
+import { pickName as pickName_i } from '../world/names';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const BALANCE = BALANCE_i;
+const clamp = clamp_i;
+const ageOn = ageOn_i;
+const fromYmd = fromYmd_i;
+const deriveRng = deriveRng_i;
+const BOARD_NOTE = BOARD_NOTE_i;
+const budgetResult = budgetResult_i;
+const europeResult = europeResult_i;
+const logBoard = logBoard_i;
+const coachStyle = coachStyle_i;
+const coachTraits = coachTraits_i;
+const addInboxItem = addInboxItem_i;
+const addNews = addNews_i;
+const pickFormation = pickFormation_i;
+const pickLineup = pickLineup_i;
+const selectionScore = selectionScore_i;
+const createTactic = createTactic_i;
+const nextDisc = nextDisc_i;
+const benchFor = benchFor_i;
+const canPlay = canPlay_i;
+const squadOf = squadOf_i;
+const packNation = packNation_i;
+const pickName = pickName_i;
 
 const B = BALANCE.board;
 
@@ -41,6 +67,7 @@ function createManager(state: GameState, rng: Rng, nation: number, rep: number, 
   const name = pickName(rng, packNation(state, nation));
   const year = state.season - rng.int(36, 62);
   const [risk, patience, adapt] = coachTraits(state.meta.seed, state.nextManagerId);
+  const style = coachStyle(state.meta.seed, state.nextManagerId, formation);
   const manager: Manager = {
     id: state.nextManagerId++, first: name.first, last: name.last, nation,
     birth: fromYmd(year, rng.int(1, 12), rng.int(1, 28)),
@@ -51,6 +78,7 @@ function createManager(state: GameState, rng: Rng, nation: number, rep: number, 
     pressing: rng.int(1, 3),
     passing: rng.int(1, 3),
     risk, patience, adapt,
+    ...style, memo: [], subMins: [],
     clubId: null,
     since: state.today,
   };
@@ -60,10 +88,14 @@ function createManager(state: GameState, rng: Rng, nation: number, rep: number, 
 
 /** Menajerin anlayışını kulübün taktiğine işler. `rebuild` ise diziliş de menajerin tercihine çevrilir. */
 export function applyStyle(state: GameState, club: Club, manager: Manager, rebuild: boolean): void {
-  if (rebuild && club.tactic.formation !== manager.formation) {
-    club.tactic = createTactic(manager.formation);
-    const disc = nextDisc(state, club.id);
-    pickLineup(club.tactic, squadOf(state, club), (p) => canPlay(state, club, p, disc), benchFor(state, club, disc));
+  if (rebuild) {
+    // Hoca iki diziliş ailesinden kadroya daha iyi oturanı seçer (C6); eşitlikte birinci tercih.
+    const family = preferredFamily(state, club, manager);
+    if (club.tactic.formation !== family) {
+      club.tactic = createTactic(family);
+      const disc = nextDisc(state, club.id);
+      pickLineup(club.tactic, squadOf(state, club), (p) => canPlay(state, club, p, disc), benchFor(state, club, disc));
+    }
   }
   club.tactic.mentality = manager.mentality;
   club.tactic.tempo = manager.tempo;
@@ -74,6 +106,28 @@ export function applyStyle(state: GameState, club: Club, manager: Manager, rebui
   club.tactic.counterPress = manager.pressing === 3 ? 1 : 0;
   club.tactic.offsideTrap = manager.pressing === 3 && manager.mentality >= 4 ? 1 : 0;
   club.tactic.width = manager.passing === 3 ? 3 : manager.passing === 1 && manager.mentality <= 2 ? 1 : 2;
+}
+
+/**
+ * Hocanın iki diziliş ailesinden (`formation`, `alt`) kulübün kadrosuna daha iyi oturanı: her iki dizilişle en iyi 11
+ * kurulur, ilk 11'in mevkideki ortalama puanı karşılaştırılır. İkinci aile ancak belirgin üstünse (%2) seçilir.
+ */
+export function preferredFamily(state: GameState, club: Club, manager: Manager): number {
+  const alt = manager.alt ?? manager.formation;
+  if (alt === manager.formation) return manager.formation;
+  const squad = squadOf(state, club);
+  if (squad.length < 11) return manager.formation;
+  const fit = (formation: number): number => {
+    const tactic = createTactic(formation);
+    pickLineup(tactic, squad, () => true, 0);
+    let sum = 0;
+    for (const slot of tactic.slots) {
+      const p = squad.find((x) => x.id === slot.player);
+      if (p) sum += selectionScore(p, slot.pos);
+    }
+    return sum;
+  };
+  return fit(alt) > fit(manager.formation) * 1.02 ? alt : manager.formation;
 }
 
 function appoint(state: GameState, club: Club, manager: Manager, rebuild: boolean): void {

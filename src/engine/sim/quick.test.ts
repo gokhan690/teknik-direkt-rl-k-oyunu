@@ -71,9 +71,25 @@ describe('hızlı sonuç modeli', () => {
       g.clubs[g.user.clubId!]!.board.confidence = 100;
       playUntilPending(g);
     }
-    const english = new Set(g.comps.filter((c) => c.nation === 1).map((c) => c.id));
-    const matches = g.fixtures.filter((f) => english.has(f.comp) && f.played);
-    expect(matches).toHaveLength(2 * 18 * 17);
+    const englishOf = (game: GameState) => {
+      const english = new Set(game.comps.filter((c) => c.nation === 1).map((c) => c.id));
+      return game.fixtures.filter((f) => english.has(f.comp) && f.played);
+    };
+    expect(englishOf(g)).toHaveLength(2 * 18 * 17);
+    // Oranlar dört sezonluk örneklemde (612 × 4 maç) ölçülür. Tek sezon (yalnız 's3') gürültülüydü: V4 ücret slot
+    // ağırlığı (1) dünyayı değiştirince 's3'te ev galibiyeti 0,505 çıktı, aynı ayarla 's3-b' / 's3-c' / 's3-d'
+    // 0,462 / 0,459 / 0,449. Eşikler aynı; tablo ve oyuncu denetimleri yine 's3' sezonunda.
+    const matches = [...englishOf(g)];
+    for (const seed of ['s3-b', 's3-c', 's3-d']) {
+      const other = newWorldGame(seed, 0, [0, 1]);
+      const first = other.season;
+      while (other.season === first && other.pending?.kind !== 'seasonEnd') {
+        other.clubs[other.user.clubId!]!.board.confidence = 100;
+        playUntilPending(other);
+      }
+      matches.push(...englishOf(other));
+    }
+    expect(matches).toHaveLength(4 * 2 * 18 * 17);
     const goals = matches.reduce((s, f) => s + f.hg + f.ag, 0) / matches.length;
     const home = matches.filter((f) => f.hg > f.ag).length / matches.length;
     const draw = matches.filter((f) => f.hg === f.ag).length / matches.length;
@@ -98,7 +114,7 @@ describe('hızlı sonuç modeli', () => {
     const players = g.players.filter((p) => p.clubId !== null && g.clubs[p.clubId]!.nation === 1);
     // (Sezon içinde ülke değiştiren oyuncular yüzünden toplam birebir tutmaz.)
     const scored = players.reduce((s, p) => s + p.stats.goals, 0);
-    const total = matches.reduce((s, f) => s + f.hg + f.ag, 0);
+    const total = englishOf(g).reduce((s, f) => s + f.hg + f.ag, 0);
     expect(scored).toBeGreaterThan(total * 0.85);
     expect(scored).toBeLessThan(total * 1.15);
     expect(Math.max(...players.map((p) => p.stats.goals))).toBeLessThan(45);
@@ -106,7 +122,7 @@ describe('hızlı sonuç modeli', () => {
     const avg = rated.reduce((s, p) => s + p.stats.ratingSum / p.stats.rated, 0) / rated.length;
     expect(avg).toBeGreaterThan(62);
     expect(avg).toBeLessThan(70);
-  }, 120000);
+  }, 300_000);
   it('kadro dizilişe uyar: her oyuncu dizilişteki bir mevkide, kulübede yedek kaleci ve saha oyuncuları var', () => {
     const g = newWorldGame('hizli-dizilis', 0, [0, 1]);
     for (const club of g.clubs.filter((c) => c.nation === 1).slice(0, 12)) {

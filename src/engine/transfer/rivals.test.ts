@@ -15,7 +15,7 @@ import { squadOf } from '../world/lookup';
 import { aiBuy, candidateScore } from './ai';
 import { careerGoal, choose, GOAL } from './choice';
 import { contractEnd, openingAsk, standardTerms, weeklyEquivalent } from './contract';
-import { clubKnowledge, estimatePa, paSpread, watchWeek } from './insight';
+import { aiPotential, clubKnowledge, estimatePa, paSpread, watchWeek } from './insight';
 import { askingPrice, detachFromClub } from './market';
 import { makeOffer, proposeContract, resolveOffers } from './offers';
 import { clubPolicy, POLICY, yearsFor } from './policy';
@@ -143,23 +143,26 @@ describe('gizli potansiyel: rakip kulüpler tahmin eder, izledikçe öğrenir', 
     expect(errors.at(-1)).toBeLessThanOrEqual(Math.ceil(paSpread(g, club, p)));
   });
 
-  it('kulüp adayı gerçek potansiyeliyle değil kendi tahminiyle puanlar', () => {
+  it('kulüp adayı gerçek potansiyeliyle değil kendi algıladığı potansiyelle puanlar (gizli PA okunmaz)', () => {
     const g = newGame('puan', 0);
     const club = g.clubs[6]!;
     const p = g.players.find(
-      (x) => x.clubId !== null && x.clubId !== club.id && ageOn(x.birth, g.today) <= 20 && Math.abs(estimatePa(g, club, x) - x.pa) >= 5,
+      (x) => x.clubId !== null && x.clubId !== club.id && ageOn(x.birth, g.today) <= 20 && Math.abs(aiPotential(g, club, x) - x.pa) >= 5,
     )!;
     const age = ageOn(p.birth, g.today);
     const score = candidateScore(g, club, POLICY.develop, p, age, 0, 1, 0, 1);
     const weight = BALANCE.transfer.policy.potential[POLICY.develop]!;
-    expect(score).toBeCloseTo(p.ca + (estimatePa(g, club, p) - p.ca) * weight + 0, 6);
+    expect(score).toBeCloseTo(p.ca + (aiPotential(g, club, p) - p.ca) * weight + 0, 6);
     expect(score).not.toBeCloseTo(p.ca + (p.pa - p.ca) * weight, 3);
-    // Tam izlenen oyuncuda tahmin gerçeğe yaklaşır ama okunamayan pay kalır; puan yine tahminden gelir.
-    const first = Math.abs(estimatePa(g, club, p) - p.pa);
+    // Gerçek potansiyel değişse de puan değişmez: kulüp onu hiç okumaz.
+    const real = p.pa;
+    p.pa = Math.min(200, p.ca + 50);
+    expect(candidateScore(g, club, POLICY.develop, p, age, 0, 1, 0, 1)).toBeCloseTo(score, 9);
+    p.pa = real;
+    // Tam izlenen oyuncuda kanıtın ağırlığı artar (gözlenen veri); puan yine algılanan potansiyelden gelir, gerçek PA'dan değil.
     club.watch = [{ player: p.id, know: 100 }];
-    const seen = estimatePa(g, club, p);
-    expect(Math.abs(seen - p.pa)).toBeLessThanOrEqual(first);
-    expect(Math.abs(seen - p.pa)).toBeLessThanOrEqual(Math.ceil(paSpread(g, club, p)));
+    const seen = aiPotential(g, club, p);
+    expect(seen).toBeGreaterThanOrEqual(p.ca);
     expect(candidateScore(g, club, POLICY.develop, p, age, 0, 1, 0, 1)).toBeCloseTo(p.ca + (seen - p.ca) * weight, 6);
   });
 

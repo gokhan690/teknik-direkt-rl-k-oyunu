@@ -17,6 +17,7 @@ import { ageOn } from '../../src/engine/core/gameDate';
 import { bestPosition, ratingAt } from '../../src/engine/player/rating';
 import { toOverall } from '../../src/engine/views/common';
 import { DEAL_STATES, START_REASONS, startStatus, WAGE_STATES, type StartReason, type StartStatus } from '../../src/engine/world/startStatus';
+import { censusSection } from './sayim';
 
 interface BeforeAfter {
   label: string;
@@ -138,9 +139,9 @@ const status: StartStatus[] = startStatus(DEFAULT_PACK, game.meta.startDay);
 const REASON_LABEL: Record<StartReason, string> = {
   squad: 'Paketteki kulübünün kadrosunda',
   oldClub: 'Sonradan geldi; başlangıçta paketteki eski kulübünde',
-  early: 'Sonradan geldi; eski kulübünün kadrosuna sığmadı, yeni kulübünde erken başlar',
   free: 'Sonradan serbest geldi; başlangıçta serbest oyuncu',
   youth: 'Kadro planına sığmayan genç ekleme; kulübünün U19 kadrosunda başlar',
+  reserve: 'Kadro planına sığmayan gerçek oyuncu; kulübünün rezerv (kadro dışı) listesinde başlar, sözleşmeli ve maaşlıdır',
   capped: 'Kadro planına sığmayan, gücü tahminli ekleme; başlangıç dünyasında yok',
   abroad: 'Sonradan geldi; eski kulübü pakette yok (yurt dışı); başlangıç dünyasında yok',
 };
@@ -149,8 +150,9 @@ interface Reconcile {
   pack: number;
   leagueEntries: number;
   lightEntries: number;
-  /** Altı ülkeli dünyada A takımda ya da serbest / U19'da / yalnız kıta havuzu açıkken / hiçbir dünyada. */
+  /** Altı ülkeli dünyada A takımda ya da serbest / rezervde / U19'da / yalnız kıta havuzu açıkken / hiçbir dünyada. */
   senior: number;
+  reserve: number;
   youth: number;
   pool: number;
   none: number;
@@ -173,7 +175,8 @@ function reconcile(): Reconcile {
     pack: status.length,
     leagueEntries: status.filter((s) => !s.light).length,
     lightEntries: status.filter((s) => s.light).length,
-    senior: status.filter((s) => s.world === 'league' && s.reason !== 'youth').length,
+    senior: status.filter((s) => s.world === 'league' && s.reason !== 'youth' && s.reason !== 'reserve').length,
+    reserve: status.filter((s) => s.world === 'league' && s.reason === 'reserve').length,
     youth: status.filter((s) => s.reason === 'youth').length,
     pool: status.filter((s) => s.world === 'pool').length,
     none: status.filter((s) => s.world === 'none').length,
@@ -189,12 +192,13 @@ function topSquads(): { club: string; size: number; named: number; generated: nu
   const top = game.comps.find((c) => c.nation === 0 && c.tier === 1)!;
   return top.clubs.map((id) => {
     const club = game.clubs[id]!;
-    const here = status.filter((s) => s.at === `TUR|${club.name}` && s.world === 'league' && s.reason !== 'youth' && s.reason !== 'capped');
+    const here = status.filter((s) => s.at === `TUR|${club.name}` && s.world === 'league' && s.reason !== 'youth' && s.reason !== 'reserve' && s.reason !== 'capped');
     const named = club.squad.filter((pid) => game.players.find((p) => p.id === pid)!.data).length;
     return {
       club: club.name, size: club.squad.length, named, generated: club.squad.length - named,
       own: here.filter((s) => s.reason === 'squad').length, back: here.filter((s) => s.reason === 'oldClub').length,
-      early: here.filter((s) => s.reason === 'early').length,
+      // V4 A1: öne çekme istisnası kalktı; hiçbir oyuncu yeni kulübünde erken başlamaz.
+      early: 0,
     };
   });
 }
@@ -219,11 +223,11 @@ function startSection(): string[] {
       num(of.filter((s) => s.world === 'league').length), num(of.filter((s) => s.world === 'pool').length), num(of.filter((s) => s.world === 'none').length)];
   };
   out.push(table(['Neden', 'Kod', 'Lig kulübü kaydı', 'Kıta kulübü kaydı', 'Altı ülkeli dünyada', 'Yalnız kıta havuzunda', 'Hiçbir dünyada'],
-    [...START_REASONS.map(reasonRow), ['Toplam', '', num(r.leagueEntries), num(r.lightEntries), num(r.senior + r.youth), num(r.pool), num(r.none)]]), '');
+    [...START_REASONS.map(reasonRow), ['Toplam', '', num(r.leagueEntries), num(r.lightEntries), num(r.senior + r.reserve + r.youth), num(r.pool), num(r.none)]]), '');
   out.push('Farkların açıklaması:', '');
   out.push(`- **${num(r.pack)} paket oyuncusu ↔ ${num(r.senior)} başlangıç oyuncusu.** Paketin ${num(r.lightEntries)} kaydı 288 kıta kulübündedir;`,
     '  bu kulüpler yalnızca kıta havuzu açık kariyerde yüklenir. Kalan ' + `${num(r.leagueEntries)} lig kulübü kaydından ve kıta kulübünden ana kulübüne dönenlerden`,
-    `  ${num(r.senior)} oyuncu altı ülkeli dünyada A takımda ya da serbesttir, ${num(r.youth)} genç U19 kadrosundadır. Kıta havuzu açılınca`,
+    `  ${num(r.senior)} oyuncu altı ülkeli dünyada A takımda ya da serbesttir, ${num(r.reserve)} oyuncu kulübünün rezerv listesindedir, ${num(r.youth)} genç U19 kadrosundadır. Kıta havuzu açılınca`,
     `  ${num(r.pool)} oyuncu daha gelir. ${num(r.none)} kayıt hiçbir başlangıç dünyasında yoktur: kadro planına sığmayan tahminli eklemeler`,
     '  (`capped`) ve 1 Temmuz\'dan sonra pakette olmayan bir kulüpten gelenler (`abroad`); paket onları taşır, kariyer ilerledikçe gelmezler.');
   out.push(`- **${num(r.dealCount)} sözleşme ↔ ${num(r.deals.applied)} başlangıçta işlenen.** ${num(r.deals.later)} sözleşme başlangıçtan sonra açıklandı`,
@@ -243,7 +247,7 @@ function startSection(): string[] {
   return out;
 }
 
-function report(rows: BeforeAfter[]): string {
+function report(rows: BeforeAfter[], census: ReturnType<typeof censusSection>): string {
   const out: string[] = [];
   out.push('# Veri denetimi (V3)', '');
   out.push(`Paket sürümü: ${audit.version} · kariyer başlangıcı 1 Temmuz 2026 · komut: \`npm run audit:data\``, '');
@@ -260,6 +264,7 @@ function report(rows: BeforeAfter[]): string {
   ])), '');
   out.push(table(['Toplam', ...COUNT_HEAD], [['', ...countsRow(audit.totals)]]), '');
   out.push(...startSection());
+  out.push(...census.lines);
   out.push('## Lig başına ilk 30', '');
   out.push('Altı ülkenin birinci liginde en üstteki 30 oyuncu: kaçı paketteki gerçek kadrodan, kaçı üretilmiş. Güç sırası bugünkü', 'yeteneğe (CA) göre, genel güç 1–99. Değer ve ücret oyunun başlangıç değerlemesidir; yalnız açıklanmış maaşlar kaynaklıdır.', '');
   out.push('### Güce göre', '');
@@ -284,9 +289,13 @@ function report(rows: BeforeAfter[]): string {
     noContract: 'Sözleşmesi kaynaklı değil (bitiş ve ücret tahmin)',
     estimatedAttrs: 'Özellikleri ölçülmemiş (tahmin)',
     unmatched: 'Hiçbir kaynakla eşleşmeyen kayıt',
+    namesake: 'Adaş (aynı ad ve soyad; kayıtlar birleştirilmez, ayrı kimlik taşır)',
+    birthClash: 'Doğum yılıyla çelişen kariyer (A takım kariyeri ya da katılış 14 yaşından önce)',
+    joinClash: 'Katılış tarihi çelişiyor (geliş kaydı ile biyografi 45 günden fazla ayrışıyor)',
+    joinUnknown: 'Katılış günü bilinmiyor (2026 içinde; başlangıçta kulübünde sayıldı — tahmin)',
   };
   out.push(table(['Sorun', 'Sayı'], AUDIT_ISSUES.map((k, i) => [labels[k], num(audit.issueCounts[i]!)])), '');
-  const samples = audit.issues.filter((x) => x.kind !== 'noContract' && x.kind !== 'estimatedAttrs');
+  const samples = audit.issues.filter((x) => x.kind !== 'noContract' && x.kind !== 'estimatedAttrs' && x.kind !== 'joinUnknown');
   if (samples.length > 0) {
     out.push('Örnekler (tür başına en çok 15):', '');
     out.push(table(['Sorun', 'Ülke', 'Kulüp', 'Paket kimliği'], samples.map((x) => [x.kind, x.nation, x.club, `\`${x.key}\``])), '');
@@ -332,12 +341,15 @@ describe('veri denetimi', () => {
   it('başlangıç durumu hesabı kapanır: her kayıt bir nedende, sözleşme ve ücret farkı açıklanır', () => {
     const r = reconcile();
     expect(r.leagueEntries + r.lightEntries).toBe(r.pack);
-    expect(r.senior + r.youth + r.pool + r.none).toBe(r.pack);
+    // Her kalem oyun durumundaki karşılığıyla eşlenir: A takım + serbest (`players`), rezerv listeleri, U19 listeleri.
+    expect(r.senior + r.reserve + r.youth + r.pool + r.none).toBe(r.pack);
     expect(r.senior).toBe(game.players.filter((p) => p.data).length);
+    expect(r.reserve).toBe(game.clubs.reduce((n, c) => n + c.reserve.filter((p) => p.data).length, 0));
+    expect(r.reserve).toBeGreaterThan(0);
     expect(r.youth).toBe(game.clubs.reduce((n, c) => n + c.u19.filter((p) => p.data).length, 0));
     expect(DEAL_STATES.reduce((n, k) => n + r.deals[k], 0)).toBe(r.dealCount);
     // U19'da başlayan adlı gençlerin de sözleşme kaydı olabilir (federasyon kaydı, 2026.12.3).
-    const everyone = [...game.players, ...game.clubs.flatMap((c) => c.u19)];
+    const everyone = [...game.players, ...game.clubs.flatMap((c) => [...c.u19, ...c.reserve])];
     expect(r.deals.applied).toBe(everyone.filter((p) => p.data?.deal?.verified).length);
     expect(WAGE_STATES.reduce((n, k) => n + r.wages[k], 0)).toBe(r.wageCount);
     expect(r.wages.applied).toBe(everyone.filter((p) => p.data?.deal?.verified && p.data.deal.cost !== null).length);
@@ -347,7 +359,10 @@ describe('veri denetimi', () => {
   });
 
   it.runIf(process.env.DENETIM_RAPOR)('raporu dosyaya yazar', () => {
-    writeFileSync(process.env.DENETIM_RAPOR!, report(rows));
+    // V4 A1.1: üç dünyanın sayımı ekranlarla aynı fonksiyondan (`worldCensus`); JSON makinece karşılaştırma için.
+    const census = censusSection();
+    writeFileSync(process.env.DENETIM_RAPOR!, report(rows, census));
+    writeFileSync(join(dirname(process.env.DENETIM_RAPOR!), 'sayim.json'), `${JSON.stringify(census.json, null, 1)}\n`);
     writeFileSync(join(dirname(process.env.DENETIM_RAPOR!), 'BASLANGIC-DURUMU.csv'), startCsv());
   });
 });

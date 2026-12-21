@@ -10,14 +10,31 @@
  * (kazanmada) oyuncunun o alışkanlığa yatkınlığına bağlıdır. 100'e ulaşınca alışkanlık eklenir ya da silinir.
  */
 
-import { BALANCE } from '../balance';
-import { clamp } from '../core/detMath';
-import { ageOn, type Day } from '../core/gameDate';
+import { BALANCE as BALANCE_i } from '../balance';
+import { clamp as clamp_i } from '../core/detMath';
+import { ageOn as ageOn_i, type Day } from '../core/gameDate';
 import type { Rng } from '../core/rng';
-import { A, ATTR_GROUP_OF, H, P, POS_LINE } from '../model/attrs';
-import { HABIT_COUNT, HABIT_MAX, HB, habitsConflict, KEEPER_HABITS } from '../model/habits';
+import { A as A_i, ATTR_GROUP_OF as ATTR_GROUP_OF_i, H as H_i, P as P_i, POS_LINE as POS_LINE_i } from '../model/attrs';
+import { HABIT_COUNT as HABIT_COUNT_i, HABIT_MAX as HABIT_MAX_i, HB as HB_i, habitsConflict as habitsConflict_i, KEEPER_HABITS as KEEPER_HABITS_i } from '../model/habits';
 import type { Player } from '../model/state';
-import { bestPosition } from './rating';
+import { bestPosition as bestPosition_i } from './rating';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const BALANCE = BALANCE_i;
+const clamp = clamp_i;
+const ageOn = ageOn_i;
+const A = A_i;
+const ATTR_GROUP_OF = ATTR_GROUP_OF_i;
+const H = H_i;
+const P = P_i;
+const POS_LINE = POS_LINE_i;
+const HABIT_COUNT = HABIT_COUNT_i;
+const HABIT_MAX = HABIT_MAX_i;
+const HB = HB_i;
+const habitsConflict = habitsConflict_i;
+const KEEPER_HABITS = KEEPER_HABITS_i;
+const bestPosition = bestPosition_i;
 
 const WIDE = new Set<number>([P.DL, P.DR, P.WBL, P.WBR, P.ML, P.MR, P.AML, P.AMR]);
 const LEFT = new Set<number>([P.DL, P.WBL, P.ML, P.AML]);

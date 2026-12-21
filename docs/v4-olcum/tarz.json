@@ -1,0 +1,418 @@
+{
+ "total": {
+  "players": 9489,
+  "reviewed": 2167,
+  "cited": 1426,
+  "citedHigh": 807,
+  "citedMedium": 619,
+  "stats": 0,
+  "editor": 34,
+  "editorReviewedNoEvidence": 26,
+  "none": 8029,
+  "reviewedNoEvidence": 741
+ },
+ "top": {
+  "TUR1": {
+   "players": 530,
+   "reviewed": 127,
+   "cited": 83,
+   "citedHigh": 41,
+   "citedMedium": 42,
+   "stats": 0,
+   "editor": 12,
+   "editorReviewedNoEvidence": 5,
+   "none": 435,
+   "reviewedNoEvidence": 44
+  },
+  "ENG1": {
+   "players": 644,
+   "reviewed": 388,
+   "cited": 271,
+   "citedHigh": 162,
+   "citedMedium": 109,
+   "stats": 0,
+   "editor": 4,
+   "editorReviewedNoEvidence": 4,
+   "none": 369,
+   "reviewedNoEvidence": 117
+  },
+  "GER1": {
+   "players": 554,
+   "reviewed": 248,
+   "cited": 146,
+   "citedHigh": 80,
+   "citedMedium": 66,
+   "stats": 0,
+   "editor": 2,
+   "editorReviewedNoEvidence": 2,
+   "none": 406,
+   "reviewedNoEvidence": 102
+  },
+  "ESP1": {
+   "players": 487,
+   "reviewed": 248,
+   "cited": 143,
+   "citedHigh": 79,
+   "citedMedium": 64,
+   "stats": 0,
+   "editor": 9,
+   "editorReviewedNoEvidence": 9,
+   "none": 335,
+   "reviewedNoEvidence": 105
+  },
+  "ITA1": {
+   "players": 595,
+   "reviewed": 407,
+   "cited": 286,
+   "citedHigh": 192,
+   "citedMedium": 94,
+   "stats": 0,
+   "editor": 5,
+   "editorReviewedNoEvidence": 5,
+   "none": 304,
+   "reviewedNoEvidence": 121
+  },
+  "FRA1": {
+   "players": 511,
+   "reviewed": 184,
+   "cited": 110,
+   "citedHigh": 63,
+   "citedMedium": 47,
+   "stats": 0,
+   "editor": 2,
+   "editorReviewedNoEvidence": 1,
+   "none": 399,
+   "reviewedNoEvidence": 74
+  }
+ },
+ "leagues": {
+  "ENG1": {
+   "players": 644,
+   "reviewed": 388,
+   "cited": 271,
+   "citedHigh": 162,
+   "citedMedium": 109,
+   "stats": 0,
+   "editor": 4,
+   "editorReviewedNoEvidence": 4,
+   "none": 369,
+   "reviewedNoEvidence": 117
+  },
+  "ENG2": {
+   "players": 644,
+   "reviewed": 90,
+   "cited": 50,
+   "citedHigh": 29,
+   "citedMedium": 21,
+   "stats": 0,
+   "editor": 0,
+   "editorReviewedNoEvidence": 0,
+   "none": 594,
+   "reviewedNoEvidence": 40
+  },
+  "ESP1": {
+   "players": 487,
+   "reviewed": 248,
+   "cited": 143,
+   "citedHigh": 79,
+   "citedMedium": 64,
+   "stats": 0,
+   "editor": 9,
+   "editorReviewedNoEvidence": 9,
+   "none": 335,
+   "reviewedNoEvidence": 105
+  },
+  "ESP2": {
+   "players": 517,
+   "reviewed": 38,
+   "cited": 29,
+   "citedHigh": 13,
+   "citedMedium": 16,
+   "stats": 0,
+   "editor": 0,
+   "editorReviewedNoEvidence": 0,
+   "none": 488,
+   "reviewedNoEvidence": 9
+  },
+  "FRA1": {
+   "players": 511,
+   "reviewed": 184,
+   "cited": 110,
+   "citedHigh": 63,
+   "citedMedium": 47,
+   "stats": 0,
+   "editor": 2,
+   "editorReviewedNoEvidence": 1,
+   "none": 399,
+   "reviewedNoEvidence": 74
+  },
+  "FRA2": {
+   "players": 515,
+   "reviewed": 20,
+   "cited": 10,
+   "citedHigh": 4,
+   "citedMedium": 6,
+   "stats": 0,
+   "editor": 0,
+   "editorReviewedNoEvidence": 0,
+   "none": 505,
+   "reviewedNoEvidence": 10
+  },
+  "GER1": {
+   "players": 554,
+   "reviewed": 248,
+   "cited": 146,
+   "citedHigh": 80,
+   "citedMedium": 66,
+   "stats": 0,
+   "editor": 2,
+   "editorReviewedNoEvidence": 2,
+   "none": 406,
+   "reviewedNoEvidence": 102
+  },
+  "GER2": {
+   "players": 538,
+   "reviewed": 29,
+   "cited": 20,
+   "citedHigh": 12,
+   "citedMedium": 8,
+   "stats": 0,
+   "editor": 0,
+   "editorReviewedNoEvidence": 0,
+   "none": 518,
+   "reviewedNoEvidence": 9
+  },
+  "ITA1": {
+   "players": 595,
+   "reviewed": 407,
+   "cited": 286,
+   "citedHigh": 192,
+   "citedMedium": 94,
+   "stats": 0,
+   "editor": 5,
+   "editorReviewedNoEvidence": 5,
+   "none": 304,
+   "reviewedNoEvidence": 121
+  },
+  "ITA2": {
+   "players": 574,
+   "reviewed": 101,
+   "cited": 61,
+   "citedHigh": 30,
+   "citedMedium": 31,
+   "stats": 0,
+   "editor": 0,
+   "editorReviewedNoEvidence": 0,
+   "none": 513,
+   "reviewedNoEvidence": 40
+  },
+  "POOL": {
+   "players": 2824,
+   "reviewed": 272,
+   "cited": 210,
+   "citedHigh": 100,
+   "citedMedium": 110,
+   "stats": 0,
+   "editor": 0,
+   "editorReviewedNoEvidence": 0,
+   "none": 2614,
+   "reviewedNoEvidence": 62
+  },
+  "TUR1": {
+   "players": 530,
+   "reviewed": 127,
+   "cited": 83,
+   "citedHigh": 41,
+   "citedMedium": 42,
+   "stats": 0,
+   "editor": 12,
+   "editorReviewedNoEvidence": 5,
+   "none": 435,
+   "reviewedNoEvidence": 44
+  },
+  "TUR2": {
+   "players": 556,
+   "reviewed": 15,
+   "cited": 7,
+   "citedHigh": 2,
+   "citedMedium": 5,
+   "stats": 0,
+   "editor": 0,
+   "editorReviewedNoEvidence": 0,
+   "none": 549,
+   "reviewedNoEvidence": 8
+  }
+ },
+ "habits": {
+  "buildsFromBack": {
+   "high": 136,
+   "medium": 105
+  },
+  "tightDribble": {
+   "high": 110,
+   "medium": 118
+  },
+  "powerShots": {
+   "high": 16,
+   "medium": 195
+  },
+  "getsForward": {
+   "high": 89,
+   "medium": 102
+  },
+  "runsWithBall": {
+   "high": 59,
+   "medium": 116
+  },
+  "lateRuns": {
+   "high": 85,
+   "medium": 67
+  },
+  "runsBehind": {
+   "high": 76,
+   "medium": 61
+  },
+  "attacksAerial": {
+   "high": 86,
+   "medium": 35
+  },
+  "pressesHard": {
+   "high": 41,
+   "medium": 75
+  },
+  "riskyPasses": {
+   "high": 27,
+   "medium": 81
+  },
+  "dictatesTempo": {
+   "high": 45,
+   "medium": 50
+  },
+  "cutsInside": {
+   "high": 68,
+   "medium": 25
+  },
+  "holdsBall": {
+   "high": 12,
+   "medium": 63
+  },
+  "backToGoal": {
+   "high": 28,
+   "medium": 31
+  },
+  "shootsFromDistance": {
+   "high": 45,
+   "medium": 10
+  },
+  "oneTouch": {
+   "high": 13,
+   "medium": 36
+  },
+  "switchesPlay": {
+   "high": 16,
+   "medium": 22
+  },
+  "changesDirection": {
+   "high": 17,
+   "medium": 20
+  },
+  "shootsEarly": {
+   "high": 9,
+   "medium": 27
+  },
+  "dropsDeep": {
+   "high": 16,
+   "medium": 19
+  },
+  "overlaps": {
+   "high": 21,
+   "medium": 5
+  },
+  "tightMarking": {
+   "high": 8,
+   "medium": 18
+  },
+  "playsSimple": {
+   "high": 4,
+   "medium": 21
+  },
+  "sweeperKeeper": {
+   "high": 16,
+   "medium": 9
+  },
+  "divesIn": {
+   "high": 8,
+   "medium": 15
+  },
+  "triesTricks": {
+   "high": 12,
+   "medium": 11
+  },
+  "placesShots": {
+   "high": 5,
+   "medium": 15
+  },
+  "staysBack": {
+   "high": 6,
+   "medium": 13
+  },
+  "driftsWide": {
+   "high": 4,
+   "medium": 11
+  },
+  "crossesEarly": {
+   "high": 2,
+   "medium": 9
+  },
+  "slidingTackles": {
+   "high": 7,
+   "medium": 4
+  },
+  "hugsLine": {
+   "high": 0,
+   "medium": 5
+  },
+  "punchesBall": {
+   "high": 2,
+   "medium": 1
+  },
+  "arguesWithReferee": {
+   "high": 1,
+   "medium": 1
+  },
+  "quickDistribution": {
+   "high": 1,
+   "medium": 0
+  }
+ },
+ "archetypes": {
+  "-": 1319,
+  "invertedWinger": 47,
+  "lineKeeper": 1,
+  "linkStriker": 6,
+  "overlappingFullback": 26,
+  "runnerStriker": 9,
+  "sweeperKeeper": 17,
+  "touchlineWinger": 1
+ },
+ "editorArchetypes": {
+  "-": 16,
+  "invertedWinger": 3,
+  "lineKeeper": 4,
+  "linkStriker": 1,
+  "overlappingFullback": 6,
+  "runnerStriker": 2,
+  "sweeperKeeper": 2
+ },
+ "a34": {
+  "keepersCited": 56,
+  "sweeperDocumented": 25,
+  "lineKeeperStatement": 1,
+  "keeperCitedNoSweeper": 30,
+  "wingersCited": 217,
+  "cutsInside": 83,
+  "hugsLine": 2,
+  "invertedWinger": 47,
+  "touchlineWinger": 1
+ }
+}

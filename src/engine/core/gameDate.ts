@@ -96,13 +96,29 @@ function ymdKey(date: Day): number {
 let keyDay = Number.NaN;
 let keyOfDay = 0;
 
+/**
+ * Doğum günü → anahtar tablosu (saf önbellek): oyuncuların doğum günleri sınırlı bir aralıktadır ve aynı değer her yaş
+ * sorusunda yeniden çevrilirdi. 0 = henüz hesaplanmadı (anahtarlar hiçbir zaman 0 değildir). Aralık dışı gün doğrudan hesaplanır.
+ */
+const BIRTH_SPAN = 100000;
+const BIRTH_SHIFT = 50000;
+const birthKeys = new Int32Array(BIRTH_SPAN);
+
 /** Doğum gününe göre tam yaş. 29 Şubat doğumlular artık olmayan yıllarda 1 Mart'ta yaş alır. */
 export function ageOn(birth: Day, today: Day): number {
   if (today !== keyDay) {
     keyOfDay = ymdKey(today);
     keyDay = today;
   }
-  const b = ymdKey(birth);
+  const slot = birth + BIRTH_SHIFT;
+  let b: number;
+  if (slot >= 0 && slot < BIRTH_SPAN && slot === (slot | 0)) {
+    b = birthKeys[slot]!;
+    if (b === 0) {
+      b = ymdKey(birth);
+      birthKeys[slot] = b;
+    }
+  } else b = ymdKey(birth);
   const t = keyOfDay;
   const bYear = floorDiv(b, 10000);
   const tYear = floorDiv(t, 10000);

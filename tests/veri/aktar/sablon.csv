@@ -1,0 +1,7 @@
+# tdimport,1
+# Boş şablon. Sütunlar: player (paket kimliği | kaynak kimliği alan:numara | wiki:<n>), season (başlangıç yılı),
+# metric, value, unit (total|per90|percent|rating_1_20|eur_week|eur_year|year), source (kaynak kimliği),
+# kind (kap|club|federation|provider|press|estimate), date (geçerlilik, YYYY-AA-GG), conf (1..3),
+# team (isteğe bağlı, paketteki kulüp adı), minutes (istatistikte zorunlu), url (yeni resmî kaynakta zorunlu), sourceName.
+# Ham veri, gerçek ad ve erişim anahtarı bu depoya eklenmez: doldurulmuş dosya depo dışında tutulur.
+player,season,metric,value,unit,source,kind,date,conf,team,minutes,url,sourceName

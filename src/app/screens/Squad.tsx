@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { PlayerRow } from '../../engine';
 import { formatMoney } from '../i18n/format';
-import { useQuery } from '../store';
+import { useGame, useQuery } from '../store';
 import { Button } from '../ui/Button';
 import { CheckRow } from '../ui/CheckRow';
 import { COLUMN_SETS, PlayerList, type ColumnSet } from '../ui/PlayerList';
@@ -58,6 +58,8 @@ export function Squad() {
   const [line, setLine] = useState<number>(-1);
   const [onlyFit, setOnlyFit] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
+  const cmd = useGame((s) => s.cmd);
+  const [reserveOpen, setReserveOpen] = useState<number | null>(null);
 
   const rows = useMemo(() => {
     if (!squad || !catalog) return [];
@@ -100,6 +102,9 @@ export function Squad() {
               {squad.foreignLimit > 0 && (
                 <span data-testid="squad-foreign"> · {t('squad.foreign', { count: squad.foreign, limit: squad.foreignLimit })}</span>
               )}
+              {squad.surplus > 0 && (
+                <span data-testid="squad-surplus"> · {t('squad.surplus', { plan: squad.plan, count: squad.surplus })}</span>
+              )}
             </p>
             <Button className={`shrink-0 px-3 ${filterActive ? 'border-accent text-accent' : ''}`} onClick={() => setFilterOpen(true)} data-testid="open-filter">
               {t('common.filter')}
@@ -122,6 +127,47 @@ export function Squad() {
             empty={t('squad.empty')}
             onSelect={(row) => navigate(`/game/player/${row.id}`)}
           />
+          {squad.reserveList.length > 0 && (
+            <section className="px-3 pb-3" data-testid="squad-reserve">
+              <h3 className="px-1 pb-1 pt-3 text-[13px] font-semibold text-muted">{t('squad.reserveTitle', { count: squad.reserveList.length })}</h3>
+              <p className="px-1 pb-2 text-[12px] leading-snug text-muted">{t('squad.reserveHint')}</p>
+              <PlayerList
+                rows={squad.reserveList}
+                catalog={catalog}
+                columns={columns}
+                empty=""
+                onSelect={(row) => setReserveOpen(row.id)}
+              />
+            </section>
+          )}
+          <Sheet open={reserveOpen !== null} title={t('squad.reserveTitle', { count: squad.reserveList.length })} onClose={() => setReserveOpen(null)}>
+            <div className="flex flex-col gap-3 pb-2" data-testid="reserve-sheet">
+              <p className="text-[14px]">{squad.reserveList.find((p) => p.id === reserveOpen)?.first} {squad.reserveList.find((p) => p.id === reserveOpen)?.last}</p>
+              <Button
+                variant="primary"
+                block
+                className="h-12"
+                disabled={squad.players.length >= squad.max}
+                data-testid="reserve-promote"
+                onClick={() =>
+                  void cmd('promoteReserve', { playerId: reserveOpen! }).then((r) => {
+                    if (r !== undefined) { setReserveOpen(null); navigate(`/game/player/${r}`); }
+                  })
+                }
+              >
+                {squad.players.length >= squad.max ? t('squad.reserveFull') : t('squad.reservePromote')}
+              </Button>
+              <Button
+                variant="danger"
+                block
+                className="h-12"
+                data-testid="reserve-release"
+                onClick={() => void cmd('releaseReserve', { playerId: reserveOpen! }).then((r) => { if (r !== undefined) setReserveOpen(null); })}
+              >
+                {t('squad.reserveRelease')}
+              </Button>
+            </div>
+          </Sheet>
           <Sheet open={filterOpen} title={t('squad.filterTitle')} onClose={() => setFilterOpen(false)}>
             <div className="flex flex-col gap-4 pb-2">
               <div>

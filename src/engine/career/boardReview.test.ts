@@ -63,10 +63,20 @@ function finish(state: GameState): GameState {
 describe('C13 yönetim: hedefler ayrı ayrı değerlendirilir, güvenin gerekçesi yazılır', () => {
   let run: Run;
   beforeAll(() => {
-    // Tohum, Avrupa sonucunun hedeften ayrıştığı (gerekçe kalemi sıfırdan farklı) bir sezon verir; dünya üretimi değişince yeniden seçilir.
+    // Tohum eskiden Avrupa sonucunun hedeften ayrıştığı bir sezon verdiği için seçilmişti; V4'te önkoşul aşağıda kurulur.
     // Veri 2026.12.4 (V3: 54 özellik, kulüp/rol tahmini düzeltmesi): `yonetim-1`…`12` içinde kulüp 0'ın hedefi hep
     // aşama 1; `-3`, `-5`, `-8`, `-9`, `-11` tam hedefte kaldı, ötekiler aştı (aşama 2 ya da 3); bütçe hepsinde tutuldu.
     run = playSeason('yonetim-1', 0);
+    // Önkoşul (V4): sezon sonu Avrupa kalemi sıfırdan farklı olmalı (beklenen aşama ≠ ulaşılan aşama). Bunu tohumun
+    // şansına bırakmamak için doğal sezonda hedef tam tutturulduysa, son lig maçından önceki kopyada yalnız yönetimin
+    // Avrupa beklentisi bir basamak kaydırılır ve sezon oradan bitirilir. Beklenti yalnız sezon sonu değerlendirmesinde
+    // okunur (`career/board.ts`), maçları ve aylık notları değiştirmez; V4'te `yonetim-1` hedefi tam tutturuyor.
+    const natural = europeResult(run.end, run.end.clubs[0]!)!;
+    if (natural.level === natural.goal) {
+      const late = clone(run.late);
+      late.clubs[0]!.board.euroGoal = natural.goal > 0 ? natural.goal - 1 : natural.goal + 1;
+      run = { ...run, late, end: finish(clone(late)) };
+    }
   }, 120_000);
 
   it('sezon başında lig, kıta kupası ve maaş bütçesi hedefi ayrı ayrı konur ve kariyer ekranına gider', () => {

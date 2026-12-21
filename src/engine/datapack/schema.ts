@@ -4,9 +4,14 @@
  */
 
 import { daysInMonth } from '../core/gameDate';
+import { sha256Hex } from '../core/sha256';
 import { ATTR_KEYS } from '../model/attrs';
+import { HABIT_KEYS, HB, KEEPER_HABITS } from '../model/habits';
+import { archetype, ARCHETYPE_KEYS, profileHabits } from '../player/archetypes';
 import { EngineError } from '../model/errors';
 import { ROLES } from '../tactics/roles';
+import { checkSeasons, decodeSeasonLines, type PackSeasonStats } from './seasonStats';
+import { decodeCited } from './citedTraits';
 
 export const PACK_FORMAT = 'tdpack';
 /** Paket biçimi sürümü. 2: veri sürümü, veri tarihi, kaynaklar, kalıcı oyuncu kimliği ve alan bazında doğrulama. */
@@ -26,8 +31,9 @@ export interface PackSource {
   name: string;
   kind: PackSourceKind;
   /**
-   * Kaynağın bağlantısı (https). Doğrulanmış türdeki (resmî, lisanslı) kaynakta zorunludur: bağlantısı olmayan
-   * kaynak "doğrulandı" etiketi veremez.
+   * Kaynağın bağlantısı (https). Doğrulanmış türdeki (resmî, lisanslı) kaynakta bağlantı ya da parmak izi (`fp`)
+   * zorunludur: ikisi de olmayan kaynak "doğrulandı" etiketi veremez. Adında kişi ya da kulüp adı geçen bağlantı
+   * paketlenmez (`validatePack` reddeder); onun yerine `fp` tutulur.
    */
   url?: string;
   /** Kaynağın tarihi: bildirim tarihi ya da (tarihsiz belgede) okunduğu gün (YYYY-AA-GG). */
@@ -48,7 +54,25 @@ export interface PackSource {
   checked?: string;
   /** Kaynağın güven düzeyi: 1 düşük, 2 orta, 3 yüksek. Verilmezse türünden çıkar (resmî 3, basın 2, tahmin 1). */
   conf?: number;
+  /**
+   * Parmak izi (K1): özgün bağlantının (adresinde kişi ya da kulüp adı geçebilen haber, kulüp duyurusu) UTF-8 SHA-256
+   * özeti, 64 küçük harfli onaltılık hane. Bağlantı paketten çıkarıldığında kaynağı yine de doğrulanabilir kılar: özgün
+   * bağlantıyı elinde tutan biri özetini alıp eşleştirir (`scripts/verify-sources.mjs`). Bağlantı (`url`) bu durumda ya
+   * hiç yoktur ya da adsız kalıcı bir kimliğe (ör. Vikiveri Q numarası) işaret eder; `fp` her iki durumda da özgün
+   * bağlantınındır. Eşleme (kimlik → özgün bağlantı) depoda tutulmaz.
+   */
+  fp?: string;
+  /**
+   * Kullanım koşulu sınıfı (V4.1, `datapack/licence.ts`): `open` serbest (CC0, kamu malı), `attribution` atıfla serbest
+   * (ticari dâhil), `nonCommercial` ticari kullanım ya da yeniden dağıtım yasak, `unknown` koşul bulunamadı/okunmadı.
+   * Verilmezse adresin alan adından okunan koşul tablosundan çıkar; orada da yoksa `unknown`.
+   */
+  lic?: PackLicence;
 }
+
+/** Kaynak kullanım koşulu sınıfları; dağıtıma uygun paket yalnız ilk ikisini taşır. */
+export const PACK_LICENCES = ['open', 'attribution', 'nonCommercial', 'unknown'] as const;
+export type PackLicence = (typeof PACK_LICENCES)[number];
 
 /** Alanın doğrulama durumu: resmî kaynak, basın, tahmin, kaynağa ulaşılamadı. */
 export const PACK_STATUSES = ['official', 'press', 'estimate', 'unreached'] as const;
@@ -218,6 +242,22 @@ export interface PackSquadPlayer {
    * oyunda ölçülmüş, az dakikalı sonuç tahmin olarak işaretlenir.
    */
   stats?: PackPlayerStats;
+  /**
+   * Sezon sezon, yarışma yarışma maç istatistikleri (V4.1, `datapack/seasonStats.ts`). Verilirse özellik hesabı aile
+   * yöntemleriyle bunlardan yapılır (`datapack/statMethods.ts`) ve eski tek bloklu `stats` yerine geçer.
+   */
+  seasons?: PackSeasonStats[];
+  /**
+   * Yalnız maç/gol taşıyan sezon kayıtlarının kısa yazımı (V4.1 V3, `seasonStats.ts` `encodeSeasonLines`); `seasons` ile
+   * birlikte bulunabilir, aynı sezon + yarışma ikisinde birden geçemez. Okuma her zaman `packSeasons` ile yapılır.
+   */
+  sl?: string;
+  /**
+   * Kaynakta yazılı güçlü/zayıf yönler (V4.1 V3, `datapack/citedTraits.ts` kısa yazımı): kaynak, tarih, okur sayısı,
+   * yönler ve okunan madde sürümleri. Üretimde özellik ipucudur (`plus`/`minus` ile çelişirse kaynaklı yön geçerlidir);
+   * değer yine tahmindir, oyunda "yönü kaynakta yazılı" etiketi alır.
+   */
+  ct?: string;
   /** Kaynağı gösterilen alanlar; burada olmayan her alan tahmindir. */
   facts?: Partial<Record<PackFactField, PackFact>>;
   /** Açıklanan sözleşme. */
@@ -261,6 +301,88 @@ export interface PackSquadPlayer {
    * ayrılışı zorlamaz (kariyer kendi yolunda ilerler). Denetim raporunda "başlangıçta kadroda, sonra ayrıldı" görünür.
    */
   left?: PackFact;
+  /**
+   * İçe aktarılan değerlerin künyesi (V4 A2, `datapack/importData.ts`): alan yolu (`PACK_IMPORT_FIELDS`; ör. "stats.goals",
+   * "attrs.pace", "deal.wage") → değerin kaynağı, geçerlilik tarihi, sezonu, güven düzeyi, dakikası ve dosyadaki
+   * özgün birimi. Burada kaydı olmayan alan içe aktarılmamıştır (paketin kendi değeridir).
+   */
+  imp?: Partial<Record<string, PackImported>>;
+  /**
+   * Oyun kimliği profili (V4 A3): rol arketipi ve alışkanlıklar. Verilirse oyuncunun başlangıç alışkanlıkları tohumdan
+   * üretilmez, aynen buradan gelir: her kariyerde aynıdır ve yalnızca antrenmanla değişir. Kota doldurulmaz; yalnızca
+   * dayanağı olan alışkanlık yazılır (boş liste de geçerlidir: çizgi kalecisi).
+   */
+  prof?: PackProfile;
+  /**
+   * Oyun tarzı kaynağı tek tek okundu ama metin hiçbir alışkanlığı desteklemedi (V4.1): profil yazılmaz, alışkanlıklar
+   * tahmin olarak kalır (editör profili varsa o, yoksa tohumdan). Yalnızca sayım içindir; oyunu değiştirmez. Kaynaklı
+   * profil (`prof.basis: 'cited'`) ile birlikte bulunmaz.
+   */
+  noStyle?: true;
+}
+
+/**
+ * Profilin dayanağı: yeterli dakikalı maç istatistiğinden hesap, editörün değerlendirmesi ya da kaynakta yazılı oyun
+ * tarzı (`cited`: açık ansiklopedinin oyuncu maddesindeki oyun tarzı bölümü, sürüm numarasıyla; her alışkanlık ayrı
+ * okunmuş ve güveni ayrı tutulur).
+ */
+export const PACK_PROFILE_BASES = ['stats', 'editor', 'cited'] as const;
+export type PackProfileBasis = (typeof PACK_PROFILE_BASES)[number];
+/**
+ * Profili destekleyen kanıt türleri. `foot`, `pos`, `height`: paketteki kaynaklı künye alanı (ör. sol ayaklı sağ kanat);
+ * `stats`: maç istatistiği; `style`: yalnızca editörün oyun tarzı değerlendirmesi (kaynaklı alan yok); `text`: kaynakta
+ * yazılı oyun tarzı metni (`basis: 'cited'` için zorunlu).
+ */
+export const PACK_PROFILE_EVIDENCE = ['foot', 'pos', 'height', 'stats', 'style', 'text'] as const;
+export type PackProfileEvidence = (typeof PACK_PROFILE_EVIDENCE)[number];
+
+export interface PackProfile {
+  /** Rol arketipi (`ARCHETYPE_KEYS`). */
+  arch?: string;
+  /** Arketipin dışında yazılan alışkanlıklar (`HABIT_KEYS`). Arketiple birlikte en çok dört, çelişkisiz. */
+  habits?: string[];
+  basis: PackProfileBasis;
+  /** Dayanak kanıtlar (en az bir tane). */
+  ev: PackProfileEvidence[];
+  /** Güven: 2 orta, 3 yüksek. Düşük güvenli değerlendirme pakete yazılmaz. */
+  conf: number;
+  /** Değerlendirmenin tarihi (YYYY-AA-GG). */
+  date: string;
+  /** Dayanağın kaynağı (`PackSource.id`); `basis: 'stats'` ve `basis: 'cited'` için zorunlu. */
+  src?: string;
+  /**
+   * Yalnız `cited`: `habits` sırasıyla her alışkanlığın güveni (2 orta, 3 yüksek). Profilin `conf` değeri bunların en
+   * yükseğidir ("en az bir alışkanlık yüksek güvenli").
+   */
+  hc?: number[];
+  /** Yalnız `cited`, isteğe bağlı: her alışkanlığı destekleyen bağımsız okur sayısı (1 ya da 2). Yoksa hepsi 1. */
+  hr?: number[];
+  /**
+   * Yalnız `cited`: dayanılan madde sürümleri, `[dil kodu, sürüm numarası]` (ör. `["en", 1391360938]`). Adres
+   * `https://<dil>.wikipedia.org/w/index.php?oldid=<sürüm>` olur; pakette ad ya da başlık tutulmaz.
+   */
+  cite?: [string, number][];
+}
+
+/** İçe aktarma dosyasındaki ölçü birimleri (kapalı liste). */
+export const PACK_IMPORT_UNITS = ['total', 'per90', 'percent', 'rating_1_20', 'eur_week', 'eur_year', 'year'] as const;
+export type PackImportUnit = (typeof PACK_IMPORT_UNITS)[number];
+
+/** İçe aktarılan bir değerin künyesi. `value` ve `unit` dosyadaki özgün değerdir; pakete yazılan değer çevrilmiş olabilir. */
+export interface PackImported {
+  src: string;
+  /** Geçerlilik tarihi (YYYY-AA-GG): eski tarihli kaynak yenisini ezemez. */
+  date: string;
+  /** Sezonun başladığı yıl. */
+  season: number;
+  /** Güven düzeyi: 1 düşük, 2 orta, 3 yüksek. */
+  conf: number;
+  unit: PackImportUnit;
+  value: number;
+  /** Değerin dayandığı dakika (istatistiklerde zorunlu). */
+  min?: number;
+  /** Dosyada yazan takım (paketteki kulüp adıyla); verilmemişse yoktur. */
+  team?: string;
 }
 
 /**
@@ -318,6 +440,12 @@ export interface PackPlayerStats {
   lvl?: number;
   /** İstatistiğin toplandığı dönemde oynadığı rol (`PACK_ROLES`). Verilmezse rol etkisi uygulanmaz. */
   role?: string;
+  /** Sezon (başladığı yıl). */
+  season?: number;
+  /** Takımının o dönemdeki topa sahip olma oranı (20..80). Verilirse hücum ve savunma sayıları buna göre düzeltilir. */
+  poss?: number;
+  /** `goals` içindeki penaltı golleri; bitiricilik tahmini penaltısız gole bakar. */
+  pens?: number;
   goals?: number;
   shots?: number;
   keyPasses?: number;
@@ -349,6 +477,15 @@ export const PACK_TRAITS: readonly string[] = [
 
 /** Pakette oyuncuya özgü verilebilen özellikler: motorun özellik anahtarları (sırası `ATTR_KEYS` ile aynıdır). */
 export const PACK_ATTRS: readonly string[] = ATTR_KEYS;
+
+/** İçe aktarılan değerin yazılabildiği alan yolları (`PackSquadPlayer.imp` anahtarları). */
+export const PACK_IMPORT_FIELDS: readonly string[] = [
+  'stats.min', ...STAT_COUNTS.map((k) => `stats.${k}`), ...STAT_PCTS.map((k) => `stats.${k}`), ...ATTR_KEYS.map((k) => `attrs.${k}`),
+  'deal.wage', 'deal.until',
+];
+/** İstatistik adları: sayım (toplam) ve yüzde. */
+export const PACK_STAT_COUNTS: readonly string[] = STAT_COUNTS;
+export const PACK_STAT_PCTS: readonly string[] = STAT_PCTS;
 
 export const PACK_POSITIONS: readonly string[] = ['GK', 'DL', 'DC', 'DR', 'WBL', 'WBR', 'DM', 'ML', 'MC', 'MR', 'AML', 'AMC', 'AMR', 'ST'];
 
@@ -708,7 +845,7 @@ function validatePlayer(v: unknown, p: string): PackSquadPlayer {
   if (v.stats !== undefined) {
     const raw = v.stats;
     if (!isRecord(raw)) fail(`${p}.stats`);
-    const known: readonly string[] = ['min', 'lvl', 'role', ...STAT_COUNTS, ...STAT_PCTS];
+    const known: readonly string[] = ['min', 'lvl', 'role', 'season', 'poss', 'pens', ...STAT_COUNTS, ...STAT_PCTS];
     for (const name of Object.keys(raw)) if (!known.includes(name)) fail(`${p}.stats.${name}`);
     const stats: PackPlayerStats = { min: int(raw.min, `${p}.stats.min`, 1, 50000) };
     if (raw.lvl !== undefined) stats.lvl = int(raw.lvl, `${p}.stats.lvl`, 1, 99);
@@ -718,7 +855,25 @@ function validatePlayer(v: unknown, p: string): PackSquadPlayer {
     }
     for (const name of STAT_COUNTS) if (raw[name] !== undefined) stats[name] = int(raw[name], `${p}.stats.${name}`, 0, 5000);
     for (const name of STAT_PCTS) if (raw[name] !== undefined) stats[name] = num(raw[name], `${p}.stats.${name}`, 0, 100);
+    if (raw.season !== undefined) stats.season = int(raw.season, `${p}.stats.season`, 1900, 2100);
+    if (raw.poss !== undefined) stats.poss = num(raw.poss, `${p}.stats.poss`, 20, 80);
+    if (raw.pens !== undefined) {
+      stats.pens = int(raw.pens, `${p}.stats.pens`, 0, 500);
+      // Penaltı golü, toplam golün parçasıdır.
+      if (stats.goals === undefined || stats.pens > stats.goals) fail(`${p}.stats.pens`);
+    }
     player.stats = stats;
+  }
+  if (v.seasons !== undefined) player.seasons = checkSeasons(v.seasons, `${p}.seasons`, PACK_POSITIONS, fail);
+  if (v.sl !== undefined) {
+    const lines = decodeSeasonLines(v.sl, `${p}.sl`, PACK_POSITIONS, fail);
+    const seen = new Set((player.seasons ?? []).map((r) => `${r.season}|${r.comp}`));
+    for (const r of lines) if (seen.has(`${r.season}|${r.comp}`)) fail(`${p}.sl`);
+    player.sl = v.sl as string;
+  }
+  if (v.ct !== undefined) {
+    decodeCited(v.ct, player.pos === 'G', `${p}.ct`, fail);
+    player.ct = v.ct as string;
   }
   if (v.facts !== undefined) {
     if (!isRecord(v.facts)) fail(`${p}.facts`);
@@ -861,7 +1016,106 @@ function validatePlayer(v: unknown, p: string): PackSquadPlayer {
     player.est = { by, conf: int(x.conf, `${p}.est.conf`, 1, 3) };
   }
   if (v.left !== undefined) player.left = fact(v.left, `${p}.left`);
+  if (v.imp !== undefined) {
+    if (!isRecord(v.imp)) fail(`${p}.imp`);
+    const imp: Partial<Record<string, PackImported>> = {};
+    for (const field of Object.keys(v.imp)) {
+      const ip = `${p}.imp.${field}`;
+      const x = v.imp[field];
+      if (!PACK_IMPORT_FIELDS.includes(field) || !isRecord(x)) fail(ip);
+      if (typeof x.unit !== 'string' || !(PACK_IMPORT_UNITS as readonly string[]).includes(x.unit)) fail(`${ip}.unit`);
+      const item: PackImported = {
+        ...fact(x, ip), season: int(x.season, `${ip}.season`, 1900, 2100), conf: int(x.conf, `${ip}.conf`, 1, 3),
+        unit: x.unit as PackImportUnit, value: num(x.value, `${ip}.value`, 0, 1e12),
+      };
+      if (x.min !== undefined) item.min = int(x.min, `${ip}.min`, 1, 50000);
+      if (x.team !== undefined) item.team = str(x.team, `${ip}.team`, 28);
+      // Künye, pakette gerçekten bulunan bir değeri anlatır.
+      const dot = field.indexOf('.');
+      const holder = (player as unknown as Record<string, Record<string, unknown> | undefined>)[field.slice(0, dot)];
+      if (holder === undefined || holder[field.slice(dot + 1)] === undefined) fail(ip);
+      imp[field] = item;
+    }
+    player.imp = imp;
+  }
+  if (v.prof !== undefined) {
+    const x = v.prof;
+    const pp = `${p}.prof`;
+    if (!isRecord(x)) fail(pp);
+    for (const name of Object.keys(x)) if (!['arch', 'habits', 'basis', 'ev', 'conf', 'date', 'src', 'hc', 'hr', 'cite'].includes(name)) fail(`${pp}.${name}`);
+    if (typeof x.basis !== 'string' || !(PACK_PROFILE_BASES as readonly string[]).includes(x.basis)) fail(`${pp}.basis`);
+    const ev = list(x.ev, `${pp}.ev`, 1, PACK_PROFILE_EVIDENCE.length, (e, ep) => {
+      if (typeof e !== 'string' || !(PACK_PROFILE_EVIDENCE as readonly string[]).includes(e)) fail(ep);
+      return e as PackProfileEvidence;
+    });
+    unique(ev, `${pp}.ev`);
+    const prof: PackProfile = { basis: x.basis as PackProfileBasis, ev, conf: int(x.conf, `${pp}.conf`, 2, 3), date: isoDate(x.date, `${pp}.date`) };
+    if (x.arch !== undefined) {
+      if (typeof x.arch !== 'string' || !ARCHETYPE_KEYS.includes(x.arch)) fail(`${pp}.arch`);
+      // Arketip oyuncunun asıl mevkisine uymalı (mevki yazılmışsa).
+      if (player.p !== undefined && !archetype(x.arch)!.pos.includes(PACK_POSITIONS.indexOf(player.p))) fail(`${pp}.arch`);
+      prof.arch = x.arch;
+    }
+    if (x.habits !== undefined) {
+      const habits = list(x.habits, `${pp}.habits`, 0, 4, (h, hp) => {
+        if (typeof h !== 'string' || !(HABIT_KEYS as readonly string[]).includes(h)) fail(hp);
+        return h;
+      });
+      unique(habits, `${pp}.habits`);
+      prof.habits = habits;
+    }
+    if (prof.arch === undefined && prof.habits === undefined) fail(pp);
+    // Kota ve çelişki: uygulanan liste, yazılanların tamamı olmalı (hiçbiri atılmamalı).
+    const wanted = new Set<string>([...(prof.arch ? archetype(prof.arch)!.habits.map((h) => HABIT_KEYS[h]!) : []), ...(prof.habits ?? [])]);
+    if (profileHabits(prof.arch, prof.habits).length !== wanted.size) fail(`${pp}.habits`);
+    // Kaleci yalnız kaleci alışkanlığı taşır; oyun içi kaleci alışkanlıkları (süpürme, hızlı oyun açma, yumrukla
+    // uzaklaştırma) kaleci dışında yazılmaz (`player/habits.ts` ile aynı kural).
+    for (const h of wanted) {
+      const i = (HABIT_KEYS as readonly string[]).indexOf(h);
+      const keeperOnly = KEEPER_HABITS.includes(i) && i !== HB.buildsFromBack && i !== HB.arguesWithReferee;
+      if (player.pos === 'G' ? !KEEPER_HABITS.includes(i) : keeperOnly) fail(`${pp}.habits`);
+    }
+    // İstatistik dayanağı kaynağıyla ve istatistik kanıtıyla gelir; editör değerlendirmesi istatistik kanıtı öne süremez.
+    if (prof.basis === 'stats') {
+      if (!ev.includes('stats')) fail(`${pp}.ev`);
+      prof.src = str(x.src, `${pp}.src`, 24);
+    } else if (prof.basis === 'cited') {
+      validateCited(x, prof, pp);
+    } else {
+      if (ev.includes('stats') || x.src !== undefined) fail(`${pp}.ev`);
+    }
+    if (prof.basis !== 'cited' && (x.hc !== undefined || x.hr !== undefined || x.cite !== undefined)) fail(`${pp}.cite`);
+    player.prof = prof;
+  }
+  if (v.noStyle !== undefined) {
+    if (v.noStyle !== true || player.prof?.basis === 'cited') fail(`${p}.noStyle`);
+    player.noStyle = true;
+  }
   return player;
+}
+
+/**
+ * Kaynaklı profil (`basis: 'cited'`): alışkanlık listesi açıkça yazılır (arketipin tanımlayıcı alışkanlıkları dahil),
+ * her alışkanlığın güveni ve okur sayısı listeyle aynı sıradadır, en az bir madde sürümü atıflanır. Boş liste yalnız
+ * kaynağın açıkça "çizgisinde kalan kaleci" dediği durumda (`arch: 'lineKeeper'`) geçerlidir.
+ */
+function validateCited(x: Record<string, unknown>, prof: PackProfile, pp: string): void {
+  if (!prof.ev.includes('text') || prof.ev.includes('stats')) fail(`${pp}.ev`);
+  prof.src = str(x.src, `${pp}.src`, 24);
+  const habits = prof.habits;
+  if (habits === undefined || (habits.length === 0 && prof.arch !== 'lineKeeper')) fail(`${pp}.habits`);
+  // Arketip yazılmışsa tanımlayıcı alışkanlıkları listede açıkça bulunur (arketip alışkanlıklardan okunur, eklemez).
+  if (prof.arch !== undefined && !archetype(prof.arch)!.habits.every((h) => habits.includes(HABIT_KEYS[h]!))) fail(`${pp}.arch`);
+  const perHabit = (v: unknown, path: string, lo: number, hi: number): number[] =>
+    list(v, path, habits.length, habits.length, (n, np) => int(n, np, lo, hi));
+  prof.hc = perHabit(x.hc, `${pp}.hc`, 2, 3);
+  if (prof.conf !== Math.max(2, ...prof.hc)) fail(`${pp}.conf`);
+  if (x.hr !== undefined) prof.hr = perHabit(x.hr, `${pp}.hr`, 1, 2);
+  prof.cite = list(x.cite, `${pp}.cite`, 1, 16, (c, cp) => {
+    if (!Array.isArray(c) || c.length !== 2 || typeof c[0] !== 'string' || !/^[a-z]{2,3}$/.test(c[0])) fail(cp);
+    return [c[0], int(c[1], cp, 1, 1e10)] as [string, number];
+  });
+  unique(prof.cite.map((c) => c.join(':')), `${pp}.cite`);
 }
 
 function validateSquadSource(q: unknown, path: string): PackSquadSource {
@@ -905,11 +1159,12 @@ function validateTeam(raw: unknown, path: string): PackTeam {
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const FINGERPRINT = /^[0-9a-f]{64}$/;
 const HTTPS = /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/\S*)?$/i;
 
 function isVerifiedIn(pack: Pick<DataPack, 'sources'>, id: string): boolean {
   const source = pack.sources?.find((x) => x.id === id);
-  return source !== undefined && VERIFIED_KINDS.includes(source.kind) && source.url !== undefined;
+  return source !== undefined && VERIFIED_KINDS.includes(source.kind) && (source.url !== undefined || source.fp !== undefined);
 }
 
 /** `nation|team` konumundaki, `person` anahtarlı paket oyuncuları. */
@@ -1158,6 +1413,7 @@ export function validatePack(raw: unknown): DataPack {
   if (raw.dataVersion !== undefined) pack.dataVersion = str(raw.dataVersion, 'dataVersion', 24);
   if (raw.dataDate !== undefined) pack.dataDate = isoDate(raw.dataDate, 'dataDate');
   if (raw.sources !== undefined) {
+    const blockedNames = blockedTokens(nations);
     pack.sources = list(raw.sources, 'sources', 0, 512, (v, p): PackSource => {
       if (!isRecord(v)) fail(p);
       if (typeof v.kind !== 'string' || !(PACK_SOURCE_KINDS as readonly string[]).includes(v.kind)) fail(`${p}.kind`);
@@ -1178,10 +1434,24 @@ export function validatePack(raw: unknown): DataPack {
         if (v.key !== 'wiki' || source.item === undefined) fail(`${p}.key`);
         source.key = 'wiki';
       }
+      if (v.fp !== undefined) {
+        source.fp = str(v.fp, `${p}.fp`, 64);
+        if (!FINGERPRINT.test(source.fp)) fail(`${p}.fp`);
+      }
+      // Kaynağın hiçbir alanı (kimlik, ad, bağlantı, dış kimlik, ek) engel listesindeki gerçek kişi ya da kulüp adını
+      // (büyük/küçük harf ve aksan fark etmeksiz, bağlantının alan adı ve yolu dâhil) içeremez.
+      for (const key of Object.keys(v)) {
+        const field = v[key];
+        if (typeof field === 'string' && namesIn(blockedNames, field)) fail(`${p}.${key}`);
+      }
       if (v.checked !== undefined) source.checked = isoDate(v.checked, `${p}.checked`);
       if (v.conf !== undefined) source.conf = int(v.conf, `${p}.conf`, 1, 3);
-      // Gerçek kaynağı (bağlantısı) olmayan kayıt "doğrulandı" etiketi taşıyamaz.
-      if (VERIFIED_KINDS.includes(source.kind) && source.url === undefined) fail(`${p}.url`);
+      if (v.lic !== undefined) {
+        if (typeof v.lic !== 'string' || !(PACK_LICENCES as readonly string[]).includes(v.lic)) fail(`${p}.lic`);
+        source.lic = v.lic as PackLicence;
+      }
+      // Gerçek kaynağı (bağlantısı ya da parmak izi) olmayan kayıt "doğrulandı" etiketi taşıyamaz.
+      if (VERIFIED_KINDS.includes(source.kind) && source.url === undefined && source.fp === undefined) fail(`${p}.url`);
       return source;
     });
     unique(pack.sources.map((x) => x.id), 'sources');
@@ -1244,6 +1514,11 @@ export function validatePack(raw: unknown): DataPack {
       if (p.link && !known.has(p.link.src)) fail(`${where}.link`);
       if (p.bio && !known.has(p.bio.src)) fail(`${where}.bio`);
       if (p.left && !known.has(p.left.src)) fail(`${where}.left`);
+      for (const x of Object.values(p.imp ?? {})) if (x && !known.has(x.src)) fail(`${where}.imp`);
+      if (p.prof?.src !== undefined && !known.has(p.prof.src)) fail(`${where}.prof`);
+      for (const x of p.seasons ?? []) if (!known.has(x.src)) fail(`${where}.seasons`);
+      if (p.sl !== undefined && !known.has(p.sl.slice(0, p.sl.indexOf(' ')))) fail(`${where}.sl`);
+      if (p.ct !== undefined && !known.has(p.ct.slice(0, p.ct.indexOf(' ')))) fail(`${where}.ct`);
     }
   }
   return pack;
@@ -1322,8 +1597,84 @@ export function packDataInfo(pack: DataPack): PackDataInfo {
   return { version: pack.dataVersion ?? `v${pack.version}`, date: pack.dataDate ?? '' };
 }
 
+/**
+ * V2'den kalan, kişi ya da kulüp adı taşıyan kaynak kimliklerinin nötr karşılıkları (V4). Yerleşik pakette yalnız nötr
+ * kimlik bulunur; eski kimlik bir kayıtta (kendi paketini taşıyan eski kariyer) ya da dış bir pakette görülürse bu
+ * eşlemeyle çözülür (`packSource`) ve kayıt göçünde yenisiyle değiştirilir (`renamePackSources`). Kimlik kararlıdır:
+ * sıra numarası kaynağın pakete ilk girdiği sıradır, sonradan değişmez.
+ */
+export const PACK_SOURCE_ALIASES: Readonly<Record<string, string>> = {
+  '63ad4dc227f8e4ed': 'basin-001', '1a152961bf00d624': 'basin-002', 'f216875084e8a797': 'basin-003', '8e294bc7076584f6': 'basin-004',
+  '71e90d7222a9e23d': 'basin-005', '7393406a4e3e9da2': 'basin-006', '7ff4938db845749d': 'basin-007', '1542f1ddfb988bd6': 'kulup-duyuru-001',
+  'd2595fa47b30a815': 'kulup-duyuru-002',
+};
+
+const aliasCache = new Map<string, string | undefined>();
+
+/**
+ * Eski kaynak kimliğinin nötr karşılığı (yoksa undefined). Eşleme anahtarı eski kimliğin SHA-256 özetinin ilk 16
+ * hanesidir: eski kimlikler kişi adı taşıdığı için kendileri depoda yazılmaz; yine de eski kayıttaki kimlik çözülür.
+ */
+export function sourceAlias(oldId: string): string | undefined {
+  if (aliasCache.has(oldId)) return aliasCache.get(oldId);
+  const next = PACK_SOURCE_ALIASES[sha256Hex(oldId).slice(0, 16)];
+  aliasCache.set(oldId, next);
+  return next;
+}
+
 export function packSource(pack: DataPack, id: string): PackSource | null {
-  return pack.sources?.find((x) => x.id === id) ?? null;
+  const sources = pack.sources;
+  if (!sources) return null;
+  return sources.find((x) => x.id === id) ?? sources.find((x) => x.id === sourceAlias(id)) ?? null;
+}
+
+/**
+ * Ham paket verisindeki (doğrulanmamış JSON) eski kaynak kimliklerini nötr karşılıklarıyla değiştirir: kaynak listesi ve
+ * kayıtlardaki bütün `src` alanları. Paketin başka hiçbir alanına dokunmaz; değişen kimlik sayısını döndürür.
+ */
+export function renamePackSources(raw: unknown): number {
+  let changed = 0;
+  const visit = (value: unknown, inSources: boolean): void => {
+    if (Array.isArray(value)) {
+      for (const item of value) visit(item, inSources);
+      return;
+    }
+    if (typeof value !== 'object' || value === null) return;
+    const rec = value as Record<string, unknown>;
+    const field = inSources ? 'id' : 'src';
+    const old = rec[field];
+    const next = typeof old === 'string' ? sourceAlias(old) : undefined;
+    if (next !== undefined) {
+      rec[field] = next;
+      changed++;
+    }
+    for (const key of Object.keys(rec)) visit(rec[key], key === 'sources');
+  };
+  visit(raw, false);
+  return changed;
+}
+
+/**
+ * Adresi paketlenmeyen (yalnızca parmak izi taşıyan ya da adresi adsız kimliğe işaret eden) kaynağın kayıt künyesi:
+ * kaynak kimliği ve parmak izi (ilk 12 hane). Parmak izi yoksa null.
+ */
+export function packRecordRef(pack: DataPack, src: string): { id: string; fp: string } | null {
+  const source = packSource(pack, src);
+  if (!source || source.fp === undefined) return null;
+  return { id: source.id, fp: source.fp.slice(0, 12) };
+}
+
+/**
+ * Kaydın bu kulübe katıldığı gün (V4). Açık geliş kaydı (`move`) varsa odur; yoksa tam tarihli `since`. İkisi de yoksa
+ * ya da `since` yalnızca yılsa gün bilinmez (`date` null). `est`: katılış yılı kariyerin başladığı yıl ama günü
+ * bilinmiyor — oyuncu başlangıçta kulübünde sayılır, bu bir tahmindir ve öyle işaretlenir.
+ */
+export function packJoin(entry: Pick<PackSquadPlayer, 'move' | 'since'>, startYear: number): { date: string | null; est: boolean } {
+  if (entry.move) return { date: entry.move.date, est: false };
+  const since = entry.since;
+  if (since === undefined) return { date: null, est: false };
+  if (since.length === 10) return { date: since, est: false };
+  return { date: null, est: Number(since.slice(0, 4)) === startYear };
 }
 
 /**
@@ -1367,6 +1718,52 @@ function slug(text: string): string {
     else if (out.length > 0 && !out.endsWith('-')) out += '-';
   }
   return out.replace(/-+$/, '') || 'x';
+}
+
+/** Aksansız, küçük harfli, yalnızca harf ve rakamdan oluşan biçim ("Beşiktaş-JK" → "besiktasjk"). */
+function foldCompact(text: string): string {
+  return slug(text).replace(/-/g, '');
+}
+
+/** Kaynak alanlarında aranan engel parçaları: tam sözcük eşleşmesi ve (uzun parçalar için) metin içinde geçme. */
+interface BlockedTokens {
+  words: ReadonlySet<string>;
+  inside: readonly string[];
+}
+
+/**
+ * Paketin bütün ülkelerinin engel listelerindeki (gerçek kişi ve kulüp adları) sınama parçaları (aksansız, küçük
+ * harf): her adın birleşik biçimi ve her sözcüğü. 5 harften uzun parça sözcük olarak aranır; 6 harf ve üstü parça
+ * metnin içinde de aranır (kulüp adının alan adına bitişik yazıldığı durumlar için). Daha kısa parça aranmaz: kısa parçalar
+ * ("inter", "nice") sıradan sözcüklerin içinde geçip yanlış eşleşme verir.
+ */
+function blockedTokens(nations: readonly PackNation[]): BlockedTokens {
+  const words = new Set<string>();
+  const inside = new Set<string>();
+  const add = (token: string): void => {
+    if (token.length >= 5) words.add(token);
+    if (token.length >= 6) inside.add(token);
+  };
+  for (const nation of nations) {
+    for (const name of [...nation.blockedNames, ...nation.blockedClubs]) {
+      add(foldCompact(name));
+      for (const part of slug(name).split('-')) add(part);
+    }
+  }
+  return { words, inside: [...inside] };
+}
+
+/** Metin (bağlantı dâhil) engel parçalarından birini, harf ve aksan fark etmeksizin içeriyor mu? */
+export function namesIn(tokens: BlockedTokens, text: string): boolean {
+  for (const word of slug(text.replace(/[./:?&=_]+/g, '-')).split('-')) if (tokens.words.has(word)) return true;
+  const folded = foldCompact(text);
+  for (const token of tokens.inside) if (folded.includes(token)) return true;
+  return false;
+}
+
+/** Paketin engel listelerine göre, metin gerçek kişi ya da kulüp adı içeriyor mu? (Kaynak alanları için sınama.) */
+export function packNamesIn(pack: Pick<DataPack, 'nations'>, text: string): boolean {
+  return namesIn(blockedTokens(pack.nations), text);
 }
 
 const keyCache = new WeakMap<DataPack, Map<PackSquadPlayer, string>>();

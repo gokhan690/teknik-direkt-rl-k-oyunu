@@ -6,21 +6,54 @@
  * maaşla, imza parasıyla ya da primlerle karşılayabilir.
  */
 
-import { BALANCE } from '../balance';
-import { ageOn, fromYmd, toYmd } from '../core/gameDate';
-import { deriveRng } from '../core/rng';
-import { H } from '../model/attrs';
+import { BALANCE as BALANCE_i } from '../balance';
+import { ageOn as ageOn_i, fromYmd as fromYmd_i, toYmd as toYmd_i } from '../core/gameDate';
+import { deriveRng as deriveRng_i } from '../core/rng';
+import { H as H_i } from '../model/attrs';
 import type { Club, Contract, ContractTerms, GameState, Offer, Player, SquadRole } from '../model/state';
-import { groupOf, rankInSquad } from '../player/groups';
-import { roundMoney, splitDemand, wageDemand } from '../player/value';
-import { europeAppeal } from '../comp/cup';
-import { annualIncome, payFactor } from '../finance/income';
-import { packNation } from '../world/pack';
+import { groupOf as groupOf_i, rankInSquad as rankInSquad_i } from '../player/groups';
+import { contractLeverage as contractLeverage_i, roundMoney as roundMoney_i, splitDemand as splitDemand_i } from '../player/value';
+import { europeAppeal as europeAppeal_i } from '../comp/cup';
+import { annualIncome as annualIncome_i, payFactor as payFactor_i } from '../finance/income';
+import { packNation as packNation_i } from '../world/pack';
 
 export { splitDemand };
-import { squadOf } from '../world/lookup';
-import { contractClubOf } from './owner';
-import { demandFactor, dropFactor, interestShift, patienceShift } from '../player/personality';
+import { squadOf as squadOf_i } from '../world/lookup';
+import { contractClubOf as contractClubOf_i } from './owner';
+import { demandFactor as demandFactor_i, dropFactor as dropFactor_i, interestShift as interestShift_i, patienceShift as patienceShift_i } from '../player/personality';
+import { anchorToStructure as anchorToStructure_i, baseDemand as baseDemand_i, freeAgentFactor as freeAgentFactor_i } from './wages';
+import { clauseAnswer as clauseAnswer_i, relCutOf as relCutOf_i, validRelCut as validRelCut_i } from './relClause';
+
+const clauseAnswer = clauseAnswer_i;
+const relCutOf = relCutOf_i;
+const validRelCut = validRelCut_i;
+const contractLeverage = contractLeverage_i;
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const BALANCE = BALANCE_i;
+const ageOn = ageOn_i;
+const fromYmd = fromYmd_i;
+const toYmd = toYmd_i;
+const deriveRng = deriveRng_i;
+const H = H_i;
+const groupOf = groupOf_i;
+const rankInSquad = rankInSquad_i;
+const roundMoney = roundMoney_i;
+const splitDemand = splitDemand_i;
+const europeAppeal = europeAppeal_i;
+const annualIncome = annualIncome_i;
+const payFactor = payFactor_i;
+const packNation = packNation_i;
+const squadOf = squadOf_i;
+const contractClubOf = contractClubOf_i;
+const demandFactor = demandFactor_i;
+const dropFactor = dropFactor_i;
+const interestShift = interestShift_i;
+const patienceShift = patienceShift_i;
+const anchorToStructure = anchorToStructure_i;
+const baseDemand = baseDemand_i;
+const freeAgentFactor = freeAgentFactor_i;
 
 const C = BALANCE.contract;
 const T = BALANCE.transfer;
@@ -40,6 +73,21 @@ export function deservedRole(squad: readonly Player[], player: Player, today: nu
   return rank < 3 ? 0 : rank < 11 ? 1 : rank < 18 ? 2 : 3;
 }
 
+/**
+ * Sürekli "hak edilen rol" (0 yıldız … 3 yedek): `deservedRole` basamakları (sıra < 3, < 11, < 18) oyuncunun CA'sının
+ * ±`contract.roleSpan` aralığındaki karşılıklarının ortalamasıdır. Rol, kadro sırası bir kademe sınırını geçtiği anda
+ * `roleWorse` / `roleBetter` kadar bir anda sıçramaz, birkaç CA boyunca yayılır; sınırdan uzakta sonuç tam sayı rolün ta kendisidir.
+ */
+export function fairRole(squad: readonly Player[], player: Player): number {
+  const span = C.roleSpan;
+  let sum = 0;
+  for (let d = -span; d <= span; d++) {
+    const rank = rankInSquad(squad, d === 0 ? player : { ...player, ca: player.ca + d });
+    sum += rank < 3 ? 0 : rank < 11 ? 1 : rank < 18 ? 2 : 3;
+  }
+  return sum / (2 * span + 1);
+}
+
 /** Paketin haftalık karşılığı. */
 export function weeklyEquivalent(player: Player, terms: ContractTerms): number {
   const apps = C.expectedApps[terms.role]!;
@@ -53,21 +101,32 @@ export function clubAppeal(state: GameState, club: Club): number {
 }
 
 /** Oyuncu bu kulübe gitmeyi düşünür mü (çekicilik farkı). */
-export function isInterested(state: GameState, player: Player, club: Club): boolean {
+export function isInterested(state: GameState, player: Player, club: Club, neutral = false): boolean {
   if (player.clubId === null) return true;
   const current = state.clubs[contractClubOf(player)!]!;
-  // Kişilik (V3): hırslı oyuncu daha büyük kulübe bakar, sadık oyuncu kulübünden zor kopar.
-  return current.id === club.id || clubAppeal(state, club) >= clubAppeal(state, current) * (T.minRepRatio + interestShift(player));
+  // Kişilik (V3): hırslı oyuncu daha büyük kulübe bakar, sadık oyuncu kulübünden zor kopar. `neutral`: kişilik ortalama
+  // sayılır (görünür tahmin, `demandEstimate`).
+  return current.id === club.id || clubAppeal(state, club) >= clubAppeal(state, current) * (T.minRepRatio + (neutral ? 0 : interestShift(player)));
 }
 
-/** Oyuncunun bu kulüpten isteyeceği haftalık karşılık: daha küçük kulüp daha fazla öder. */
-export function wageDemandFor(state: GameState, player: Player, club: Club): number {
+/**
+ * Oyuncunun bu kulüpten isteyeceği haftalık karşılık. Taban: oyuncu düzeyi × kulübün ödeme gücü, kulübün gelirinden
+ * doğan ücret yapısına (kadrodaki sırasına göre) kısmen çekilmiş (`transfer/wages.ts`); uzun süre kulüpsüz kalan
+ * oyuncu daha az ister. Üstüne önceki sözleşme tabanı, küçük kulübe geçişin payı ve kişilik uygulanır. `floor` false
+ * (V4.1 / P1c): eski maaşın taban etkisi yok sayılır — düşüşteki veteran YZ kulübüyle yenilerken talebi bugünkü
+ * düzeyinden ve yaşından çıkar (`transfer/renewal.ts`).
+ */
+export function wageDemandFor(state: GameState, player: Player, club: Club, neutral = false, floor = true): number {
   const pay = clubPay(state, club);
-  let demand = wageDemand(player, state.today) * pay;
+  // Taban talep tek yerde (`transfer/wages.ts baseDemand`): ücret tahmini ve sözleşme talebi aynı etkenleri kullanır.
+  let demand = anchorToStructure(state, club, player, baseDemand(state, player, club)) * freeAgentFactor(state, player);
   const owner = contractClubOf(player);
-  if (player.contract) {
+  // V4.1: kendi kulübüyle yenilemede sözleşmenin kalan süresi ve yaşı (`wageModel`).
+  const lever = contractLeverage(player, state.today, state.season);
+  if (owner === club.id) demand *= lever.raise;
+  if (player.contract && floor) {
     const veteran = ageOn(player.birth, state.today) >= 31;
-    const floor = veteran ? C.veteranFloor : owner === club.id ? C.renewFloor : C.moveRaise;
+    const floor = (veteran ? C.veteranFloor : owner === club.id ? C.renewFloor : C.moveRaise) * lever.floor;
     // Daha az ödeyebilen kulübe giden oyuncu eski maaşında diretmez: taban ödeme gücü oranında iner.
     const scale = owner !== null && owner !== club.id ? Math.min(1, pay / clubPay(state, state.clubs[owner]!)) : 1;
     demand = Math.max(demand, Math.round(player.contract.wage * floor * scale));
@@ -76,10 +135,11 @@ export function wageDemandFor(state: GameState, player: Player, club: Club): num
     const from = clubAppeal(state, state.clubs[owner]!);
     const to = clubAppeal(state, club);
     // Küçük kulübe geçişin payı; hırslı oyuncu düşüşü daha pahalıya kabul eder.
-    if (to < from) demand *= 1 + ((from - to) / from) * 1.5 * dropFactor(player);
+    if (to < from) demand *= 1 + ((from - to) / from) * 1.5 * (neutral ? 1 : dropFactor(player));
   }
-  // Kişilik (V3): para önceliği; kendi kulübüyle yenilerken sadakat indirimi, ayrılırken sadakat primi.
-  demand *= demandFactor(player, owner === club.id, owner !== null && owner !== club.id);
+  // Kişilik (V3): para önceliği; kendi kulübüyle yenilerken sadakat indirimi, ayrılırken sadakat primi. `neutral`:
+  // kişilik ortalama sayılır (görünür tahmin; saklı kişilik ve gerçek taban ekrana sızmaz).
+  if (!neutral) demand *= demandFactor(player, owner === club.id, owner !== null && owner !== club.id);
   return roundMoney(demand);
 }
 
@@ -89,10 +149,12 @@ export function clubPay(state: GameState, club: Club): number {
 }
 
 /** YZ kulüplerinin önerdiği standart sözleşme. */
-export function standardTerms(state: GameState, player: Player, club: Club, years: number, role?: SquadRole): ContractTerms {
+export function standardTerms(
+  state: GameState, player: Player, club: Club, years: number, role?: SquadRole, neutral = false, floor = true,
+): ContractTerms {
   const squad = squadOf(state, club);
   const r = role ?? deservedRole(squad, player, state.today);
-  const split = splitDemand(wageDemandFor(state, player, club), r, groupOf(player));
+  const split = splitDemand(wageDemandFor(state, player, club, neutral, floor), r, groupOf(player));
   return { wage: split.wage, years, role: r, signing: 0, appFee: split.appFee, goalBonus: split.goalBonus, clause: 0 };
 }
 
@@ -106,7 +168,7 @@ export function makeContract(state: GameState, terms: ContractTerms, extraYears 
     wage: Math.round(terms.wage), start: state.today, end: contractEnd(state, terms.years + extraYears), role: terms.role,
     clause: terms.clause > 0 ? Math.round(terms.clause) : null, signing: Math.round(terms.signing),
     appFee: Math.round(terms.appFee), goalBonus: Math.round(terms.goalBonus),
-    steps: [], wageSeason: state.season, agentBp: 0, option: 0, disclosed: false,
+    steps: [], wageSeason: state.season, agentBp: 0, option: 0, disclosed: false, relCut: relCutOf(terms),
   };
 }
 
@@ -198,7 +260,7 @@ export function validTerms(terms: ContractTerms): boolean {
   return (
     Number.isInteger(terms.years) && terms.years >= 1 && terms.years <= MAX_CONTRACT_YEARS && Number.isFinite(terms.wage) &&
     terms.wage > 0 && Number.isInteger(terms.role) && terms.role >= 0 && terms.role <= 4 && money(terms.signing) &&
-    money(terms.appFee) && money(terms.goalBonus) && money(terms.clause)
+    money(terms.appFee) && money(terms.goalBonus) && money(terms.clause) && validRelCut(relCutOf(terms))
   );
 }
 
@@ -206,30 +268,36 @@ function cleanTerms(terms: ContractTerms): ContractTerms {
   return {
     wage: Math.round(terms.wage), years: terms.years, role: terms.role, signing: Math.round(terms.signing),
     appFee: Math.round(terms.appFee), goalBonus: Math.round(terms.goalBonus), clause: Math.round(terms.clause),
+    ...(relCutOf(terms) > 0 ? { relCut: relCutOf(terms) } : {}),
   };
 }
 
 /** Oyuncunun bu şartlarda (rol, süre, serbest kalma bedeli) kabul edeceği en düşük haftalık karşılık. */
-export function reservationFor(state: GameState, player: Player, club: Club, terms: ContractTerms): number {
-  let need = wageDemandFor(state, player, club);
-  if (!isInterested(state, player, club)) need *= C.notInterested;
+export function reservationFor(state: GameState, player: Player, club: Club, terms: ContractTerms, neutral = false): number {
+  let need = wageDemandFor(state, player, club, neutral);
+  if (!isInterested(state, player, club, neutral)) need *= C.notInterested;
   const squad = squadOf(state, club);
   const deserved = deservedRole(squad, player, state.today);
   // "Genç" rolü yalnızca gerçekten genç oyuncuya uyar; diğerlerinde yedekten de kötü sayılır.
   const offered = terms.role === 4 && deserved !== 4 ? 5 : terms.role;
-  const fair = deserved === 4 ? 3 : deserved;
+  // V8 / MAAS8: hak edilen rol CA aralığı ortalamasıyla sürekli türer (`fairRole`): sıra bir kademe sınırını geçince beklenti
+  // `roleWorse` / `roleBetter` kadar bir anda sıçramaz, birkaç CA boyunca yayılır.
+  const fair = deserved === 4 ? 3 : fairRole(squad, player);
   if (terms.role !== 4 || deserved !== 4) {
     if (offered > fair) need *= 1 + C.roleWorse * (offered - fair);
     else if (offered < fair) need *= 1 - C.roleBetter * (fair - offered);
   }
   const age = ageOn(player.birth, state.today);
-  const wanted = age >= 33 ? 1 : age >= 30 ? 2 : 3;
+  const wanted = askedYears(player, state.today);
   if (age >= 30 && terms.years < wanted) need *= 1 + C.yearsShort * (wanted - terms.years);
   if (terms.clause > 0) {
     const ratio = terms.clause / Math.max(1, player.value);
     if (ratio < 1.5) need *= 1 - C.clauseLow;
     else if (ratio < 3) need *= 1 - C.clauseMid;
   }
+  // Küme düşme maddesi (V4.1 / EKONOMI-2): oyuncu beklenen kaybının karşılığını ister (`transfer/relClause.ts`).
+  const cut = relCutOf(terms);
+  if (cut > 0) need *= 1 + clauseAnswer(state, player, club, cut, terms.role).premium;
   return roundMoney(need);
 }
 
@@ -239,7 +307,7 @@ export interface ContractAnswer {
   demand: number;
   /** Oyuncunun karşı önerisi (kabul etmediyse ve masadaysa). */
   ask: ContractTerms | null;
-  /** Ret nedeni: 'wage' | 'walkedAway' | 'wageBudget' | 'rival' | 'rivalSigned' | ''. */
+  /** Ret nedeni: 'wage' | 'relCut' | 'walkedAway' | 'wageBudget' | 'rival' | 'rivalSigned' | ''. */
   reason: string;
   patience: number;
   rounds: number;
@@ -284,11 +352,28 @@ function raiseTo(player: Player, terms: ContractTerms, target: number): Contract
  * uygulamak çağıranın işidir.
  */
 export function negotiate(state: GameState, offer: Offer, player: Player, club: Club, terms: ContractTerms): ContractAnswer {
-  const need = reservationFor(state, player, club, terms);
+  // Rakip talip (V4.1, B5.2): masada başka kulübün paketi varsa oyuncu beklentisini yükseltir (en çok iki rakip sayılır).
+  const rivals = offer.kind === 'renew' ? 0 : Math.min(C.rivalDemandCap, offer.rivals.length);
+  // Küme düşme maddesi oyuncunun sınırını aşıyorsa oyuncu maddeyi sınırına indirerek konuşur ve bu bir ret turudur.
+  const cl = clauseAnswer(state, player, club, relCutOf(terms), terms.role);
+  const usable: ContractTerms = cl.ok ? terms : { ...terms, relCut: cl.limit };
+  const need = reservationFor(state, player, club, usable) * (1 + C.rivalDemand * rivals);
   if (offer.talks === null) {
-    offer.talks = { rounds: 0, patience: initialPatience(player), ask: raiseTo(player, terms, need * askFactor(state, offer, 0)) };
+    offer.talks = { rounds: 0, patience: initialPatience(player), ask: raiseTo(player, usable, need * askFactor(state, offer, 0)) };
   }
   const talks = offer.talks;
+  if (!cl.ok) {
+    talks.patience -= 1;
+    talks.rounds++;
+    if (talks.patience <= 0) {
+      talks.patience = 0;
+      offer.status = 'rejected';
+      offer.day = state.today;
+      return { accepted: false, demand: roundMoney(need), ask: null, reason: 'walkedAway', patience: 0, rounds: talks.rounds };
+    }
+    talks.ask = raiseTo(player, usable, need * askFactor(state, offer, talks.rounds));
+    return { accepted: false, demand: roundMoney(need), ask: talks.ask, reason: 'relCut', patience: talks.patience, rounds: talks.rounds };
+  }
   const asked = need * askFactor(state, offer, talks.rounds);
   const eq = weeklyEquivalent(player, terms);
   if (eq >= asked * 0.995) {
@@ -313,6 +398,66 @@ export function negotiate(state: GameState, offer: Offer, player: Player, club: 
 export function openingAsk(state: GameState, player: Player, club: Club, years: number): ContractTerms {
   const base = standardTerms(state, player, club, years);
   return raiseTo(player, base, reservationFor(state, player, club, base) * (C.askBase + C.askSpread / 2));
+}
+
+/**
+ * Görüşmeden önce kullanıcıya gösterilen ücret beklentisi TAHMİNİ (V4.1, R1b-K1): `reservationFor` ile aynı görünür
+ * etkenler (oyuncunun düzeyi ve yaşı, kulübün ödeme gücü ve ücret yapısı, önceki sözleşme, kulüpler arası çekicilik farkı,
+ * rol ve süre) ama saklı kişilik ortalama sayılır. Oyuncunun gerçek tabanı (görüşmenin varacağı en düşük ücret) saklı
+ * kalır, yalnız görüşmede ortaya çıkar. YZ kulüpleri kendi kararında gerçek değeri kullanır.
+ */
+export function demandEstimate(state: GameState, player: Player, club: Club, years: number, role?: SquadRole): number {
+  return reservationFor(state, player, club, standardTerms(state, player, club, years, role, true), true);
+}
+
+/**
+ * Oyuncunun istediği sözleşme süresi (yıl): 33 yaş ve üstü 1, 30–32 yaş 2, daha genç 3. Rezervasyonda daha kısa süre
+ * pahalıya kabul edilir; transfer masası ve karşılaştırma ekranı maliyeti bu süreyle hesaplar.
+ */
+export function askedYears(player: Player, today: number): number {
+  const age = ageOn(player.birth, today);
+  return age >= 33 ? 1 : age >= 30 ? 2 : 3;
+}
+
+/**
+ * Görüşme öncesi ücret tahmini (W1b): transfer masası, "bütçeme uyanlar" süzgeci, karşılaştırma, oyuncu ve ücret
+ * ekranları ile sözleşme formu bunu kullanır; tek hesap. Süre oyuncunun istediği (`askedYears`), rol verilmezse hak ettiği
+ * rol. `low`: kişilik ortalama sayılınca oyuncunun tabanı (`demandEstimate`). `high`: saklı kişilik talebi en çok
+ * yükseltecek haldeyken (para önceliği ve hırs en yüksek; ayrılırken sadakat en yüksek, kalırken en düşük) ilk turdaki en
+ * yüksek açılış talebi; kişiliği ne olursa olsun oyuncu bu rol ve sürede `terms` ile ilk turda imzalar. Masadaki rakip
+ * paket (görüşme açılınca bilinir) talebi ayrıca yükseltir. Süzgeç ve masa `high` ile hesaplar.
+ */
+export interface SigningEstimate {
+  role: SquadRole;
+  years: number;
+  low: number;
+  high: number;
+  /** `high` haftalık karşılığa yükseltilmiş standart şartlar (gösterilen ve süzgecin saydığı sözleşme). */
+  terms: ContractTerms;
+}
+
+/** Saklı kişiliğin talebi en çok yükselttiği kopya (yalnız tahminin üst ucu için; oyuncunun kendisi değişmez). */
+function demandingCopy(player: Player, stay: boolean): Player {
+  const hidden = player.hidden.slice();
+  hidden[H.moneyFocus] = 20;
+  hidden[H.ambition] = 20;
+  hidden[H.loyalty] = stay ? 1 : 20;
+  return { ...player, hidden };
+}
+
+export function signingEstimate(state: GameState, player: Player, club: Club, role?: SquadRole): SigningEstimate {
+  const years = askedYears(player, state.today);
+  const base = standardTerms(state, player, club, years, role, true);
+  const low = reservationFor(state, player, club, base, true);
+  const stay = contractClubOf(player) === club.id;
+  const top = reservationFor(state, demandingCopy(player, stay), club, base) * (C.askBase + C.askSpread);
+  const terms = raiseTo(player, base, Math.max(low, top));
+  return { role: base.role, years, low, high: roundMoney(weeklyEquivalent(player, terms)), terms };
+}
+
+/** Görüşme öncesi gösterilen sözleşme (tahminin üst ucu, `signingEstimate`). */
+export function openingAskEstimate(state: GameState, player: Player, club: Club, role?: SquadRole): ContractTerms {
+  return signingEstimate(state, player, club, role).terms;
 }
 
 /**

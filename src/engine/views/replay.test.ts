@@ -8,7 +8,7 @@ import type { GameState } from '../model/state';
 import { COACH, ENTRY, EV, OUTCOME, type MatchEvent } from '../match/types';
 import { finishUserMatch, startUserMatch, stepUserMatch, userMatchTactic } from '../sim/userMatch';
 import { cloneTactic } from '../tactics/tactic';
-import { findSeed, newGame, playToFirstMatch } from '../testkit';
+import { newGame, playToFirstMatch } from '../testkit';
 import { diagnose, type EntryView } from './diagnosis';
 import { matchView, reportView, type MatchView } from './matchView';
 
@@ -30,74 +30,104 @@ const event = (t: number, s: number, m: number, z: number, extra: Partial<MatchE
   ({ t, s, m, a: 0, p: 10, q: 11, x: 0, z, ...extra }) as MatchEvent;
 
 describe('C11 — ilk yarıda sol bekin arkasından gelen girişler', () => {
-  const seed = findSeed('c11-sol', (s) => {
-    const alert = matchView(toHalfTime(s))!.diagnosis.alert;
+  // Sabit, yazılı tohum listesi; tohum sonuca göre seçilmez. Önkoşul (devre arasında sol kanat uyarısı ve o kanatta bir
+  // bek) maçın rastlantısıdır. Önkoşulu tutan her tohumda sol kanat iddiası denetlenir; tutmayan her tohumda tamamlayıcı
+  // değişmez: uyarı varsa en çok giriş yenen kanattadır ve sayımı kayıttan gelir, yoksa hiçbir kanat eşiğe ulaşmamıştır.
+  // Girişlerin kayıt denetimleri (çıkış, varış, koşan, sonuç) her tohumda her kanat için yapılır. İki kolda da en az üç
+  // tohum zorunludur.
+  const SEEDS = Array.from({ length: 24 }, (_, i) => `c11-sol-${i + 1}`);
+  const leftAlert = (view: MatchView) => {
+    const alert = view.diagnosis.alert;
     return alert !== null && alert.lane === 0 && alert.defender >= 0;
-  });
+  };
 
   it('dakikalar ve her girişin tekrarı için motorun kaydettiği çıkış, varış, eşleşme ve sonuç açılır', () => {
-    const view = matchView(toHalfTime(seed))!;
-    const alert = view.diagnosis.alert!;
-    const entries = view.diagnosis.against[0]!.entries;
-    expect(alert.count).toBeGreaterThanOrEqual(3);
-    expect(alert.minutes).toEqual(entries.map((e) => e.m));
-    expect(alert.minutes.every((m) => m >= 1 && m <= 45)).toBe(true);
-    const mine = new Set(view.players.filter((p) => p.side === view.userSide).map((p) => p.id));
-    const rivals = new Set(view.players.filter((p) => p.side !== view.userSide).map((p) => p.id));
-    for (const e of entries) {
-      // Çıkış ve varış bölgesi kayıtlıdır; varış rakibin hücum ettiği uçtaki ceza sahasıdır.
-      expect(e.from).toBeGreaterThanOrEqual(0);
-      expect(e.from).toBeLessThan(18);
-      expect(Math.floor(e.to! / 3)).toBe(view.userSide === 0 ? 0 : 5);
-      expect(e.fromBand).toBeGreaterThanOrEqual(0);
-      expect(e.fromBand).toBeLessThanOrEqual(5);
-      // Orta ceza sahasının ortasına iner (`traceEntry`); ara pası koşuyla bekin arkasından, geldiği koridorda ceza sahasına
-      // ulaşır; pas ve çalım da geldiği kanatta kalır. (Şema 18 ile seçilen tohumda bu kanattan bir ara pası var.)
-      expect(e.toLane).toBe(e.kind === ENTRY.cross ? 1 : 0);
-      // Hamleyi karşılayan savunmacı bizim oyuncumuzdur; koşan ve pası veren rakiptir.
-      expect(mine.has(e.defender!)).toBe(true);
-      expect(rivals.has(e.runner)).toBe(true);
-      // Sonuç kayıtlıysa şut kalitesi yalnızca şutla biten pozisyonda vardır; top kaybında topu bizim oyuncu kazanmıştır.
-      if (e.outcome === undefined) expect(e.xg).toBeUndefined();
-      else {
-        expect(e.xg !== undefined).toBe(SHOTS.includes(e.outcome));
-        expect(e.outcomeAt).toBeGreaterThanOrEqual(e.m);
-        if (e.outcome === OUTCOME.lost && e.who !== undefined) expect(mine.has(e.who)).toBe(true);
-        if (SHOTS.includes(e.outcome)) expect(rivals.has(e.who!)).toBe(true);
+    let held = 0;
+    let other = 0;
+    for (const seed of SEEDS) {
+      const view = matchView(toHalfTime(seed))!;
+      const mine = new Set(view.players.filter((p) => p.side === view.userSide).map((p) => p.id));
+      const rivals = new Set(view.players.filter((p) => p.side !== view.userSide).map((p) => p.id));
+      for (let lane = 0; lane < 3; lane++) {
+        for (const e of view.diagnosis.against[lane]!.entries) {
+          // Çıkış ve varış bölgesi kayıtlıdır; varış rakibin hücum ettiği uçtaki ceza sahasıdır.
+          expect(e.from, seed).toBeGreaterThanOrEqual(0);
+          expect(e.from, seed).toBeLessThan(18);
+          expect(Math.floor(e.to! / 3), seed).toBe(view.userSide === 0 ? 0 : 5);
+          expect(e.fromBand, seed).toBeGreaterThanOrEqual(0);
+          expect(e.fromBand, seed).toBeLessThanOrEqual(5);
+          // Orta ceza sahasının ortasına iner (`traceEntry`); ara pası koşuyla bekin arkasından, geldiği koridorda ceza
+          // sahasına ulaşır; pas ve çalım da geldiği kanatta kalır.
+          expect(e.toLane, seed).toBe(e.kind === ENTRY.cross ? 1 : lane);
+          // Hamleyi karşılayan savunmacı (kayıtlıysa) bizim oyuncumuzdur; koşan rakiptir.
+          if (e.defender !== undefined) expect(mine.has(e.defender), seed).toBe(true);
+          expect(rivals.has(e.runner), seed).toBe(true);
+          // Sonuç kayıtlıysa şut kalitesi yalnızca şutla biten pozisyonda vardır; top kaybında topu bizim oyuncu kazanmıştır.
+          if (e.outcome === undefined) expect(e.xg, seed).toBeUndefined();
+          else {
+            expect(e.xg !== undefined, seed).toBe(SHOTS.includes(e.outcome));
+            expect(e.outcomeAt, seed).toBeGreaterThanOrEqual(e.m);
+            if (e.outcome === OUTCOME.lost && e.who !== undefined) expect(mine.has(e.who), seed).toBe(true);
+            if (SHOTS.includes(e.outcome)) expect(rivals.has(e.who!), seed).toBe(true);
+          }
+        }
       }
+      const totals = view.diagnosis.against.map((f) => f.entries.length);
+      const alert = view.diagnosis.alert;
+      if (!leftAlert(view)) {
+        other++;
+        // Tamamlayıcı değişmez: uyarı yoksa hiçbir kanat eşiğe ulaşmadı; varsa en çok giriş yenen kanattadır.
+        if (alert === null) expect(Math.max(...totals), seed).toBeLessThan(3);
+        else expect(alert.count, seed).toBe(Math.max(...totals));
+        if (alert !== null) expect(alert.minutes, seed).toEqual(view.diagnosis.against[alert.lane]!.entries.map((e) => e.m));
+        continue;
+      }
+      held++;
+      const entries = view.diagnosis.against[0]!.entries;
+      expect(alert!.count, seed).toBeGreaterThanOrEqual(3);
+      expect(alert!.minutes, seed).toEqual(entries.map((e) => e.m));
+      expect(alert!.minutes.every((m) => m >= 1 && m <= 45), seed).toBe(true);
+      // Uyarıdaki eşleşme sayısı kayıttan gelir: motor kaç girişte hamleyi o kanattaki bekle eşleştirdiyse o kadar.
+      expect(alert!.known, seed).toBe(entries.filter((e) => e.defender !== undefined).length);
+      expect(alert!.matched, seed).toBe(entries.filter((e) => e.defender === alert!.defender).length);
+      expect(alert!.behind, seed).toBe(entries.filter((e) => e.kind === ENTRY.through).length);
+      // Sol kanatta yenen her girişte hamleyi karşılayan savunmacı kayıtlıdır.
+      for (const e of entries) expect(mine.has(e.defender!), seed).toBe(true);
     }
-    // Uyarıdaki eşleşme sayısı kayıttan gelir: motor kaç girişte hamleyi o kanattaki bekle eşleştirdiyse o kadar.
-    expect(alert.known).toBe(entries.filter((e) => e.defender !== undefined).length);
-    expect(alert.matched).toBe(entries.filter((e) => e.defender === alert.defender).length);
-    expect(alert.behind).toBe(entries.filter((e) => e.kind === ENTRY.through).length);
+    // Ölçüm (V4.1): 24 tohumun 4'ünde önkoşul tuttu, 20'sinde tutmadı.
+    expect(held).toBeGreaterThanOrEqual(3);
+    expect(other).toBeGreaterThanOrEqual(3);
   });
 
   it('anlatım akışı, teşhis ve maç raporu aynı olay kaydını anlatır', () => {
-    const g = toHalfTime(seed);
-    const view = toFullTime(g);
-    const side = view.userSide;
-    const fed = view.events.filter((e) => e.t === EV.entry && e.s !== side);
-    const listed = view.diagnosis.against.flatMap((f) => f.entries).sort((a, b) => a.half - b.half || a.m - b.m || a.a - b.a);
-    expect(listed).toHaveLength(fed.length);
-    const key = (m: number, a: number, runner: number, from?: number, to?: number, d?: number, o?: number, g1000?: number) =>
-      [m, a, runner, from, to, d, o, g1000].join('|');
-    expect(listed.map((e) => key(e.m, e.a, e.runner, e.from, e.to, e.defender, e.outcome, e.xg === undefined ? undefined : Math.round(e.xg * 1000))).sort())
-      .toEqual(fed.map((e) => key(e.m, e.a, e.p, e.f, e.e, e.d, e.o, e.g)).sort());
-    // Gol olan her giriş için akışta aynı dakikada, aynı oyuncunun golü vardır; şut kalitesi aynı şutun kaydıdır.
-    for (const e of listed.filter((x) => x.outcome === OUTCOME.goal)) {
-      const goal = view.events.find((x) => x.t === EV.goal && x.m === e.outcomeAt && x.p === e.who);
-      expect(goal).toBeDefined();
-      expect(goal!.g! / 1000).toBeLessThanOrEqual(e.xg! + 1e-9);
+    // Bu iddianın önkoşulu yoktur: listenin ilk altı tohumunun her birinde (uyarı olsun olmasın) denetlenir.
+    for (const seed of SEEDS.slice(0, 6)) {
+      const g = toHalfTime(seed);
+      const view = toFullTime(g);
+      const side = view.userSide;
+      const fed = view.events.filter((e) => e.t === EV.entry && e.s !== side);
+      const listed = view.diagnosis.against.flatMap((f) => f.entries).sort((a, b) => a.half - b.half || a.m - b.m || a.a - b.a);
+      expect(listed, seed).toHaveLength(fed.length);
+      const key = (m: number, a: number, runner: number, from?: number, to?: number, d?: number, o?: number, g1000?: number) =>
+        [m, a, runner, from, to, d, o, g1000].join('|');
+      expect(listed.map((e) => key(e.m, e.a, e.runner, e.from, e.to, e.defender, e.outcome, e.xg === undefined ? undefined : Math.round(e.xg * 1000))).sort(), seed)
+        .toEqual(fed.map((e) => key(e.m, e.a, e.p, e.f, e.e, e.d, e.o, e.g)).sort());
+      // Gol olan her giriş için akışta aynı dakikada, aynı oyuncunun golü vardır; şut kalitesi aynı şutun kaydıdır.
+      for (const e of listed.filter((x) => x.outcome === OUTCOME.goal)) {
+        const goal = view.events.find((x) => x.t === EV.goal && x.m === e.outcomeAt && x.p === e.who);
+        expect(goal, seed).toBeDefined();
+        expect(goal!.g! / 1000, seed).toBeLessThanOrEqual(e.xg! + 1e-9);
+      }
+      // Girişlerin şut kalitesi toplamı, rakibin tüm şutlarının kaydedilen toplamını aşamaz.
+      const shotKinds: readonly number[] = [EV.goal, EV.shotSaved, EV.shotOff, EV.shotBlocked, EV.post];
+      const all = view.events.filter((e) => shotKinds.includes(e.t) && e.s !== side).reduce((sum, e) => sum + e.g!, 0) / 1000;
+      const fromEntries = view.diagnosis.against.reduce((sum, f) => sum + f.xg, 0);
+      expect(fromEntries, seed).toBeGreaterThan(0);
+      expect(fromEntries, seed).toBeLessThanOrEqual(all + 1e-9);
+      finishUserMatch(g);
+      const report = reportView(g)!;
+      expect(report.diagnosis, seed).toEqual(view.diagnosis);
     }
-    // Girişlerin şut kalitesi toplamı, rakibin tüm şutlarının kaydedilen toplamını aşamaz.
-    const shotKinds: readonly number[] = [EV.goal, EV.shotSaved, EV.shotOff, EV.shotBlocked, EV.post];
-    const all = view.events.filter((e) => shotKinds.includes(e.t) && e.s !== side).reduce((sum, e) => sum + e.g!, 0) / 1000;
-    const fromEntries = view.diagnosis.against.reduce((sum, f) => sum + f.xg, 0);
-    expect(fromEntries).toBeGreaterThan(0);
-    expect(fromEntries).toBeLessThanOrEqual(all + 1e-9);
-    finishUserMatch(g);
-    const report = reportView(g)!;
-    expect(report.diagnosis).toEqual(view.diagnosis);
   });
 });
 

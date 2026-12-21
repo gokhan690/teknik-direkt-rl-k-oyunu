@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import type { CompRef, CupRef, CupRoundView, CupTieView, EuroListView, StatLine, TableRowView, TableView } from '../../engine';
+import type { CompRef, CupRef, CupRoundView, CupTieView, CupView, RegListView, StatLine, TableRowView, TableView } from '../../engine';
 import { cupName, cupStage } from '../i18n/cup';
-import { currentLocale, formatRating, formatShortDate } from '../i18n/format';
+import { currentLocale, formatMoney, formatRating, formatShortDate } from '../i18n/format';
 import { Intl } from './Intl';
 import { useGame, useQuery } from '../store';
 import { ClubBadge } from '../ui/badges';
@@ -12,6 +12,7 @@ import { FixtureRow, FormDots } from '../ui/FixtureRow';
 import { Sheet } from '../ui/Sheet';
 import { Loading } from '../ui/SubHeader';
 import { Segment, Tabs } from '../ui/Tabs';
+import { joinName } from '../ui/ShortName';
 
 type Tab = 'table' | 'fixtures' | 'stats' | 'intl';
 const STAT_KINDS = ['goals', 'assists', 'ratings', 'cleanSheets', 'cards'] as const;
@@ -134,31 +135,53 @@ function TieRow({ tie, userClub }: { tie: CupTieView; userClub: number }) {
   );
 }
 
-/** Kıta kupası listesi: lig aşamasından itibaren yalnızca listedekiler ve genç oyuncular oynar. */
-function EuroList({ list }: { list: EuroListView }) {
+/**
+ * Kayıt listesi (kıta kupası ya da lig listesi; V4.1 / A1.2, D9.1): listedekiler ve listesiz oynayabilen gençler
+ * oynar. Yetişmiş oyuncu kotası varsa satırda oyuncunun yetişme düzeyi, başlıkta kotanın durumu görünür; kotayı
+ * bozacak ekleme motor tarafından reddedilir ve nedeni gösterilir.
+ */
+function RegList({ list }: { list: RegListView }) {
   const { t } = useTranslation();
   const cmd = useGame((g) => g.cmd);
   const [open, setOpen] = useState(false);
+  const league = list.kind === 0;
+  const command = league ? 'setLeagueList' : 'setEuroList';
   return (
-    <section className="mt-3" data-testid="euro-list">
+    <section className="mt-3" data-testid={league ? 'league-list' : 'euro-list'}>
       <button
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         className="flex min-h-11 w-full items-center justify-between border-y border-line bg-bg px-3 text-left text-[13px]"
       >
-        <span className="font-semibold">{t('cup.list.title', { count: list.count, max: list.max })}</span>
+        <span className="font-semibold">{t(league ? 'reg.leagueTitle' : 'cup.list.title', { count: list.count, max: list.max })}</span>
         <span className="text-accent">{t(open ? 'cup.list.hide' : 'cup.list.show')}</span>
       </button>
-      <p className="px-3 pt-2 text-[12px] leading-snug text-muted">{t(list.open ? 'cup.list.hintOpen' : 'cup.list.hintClosed', { max: list.max, age: list.youthAge, year: list.youthYear })}</p>
+      <p className="px-3 pt-2 text-[12px] leading-snug text-muted">
+        {league
+          ? t(list.open ? 'reg.leagueHintOpen' : 'reg.leagueHintClosed', { max: list.max, year: list.youthYear })
+          : t(list.open ? 'cup.list.hintOpen' : 'cup.list.hintClosed', { max: list.max, age: list.youthAge, year: list.youthYear })}
+      </p>
+      {list.local > 0 && (
+        <p className={`px-3 pt-1 text-[12px] leading-snug ${list.count > list.cap ? 'text-danger' : 'text-muted'}`} data-testid="reg-quota">
+          {t(list.clubMin > 0 ? 'reg.quota' : 'reg.quotaNoClub', { club: list.clubTrained, assoc: list.assocTrained, local: list.local, clubMin: list.clubMin, cap: list.cap })}
+          {list.players.some((p) => p.est) && ` ${t('reg.estNote')}`}
+        </p>
+      )}
       {open && (
         <ul className="mt-1 divide-y divide-line">
           {list.players.map((p) => (
-            <li key={p.id} className="flex min-h-11 items-center gap-2 px-3" data-testid="euro-list-row">
+            <li key={p.id} className="flex min-h-11 items-center gap-2 px-3" data-testid={league ? 'league-list-row' : 'euro-list-row'}>
               <span className="w-7 shrink-0 text-center text-[13px] font-semibold tabular-nums">{p.ovr}</span>
               <span className="min-w-0 flex-1 truncate text-[15px]">
-                {p.first} {p.last}
+                {joinName(p.first, p.last)}
                 <span className="ml-1 text-[12px] text-muted">{p.age}</span>
+                {list.local > 0 && p.trained > 0 && (
+                  <span className="ml-1 text-[11px] text-sky" data-testid="reg-trained">
+                    {t(`reg.trainedShort.${p.trained}`)}
+                    {p.est && '~'}
+                  </span>
+                )}
               </span>
               {p.youth && !p.listed ? (
                 <span className="shrink-0 text-[12px] text-muted">{t('cup.list.youth')}</span>
@@ -167,9 +190,10 @@ function EuroList({ list }: { list: EuroListView }) {
                   type="button"
                   disabled={!list.open}
                   aria-pressed={p.listed}
-                  onClick={() => void cmd('setEuroList', { playerId: p.id, on: !p.listed })}
+                  aria-label={t('reg.toggleAria', { name: joinName(p.first, p.last), state: t(p.listed ? 'cup.list.on' : 'cup.list.off') })}
+                  onClick={() => void cmd(command, { playerId: p.id, on: !p.listed })}
                   className={`flex min-h-11 shrink-0 items-center rounded-lg px-2 text-[13px] ${p.listed ? 'text-accent' : 'text-muted'} disabled:opacity-50`}
-                  data-testid="euro-list-toggle"
+                  data-testid={league ? 'league-list-toggle' : 'euro-list-toggle'}
                 >
                   {t(p.listed ? 'cup.list.on' : 'cup.list.off')}
                 </button>
@@ -178,6 +202,7 @@ function EuroList({ list }: { list: EuroListView }) {
           ))}
         </ul>
       )}
+      {list.local > 0 && open && <p className="px-3 py-2 text-[11px] leading-snug text-muted">{t('reg.legend')}</p>}
     </section>
   );
 }
@@ -206,11 +231,115 @@ function RoundSection({ round, userClub }: { round: CupRoundView; userClub: numb
   );
 }
 
+/** Kıta kupalarının oyundaki kapsamı: ülkeler, oynanan turlar ve eksik temsil edilen ülkeler. */
+function CoverageBlock({ coverage }: { coverage: NonNullable<CupView['rules']['coverage']> }) {
+  const { t } = useTranslation();
+  return (
+    <section className="flex flex-col gap-1 border-t border-line pt-2 text-[12px] leading-snug text-muted" data-testid="cup-coverage">
+      <p className="text-[13px] font-semibold text-ink">{t('cup.rules.coverage.title')}</p>
+      <p>{t('cup.rules.coverage.nations', { nations: coverage.nations, present: coverage.present })}</p>
+      {coverage.absent > 0 && <p>{t('cup.rules.coverage.absent', { n: coverage.absent })}</p>}
+      {coverage.cups.map((c) => (
+        <div key={c.kind} data-testid="cup-coverage-cup">
+          <p>
+            {t(c.qualTies > 0 ? 'cup.rules.coverage.cupPlay' : 'cup.rules.coverage.noQual', {
+              cup: cupName(t, { kind: c.kind, nationName: '' }), ties: c.qualTies, teams: c.teams, rounds: c.rounds,
+            })}
+          </p>
+          {c.pre.length > 0 && (
+            <p data-testid="cup-coverage-pre">
+              {t('cup.rules.coverage.pre', { cup: cupName(t, { kind: c.kind, nationName: '' }), count: c.pre.length, ties: c.pre.reduce((a, b) => a + b, 0) })}
+            </p>
+          )}
+          {c.drawn > 0 && (
+            <p data-testid="cup-coverage-quick">{t('cup.rules.coverage.quick', { cup: cupName(t, { kind: c.kind, nationName: '' }), quick: c.quick, total: c.drawn })}</p>
+          )}
+        </div>
+      ))}
+      <p>{t('cup.rules.coverage.simulatedPre')}</p>
+      {coverage.short.length > 0 ? (
+        <>
+          <p className="font-semibold">{t('cup.rules.coverage.shortTitle')}</p>
+          <ul data-testid="cup-coverage-short">
+            {coverage.short.map((s) => (
+              <li key={s.nation}>{t('cup.rules.coverage.short', { nation: s.name, rank: s.rank, want: s.want, got: s.got })}</li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p>{t('cup.rules.coverage.allFilled')}</p>
+      )}
+    </section>
+  );
+}
+
+/** Kupanın o sezonki kuralları: her başlığın oyundaki değeri ve kaynak durumu (kaynak kaydı yoksa hepsi tahmin). */
+function CupRulesSheet({ view, open, onClose }: { view: CupView; open: boolean; onClose: () => void }) {
+  const { t } = useTranslation();
+  const name = cupName(t, view.cup);
+  const money = (amount: number | undefined) => formatMoney(t, amount ?? 0);
+  const text = (row: CupView['rules']['rows'][number]): string => {
+    const v = row.values;
+    switch (row.key) {
+      case 'decider':
+        return t(`cup.rules.value.decider.${row.variant}${v.legs === 2 ? 2 : 1}`);
+      case 'subs':
+        return [t('cup.rules.value.subs.plain', { subs: v.subs, bench: v.bench }), (v.extra ?? 0) > 0 ? t('cup.rules.value.subs.extra', { extra: v.extra }) : ''].filter(Boolean).join(' ');
+      case 'bans':
+        return [
+          (v.yellow ?? 0) > 0 ? t('cup.rules.value.bans.yellow', { yellow: v.yellow }) : t('cup.rules.value.bans.noYellow'),
+          t('cup.rules.value.bans.red', { second: v.second, direct: v.direct }),
+          v.wipeQual === 1 ? t('cup.rules.value.bans.wipeQual') : '',
+          (v.wipeTies ?? 0) > 0 ? t('cup.rules.value.bans.wipeTies', { ties: v.wipeTies }) : '',
+          t(v.carry === 1 ? 'cup.rules.value.bans.carryYes' : 'cup.rules.value.bans.carryNo'),
+        ].filter(Boolean).join(' ');
+      case 'prize':
+        return t('cup.rules.value.prize.money', { qual: money(v.qual), entry: money(v.entry), win: money(v.win), draw: money(v.draw), round: money(v.round), winner: money(v.winner) });
+      default:
+        return t(`cup.rules.value.${row.key}.${row.variant}`, v);
+    }
+  };
+  return (
+    <Sheet open={open} title={t('cup.rules.title', { cup: name })} onClose={onClose}>
+      <div className="flex flex-col gap-3 pb-2" data-testid="cup-rules-sheet">
+        <p className="text-[12px] leading-snug text-muted">{t('cup.rules.hintSourced')}</p>
+        <ul className="flex flex-col divide-y divide-line">
+          {view.rules.rows.map((row) => {
+            const status = Math.min(2, Math.max(0, row.status));
+            return (
+              <li key={row.key} className="py-2" data-testid="cup-rule-row">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="min-w-0 text-[13px] font-semibold">{t(`cup.rules.head.${row.key}`)}</span>
+                  <span className={`shrink-0 text-[11px] font-semibold ${RULE_STATUS_CLASS[status]}`} data-testid="cup-rule-status">
+                    {t(`competition.rules.status.${RULE_STATUS[status]}`)}
+                  </span>
+                </div>
+                <p className="text-[13px] leading-snug text-muted">{text(row)}</p>
+                {row.source !== '' && (
+                  <p className="text-[11px] leading-snug text-muted" data-testid="cup-rule-row-source">
+                    {t('cup.rules.sourceRow', { source: row.source, date: row.read, season: `${row.season}/${String((row.season + 1) % 100).padStart(2, '0')}` })}
+                    {row.game === 1 && ` · ${t('cup.rules.simplified')}`}
+                  </p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <p className="text-[12px] leading-snug text-muted" data-testid="cup-rule-source">
+          {view.rules.source ? t('cup.rules.source', { source: view.rules.source, date: view.rules.date }) : t('cup.rules.noSource')}
+        </p>
+        {view.rules.coverage && <CoverageBlock coverage={view.rules.coverage} />}
+      </div>
+    </Sheet>
+  );
+}
+
 /** Kupa görünümü: ön eleme, gruplar ya da lig aşaması (varsa) ve eleme turları. */
 function CupScreen({ id, onComp }: { id: number; onComp: (id: number) => void }) {
   const { t } = useTranslation();
   const view = useQuery('cup', { id });
   const table = useQuery('table', {});
+  const [rules, setRules] = useState(false);
   if (!view || !table) return <Loading />;
   return (
     <div data-testid="cup-view">
@@ -220,7 +349,10 @@ function CupScreen({ id, onComp }: { id: number; onComp: (id: number) => void })
           {t('cup.winner', { club: view.winner.name })}
         </p>
       )}
-      {view.list && <EuroList list={view.list} />}
+      {view.list && <RegList list={view.list} />}
+      {view.pre.map((round, j) => (
+        <RoundSection key={`pre${j}`} round={round} userClub={view.userClub} />
+      ))}
       {view.qual && <RoundSection round={view.qual} userClub={view.userClub} />}
       {view.phase && view.groups.length === 0 && (
         <p className="px-3 pt-3 text-[12px] leading-snug text-muted" data-testid="cup-phase-wait">
@@ -280,6 +412,12 @@ function CupScreen({ id, onComp }: { id: number; onComp: (id: number) => void })
           <p className="px-3 pt-2 text-[12px] leading-snug text-muted">{t('cup.rankingHint')}</p>
         </section>
       )}
+      <div className="px-3 pt-3">
+        <Button block className="h-11" onClick={() => setRules(true)} data-testid="cup-rules-open">
+          {t('cup.rules.open')}
+        </Button>
+      </div>
+      <CupRulesSheet view={view} open={rules} onClose={() => setRules(false)} />
       <div className="h-4" />
     </div>
   );
@@ -380,7 +518,15 @@ function Table({ comp, onComp }: { comp: number | undefined; onComp: (id: number
                 <span className="w-6 shrink-0 text-center text-[13px] text-muted tabular-nums">{pos}</span>
                 <ClubBadge club={row.club} size={22} />
                 <span className={`min-w-0 flex-1 truncate text-[15px] ${own ? 'font-semibold' : ''}`}>{row.club.short}</span>
-                <span className="w-7 shrink-0 text-center text-[13px] tabular-nums">{row.p}</span>
+                <span className="w-7 shrink-0 text-center text-[13px] tabular-nums">
+                  {row.p}
+                  {row.inHand > 0 && (
+                    <sup className="text-[9px] text-warn" data-testid="table-inhand">
+                      <span aria-hidden="true">*</span>
+                      <span className="sr-only">{t('competition.inHand', { count: row.inHand })}</span>
+                    </sup>
+                  )}
+                </span>
                 <span className="w-9 shrink-0 text-center text-[13px] tabular-nums">{row.gf - row.ga > 0 ? `+${row.gf - row.ga}` : row.gf - row.ga}</span>
                 <span className="w-8 shrink-0 text-center text-[15px] font-bold tabular-nums">{row.pts}</span>
               </button>
@@ -413,8 +559,10 @@ function Table({ comp, onComp }: { comp: number | undefined; onComp: (id: number
             {t('competition.zoneDown')}
           </span>
         )}
+        {view.rows.some((r) => r.inHand > 0) && <span className="w-full" data-testid="table-inhand-note">{t('competition.inHandNote')}</span>}
         <span className="w-full" data-testid="table-tiebreak">{t(`competition.tie.${view.tie}`)}</span>
       </p>
+      {view.list && <RegList list={view.list} />}
       <div className="px-3 pb-3">
         <Button block className="h-11" onClick={() => setRules(true)} data-testid="rules-open">
           {t('competition.rules.open')}
@@ -443,6 +591,7 @@ function Table({ comp, onComp }: { comp: number | undefined; onComp: (id: number
                 </div>
               ))}
             </div>
+            {open.row.inHand > 0 && <p className="text-[13px] text-warn">{t('competition.inHand', { count: open.row.inHand })}</p>}
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted">{t('competition.form')}</span>
               <FormDots form={open.row.form} />

@@ -4,23 +4,64 @@
  * `ai.ts` ve `offers.ts` içindedir.
  */
 
-import { BALANCE } from '../balance';
-import { clamp } from '../core/detMath';
-import { fromYmd } from '../core/gameDate';
-import { wageBill } from '../finance/finance';
-import { earn, L, spend } from '../finance/ledger';
-import { EXTERNAL_OWNER, type Club, type ContractTerms, type DealTerms, type GameState, type Player, type TransferKind } from '../model/state';
-import { pushDeal } from '../player/deals';
-import { changeFederation } from '../player/discipline';
-import { groupOf as groupOfPlayer, rankInSquad } from '../player/groups';
-import { roundMoney, valueOf } from '../player/value';
-import { addInboxItem } from '../sim/inbox';
-import { addNews } from '../sim/news';
-import { playerOf, removePlayers, squadOf } from '../world/lookup';
-import { packNation } from '../world/pack';
-import { makeContract, standardTerms } from './contract';
-import { cashDeal, dropClauses, paySellOn, settleDeal } from './deal';
-import { ownerOf } from './owner';
+import { noteLightArrival as noteLightArrival_i } from './identity';
+import { BALANCE as BALANCE_i } from '../balance';
+import { clamp as clamp_i } from '../core/detMath';
+import { fromYmd as fromYmd_i } from '../core/gameDate';
+import { wageBill as wageBill_i } from '../finance/finance';
+import { L as L_i, spend as spend_i } from '../finance/ledger';
+import { EXTERNAL_OWNER as EXTERNAL_OWNER_i, type Club, type ContractTerms, type DealTerms, type GameState, type Player, type TransferKind } from '../model/state';
+import { pushDeal as pushDeal_i } from '../player/deals';
+import { changeFederation as changeFederation_i } from '../player/discipline';
+import { groupOf as groupOfPlayer_i, rankInSquad as rankInSquad_i } from '../player/groups';
+import { coolScopedHeat as coolScopedHeat_i, feedScopedHeat as feedScopedHeat_i, roundMoney as roundMoney_i, updateCaAnchor as updateCaAnchor_i, valueOf as valueOf_i } from '../player/value';
+import { addInboxItem as addInboxItem_i } from '../sim/inbox';
+import { addNews as addNews_i } from '../sim/news';
+import { playerOf as playerOf_i, removePlayers as removePlayers_i, squadOf as squadOf_i } from '../world/lookup';
+import { packNation as packNation_i } from '../world/pack';
+import { makeContract as makeContract_i, standardTerms as standardTerms_i } from './contract';
+import { withRelClause as withRelClause_i } from './relClause';
+import { cashDeal as cashDeal_i, dropClauses as dropClauses_i, PAY as PAY_i, payClub as payClub_i, paySellOn as paySellOn_i, settleDeal as settleDeal_i } from './deal';
+import { ownerOf as ownerOf_i } from './owner';
+import { applyWageReaction as applyWageReaction_i } from './wageReaction';
+
+const coolScopedHeat = coolScopedHeat_i;
+const feedScopedHeat = feedScopedHeat_i;
+const updateCaAnchor = updateCaAnchor_i;
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const noteLightArrival = noteLightArrival_i;
+const BALANCE = BALANCE_i;
+const clamp = clamp_i;
+const fromYmd = fromYmd_i;
+const wageBill = wageBill_i;
+const L = L_i;
+const spend = spend_i;
+const EXTERNAL_OWNER = EXTERNAL_OWNER_i;
+const pushDeal = pushDeal_i;
+const changeFederation = changeFederation_i;
+const groupOfPlayer = groupOfPlayer_i;
+const rankInSquad = rankInSquad_i;
+const roundMoney = roundMoney_i;
+const valueOf = valueOf_i;
+const addInboxItem = addInboxItem_i;
+const addNews = addNews_i;
+const playerOf = playerOf_i;
+const removePlayers = removePlayers_i;
+const squadOf = squadOf_i;
+const packNation = packNation_i;
+const makeContract = makeContract_i;
+const withRelClause = withRelClause_i;
+const standardTerms = standardTerms_i;
+const cashDeal = cashDeal_i;
+const dropClauses = dropClauses_i;
+const PAY = PAY_i;
+const payClub = payClub_i;
+const paySellOn = paySellOn_i;
+const settleDeal = settleDeal_i;
+const ownerOf = ownerOf_i;
+const applyWageReaction = applyWageReaction_i;
 
 export { GROUP_MIN, GROUP_OF_POS, GROUP_TARGET, groupCounts, groupOf } from '../player/groups';
 export { contractEnd, isInterested, wageDemandFor } from './contract';
@@ -67,19 +108,33 @@ export function askingPrice(state: GameState, player: Player): number {
   return askingBreakdown(state, player).price;
 }
 
-/** Emsal: ödenen bonservis, oyuncunun mevki grubundaki piyasa çarpanını bedel / tahmin oranına doğru iter. */
-function feedHeat(state: GameState, player: Player, fee: number): void {
+/**
+ * Emsal: ödenen bonservis, oyuncunun mevki grubundaki piyasa çarpanını bedel / tahmin oranına doğru iter. Tek bir uç
+ * bedel grubu sürükleyemez: oran `pricing.heatClip` aralığına kırpılır, adım `heatAlpha` ile sınırlıdır ve az emsalli
+ * grup değerlemede bütün grupların ortalamasına yaklaşır (bkz. player/value.ts `comparableHeat`).
+ */
+export function feedHeat(state: GameState, player: Player, fee: number): void {
   if (fee <= 0 || player.value <= 0) return;
   const heat = state.transfers.heat;
   const group = groupOfPlayer(player);
-  const ratio = clamp(fee / (player.value * E.feeNorm), 0.5, 2);
+  const clip = T.pricing.heatClip;
+  const ratio = clamp(fee / (player.value * E.feeNorm), clip[0]!, clip[1]!);
   heat[group] = clamp(heat[group]! * (1 + E.heatAlpha * (ratio - 1)), E.heatRange[0]!, E.heatRange[1]!);
+  const counts = (state.transfers.heatN ??= heat.map(() => 0));
+  counts[group] = (counts[group] ?? 0) + 1;
+  // V4.1 (B4.2): satıcının ligi ve ülkesi kapsamında da aynı oran (değerlemede lig → ülke → dünya).
+  if (player.clubId !== null) feedScopedHeat(state, player.clubId, group, ratio);
 }
 
-/** Emsal çarpanları haftada bir 1'e doğru geri çekilir. */
+/** Emsal çarpanları haftada bir 1'e doğru geri çekilir; emsal sayıları aynı oranla söner. */
 export function coolHeat(state: GameState): void {
   const heat = state.transfers.heat;
   for (let g = 0; g < heat.length; g++) heat[g] = heat[g]! + E.heatBack * (1 - heat[g]!);
+  const counts = state.transfers.heatN;
+  if (counts) for (let g = 0; g < counts.length; g++) counts[g] = Math.round(counts[g]! * (1 - E.heatBack) * 1000) / 1000;
+  coolScopedHeat(state);
+  // V4.1 / P1c-2: para ölçeğinin dünya çapası (dünyanın üst diliminin yetenek düzeyi).
+  updateCaAnchor(state);
 }
 
 function removeFromSquad(club: Club, playerId: number): void {
@@ -132,13 +187,17 @@ export function executeTransfer(state: GameState, player: Player, to: Club, deal
   // Kiralık oyuncu (satın alma opsiyonu) önce sahibine döner, satış oradan yapılır. Sahibi dünyada değilse bedel
   // dünyadan çıkar: alıcı öder, hiçbir yüklü kulüp tahsil etmez.
   let abroad = 0;
+  // Kiraladığı oyuncunun satın alma opsiyonunu kullanan kulüp: peşinat defterde opsiyon olarak ayrı izlenir.
+  const option = player.loan !== null && player.loan.option > 0 && player.clubId === to.id && deal.fee === player.loan.option;
   if (player.loan?.from === EXTERNAL_OWNER) {
     abroad = Math.round(deal.fee + deal.later);
     detachFromClub(state, player);
-    if (abroad > 0) spend(to, L.purchases, abroad);
+    if (abroad > 0) payClub(state, to.id, null, PAY.abroad, abroad, player.id);
   } else if (player.loan) endLoan(state, player, false);
   const fromId = player.clubId;
   const user = state.user.clubId;
+  // Hafif kıta kulübüne dünya içinden gelen oyuncu ayrı sayılır (C8; dünya dışı pazardan gelenler `u19.ts` içinde).
+  if (state.world.light.includes(to.nation)) noteLightArrival(state);
   const total = fromId === null ? abroad : deal.fee + deal.later;
   const estimate = player.value;
   if (fromId !== null) feedHeat(state, player, total);
@@ -146,7 +205,7 @@ export function executeTransfer(state: GameState, player: Player, to: Club, deal
     detachFromClub(state, player);
     paySellOn(state, player.id, fromId, total);
     dropClauses(state, player.id, fromId);
-    settleDeal(state, player, to.id, fromId, deal);
+    settleDeal(state, player, to.id, fromId, deal, option ? PAY.option : PAY.down);
     // Krizdeki kulübün maaş bütçesi yükün altında kalır (bkz. finance.ts `setBudgets`): sezon içindeki zorunlu satış
     // yükü düşürünce bütçe de yeni yükün `crisisWage` payına iner, satışın boşalttığı maaş yeni yük olarak alınamaz.
     const seller = state.clubs[fromId]!;
@@ -161,6 +220,8 @@ export function executeTransfer(state: GameState, player: Player, to: Club, deal
   changeFederation(state, player, fromId, to.id);
   player.contract = makeContract(state, terms);
   if (terms.signing > 0) spend(to, L.signing, Math.round(terms.signing));
+  // V4: yeni gelen kaptanın iki katını alıyorsa soyunma odası tepki verebilir (transfer/wageReaction.ts).
+  applyWageReaction(state, to, player);
   player.joined = state.today;
   player.listed = false;
   player.forLoan = false;
@@ -181,13 +242,17 @@ export function executeTransfer(state: GameState, player: Player, to: Club, deal
 }
 
 /** Oyuncu kendi kulübüyle yeni sözleşme imzalar. */
-export function signRenewal(state: GameState, player: Player, club: Club, terms: ContractTerms): void {
+/**
+ * `refreshValue` false: değer hemen yeniden hesaplanmaz (pahalı bağlam kurulumu); haftalık değer güncellemesi yazar.
+ * YZ'nin plan yenilemeleri toplu olduğundan böyle çağırır (`youth/aiDevelop.ts planRenewals`).
+ */
+export function signRenewal(state: GameState, player: Player, club: Club, terms: ContractTerms, refreshValue = true): void {
   const secondHalf = state.today > fromYmd(state.season + 1, 1, 1);
   player.contract = makeContract(state, terms, secondHalf ? 1 : 0);
   if (terms.signing > 0) spend(club, L.signing, Math.round(terms.signing));
   player.pre = null;
   player.morale = Math.min(100, player.morale + 5);
-  player.value = valueOf(state, player);
+  if (refreshValue) player.value = valueOf(state, player);
 }
 
 /** Oyuncuyu serbest bırakır (sözleşme feshi ya da sözleşme bitimi). */
@@ -219,6 +284,22 @@ export function loansIn(state: GameState, club: Club): number {
   return n;
 }
 
+/**
+ * Kiralamada kiralayanın ücretten payı bütçeye göre ayarlanır (V4.1 / EKONOMI-2): kiralayan kulüp `roll` payını ister,
+ * ama kiralayan maaş yükünü sürdürülebilir bütçenin üstüne taşıyan kulüpse (ya da mali baskıdaysa) payı düşürmez: ücreti
+ * yükünden en çok atmak ister. Aksi halde maaş bütçesi boşluğu (`wageBudget − wageBill`) istenen payı karşılamıyorsa
+ * kiralayan, ücretin kalanını kendi öder: borçlanan kulübün payı boşluğa sığacak en yüksek 5'in katına iner (en az
+ * `transfer.loanMinShare`). Eskiden pay sabit çekilir, sığmayan her kiralama düşerdi; bütçe daraldıkça (gerçek gelire dayalı,
+ * sabit gider payı düşülmüş maaş bütçesi) kiralık sayısı da kendiliğinden azalıyordu. Sığmıyorsa 0 (kiralama yapılmaz).
+ */
+export function loanShareFor(state: GameState, lender: Club, borrower: Club, wage: number, roll: number): number {
+  const room = borrower.fin.wageBudget - wageBill(state, borrower);
+  if (Math.round((wage * roll) / 100) <= room) return roll;
+  if (lender.fin.stress > 0 || wageBill(state, lender) > lender.fin.wageBudget || wage <= 0) return 0;
+  const fit = Math.floor((room * 100) / wage / 5) * 5;
+  return fit >= T.loanMinShare ? Math.min(roll, fit) : 0;
+}
+
 /** Oyuncuyu sezon sonuna kadar `to` kulübüne kiralar. Sözleşmesi sahibinde kalır; maaş paylaşılır. */
 export function startLoan(state: GameState, player: Player, to: Club, deal: DealTerms): void {
   const from = state.clubs[player.clubId!]!;
@@ -229,10 +310,7 @@ export function startLoan(state: GameState, player: Player, to: Club, deal: Deal
   to.squad.push(player.id);
   changeFederation(state, player, from.id, to.id);
   player.loan = { from: from.id, owner: null, until: fromYmd(state.season + 1, 6, 30), share: deal.share, option: Math.round(deal.option) };
-  if (deal.fee > 0) {
-    spend(to, L.purchases, deal.fee);
-    earn(from, L.sales, deal.fee);
-  }
+  if (deal.fee > 0) payClub(state, to.id, from.id, PAY.loanFee, deal.fee, player.id);
   player.listed = false;
   player.forLoan = false;
   record(state, player, from.id, to.id, deal.fee, 'loan');
@@ -293,7 +371,7 @@ export function returnLoans(state: GameState): void {
     const option = p.loan.option;
     if (option > 0 && borrower.id !== state.user.clubId && option <= Math.min(borrower.fin.transferBudget, borrower.fin.balance)) {
       if (rankInSquad(squadOf(state, borrower), p) < 14) {
-        executeTransfer(state, p, borrower, cashDeal(option), standardTerms(state, p, borrower, 3));
+        executeTransfer(state, p, borrower, cashDeal(option), withRelClause(state, borrower, p, standardTerms(state, p, borrower, 3)));
         continue;
       }
     }

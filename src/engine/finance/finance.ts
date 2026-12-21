@@ -4,21 +4,47 @@
  * aylık kapanışlar burada işlenir.
  */
 
-import { BALANCE } from '../balance';
-import { deriveRng } from '../core/rng';
+import { BALANCE as BALANCE_i } from '../balance';
+import { deriveRng as deriveRng_i } from '../core/rng';
 import type { Club, Competition, GameState } from '../model/state';
-import { roundMoney } from '../player/value';
-import { staffWages } from '../staff/staff';
-import { findPlayer } from '../world/lookup';
-import { packNation } from '../world/pack';
-import { aiInvest, upkeep } from './facilities';
-import { annualIncome } from './income';
-import { settleOwner } from './owner';
-import { agentFee } from '../transfer/contract';
-import { installmentTotals } from '../transfer/deal';
-import { earn, emptyLedger, L, ledgerExpense, ledgerIncome, spend } from './ledger';
-import { signPendingSponsor, sponsorOffers } from './sponsor';
-import { seasonTicketCount, seasonTicketIncome } from './tickets';
+import { roundMoney as roundMoney_i } from '../player/value';
+import { staffWages as staffWages_i } from '../staff/staff';
+import { findPlayer as findPlayer_i } from '../world/lookup';
+import { packNation as packNation_i } from '../world/pack';
+import { aiInvest as aiInvest_i, upkeep as upkeep_i } from './facilities';
+import { annualIncome as annualIncome_i } from './income';
+import { relegatedNow as relegatedNow_i, settleOwner as settleOwner_i } from './owner';
+import { agentFee as agentFee_i } from '../transfer/contract';
+import { installmentTotals as installmentTotals_i } from '../transfer/deal';
+import { earn as earn_i, emptyLedger as emptyLedger_i, L as L_i, ledgerExpense as ledgerExpense_i, ledgerIncome as ledgerIncome_i, spend as spend_i } from './ledger';
+import { signPendingSponsor as signPendingSponsor_i, sponsorOffers as sponsorOffers_i } from './sponsor';
+import { seasonTicketCount as seasonTicketCount_i, seasonTicketIncome as seasonTicketIncome_i } from './tickets';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const BALANCE = BALANCE_i;
+const deriveRng = deriveRng_i;
+const roundMoney = roundMoney_i;
+const staffWages = staffWages_i;
+const findPlayer = findPlayer_i;
+const packNation = packNation_i;
+const aiInvest = aiInvest_i;
+const upkeep = upkeep_i;
+const annualIncome = annualIncome_i;
+const settleOwner = settleOwner_i;
+const relegatedNow = relegatedNow_i;
+const agentFee = agentFee_i;
+const installmentTotals = installmentTotals_i;
+const earn = earn_i;
+const emptyLedger = emptyLedger_i;
+const L = L_i;
+const ledgerExpense = ledgerExpense_i;
+const ledgerIncome = ledgerIncome_i;
+const spend = spend_i;
+const signPendingSponsor = signPendingSponsor_i;
+const sponsorOffers = sponsorOffers_i;
+const seasonTicketCount = seasonTicketCount_i;
+const seasonTicketIncome = seasonTicketIncome_i;
 
 const F = BALANCE.finance;
 
@@ -39,6 +65,8 @@ export function wageBill(state: GameState, club: Club): number {
     const p = findPlayer(state, id);
     if (p?.contract && p.loan) sum += p.contract.wage - Math.round((p.contract.wage * p.loan.share) / 100);
   }
+  // Rezerv (kadro dışı) oyuncular da sözleşmelidir: maaşları ödenir (`youth/reserve.ts`).
+  for (const p of club.reserve) if (p.contract) sum += p.contract.wage;
   return sum;
 }
 
@@ -56,6 +84,7 @@ export function agentBill(state: GameState, club: Club): number {
     const p = findPlayer(state, id);
     if (p?.contract) sum += agentFee(p.contract);
   }
+  for (const p of club.reserve) if (p.contract && !p.loan) sum += agentFee(p.contract);
   return sum;
 }
 
@@ -158,6 +187,8 @@ export interface RolloverNotes {
   sponsorAuto: boolean;
   /** Kullanıcının kulübü maaş/gelir kuralını aştı (oran ×100) ya da 0. */
   wageRule: number;
+  /** Kullanıcının kulübü düştü ve sözleşmelerinde düşme maddesi işledi: sözleşme sayısı ve haftalık ücret tasarrufu. */
+  relegation: { count: number; weekly: number };
 }
 
 /**
@@ -166,7 +197,7 @@ export interface RolloverNotes {
  * toplam paranın sınırsız büyümesini önler.
  */
 export function rolloverFinance(state: GameState): RolloverNotes {
-  const notes: RolloverNotes = { sponsorAuto: false, wageRule: 0 };
+  const notes: RolloverNotes = { sponsorAuto: false, wageRule: 0, relegation: { count: 0, weekly: 0 } };
   const rng = deriveRng(state.meta.seed, 'facility', state.season);
   for (const club of state.clubs) {
     const user = club.id === state.user.clubId;
@@ -178,6 +209,9 @@ export function rolloverFinance(state: GameState): RolloverNotes {
     club.fin.warned = ratio > F.wageRule;
     if (user && club.fin.warned) notes.wageRule = Math.round(ratio * 100);
     closeMonth(state, club);
+    const fullSeason = state.today - club.fin.ledgerFrom >= F.planMinDays;
+    const clause = relegationClause(state, club);
+    if (user && clause.count > 0) notes.relegation = clause;
     club.fin.prev = club.fin.ledger;
     club.fin.ledger = emptyLedger();
     club.fin.ledgerFrom = state.today;
@@ -185,9 +219,36 @@ export function rolloverFinance(state: GameState): RolloverNotes {
     club.fin.euro = 0;
     if (signPendingSponsor(state, club)) notes.sponsorAuto = true;
     sellSeasonTickets(state, club);
-    setBudgets(state, club);
+    setBudgets(state, club, fullSeason);
   }
   return notes;
+}
+
+/**
+ * V4.1 / EKONOMI-2: küme düşme maddesinin uygulanışı. Alt lige düşen kulüpte (kullanıcının ya da YZ'nin: ayrım yoktur),
+ * yalnız maddesi olan sözleşmelerin ücreti (basamaklar, maç başı ücret ve gol primi dahil) maddedeki yüzde kadar iner;
+ * maddesiz sözleşmeye dokunulmaz. Madde imza anında pazarlıkla belirlenmiştir (`transfer/relClause.ts`); kaynaklı başlangıç
+ * sözleşmelerinde yoktur. Kiralık oyuncunun ücreti sahibinindir: sözleşme sahibi kulüp düşmüşse (oyuncu başka kulüpte
+ * kiralıkta olsa da) madde işler. Uygulanan madde tüketilir (bir düşme için bir kez). Dönen: indirilen sözleşme sayısı ve
+ * haftalık ücret tasarrufu.
+ */
+export function relegationClause(state: GameState, club: Club): { count: number; weekly: number } {
+  const out = { count: 0, weekly: 0 };
+  if (!relegatedNow(state, club)) return out;
+  for (const p of state.players) {
+    const c = p.contract;
+    if (!c || c.relCut <= 0 || (p.loan ? p.loan.from : p.clubId) !== club.id) continue;
+    const k = (100 - c.relCut) / 100;
+    const before = c.wage;
+    c.wage = Math.round(c.wage * k);
+    c.appFee = Math.round(c.appFee * k);
+    c.goalBonus = Math.round(c.goalBonus * k);
+    for (const step of c.steps) step.wage = Math.round(step.wage * k);
+    c.relCut = 0;
+    out.count++;
+    out.weekly += before - c.wage;
+  }
+  return out;
 }
 
 /** Sezon başı kombine satışı: bedeli peşin gelir. */
@@ -204,20 +265,43 @@ export function sellSeasonTickets(state: GameState, club: Club): void {
  * bütçesi: beklenen gelirin payı, kasadaki birikimin payı ve geçen sezonun kıta kupası gelirinin payı; baskıda
  * bugünkü yükte donar (yeni maaş yükü alınamaz), krizde yükün altına iner.
  */
-export function setBudgets(state: GameState, club: Club): void {
+/**
+ * Bütçe kurarken dayanılan gelir: beklenen gelir ile geçen sezon gerçekleşen düzenli gelirin (bilet, yayın, sponsor, ödül;
+ * kıta kupası geliri çıkarılmış) küçüğü. `full` false ise (geçen sezonun defteri tam bir sezon değil: oyunun ilk devri, kısa sezon)
+ * beklenen gelir.
+ */
+export function planIncome(fin: Club['fin'], expected: number, full = false): number {
+  if (!full) return expected;
+  const prev = fin.prev;
+  const last = (prev[L.tickets] ?? 0) + (prev[L.tv] ?? 0) + (prev[L.sponsor] ?? 0) + (prev[L.prize] ?? 0) - fin.prevEuro;
+  return last > 0 ? Math.min(expected, last) : expected;
+}
+
+export function setBudgets(state: GameState, club: Club, fullSeason = false): void {
   const fin = club.fin;
   const e = expectedIncome(state, club);
+  const plan = planIncome(fin, e, fullSeason);
   const bill = wageBill(state, club);
   const cut = (fin.warned ? F.wageRulePenalty : 1) * F.stressBudget[fin.stress]!;
   const owed = installmentTotals(state, club.id).owed;
   const cash = fin.balance - owed;
   // Taksitin alındığı sezon bütçesinden düşülmeyen payı (bkz. transfer/deal.ts budgetCost) gelecek bütçelerden düşer.
-  const cap = e * F.transferBudgetIncome + fin.reinvest * F.reinvestShare - owed * (1 - BALANCE.transfer.laterBudgetShare);
+  const cap = plan * F.transferBudgetIncome + fin.reinvest * F.reinvestShare - owed * (1 - BALANCE.transfer.laterBudgetShare);
   fin.transferBudget = Math.max(0, roundMoney(Math.min(cash * F.transferBudgetCash, cap) * cut));
   // Kasasında birikmiş parası olan kulüp bunun bir kısmını maaşa ayırır: alt sıradaki kulüpler parayı
   // biriktirmek yerine kadroya yatırır, lig içi güç farkı açılmaz.
   // Birikim ödenecek taksitler düşülerek sayılır: taksitle alım yapmış kulübün kasası maaşa ayrılacak birikim değildir.
   const reserve = Math.max(0, cash) * F.reserveWageShare;
-  const normal = Math.max((e * F.wageBudgetShare + reserve + fin.prevEuro * F.euroWageShare) / 52, bill * 1.02);
+  // V4.1 / EKONOMI: maaş bütçesi, kulübün gerçekten kazandığı düzenli gelirden (geçen sezon, kıta kupası hariç) fazla
+  // beklenen gelire dayanamaz: stadyumu itibarının gerisinde kalan ya da ödülü beklentinin altındaki kulüp (beklenen
+  // gelirin %75'ini kazanan büyük kulüp) eksik geliri sezon boyu hesaba katmadan bütçe kuruyordu. Ayrıca bütçe, sabit
+  // giderler (işletme + tesis bakımı, beklenen gelire bağlı) düşüldükten sonra kalan payın `wageHeadroom` katını aşamaz:
+  // eskiden maaş bütçesi (gelirin ~%68'i) işletme giderleriyle (~%28) birlikte geliri tek başına aşabiliyordu.
+  const headroom = (Math.max(0, plan - e * F.operationsShare - upkeep(club, e)) + fin.prevEuro * F.euroWageShare) * F.wageHeadroom;
+  const target = Math.min((plan * F.wageBudgetShare + reserve + fin.prevEuro * F.euroWageShare) / 52, headroom / 52);
+  // V4.1 / P1c: sürdürülebilir payın üstündeki kulübün bütçesi bugünkü yükte kalmaz, her sezon `wageGlide` payına iner
+  // (yenilemeler ve alımlar bütçeye sığmalıdır, yük kendiliğinden düşer); altındaki kulüpte yük tabanı eskisi gibi.
+  // Önceden taban her zaman yük × 1,02 idi: küme düşen ya da geliri azalan kulübün yükü bütçenin tabanı olup taşınıyordu.
+  const normal = bill <= target ? Math.max(target, bill * 1.02) : Math.max(target, bill * F.wageGlide);
   fin.wageBudget = roundMoney(fin.stress === 2 ? Math.min(normal, bill * F.crisisWage) : fin.stress === 1 ? Math.min(normal, bill) : normal);
 }

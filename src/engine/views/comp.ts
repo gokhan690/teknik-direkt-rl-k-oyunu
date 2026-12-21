@@ -1,6 +1,12 @@
 /** Müsabaka görünümleri: puan durumu, fikstür, istatistikler, kulüp detayı, sezon özeti. */
 
+import { whyFor } from '../transfer/squadPlan';
+import { identOf } from '../transfer/identity';
+import { arrivalOf } from '../transfer/economy';
 import { hasRelPlayoff } from '../comp/cup';
+import { matchesInHand } from '../comp/postpone';
+import { leagueListRule } from '../comp/ruleBook';
+import { leagueRegView, type RegListView } from './regList';
 import { packNation, packOf, packTeam } from '../world/pack';
 import { BALANCE } from '../balance';
 import { tieMode } from '../comp/table';
@@ -13,8 +19,9 @@ import type { ClubSeasonLine, Fixture, GameState, Player, PlayerStats, SeasonAwa
 import { leagueClubs, leagueStats } from '../player/stats';
 import { FORMATIONS } from '../tactics/formations';
 import { squadOf } from '../world/lookup';
-import { clubRef, clubRefById, dateView, playerRow, repStars, type ClubRef, type DateView, type PlayerRow } from './common';
+import { clubRef, clubRefById, dateView, joinName, playerRow, repStars, type ClubRef, type DateView, type PlayerRow } from './common';
 import { cupTag, type CupTag } from './cup';
+import { displayGround, displayManagerFull, displayPresident } from '../names/active';
 
 export interface CompRef {
   id: number;
@@ -36,6 +43,8 @@ export interface TableRowView {
   ga: number;
   pts: number;
   form: number[];
+  /** Ertelenmiş, asıl günü geçmiş lig maçı sayısı ("eksik maç", V4.1 / D9.4). */
+  inHand: number;
 }
 
 export interface TableView {
@@ -58,6 +67,8 @@ export interface TableView {
   userClub: number;
   played: number;
   rounds: number;
+  /** Kullanıcının bu ligdeki kayıt listesi (ligde liste kuralı varsa; V4.1 / D9.1); yoksa null. */
+  list: RegListView | null;
 }
 
 /** Ligin o sezonki kuralları ve her başlığın doğrulama durumu (0 kaynaklı, 1 tahmin, 2 kaynağa ulaşılamadı). */
@@ -81,6 +92,8 @@ export interface CompRulesView {
   /** Kaynağın adı ve verinin tarihi; kaynak gösterilmediyse boş. */
   source: string;
   date: string;
+  /** Ligde uygulanan kayıt listesi kuralı (yetişmiş oyuncu kotası; V4.1 / D9.1); ligde liste yoksa null. */
+  regList: { max: number; local: number; club: number; status: number } | null;
 }
 
 function compRules(state: GameState, comp: GameState['comps'][number]): CompRulesView {
@@ -88,6 +101,8 @@ function compRules(state: GameState, comp: GameState['comps'][number]): CompRule
   const record = pack.nations[comp.nation]?.leagues[comp.tier - 1]?.official;
   // Kaynağı paketin kaynak listesinde olmayan kayıt kaynaksız sayılır: bütün başlıklar tahmindir.
   const official = record && isSourced(pack, record.src) ? record : undefined;
+  const code = state.nations[comp.nation]?.code ?? '';
+  const reg = state.world.light.includes(comp.nation) ? null : leagueListRule(code, comp.tier);
   return {
     foreign: packNation(state, comp.nation).foreignLimit,
     subs: comp.rules.subs,
@@ -98,9 +113,11 @@ function compRules(state: GameState, comp: GameState['comps'][number]): CompRule
     squadMax: BALANCE.transfer.squadMax,
     status: PACK_RULE_KEYS.map((key) => official?.status[key] ?? RULE_GUESS),
     realClubs: record?.clubs ?? 0,
-    notes: [...(record?.notes ?? [])],
+    // Yetişmiş oyuncu kotası artık uygulanıyor: "uygulanmaz" notu yerine uygulandığını söyleyen not.
+    notes: (record?.notes ?? []).map((n) => (n === 'homegrown' && reg ? 'homegrownApplied' : n)),
     source: official ? (pack.sources?.find((x) => x.id === official.src)?.name ?? official.src) : '',
     date: official?.date ?? '',
+    regList: reg ? { max: reg.max, local: reg.local, club: reg.club, status: reg.status } : null,
   };
 }
 
@@ -133,6 +150,7 @@ export function tableView(state: GameState, compId?: number): TableView {
     comps: state.comps.map((c) => compRef(state, c.id)),
     rows: comp.table.map((r) => ({
       club: clubRef(state.clubs[r.club]!), p: r.p, w: r.w, d: r.d, l: r.l, gf: r.gf, ga: r.ga, pts: r.pts, form: [...r.form],
+      inHand: matchesInHand(state, r.club, comp.id),
     })),
     promoted: hasUpper ? comp.rules.promoted - (playoff > 0 ? 1 : 0) : 0,
     playoff,
@@ -145,6 +163,7 @@ export function tableView(state: GameState, compId?: number): TableView {
     userClub: state.user.clubId,
     played,
     rounds: comp.rounds,
+    list: id === userComp(state) ? leagueRegView(state) : null,
   };
 }
 
@@ -160,12 +179,15 @@ export interface FixtureView {
   played: boolean;
   hg: number;
   ag: number;
+  /** Ertelenen lig maçının asıl günü (V4.1 / D9.4); ertelenmediyse null. */
+  orig: DateView | null;
 }
 
 export function fixtureView(state: GameState, f: Fixture): FixtureView {
   return {
     id: f.id, comp: state.comps[f.comp]?.short ?? '', cup: cupTag(state, f), round: f.round, date: dateView(f.day),
     home: clubRef(state.clubs[f.home]!), away: clubRef(state.clubs[f.away]!), played: f.played, hg: f.hg, ag: f.ag,
+    orig: f.orig !== undefined ? dateView(f.orig) : null,
   };
 }
 
@@ -251,7 +273,7 @@ function topBy(state: GameState, comp: number, lines: LeagueLine[], value: (s: P
     .map(({ p, s, v }) => {
       // Kulüp hanesi o ligde oynadığı kulüp(ler)dir: lig değiştiren ya da serbest kalan oyuncu eski kulübüyle görünür.
       const clubs = leagueClubs(p, comp).map((id) => clubRef(state.clubs[id]!));
-      return { player: p.id, name: `${p.first} ${p.last}`, club: clubs[clubs.length - 1] ?? null, clubs, value: v, apps: s.apps + s.subs };
+      return { player: p.id, name: joinName(p.first, p.last), club: clubs[clubs.length - 1] ?? null, clubs, value: v, apps: s.apps + s.subs };
     });
 }
 
@@ -294,18 +316,66 @@ export interface ClubView {
   own: boolean;
   formation: string;
   /** YZ kulübünün menajeri; koltuk boşsa ya da kullanıcının kulübüyse null. */
-  manager: { name: string; since: DateView; rep: number } | null;
+  manager: { name: string; /** Resmi tam ad (gerçek isim modunda, paket verdiyse). */ fullName?: string; since: DateView; rep: number } | null;
   squadSize: number;
   avgAge: number;
   squadValue: number;
   training: number;
   youth: number;
+  /**
+   * Kulübün kalıcı transfer ve altyapı kimliği (C8; `transfer/identity.ts`): transfer yaklaşımı 0 geliştirip satan,
+   * 1 yıldız alan, 2 yerli çekirdek, 3 düşük bütçe; altyapıya güven 1..5; altyapı profili 0 dengeli, 1 savunma,
+   * 2 oyun kurucu, 3 hücum. Hoca değişse de değişmez.
+   */
+  ident: { transfer: number; youth: number; profile: number };
   /** Yalnızca kendi kulübünde dolu. */
   finance: { balance: number; transferBudget: number; wageBudget: number; wageBill: number; income: number } | null;
   history: (ClubSeasonLine & { compName: string })[];
   top: PlayerRow[];
   next: FixtureView[];
   last: FixtureView[];
+  /**
+   * Kadroya son iki yılda katılanların kaynağı (V4.1, C8.4): 'outside' dünyanın dışından bedelle alınan (bedel kasadan
+   * dünyanın dışına gider), 'club' dünyadaki bir kulüpten bonservisle, 'free' bedelsiz (serbest ya da sözleşmesi biten),
+   * 'youth' altyapıdan, 'loan' kiralık. Bedel ve oyuncunun bugünkü haftalık ücreti; en yeni önce, en çok `ARRIVAL_ROWS`.
+   */
+  arrivals: ArrivalRow[];
+}
+
+/** Kulübe son gelen oyuncunun satırı. */
+export interface ArrivalRow {
+  player: number;
+  name: string;
+  day: DateView;
+  origin: 'outside' | 'club' | 'free' | 'youth' | 'loan';
+  from: ClubRef | null;
+  fee: number;
+  wage: number;
+  /** YZ kulübünün alım gerekçesi (`transfer/squadPlan.ts WHY`; 0 yok) ve parametresi (mevki grubu ya da kiralık türü). */
+  why: number;
+  whyParam: number;
+}
+
+/** Kulüp ekranında gösterilen en çok son gelen sayısı ve geriye bakılan gün sayısı. */
+export const ARRIVAL_ROWS = 12;
+const ARRIVAL_DAYS = 730;
+
+function arrivalRows(state: GameState, squad: readonly Player[], clubId: number): ArrivalRow[] {
+  const rows: ArrivalRow[] = [];
+  for (const p of squad) {
+    const d = arrivalOf(p, clubId);
+    if (!d || state.today - d.day > ARRIVAL_DAYS) continue;
+    const reason = clubId === state.user.clubId ? null : whyFor(state, p.id, clubId);
+    const origin: ArrivalRow['origin'] =
+      d.kind === 'youth' ? 'youth' : d.kind === 'loan' ? 'loan' : d.kind === 'transfer' ? (d.from === null ? 'outside' : 'club') : 'free';
+    rows.push({
+      player: p.id, name: joinName(p.first, p.last), day: dateView(d.day), origin,
+      from: d.from === null ? null : clubRefById(state, d.from), fee: d.fee, wage: p.contract?.wage ?? 0,
+      why: reason?.buy ?? 0, whyParam: reason?.param ?? 0,
+    });
+  }
+  rows.sort((a, b) => b.day.dayNumber - a.day.dayNumber || a.player - b.player);
+  return rows.slice(0, ARRIVAL_ROWS);
 }
 
 export function clubView(state: GameState, clubId?: number): ClubView {
@@ -323,19 +393,20 @@ export function clubView(state: GameState, clubId?: number): ClubView {
     city: club.city,
     nation: state.nations[club.nation]?.name ?? '',
     stadium: club.stadium,
-    ground: team?.ground ?? '',
-    president: team?.president ?? '',
+    ground: displayGround(club, team?.ground ?? ''),
+    president: displayPresident(club, team?.president ?? ''),
     rep: repStars(club.rep),
     comp: compRef(state, comp.id),
     pos: comp.table.findIndex((r) => r.club === club.id) + 1,
     own,
     formation: FORMATIONS[club.tactic.formation]?.key ?? '',
-    manager: manager ? { name: `${manager.first} ${manager.last}`, since: dateView(manager.since), rep: repStars(manager.rep) } : null,
+    manager: manager ? { name: joinName(manager.first, manager.last), ...(displayManagerFull(manager.id) !== undefined ? { fullName: displayManagerFull(manager.id)! } : {}), since: dateView(manager.since), rep: repStars(manager.rep) } : null,
     squadSize: squad.length,
     avgAge: squad.length === 0 ? 0 : Math.round((squad.reduce((s, p) => s + ageOn(p.birth, state.today), 0) / squad.length) * 10) / 10,
     squadValue: squad.reduce((s, p) => s + p.value, 0),
     training: club.training,
     youth: club.youth,
+    ident: { ...identOf(club) },
     finance: own
       ? {
           balance: club.fin.balance, transferBudget: club.fin.transferBudget, wageBudget: club.fin.wageBudget,
@@ -346,6 +417,7 @@ export function clubView(state: GameState, clubId?: number): ClubView {
     top,
     next: mine.filter((f) => !f.played).slice(0, 3).map((f) => fixtureView(state, f)),
     last: mine.filter((f) => f.played).slice(-5).reverse().map((f) => fixtureView(state, f)),
+    arrivals: arrivalRows(state, squad, club.id),
   };
 }
 

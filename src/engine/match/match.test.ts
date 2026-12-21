@@ -130,11 +130,16 @@ describe('maç motoru — tutarlılık', () => {
       playToEnd(ms);
     }
     const starter = (line: number) => starterIn(ms, line);
+    // Elle kurulmuş ölçüm: oyuncunun sayaçları sıfırlanıp tabandan başlanır (puan tavanına ve maçın gidişatına
+    // bağlı yuvarlama kayması olmaz); yalnızca eklenen sayacın katkısı okunur. Sayaçlar sonra geri konur.
     const gain = (index: number, counter: number, amount: number): number => {
+      const c = ms.players[index]!.c;
+      const saved = [...c];
+      c.fill(0);
       const before = ratingOf(ms, index);
-      ms.players[index]!.c[counter]! += amount;
+      c[counter]! += amount;
       const after = ratingOf(ms, index);
-      ms.players[index]!.c[counter]! -= amount;
+      for (let k = 0; k < saved.length; k++) c[k] = saved[k]!;
       return after - before;
     };
     const [gk, def, mid, att] = [starter(0), starter(1), starter(2), starter(3)];

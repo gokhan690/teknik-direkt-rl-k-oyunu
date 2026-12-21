@@ -4,7 +4,7 @@ import type { GameState } from '../model/state';
 import { newGame } from '../testkit';
 import { squadOf } from '../world/lookup';
 import {
-  budgetCost, cashDeal, dealCost, dealValue, installmentTotals, noteAppearance, payInstallments, validDeal,
+  budgetCost, cashDeal, dealCost, dealValue, installmentSchedule, installmentTotals, noteAppearance, payInstallments, validDeal,
 } from './deal';
 import { executeTransfer, releasePlayer } from './market';
 import { simpleTerms } from './offers';
@@ -90,5 +90,23 @@ describe('para korunumu', () => {
     releasePlayer(g, player);
     expect(g.transfers.clauses).toHaveLength(0);
     expect(g.transfers.installments).toHaveLength(1);
+  });
+});
+
+describe('taksit takvimi', () => {
+  it('bölünmeyen tutar tam ay sayısına yayılır, hiçbir ay çift taksit ödenmez', () => {
+    for (const [later, months] of [[10_000_007, 12], [1_000_000, 12], [999_999, 6], [5, 12], [7, 3]] as const) {
+      const plan = installmentSchedule({ later, months });
+      expect(plan.reduce((a, b) => a + b, 0)).toBe(later);
+      const base = Math.floor(later / months);
+      if (base > 0) {
+        expect(plan).toHaveLength(months);
+        // İlk ay yalnız birkaç birimlik artığı taşır; sonraki aylar eşittir.
+        expect(plan[0]! - base).toBeLessThan(months);
+        for (let k = 1; k < plan.length; k++) expect(plan[k]).toBe(base);
+      } else {
+        expect(plan).toEqual([later]);
+      }
+    }
   });
 });

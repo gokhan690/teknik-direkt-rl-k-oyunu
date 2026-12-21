@@ -9,28 +9,95 @@
  * istatistik). Tablo, gelir, ceza ve sözleşme primleri tam motorla aynı yoldan işlenir.
  */
 
-import { BALANCE } from '../balance';
-import { coachOf } from '../career/managers';
-import { applyCupResult, applyLeagueResult, fixtureRules, isBigMatch, isNeutral, tieContext, wipeYellowsAfter } from '../comp/cup';
-import { stakeOutcome } from '../comp/tie';
-import { clamp, exp } from '../core/detMath';
-import { poisson } from '../core/dist';
-import { deriveRng, type Rng } from '../core/rng';
-import { earn, L, spend } from '../finance/ledger';
-import { attendance, matchdayIncome } from '../finance/tickets';
-import { penSideOfPlayers } from '../match/shootout';
-import { A, H, P, POS_LINE } from '../model/attrs';
+import { BALANCE as BALANCE_i } from '../balance';
+import { coachOf as coachOf_i } from '../career/managers';
+import { matchStyle as matchStyle_i, noteQuickMeeting as noteQuickMeeting_i } from '../career/coachStyle';
+import { applyCupResult as applyCupResult_i, applyLeagueResult as applyLeagueResult_i, fixtureRules as fixtureRules_i, isBigMatch as isBigMatch_i, isNeutral as isNeutral_i, tieContext as tieContext_i, wipeYellowsAfter as wipeYellowsAfter_i } from '../comp/cup';
+import { applyTravel as applyTravel_i } from '../comp/travel';
+import { stakeOutcome as stakeOutcome_i } from '../comp/tie';
+import { clamp as clamp_i, exp as exp_i } from '../core/detMath';
+import { poisson as poisson_i } from '../core/dist';
+import { deriveRng as deriveRng_i, type Rng } from '../core/rng';
+import { earn as earn_i, L as L_i, spend as spend_i } from '../finance/ledger';
+import { attendance as attendance_i, matchdayIncome as matchdayIncome_i } from '../finance/tickets';
+import { penSideOfPlayers as penSideOfPlayers_i } from '../match/shootout';
+import { A as A_i, H as H_i, P as P_i, POS_LINE as POS_LINE_i } from '../model/attrs';
 import type { Club, Fixture, GameState, Player, PlayerStats, Tactic } from '../model/state';
-import { injuryDays, pickInjuryKind, relapseFactor } from '../player/injury';
-import { bigMatchForm } from '../player/personality';
-import { bookCards, cardRulesOf, fixtureComp, fixtureDisc, fixtureScope, recordMatch, serveBan, statLine, yellowLimitOf } from '../player/stats';
-import { physioFactor } from '../staff/staff';
-import { condFactor, staminaFactor } from './planLoad';
-import { selectionScore } from '../tactics/select';
-import { pressFreshness } from '../tactics/shape';
-import { noteAppearance } from '../transfer/deal';
-import { canPlay, squadOf } from '../world/lookup';
-import { bump } from './matchday';
+import { injuryDays as injuryDays_i, pickInjuryKind as pickInjuryKind_i, relapseFactor as relapseFactor_i } from '../player/injury';
+import { bigMatchForm as bigMatchForm_i } from '../player/personality';
+import { bookCards as bookCards_i, cardRulesOf as cardRulesOf_i, fixtureComp as fixtureComp_i, fixtureDisc as fixtureDisc_i, fixtureScope as fixtureScope_i, recordMatch as recordMatch_i, serveBan as serveBan_i, statLine as statLine_i, yellowLimitOf as yellowLimitOf_i } from '../player/stats';
+import { physioFactor as physioFactor_i } from '../staff/staff';
+import { condFactor as condFactor_i, staminaFactor as staminaFactor_i } from './planLoad';
+import { selectionScore as selectionScore_i } from '../tactics/select';
+import { pressFreshness as pressFreshness_i } from '../tactics/shape';
+import { noteAppearance as noteAppearance_i } from '../transfer/deal';
+import { canPlay as canPlay_i, squadOf as squadOf_i } from '../world/lookup';
+import { bump as bump_i, preMatchShapes as preMatchShapes_i } from './matchday';
+import { changeFormation as changeFormation_i } from '../tactics/tactic';
+import { boostFactor, youthBoosts } from '../youth/aiDevelop';
+import { restRisk as restRisk_i } from '../comp/restRisk';
+import { recordInjury } from '../player/value';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const BALANCE = BALANCE_i;
+const preMatchShapes = preMatchShapes_i;
+const changeFormation = changeFormation_i;
+const coachOf = coachOf_i;
+const restRisk = restRisk_i;
+
+/**
+ * Kısa dinlenme sakatlık çarpanı (V4.1 / D9.4, `comp/restRisk.ts`): yalnızca `quickMatch` süresince dolu (oyuncu →
+ * çarpan); `playQuick` dünyadan bağımsız kaldığı için çarpan buradan okunur. Yoksa 1.
+ */
+let restOf: Map<Player, number> | null = null;
+const matchStyle = matchStyle_i;
+const noteQuickMeeting = noteQuickMeeting_i;
+const applyCupResult = applyCupResult_i;
+const applyLeagueResult = applyLeagueResult_i;
+const fixtureRules = fixtureRules_i;
+const isBigMatch = isBigMatch_i;
+const isNeutral = isNeutral_i;
+const tieContext = tieContext_i;
+const wipeYellowsAfter = wipeYellowsAfter_i;
+const applyTravel = applyTravel_i;
+const stakeOutcome = stakeOutcome_i;
+const clamp = clamp_i;
+const exp = exp_i;
+const poisson = poisson_i;
+const deriveRng = deriveRng_i;
+const earn = earn_i;
+const L = L_i;
+const spend = spend_i;
+const attendance = attendance_i;
+const matchdayIncome = matchdayIncome_i;
+const penSideOfPlayers = penSideOfPlayers_i;
+const A = A_i;
+const H = H_i;
+const P = P_i;
+const POS_LINE = POS_LINE_i;
+const injuryDays = injuryDays_i;
+const pickInjuryKind = pickInjuryKind_i;
+const relapseFactor = relapseFactor_i;
+const bigMatchForm = bigMatchForm_i;
+const bookCards = bookCards_i;
+const cardRulesOf = cardRulesOf_i;
+const fixtureComp = fixtureComp_i;
+const fixtureDisc = fixtureDisc_i;
+const fixtureScope = fixtureScope_i;
+const recordMatch = recordMatch_i;
+const serveBan = serveBan_i;
+const statLine = statLine_i;
+const yellowLimitOf = yellowLimitOf_i;
+const physioFactor = physioFactor_i;
+const condFactor = condFactor_i;
+const staminaFactor = staminaFactor_i;
+const selectionScore = selectionScore_i;
+const pressFreshness = pressFreshness_i;
+const noteAppearance = noteAppearance_i;
+const canPlay = canPlay_i;
+const squadOf = squadOf_i;
+const bump = bump_i;
 
 const Q = BALANCE.quick;
 const S = BALANCE.sim;
@@ -123,6 +190,8 @@ export interface QuickSide {
  */
 export function quickSide(state: GameState, club: Club, benchSize = 9, disc = 0): QuickSide {
   const fit = squadOf(state, club).filter((p) => canPlay(state, club, p, disc));
+  // V4.1 / T2 (C8.3): süre hedefinin gerisindeki gence kondisyon payı (`youth/aiDevelop.ts`); kullanıcıda yok.
+  const boost = youthBoosts(state, club, fit);
   const slots = club.tactic.slots;
   // Puan tablosu: dizilişteki farklı mevkiler için bir kez hesaplanır (indeks = mevki).
   const scores: (number[] | undefined)[] = [];
@@ -130,7 +199,9 @@ export function quickSide(state: GameState, club: Club, benchSize = 9, disc = 0)
     if (scores[slot.pos]) continue;
     const row = new Array<number>(fit.length);
     // Mevkiye hiç yatkın olmayanlar aday değildir (boş kalan yer en sonda güçle dolar): hesap da kısalır.
-    for (let j = 0; j < fit.length; j++) row[j] = fit[j]!.pos[slot.pos]! >= MIN_FAMILIARITY ? selectionScore(fit[j]!, slot.pos) : -1;
+    for (let j = 0; j < fit.length; j++) {
+      row[j] = fit[j]!.pos[slot.pos]! >= MIN_FAMILIARITY ? selectionScore(fit[j]!, slot.pos) * (boost ? boostFactor(fit[j]!.cond, boost[j]!) : 1) : -1;
+    }
     scores[slot.pos] = row;
   }
   const taken = new Array<boolean>(fit.length).fill(false);
@@ -387,7 +458,9 @@ function coachSubs(rng: Rng, team: Team, t0: number, t1: number, diff: number, w
   if (mode === 1 && late && team.planned < maxSubs && rng.chance(Q.chaseExtraSub)) team.planned++;
   const left = Math.min(team.planned - team.made, team.subsLeft, team.bench.length);
   if (left <= 0) return;
-  const share = last ? 1 : clamp(Q.subPlan[mode]![window]! * (1 + Q.subPatience * (3 - team.coach[1]!)), 0, 1);
+  // Hocanın değişiklik eğilimi (C6; `coach[3]`, yoksa nötr) tam motordaki gibi aynı yöne iter.
+  const tend = (team.coach[3] ?? 3) - 3;
+  const share = last ? 1 : clamp(Q.subPlan[mode]![window]! * (1 + Q.subPatience * (3 - team.coach[1]!)) * (1 + BALANCE.coachStyle.quickSub * tend), 0, 1);
   const weights = new Array<number>(team.parts.length).fill(0);
   for (let i = 0; i < left; i++) {
     if (!last && !rng.chance(share)) continue;
@@ -466,7 +539,7 @@ function incidents(rng: Rng, team: Team, t0: number, t1: number, last: number, d
     }
     // Sakatlık: yatkınlık, yorgunluk ve sakatlıktan yeni dönmüş olmanın (maç eksiği) riski ayrı ayrı çarpar.
     const tired = x.p.cond < 70 ? 1 + (70 - x.p.cond) / 40 : 1;
-    const risk = Q.injury * len * (0.5 + x.p.hidden[H.injuryProne]! / 20) * tired * relapseFactor(x.p.back, x.p.sharp, today);
+    const risk = Q.injury * len * (0.5 + x.p.hidden[H.injuryProne]! / 20) * tired * relapseFactor(x.p.back, x.p.sharp, today) * (restOf?.get(x.p) ?? 1);
     if (rng.float() < risk) {
       x.hurt = pickInjuryKind(rng);
       // Darbe alan oyuna devam eder; diğerleri çıkar (hak varsa yerine yedek girer).
@@ -769,7 +842,10 @@ function playSide(
     bookCards(p, x.yellow, x.red, ms.disc, ms.yellowLimit, ms.redBan, ms.carryRed);
     if (x.hurt >= 0) {
       const until = state.today + Math.max(1, Math.round(injuryDays(rng, x.hurt) * (p.clubId === null ? 1 : physioFactor(state.clubs[p.clubId]!))));
-      if (!p.injury || p.injury.until < until) p.injury = { kind: x.hurt, until };
+      if (!p.injury || p.injury.until < until) {
+        recordInjury(state, p, x.hurt, until);
+        p.injury = { kind: x.hurt, until };
+      }
     }
   }
   if (best) best.stats.motm++;
@@ -782,12 +858,35 @@ export function quickMatch(state: GameState, fixture: Fixture, rng: Rng): { matc
   const away = state.clubs[fixture.away]!;
   const rules = fixtureRules(state, fixture);
   const disc = fixtureDisc(state, fixture);
+  // V4.1 / M1: YZ hocası tam motordaki gibi maç önü dizilişini ve varyantını seçer (kullanıcının taktiğine dokunulmaz).
+  // M1b: tam motorla aynı fonksiyon (`preMatchShapes`): iki hoca da maçtan önceki aynı durumdan karar verir.
+  const pre = preMatchShapes(state, fixture, disc);
+  [home, away].forEach((club, i) => {
+    const c = pre[i];
+    if (c && (c.formation !== club.tactic.formation || c.variant !== club.tactic.variant)) changeFormation(club.tactic, c.formation, c.variant);
+  });
   const h = quickSide(state, home, rules.bench, disc);
   const a = quickSide(state, away, rules.bench, disc);
   const edge = isNeutral(state, fixture) ? 0 : Q.home / 2;
   const tie = fixture.cup >= 0 ? tieContext(state, fixture) : null;
   const big = isBigMatch(state, fixture);
-  return { match: playQuick(rng, [h, a], [coachOf(state, home), coachOf(state, away)], rules.subs, edge, tie, state.today, big), sides: [h, a] };
+  const coach = (club: Club): number[] | null => {
+    const traits = coachOf(state, club);
+    return traits ? [...traits, ...(matchStyle(state, club) ?? [])] : null;
+  };
+  const rest = new Map<Player, number>();
+  for (const [side, club] of [[h, home], [a, away]] as const) {
+    for (const p of [...side.eleven, ...side.bench]) {
+      const k = restRisk(state, club.id, p, state.today);
+      if (k !== 1) rest.set(p, k);
+    }
+  }
+  restOf = rest;
+  try {
+    return { match: playQuick(rng, [h, a], [coach(home), coach(away)], rules.subs, edge, tie, state.today, big), sides: [h, a] };
+  } finally {
+    restOf = null;
+  }
 }
 
 /** Fikstürü hızlı sonuçla oynatır ve sonucu dünyaya işler. */
@@ -810,6 +909,8 @@ export function quickFixture(state: GameState, fixture: Fixture, expectedIncome:
   fixture.played = true;
   fixture.hg = hg;
   fixture.ag = ag;
+  // V4.1 / C6.5: hızlı modelin maçı da hocanın hafızasına geçer (yalnızca sonuç).
+  noteQuickMeeting(state, home, away, hg, ag);
   fixture.att = attendance(state, home, away);
   fixture.goals = [];
   applyLeagueResult(state, fixture);
@@ -826,6 +927,9 @@ export function quickFixture(state: GameState, fixture: Fixture, expectedIncome:
   playSide(state, rng, home, sides[0], hp, match.goals[0], match.goals[1], stakeOutcome(state, fixture, home.id), ms);
   playSide(state, rng, away, sides[1], ap, match.goals[1], match.goals[0], stakeOutcome(state, fixture, away.id), ms);
   for (const p of banned) serveBan(p, disc);
+  // Deplasman yolculuğu: maç kadrosuna (ilk 11 + kulübe) uzaklığa göre küçük bir kondisyon yükü (tam motorla aynı kural).
+  applyTravel(state, fixture, home.id, [...sides[0].eleven, ...sides[0].bench]);
+  applyTravel(state, fixture, away.id, [...sides[1].eleven, ...sides[1].bench]);
   // Kartlar işlendikten sonra: bu maç kupanın kuralındaki turu bitirdiyse tek sarılar silinir.
   wipeYellowsAfter(state, fixture);
 }

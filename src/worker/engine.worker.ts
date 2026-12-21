@@ -4,6 +4,8 @@
  */
 
 import { EngineHost } from './host';
+import { fetchLocalLayer, fetchLocalNames } from './localLayer';
+import { DexieNameStore } from './nameStore';
 import { DexieSaveStore } from './persistence';
 import type { Request, WorkerMessage } from './protocol';
 
@@ -17,6 +19,9 @@ const host = new EngineHost({
   store: new DexieSaveStore(),
   emit: (push) => post({ t: 'push', push }),
   now: () => Date.now(),
+  layer: fetchLocalLayer,
+  names: new DexieNameStore(),
+  localNames: fetchLocalNames,
 });
 
 scope.addEventListener('message', (event: MessageEvent<Request>) => {

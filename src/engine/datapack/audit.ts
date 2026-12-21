@@ -5,7 +5,9 @@
  */
 
 import { measuredAttrs } from '../world/packData';
-import { isVerifiedSource, packDataInfo, packKeys, packSquadTeams, PACK_FACTS, type DataPack, type PackFactField, type PackSquadPlayer } from './schema';
+import {
+  isVerifiedSource, packDataInfo, packJoin, packKeys, packSquadTeams, PACK_FACTS, type DataPack, type PackFactField, type PackSquadPlayer,
+} from './schema';
 
 /** Bir oyuncu kümesinin (kulüp ya da ülke) kapsam sayıları. */
 export interface AuditCounts {
@@ -66,9 +68,15 @@ export interface AuditNationRow extends AuditCounts {
 /**
  * Sorun türleri: kopya kayıt (aynı kişi iki kulüpte), aynı kulüpte aynı forma numarası, kariyerin son kulübü ile
  * paketteki kulübün çelişmesi, maddesindeki kariyeri 2024'ten önce biten (eski madde ya da adaş: elle bakılmalı),
- * olağandışı doğum yılı, eksik sözleşme, tahminî özellik, kaynağı olmayan kayıt.
+ * olağandışı doğum yılı, eksik sözleşme, tahminî özellik, kaynağı olmayan kayıt; V4: adaş, doğumla çelişen kariyer,
+ * çelişen ve bilinmeyen katılış tarihi.
  */
-export const AUDIT_ISSUES = ['duplicate', 'shirtClash', 'careerClub', 'staleCareer', 'ageRange', 'noContract', 'estimatedAttrs', 'unmatched'] as const;
+export const AUDIT_ISSUES = [
+  'duplicate', 'shirtClash', 'careerClub', 'staleCareer', 'ageRange', 'noContract', 'estimatedAttrs', 'unmatched',
+  // V4 A1 — çelişki taraması: adaşlar (birleştirilmez, yalnız listelenir), doğum yılıyla çelişen kariyer, katılış
+  // tarihinin kayıtlar arasında çelişmesi, katılış günü bilinmeyen (başlangıçta kulübünde sayılan) kayıt.
+  'namesake', 'birthClash', 'joinClash', 'joinUnknown',
+] as const;
 export type AuditIssueKind = (typeof AUDIT_ISSUES)[number];
 
 export interface AuditIssue {
@@ -107,6 +115,17 @@ function addInto(into: AuditCounts, from: AuditCounts): void {
 
 /** Kariyer başlangıcı: bu günden sonra gelen oyuncu başlangıçta kulüpte değildir. */
 const START = '2026-07-01';
+const START_YEAR = 2026;
+/** Geliş kaydı ile biyografideki katılış tarihi arasında çelişki sayılan en küçük fark (gün). */
+const JOIN_GAP_DAYS = 45;
+
+/** İki tarihin (YYYY-AA-GG; `since` yalnız yıl olabilir) yaklaşık gün farkı. Yalnız yıl verilmişse yıllar karşılaştırılır. */
+function joinGap(move: string, since: string): number {
+  if (since.length === 4) return since === move.slice(0, 4) ? 0 : 366;
+  const days = (iso: string) => Number(iso.slice(0, 4)) * 372 + (Number(iso.slice(5, 7)) - 1) * 31 + Number(iso.slice(8, 10));
+  const gap = days(move) - days(since);
+  return gap < 0 ? -gap : gap;
+}
 
 function countPlayer(pack: DataPack, p: PackSquadPlayer, c: AuditCounts): void {
   c.players++;
@@ -159,6 +178,7 @@ export function auditPack(pack: DataPack, sample = 20): PackAudit {
   };
   // Kopya: aynı kişi (uyruk, ad, doğum yılı) ya da aynı dış kimlik iki ayrı kulüpte.
   const seen = new Map<string, string>();
+  const names = new Map<string, { nation: string; club: string; p: PackSquadPlayer }[]>();
   const teams = packSquadTeams(pack.nations);
   for (const team of teams) {
     const at = `${team.nation.code}|${team.name}`;
@@ -187,6 +207,20 @@ export function auditPack(pack: DataPack, sample = 20): PackAudit {
       if (!p.deal) issue('noContract', team.nation.code, team.name, p);
       if (measuredAttrs(p).length === 0) issue('estimatedAttrs', team.nation.code, team.name, p);
       if (p.wiki === undefined && p.sid === undefined && p.link === undefined) issue('unmatched', team.nation.code, team.name, p);
+      // Adaş: aynı ad ve soyad (uyruk ve doğum yılı ayrı olabilir). Kayıtlar birleştirilmez; hepsi ayrı kimlik taşır.
+      const name = `${p.first}|${p.last}`.toLowerCase();
+      const same = names.get(name);
+      if (same) same.push({ nation: team.nation.code, club: team.name, p });
+      else names.set(name, [{ nation: team.nation.code, club: team.name, p }]);
+      // Doğum yılıyla çelişen kariyer: A takım kariyeri 14 yaşından önce başlıyor (yanlış kişiyle eşleşme belirtisi).
+      const first = p.car?.[0];
+      const joinYear = p.since === undefined ? undefined : Number(p.since.slice(0, 4));
+      if (p.born !== undefined && ((first !== undefined && first.y - p.born < 14) || (joinYear !== undefined && joinYear - p.born < 14))) {
+        issue('birthClash', team.nation.code, team.name, p);
+      }
+      // Katılış tarihi çelişkisi: geliş kaydı ile biyografideki katılış 45 günden fazla ayrışıyor ya da yılları tutmuyor.
+      if (p.move && p.since !== undefined && joinGap(p.move.date, p.since) > JOIN_GAP_DAYS) issue('joinClash', team.nation.code, team.name, p);
+      if (packJoin(p, START_YEAR).est) issue('joinUnknown', team.nation.code, team.name, p);
       if (p.wiki !== undefined) {
         PACK_FACTS.forEach((field: PackFactField, i) => {
           // Görünen ad bilerek gerçek addan farklıdır: ad alanı teyit sayımına girmez.
@@ -202,6 +236,10 @@ export function auditPack(pack: DataPack, sample = 20): PackAudit {
       nation: team.nation.code, club: team.name, light: team.light, ...counts, listed: team.squad?.listed ?? null, missing: team.squad?.missing ?? null,
       notInSource: team.squad?.notInSource ?? null,
     });
+  }
+  for (const group of names.values()) {
+    if (group.length < 2) continue;
+    for (const g of group) issue('namesake', g.nation, g.club, g.p);
   }
   const nations: AuditNationRow[] = [];
   for (const nation of pack.nations) {

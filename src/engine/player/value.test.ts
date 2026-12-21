@@ -138,7 +138,7 @@ describe('piyasa tahmini: herkesin gördüğü bilgiden doğar', () => {
     }
     expect(seen.size).toBeGreaterThan(15);
     const p = make(P.MC, 26, 120);
-    const withEnd = (days: number): Player => ({ ...p, contract: { wage: 1000, start: TODAY - 100, end: TODAY + days, role: 1, clause: null, signing: 0, appFee: 0, goalBonus: 0, steps: [], wageSeason: 2026, agentBp: 0, option: 0, disclosed: false } });
+    const withEnd = (days: number): Player => ({ ...p, contract: { wage: 1000, start: TODAY - 100, end: TODAY + days, role: 1, clause: null, signing: 0, appFee: 0, goalBonus: 0, steps: [], wageSeason: 2026, agentBp: 0, option: 0, disclosed: false, relCut: 0 } });
     expect(marketValue(withEnd(900), TODAY)).toBeGreaterThan(marketValue(withEnd(400), TODAY));
     expect(marketValue(withEnd(400), TODAY)).toBeGreaterThan(marketValue(withEnd(120), TODAY));
   });
@@ -199,7 +199,8 @@ describe('emsal bedeller ve gerçekleşen işlem', () => {
     expect(view.value).toBe(p.value);
     expect(view.valueLo).toBeLessThan(view.value);
     expect(view.valueHi).toBeGreaterThan(view.value);
-    expect(view.market!.asking).toBe(askingPrice(g, p));
+    // "Kulübün istediği" satıcının kullanıcıya açılış talebidir (V4 fiyat modeli) ve dökümle aynıdır.
+    expect(view.market!.asking).toBe(view.market!.price!.price);
     expect(view.market!.asking).toBeGreaterThan(view.valueHi);
     expect(view.deals).toEqual([]);
     const estimate = p.value;

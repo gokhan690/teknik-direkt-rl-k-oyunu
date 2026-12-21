@@ -63,6 +63,8 @@ interface Totals {
   fromLight: number;
   /** U19 kadrosunda başlayan adlı genç (kadro planına sığmayan ekleme). */
   youth: number;
+  /** Rezerv (kadro dışı) listedeki gerçek oyuncular (V4.1). */
+  reserve: number;
 }
 
 function measure(): { rows: Row[]; totals: Totals; nations: { code: string; pack: number; linked: number; ids: number; deals: number }[] } {
@@ -123,7 +125,9 @@ function measure(): { rows: Row[]; totals: Totals; nations: { code: string; pack
   // Başlangıçta dünyada olmayan paket oyuncusu: ya eski kulübü yüklenmemiş sonraki geliştir ya da kadro sınırına takılmıştır.
   // V3: kadro planına sığmayan adlı gençler kulübün U19 kadrosundadır (`players` dizisinde değil, dünyada).
   const youth = game.clubs.flatMap((c) => c.u19.filter((p) => p.data).map((p) => p.data!.key));
-  const present = new Set([...game.players.filter((p) => p.data).map((p) => p.data!.key), ...youth]);
+  // V4.1: kadro planına sığmayan gerçek oyuncu kulübün rezerv (kadro dışı) listesindedir: dünyadadır.
+  const reserve = game.clubs.flatMap((c) => c.reserve.filter((p) => p.data).map((p) => p.data!.key));
+  const present = new Set([...game.players.filter((p) => p.data).map((p) => p.data!.key), ...youth, ...reserve]);
   const keys = packKeys(DEFAULT_PACK);
   let laterAbsent = 0;
   let squadLimit = 0;
@@ -136,7 +140,8 @@ function measure(): { rows: Row[]; totals: Totals; nations: { code: string; pack
       continue;
     }
     if (present.has(key)) continue;
-    if (entry.move !== undefined && entry.move.date > START) laterAbsent++;
+    // Geliş kaydı olmadan tam tarihli `since` ile başlangıçtan sonra katılan oyuncunun eski kulübü bilinmez: o da sonradan gelendir.
+    if ((entry.move !== undefined && entry.move.date > START) || (entry.move === undefined && entry.since !== undefined && entry.since.length === 10 && entry.since > START)) laterAbsent++;
     else {
       squadLimit++;
       if (!entry.est) capped++;
@@ -146,7 +151,7 @@ function measure(): { rows: Row[]; totals: Totals; nations: { code: string; pack
     packInPack: nations.reduce((n, x) => n + x.pack, 0), packPlayers, generated, clubs: game.clubs.length, deals, wages, measured,
     linkedClubs: top.filter((t) => t.players.some((p) => p.link)).length,
     fullClubs: rows.filter((r) => r.atStart > 0 && r.clubOk === r.atStart).length,
-    laterAbsent, squadLimit, capped, fromLight, youth: youth.length,
+    laterAbsent, squadLimit, capped, fromLight, youth: youth.length, reserve: reserve.length,
   };
   return { rows, totals, nations };
 }
@@ -196,7 +201,7 @@ describe('bölüm 6 — veri ölçümü', () => {
     // eklemelerdir (V3). Dünyada olmayan öbür paket oyuncuları sonradan gelendir.
     expect(m.totals.capped).toBe(0);
     expect(m.totals.squadLimit).toBeLessThanOrEqual(roster.capped);
-    expect(m.totals.packPlayers + m.totals.youth - m.totals.fromLight + m.totals.laterAbsent + m.totals.squadLimit).toBe(m.totals.packInPack);
+    expect(m.totals.packPlayers + m.totals.youth + m.totals.reserve - m.totals.fromLight + m.totals.laterAbsent + m.totals.squadLimit).toBe(m.totals.packInPack);
   });
 
   it('taban ölçümden (66a91da: 3 kulüp, 74 eşleşme, 19 sözleşme, 17 ücret) geri gidilmez', () => {

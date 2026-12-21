@@ -17,6 +17,7 @@ import { askingPrice, releasePlayer } from './market';
 import { squadAverage } from './rivals';
 import { makeOffer, respondOffer } from './offers';
 import { replacementReadiness, windowDaysLeft } from './readiness';
+import { sellerStance } from './pricing';
 
 const T = BALANCE.transfer;
 const CB = 1;
@@ -109,10 +110,17 @@ describe('kayıtlı transfer: son gün as stopere gelen teklif', () => {
     for (const o of g.transfers.offers) if (o.to === USER && o.from !== USER && o.status === 'pending') respondOffer(g, o.id, false);
     autoPickUserLineup(g);
     const cb = topCentreBack(g, club);
-    // Oyuncunun seviyesine denk bir kulüp: ortalaması stoperin gücünü aşmıyor ve oyuncu oraya gitmeye razı.
-    const buyer = g.clubs.find(
-      (c) => c.id !== USER && isInterested(g, cb, c) && squadAverage(squadOf(g, c)) <= cb.ca && squadOf(g, c).length > T.squadMin,
-    )!;
+    // Alıcı seçimi deterministik ve açık kurallıdır: oyuncu oraya gitmeye razı, kadro yeterince büyük ve kadro ortalaması
+    // oyuncunun düzeyinden en fazla `aiDeadlineBid`in kendi payı (2) kadar yüksek. Aday sıralı (ortalama, kimlik) seçilir:
+    // V4.1 dünyasında kullanıcı kulübü ligin en güçlüsü ve oyuncuya ilgi duyan kulüplerin hepsinin ortalaması
+    // (97–138) stoperin düzeyine (97) denk ya da üstünde; eski "ortalaması stoperi aşmayan" koşulu hiç kulüp bulamıyordu.
+    // Kulüp yoksa sahne anlamlı bir hata verir (sessizce başka kulübe kaymaz).
+    const candidates = g.clubs
+      .filter((c) => c.id !== USER && isInterested(g, cb, c) && squadOf(g, c).length > T.squadMin)
+      .sort((a, b) => squadAverage(squadOf(g, a)) - squadAverage(squadOf(g, b)) || a.id - b.id);
+    const buyer = candidates[0]!;
+    expect(buyer, 'oyuncuya ilgi duyan ve kadrosu yeterli kulüp').toBeDefined();
+    expect(squadAverage(squadOf(g, buyer)) - 2, 'alıcı oyuncunun düzeyine yakın').toBeLessThanOrEqual(cb.ca);
     buyer.fin.transferBudget = cb.value * 3;
     buyer.fin.balance = cb.value * 3;
     buyer.fin.wageBudget = wageBill(g, buyer) + 500_000;
@@ -200,19 +208,14 @@ describe('kayıtlı transfer: satıcı kendi yedeğine bakar', () => {
   });
 
   it('dönem başında aynı satıcı satar ama bedeli yükseltir; yedeği hazır satıcı normal bedelle satar', () => {
+    // V4 fiyat modeli: kadrodaki yer (kilit oyuncu) ile yedek hazırlığı aynı gerekçedir, çarpılmaz; büyüğü alınır.
+    // Yedeği hazır satıcının kilit oyuncu payı ise yarıya iner. Açıkta kalacak satıcının talebi yine belirgin yüksektir.
     const start = newGame('songun', USER);
     const exposed = scene(start);
     expect(replacementReadiness(exposed.g, exposed.seller, exposed.target)).toMatchObject({ level: 2, daysLeft: 62 });
-    const asking = askingPrice(exposed.g, exposed.target);
-    // İstenen bedelin biraz üstü: yedeği hazır satıcıya yeter, açıkta kalacak satıcıya yetmez.
-    const bid = Math.round(asking * 1.1);
-    const offer = makeOffer(exposed.g, exposed.target.id, bid);
-    advance(exposed.g, { maxDays: 1 });
-    expect(offer.status).toBe('countered');
-    expect(offer.counter!.fee).toBeGreaterThanOrEqual(Math.floor(asking * T.coverPremium[1] * 0.95));
-    expect(exposed.g.inbox.some((i) => i.key === 'inbox.offerCounteredNoCover')).toBe(true);
+    const exposedAsk = sellerStance(exposed.g, exposed.target, exposed.g.clubs[USER]!)!.opening;
 
-    // Aynı kulüp, aynı oyuncu, aynı teklif; bu kez yedekler zayıflatılmamış.
+    // Aynı kulüp, aynı oyuncu; bu kez yedekler zayıflatılmamış.
     const ready = clone(start);
     const club = ready.clubs[USER]!;
     club.fin.transferBudget = 200_000_000;
@@ -221,7 +224,18 @@ describe('kayıtlı transfer: satıcı kendi yedeğine bakar', () => {
     const target = ready.players.find((p) => p.id === exposed.target.id)!;
     const level = replacementReadiness(ready, ready.clubs[exposed.seller.id]!, target).level;
     expect(level).toBeLessThan(2);
-    const plain = makeOffer(ready, target.id, Math.round(askingPrice(ready, target) * (level === 0 ? 1.1 : 1.1 * T.coverPremium[0])));
+    const readyAsk = sellerStance(ready, target, club)!.opening;
+    expect(exposedAsk).toBeGreaterThan(readyAsk);
+
+    // Yedeği hazır satıcının talebinin biraz üstü: ona yeter, açıkta kalacak satıcıya yetmez.
+    const bid = Math.round(readyAsk * 1.06);
+    const offer = makeOffer(exposed.g, exposed.target.id, bid);
+    advance(exposed.g, { maxDays: 1 });
+    expect(offer.status).toBe('countered');
+    expect(offer.counter!.fee).toBeGreaterThanOrEqual(Math.floor(exposedAsk * 0.95));
+    expect(exposed.g.inbox.some((i) => i.key === 'inbox.offerCounteredNoCover')).toBe(true);
+
+    const plain = makeOffer(ready, target.id, bid);
     advance(ready, { maxDays: 1 });
     expect(plain.status).toBe('agreed');
   });

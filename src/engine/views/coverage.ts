@@ -2,6 +2,7 @@
 
 import { packSquadCoverage, type CoverageLine } from '../datapack/coverage';
 import type { GameState } from '../model/state';
+import { clubPackName } from '../names/active';
 import { packOf } from '../world/pack';
 import { isoDay } from '../world/startRoster';
 
@@ -51,7 +52,7 @@ export function coverageView(state: GameState): CoverageView {
   const clubs: ClubCoverageView[] = [];
   const league = state.clubs[state.user.clubId]?.comp;
   for (const row of report.clubs) {
-    const club = state.clubs.find((c) => c.name === row.team && state.nations[c.nation]?.code === row.nation);
+    const club = state.clubs.find((c) => clubPackName(c) === row.team && state.nations[c.nation]?.code === row.nation);
     if (!club || club.comp !== league) continue;
     let generated = 0;
     let wages = 0;

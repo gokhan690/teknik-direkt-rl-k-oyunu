@@ -5,7 +5,7 @@ import { stateProblems } from '../model/integrity';
 import type { Competition, Fixture, GameState, LeagueRules, TableRow } from '../model/state';
 import { START_YEAR } from '../sim/newGame';
 import { runQuery } from '../sim/queries';
-import { findSeed, newGame, newWorldGame, play, playUntilSeason } from '../testkit';
+import { newGame, newWorldGame, play, playUntilSeason } from '../testkit';
 import { squadOf } from '../world/lookup';
 import { CUP, playoffCupOf } from './cup';
 import { leagueRules } from './rules';
@@ -237,21 +237,26 @@ describe('sezon: ikili averaj ve yükselme play-off\'u', () => {
   }, 120_000);
 
   it('kayıtlı senaryo: kullanıcı play-off\'a kalır, yarı finali ve finali kazanıp üst lige çıkar', () => {
-    // Tohum aranır: kullanıcının kulübü ligi 3–6. sırada bitirsin (kovulmadan). Bulunan oyun olduğu gibi kullanılır.
-    // Arama, dünya en son değiştiğinde bulunan tohumdan başlar (oyun planları: 'playoff-kullanici' dizisinin 16.'sı;
-    // V3 gerçek kadrolarıyla onun 4.'sü; gizli potansiyelin kulüp tahminiyle okunmasıyla onun 22.'si; şema 18'in 54
-    // özelliği, alışkanlıkları ve maç motoru bağlantılarıyla onun 29.'su).
-    let found: GameState | null = null;
-    findSeed('playoff-kullanici-16-4-22-29', (seed) => {
-      const game = newGame(seed, 18);
-      const league = game.comps.find((c) => c.tier === 2)!;
+    // Senaryo elle kurulur (tohum aranmaz): sabit tohumlu dünyada ligin en iyi iki kulübüne ve kullanıcının kulübüne
+    // yüksek, ötekilere düşük düzey verilir; kullanıcı ilk iki sıranın hemen arkasında (3.) biter ve play-off'a kalır.
+    // Güç farkı maç sonuçlarını belirler ama tohum aramaz: önkoşul aşağıda açıkça doğrulanır.
+    const game = newGame('playoff-kullanici-sabit', 18);
+    {
+      const table = game.comps.find((c) => c.tier === 2)!;
+      const others = table.clubs.filter((id) => id !== 18).slice(0, 2);
+      for (const id of table.clubs) {
+        const level = others.includes(id) ? 190 : id === 18 ? 150 : 60;
+        for (const p of squadOf(game, game.clubs[id]!)) {
+          p.attrs = p.attrs.map(() => level);
+          p.ca = level;
+          p.cond = 100;
+        }
+      }
       let guard = 0;
-      while (league.table.some((r) => r.p < league.rounds) && guard++ < 400) play(game, 1);
-      const ok = game.user.clubId === 18 && playoffCupOf(game, league)!.clubs.includes(18);
-      if (ok) found = game;
-      return ok;
-    }, 12);
-    const game = found!;
+      while (table.table.some((r) => r.p < table.rounds) && guard++ < 400) play(game, 1);
+      expect(game.user.clubId).toBe(18);
+      expect(playoffCupOf(game, table)!.clubs).toContain(18);
+    }
     const league = game.comps.find((c) => c.tier === 2)!;
     const top = game.comps.find((c) => c.tier === 1)!;
     const playoff = playoffCupOf(game, league)!;

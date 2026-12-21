@@ -33,6 +33,11 @@ function build(edit: (striker: PackSquadPlayer, keeper: PackSquadPlayer) => void
   const players = pack.nations[0]!.leagues[0]!.teams![0]!.players;
   const striker = players.find((p) => p.p === 'ST')!;
   const keeper = players.find((p) => p.pos === 'G')!;
+  // Tek bloklu istatistik yalnız sezon kaydı yokken kullanılır: yerleşik paketin kariyer tablosu kayıtları (V4.1 V3) çıkarılır.
+  for (const e of [striker, keeper]) {
+    delete e.sl;
+    delete e.seasons;
+  }
   edit(striker, keeper);
   const keys = packKeys(pack);
   const g = start(pack);

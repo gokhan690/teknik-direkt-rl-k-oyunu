@@ -7,7 +7,11 @@
  */
 
 import type { CardRules, ClubId, Fixture, GameState, Player, PlayerStats } from '../model/state';
-import { emptyStats } from './generate';
+import { emptyStats as emptyStats_i } from './generate';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const emptyStats = emptyStats_i;
 
 /** Yarışma kapsamı: 0 lig; kupalarda kupa türü + 1 (1 ulusal kupa, 2 süper kupa, 3–5 kıta kupaları, 6 play-off). */
 export const SCOPE_LEAGUE = 0;

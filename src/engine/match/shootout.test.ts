@@ -6,10 +6,10 @@ import { deserializeGame, serializeGame } from '../save/save';
 import { setupMatch } from '../sim/matchday';
 import { hashGame } from '../sim/queries';
 import { finishUserMatch, startUserMatch } from '../sim/userMatch';
-import { findSeed, newGame, playToFirstMatch } from '../testkit';
+import { newGame, playToFirstMatch } from '../testkit';
 import { playToEnd, stepMatch, substitute } from './engine';
 import { penChance, penKeeperSkill, penSideOfMatch, penTakerSkill, runShootout, type PenSide } from './shootout';
-import type { MatchState } from './types';
+import { EV, type MatchState } from './types';
 
 function fresh(seed: string, fixture = 0): { g: GameState; ms: MatchState } {
   const g = newGame(seed);
@@ -105,73 +105,142 @@ describe('penaltı atışları', () => {
   });
 
   it('kaleyi maçı bitiren kaleci korur: son dakikada kaleci değişirse beceri de değişir', () => {
-    const { ms } = fresh('pen-kaleci', 4);
-    stepMatch(ms, 2700 + 2400);
-    const team = ms.teams[1]!;
-    const first = ms.players[team.xi[0]!]!;
-    const benchIndex = ms.players.findIndex((p) => p.side === 1 && p.slot === -1 && p.fam[0]! >= 15);
-    expect(benchIndex).toBeGreaterThanOrEqual(0);
-    const bench = ms.players[benchIndex]!;
-    // Yedek kaleciyi belirgin biçimde iyi bir penaltı kalecisi yap: değişikliğin etkisi ölçülebilsin.
-    bench.attrs[A.reflexes] = 190;
-    bench.attrs[A.oneOnOnes] = 190;
-    bench.attrs[A.agility] = 190;
-    const before = penSideOfMatch(ms, 1).keeper!;
-    expect(before.id).toBe(first.id);
-    expect(substitute(ms, 1, 0, benchIndex)).toBe(true);
-    playToEnd(ms);
-    const after = penSideOfMatch(ms, 1).keeper!;
-    expect(after.id).toBe(bench.id);
-    expect(after.skill).toBeGreaterThan(before.skill);
-    // Rakibin her vuruşu artık yeni kaleciye karşıdır.
-    const taker = penSideOfMatch(ms, 0).takers[0]!;
-    expect(penChance(taker, after)).toBeLessThan(penChance(taker, before));
+    // Sabit, yazılı tohum listesi; tohum sonuca göre seçilmez ('pen-kaleci' testin eski tek tohumudur; motorun bir V4
+    // ara sürümünde bu tohumda ilk kaleci 41. dakikada sakatlanıyordu, bilerek listede kalır). Her tohumda maç 85. dakikaya kadar oynanır, sonra iki kol ayrı kopyalarda sürer:
+    //  - değişiklik kolu: önkoşul (kalede kaleci, yedekte kaleci, değişiklik hakkı) tutuyorsa menajer yedek kaleciyi sokar;
+    //    değişiklik atışlardan önce gerçekleşir ve kaledeki kurtarma becerisini yükseltir.
+    //  - kontrol kolu: menajer değişiklik yapmaz (önkoşulun maç akışında hiç tutmadığı tohumlar da buradadır); atışlarda
+    //    kaleyi maçı kalede bitiren oyuncu korur, kimse uydurulmaz.
+    // Önkoşulun kendiliğinden bozulması (85. dakikadan önce kaleci sakatlığı ile yedek kalecinin harcanması) seyrektir:
+    // 150 ardışık tohumda hiç görülmedi. Bu yüzden tamamlayıcı kol tohum aranarak değil, her tohumda kurulan kontrol
+    // kopyasıyla doldurulur; iki kolda da en az üç tohum zorunludur ki test boş geçmesin.
+    const SEEDS = ['pen-kaleci', ...Array.from({ length: 12 }, (_, i) => `pen-kaleci-${i + 1}`)];
+    const isKeeper = (p: MatchState['players'][number]) => p.fam[0]! >= 15;
+    const at85 = (seed: string) => {
+      const { ms } = fresh(seed, 4);
+      stepMatch(ms, 2700 + 2400);
+      const team = ms.teams[1]!;
+      return {
+        ms,
+        team,
+        benchIndex: ms.players.findIndex((p) => p.side === 1 && p.slot === -1 && isKeeper(p)),
+        inGoal: team.xi[0]! >= 0 ? ms.players[team.xi[0]!]! : null,
+        onPitch: new Set(ms.players.filter((p) => p.side === 1 && p.slot >= 0).map((p) => p.id)),
+      };
+    };
+    const endKeeperOf = (ms: MatchState) => {
+      const slot0 = ms.teams[1]!.xi[0]!;
+      return slot0 >= 0 ? ms.players[slot0]! : null;
+    };
+    let effective = 0;
+    let control = 0;
+    let naturalMiss = 0;
+    for (const seed of SEEDS) {
+      // Kontrol kolu: değişiklik yok.
+      {
+        const { ms, inGoal, onPitch } = at85(seed);
+        playToEnd(ms);
+        control++;
+        const endKeeper = endKeeperOf(ms);
+        const pen = penSideOfMatch(ms, 1);
+        // Atışlarda kalede maçı kalede bitiren oyuncu vardır; kale boşsa kimse uydurulmaz.
+        expect(pen.keeper?.id ?? -1, seed).toBe(endKeeper?.id ?? -1);
+        if (endKeeper) expect(pen.keeper!.skill, seed).toBe(penKeeperSkill(endKeeper.attrs, endKeeper.cond));
+        // 85. dakikadan sonra kalede değişiklik olmadıysa kaleyi aynı oyuncu korur; olduysa yeni kaleci ya kayıtlı bir
+        // oyuncu değişikliğiyle girmiştir ya da zaten sahadaydı (kaleci atılınca eldiveni giyen saha oyuncusu).
+        if (endKeeper && inGoal && endKeeper !== inGoal) {
+          const cameOn = ms.events.some((e) => e.t === EV.sub && e.s === 1 && e.p === endKeeper.id);
+          expect(cameOn || onPitch.has(endKeeper.id), seed).toBe(true);
+        }
+      }
+      // Değişiklik kolu.
+      const { ms, team, benchIndex, inGoal } = at85(seed);
+      if (benchIndex < 0 || inGoal === null || team.subsLeft <= 0) {
+        naturalMiss++;
+        continue;
+      }
+      const bench = ms.players[benchIndex]!;
+      // Yedek kaleciyi belirgin biçimde iyi bir penaltı kalecisi yap: değişikliğin etkisi ölçülebilsin.
+      bench.attrs[A.reflexes] = 190;
+      bench.attrs[A.oneOnOnes] = 190;
+      bench.attrs[A.agility] = 190;
+      const before = penSideOfMatch(ms, 1).keeper!;
+      expect(before.id, seed).toBe(inGoal.id);
+      expect(substitute(ms, 1, 0, benchIndex), seed).toBe(true);
+      playToEnd(ms);
+      const endKeeper = endKeeperOf(ms);
+      const after = penSideOfMatch(ms, 1).keeper;
+      expect(after?.id ?? -1, seed).toBe(endKeeper?.id ?? -1);
+      // Yeni kaleci son beş dakikada sakatlanır ya da atılırsa yalnızca yukarıdaki değişmez denetlenir.
+      if (endKeeper !== bench) continue;
+      effective++;
+      expect(after!.skill, seed).toBeGreaterThan(before.skill);
+      // Rakibin her vuruşu artık yeni kaleciye karşıdır.
+      const taker = penSideOfMatch(ms, 0).takers[0]!;
+      expect(penChance(taker, after), seed).toBeLessThan(penChance(taker, before));
+    }
+    expect(effective).toBeGreaterThanOrEqual(3);
+    expect(control).toBeGreaterThanOrEqual(3);
+    // Ölçüm (V4.1): 13 tohumun 13'ünde etki denetlendi; önkoşul hiçbirinde kendiliğinden bozulmadı.
+    expect(naturalMiss).toBeLessThan(SEEDS.length - 2);
   });
 
   it('kupa maçında normal skor, atış skoru ve tur atlayan ayrı saklanır; rapor atışları taşır', () => {
-    // Kayıtlı senaryo: kullanıcının ilk maçı süper kupa finalidir ve 90 dakikada berabere biter. Maç,
-    // kullanıcı tarafı da YZ'ye bırakılarak sonuna kadar oynatılır.
-    const open = (seed: string) => {
-      const game = newGame(seed, 0);
-      playToFirstMatch(game);
-      const live = startUserMatch(game);
-      live.auto = [true, true];
-      return { game, live };
-    };
-    const seed = findSeed('penalti-final', (s) => {
-      const { game, live } = open(s);
-      if (game.fixtures[live.fixture]!.cup < 0) return false;
-      playToEnd(live);
-      return live.score[0] === live.score[1];
-    });
-    const { game: g, live: ms } = open(seed);
-    const fixture = g.fixtures[ms.fixture]!;
-    const cup = g.cups[fixture.cup]!;
-    const tie = cup.rounds[0]!.ties[0]!;
-    playToEnd(ms);
-    expect(ms.score[0]).toBe(ms.score[1]);
-    const finishers = new Set(ms.players.filter((p) => p.slot >= 0).map((p) => p.id));
-    const keepers = [ms.players[ms.teams[0].xi[0]!]!.id, ms.players[ms.teams[1].xi[0]!]!.id];
-    const report = finishUserMatch(g);
-    expect([fixture.hg, fixture.ag]).toEqual([ms.score[0], ms.score[1]]);
-    expect(report.score).toEqual([fixture.hg, fixture.ag]);
-    expect(report.shootout).not.toBeNull();
-    const pens = report.shootout!;
-    expect(tie.pens).toEqual([pens.score[0], pens.score[1]]);
-    expect(pens.score[0]).not.toBe(pens.score[1]);
-    expect(tie.winner).toBe(pens.score[0] > pens.score[1] ? fixture.home : fixture.away);
-    expect(cup.winner).toBe(tie.winner);
-    // Her vuruşu maçı bitiren bir oyuncu atar; karşısında rakibin maçı bitiren kalecisi vardır.
-    for (const kick of pens.kicks) {
-      expect(finishers.has(kick.p)).toBe(true);
-      expect(kick.k).toBe(keepers[1 - kick.s]!);
+    // Kullanıcının ilk maçı süper kupa finalidir; maç kullanıcı tarafı da YZ'ye bırakılarak sonuna kadar oynatılır.
+    // Sabit, yazılı tohum listesi; tohum sonuca göre seçilmez. Önkoşul (90 dakikada beraberlik) maçın rastlantısıdır:
+    // berabere biten her finalde atışların ayrı saklandığı, bitmeyen her finalde atış uydurulmadığı denetlenir. İki
+    // kolda da en az üç tohum zorunludur.
+    // Beraberlik payı ~%23: 14 tohumda en az üç beraberlik koşulu ~%40 olasılıkla tutmaz (örnek gücü; motor değişince tohum başına
+    // sonuçlar kayar). Liste 40'a çıkarıldı (ilk 14'ü aynı, kalanı sıralı): üç beraberliğin tutmama olasılığı binde birkaç.
+    const SEEDS = Array.from({ length: 40 }, (_, i) => `penalti-final-${i + 1}`);
+    let drawn = 0;
+    let decided = 0;
+    for (const seed of SEEDS) {
+      const g = newGame(seed, 0);
+      playToFirstMatch(g);
+      const ms = startUserMatch(g);
+      ms.auto = [true, true];
+      const fixture = g.fixtures[ms.fixture]!;
+      expect(fixture.cup, seed).toBeGreaterThanOrEqual(0);
+      const cup = g.cups[fixture.cup]!;
+      const tie = cup.rounds[0]!.ties[0]!;
+      playToEnd(ms);
+      const finishers = new Set(ms.players.filter((p) => p.slot >= 0).map((p) => p.id));
+      const keepers = [ms.players[ms.teams[0].xi[0]!]?.id ?? -1, ms.players[ms.teams[1].xi[0]!]?.id ?? -1];
+      const report = finishUserMatch(g);
+      expect([fixture.hg, fixture.ag], seed).toEqual([ms.score[0], ms.score[1]]);
+      expect(report.score, seed).toEqual([fixture.hg, fixture.ag]);
+      const news = g.news[g.news.length - 1]!;
+      if (ms.score[0] !== ms.score[1]) {
+        // Tamamlayıcı kol: maç normal sürede kazanıldı; atış yoktur, turu skor belirler.
+        decided++;
+        expect(report.shootout, seed).toBeNull();
+        expect(tie.pens, seed).toEqual([]);
+        expect(tie.winner, seed).toBe(ms.score[0] > ms.score[1] ? fixture.home : fixture.away);
+        expect(news.key, seed).toBe('news.cupWinner');
+        continue;
+      }
+      drawn++;
+      expect(report.shootout, seed).not.toBeNull();
+      const pens = report.shootout!;
+      expect(tie.pens, seed).toEqual([pens.score[0], pens.score[1]]);
+      expect(pens.score[0], seed).not.toBe(pens.score[1]);
+      expect(tie.winner, seed).toBe(pens.score[0] > pens.score[1] ? fixture.home : fixture.away);
+      expect(cup.winner, seed).toBe(tie.winner);
+      // Her vuruşu maçı bitiren bir oyuncu atar; karşısında rakibin maçı bitiren kalecisi vardır.
+      for (const kick of pens.kicks) {
+        expect(finishers.has(kick.p), seed).toBe(true);
+        expect(kick.k, seed).toBe(keepers[1 - kick.s]!);
+      }
+      // Haber, finalin penaltılarla bittiğini söyler; kayıt açılıp kapanınca rapor aynen durur.
+      expect(news.key, seed).toBe('news.cupWinnerPens');
+      expect(news.params, seed).toMatchObject({ won: Math.max(...pens.score), lost: Math.min(...pens.score) });
+      const again = deserializeGame(serializeGame(g));
+      expect(again.lastMatch!.shootout, seed).toEqual(pens);
+      expect(hashGame(again), seed).toBe(hashGame(g));
     }
-    // Haber, finalin penaltılarla bittiğini söyler; kayıt açılıp kapanınca rapor aynen durur.
-    const news = g.news[g.news.length - 1]!;
-    expect(news.key).toBe('news.cupWinnerPens');
-    expect(news.params).toMatchObject({ won: Math.max(...pens.score), lost: Math.min(...pens.score) });
-    const again = deserializeGame(serializeGame(g));
-    expect(again.lastMatch!.shootout).toEqual(pens);
-    expect(hashGame(again)).toBe(hashGame(g));
+    // Ölçüm (V4.1): 14 tohumun 6'sı berabere, 8'i normal sürede bitti.
+    expect(drawn).toBeGreaterThanOrEqual(3);
+    expect(decided).toBeGreaterThanOrEqual(3);
   });
 });

@@ -3,46 +3,139 @@
  * (küme değişimi, emeklilik, sözleşme bitimleri, altyapıdan gelenler, kadro düzeni, bütçeler).
  */
 
-import { BALANCE } from '../balance';
-import { setEuropeGoals } from '../career/board';
-import { boardSeasonEnd, managersNewSeason } from '../career/managers';
-import { staffNewSeason } from '../staff/staff';
-import { managerAward, updateRecords, writeCareerLine } from '../career/records';
-import { intlNewSeason } from '../intl/intl';
-import { clamp } from '../core/detMath';
-import { ageOn, fromYmd, nextWeekday } from '../core/gameDate';
-import { deriveRng, type Rng } from '../core/rng';
-import { payPrizes, rolloverFinance, settleSponsors, wageBill } from '../finance/finance';
-import { ownerInbox } from '../finance/owner';
-import { P } from '../model/attrs';
+import { BALANCE as BALANCE_i } from '../balance';
+import { setEuropeGoals as setEuropeGoals_i } from '../career/board';
+import { boardSeasonEnd as boardSeasonEnd_i, managersNewSeason as managersNewSeason_i } from '../career/managers';
+import { staffNewSeason as staffNewSeason_i } from '../staff/staff';
+import { managerAward as managerAward_i, updateRecords as updateRecords_i, writeCareerLine as writeCareerLine_i } from '../career/records';
+import { intlNewSeason as intlNewSeason_i } from '../intl/intl';
+import { clamp as clamp_i } from '../core/detMath';
+import { ageOn as ageOn_i, fromYmd as fromYmd_i, nextWeekday as nextWeekday_i } from '../core/gameDate';
+import { deriveRng as deriveRng_i, type Rng } from '../core/rng';
+import { payPrizes as payPrizes_i, rolloverFinance as rolloverFinance_i, settleSponsors as settleSponsors_i, wageBill as wageBill_i } from '../finance/finance';
+import { ownerInbox as ownerInbox_i } from '../finance/owner';
+import { P as P_i } from '../model/attrs';
 import type {
   Club, Competition, Fixture, GameState, Player, PlayerStats, SeasonArchive, SeasonAward, SeasonCompSummary,
 } from '../model/state';
-import { retirementChance } from '../player/develop';
-import { createPlayer, emptyStats } from '../player/generate';
-import { bestPosition } from '../player/rating';
-import { carryBans } from '../player/discipline';
-import { leagueClubs, leagueStats } from '../player/stats';
-import { pushDeal } from '../player/deals';
-import { marketContext, marketValue, roundMoney, seasonAvailOf, valueOf, wageDemand, withHeldMarket } from '../player/value';
-import { addInboxItem } from '../sim/inbox';
-import { addNews } from '../sim/news';
-import { PRIORITY, scheduleEvent } from '../sim/queue';
-import { pickLineup } from '../tactics/select';
-import { GROUP_MIN, groupCounts, groupOf } from '../player/groups';
-import { applySeasonWages, exerciseOption, makeContract, standardTerms } from '../transfer/contract';
-import { dropClauses } from '../transfer/deal';
-import { estimatePa } from '../transfer/insight';
-import { completePreContract, detachFromClub, fullName, hasForeignRoom, releasePlayer, returnLoans } from '../transfer/market';
-import { addPlayer, removePlayers, squadOf } from '../world/lookup';
-import { pickName } from '../world/names';
-import { packNation, packOf } from '../world/pack';
-import { repTarget } from '../world/worldgen';
-import { clubLevel, u19NewSeason } from '../youth/u19';
-import { applyEuropeReputation, bindCupFixtures, buildCups, cupSummaries, hasRelPlayoff, playoffCupOf, relPlayoffPair, updateCoefficients } from './cup';
-import { refreshLeagueRules } from './rules';
-import { doubleRoundRobin, lightRoundRobin, roundDays, spreadDays } from './schedule';
-import { createTable } from './table';
+import { retirementChance as retirementChance_i } from '../player/develop';
+import { createPlayer as createPlayer_i, emptyStats as emptyStats_i } from '../player/generate';
+import { bestPosition as bestPosition_i } from '../player/rating';
+import { carryBans as carryBans_i } from '../player/discipline';
+import { leagueClubs as leagueClubs_i, leagueStats as leagueStats_i } from '../player/stats';
+import { pushDeal as pushDeal_i } from '../player/deals';
+import { markValues, marketContext as marketContext_i, marketValue as marketValue_i, seasonAvailOf as seasonAvailOf_i, valueOf as valueOf_i, wageDemand as wageDemand_i, withHeldMarket as withHeldMarket_i } from '../player/value';
+import { addInboxItem as addInboxItem_i } from '../sim/inbox';
+import { addNews as addNews_i } from '../sim/news';
+import { PRIORITY as PRIORITY_i, scheduleEvent as scheduleEvent_i } from '../sim/queue';
+import { pickLineup as pickLineup_i } from '../tactics/select';
+import { GROUP_MIN as GROUP_MIN_i, groupCounts as groupCounts_i, groupOf as groupOf_i } from '../player/groups';
+import { applySeasonWages as applySeasonWages_i, exerciseOption as exerciseOption_i, makeContract as makeContract_i, standardTerms as standardTerms_i } from '../transfer/contract';
+import { withRelClause as withRelClause_i } from '../transfer/relClause';
+import { dropClauses as dropClauses_i } from '../transfer/deal';
+import { aiPotential as aiPotential_i, aiUpside as aiUpside_i } from '../transfer/insight';
+import { wageAtClub as wageAtClub_i } from '../transfer/wages';
+import { completePreContract as completePreContract_i, detachFromClub as detachFromClub_i, fullName as fullName_i, hasForeignRoom as hasForeignRoom_i, releasePlayer as releasePlayer_i, returnLoans as returnLoans_i } from '../transfer/market';
+import { addPlayer as addPlayer_i, removePlayers as removePlayers_i, squadOf as squadOf_i } from '../world/lookup';
+import { pickName as pickName_i } from '../world/names';
+import { packNation as packNation_i, packOf as packOf_i } from '../world/pack';
+import { repLeague, repTarget as repTarget_i } from '../world/worldgen';
+import { clubLevel as clubLevel_i, u19NewSeason as u19NewSeason_i } from '../youth/u19';
+import { reserveFill, reserveNewSeason } from '../youth/reserve';
+import { applyEuropeReputation as applyEuropeReputation_i, bindCupFixtures as bindCupFixtures_i, buildCups as buildCups_i, cupSummaries as cupSummaries_i, hasRelPlayoff as hasRelPlayoff_i, playoffCupOf as playoffCupOf_i, relPlayoffPair as relPlayoffPair_i, updateCoefficients as updateCoefficients_i } from './cup';
+import { refreshLeagueRules as refreshLeagueRules_i } from './rules';
+import { doubleRoundRobin as doubleRoundRobin_i, lightRoundRobin as lightRoundRobin_i, roundDays as roundDays_i, spreadDays as spreadDays_i } from './schedule';
+import { createTable as createTable_i } from './table';
+import { applyCeilings as applyCeilings_i, driftIdentities as driftIdentities_i, noteSeasonTrade as noteSeasonTrade_i } from '../transfer/economy';
+import { aiRenewal } from '../transfer/renewal';
+import { yearsFor } from '../transfer/policy';
+import { squadLevel } from '../transfer/outgrow';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const BALANCE = BALANCE_i;
+const setEuropeGoals = setEuropeGoals_i;
+const boardSeasonEnd = boardSeasonEnd_i;
+const managersNewSeason = managersNewSeason_i;
+const staffNewSeason = staffNewSeason_i;
+const managerAward = managerAward_i;
+const updateRecords = updateRecords_i;
+const writeCareerLine = writeCareerLine_i;
+const intlNewSeason = intlNewSeason_i;
+const clamp = clamp_i;
+const ageOn = ageOn_i;
+const fromYmd = fromYmd_i;
+const nextWeekday = nextWeekday_i;
+const deriveRng = deriveRng_i;
+const payPrizes = payPrizes_i;
+const rolloverFinance = rolloverFinance_i;
+const applyCeilings = applyCeilings_i;
+const driftIdentities = driftIdentities_i;
+const noteSeasonTrade = noteSeasonTrade_i;
+const settleSponsors = settleSponsors_i;
+const wageBill = wageBill_i;
+const ownerInbox = ownerInbox_i;
+const P = P_i;
+const retirementChance = retirementChance_i;
+const createPlayer = createPlayer_i;
+const emptyStats = emptyStats_i;
+const bestPosition = bestPosition_i;
+const carryBans = carryBans_i;
+const leagueClubs = leagueClubs_i;
+const leagueStats = leagueStats_i;
+const pushDeal = pushDeal_i;
+const marketContext = marketContext_i;
+const marketValue = marketValue_i;
+const seasonAvailOf = seasonAvailOf_i;
+const valueOf = valueOf_i;
+const wageDemand = wageDemand_i;
+const wageAtClub = wageAtClub_i;
+const withHeldMarket = withHeldMarket_i;
+const addInboxItem = addInboxItem_i;
+const addNews = addNews_i;
+const PRIORITY = PRIORITY_i;
+const scheduleEvent = scheduleEvent_i;
+const pickLineup = pickLineup_i;
+const GROUP_MIN = GROUP_MIN_i;
+const groupCounts = groupCounts_i;
+const groupOf = groupOf_i;
+const applySeasonWages = applySeasonWages_i;
+const exerciseOption = exerciseOption_i;
+const makeContract = makeContract_i;
+const withRelClause = withRelClause_i;
+const standardTerms = standardTerms_i;
+const dropClauses = dropClauses_i;
+const aiPotential = aiPotential_i;
+const aiUpside = aiUpside_i;
+const completePreContract = completePreContract_i;
+const detachFromClub = detachFromClub_i;
+const fullName = fullName_i;
+const hasForeignRoom = hasForeignRoom_i;
+const releasePlayer = releasePlayer_i;
+const returnLoans = returnLoans_i;
+const addPlayer = addPlayer_i;
+const removePlayers = removePlayers_i;
+const squadOf = squadOf_i;
+const pickName = pickName_i;
+const packNation = packNation_i;
+const packOf = packOf_i;
+const repTarget = repTarget_i;
+const clubLevel = clubLevel_i;
+const u19NewSeason = u19NewSeason_i;
+const applyEuropeReputation = applyEuropeReputation_i;
+const bindCupFixtures = bindCupFixtures_i;
+const buildCups = buildCups_i;
+const cupSummaries = cupSummaries_i;
+const hasRelPlayoff = hasRelPlayoff_i;
+const playoffCupOf = playoffCupOf_i;
+const relPlayoffPair = relPlayoffPair_i;
+const updateCoefficients = updateCoefficients_i;
+const refreshLeagueRules = refreshLeagueRules_i;
+const doubleRoundRobin = doubleRoundRobin_i;
+const lightRoundRobin = lightRoundRobin_i;
+const roundDays = roundDays_i;
+const spreadDays = spreadDays_i;
+const createTable = createTable_i;
 
 const Y = BALANCE.youth;
 const T = BALANCE.transfer;
@@ -193,7 +286,8 @@ export function endSeason(state: GameState): void {
     if (order.length > 0) addNews(state, 'news.champion', { club: state.clubs[order[0]!]!.name, comp: comp.name }, { t: 'club', id: order[0]! });
     payPrizes(state, comp);
 
-    const league = packNation(state, comp.nation).leagues[comp.tier - 1];
+    // V4.1 / P1c-2: hafif kıta ülkesinin kısa ligi de itibar basamağıdır (`repLeague`).
+    const league = repLeague(packNation(state, comp.nation), comp.tier);
     comp.table.forEach((row, index) => {
       const club = state.clubs[row.club]!;
       club.history.push({ season: state.season, comp: comp.id, pos: index + 1, pts: row.pts });
@@ -321,15 +415,21 @@ function expireContracts(state: GameState, rng: Rng): void {
     const sorted = [...squad].sort((a, b) => b.ca - a.ca || a.id - b.id);
     const rank = new Map<number, number>();
     sorted.forEach((p, i) => rank.set(p.id, i));
+    let level: number | undefined;
     for (const p of squad) {
       if (!p.contract || p.contract.end >= state.today) continue;
       // Kulübün uzatma opsiyonu: YZ kulübü tutmak istediği oyuncuda opsiyonu kullanır; aynı sözleşme (ücret tarifesi,
       // primler) sürer, yeni imza parası ödenmez. Kullanıcı opsiyonu süre dolmadan kendisi kullanır (`useContractOption`).
+      // V4.1 / P1c: opsiyon da yenileme de tek karardan geçer (`transfer/renewal.ts`); düşüşteki veterana tepe ücretini
+      // sürdüren opsiyon kullanılmaz, yeni (bugünkü düzeye göre) ücretle yenilenir.
       if (p.contract.option > 0 && club.id !== user && !p.pre) {
         const age = ageOn(p.birth, state.today);
-        if (age < 35 && (rank.get(p.id)! < 20 || (age <= 22 && estimatePa(state, club, p) - p.ca >= 10))) {
-          exerciseOption(p.contract);
-          continue;
+        if (age < 35 && (rank.get(p.id)! < 20 || (age <= 22 && aiUpside(state, club, p) >= 10))) {
+          level ??= squadLevel(squad);
+          if (aiRenewal(state, club, p, { wanted: true, years: 1, budgetAlways: false, level, allowOption: true }).option) {
+            exerciseOption(p.contract);
+            continue;
+          }
         }
       }
       if (p.pre && completePreContract(state, p)) continue;
@@ -339,18 +439,24 @@ function expireContracts(state: GameState, rng: Rng): void {
         continue;
       }
       const age = ageOn(p.birth, state.today);
-      const wanted = rank.get(p.id)! < 20 || (age <= 22 && estimatePa(state, club, p) - p.ca >= 10);
+      const wanted = rank.get(p.id)! < 20 || (age <= 22 && aiUpside(state, club, p) >= 10);
       if (wanted && age < 35) {
-        const years = age >= 31 ? 1 : rng.int(1, 3);
-        const terms = standardTerms(state, p, club, years, p.contract.role);
+        // V4.1 / P1c-3: süre yaşa göre (`policy.ts yearsFor`: 30 yaş üstü kısa, genç ve olgun oyuncuda 2-4 yıl; sözleşme en
+        // geç `endAge` yaşında biter); YZ alımları ve bahar yenilemeleriyle aynı bant. Çağrı sayısı aynı kalır.
+        const [yLo, yHi] = yearsFor(age);
+        const years = age >= 31 ? 1 : rng.int(yLo, yHi);
         // Mali baskıdaki YZ kulübü (maaş kuralı aşımı ya da ağır borç, bkz. finance/owner.ts) yenilemeyi maaş
         // bütçesine sığdırır: sığmayan ücret artışını veremez, oyuncu serbest kalır. Yoksa kuralı aşan kulüp biten
         // her sözleşmeyi piyasa ücretiyle yeniler, maaş yükü hiç düşmez ve kasa sahibin tabanına yapışır.
-        if (club.fin.stress > 0 && wageBill(state, club) - p.contract.wage + terms.wage > club.fin.wageBudget) {
+        // V4.1 / P1c: oyuncunun tarafı da sorulur (huzursuz ya da kulübünü aşmış hırslı oyuncu büyük kulübün ücretini
+        // ister; karşılanamazsa yenilemez) ve veteran eski maaşının tabanını taşımaz (`transfer/renewal.ts`).
+        level ??= squadLevel(squad);
+        const decision = aiRenewal(state, club, p, { wanted: true, years, role: p.contract.role, budgetAlways: false, level, allowOption: false });
+        if (!decision.terms) {
           releasePlayer(state, p);
           continue;
         }
-        p.contract = makeContract(state, terms);
+        p.contract = makeContract(state, decision.terms);
       } else {
         releasePlayer(state, p);
       }
@@ -372,7 +478,7 @@ export function createYouth(state: GameState, rng: Rng, club: Club, pos: number,
   player.sharp = 50;
   player.known = club.id === state.user.clubId ? 100 : BALANCE.scouting.knownNew;
   player.contract = makeContract(state, {
-    wage: roundMoney(wageDemand(player, state.today)), years: emergency ? 1 : 3, role: emergency ? 3 : 4, signing: 0,
+    wage: wageAtClub(state, club, player), years: emergency ? 1 : 3, role: emergency ? 3 : 4, signing: 0,
     appFee: 0, goalBonus: 0, clause: 0,
   });
   player.value = valueOf(state, player);
@@ -423,14 +529,15 @@ export function ensureSquad(state: GameState, club: Club, rng: Rng): number {
       const level = clubLevel(state, club);
       let best: Player | null = null;
       for (const p of state.players) {
-        if (p.clubId !== null || groupOf(p) !== group || p.ca < level - 18) continue;
+        // Ucuz yetenek eşiği mevki grubundan önce sınanır (ikisi de saf: sonuç aynı).
+        if (p.clubId !== null || p.ca < level - 18 || groupOf(p) !== group) continue;
         if (!hasForeignRoom(state, club, p)) continue;
         if (!best || p.ca > best.ca) best = p;
       }
       if (best && wageBill(state, club) + wageDemand(best, state.today) <= club.fin.wageBudget * 1.1) {
         best.clubId = club.id;
         club.squad.push(best.id);
-        best.contract = makeContract(state, standardTerms(state, best, club, rng.int(1, 2), 3));
+        best.contract = makeContract(state, withRelClause(state, club, best, standardTerms(state, best, club, rng.int(1, 2), 3)));
         best.joined = state.today;
         state.transfers.history.push({ day: state.today, player: best.id, name: fullName(best), from: null, to: club.id, fee: 0, kind: 'free' });
         pushDeal(state, best, null, club.id, 0, 'free');
@@ -457,7 +564,7 @@ function trimSquad(state: GameState, club: Club): void {
       if (counts[groupOf(p)]! <= GROUP_MIN[groupOf(p)]!) continue;
       const age = ageOn(p.birth, state.today);
       // Gelecek vadeden genç korunur.
-      const keep = p.ca + (age <= 21 ? Math.min(25, (estimatePa(state, club, p) - p.ca) * 0.6) : 0) - (age >= 32 ? (age - 31) * 3 : 0);
+      const keep = p.ca + (age <= 21 ? Math.min(25, (aiPotential(state, club, p) - p.ca) * 0.6) : 0) - (age >= 32 ? (age - 31) * 3 : 0);
       if (keep < worst) {
         worst = keep;
         target = p;
@@ -532,6 +639,7 @@ export function startSeason(state: GameState): void {
   // Yeni sezonda henüz maç oynanmadı: bu adımlar boyunca piyasa bağlamı sabittir (bkz. withHeldMarket).
   const youth = withHeldMarket(state, () => {
     expireContracts(state, rng);
+    reserveNewSeason(state);
     return u19NewSeason(state, rng);
   });
   // Yürürlükte kalan sözleşmelerde yeni sezonun ücreti (sezona göre değişen tarife): bütçelerden ve maaş ödemesinden
@@ -545,18 +653,29 @@ export function startSeason(state: GameState): void {
   withHeldMarket(state, () => {
     for (const club of state.clubs) {
       if (club.id !== state.user.clubId) trimSquad(state, club);
+      reserveFill(state, club);
       ensureSquad(state, club, rng);
     }
   });
   importPlayers(state);
   const market = marketContext(state);
   for (const p of state.players) p.value = marketValue(p, state.today, market);
+  // V4.1 (W1): sezon başı değerlemesi ve etkenleri değer geçmişine yazılır ("değer neden değişti?").
+  markValues(state, market);
+  // V4.1 / T1: biten sezonun bonservis satışı ve alımı kulübün üç sezonluk geçmişine yazılır (defter kapanmadan); sezon
+  // devrinden sonra kimlik (mali duruma göre) yavaşça kayabilir ve YZ bütçesi kimliğin harcama tavanına iner.
+  for (const club of state.clubs) noteSeasonTrade(club);
   const notes = rolloverFinance(state);
+  driftIdentities(state);
+  applyCeilings(state);
   if (notes.sponsorAuto) {
     const sponsor = state.clubs[state.user.clubId]!.fin.sponsor;
     addInboxItem(state, 'inbox.sponsorAuto', { amount: sponsor.amount, years: sponsor.until - state.season + 1 }, { t: 'finance', id: 0 });
   }
   if (notes.wageRule > 0) addInboxItem(state, 'inbox.wageRule', { ratio: notes.wageRule, limit: Math.round(BALANCE.finance.wageRule * 100) }, { t: 'finance', id: 0 });
+  if (notes.relegation.count > 0) {
+    addInboxItem(state, 'inbox.relegationClause', { count: notes.relegation.count, amount: notes.relegation.weekly }, { t: 'finance', id: 0 });
+  }
   ownerInbox(state);
   managersNewSeason(state);
   staffNewSeason(state);

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DealTerms } from '../../engine';
 import { formatMoney } from '../i18n/format';
@@ -16,6 +16,11 @@ interface DealFormProps {
   hint?: string;
   submitLabel: string;
   onSubmit: (terms: DealTerms) => void;
+  /**
+   * Gönder düğmesinin üstünde, o anki şartlarla çizilen ek blok (ör. transfer masası). Blok, paket gönderilemiyorsa
+   * nedenini (çevrilmiş metin) `setBlocked` ile bildirir; düğme o zaman kapalıdır ve neden altında yazar.
+   */
+  footer?: (terms: DealTerms, setBlocked: (reason: string | null) => void) => ReactNode;
 }
 
 const MONTHS = [6, 12, 24] as const;
@@ -41,9 +46,10 @@ export function DealLine({ terms, kind }: { terms: DealTerms; kind: string }) {
 }
 
 /** Bonservis ya da kiralama şartları: peşinat, taksit, sonraki satış payı, maç bonusu / maaş payı, opsiyon. */
-export function DealForm({ kind, initial, value, hint, submitLabel, onSubmit }: DealFormProps) {
+export function DealForm({ kind, initial, value, hint, submitLabel, onSubmit, footer }: DealFormProps) {
   const { t } = useTranslation();
   const [terms, setTerms] = useState<DealTerms>(initial);
+  const [blocked, setBlocked] = useState<string | null>(null);
   const step = niceStep(Math.max(value, initial.fee));
   const set = (patch: Partial<DealTerms>) => setTerms((current) => ({ ...current, ...patch }));
   // Taksit tutarı varsa süre de olmalı (ve tersi).
@@ -94,9 +100,15 @@ export function DealForm({ kind, initial, value, hint, submitLabel, onSubmit }: 
           <MoneyInput label={t('deal.option')} value={terms.option} onChange={(option) => set({ option })} step={step} />
         </>
       )}
-      <Button variant="primary" block className="h-12" onClick={() => onSubmit(terms)} data-testid="offer-submit">
+      {footer?.(terms, setBlocked)}
+      <Button variant="primary" block className="h-12" onClick={() => onSubmit(terms)} disabled={blocked !== null} data-testid="offer-submit">
         {submitLabel}
       </Button>
+      {blocked !== null && (
+        <p className="text-[13px] text-warn" data-testid="offer-blocked">
+          {blocked}
+        </p>
+      )}
     </div>
   );
 }

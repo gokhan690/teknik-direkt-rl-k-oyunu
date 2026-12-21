@@ -393,6 +393,20 @@ test('taktik ve transfer: diziliş değişir, serbest oyuncu kadroya katılır',
   await page.getByTestId('offer-contract').click();
   await shot(page, '14-sozlesme');
   await page.getByTestId('contract-submit').click();
+  // V4: serbest oyuncuya rakip kulüpler de paket sunar; formun ilk şartları rakibinkinden zayıfsa oyuncu nedenini ve
+  // talebini söyler. Kullanıcı talebi forma uygular ve yeniden önerir (en çok üç tur; her ret sabrı bir azaltır).
+  const notice = page.getByTestId('transfer-notice');
+  const refused = page.getByTestId('contract-refused');
+  await expect(notice.or(refused).first()).toBeVisible();
+  for (let i = 0; i < 3 && (await notice.count()) === 0; i++) {
+    const before = (await refused.textContent()) ?? '';
+    await page.getByTestId('contract-apply-ask').click();
+    await page.getByTestId('contract-submit').click();
+    // Talep forma uygulanınca ret kutusu kapanır; gönderim sürerken kutu yoktur, textContent() orada bekleyip takılırdı.
+    await expect
+      .poll(async () => (await notice.count()) > 0 || ((await refused.count()) > 0 && ((await refused.textContent()) ?? '') !== before))
+      .toBe(true);
+  }
   await expect(page.getByTestId('transfer-notice')).toContainText('imzayı attı');
 
   await page.getByTestId('tab-lists').click();
@@ -603,7 +617,11 @@ test('canlı maç: anlatım akar, oyuncu değişir, devre arası ve maç sonu ge
 
 test('tam sezon: 34 hafta oynanır, sezon özeti gelir, yeni sezon başlar', async ({ page }) => {
   test.setTimeout(600_000);
-  await startGame(page, 'Sezon', 'TAM-SEZON', 0);
+  // Kullanıcı hiçbir şeye dokunmadan oynar (hızlı sonuç); yönetim hedefi tutmayan kulüpte görevden alınabilir (tasarım gereği,
+  // advance 'fired' durağı: tarih ilerlemez, düğme "Yeni kulüp seç" olur). Bu test sezon akışını sınar, işten çıkarmayı değil:
+  // tohum aynı, kulüp bu tohumda pasif sezonu görevden alınmadan bitiren sıraya (1) alındı. Önceki seçim (0) V4.1 sonrası 3. bitirip
+  // hedefi (1.) tutturamadı, güven 24'e düştü ve 24 Mayıs'ta kovuldu.
+  await startGame(page, 'Sezon', 'TAM-SEZON', 1);
 
   let matches = 0;
   for (let i = 0; i < 400; i++) {
@@ -701,18 +719,21 @@ test('kupalar: müsabaka seçici ligleri ve kupaları listeler; kıta kupasını
   await expect(page.getByTestId('cup-option').filter({ hasText: "yükselme play-off'u" })).toHaveCount(6);
   await shot(page, '61-musabaka-secici');
 
-  // Kıta kupası (2026/27 düzeni): tek ön eleme turunun kurası çekilmiştir, 36 takımlı lig aşaması ön elemeden sonra
-  // kurulur; play-off, son 16, çeyrek, yarı final ve final kurayı bekler.
+  // Kıta kupası (2026/27 düzeni, V4.1 / D9.2): üst kupada play-off'tan önce iki numaralı ön tur (temmuz; ilkinin kurası
+  // çekilmiştir, 8 eşleşme), ardından ağustos ön elemesi; 36 takımlı lig aşaması ön elemeden sonra kurulur; play-off,
+  // son 16, çeyrek, yarı final ve final kurayı bekler. Toplam sekiz tur.
   await page.getByTestId('cup-option').filter({ hasText: /^Kıta Yıldızlar Kupası$/ }).click();
   await expect(page.getByTestId('cup-view')).toBeVisible();
-  await expect(page.getByTestId('cup-round')).toHaveCount(6);
-  await expect(page.getByTestId('cup-round').first()).toContainText('Ön eleme turu');
+  await expect(page.getByTestId('cup-round')).toHaveCount(8);
+  await expect(page.getByTestId('cup-round').first()).toContainText('1. ön tur');
   expect(await page.getByTestId('cup-round').first().getByTestId('cup-tie').count()).toBeGreaterThan(0);
   await expect(page.getByTestId('cup-phase-wait')).toBeVisible();
   await expect(page.getByTestId('cup-group')).toHaveCount(0);
-  await expect(page.getByTestId('cup-round').nth(1)).toContainText('Play-off turu');
-  await expect(page.getByTestId('cup-round').nth(1)).toContainText('Kura henüz çekilmedi');
-  await expect(page.getByTestId('cup-round').nth(2)).toContainText('Son 16');
+  await expect(page.getByTestId('cup-round').nth(1)).toContainText('2. ön tur');
+  await expect(page.getByTestId('cup-round').nth(2)).toContainText('Ön eleme turu');
+  await expect(page.getByTestId('cup-round').nth(3)).toContainText('Play-off turu');
+  await expect(page.getByTestId('cup-round').nth(3)).toContainText('Kura henüz çekilmedi');
+  await expect(page.getByTestId('cup-round').nth(4)).toContainText('Son 16');
   await expect(page.getByTestId('cup-round').last()).toContainText('Final');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   // Ülke sıralaması: oynanan altı ülke + kıta havuzunun 27 ülkesi.
@@ -979,8 +1000,10 @@ test('yalnız kendi ülkem + kıta kupası rakipleri: kıta kupaları kurulur; l
   await expect(page.getByTestId('cup-option').filter({ hasText: /^Kıta / })).toHaveCount(3);
   await page.getByTestId('cup-option').filter({ hasText: /^Kıta Yıldızlar Kupası$/ }).click();
   await expect(page.getByTestId('cup-view')).toBeVisible();
-  await expect(page.getByTestId('cup-round').first()).toContainText('Ön eleme turu');
-  await expect(page.getByTestId('cup-round').first().getByTestId('cup-tie')).toHaveCount(7);
+  // V4.1 / D9.2: üst kupanın ilk ön turu (8 eşleşme, preRounds.test.ts) ilk sırada durur; "Ön eleme turu" üçüncüdür.
+  await expect(page.getByTestId('cup-round').first()).toContainText('1. ön tur');
+  await expect(page.getByTestId('cup-round').first().getByTestId('cup-tie')).toHaveCount(8);
+  await expect(page.getByTestId('cup-round').nth(2)).toContainText('Ön eleme turu');
   await expect(page.getByTestId('nation-rank-row')).toHaveCount(33);
   await expectNoHorizontalScroll(page);
   await shot(page, '92-kita-kupasi-arka-plan');

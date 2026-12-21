@@ -72,6 +72,24 @@ export const COACH = {
    * gösterdiği oyuna göre plan seçimi (n görülen maç, of bakılan maç).
    */
   planSwitch: 10, holdPress: 11, holdWait: 12, planGuess: 13,
+  /**
+   * C6: `revert`: işe yaramayan kanat kapatmayı geri alma (n açık bırakılan kanattan değişiklikten sonra yenen giriş,
+   * of geçen süre, dk). `planMemo`: maç önünde aynı rakiple önceki maçtan öğrenileni uygulama (n bulgu türü `MEMO`, of güven).
+   */
+  revert: 14, planMemo: 15,
+  /**
+   * V4.1 / M1 maç içi tepkiler (bkz. match/reading.ts `pickReaction`; olayın `n` / `of` alanları tetikleyen gözlem ve
+   * penceresi, dk): merkezde üstünlük kurma, oyun kurucuya basma (p o oyuncu), savunma arkasını koruma, presi kırma,
+   * çift forvete dönme, skoru koruma (n fark, of dakika), hücumu öbür kanada taşıma. `undo`: işe yaramayan ya da pahalı
+   * çıkan son hamlenin geri alınması (n hamleden sonra, of önce; hedef gözlemin 10 dakikadaki sıklığı).
+   */
+  centre: 16, pressPlaymaker: 17, protectBehind: 18, breakPress: 19, twoStrikers: 20, protectScore: 21, switchFlank: 22,
+  undo: 23,
+  /**
+   * V4.1 / M1 maç önü: `planShape` diziliş ve varyant seçimi (n görülen maç, of bakılan maç), `planLoad` kendi ya da
+   * rakibin yorgunluğu ve Avrupa yükü (n dinlenme günü), `planAir` hava topu ve duran top dengesi.
+   */
+  planShape: 24, planLoad: 25, planAir: 26,
 } as const;
 
 /**
@@ -188,7 +206,26 @@ export interface MatchEvent {
   /** Menajer kararını doğuran gözlem: `of` içinde `n` (ör. 31 pasın 9'u uzun; son 5 maçın 4'ü). */
   n?: number;
   of?: number;
+  /**
+   * Maç içi taktik değişikliğinin özeti (D11; yalnızca izlenen maçta `tactic` olayında): dörtlüler hâlinde
+   * [TC türü, a, b, c]. Neyin değiştiğini maç sonu analizi okur; sonucu etkilemez. Eski kayıtlarda yoktur.
+   */
+  tc?: number[];
+  /** Olay kullanıcının kendi komutu (D11; oyuncu değişikliğinde yardımcının zorunlu değişikliğinden ayırmak için). */
+  u?: number;
 }
+
+/**
+ * Taktik değişikliği özetinin türleri (`MatchEvent.tc`): plan (a yeni plan, b eski plan), diziliş (a diziliş,
+ * b varyant), mevki görevi (a mevki POS, b değişen alanlar: 1 rol, 2 görev, 4 oyuncu talimatı, 8 hareket; c yön:
+ * −1 geri çekildi, +1 ileri gönderildi, 0 belirsiz), takım ayarı (a `TC_DIALS` sırası, b eski, c yeni değer).
+ */
+export const TC = { plan: 0, shape: 1, slot: 2, dial: 3 } as const;
+/** Özetteki takım ayarlarının sırası (taktik alan adları). */
+export const TC_DIALS = [
+  'mentality', 'tempo', 'width', 'pressing', 'defLine', 'passing', 'focus', 'flank', 'guard', 'counter', 'counterPress',
+  'offsideTrap', 'risk', 'outlet', 'timeWasting',
+] as const;
 
 export interface TeamStats {
   /** Topa sahip olunan süre (sn). */
@@ -215,8 +252,14 @@ export const CT = {
   ownGoal: 19,
   /** Kalede durduğu sürede karşılaştığı beklenen gol (kaleci puanı yalnızca kendi dönemine bakar). */
   xgFaced: 20,
+  /** Savunma arkasına koşu: ara pasının hedefi olduğu an (ofsayt dahil) ve topu arkada aldığı an (V4). */
+  run: 21, runOk: 22,
+  /** Ceza sahasında pas alma (ara pası ve içeri verilen pas; orta ve kendi dripliği sayılmaz). */
+  boxRecv: 23,
+  /** Kalecinin arkaya atılan topa çıkıp kestiği ara pası. */
+  sweep: 24,
 } as const;
-export const CT_COUNT = 21;
+export const CT_COUNT = 25;
 
 export interface MatchPlayer {
   id: PlayerId;
@@ -258,6 +301,11 @@ export interface MatchPlayer {
   /** Maçta aldığı sakatlığın türü (-1 = yok). */
   injury: number;
   c: number[];
+  /**
+   * Eylem sayaçları (V4.1 / M2; `match/keeper.ts` `AX`): orta, uzak şut, ofsayt, baskı, riskli pas… Alışkanlık ve rol
+   * senaryoları okur; sonucu değiştirmez. Eski kayıttaki süren maçta yoksa sayılmaz.
+   */
+  x?: number[];
 }
 
 export interface MatchTeam {
@@ -321,6 +369,42 @@ export interface MatchTeam {
    * saklıyor), verilen tepki (0 yok, 1 önde bastı, 2 bekledi)].
    */
   hold: number[];
+  /**
+   * Hocanın kulüpten kulübe taşıdığı maç içi eğilimleri (C6; `career/coachStyle.ts` `matchStyle`): [oyuncu değiştirme
+   * eğilimi 1..5]. Kullanıcı ve menajersiz takımda [3]. Eski kayıtlardaki süren maçta yoksa [3] sayılır.
+   */
+  style?: number[];
+  /**
+   * Maç içi denemenin kaydı (C6; `match/reading.ts`): [son tepkinin saniyesi (-1 yok), deneme türü (0 yok, 1 kanat
+   * kapatma), kanat, o andaki tehlike sayacı, eski kanat kapatma, eski genişlik, bek sırası, bekin eski görevi,
+   * kanat oyuncusu sırası, eski görevi, ikinci kanat oyuncusu sırası, eski görevi, öbür kanadın o andaki tehlike
+   * sayacı]. Eski kayıtlarda yoksa boş sayılır.
+   */
+  trial?: number[];
+  /**
+   * V4.1 / M1 gözlem sayaçları (`match/reading.ts` `OBS`): savunma arkasına yenen ara pası, rakibin kazandığı ilk
+   * top, bizim kazandığımız ikinci top, ikinci top penceresi. Sonucu değiştirmez. Eski kayıttaki süren maçta yoksa sayılmaz.
+   */
+  obs?: number[];
+  /** Son tepkideki ya da yargıdaki gözlem vektörü (`OB`) ve sonuna o anın oyun süresi (`elapsed`). */
+  mark?: number[];
+  /**
+   * Süren tepki denemesi (V4.1; `REC` düzeni engine.ts içinde): tür, başlangıç, önceki pencere, hedef ve bedel
+   * sayaçları, eski diziliş / varyant, eski ayarlar, değişen mevki görevleri. Tür -1 ise deneme yok.
+   */
+  react?: number[];
+  /** Tepki sayaçları: tür başına (`REACT`) [yapıldı, kaldı, geri alındı, yarıda kaldı]. */
+  reacts?: number[];
+  /**
+   * V4.1 / M1b: bu maçta yapılan tepkiler sırasıyla, dörtlü [tür, biçim, sonuç (`TALLY`; -1 sürüyor), dakika]. Maç sonunda
+   * hocanın hafızasına (`MEMO.answer`) yazılır. Eski kayıttaki süren maçta yoksa tutulmaz.
+   */
+  answers?: number[];
+  /**
+   * Kaleci kararlarının ve yenen gol türlerinin sayaçları (V4.1 / M2; `match/keeper.ts` `GKC`). Sonucu değiştirmez;
+   * eski kayıttaki süren maçta yoksa sayılmaz.
+   */
+  gk?: number[];
 }
 
 export interface MatchState {
@@ -379,6 +463,11 @@ export interface MatchState {
    * tarafın planı, yerleşimi ve takım ayarları değişmez; yardımcı yalnızca oyuncu değişikliği yapar.
    */
   hands: number;
+  /**
+   * Kaleci kararlarının adlandırılmış RNG akışları (V4.1 / M2; `match/keeper.ts` `GK_STREAMS` sırasıyla, akış başına
+   * 4 sayı). Eski kayıttaki süren maçta yoksa maçın kimliğinden türetilir.
+   */
+  gkRng?: number[];
 }
 
 export interface ReportPlayer {
@@ -437,4 +526,9 @@ export interface MatchReport {
    * sonrakiler maç içindeki değişikliklerdir (plan -1 = özel).
    */
   plans: number[];
+  /**
+   * Kaleci hareketleri [ev, deplasman] (V4.1 M2b; `match/keeper.ts` `GK_LINE` sırasıyla 10 tam sayı). Yalnızca
+   * kullanıcının maçında yazılır; eski kayıtta ve sayaçsız süren maçta alan yoktur.
+   */
+  keeper?: [number[], number[]];
 }

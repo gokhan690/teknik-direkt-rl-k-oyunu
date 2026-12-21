@@ -20,10 +20,11 @@ import { isListYouth } from '../world/lookup';
 
 const OTHERS = [1, 2, 3, 4, 5];
 const continental = (g: GameState): Cup[] => g.cups.filter(isContinental).sort((a, b) => a.kind - b.kind);
-const shape = (g: GameState) => continental(g).map((c) => ({ teams: c.groups[0]?.clubs.length ?? 0, matches: c.groupRounds, ties: c.qual?.ties.length ?? 0 }));
+const shape = (g: GameState) =>
+  continental(g).map((c) => ({ teams: c.groups[0]?.clubs.length ?? 0, matches: c.groupRounds, ties: c.qual?.ties.length ?? 0, pre: (c.pre ?? []).map((r) => r.size) }));
 
 function phaseFixtures(g: GameState, cup: Cup) {
-  const knockout = new Set<number>([...(cup.qual?.fixtures ?? []), ...cup.rounds.flatMap((r) => r.fixtures)]);
+  const knockout = new Set<number>([...(cup.pre ?? []).flatMap((r) => r.fixtures), ...(cup.qual?.fixtures ?? []), ...cup.rounds.flatMap((r) => r.fixtures)]);
   return g.fixtures.filter((f) => f.cup === cup.id && !knockout.has(f.id));
 }
 
@@ -59,14 +60,15 @@ describe('kıta havuzu: paket', () => {
     }
   });
 
-  it('katılım tablosu 2026/27 düzenini verir: 29 + 7, 13 + 12 + 11, 24 + 12', () => {
+  it('katılım tablosu 2026/27 düzenini verir: 29 + 7 (6 play-off yeri iki ön turdan), 13 + 12 + 11, 24 + 12', () => {
     const pack = DEFAULT_PACK;
     const ranked = pack.nations.map((n, i) => ({ i, rank: n.coefRank })).filter((x) => x.rank !== undefined).sort((a, b) => a.rank! - b.rank!);
     const counts = ranked.map(({ i }) => (pack.nations[i]!.leagues[0]?.clubs ?? pack.nations[i]!.light!.teams.length));
     expect(europeShape(counts, true)).toEqual([
-      { teams: 36, matches: 8, ties: 7 },
-      { teams: 36, matches: 8, ties: 12 },
-      { teams: 36, matches: 6, ties: 24 },
+      // V4.1 / D9.2: üst kupanın şampiyonlar yolunda play-off'tan önce iki ön tur (17 kulüpten 6'sı çıkar).
+      { teams: 36, matches: 8, ties: 7, pre: [8, 3] },
+      { teams: 36, matches: 8, ties: 12, pre: [] },
+      { teams: 36, matches: 6, ties: 24, pre: [] },
     ]);
   });
 });
@@ -168,7 +170,11 @@ describe('kıta havuzu: bir sezon, kendi ligim + kupa rakipleri', () => {
     }
     playUntil(g, () => continental(g).every((c) => (c.groups[0]?.clubs.length ?? 0) > 0), 16);
     const first = continental(g);
-    expect(shape(g)).toEqual([{ teams: 36, matches: 8, ties: 7 }, { teams: 36, matches: 8, ties: 12 }, { teams: 36, matches: 6, ties: 24 }]);
+    expect(shape(g)).toEqual([
+      { teams: 36, matches: 8, ties: 7, pre: [8, 3] },
+      { teams: 36, matches: 8, ties: 12, pre: [] },
+      { teams: 36, matches: 6, ties: 24, pre: [] },
+    ]);
     for (const cup of first) {
       const clubs = cup.groups[0]!.clubs;
       const fixtures = phaseFixtures(g, cup);

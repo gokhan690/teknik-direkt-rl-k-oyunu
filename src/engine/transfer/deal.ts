@@ -4,14 +4,49 @@
  * Para hiçbir adımda yoktan var olmaz: ödeyenin kasasından çıkan, alacaklının kasasına girer.
  */
 
-import { BALANCE } from '../balance';
-import { earn, L, spend } from '../finance/ledger';
-import type { DealTerms, GameState, OfferKind, Player } from '../model/state';
+import { BALANCE as BALANCE_i } from '../balance';
+import { fromYmd as fromYmd_i } from '../core/gameDate';
+import { earn as earn_i, L as L_i, spend as spend_i } from '../finance/ledger';
+import type { DealTerms, GameState, OfferKind, Player, TransferPayment } from '../model/state';
+import { saleReinvestShare as saleReinvestShare_i } from './identity';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const BALANCE = BALANCE_i;
+const fromYmd = fromYmd_i;
+const earn = earn_i;
+const L = L_i;
+const spend = spend_i;
+const saleReinvestShare = saleReinvestShare_i;
 
 const T = BALANCE.transfer;
 
 export const CLAUSE_SELL_ON = 0;
 export const CLAUSE_APPS = 1;
+
+/** Ödeme defterinin kalem türleri (bkz. `TransferPayment`). */
+export const PAY = { down: 0, installment: 1, bonus: 2, sellOn: 3, loanFee: 4, option: 5, abroad: 6 } as const;
+
+/**
+ * Kulüpler arası bonservis ödemesi: ödeyenin gideri ve alacaklının geliri aynı gün, aynı tutarla yazılır ve deftere tek
+ * satır olarak girer. Taraflardan biri dünya dışındaysa (`null`) yalnız dünyadaki taraf yazılır. Sonraki satış payı
+ * ödeyenin "diğer gider" kalemine, öbür bütün kalemler alım / satış kalemlerine yazılır.
+ */
+export function payClub(state: GameState, payer: number | null, payee: number | null, kind: number, amount: number, player: number): void {
+  if (amount <= 0) return;
+  if (payer !== null) spend(state.clubs[payer]!, kind === PAY.sellOn ? L.otherOut : L.purchases, amount);
+  if (payee !== null) earn(state.clubs[payee]!, L.sales, amount);
+  const book = (state.transfers.book ??= []);
+  const from = fromYmd(state.season, 7, 1);
+  if (book.length > 0 && (book[0]!.day < from || book.length >= T.pricing.bookMax)) {
+    let cut = 0;
+    while (cut < book.length && book[cut]!.day < from) cut++;
+    if (book.length - cut >= T.pricing.bookMax) cut = book.length - T.pricing.bookMax + 1;
+    book.splice(0, cut);
+  }
+  const row: TransferPayment = { day: state.today, payer: payer ?? -1, payee: payee ?? -1, player, kind, amount };
+  book.push(row);
+}
 
 export function cashDeal(fee: number): DealTerms {
   return { fee: Math.round(fee), later: 0, months: 0, sellOn: 0, bonus: 0, share: 100, option: 0 };
@@ -59,21 +94,60 @@ export function budgetCost(terms: DealTerms): number {
   return terms.fee + Math.round(terms.later * T.laterBudgetShare);
 }
 
-/** Anlaşma gerçekleşirken: peşinat ödenir, taksitler ve koşullu maddeler kayda geçer. */
-export function settleDeal(state: GameState, player: Player, buyerId: number, sellerId: number, terms: DealTerms): void {
+/**
+ * Taksit toplamının parçaları (her parça bir taksit satırı: aylık tutar × kalan ay): bölünmeyen artık birer birim
+ * olarak ayrı bir parçaya konur, böylece parçaların toplamı anlaşmadaki taksit tutarına birebir eşittir. Anlaşma
+ * gerçekleşirken (`settleDeal`) ve transfer masasının ödeme takviminde (`installmentSchedule`, views/desk.ts) aynı
+ * hesap kullanılır.
+ */
+export function installmentParts(terms: Pick<DealTerms, 'later' | 'months'>): { amount: number; count: number }[] {
+  if (!(terms.later > 0 && terms.months > 0)) return [];
+  const later = Math.round(terms.later);
+  const base = Math.floor(later / terms.months);
+  const extra = later - base * terms.months;
+  // Bölünmeyen artık (ay sayısından küçük birkaç birim) ilk taksitle birlikte ödenir: süre tam `months` ay kalır,
+  // hiçbir ay çift taksit ödenmez.
+  const parts: { amount: number; count: number }[] = [];
+  if (base > 0) parts.push({ amount: base, count: terms.months });
+  if (extra > 0) parts.push({ amount: extra, count: 1 });
+  return parts;
+}
+
+/**
+ * Taksitlerin ay ay ödenecek tutarları, `payInstallments` nasıl ödüyorsa öyle: her ay başında kalan sayısı bitmemiş her
+ * parça bir kez ödenir (parçalar aynı aylarda, eş zamanlı işler). Transfer masasının ödeme takvimi bunu gösterir.
+ */
+export function installmentSchedule(terms: Pick<DealTerms, 'later' | 'months'>): number[] {
+  const parts = installmentParts(terms);
+  let months = 0;
+  for (const part of parts) months = Math.max(months, part.count);
+  const out: number[] = [];
+  for (let k = 0; k < months; k++) {
+    let amount = 0;
+    for (const part of parts) if (part.count > k) amount += part.amount;
+    out.push(amount);
+  }
+  return out;
+}
+
+/**
+ * Anlaşma gerçekleşirken: peşinat ödenir, taksitler ve koşullu maddeler kayda geçer. `downKind`: peşinatın defterdeki
+ * türü (kiralık oyuncunun satın alma opsiyonunda `PAY.option`). Taksit toplamı anlaşmadaki tutara kuruşu kuruşuna
+ * eşittir: bölünmeyen artık ilk taksitle birlikte ödenir (bkz. `installmentParts`).
+ */
+export function settleDeal(state: GameState, player: Player, buyerId: number, sellerId: number, terms: DealTerms, downKind: number = PAY.down): void {
   const buyer = state.clubs[buyerId]!;
   const seller = state.clubs[sellerId]!;
   if (terms.fee > 0) {
-    spend(buyer, L.purchases, terms.fee);
-    earn(seller, L.sales, terms.fee);
+    payClub(state, buyerId, sellerId, downKind, terms.fee, player.id);
     // Satış gelirinin bütçeye dönen payı mali baskıda kısılır, krizde sıfırdır (sezon bütçesiyle aynı çarpan, bkz.
-    // finance.ts `setBudgets`): krizdeki kulübün zorunlu satışı ona yeniden alım bütçesi açmaz.
-    seller.fin.transferBudget += Math.round(terms.fee * 0.7 * BALANCE.finance.stressBudget[seller.fin.stress]!);
+    // finance.ts `setBudgets`): krizdeki kulübün zorunlu satışı ona yeniden alım bütçesi açmaz. YZ kulübünde pay kimliğe
+    // göredir (V4.1 / T1, `clubIdent.saleReinvest`): geliştir-sat kulübü satışının bir kısmını kasada tutar.
+    seller.fin.transferBudget += Math.round(terms.fee * saleReinvestShare(state, seller) * BALANCE.finance.stressBudget[seller.fin.stress]!);
   }
   buyer.fin.transferBudget = Math.max(0, buyer.fin.transferBudget - budgetCost(terms));
-  if (terms.later > 0 && terms.months > 0) {
-    const amount = Math.max(1, Math.round(terms.later / terms.months));
-    state.transfers.installments.push({ from: buyerId, to: sellerId, amount, left: terms.months });
+  for (const part of installmentParts(terms)) {
+    state.transfers.installments.push({ from: buyerId, to: sellerId, amount: part.amount, left: part.count, player: player.id });
   }
   if (terms.sellOn > 0) {
     state.transfers.clauses.push({ kind: CLAUSE_SELL_ON, player: player.id, payer: buyerId, to: sellerId, value: terms.sellOn, left: 0 });
@@ -90,8 +164,7 @@ export function paySellOn(state: GameState, playerId: number, sellerId: number, 
     if (c.kind !== CLAUSE_SELL_ON || c.player !== playerId || c.payer !== sellerId) continue;
     const amount = Math.round((total * c.value) / 100);
     if (amount <= 0) continue;
-    spend(state.clubs[sellerId]!, L.otherOut, amount);
-    earn(state.clubs[c.to]!, L.sales, amount);
+    payClub(state, sellerId, c.to, PAY.sellOn, amount, playerId);
     paid += amount;
   }
   return paid;
@@ -113,8 +186,7 @@ export function noteAppearance(state: GameState, player: Player): void {
     if (c.kind !== CLAUSE_APPS || c.player !== player.id || c.payer !== player.clubId) continue;
     c.left--;
     if (c.left > 0) continue;
-    spend(state.clubs[c.payer]!, L.purchases, c.value);
-    earn(state.clubs[c.to]!, L.sales, c.value);
+    payClub(state, c.payer, c.to, PAY.bonus, c.value, player.id);
     done = true;
   }
   if (done) state.transfers.clauses = list.filter((c) => c.kind !== CLAUSE_APPS || c.left > 0);
@@ -125,8 +197,7 @@ export function payInstallments(state: GameState): void {
   const list = state.transfers.installments;
   if (list.length === 0) return;
   for (const inst of list) {
-    spend(state.clubs[inst.from]!, L.purchases, inst.amount);
-    earn(state.clubs[inst.to]!, L.sales, inst.amount);
+    payClub(state, inst.from, inst.to, PAY.installment, inst.amount, inst.player ?? -1);
     inst.left--;
   }
   state.transfers.installments = list.filter((inst) => inst.left > 0);

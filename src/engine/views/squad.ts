@@ -6,21 +6,27 @@ import { POS_COUNT } from '../model/attrs';
 import { BALANCE } from '../balance';
 import { continentalCupOf, euroListOpen } from '../comp/cup';
 import { wageBill } from '../finance/finance';
-import { EXTERNAL_OWNER, type Club, type ContractTerms, type GameState, type Player, type PlayerSeasonLine, type PlayerStats } from '../model/state';
+import { EXTERNAL_OWNER, type Club, type ContractTerms, type GameState, type Player, type PlayerSeasonLine, type PlayerStats, type SquadRole } from '../model/state';
 import { GROUP_OF_POS, groupOf } from '../player/groups';
 import { bestPosition, ratingAt } from '../player/rating';
 import { activeBan, SCOPE_LEAGUE } from '../player/stats';
-import { marketContext, valueBand } from '../player/value';
+import { marketContext, valueBand, valueChangeOf, type ValueChange } from '../player/value';
 import { ROLES, ROLES_BY_POS } from '../tactics/roles';
-import { agentFee, isInterested, nextWageStep, openingAsk, reservationFor, standardTerms, wageDemandFor } from '../transfer/contract';
+import { agentFee, isInterested, nextWageStep, signingEstimate } from '../transfer/contract';
 import { askingPrice, foreignCount, foreignLimit, hasForeignRoom, isWindowOpen, ownerOf } from '../transfer/market';
 import { releaseCost } from '../transfer/offers';
+import { userAcquisition } from '../transfer/acquisition';
+import { watcherIndex } from '../transfer/pricing';
 import { findPlayer, squadOf } from '../world/lookup';
+import { dealWageBasis, type WageBasis } from '../world/dealCost';
 import {
-  awayDays, clubRef, clubRefById, dateView, injuryView, playerRow, shownAttrs, toOverall, type ClubRef, type DateView,
+  awayDays, clubRef, clubRefById, dateView, injuryView, joinName, playerRow, shownAttrs, toOverall, type ClubRef, type DateView,
   type InjuryView, type PlayerRow,
 } from './common';
-import { playerDataView, type PlayerDataView } from './data';
+import { displayPlayerFull, searchAliases } from '../names/active';
+import { playerDataView, playerLabelsView, type PlayerDataView, type PlayerLabelsView } from './data';
+import type { DataLabel } from '../datapack/provenance';
+import { archetypeOf } from '../player/archetypes';
 import { askView, type AskView } from './price';
 import { fogFor } from './fog';
 import { band as traitBand, personalityValues } from '../player/personality';
@@ -34,6 +40,16 @@ export interface SquadView {
   /** Yabancı oyuncu sayısı ve ülkenin sınırı (0 = sınır yok). */
   foreign: number;
   foreignLimit: number;
+  /**
+   * Kadro planı (oyuncu) ve onu aşan geçici fazla (V4): sezon başında başka kulübe geçmek üzere olan ya da henüz
+   * gönderilmemiş oyuncular. Tescil sayımlarından (yabancı sınırı, kıta listesi) ayrı bir sayıdır.
+   */
+  plan: number;
+  surplus: number;
+  /** A takım kadro üst sınırı (rezervden çıkarma bunun altında olmalı). */
+  max: number;
+  /** Rezerv (kadro dışı) oyuncular (yalnız kendi kulüp; `club.reserve`, A takıma çıkarılabilir). Anahtar `reserveList`: `reserve` adı sızıntı taramasında yasaktır. */
+  reserveList: PlayerRow[];
 }
 
 export function squadView(state: GameState, clubId?: number): SquadView {
@@ -50,6 +66,10 @@ export function squadView(state: GameState, clubId?: number): SquadView {
     wageBudget: club.fin.wageBudget,
     foreign: foreignCount(state, club),
     foreignLimit: foreignLimit(state, club),
+    plan: BALANCE.world.squadSize,
+    max: BALANCE.transfer.squadMax,
+    surplus: Math.max(0, club.squad.length - BALANCE.world.squadSize),
+    reserveList: club.id === state.user.clubId ? [...club.reserve].sort((a, b) => b.ca - a.ca || a.id - b.id).map((p) => playerRow(state, p)) : [],
   };
 }
 
@@ -85,10 +105,15 @@ export interface DealView {
   sellOn: number;
 }
 
+/** Değer değişiminin açıklaması (`player/value.ts valueChangeOf`). */
+export type ValueWhyView = ValueChange;
+
 export interface PlayerView {
   id: number;
   first: string;
   last: string;
+  /** Resmi tam ad: yalnız gerçek isim modunda ve paket verdiyse (profil ayrıntısında "Tam adı"). */
+  fullName?: string;
   age: number;
   birth: DateView;
   nation: string;
@@ -124,6 +149,13 @@ export interface PlayerView {
   habits: number[] | null;
   habitTrain: { habit: number; learn: boolean; progress: number } | null;
   /**
+   * Rol tipi ve alışkanlıkların dayanağı (V4 A3); alışkanlıklar görünmüyorsa null. `arch`: taşıdığı alışkanlıklardan
+   * okunan arketip (yoksa null). `label`: başlangıç alışkanlıklarının nereden geldiği (istatistikten hesap, editör
+   * tahmini ya da model tahmini); `ev` kanıt türleri, `conf` güven (2 orta, 3 yüksek; model tahmininde null).
+   * `changed`: başlangıç profili antrenmanla değişti.
+   */
+  profile: ProfileView | null;
+  /**
    * Kişilik (V3): `CatalogView.personality` sırasıyla on iki özelliğin bandı (0 düşük, 1 orta, 2 yüksek). Değerin
    * kendisi gizlidir; kendi oyuncusunda ve yeterince tanınan (`personality.knownToSee`) oyuncuda görünür, yoksa null.
    */
@@ -150,12 +182,19 @@ export interface PlayerView {
   value: number;
   valueLo: number;
   valueHi: number;
+  /**
+   * V4.1: değer neden değişti — sezon başındaki kayda göre (sezon başından beri değişmediyse geçen sezonun değişimi),
+   * işaretli para katkılı en çok birkaç etken ve kalanların toplamı. Anahtarlar `VALUE_PARTS`; kayıt yoksa null.
+   */
+  valueWhy: ValueWhyView | null;
   /** Gerçekleşen kulüp değişiklikleri, en yenisi başta: ödenen bedel ve o günkü piyasa tahmini. */
   deals: DealView[];
   /** Bu sezonun emsalleri: aynı mevki grubunda, yakın yaş ve güçte bonservisli transferler (en çok 3). */
   comparables: { name: string; age: number; fee: number; day: DateView }[];
   /** Veri künyesi: hangi alan doğrulanmış, hangisi tahmin; açıklanan sözleşme. Üretilen oyuncuda null. */
   data: PlayerDataView | null;
+  /** Alan bazında veri etiketleri (açıklanmış / istatistikten / editör / model / bilinmiyor); değer taşımaz. */
+  labels: PlayerLabelsView;
   listed: boolean;
   forLoan: boolean;
   /**
@@ -172,9 +211,13 @@ export interface PlayerView {
     agentBp: number;
     agentFee: number;
     option: number;
+    /** Küme düşme maddesi (V4.1 / EKONOMI-2): düşmede ücret indirimi yüzdesi; 0 = madde yok. */
+    relCut: number;
     /** Sözleşme veri paketindeki açıklanan sözleşmenin kendisi mi; primler de açıklamadan mı (değilse oyunun tahmini). */
     disclosed: boolean;
     bonusDisclosed: boolean;
+    /** Açıklanan ücretin dayanağı (V4.1 W2): kesin brüt, kurla çevrilmiş ya da varsayımlı; açıklanmış ücret yoksa null. Yalnız `exactGross` "gerçek" sayılır. */
+    wageBasis: WageBasis | null;
 } | null;
   /**
    * Kiralıksa: sahibi kulüp, bitiş, kiralayanın maaş payı (%) ve satın alma opsiyonu (0 = yok). Sahibi dünyada
@@ -195,9 +238,15 @@ export interface PlayerView {
     asking: number;
     /** İstenen bedelin dökümü (tahmin × çarpanlar), satıcının yedek payı ve satmama nedeni. */
     price: AskView | null;
-    /** Oyuncunun beklediği haftalık karşılık ve görüşmeyi açacağı tahmini talep. */
+    /**
+     * Görüşme öncesi ücret tahmini (W1b, `signingEstimate`; masa ve süzgeçle aynı): `wageDemand` üst uç (bu rolde ilk
+     * turda imzalatan haftalık karşılık), `wageLow` taban (kişilik ortalama), `ask` üst uca yükseltilmiş standart şartlar,
+     * `byRole` rol başına üst uç (`SquadRole` sırası; formda rol değişince gösterilen talep).
+     */
     wageDemand: number;
+    wageLow: number;
     ask: ContractTerms;
+    byRole: number[];
     interested: boolean;
     windowOpen: boolean;
     /** Sözleşmesi bitmek üzere: gelecek sezon için ön anlaşma yapılabilir. */
@@ -214,7 +263,8 @@ export interface PlayerView {
     euro: number;
   } | null;
   /** Kendi oyuncusu için: yenileme beklentisi ve fesih bedeli. */
-  renewal: { demand: number; ask: ContractTerms; releaseCost: number; cooldown: boolean } | null;
+  /** Yenileme: `market` ile aynı tahmin (üst uç `demand`, taban `wageLow`, rol başına üst uç `byRole`). */
+  renewal: { demand: number; wageLow: number; ask: ContractTerms; byRole: number[]; releaseCost: number; cooldown: boolean } | null;
 }
 
 /** Kıta kupası kaydı açısından bu alım: 0 engel yok, 1 liste dolu, 2 liste kapalı (bkz. `PlayerView.market.euro`). */
@@ -266,6 +316,8 @@ export function playerView(state: GameState, id: number): PlayerView {
   const userClub = state.clubs[state.user.clubId]!;
   const own = p.clubId === userClub.id;
   const owned = ownerOf(p) === userClub.id;
+  const signing = owned ? null : signingEstimate(state, p, userClub);
+  const renewing = owned ? signingEstimate(state, p, userClub, p.contract?.role) : null;
   const cooldown = state.transfers.offers.some(
     (o) => o.player === id && o.from === userClub.id && o.status === 'rejected' && o.talks !== null && o.talks.patience === 0 &&
       state.today - o.day < BALANCE.contract.cooldownDays,
@@ -283,7 +335,9 @@ export function playerView(state: GameState, id: number): PlayerView {
     attrs.push(lo);
     attrsHi.push(hi);
   }
-  const band = valueBand(p, state.today, marketContext(state));
+  const market = marketContext(state);
+  const band = valueBand(p, state.today, market);
+  const why = valueChangeOf(state, p, market);
   const offer = state.transfers.offers.find(
     (o) => o.player === id && o.from === userClub.id && o.kind !== 'renew' && (o.status === 'pending' || o.status === 'countered' || o.status === 'agreed'),
   );
@@ -291,6 +345,7 @@ export function playerView(state: GameState, id: number): PlayerView {
     id: p.id,
     first: p.first,
     last: p.last,
+    ...(displayPlayerFull(p.id) !== undefined ? { fullName: displayPlayerFull(p.id)! } : {}),
     age: row.age,
     birth: dateView(p.birth),
     nation: row.nation,
@@ -310,6 +365,7 @@ export function playerView(state: GameState, id: number): PlayerView {
     bestPos: row.positions[0]!,
     habits: own || row.known >= BALANCE.habit.knownToSee ? [...p.habits] : null,
     habitTrain: own && p.habitTrain ? { ...p.habitTrain, progress: Math.floor(p.habitTrain.progress) } : null,
+    profile: own || row.known >= BALANCE.habit.knownToSee ? profileView(p, row.positions[0]!) : null,
     personality: own || row.known >= BALANCE.personality.knownToSee ? personalityValues(p).map((v) => traitBand(v)) : null,
     roleFits: (ROLES_BY_POS[row.positions[0]!] ?? [])
       .map((index) => {
@@ -336,6 +392,7 @@ export function playerView(state: GameState, id: number): PlayerView {
     value: p.value,
     valueLo: band[0],
     valueHi: band[1],
+    valueWhy: why ? { ...why, reasons: why.reasons.map((r) => ({ key: r.key, amount: r.amount })) } : null,
     deals: p.deals
       .map((d) => ({
         day: dateView(d.day), from: clubRefById(state, d.from), to: clubRefById(state, d.to), fee: d.fee, kind: d.kind, value: d.value,
@@ -344,14 +401,16 @@ export function playerView(state: GameState, id: number): PlayerView {
       .reverse(),
     comparables: comparablesOf(state, p, toOverall(ratingAt(p.attrs, p.pos, bestPosition(p.attrs, p.pos)))),
     data: playerDataView(p, state),
+    labels: playerLabelsView(p, state),
     listed: p.listed,
     forLoan: p.forLoan,
     contract: c
       ? {
           wage: c.wage, end: dateView(c.end), role: c.role, clause: c.clause ?? 0, signing: c.signing, appFee: c.appFee, goalBonus: c.goalBonus,
           wageSeason: c.wageSeason, steps: c.steps.map((step) => ({ ...step })), next: nextWageStep(c, state.season),
-          agentBp: c.agentBp, agentFee: agentFee(c), option: c.option, disclosed: c.disclosed && p.data?.deal?.cost != null,
+          agentBp: c.agentBp, agentFee: agentFee(c), option: c.option, relCut: c.relCut, disclosed: c.disclosed && p.data?.deal?.cost != null,
           bonusDisclosed: c.disclosed && (p.data?.deal?.appFee != null || p.data?.deal?.goalBonus != null),
+          wageBasis: c.disclosed && p.data?.deal?.cost != null ? dealWageBasis(p.data.deal) : null,
         }
       : null,
     loan: p.loan
@@ -369,10 +428,15 @@ export function playerView(state: GameState, id: number): PlayerView {
     market: owned
       ? null
       : {
-          asking: askingPrice(state, p),
+          // Görünen "kulübün istediği" satıcının kullanıcıya açılış talebidir (V4 fiyat modeli); satıcısı yoksa durağan talep.
+          asking: askView(state, p)?.price ?? askingPrice(state, p),
           price: askView(state, p),
-          wageDemand: reservationFor(state, p, userClub, standardTerms(state, p, userClub, 3)),
-          ask: openingAsk(state, p, userClub, 3),
+          // Görüşme öncesi tahmin (saklı kişilik ortalama sayılır; gerçek taban görüşmede ortaya çıkar, R1b-K1).
+          // W1b: masa ve süzgeçle aynı tahmin (`signingEstimate`): taban (kişilik ortalama) ve üst uç; formun başlangıcı üst uç.
+          wageDemand: signing!.high,
+          wageLow: signing!.low,
+          ask: signing!.terms,
+          byRole: ROLE_LIST.map((r) => signingEstimate(state, p, userClub, r).high),
           interested: isInterested(state, p, userClub),
           windowOpen: isWindowOpen(state),
           canPre: c !== null && p.loan === null && p.pre === null && c.option === 0 && c.end - state.today <= BALANCE.transfer.preContractDays,
@@ -382,14 +446,19 @@ export function playerView(state: GameState, id: number): PlayerView {
         },
     renewal: owned
       ? {
-          demand: reservationFor(state, p, userClub, standardTerms(state, p, userClub, 3, c?.role)),
-          ask: openingAsk(state, p, userClub, 3),
+          demand: renewing!.high,
+          wageLow: renewing!.low,
+          ask: renewing!.terms,
+          byRole: ROLE_LIST.map((r) => signingEstimate(state, p, userClub, r).high),
           releaseCost: releaseCost(state, p),
           cooldown,
         }
       : null,
   };
 }
+
+/** Sözleşme rolleri (`SquadRole`). */
+const ROLE_LIST: SquadRole[] = [0, 1, 2, 3, 4];
 
 export interface SearchArgs {
   text?: string;
@@ -399,8 +468,9 @@ export interface SearchArgs {
   minOvr?: number;
   maxValue?: number;
   /**
-   * Bütçeme uyanlar: değeri transfer bütçesini (serbest oyuncuda bonservis yoktur) ve kulübe göre haftalık maaş
-   * beklentisi maaş payını (maaş bütçesi − maaş yükü) aşmayanlar.
+   * Bütçeme uyanlar: transfer masasıyla aynı maliyet hesabı (`userAcquisition`, transfer/acquisition.ts): satıcının
+   * kullanıcıya açılış talebi transfer bütçesini (serbest oyuncuda bonservis yoktur), açılış sözleşme talebinin haftalık
+   * yükü maaş boşluğunu aşmayan ve satılık olan oyuncular.
    */
   affordable?: boolean;
   /** 'all' | 'free' | 'listed' | 'shortlist' */
@@ -418,7 +488,19 @@ export interface SearchView {
   windowOpen: boolean;
 }
 
-const fold = (text: string) => text.toLocaleLowerCase('tr');
+/**
+ * Arama katlaması: Türkçe yerel ayarla küçük harf, sonra aksan işaretleri atılır ve noktasız ı = i sayılır
+ * ("serne" → "Serné", "ISIK" → "ışık"). Aranan metin ve aranan ad aynı katlamadan geçer.
+ */
+export const fold = (text: string): string =>
+  text.toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}+/gu, '').replace(/ı/g, 'i').normalize('NFC');
+
+/** Gösterilen ad (gerçek modda gerçek ad) ile gösterim bağlamının verdiği takma adlarda (kurgusal ad, resmi tam ad) arar. */
+function matchesText(p: Player, text: string): boolean {
+  if (fold(joinName(p.first, p.last)).includes(text)) return true;
+  for (const alias of searchAliases(p.id)) if (fold(alias).includes(text)) return true;
+  return false;
+}
 
 export function searchView(state: GameState, args: SearchArgs): SearchView {
   const user = state.user.clubId;
@@ -426,8 +508,8 @@ export function searchView(state: GameState, args: SearchArgs): SearchView {
   const shortlist = new Set(state.transfers.shortlist);
   const club = state.clubs[user]!;
   const home = club.nation;
-  const budget = Math.max(0, club.fin.transferBudget);
-  const wageRoom = args.affordable ? club.fin.wageBudget - wageBill(state, club) : 0;
+  // Satıcının kayıtlı talip sayımı için izleme dizini bir kez kurulur (her aday için kulüpler taranmaz).
+  const watchers = args.affordable ? watcherIndex(state) : undefined;
   const matches: Player[] = [];
   for (const p of state.players) {
     if (p.clubId === user) continue;
@@ -438,9 +520,12 @@ export function searchView(state: GameState, args: SearchArgs): SearchView {
     if (args.origin === 'foreign' && p.nation === home) continue;
     if (args.maxValue !== undefined && p.value > args.maxValue) continue;
     if (args.maxAge !== undefined && ageOn(p.birth, state.today) > args.maxAge) continue;
-    if (text.length > 0 && !fold(`${p.first} ${p.last}`).includes(text)) continue;
-    // Pahalı denetim en sonda: maaş beklentisi kulübün ödeme gücüne ve oyuncunun şimdiki kulübüne göre hesaplanır.
-    if (args.affordable && ((p.clubId !== null && p.value > budget) || wageDemandFor(state, p, club) > wageRoom)) continue;
+    if (text.length > 0 && !matchesText(p, text)) continue;
+    // Pahalı denetim en sonda: transfer masasıyla aynı maliyet hesabı.
+    if (args.affordable) {
+      const cost = userAcquisition(state, p, { watchers });
+      if (!cost || cost.refuse !== null || !cost.fitsBudget || !cost.fitsWage) continue;
+    }
     matches.push(p);
   }
   let rows = matches.map((p) => playerRow(state, p));
@@ -457,3 +542,39 @@ export function searchView(state: GameState, args: SearchArgs): SearchView {
   return { rows: rows.slice(0, limit), total: rows.length, windowOpen: isWindowOpen(state) };
 }
 
+/**
+ * Alışkanlıkların dayanak etiketi: kaynakta yazılı oyun tarzı (`cited`), istatistikten hesap (`computed`), editör
+ * tahmini (`editor`) ya da tohumdan üretilmiş model tahmini (`model`).
+ */
+export type ProfileLabel = 'cited' | Extract<DataLabel, 'computed' | 'editor' | 'model'>;
+
+export interface ProfileView {
+  arch: string | null;
+  label: ProfileLabel;
+  ev: string[];
+  conf: number | null;
+  changed: boolean;
+  /** Yalnız kaynaklı profilde: yüksek güvenli alışkanlık sayısı, kariyer başındaki alışkanlık sayısı, atıflanan sürüm sayısı. */
+  high?: number;
+  total?: number;
+  cites?: number;
+}
+
+/** Rol tipi ve alışkanlıkların dayanağı (alışkanlıkların görünür olduğu durumda çağrılır). */
+function profileView(p: Player, pos: number): ProfileView {
+  const mark = p.data?.prof;
+  const changed = mark !== undefined && (mark.habits.length !== p.habits.length || mark.habits.some((h) => !p.habits.includes(h)));
+  const view: ProfileView = {
+    arch: archetypeOf(p.habits, pos),
+    label: mark ? (mark.basis === 'stats' ? 'computed' : mark.basis === 'cited' ? 'cited' : 'editor') : 'model',
+    ev: mark ? mark.ev.slice() : [],
+    conf: mark ? mark.conf : null,
+    changed,
+  };
+  if (mark?.basis === 'cited') {
+    view.high = (mark.hc ?? []).filter((c) => c === 3).length;
+    view.total = mark.habits.length;
+    view.cites = mark.cites ?? 0;
+  }
+  return view;
+}

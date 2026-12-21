@@ -292,16 +292,18 @@ describe('A1 — kimlik kulüpten, kadro sırasından ve paket sırasından bağ
     const ga = start({ seed: 'istanbul', pack: a.pack });
     const gb = start({ seed: 'antalya', pack: b.pack });
     for (const key of [a.one, a.two]) {
-      const pa = ga.players.filter((p) => p.data?.key === key);
-      const pb = gb.players.filter((p) => p.data?.key === key);
+      // Kadro dışı (rezerv) listedeki gerçek oyuncu da dünyadadır.
+      const pa = [...ga.players, ...ga.clubs.flatMap((c) => c.reserve)].filter((p) => p.data?.key === key);
+      const pb = [...gb.players, ...gb.clubs.flatMap((c) => c.reserve)].filter((p) => p.data?.key === key);
       expect(pa.length).toBe(1);
       expect(pb.length).toBe(1);
       const ra = personal(new Map([[key, row(ga, pa[0]!)]])).get(key)!;
       const rb = personal(new Map([[key, row(gb, pb[0]!)]])).get(key)!;
       expect(ra).toEqual(rb);
     }
-    const first = ga.players.find((p) => p.data?.key === a.one)!;
-    const second = ga.players.find((p) => p.data?.key === a.two)!;
+    const everyone = [...ga.players, ...ga.clubs.flatMap((c) => c.reserve)];
+    const first = everyone.find((p) => p.data?.key === a.one)!;
+    const second = everyone.find((p) => p.data?.key === a.two)!;
     expect(first.id).not.toBe(second.id);
     expect(first.height).toBe(188);
     expect(second.height).toBe(191);

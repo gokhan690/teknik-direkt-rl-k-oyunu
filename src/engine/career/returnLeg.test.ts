@@ -11,13 +11,14 @@ import { cloneTactic } from '../tactics/tactic';
 import { findSeed, newWorldGame } from '../testkit';
 import { managerOf } from './managers';
 import { LEG_WHYS, planMatch } from './matchPlan';
+import { REACT_COUNT } from '../match/reading';
 
 /**
  * Kayıtlı senaryo: kullanıcı (kulüp 3) kıta kupası ön eleme turunda iki ayaklı eşleşme oynar. İlk maçta sol
  * kanada yüklenir; rakip hoca ilk maçtan ders çıkaran biridir (uyum 5). Rövanş bekleyen durumda durulur.
  */
 const ALL = [0, 1, 2, 3, 4, 5];
-const USER = 3; // Trabzanspor: 2025/26 sırasıyla üst kupanın ön elemesinde (b9 erişimi); dünya üretiminden bağımsız iki ayaklı eşleşme
+const USER = 3; // Üst kupanın ön elemesindeki kulüp: 2025/26 sırasıyla üst kupanın ön elemesinde (b9 erişimi); dünya üretiminden bağımsız iki ayaklı eşleşme
 const K = BALANCE.plan;
 
 interface Scene {
@@ -25,6 +26,9 @@ interface Scene {
   fixture: Fixture;
   opp: number;
 }
+
+/** Ölçülen sayıları test çıktısına yazar (motor tiplerinde `console` yok). */
+declare const console: { log: (...args: unknown[]) => void };
 
 function clone(g: GameState): GameState {
   return JSON.parse(JSON.stringify(g)) as GameState;
@@ -90,18 +94,41 @@ describe('rövanş: rakip ilk maça uyum sağlar', () => {
   });
 
   it('ders çıkaran hoca rövanşta çok gelinen kanadını kapatır; kulübün kayıtlı taktiği değişmez', () => {
-    const s = lessonScene();
-    const leg = returnLegOf(s.g, s.fixture, s.opp)!;
-    const p = plan(s);
-    const note = p.notes.find((n) => n.why === 'lessonGuard')!;
-    const lane = note.to === 1 ? 0 : 2;
-    expect(note.field).toBe('guard');
-    expect(p.tactic.guard).toBe(note.to);
-    expect(s.g.clubs[s.opp]!.tactic.guard).toBe(0);
-    // Kapatılan kanat, ilk maçta belirgin biçimde çok tehlike yediği kanattır.
-    expect(leg.conceded![lane]).toBeGreaterThanOrEqual(K.lessonDanger);
-    expect(leg.conceded![lane]! - leg.conceded![2 - lane]!).toBeGreaterThanOrEqual(K.lessonMargin);
-  });
+    // V4.1 / P1a: iddia tek bir "dersi olan" sahnede değil, sabit ve yazılı tohum listesinin her sahnesinde sınanır; sahne
+    // sonuca (ders notu çıktı mı) göre seçilmez. Önkoşul ilk maçın kaydından okunur: bir kanattan en az `lessonDanger`
+    // tehlike ve öbür kanattan en az `lessonMargin` fazlası. Önkoşul tutuyorsa hoca o kanadı kapatır; tutmuyorsa ders notu
+    // yoktur. İki kolda da en az üç sahne zorunludur. Ölçüm (V4.1): 10 sahnenin 3'ünde ders önkoşulu tuttu, 7'sinde tutmadı
+    // (sahne pahalıdır: tohum başına tam dünya ve bir kıta eşleşmesi, ~1,2 sn).
+    const SEEDS = Array.from({ length: 10 }, (_, i) => `rovans-ders-${i + 1}`);
+    let lesson = 0;
+    let none = 0;
+    for (const seed of SEEDS) {
+      const s = scene(seed);
+      if (!s) continue;
+      const leg = returnLegOf(s.g, s.fixture, s.opp)!;
+      const p = plan(s);
+      const notes = p.notes.filter((n) => n.why === 'lessonGuard');
+      expect(s.g.clubs[s.opp]!.tactic.guard, seed).toBe(0);
+      const [left, , right] = leg.conceded!;
+      const standout = Math.max(left!, right!) >= K.lessonDanger && Math.abs(left! - right!) >= K.lessonMargin;
+      if (!standout) {
+        none++;
+        expect(notes, seed).toEqual([]);
+        continue;
+      }
+      lesson++;
+      expect(notes, seed).toHaveLength(1);
+      const note = notes[0]!;
+      const lane = note.to === 1 ? 0 : 2;
+      expect(note.field, seed).toBe('guard');
+      expect(p.tactic.guard, seed).toBe(note.to);
+      // Kapatılan kanat, ilk maçta belirgin biçimde çok tehlike yediği kanattır.
+      expect(leg.conceded![lane], seed).toBeGreaterThanOrEqual(K.lessonDanger);
+      expect(leg.conceded![lane]! - leg.conceded![2 - lane]!, seed).toBeGreaterThanOrEqual(K.lessonMargin);
+    }
+    expect(lesson).toBeGreaterThanOrEqual(3);
+    expect(none).toBeGreaterThanOrEqual(3);
+  }, 300_000);
 
   it('uyumu düşük hoca ilk maçtan kanat dersi çıkarmaz', () => {
     const s = lessonScene();
@@ -147,7 +174,12 @@ describe('rövanş: rakip ilk maça uyum sağlar', () => {
     expect(leg.rival!.coach[2]).toBe(5);
   });
 
-  it('kayıtlı maç: kapatılan kanattan tehlike azalır; açık kanada dönen kullanıcı daha çok pozisyon bulur', () => {
+  // V4.1 / M1b: eski iddia rakibin maç içinde uyum sağlamadığı varsayımına dayanıyordu. Rakip hoca artık maç içinde
+  // tepki veriyor (açık kanada dönen kullanıcıya karşı kanadı kapatmak dahil), bu yüzden iddia ikiye ayrıldı; ikisi de
+  // aynı 64 tohumun toplamıyla ölçülür (tohum ve eşik eskisiyle aynı).
+  // `reactions`: 'off' = V4.1 tepkileri kapalı (C6 maç içi kanat kapatma açık: eski iddianın koşulu); 'on' = hepsi açık;
+  // 'silent' = rakip maç içinde hiç cevap vermez (C6 kanat kapatma dahil her tepki türü maç başında engelli).
+  const lessonRuns = (reactions: 'off' | 'on' | 'silent', N = 64): { lesson: number; none: number; stay: number; turn: number; gains: number[] } => {
     const s = lessonScene();
     const note = plan(s).notes.find((n) => n.why === 'lessonGuard')!;
     const lane = note.to === 1 ? 0 : 2;
@@ -155,8 +187,10 @@ describe('rövanş: rakip ilk maça uyum sağlar', () => {
     // Rakibin kendi sol koridoru (0) bizim sağ kanadımızdır (2).
     const flankFor = (oppLane: number) => (oppLane === 2 ? 1 : 2);
     // 16 tohum gürültülüydü: dünyadaki hızlı sonuç değişince (oduller: plan yükü, kondisyon) ilk 16 tohumda oran
-    // 68 / 74 çıktı; 32 tohumda 116 / 151 (eşik aynı, örneklem iki katı).
-    const N = 32;
+    // 68 / 74 çıktı; 32 tohumda 116 / 151 (eşik aynı, örneklem iki katı). V4 ücret slot ağırlığı (1) dünyayı değiştirince
+    // 32 tohumda 150 / 162 çıktı (ikinci 32 tohum 126 / 163); 64 tohumda 276 / 325 (eşik yine aynı, örneklem iki katı).
+    // M3b: 64 tohumda tepkiler açık kazanç 123, sessiz 114 çıktı (iddia tutmadı); 256 tohumda 296 / 405 (oran 0,73; tohum
+    // başına fark -0,43, %95 GA [-0,89; +0,04]): etki gerçek ama küçük, 64 tohumun gürültüsü ±0,5 oranında. Eşik aynı (0,75).
     const run = (seed: string, memo: boolean, flank: number): number[] => {
       const g = clone(s.g);
       g.meta.seed = seed;
@@ -166,25 +200,55 @@ describe('rövanş: rakip ilk maça uyum sağlar', () => {
       setUserTactic(g, tactic);
       const ms = startUserMatch(g);
       expect(ms.teams[oppSide]!.tactic.guard).toBe(memo ? note.to : 0);
+      // Rakibin V4.1 maç içi tepkileri (merkez, kanat değiştirme, arka, pres…) kapatılabilir; C6 kanat kapatma ayrıdır.
+      if (reactions === 'off') delete ms.teams[oppSide]!.react;
+      if (reactions === 'silent') ms.teams[oppSide]!.react![8] = (1 << REACT_COUNT) - 1; // 8 = engine.ts REC.blocked
       finishUserMatch(g);
       return ms.teams[oppSide]!.danger;
     };
-    let lesson = 0;
-    let none = 0;
-    let stay = 0;
-    let turn = 0;
+    const out = { lesson: 0, none: 0, stay: 0, turn: 0, gains: [] as number[] };
     for (let i = 0; i < N; i++) {
       const seed = `rovans-${i}`;
       // Aynı yüklenme (kapatılan kanada), ders var / yok.
-      lesson += run(seed, true, flankFor(lane))[lane]!;
-      none += run(seed, false, flankFor(lane))[lane]!;
+      out.lesson += run(seed, true, flankFor(lane))[lane]!;
+      out.none += run(seed, false, flankFor(lane))[lane]!;
       // Ders varken kullanıcının iki seçeneği: kapatılan kanatta ısrar ya da açık kanada dönüş.
       const a = run(seed, true, flankFor(lane));
       const b = run(seed, true, flankFor(2 - lane));
-      stay += a[0]! + a[2]!;
-      turn += b[0]! + b[2]!;
+      out.stay += a[0]! + a[2]!;
+      out.turn += b[0]! + b[2]!;
+      out.gains.push(b[0]! + b[2]! - a[0]! - a[2]!);
     }
-    expect(lesson).toBeLessThan(none * 0.9);
-    expect(turn).toBeGreaterThan(stay);
-  }, 120_000);
+    return out;
+  };
+
+  it('kayıtlı maç, rakibin V4.1 maç içi tepkileri kapalı (C6 maç içi kanat kapatma açık): kapatılan kanattan tehlike azalır; açık kanada dönen kullanıcı daha çok pozisyon bulur', () => {
+    // 1024 tohum (kullanıcı onayı, 19 Aralık). Oran (ders / ders yok) birçok dünyada 0,82–0,93 arasındadır ve C6 kapatması ders-yok kolunu da
+    // seyreltir; 256 tohumda örnekleme hatası ≈ 0,04 idi: V8 sonrası bir sahnede ilk 256 tohum 0,909 verdi (1148 / 1263, eşiğin üstünde), aynı
+    // sahnede 1024 tohum 0,819 (4386 / 5355): etki gerçek (kanat kapatma tehlikeyi ≈ %18 azaltır), 256'lık çekiliş eşiğe yakın düştü.
+    // Bugünkü kodda sahne `rovans-4`: 1024 tohum 0,836 (5050 / 6043); test dışında başka tohum ailesiyle (`dogr-{i}`) aynı sahnede 0,889
+    // (5102 / 5740), başka sahne (`rovdogr`) ve aile ile 0,718. Üçü de 0,9'un altında. Eşik (0,9) aynı kalır; tohumlar mevcut `rovans-{i}`
+    // kuralının ilk 1024'üdür (seçme yok). Süre ≈ 10 dk.
+    const off = lessonRuns('off', 1024);
+    console.log('rövanş dersi, tepkiler kapalı:', JSON.stringify({ ...off, gains: undefined }));
+    expect(off.lesson).toBeLessThan(off.none * 0.9);
+    expect(off.turn).toBeGreaterThan(off.stay);
+  }, 1_800_000);
+
+  it('kayıtlı maç, rakibin maç içi tepkileri açık: rakibin cevabı açık kanada dönüşün kazancını ölçülebilir biçimde azaltır', () => {
+    const silent = lessonRuns('silent', 256);
+    const on = lessonRuns('on', 256);
+    const spread = (g: number[]): string => {
+      const mean = g.reduce((a, b) => a + b, 0) / g.length;
+      const se = Math.sqrt(g.reduce((a, b) => a + (b - mean) * (b - mean), 0) / (g.length - 1) / g.length);
+      return `${mean.toFixed(3)} ± ${(1.96 * se).toFixed(3)} (tohum başına, %95 GA)`;
+    };
+    console.log('kazanç (açık kanada dönüş − ısrar): tepkiler açık', spread(on.gains), '; sessiz', spread(silent.gains));
+    console.log('rövanş dersi, tepkiler açık:', JSON.stringify({ ...on, gains: undefined }), 'rakip maç içinde sessiz:', JSON.stringify({ ...silent, gains: undefined }));
+    // Kazanç = açık kanada dönüşte bulunan pozisyon − kapatılan kanatta ısrarda bulunan (aynı tohumlar). Rakibin cevabı
+    // (yeni açılan kanadı da kapatması) kazancın en az dörtte birini geri alır.
+    expect((on.turn - on.stay) * 4).toBeLessThan((silent.turn - silent.stay) * 3);
+    // Rövanş dersi (maç önü kanat kapatma) tepkilerden bağımsız olarak işler.
+    expect(on.lesson).toBeLessThan(on.none * 0.9);
+  }, 480_000);
 });

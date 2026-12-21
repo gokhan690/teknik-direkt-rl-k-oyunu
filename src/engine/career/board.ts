@@ -6,7 +6,7 @@
  */
 
 import { BALANCE } from '../balance';
-import { continentalCupOf, isContinental, roundSize, STAGE_PHASE, STAGE_QUAL } from '../comp/cup';
+import { continentalCupOf, CUP, isContinental, roundSize, STAGE_PHASE, STAGE_QUAL } from '../comp/cup';
 import { clamp } from '../core/detMath';
 import { wageBill, wageRatio } from '../finance/finance';
 import { MAX_BOARD_NOTES, type Club, type Cup, type GameState } from '../model/state';
@@ -46,11 +46,18 @@ function topLevel(cup: Cup): number {
 
 /** O basamağa (ya da ötesine) kalan takım sayısı: 0 katılan herkes, 1 lig aşaması, 2+i eleme turu i, en üstü şampiyon. */
 function reach(state: GameState, cup: Cup, level: number): number {
-  const qual = cup.qual ? cup.qual.ties.length : 0;
+  // Play-off ve ön turların eşleşme sayısı kuradan önce de yer tutuculardan bilinir (V4.1 / D9.2: geç çekilen kura).
+  const tieCount = (round: { fixtures: number[]; legs: number } | null | undefined) => (round ? round.fixtures.length / round.legs : 0);
+  const qual = tieCount(cup.qual) + (cup.pre ?? []).reduce((n, r) => n + tieCount(r), 0);
   const upper = cupOfKind(state, cup.kind - 1);
-  const drop = upper && upper.qual ? upper.qual.ties.length : 0;
-  if (level <= 0) return cup.clubs.length + drop;
-  if (level === 1) return cup.clubs.length - qual + drop;
+  const drop = tieCount(upper?.qual);
+  // Üst kupanın ön turlarından düşecek, henüz kupaya yazılmamış kulüpler (alt kupa, play-off kurasından önce).
+  const top = (cup.late ?? 0) > 0 ? cupOfKind(state, CUP.contA) : undefined;
+  const arrived = top ? cup.clubs.filter((id) => (top.pre ?? []).some((r) => r.enter.includes(id))).length : 0;
+  const pending = Math.max(0, (cup.late ?? 0) - arrived);
+  const clubs = cup.clubs.length + pending;
+  if (level <= 0) return clubs + drop;
+  if (level === 1) return clubs - qual + drop;
   if (level >= topLevel(cup)) return 1;
   const round = cup.rounds[level - 2]!;
   const ties = round.fixtures.length / round.legs;
@@ -59,6 +66,7 @@ function reach(state: GameState, cup: Cup, level: number): number {
 }
 
 function inQualifying(cup: Cup, club: number): boolean {
+  if (cup.wait?.includes(club) || cup.pre?.some((r) => r.enter.includes(club))) return true;
   return cup.qual !== null && cup.qual.ties.some((t) => t.home === club || t.away === club);
 }
 

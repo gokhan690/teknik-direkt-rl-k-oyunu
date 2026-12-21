@@ -66,7 +66,9 @@ export function stripSourced(pack: DataPack): void {
     for (const team of [...nation.leagues.flatMap((l) => l.teams ?? []), ...(nation.light?.teams ?? [])]) {
       delete team.squad;
       for (const p of team.players ?? []) {
-        for (const k of ['facts', 'deal', 'link', 'move', 'loan', 'left', 'bio', 'wiki', 'no', 'since', 'car', 'intl', 'nat2', 'press'] as const) delete p[k];
+        for (const k of ['facts', 'deal', 'link', 'move', 'loan', 'left', 'bio', 'wiki', 'no', 'since', 'car', 'intl', 'nat2', 'press', 'seasons', 'sl', 'ct'] as const) delete p[k];
+        // Kaynağa bağlı profil (istatistik ya da kaynakta yazılı oyun tarzı) da kaynaklı kayıttır; editör profili kalır.
+        if (p.prof?.src !== undefined) delete p.prof;
       }
     }
   }

@@ -1,21 +1,28 @@
 /** Taktik kurma ve doğrulama. */
 
 import type { Duty, Tactic, TacticSlot } from '../model/state';
-import { FORMATIONS, layoutOf } from './formations';
-import { defaultDuty, defaultRole, roleAllowed } from './roles';
+import { FORMATIONS as FORMATIONS_i, layoutOf as layoutOf_i, variantMove as variantMove_i } from './formations';
+import { defaultDuty as defaultDuty_i, defaultRole as defaultRole_i, roleAllowed as roleAllowed_i } from './roles';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const FORMATIONS = FORMATIONS_i;
+const layoutOf = layoutOf_i;
+const variantMove = variantMove_i;
+const defaultDuty = defaultDuty_i;
+const defaultRole = defaultRole_i;
+const roleAllowed = roleAllowed_i;
 
 export const BENCH_MAX = 12;
 
 export function slotsFor(formation: number, variant = 0): TacticSlot[] {
-  return layoutOf({ formation, variant }).map((slot) => ({
-    pos: slot.pos,
-    role: defaultRole(slot.pos),
-    duty: defaultDuty(slot.pos),
-    player: null,
-    ins: [1, 1, 1],
-    mv: [1, 1, 1, 1],
-    lock: 0,
-  }));
+  return layoutOf({ formation, variant }).map((slot, index) => {
+    const mv = [1, 1, 1, 1];
+    // Dar / geniş varyantta kayan oyuncunun hareketi (bkz. `variantMove`).
+    const move = variantMove(formation, variant, index);
+    if (move) mv[move[0]] = move[1];
+    return { pos: slot.pos, role: defaultRole(slot.pos), duty: defaultDuty(slot.pos), player: null, ins: [1, 1, 1], mv, lock: 0 };
+  });
 }
 
 /**
@@ -116,6 +123,10 @@ export function setDuty(slot: TacticSlot, duty: Duty): void {
 /**
  * Dizilişi (ve varyantı) değiştirir; aynı indeksteki oyuncular yerinde kalır. Mevkisi değişmeyen yerde rol, görev,
  * talimat ve kilit korunur; mevkisi değişen yer yeni mevkinin varsayılanına döner.
+ *
+ * İstisna (C7): elle kilitlenmiş yer mevkisi değişse de sessizce sıfırlanmaz. Görev, talimatlar, hareketler ve kilit
+ * taşınır; rol yeni mevkide oynanabiliyorsa o da taşınır, oynanamıyorsa (ör. stoper rolü 10 numaraya) yalnızca rol
+ * yeni mevkinin varsayılanına döner.
  */
 export function changeFormation(tactic: Tactic, formation: number, variant = 0): void {
   const players = tactic.slots.map((s) => s.player);
@@ -124,9 +135,13 @@ export function changeFormation(tactic: Tactic, formation: number, variant = 0):
   tactic.variant = variant;
   tactic.slots = slotsFor(formation, variant).map((slot, i) => {
     const prev = old[i];
-    const keep = prev !== undefined && prev.pos === slot.pos;
-    return keep
-      ? { ...slot, role: prev.role, duty: prev.duty, ins: [...prev.ins], mv: [...prev.mv], lock: prev.lock, player: players[i] ?? null }
-      : { ...slot, player: players[i] ?? null };
+    const player = players[i] ?? null;
+    if (prev === undefined) return { ...slot, player };
+    if (prev.pos === slot.pos) return { ...slot, role: prev.role, duty: prev.duty, ins: [...prev.ins], mv: [...prev.mv], lock: prev.lock, player };
+    if (prev.lock === 1) {
+      const role = roleAllowed(prev.role, slot.pos) ? prev.role : slot.role;
+      return { ...slot, role, duty: prev.duty, ins: [...prev.ins], mv: [...prev.mv], lock: 1, player };
+    }
+    return { ...slot, player };
   });
 }

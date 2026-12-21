@@ -1,0 +1,37 @@
+{
+  "surum": 1,
+  "not": "Oyunun alışkanlık sözlüğünün hat içindeki kopyası. `tests/veri/profilHat.test.ts` bunu motorun HABIT_KEYS/HABIT_CONFLICTS/KEEPER_HABITS değerleriyle karşılaştırır; ayrışırsa test kırılır.",
+  "alisanliklar": ["cutsInside", "hugsLine", "runsBehind", "backToGoal", "shootsFromDistance", "shootsEarly", "chipsKeeper", "oneTouch", "riskyPasses", "dictatesTempo", "buildsFromBack", "overlaps", "lateRuns", "tightMarking", "slidingTackles", "changesDirection", "tightDribble", "holdsBall", "switchesPlay", "sweeperKeeper", "pressesHard", "staysBack", "getsForward", "divesIn", "runsWithBall", "playsSimple", "crossesEarly", "attacksAerial", "triesTricks", "placesShots", "powerShots", "dropsDeep", "driftsWide", "quickDistribution", "punchesBall", "arguesWithReferee"],
+  "celisenler": [["cutsInside", "hugsLine"], ["staysBack", "getsForward"], ["staysBack", "overlaps"], ["holdsBall", "oneTouch"], ["playsSimple", "riskyPasses"], ["playsSimple", "triesTricks"], ["placesShots", "powerShots"], ["runsBehind", "dropsDeep"], ["runsBehind", "backToGoal"], ["shootsEarly", "holdsBall"], ["driftsWide", "cutsInside"], ["quickDistribution", "buildsFromBack"]],
+  "kalecinin": ["sweeperKeeper", "quickDistribution", "punchesBall"],
+  "kaleciIzinli": ["sweeperKeeper", "quickDistribution", "punchesBall", "buildsFromBack", "arguesWithReferee"],
+  "mevkiler": ["GK", "DC", "DL", "DR", "WBL", "WBR", "DM", "MC", "ML", "MR", "AMC", "AML", "AMR", "ST"],
+  "mevkiKisiti": {
+    "cutsInside": ["AML", "AMR", "ML", "MR", "DL", "DR", "WBL", "WBR"],
+    "hugsLine": ["AML", "AMR", "ML", "MR", "DL", "DR", "WBL", "WBR"],
+    "crossesEarly": ["AML", "AMR", "ML", "MR", "DL", "DR", "WBL", "WBR"],
+    "overlaps": ["DL", "DR", "WBL", "WBR"],
+    "lateRuns": ["DM", "MC", "AMC", "ML", "MR", "AML", "AMR"],
+    "backToGoal": ["ST", "AMC"],
+    "dropsDeep": ["ST", "AMC", "AML", "AMR"],
+    "driftsWide": ["ST", "AMC", "MC"],
+    "getsForward": ["DC", "DL", "DR", "WBL", "WBR", "DM"],
+    "staysBack": ["DC", "DL", "DR", "WBL", "WBR", "DM", "MC"],
+    "tightMarking": ["DC", "DL", "DR", "WBL", "WBR", "DM"],
+    "buildsFromBack": ["GK", "DC", "DL", "DR", "DM"],
+    "runsBehind": ["ST", "AML", "AMR", "AMC", "ML", "MR", "MC"]
+  },
+  "arketipler": {
+    "runnerStriker": { "mevkiler": ["ST"], "alisanliklar": ["runsBehind", "attacksAerial"] },
+    "linkStriker": { "mevkiler": ["ST", "AMC"], "alisanliklar": ["dropsDeep", "oneTouch"] },
+    "invertedWinger": { "mevkiler": ["AML", "AMR", "ML", "MR"], "alisanliklar": ["cutsInside", "tightDribble"] },
+    "touchlineWinger": { "mevkiler": ["AML", "AMR", "ML", "MR"], "alisanliklar": ["hugsLine", "crossesEarly"] },
+    "invertedFullback": { "mevkiler": ["DL", "DR", "WBL", "WBR"], "alisanliklar": ["cutsInside", "switchesPlay"] },
+    "overlappingFullback": { "mevkiler": ["DL", "DR", "WBL", "WBR"], "alisanliklar": ["overlaps", "getsForward"] },
+    "sweeperKeeper": { "mevkiler": ["GK"], "alisanliklar": ["sweeperKeeper", "buildsFromBack"] },
+    "lineKeeper": { "mevkiler": ["GK"], "alisanliklar": [] }
+  },
+  "ozellikler": ["pace", "acceleration", "strength", "stamina", "aerial", "finishing", "longShots", "firstTouch", "dribbling", "technique", "passing", "vision", "crossing", "freeKicks", "penalties", "tackling", "marking", "positioning", "anticipation", "workRate", "leadership", "aggression", "composure", "versatility", "twoFooted", "reflexes", "handling", "oneOnOnes", "commandOfArea", "distribution", "penaltySaving", "injuryProne", "discipline"],
+  "bayraklar": ["identityDoubt", "positionOnly", "historic"],
+  "sert": ["attacksAerial", "shootsFromDistance"]
+}

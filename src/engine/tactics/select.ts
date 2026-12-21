@@ -3,16 +3,27 @@
  * Kullanıcının kadrosunu "otomatik seç" ve maç günü eksik kadroyu tamamlama da buradan geçer.
  */
 
-import { P, POS_LINE } from '../model/attrs';
+import { P as P_i, POS_LINE as POS_LINE_i } from '../model/attrs';
 import type { Player, Tactic } from '../model/state';
-import { ratingAt } from '../player/rating';
-import { BENCH_MAX } from './tactic';
+import { cachedRating as cachedRating_i, familiarity as familiarity_i, familiarityFast as familiarityFast_i, ratingRow as ratingRow_i } from '../player/rating';
+import { BENCH_MAX as BENCH_MAX_i } from './tactic';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const P = P_i;
+const POS_LINE = POS_LINE_i;
+const cachedRating = cachedRating_i;
+const familiarity = familiarity_i;
+const familiarityFast = familiarityFast_i;
+const ratingRow = ratingRow_i;
+const BENCH_MAX = BENCH_MAX_i;
 
 /** Oyuncunun o mevkideki maç günü değeri: etkin puan × kondisyon etkisi. */
 export function selectionScore(player: Player, pos: number): number {
   const cond = 0.75 + 0.25 * (player.cond / 100);
   const sharp = 0.94 + 0.06 * (player.sharp / 100);
-  return ratingAt(player.attrs, player.pos, pos) * cond * sharp;
+  // `ratingAt(attrs, pos, p)` ile aynı işlem sırası (puan × yatkınlık × kondisyon × hazırlık), puan satırdan okunur: sonuç bit bit aynı.
+  return cachedRating(ratingRow(player.attrs), player.attrs, pos) * familiarityFast(player.pos[pos]!) * cond * sharp;
 }
 
 /**
@@ -26,6 +37,18 @@ export function pickLineup(
   const used = new Set<number>();
   const byId = new Map<number, Player>();
   for (const p of squad) byId.set(p.id, p);
+  // Mevki puanı (özelliklerin ağırlıklı ortalaması) oyuncu × mevki başına bir kez hesaplanır: aynı mevkide iki yer
+  // (iki stoper), değiş tokuş adımı ve özellikleri değişmemiş oyuncunun sonraki seçimleri aynı değeri kullanır
+  // (`ratingRow`). İşlem sırası `selectionScore` ile aynıdır: sonuç bit bit aynı.
+  const rated = new Map<number, Float64Array>();
+  const score = (p: Player, pos: number): number => {
+    let row = rated.get(p.id);
+    if (!row) {
+      row = ratingRow(p.attrs);
+      rated.set(p.id, row);
+    }
+    return cachedRating(row, p.attrs, pos) * familiarity(p.pos[pos]!) * (0.75 + 0.25 * (p.cond / 100)) * (0.94 + 0.06 * (p.sharp / 100));
+  };
 
   for (const slot of tactic.slots) {
     const current = slot.player === null ? undefined : byId.get(slot.player);
@@ -38,34 +61,63 @@ export function pickLineup(
     // Puan seçim boyunca değişmez (oyuncu ve mevki sabit): her (mevki, oyuncu) çifti bir kez hesaplanır.
     const slots = tactic.slots.length;
     const n = pool.length;
+    let open = false;
+    for (let i = 0; i < slots; i++) if (tactic.slots[i]!.player === null) open = true;
+    if (!open) return;
     const taken = pool.map((p) => used.has(p.id));
-    const table = new Array<number>(slots * n).fill(NaN);
+    // Oyuncu başına satır ve çarpanlar bir kez okunur (`score` ile aynı ifade, aynı işlem sırası: sonuç bit bit aynı).
+    const rows = pool.map((p) => ratingRow(p.attrs));
+    const condF = new Float64Array(n);
+    const sharpF = new Float64Array(n);
+    for (let j = 0; j < n; j++) {
+      condF[j] = 0.75 + 0.25 * (pool[j]!.cond / 100);
+      sharpF[j] = 0.94 + 0.06 * (pool[j]!.sharp / 100);
+    }
+    const table = new Float64Array(slots * n).fill(NaN);
+    // Her açık mevkinin en iyi oyuncusu (ilk dizinli en yüksek puan) saklanır; yalnızca o oyuncu alınınca mevki yeniden taranır.
+    // Her adımın sonucu bütün (mevki, oyuncu) çiftlerinin sıralı taramasıyla aynıdır: genel en yüksek puanlı çiftlerden ilk mevki
+    // ve onun ilk oyuncusu (kümenin yalnızca küçülmesi, taranmamış mevkinin en iyisini değiştirmez).
+    const slotBest = new Float64Array(slots);
+    const slotArg = new Int32Array(slots).fill(-2);
     for (;;) {
       let bestSlot = -1;
-      let best: Player | null = null;
+      let best = -1;
       let bestScore = -1;
       for (let i = 0; i < slots; i++) {
         const slot = tactic.slots[i]!;
         if (slot.player !== null) continue;
-        for (let j = 0; j < n; j++) {
-          if (taken[j]) continue;
-          // Kaleci yalnızca kaleye, saha oyuncusu yalnızca sahaya (zorunlu kalmadıkça).
-          let score = table[i * n + j]!;
-          if (score !== score) {
-            score = selectionScore(pool[j]!, slot.pos);
-            table[i * n + j] = score;
+        let arg = slotArg[i]!;
+        if (arg === -2 || (arg >= 0 && taken[arg])) {
+          let bv = -1;
+          arg = -1;
+          for (let j = 0; j < n; j++) {
+            if (taken[j]) continue;
+            // Kaleci yalnızca kaleye, saha oyuncusu yalnızca sahaya (zorunlu kalmadıkça).
+            let value = table[i * n + j]!;
+            if (value !== value) {
+              const p = pool[j]!;
+              value = cachedRating(rows[j]!, p.attrs, slot.pos) * familiarityFast(p.pos[slot.pos]!) * condF[j]! * sharpF[j]!;
+              table[i * n + j] = value;
+            }
+            if (value > bv) {
+              bv = value;
+              arg = j;
+            }
           }
-          if (score > bestScore) {
-            bestScore = score;
-            best = pool[j]!;
-            bestSlot = i;
-          }
+          slotBest[i] = bv;
+          slotArg[i] = arg;
+        }
+        if (arg >= 0 && slotBest[i]! > bestScore) {
+          bestScore = slotBest[i]!;
+          best = arg;
+          bestSlot = i;
         }
       }
-      if (best === null) return;
-      tactic.slots[bestSlot]!.player = best.id;
-      used.add(best.id);
-      for (let j = 0; j < n; j++) if (pool[j]!.id === best.id) taken[j] = true;
+      if (best < 0) return;
+      const chosen = pool[best]!;
+      tactic.slots[bestSlot]!.player = chosen.id;
+      used.add(chosen.id);
+      for (let j = 0; j < n; j++) if (pool[j]!.id === chosen.id) taken[j] = true;
     }
   };
 
@@ -79,8 +131,8 @@ export function pickLineup(
         const a = byId.get(tactic.slots[i]!.player ?? -1);
         const b = byId.get(tactic.slots[j]!.player ?? -1);
         if (!a || !b) continue;
-        const now = selectionScore(a, tactic.slots[i]!.pos) + selectionScore(b, tactic.slots[j]!.pos);
-        const swapped = selectionScore(a, tactic.slots[j]!.pos) + selectionScore(b, tactic.slots[i]!.pos);
+        const now = score(a, tactic.slots[i]!.pos) + score(b, tactic.slots[j]!.pos);
+        const swapped = score(a, tactic.slots[j]!.pos) + score(b, tactic.slots[i]!.pos);
         if (swapped > now + 0.01) {
           tactic.slots[i]!.player = b.id;
           tactic.slots[j]!.player = a.id;

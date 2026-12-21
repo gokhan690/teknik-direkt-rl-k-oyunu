@@ -43,8 +43,9 @@ describe('§12 — oyuncu konumları motorun yerleşiminden: 4-3-3 Atak ile Röl
   function pair(seed: string): { atk: MatchView; hold: MatchView; gA: GameState; gH: GameState } {
     const g = liveGame(seed);
     userMatchShape(g, F433, 0);
+    // Tek kopya yeter: asıl oyun (g) bundan sonra yalnız Rölanti kolu olarak kullanılır (tam durum kopyası pahalıdır).
     const gA = copy(g);
-    const gH = copy(g);
+    const gH = g;
     userMatchPlan(gA, PLAN.attack);
     userMatchPlan(gH, PLAN.hold);
     return { atk: matchView(gA)!, hold: matchView(gH)!, gA, gH };
@@ -91,8 +92,9 @@ describe('§12 — oyuncu konumları motorun yerleşiminden: 4-3-3 Atak ile Röl
       const g = liveGame(`sahne-ikinci-${i}`);
       for (let guard = 0; guard < 20 && g.live!.period < 2; guard++) stepUserMatch(g, 600);
       userMatchShape(g, F433, 0);
+      // Tek kopya yeter: asıl oyun (g) bundan sonra yalnız Rölanti kolu olarak kullanılır (tam durum kopyası pahalıdır).
       const gA = copy(g);
-      const gH = copy(g);
+      const gH = g;
       userMatchPlan(gA, PLAN.attack);
       userMatchPlan(gH, PLAN.hold);
       for (const [x, add] of [[gA, (n: number, w: number) => { entriesA += n; wideA += w; }], [gH, (n: number, w: number) => { entriesH += n; wideH += w; }]] as const) {
@@ -104,7 +106,9 @@ describe('§12 — oyuncu konumları motorun yerleşiminden: 4-3-3 Atak ile Röl
     }
     expect(entriesA).toBeGreaterThan(entriesH);
     expect(wideA).toBeGreaterThanOrEqual(wideH);
-  });
+    // Süre (V4.1 / P1a): 20 yeni oyun + ilk maça kadar ilerleme + tam durum kopyası. Tek başına, yük ortalaması ~3 olan
+    // 4 çekirdekte 9,3 sn (iki kopyayla 12,3 sn); birleşik koşuda yük altında 30–37 sn'ye çıkıp varsayılan 30 sn'yi aşıyordu.
+  }, 60_000);
 });
 
 describe('§12 — kritik anlarda konum kaydı', () => {

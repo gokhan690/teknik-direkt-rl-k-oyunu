@@ -5,6 +5,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { initI18n } from './app/i18n';
 import { initNative, isNative } from './app/native';
 import { router } from './app/routes';
+import { gameStore } from './app/store';
 import { applyPrefs, prefsStore } from './app/store/prefs';
 import './app/styles.css';
 
@@ -15,6 +16,9 @@ void initNative();
 
 // Cihaz tercihleri (dil, yazı boyutu, palet) açılışta ve her değişiklikte uygulanır.
 applyPrefs(prefsStore.getState());
+
+// Yerel isim paketi durumu (cihaza özgü mod ve kupa adları) açılışta bir kez istenir.
+void gameStore.getState().refreshNames();
 
 void initI18n(prefsStore.getState().language).then((i18n) => {
   prefsStore.subscribe((prefs) => {

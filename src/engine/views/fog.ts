@@ -1,6 +1,7 @@
 /**
  * Bilgi sisi: kullanıcının az tanıdığı oyuncuların özellikleri aralık olarak gösterilir. Aralık tohumdan
- * türetilir (aynı oyuncu + aynı bilgi düzeyi = aynı aralık) ve gerçek değeri içerir, ama ortalamaz.
+ * türetilir (aynı oyuncu + aynı bilgi düzeyi = aynı aralık) ve gerçek değeri içerir, ama ortalamaz. Ölçeğin ucunda da
+ * aralık tek değere inmez (genişlik, ölçek izin verdiği sürece korunur).
  */
 
 import { BALANCE } from '../balance';
@@ -56,8 +57,10 @@ export function fogFor(state: GameState, p: Player, part: string): Fog {
     raw,
     range(value, w, min, max) {
       const shift = rng.int(0, w);
-      const lo = Math.max(min, value - shift);
-      return [lo, Math.min(max, Math.max(value, lo + w))];
+      const hi = Math.min(max, Math.max(value, Math.max(min, value - shift) + w));
+      // Ölçeğin üst ucuna dayanan aralık da genişliğini korur (V4 A2.4): yoksa en yüksek değerde [20, 20] gibi tek
+      // değere iner ve az tanınan oyuncunun gerçek değerini (ör. sakatlığa yatkınlık 20) ele verirdi.
+      return [Math.max(min, Math.min(value - shift, hi - w)), hi];
     },
   };
 }

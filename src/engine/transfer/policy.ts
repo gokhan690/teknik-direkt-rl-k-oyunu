@@ -30,10 +30,11 @@ export function clubPolicy(state: GameState, club: Club): Policy {
   return stronger >= size / 2 ? POLICY.develop : POLICY.steady;
 }
 
-/** Yaşa göre önerilecek sözleşme süresinin [en az, en çok] sınırları. */
+/** Yaşa göre önerilecek sözleşme süresinin [en az, en çok] sınırları (V4.1 / P1c-2: en geç `endAge` yaşında biter). */
 export function yearsFor(age: number): readonly [number, number] {
   const band = P.years[age >= 33 ? 0 : age >= 30 ? 1 : 2]!;
-  return [band[0]!, band[1]!];
+  // Sözleşme `endAge` yaşından sonraya uzamaz (en az alt sınır kadar).
+  return [band[0]!, Math.max(band[0]!, Math.min(band[1]!, P.endAge - age))];
 }
 
 /** Aday puanında yaşın payı: politikaya göre yaş indirimi ve tecrübe primi (ret değil, tartı). */

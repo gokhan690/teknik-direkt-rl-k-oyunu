@@ -8,7 +8,8 @@
  */
 
 import { fromYmd, toYmd } from '../core/gameDate';
-import { packSquadTeams, type DataPack, type PackLoan, type PackSquadPlayer } from '../datapack/schema';
+import { packJoin, packSquadTeams, type DataPack, type PackLoan, type PackSquadPlayer } from '../datapack/schema';
+import type { LocalCalibration } from '../datapack/localCalibration';
 import type { Day } from '../core/gameDate';
 import { EXTERNAL_OWNER, type Club, type Player } from '../model/state';
 import { roundMoney } from '../player/value';
@@ -41,15 +42,18 @@ export interface StartRoster {
   /** Kesilen her kayıt ve kesildiği kadro (`ülke|kulüp`); denetim için (`startStatus`). */
   cut: Map<PackSquadPlayer, string>;
   /**
+   * Kadro planına sığmayan ama kulübünün gerçek oyuncusu olarak yedek (kadro dışı) listede başlayanlar ve kulüpleri
+   * (`BALANCE.world.startReserve` açıkken `cut` yerine; `worldRoster`). `squads` listesinde DEĞİLDİR: kulübün `reserve` listesinde
+   * (`club.reserve`, `placeReserve`) üretilir.
+   */
+  reserve: Map<PackSquadPlayer, string>;
+  /**
    * `ülke|kulüp` → kadro planına sığmayıp kulübün U19 kadrosunda başlayan adlı gençler (`worldRoster`). Bunlar
    * `cut`/`capped` içinde sayılmaz; U19'a o kadar az genç üretilir (`seedU19`).
    */
   youth: Map<string, PackSquadPlayer[]>;
-  /**
-   * Eski kulübünün 1 Temmuz kadrosuna sığmadığı için paketteki yeni kulübünde başlayan sonradan gelenler
-   * (`worldRoster`). Yaz döneminde açıklanan kiralıkları başlangıçta yürür.
-   */
-  early: Set<PackSquadPlayer>;
+  /** Yerel kalibrasyon katmanı (yalnız yeni oyun kurulurken; `datapack/localCalibration.ts`). Yoksa dünya üretimi değişmez. */
+  calibration?: LocalCalibration;
 }
 
 export function isoDay(day: Day): string {
@@ -59,6 +63,7 @@ export function isoDay(day: Day): string {
 
 export function startRoster(pack: DataPack, startDay: Day): StartRoster {
   const asOf = isoDay(startDay);
+  const startYear = toYmd(startDay).year;
   const squads = new Map<string, PackSquadPlayer[]>();
   const late = new Map<string, PackSquadPlayer[]>();
   const where = new Map<string, string>();
@@ -73,14 +78,18 @@ export function startRoster(pack: DataPack, startDay: Day): StartRoster {
     const list: PackSquadPlayer[] = [];
     const after: PackSquadPlayer[] = [];
     for (const entry of team.players) {
-      const move = entry.move;
-      if (!move || move.date <= asOf) {
+      // Katılış günü: açık geliş kaydı ya da tam tarihli `since`. Günü bilinmeyen (yalnız yıl) kayıt başlangıçta
+      // kulübünde sayılır (tahmin; `packJoin().est`). Geliş kaydı olmadan başlangıçtan sonra katılanın eski kulübü
+      // bilinmez: başlangıç dünyasında yer almaz.
+      const join = packJoin(entry, startYear).date;
+      if (join === null || join <= asOf) {
         list.push(entry);
         continue;
       }
       after.push(entry);
-      if (move.from !== undefined) moved.push({ entry, from: move.from });
-      else if (move.free) free.push({ nation: index.get(team.nation)!, entry });
+      const move = entry.move;
+      if (move?.from !== undefined) moved.push({ entry, from: move.from });
+      else if (move?.free) free.push({ nation: index.get(team.nation)!, entry });
       else absent++;
     }
     squads.set(key, list);
@@ -91,15 +100,12 @@ export function startRoster(pack: DataPack, startDay: Day): StartRoster {
     if (key === undefined) absent++;
     else squads.get(key)!.push(entry);
   }
-  return { asOf, squads, free, absent, late, loans: [], capped: 0, cut: new Map(), youth: new Map(), early: new Set() };
+  return { asOf, squads, free, absent, late, loans: [], capped: 0, cut: new Map(), reserve: new Map(), youth: new Map() };
 }
 
-/**
- * Başlangıçta yürüyen kiralığın kaydı (oyuncu kiralayan kulüpte üretildikten sonra çağrılır). `early`: yeni kulübünde
- * erken başlayan oyuncu (`StartRoster.early`); kiralığı başlangıçtan sonra açıklanmış olsa da yürür.
- */
-export function startLoanActive(loan: PackLoan | undefined, asOf: string, today: Day, early = false): boolean {
-  return loan !== undefined && (early || loan.date <= asOf) && fromYmd(loan.until, 6, 30) > today;
+/** Başlangıçta yürüyen kiralığın kaydı (oyuncu kiralayan kulüpte üretildikten sonra çağrılır). */
+export function startLoanActive(loan: PackLoan | undefined, asOf: string, today: Day): boolean {
+  return loan !== undefined && loan.date <= asOf && fromYmd(loan.until, 6, 30) > today;
 }
 
 /**

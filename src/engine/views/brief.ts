@@ -6,12 +6,14 @@
 import { legOutlook } from '../career/matchPlan';
 import { rotationOf, type RotationOption } from '../career/rotation';
 import { returnLegOf } from '../comp/cup';
+import { travelClass, travelLoad } from '../comp/travel';
 import { BALANCE } from '../balance';
 import type { GameState } from '../model/state';
 import { findPlayer } from '../world/lookup';
 import { clubRef, fullName, type ClubRef } from './common';
 import { fixtureView, type FixtureView } from './comp';
 import { rivalView } from './matchView';
+import { rivalCoachView, type RivalCoachView } from './rivalCoach';
 
 export interface LegBrief {
   fixture: FixtureView;
@@ -122,6 +124,30 @@ export interface BriefView {
   rotation: RotationView | null;
   /** Son rotasyon kararının karşılığı (sonraki maç oynandıktan sonra, birkaç gün); yoksa null. */
   payoff: PayoffView | null;
+  /**
+   * Sıradaki maçın deplasman yolculuğu yük getiriyorsa: uzaklık sınıfı (2 yakın yurt dışı, 3 uzak yurt dışı; bkz.
+   * `comp/travel.ts`), maç kadrosundaki her oyuncunun maçtan sonra kaybedeceği kondisyon puanı ve rakip. Yük yoksa null.
+   */
+  travel: TravelBrief | null;
+  /** Sıradaki rakibin hocası genelde ne yapar (C6; `rivalCoach.ts`); sıradaki maç yoksa null. */
+  rival: RivalCoachView | null;
+}
+
+export interface TravelBrief {
+  fixture: FixtureView;
+  opponent: ClubRef;
+  kind: number;
+  cond: number;
+}
+
+function travelBrief(state: GameState): TravelBrief | null {
+  const id = state.user.clubId;
+  const fixture = state.fixtures.find((f) => !f.played && (f.home === id || f.away === id));
+  if (!fixture || fixture.home < 0 || fixture.away < 0) return null;
+  const cond = travelLoad(state, fixture, id);
+  if (cond <= 0) return null;
+  const opponent = state.clubs[fixture.home === id ? fixture.away : fixture.home]!;
+  return { fixture: fixtureView(state, fixture), opponent: clubRef(opponent), kind: travelClass(state, fixture, id), cond };
 }
 
 function legBrief(state: GameState): LegBrief | null {
@@ -197,6 +223,6 @@ export function payoffView(state: GameState): PayoffView | null {
 
 export function briefView(state: GameState): BriefView {
   // Maç oynanırken karar verilmez.
-  if (state.live) return { leg: null, rotation: null, payoff: null };
-  return { leg: legBrief(state), rotation: rotationView(state), payoff: payoffView(state) };
+  if (state.live) return { leg: null, rotation: null, payoff: null, travel: null, rival: null };
+  return { leg: legBrief(state), rotation: rotationView(state), payoff: payoffView(state), travel: travelBrief(state), rival: rivalCoachView(state) };
 }

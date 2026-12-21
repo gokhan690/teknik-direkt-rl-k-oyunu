@@ -3,6 +3,7 @@
 import { DEFAULT_PACK } from '../datapack/defaultPack';
 import { packDataInfo, withRules, type DataPack, type PackNation, type PackTeam } from '../datapack/schema';
 import type { Club, GameMeta, GameState } from '../model/state';
+import { clubPackName } from '../names/active';
 
 /**
  * Yerleşik paketle başlamış kariyerin okuduğu paket. Kariyer güncel paketle aynı veri sürümündeyse güncel
@@ -36,8 +37,10 @@ export function intlNationCount(state: GameState): number {
 export function packTeam(state: GameState, club: Club): PackTeam | null {
   const nation = packOf(state).nations[club.nation];
   if (!nation) return null;
+  // Gerçek isim gösteriminde `club.name` geçici olarak gerçek addır; paket kaydı özgün (kurgusal) adla aranır.
+  const name = clubPackName(club);
   for (const league of nation.leagues) {
-    for (const team of league.teams ?? []) if (team.name === club.name) return team;
+    for (const team of league.teams ?? []) if (team.name === name) return team;
   }
   return null;
 }

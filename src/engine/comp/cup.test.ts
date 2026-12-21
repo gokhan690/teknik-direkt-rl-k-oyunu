@@ -15,6 +15,42 @@ import {
 } from './cup';
 import { leaguePhase } from './schedule';
 
+/** İtibarın üst sınırı (`club.rep` en çok bu değere kırpılır). */
+const CEILING = 10000;
+
+/** Kıta kupası şampiyonunun itibar satırı: galibiyetli oyun ile 0-0 ikizi, sezon devrinden önce ve sonra. */
+interface RepRow { club: number; before: number; probe: number; edge: number; after: number; twinAfter: number }
+
+/**
+ * Kupaları bitmiş bir dünyada (kıta şampiyonları belli) aynı sezonun 0-0 ikizini kurar; sezon sonu itibarını iki oyunda hesaplar ve
+ * ikisini de 2027 devrine kadar oynatır. Ligde kalmayan (küme düşen) şampiyonlar çıkarılır: itibarları iki oyunda da alt ligin tavanına çekilir.
+ * Dünya (`w`) 2027'ye ilerler.
+ */
+function championReputation(w: GameState): RepRow[] {
+  const twin = JSON.parse(JSON.stringify(w)) as GameState;
+  for (const f of twin.fixtures) {
+    if (f.cup >= 0 && f.played && twin.cups[f.cup]!.nation < 0) {
+      f.hg = 0;
+      f.ag = 0;
+    }
+  }
+  const probe = JSON.parse(JSON.stringify(w)) as GameState;
+  applyEuropeReputation(probe);
+  const flat = JSON.parse(JSON.stringify(twin)) as GameState;
+  applyEuropeReputation(flat);
+  const winners = w.cups.filter((x) => x.nation < 0).map((x) => x.winner);
+  const before = winners.map((club) => w.clubs[club]!.rep);
+  const comp = winners.map((club) => w.clubs[club]!.comp);
+  playUntilSeason(w, 2027);
+  playUntilSeason(twin, 2027);
+  const rows: RepRow[] = [];
+  winners.forEach((club, i) => {
+    if (w.clubs[club]!.comp !== comp[i] || twin.clubs[club]!.comp !== comp[i]) return;
+    rows.push({ club, before: before[i]!, probe: probe.clubs[club]!.rep, edge: probe.clubs[club]!.rep - flat.clubs[club]!.rep, after: w.clubs[club]!.rep, twinAfter: twin.clubs[club]!.rep });
+  });
+  return rows;
+}
+
 describe('eleme planı', () => {
   it('ikinin kuvveti olmayan sayıda ön eleme oynanır', () => {
     expect(knockoutPlan(36)).toEqual([4, 16, 8, 4, 2, 1]);
@@ -324,32 +360,34 @@ describe('kıta kupaları', () => {
     expect(stateProblems(h)).toEqual([]);
 
     // İtibar: aynı sezonun ikizi kurulur, tek farkı kıta maçlarının hepsinin 0-0 sayılmasıdır. Sezon devrinden sonra
-    // kupayı kazanan kulübün itibarı, galibiyetleri sayılan asıl oyunda daha yüksektir.
-    const twin = JSON.parse(JSON.stringify(h)) as GameState;
-    for (const f of twin.fixtures) {
-      if (f.cup >= 0 && f.played && twin.cups[f.cup]!.nation < 0) {
-        f.hg = 0;
-        f.ag = 0;
-      }
+    // kupayı kazanan kulübün itibarı, galibiyetleri sayılan asıl oyunda daha yüksektir. Karşılaştırma tek dünyaya ve tek kulübe
+    // dayanmaz: sabit üç dünyada (`kita-rovans`, `-2`, `-3`; seçme yok, ilk üçü) tavan altı şampiyonlar toplanır (ayrıntı aşağıda).
+    const worlds = [h, ...['kita-rovans-2', 'kita-rovans-3'].map((seed) => {
+      const w = newWorldGame(seed, 0, ALL, [0]);
+      while (w.cups.filter((x) => x.nation < 0).some((x) => x.winner < 0)) play(w, 1);
+      return w;
+    })];
+    const results = worlds.map((w) => championReputation(w));
+    // Kullanıcı kararı (19 Aralık): iki oyunda da itibarı tavanda (10000) olan şampiyon karşılaştırma dışında kalır (iki oyunda da
+    // 10000 olunca fark sıfıra kırpılır; küme düşen şampiyon kuralıyla aynı mantık). Dışlama, "edge'i en büyük şampiyon" seçiminden ÖNCE
+    // yapılır. Üç dünyada 9 şampiyonun 2'si tavandadır (`kita-rovans` ve `-3`'te kulüp 108; `-2`'de 108 tavana 9 puan kala kalır);
+    // geriye 7 tavan altı şampiyon kalır. Eşitlikle geçirme yok: uygun şampiyon sayısı açıkça sınanır, hiç kalmazsa test kırılır.
+    const eligible = results.map((rows) => rows.filter((row) => !(row.after === CEILING && row.twinAfter === CEILING)));
+    const all = eligible.flat();
+    expect(all.length, 'tavan altı şampiyon sayısı').toBeGreaterThanOrEqual(6);
+    for (const rows of eligible) expect(rows.length, 'dünya başına tavan altı şampiyon').toBeGreaterThanOrEqual(1);
+    for (const rows of eligible) {
+      // Çift maçlı turlar toplam skorla geçildiği için bir şampiyonun kıta galibiyeti yenilgisinden çok olmayabilir
+      // (6 galibiyet 6 yenilgiyle kazanan görüldü); dünya başına karşılaştırma, galibiyetleri en çok fark yaratan şampiyonla yapılır.
+      // Ligde küme düşen şampiyonun itibarı iki oyunda da alt ligin tavanına çekilir (comp/season.ts), karşılaştırma dışında kalır.
+      const champion = rows.reduce((best, row) => (row.edge > best.edge ? row : best));
+      expect(champion.edge).toBeGreaterThan(0);
+      expect(champion.probe).toBeGreaterThan(champion.before);
+      expect(champion.after).toBeGreaterThan(champion.twinAfter);
     }
-    const probe = JSON.parse(JSON.stringify(h)) as GameState;
-    applyEuropeReputation(probe);
-    const flat = JSON.parse(JSON.stringify(twin)) as GameState;
-    applyEuropeReputation(flat);
-    // Çift maçlı turlar toplam skorla geçildiği için bir şampiyonun kıta galibiyeti yenilgisinden çok olmayabilir
-    // (6 galibiyet 6 yenilgiyle kazanan görüldü); karşılaştırma, galibiyetleri en çok fark yaratan şampiyonla yapılır.
-    // Ligde küme düşen şampiyonun itibarı iki oyunda da alt ligin tavanına çekilir (comp/season.ts), karşılaştırma dışında kalır.
-    const winners = h.cups.filter((x) => x.nation < 0).map((x) => x.winner);
-    const edge = (club: number) => probe.clubs[club]!.rep - flat.clubs[club]!.rep;
-    const before = winners.map((club) => h.clubs[club]!.rep);
-    const comp = winners.map((club) => h.clubs[club]!.comp);
-    playUntilSeason(h, 2027);
-    playUntilSeason(twin, 2027);
-    const stayed = winners.filter((club, i) => h.clubs[club]!.comp === comp[i] && twin.clubs[club]!.comp === comp[i]);
-    const champion = stayed.reduce((best, club) => (edge(club) > edge(best) ? club : best));
-    expect(edge(champion)).toBeGreaterThan(0);
-    expect(probe.clubs[champion]!.rep).toBeGreaterThan(before[winners.indexOf(champion)]!);
-    expect(h.clubs[champion]!.rep).toBeGreaterThan(twin.clubs[champion]!.rep);
+    // Hiçbir tavan altı şampiyonun itibarı, galibiyetleri sayılan oyunda ikizinden düşük olmaz; en az üçünde kesin yüksektir.
+    for (const row of all) expect(row.after, `kulüp ${row.club}`).toBeGreaterThanOrEqual(row.twinAfter);
+    expect(all.filter((row) => row.after > row.twinAfter).length).toBeGreaterThanOrEqual(3);
     expect(h.archive[0]!.cups.filter((x) => x.nation < 0)).toHaveLength(3);
   }, 240000);
 

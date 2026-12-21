@@ -3,16 +3,67 @@
  * (önce fiziksel özelliklerde) geriler. Değişim özellik düzeyindedir; CA özelliklerden yeniden hesaplanır.
  */
 
-import { BALANCE } from '../balance';
-import { ageOn, type Day } from '../core/gameDate';
+import { BALANCE as BALANCE_i } from '../balance';
+import { ageOn as ageOn_i, type Day } from '../core/gameDate';
+import { dataEpoch as dataEpoch_i } from '../core/dataEpoch';
 import type { Rng } from '../core/rng';
-import { A, ATTR_COUNT, ATTR_GROUP_OF, ATTR_MAX, ATTR_MIN, H, P, POS_LINE, POS_NATURAL, POS_WEIGHTS } from '../model/attrs';
+import { A as A_i, ATTR_COUNT as ATTR_COUNT_i, ATTR_GROUP_OF as ATTR_GROUP_OF_i, ATTR_MAX as ATTR_MAX_i, ATTR_MIN as ATTR_MIN_i, H as H_i, P as P_i, POS_LINE as POS_LINE_i, POS_NATURAL as POS_NATURAL_i, POS_WEIGHTS as POS_WEIGHTS_i } from '../model/attrs';
 import type { Player } from '../model/state';
-import { bestPosition, computeCa } from './rating';
-import { growthFactor } from './personality';
+import { bestPosition as bestPosition_i, computeCa as computeCa_i, touchRatings as touchRatings_i } from './rating';
+import { growthFactor as growthFactor_i } from './personality';
+import { durabilityOf as durabilityOf_i, legacyDev as legacyDev_i, reachOf as reachOf_i, spurtOf as spurtOf_i, timingOf as timingOf_i } from './devProfile';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const dataEpoch = dataEpoch_i;
+const BALANCE = BALANCE_i;
+const ageOn = ageOn_i;
+const A = A_i;
+const ATTR_COUNT = ATTR_COUNT_i;
+const ATTR_GROUP_OF = ATTR_GROUP_OF_i;
+const ATTR_MAX = ATTR_MAX_i;
+const ATTR_MIN = ATTR_MIN_i;
+const H = H_i;
+const P = P_i;
+const POS_LINE = POS_LINE_i;
+const POS_NATURAL = POS_NATURAL_i;
+const POS_WEIGHTS = POS_WEIGHTS_i;
+const bestPosition = bestPosition_i;
+const computeCa = computeCa_i;
+const touchRatings = touchRatings_i;
+const growthFactor = growthFactor_i;
+const durabilityOf = durabilityOf_i;
+const legacyDev = legacyDev_i;
+const reachOf = reachOf_i;
+const spurtOf = spurtOf_i;
+const timingOf = timingOf_i;
 
 const D = BALANCE.develop;
 const T = BALANCE.training;
+const PR = D.profile;
+
+/** Yaş eğrisi ağırlığı: indeks < 0 → 1 (tam hız), eğrinin ötesi → 0. */
+function growthWeight(index: number): number {
+  return index < 0 ? 1 : index < D.growthByAge.length ? D.growthByAge[index]! : 0;
+}
+
+/**
+ * Eğriyi kaydırmak (geç/erken olgunlaşma, mevki) toplam gelişim miktarını değiştirmesin diye hız, kaydırılmış eğrinin 16 yaşından
+ * sonraki alanının kaydırılmamışa oranıyla ölçeklenir: geç olgunlaşan başta yavaş, sonra uzun gelişir; erken olan hızlı ve kısa.
+ * İndeks: kayma + `NORM_OFFSET`.
+ */
+const NORM_OFFSET = 8;
+const NORM: readonly number[] = (() => {
+  const area = (shift: number): number => {
+    let sum = 0;
+    for (let age = 16; age < 70; age++) sum += growthWeight(age - 15 - shift);
+    return sum;
+  };
+  const base = area(0);
+  const out: number[] = [];
+  for (let shift = -NORM_OFFSET; shift <= NORM_OFFSET; shift++) out.push(base / area(shift));
+  return out;
+})();
 
 /** Düşüşte özellik grubunun ağırlığı: fiziksel hızlı, teknik yavaş, zihinsel en yavaş geriler. */
 const DECLINE_WEIGHTS: readonly number[] = (() => {
@@ -77,8 +128,32 @@ export function teamFocusHits(team: number, attr: number): boolean {
   return team <= 3 ? focusGroup(attr) === team : (TOPICS[team - 4]?.includes(attr) ?? false);
 }
 
-function focusedWeights(weights: readonly number[], plan: TrainingPlan): readonly number[] {
+/**
+ * Odaklı ağırlıklar yalnızca (mevki, takım odağı, oyuncu odağı) üçlüsüne ve antrenman katsayılarına bağlıdır; her genç
+ * oyuncunun haftalık gelişiminde yeniden kurulmak yerine üçlü başına bir kez kurulur (saf önbellek; katsayılar değişirse
+ * yenilenir). Dönen dizi yalnızca okunur (`weightedIndex`).
+ */
+const focusCache = new Map<number, readonly number[]>();
+let focusSig = '';
+
+function focusedWeights(pos: number, plan: TrainingPlan): readonly number[] {
+  const weights = POS_WEIGHTS[pos]!;
   if (plan.team === 0 && plan.own === 0) return weights;
+  const sig = `${T.topicFloor}|${T.teamFocus}|${T.playerFocus}`;
+  if (sig !== focusSig) {
+    focusCache.clear();
+    focusSig = sig;
+  }
+  const key = (pos * 64 + plan.team) * 64 + plan.own;
+  let hit = focusCache.get(key);
+  if (hit === undefined) {
+    hit = buildFocusedWeights(weights, plan);
+    focusCache.set(key, hit);
+  }
+  return hit;
+}
+
+function buildFocusedWeights(weights: readonly number[], plan: TrainingPlan): readonly number[] {
   // Konu çalışması, saha oyuncusunun mevkisinde ağırlığı olmayan özelliği de (ör. duran top) çalıştırır.
   const floor = plan.team >= 4 && weights[A.reflexes] === 0 ? T.topicFloor : 0;
   return weights.map((w, i) => {
@@ -105,6 +180,7 @@ export function retrainPlayer(rng: Rng, p: Player, today: Day): boolean {
   const versatility = 0.7 + (0.6 * p.hidden[H.versatility]!) / 20;
   if (rng.float() >= T.retrainChance * byAge * sameLine * versatility) return false;
   p.pos[target]!++;
+  dataEpoch.n++;
   if (p.pos[target]! < POS_NATURAL) return false;
   p.retrain = -1;
   p.ca = computeCa(p.attrs, p.pos);
@@ -120,23 +196,49 @@ export function developPlayer(rng: Rng, p: Player, today: Day, training: number,
   const age = ageOn(p.birth, today);
   const pos = bestPosition(p.attrs, p.pos);
   const keeper = pos === P.GK;
+  // Gizli gelişim profili (V8): olgunlaşma zamanı, ulaşma eğilimi ve yıllık sıçrama. Yoksa kimlikten sabit türetilir.
+  let dev = p.dev;
+  if (dev === undefined) {
+    dev = legacyDev(p.id);
+    p.dev = dev;
+  }
+  const timing = timingOf(dev);
+  const shift = timing + PR.lineGrow[pos]!;
   let growth = 0;
-  const ageIndex = age - 15 - (keeper ? 1 : 0);
+  const ageIndex = age - 15 - shift;
   if (p.ca < p.pa && ageIndex < D.growthByAge.length) {
-    const byAge = D.growthByAge[Math.max(0, ageIndex)]!;
+    const byAge = growthWeight(ageIndex) * NORM[Math.max(-NORM_OFFSET, Math.min(NORM_OFFSET, shift)) + NORM_OFFSET]!;
     const professionalism = 0.75 + p.hidden[H.professionalism]! / 40;
     const playing = 0.7 + (0.6 * p.sharp) / 100;
     const facility = training > 0 ? 0.85 + 0.03 * training : 0.6;
+    // Genç oyuncuda yıllık sıçrama (gelişim bir yıl duraklar, bir yıl atılır) ve son maç puanlarının etkisi.
+    const spurt = age <= PR.spurtAge ? spurtOf(dev, Math.floor(today / 365)) : 1;
+    let form = 1;
+    if (age <= PR.formAge && p.form.length >= PR.formMin) {
+      let sum = 0;
+      for (const v of p.form) sum += v;
+      const z = (sum / p.form.length - PR.formPivot) / PR.formSpan;
+      form = 1 + PR.formGain * (z < -1 ? -1 : z > 1 ? 1 : z);
+    }
+    // Sakatlıkta antrenman kısıtlıdır: uzun sakatlıkta gelişim belirgin yavaşlar.
+    let hurt = 1;
+    if (p.injury !== null) {
+      const left = p.injury.until - today;
+      hurt = left >= 60 ? PR.injured[0]! : left >= 21 ? PR.injured[1]! : PR.injured[2]!;
+    }
     // Kişilik (V3): gençken hırs, yeni ülkedeki alışma döneminde adaptasyon (`settle` kalan alışma payı 0..1).
-    growth = D.growthRate * (p.pa - p.ca) * byAge * professionalism * playing * facility * plan.rate * growthFactor(p, age, settle);
+    growth = D.growthRate * (p.pa - p.ca) * byAge * professionalism * playing * facility * plan.rate * growthFactor(p, age, settle)
+      * reachOf(dev) * spurt * form * hurt;
   }
-  const declineStart = D.declineAge + (keeper ? D.keeperAgeShift : 0);
-  const decline = age >= declineStart ? (age - declineStart + 1) * D.declineRate : 0;
+  // Düşüş: kaleci, stoper ve defansif orta saha geç; kanat ve kanat bek erken; erken olgunlaşan erken düşer, geç olgunlaşan geç.
+  const declineStart = D.declineAge + (keeper ? D.keeperAgeShift : 0) + PR.lineDecline[pos]!
+    + (timing < 0 ? PR.earlyDecline * timing : PR.lateDecline * timing);
+  const decline = age >= declineStart ? (age - declineStart + 1) * D.declineRate * durabilityOf(dev) : 0;
 
   let changed = false;
   const up = times(rng, growth / D.caPerPoint);
   if (up > 0) {
-    const weights = focusedWeights(POS_WEIGHTS[pos]!, plan);
+    const weights = focusedWeights(pos, plan);
     for (let n = 0; n < up; n++) {
       const i = rng.weightedIndex(weights);
       if (p.attrs[i]! < ATTR_MAX) {
@@ -156,10 +258,24 @@ export function developPlayer(rng: Rng, p: Player, today: Day, training: number,
       }
     }
   }
-  if (!changed) return false;
+  const trend = p.trend ?? 0;
+  if (!changed) {
+    if (trend !== 0) {
+      const decayed = ((trend * PR.trendKeep) / (PR.trendKeep + 1)) | 0;
+      if (decayed === 0) delete p.trend;
+      else p.trend = decayed;
+    }
+    return false;
+  }
+  // Özellikler yerinde değişti: önbellekteki mevki puanı satırı bir sonraki kullanımda yeniden doğrulanır.
+  touchRatings(p.attrs);
   const before = p.ca;
   p.ca = computeCa(p.attrs, p.pos);
   if (p.ca > p.pa) p.pa = p.ca;
+  // Gözlenebilir gelişim eğilimi: son bir yıl CA kazancı ×10 (kayan, haftalık sönümlü).
+  const next = (((trend * PR.trendKeep) / (PR.trendKeep + 1)) | 0) + (p.ca - before) * 10;
+  if (next === 0) delete p.trend;
+  else if (next !== trend) p.trend = next;
   return p.ca !== before;
 }
 

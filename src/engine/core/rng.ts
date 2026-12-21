@@ -6,7 +6,12 @@
  * bir akışa yeni çağrı eklemek diğer akışların ürettiği sayıları değiştirmez.
  */
 
-import { fnv1a32, hash128 } from './hash';
+import { fnv1a32 as fnv1a32_i, hash128 as hash128_i } from './hash';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const fnv1a32 = fnv1a32_i;
+const hash128 = hash128_i;
 
 export type RngState = readonly [number, number, number, number];
 
@@ -18,6 +23,11 @@ const SQRT_2 = 1.4142135623730951;
 /** Metin tohumunu 128 bit üreteç durumuna çevirir. */
 export function seedFromString(text: string): RngState {
   return hash128(text);
+}
+
+/** `Rng.below` için ret sınırı. */
+export function rejectLimit(span: number): number {
+  return TWO_POW_32 - (TWO_POW_32 % span);
 }
 
 export class Rng {
@@ -82,6 +92,16 @@ export class Rng {
     let x = this.u32();
     while (x >= limit) x = this.u32();
     return min + (x % span);
+  }
+
+  /**
+   * `int(0, span - 1)` ile aynı değer ve aynı akış tüketimi; sıcak örnekleme döngüleri için doğrulamasız ve `limit`
+   * (= 2^32 − 2^32 mod span, `rejectLimit(span)`) dışarıda bir kez hesaplanmış. `span` 1..2^32 aralığında tam sayı olmalıdır.
+   */
+  below(span: number, limit: number): number {
+    let x = this.u32();
+    while (x >= limit) x = this.u32();
+    return x % span;
   }
 
   /** [min, max) aralığında kesir. */

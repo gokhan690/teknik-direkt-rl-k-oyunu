@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { currentLocale } from '../i18n/format';
-import type { ClubRef, TeamStats } from '../../engine';
+import type { ClubRef, KeeperLineView, TeamStats } from '../../engine';
 import { ClubBadge } from './badges';
 
 /** Skor tabelası: iki kulüp, skor ve altında durum satırı. */
@@ -64,5 +64,30 @@ export function StatCompare({ stats }: { stats: readonly [TeamStats, TeamStats] 
         </div>
       ))}
     </div>
+  );
+}
+
+/** Kalecilerin maç satırı (V4.1 M2b): iki kalecinin çıkış, yüksek top, karşı karşıya, dağıtım ve hızlı oyuna sokması. */
+export function KeeperCompare({ keeper }: { keeper: readonly [KeeperLineView, KeeperLineView] }) {
+  const { t } = useTranslation();
+  const [h, a] = keeper;
+  const rows: [string, string, string][] = [
+    ['out', `${h.outWon}/${h.out}`, `${a.outWon}/${a.out}`],
+    ['air', `${h.claim}/${h.punch}/${h.miss}`, `${a.claim}/${a.punch}/${a.miss}`],
+    ['one', `${h.oneSaved}/${h.oneFaced}`, `${a.oneSaved}/${a.oneFaced}`],
+    ['dist', `${h.short}/${h.long}`, `${a.short}/${a.long}`],
+    ['quick', `${h.quick}`, `${a.quick}`],
+  ];
+  return (
+    <section className="flex flex-col gap-2 px-3 pb-3" data-testid="match-keeper">
+      <h3 className="text-[12px] font-semibold tracking-wide text-muted uppercase">{t('matchStat.keeper.title')}</h3>
+      {rows.map(([key, home, away]) => (
+        <div key={key} className="flex items-center gap-2 text-[14px]" data-testid={`match-keeper-${key}`}>
+          <span className="w-16 shrink-0 font-semibold tabular-nums">{home}</span>
+          <span className="min-w-0 flex-1 text-center text-[12px] leading-tight text-muted">{t(`matchStat.keeper.${key}`)}</span>
+          <span className="w-16 shrink-0 text-right font-semibold tabular-nums">{away}</span>
+        </div>
+      ))}
+    </section>
   );
 }

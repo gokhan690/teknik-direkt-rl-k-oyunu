@@ -3,7 +3,7 @@ import { DEFAULT_PACK } from '../datapack/defaultPack';
 import type { DataPack, PackSquadPlayer, PackTeam } from '../datapack/schema';
 import type { GameState, Player } from '../model/state';
 import { createGame } from '../sim/newGame';
-import { askingBreakdown } from '../transfer/market';
+import { sellerStance } from '../transfer/pricing';
 import { isExternalLoan } from '../transfer/owner';
 import { askView } from './price';
 import { playerDataView } from './data';
@@ -42,12 +42,13 @@ describe('oyuncu ekranı: istenen bedelin dökümü', () => {
         continue;
       }
       const view = askView(g, p)!;
-      const ask = askingBreakdown(g, p);
       expect(view.value).toBe(p.value);
-      // Satıcının yedek payı yoksa görünen bedel motorun istediği bedeldir.
-      if (!view.parts.some((x) => x.key === 'cover') && view.notForSale === null) expect(view.price).toBe(ask.price);
+      // Görünen bedel, satıcının kullanıcıya açılış talebidir (motorun teklif yanıtında kullandığı modelin aynısı).
+      expect(view.price).toBe(sellerStance(g, p, g.clubs[g.user.clubId]!)!.opening);
+      expect(view.band[0]).toBeLessThanOrEqual(view.value);
+      expect(view.band[1]).toBeGreaterThanOrEqual(view.value);
       const product = view.parts.reduce((m, x) => m * x.factor, view.value);
-      // roundMoney en fazla birim adımının yarısı kadar yuvarlar (≤%2,5); yedek payında iki yuvarlama olur.
+      // roundMoney en fazla birim adımının yarısı kadar yuvarlar (≤%2,5).
       expect(Math.abs(product - view.price) / Math.max(1, view.price)).toBeLessThanOrEqual(0.051);
       if (++checked >= 200) break;
     }
@@ -66,7 +67,9 @@ describe('açıklanan ücret ve oyundaki bütçe maliyeti ayrı gösterilir', ()
     const g = createGame({ seed: 'ucret', managerName: 'Test', clubId: 0, pack: packWith(false) });
     const p = byKey(g, 'tr:ucretli');
     expect(p.contract!.wage).toBe(20_000);
-    expect(playerDataView(p, g)!.dealWage).toEqual({ applied: true, weekly: 20_000, inForce: true, season: 2026, disclosed: 52_000_000 });
+    expect(playerDataView(p, g)!.dealWage).toMatchObject({ applied: true, weekly: 20_000, inForce: true, season: 2026, disclosed: 52_000_000 });
+    // Brüt ama lira: kurla çevrildi, kesin brüt (avro) değil (V4.1 W2).
+    expect(playerDataView(p, g)!.dealWage!.basis).toMatchObject({ kind: 'converted', converted: true, exactGross: false, estimate: true });
   });
 
   it('net açıklanan ya da kuru bilinmeyen ücret küçültülmez; oyundaki ücret ayrı tahmin olarak işaretlenir', () => {
@@ -76,7 +79,8 @@ describe('açıklanan ücret ve oyundaki bütçe maliyeti ayrı gösterilir', ()
       const view = playerDataView(p, g)!;
       // Açıklanan tutar olduğu gibi (para birimi ve net/brüt bilgisiyle) kalır.
       expect(view.deal).toMatchObject({ wage: 52_000_000, cur, net });
-      expect(view.dealWage).toEqual({ applied: false, weekly: p.contract!.wage, inForce: true, season: 2026, disclosed: 52_000_000 });
+      expect(view.dealWage).toMatchObject({ applied: false, weekly: p.contract!.wage, inForce: true, season: 2026, disclosed: 52_000_000 });
+      expect(view.dealWage!.basis.estimate).toBe(true);
     }
   });
 });

@@ -54,7 +54,7 @@ export function Sheet({ open, title, onClose, children }: SheetProps) {
             type="button"
             aria-label={t('common.close')}
             onClick={onClose}
-            className="flex size-11 items-center justify-center rounded-full text-muted active:bg-surface-2"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted active:bg-surface-2"
           >
             <CloseIcon />
           </button>

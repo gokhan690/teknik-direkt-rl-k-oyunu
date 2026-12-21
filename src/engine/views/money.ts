@@ -11,8 +11,9 @@ import { careerGoal } from '../transfer/choice';
 import { installmentTotals } from '../transfer/deal';
 import { isWindowOpen, loansIn } from '../transfer/market';
 import { replacementReadiness } from '../transfer/readiness';
+import { PRICE_REASONS, type PriceReason } from '../transfer/pricing';
 import { findPlayer } from '../world/lookup';
-import { clubRefById, dateView, fullName, playerRow, toOverall, type ClubRef, type DateView, type PlayerRow } from './common';
+import { clubRefById, dateView, fullName, joinName, playerRow, toOverall, type ClubRef, type DateView, type PlayerRow } from './common';
 import { knownOf } from './fog';
 
 const F = BALANCE.finance;
@@ -70,6 +71,19 @@ export interface OfferView {
    * (şüpheli sonuçta dönemin son günlerinde ikinci muayeneye vakit kalmaz). Muayene aşamasında değilse null.
    */
   medical: { result: number; passes: boolean } | null;
+  /**
+   * V4 fiyat modeli (giden bonservis teklifinde): satıcının yanıt anındaki açılış talebi ve gerekçe anahtarları (nakit
+   * ihtiyacı, yedek yok, son gün, başka talip, oyuncu ayrılmak istiyor, doğrudan rakip…). Gizli kabul sınırı yoktur.
+   * Satıcı henüz yanıtlamadıysa null / boş.
+   */
+  ask: number | null;
+  why: PriceReason[];
+  /**
+   * Kullanıcının alımında şartlar uzlaşınca yapılan sağlık muayenesinin raporu (D10.2), karar bekliyorsa: `finding`
+   * 1 hafif bulgu, 2 ciddi bulgu, 3 kaldı; `flags` MED_FLAG bitleri (1 sakat, 2 yakın geçmişte sakatlık, 4 sakatlığa yatkın görünüm,
+   * 8 yaş yıpranması); `share` bedelin forma başı ödemeye çevrilecek payı (yüzde); `restructured` bu yol denendi.
+   */
+  report: { finding: number; flags: number; share: number; restructured: boolean } | null;
 }
 
 export interface TransferRecordView extends Omit<TransferRecord, 'from' | 'to' | 'day'> {
@@ -94,6 +108,37 @@ export interface OffersView {
   maxLoansIn: number;
   /** Bu sezonun bedelli ve kullanıcıyı ilgilendiren işlemleri, yeniden eskiye. */
   history: TransferRecordView[];
+  /** Planlı geçişler (V4): anlaşıldı, katılış günü gelmedi. Önce kullanıcının kulübününkiler, sonra katılış gününe göre. */
+  planned: PlannedMoveView[];
+}
+
+/**
+ * Planlı geçişin üç ayrı günü vardır: anlaşma (`agreed`), kulübe katılış (`join`) ve oynama hakkı (`eligible`).
+ * Oyuncu katılış gününe kadar eski kulübünün oyuncusudur; para ve sözleşme o gün işler.
+ */
+export interface PlannedMoveView {
+  id: number;
+  player: number;
+  name: string;
+  ovr: number;
+  from: ClubRef | null;
+  to: ClubRef;
+  kind: 'transfer' | 'loan';
+  agreed: DateView;
+  join: DateView;
+  eligible: DateView;
+  /** Oynama hakkı katılıştan sonra başlıyor. */
+  eligibleLater: boolean;
+  /** Bedel; katılış günü piyasa değerinden hesaplanacaksa (kaynakta bedel yok) null. */
+  fee: number | null;
+  /** Gün ya da bedel kaynakta yok: tahmin. */
+  est: boolean;
+  /** 0 oyun içinde anlaşıldı, 1 gerçek takvimden. */
+  origin: number;
+  /** Kullanıcının kulübüne göre yön: 1 geliyor, 2 gidiyor, 0 ilgisiz. */
+  side: number;
+  /** Kullanıcının oyun içinde anlaştığı alım: katılış gününe kadar vazgeçilebilir (ayrılan bütçe geri döner). */
+  cancellable: boolean;
 }
 
 function coverView(state: GameState, offer: Offer): CoverView | null {
@@ -114,7 +159,7 @@ function offerView(state: GameState, offer: Offer, outgoing: boolean): OfferView
   if (!p) return null;
   const row = playerRow(state, p);
   return {
-    id: offer.id, player: p.id, playerName: `${p.first} ${p.last}`, ovr: row.ovr,
+    id: offer.id, player: p.id, playerName: joinName(p.first, p.last), ovr: row.ovr,
     club: clubRefById(state, outgoing ? offer.to : offer.from), kind: offer.kind, terms: { ...offer.terms },
     counter: offer.counter ? { ...offer.counter } : null, total: offer.terms.fee + offer.terms.later, rounds: offer.rounds,
     contract: offer.contract ? { ...offer.contract } : null,
@@ -123,10 +168,18 @@ function offerView(state: GameState, offer: Offer, outgoing: boolean): OfferView
     rivals: outgoing ? offer.rivals.map((r) => clubRefById(state, r.club)).filter((c): c is ClubRef => c !== null) : [],
     goal: outgoing && knownOf(state, p) >= BALANCE.scouting.knownLeague ? careerGoal(state, p) : -1,
     cover: outgoing ? null : coverView(state, offer),
+    ask: outgoing && offer.ask !== undefined ? offer.ask : null,
+    why: outgoing && offer.why ? offer.why.map((i) => PRICE_REASONS[i]).filter((k): k is PriceReason => k !== undefined) : [],
     medical:
       (offer.kind === 'transfer' || offer.kind === 'loan') && p.clubId !== null && (outgoing ? offer.status === 'agreed' : offer.status === 'pending')
         ? { result: medicalOf(state, p), passes: medicalPasses(state, p) }
         : null,
+    report: outgoing && offer.med
+      ? {
+        finding: offer.med[0]!, flags: offer.med[1]!, restructured: offer.med[2] === 1,
+        share: Math.round(BALANCE.transfer.medicalUser.restructure[Math.max(1, Math.min(3, offer.med[0]!)) - 1]! * 100),
+      }
+      : null,
   };
 }
 
@@ -178,7 +231,32 @@ export function offersView(state: GameState): OffersView {
     loansIn: loansIn(state, club),
     maxLoansIn: BALANCE.transfer.loansIn,
     history,
+    planned: plannedView(state),
   };
+}
+
+const PLANNED_SHOWN = 40;
+
+function plannedView(state: GameState): PlannedMoveView[] {
+  const user = state.user.clubId;
+  const rows: PlannedMoveView[] = [];
+  const moves = [...state.transfers.moves].sort((a, b) => {
+    const mine = (m: typeof a) => (m.to === user || m.from === user ? 0 : 1);
+    return mine(a) - mine(b) || a.join - b.join || a.id - b.id;
+  });
+  for (const m of moves) {
+    if (rows.length >= PLANNED_SHOWN) break;
+    const p = findPlayer(state, m.player);
+    const to = clubRefById(state, m.to);
+    if (!p || !to) continue;
+    rows.push({
+      id: m.id, player: p.id, name: joinName(p.first, p.last), ovr: playerRow(state, p).ovr, from: clubRefById(state, m.from), to, kind: m.kind,
+      agreed: dateView(m.agreed), join: dateView(m.join), eligible: dateView(m.eligible), eligibleLater: m.eligible > m.join,
+      fee: m.feeAtJoin ? null : m.deal.fee + m.deal.later, est: m.est, origin: m.origin, side: m.to === user ? 1 : m.from === user ? 2 : 0,
+      cancellable: m.to === user && m.origin === 0,
+    });
+  }
+  return rows;
 }
 
 export interface FinanceView {

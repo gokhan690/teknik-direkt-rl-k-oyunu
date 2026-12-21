@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Model okur çıktısı (oyuncu başına bir JSON satırı)",
+  "type": "object",
+  "required": ["key", "habits", "traits", "flag", "note"],
+  "properties": {
+    "key": { "type": "string", "description": "Girdideki key, aynen." },
+    "habits": {
+      "type": "array", "maxItems": 4,
+      "items": {
+        "type": "object", "required": ["h", "conf", "src"],
+        "properties": {
+          "h": { "$ref": "#/$defs/alisanlik" },
+          "conf": { "enum": [2, 3] },
+          "src": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["lang", "revid"], "properties": { "lang": { "type": "string" }, "revid": { "type": "integer" } } }, "description": "Yalnız girdide verilen (lang, revid) çiftleri." }
+        }
+      }
+    },
+    "arch": { "enum": ["runnerStriker", "linkStriker", "invertedWinger", "touchlineWinger", "invertedFullback", "overlappingFullback", "sweeperKeeper", "lineKeeper", null] },
+    "traits": { "type": "object", "required": ["plus", "minus"], "properties": { "plus": { "type": "array", "items": { "type": "string" } }, "minus": { "type": "array", "items": { "type": "string" } } } },
+    "role": { "type": "string" },
+    "flag": { "enum": [null, "identityDoubt", "positionOnly", "historic"] },
+    "note": { "type": "string", "description": "En çok 15 sözcük, İngilizce kısa özet; metinden cümle kopyalanmaz, ad yazılmaz." }
+  },
+  "$defs": {
+    "alisanlik": { "type": "string", "description": "oyun-sozlugu.v1.json `alisanliklar` listesindeki 36 anahtardan biri." }
+  },
+  "not": "Şema biçimi tanımlar; alışkanlık/özellik sözlükleri, çelişkiler, kaleci ve arketip kuralları `model-dogrula` ile (oyun-sozlugu.v1.json) denetlenir."
+}

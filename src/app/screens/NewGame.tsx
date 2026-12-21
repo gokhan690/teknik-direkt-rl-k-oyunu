@@ -1,12 +1,16 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import type { ClubChoice, WorldPreview } from '../../engine';
+import type { CensusView, ClubChoice, WorldPreview } from '../../engine';
+import type { LocalLayerError, LocalLayerInfo, StartVariant } from '../../worker/protocol';
+import { cupName } from '../i18n/cup';
 import { formatMoney, formatNumber } from '../i18n/format';
 import { usePrefs } from '../store/prefs';
 import { useGame } from '../store';
 import { ClubBadge, Stars } from '../ui/badges';
 import { Button } from '../ui/Button';
+import { CensusBox } from '../ui/CensusBox';
 import { CheckRow } from '../ui/CheckRow';
 import { Screen } from '../ui/Screen';
 import { Sheet } from '../ui/Sheet';
@@ -15,6 +19,15 @@ import { Segment } from '../ui/Tabs';
 /** Bir ülkenin oyundaki yeri: kapalı, yalnız kıta kupası rakibi (hafif model), hızlı sonuç, tam motor. */
 type LeagueMode = 'off' | 'cups' | 'quick' | 'full';
 const MODES = ['off', 'cups', 'quick', 'full'] as const;
+
+/** Yerel katman ret uyarısı: bilinen neden kodu için özel metin, değilse genel metin (+ kod). Oyuncu alanı özet kimliğidir, ad değil. */
+const LAYER_REASONS = new Set(['sure', 'kip-uyusmuyor']);
+function layerErrorText(t: TFunction, kip: 'temmuz' | 'guncel', err: LocalLayerError): string {
+  const key = LAYER_REASONS.has(err.neden) ? err.neden : 'other';
+  const kipLabel = t(kip === 'guncel' ? 'newGame.startCurrent' : 'newGame.startJuly');
+  const who = err.oyuncu ? t('newGame.layerError.player', { player: err.oyuncu }) : '';
+  return t(`newGame.layerError.${key}`, { kip: kipLabel, code: err.neden, who });
+}
 
 const MAX_NAME = 24;
 const MAX_SEED = 32;
@@ -63,7 +76,14 @@ export function NewGame() {
   const [worldOpen, setWorldOpen] = useState(false);
   /** Kıta havuzu (ligi olmayan Avrupa ülkelerinin kupa kulüpleri) açık mı. */
   const [pool, setPool] = useState(true);
+  const [realCalendar, setRealCalendar] = useState(false);
   const [outcome, setOutcome] = useState<WorldOutcome | null>(null);
+  /** Seçilen dünyanın sayımı (motorun `worldCensus`'u, Worker'da kurulan dünyadan); hesaplanırken 'loading'. */
+  const [census, setCensus] = useState<CensusView | 'loading' | null>(null);
+  // Yerel kalibrasyon katmanı (yalnız geliştirme derlemesi, açık bayrakla): üretimde ikisi de false, seçici görünmez.
+  const [layers, setLayers] = useState<LocalLayerInfo>({ temmuz: false, guncel: false });
+  const [start, setStart] = useState<StartVariant>('temmuz');
+  const [censusOpen, setCensusOpen] = useState(false);
   const nameId = useId();
   const seedId = useId();
   const formId = useId();
@@ -82,6 +102,18 @@ export function NewGame() {
       setPool(true);
     }
   };
+
+  useEffect(() => {
+    let stale = false;
+    void cmd('localLayers', {}, { quiet: true }).then((info) => {
+      if (stale || !info) return;
+      setLayers(info);
+      if (!info.guncel) setStart('temmuz');
+    });
+    return () => {
+      stale = true;
+    };
+  }, [cmd]);
 
   // Dünya seçiminin sonucu her değişiklikte motordan yeniden hesaplanır (kulüp sayısı, kıta kupalarının biçimi).
   useEffect(() => {
@@ -103,6 +135,36 @@ export function NewGame() {
     };
   }, [clubs, clubId, nation, modes, pool, pack, cmd]);
 
+  // Dünya sayımı (V4 A1): seçilen kulüp ve dünya seçenekleriyle Worker'da dünya kurulur ve oyundaki veri ekranının
+  // sayımıyla sayılır. Kurulum (altı ülke + kıta havuzu) bir saniyeye yaklaşabildiği için ekranı bekletmez: seçim
+  // durulunca istenir, sonuç gelene dek "hesaplanıyor" görünür, bayatlayan yanıt atılır.
+  useEffect(() => {
+    if (clubs === null || clubId === null) {
+      setCensus(null);
+      return;
+    }
+    let stale = false;
+    setCensus('loading');
+    const own = clubs.find((c) => c.id === clubId)!.nation;
+    const all = [...new Set(clubs.map((c) => c.nation))];
+    const modeOf = (n: number): LeagueMode => (n === own ? 'full' : (modes[n] ?? 'quick'));
+    const args = {
+      seed, clubId, pack, light: pool, realCalendar,
+      nations: all.filter((n) => modeOf(n) === 'quick' || modeOf(n) === 'full'),
+      active: all.filter((n) => modeOf(n) === 'full'),
+      background: all.filter((n) => modeOf(n) === 'cups'),
+    };
+    const timer = setTimeout(() => {
+      void cmd('previewCensus', args, { quiet: true }).then((view) => {
+        if (!stale) setCensus(view ?? null);
+      });
+    }, 300);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [clubs, clubId, modes, pool, realCalendar, seed, pack, cmd]);
+
   const onStart = async () => {
     if (clubId === null || clubs === null) return;
     const own = clubs.find((c) => c.id === clubId)!.nation;
@@ -111,7 +173,7 @@ export function NewGame() {
     const loaded = all.filter((n) => modeOf(n) === 'quick' || modeOf(n) === 'full');
     const active = all.filter((n) => modeOf(n) === 'full');
     const background = all.filter((n) => modeOf(n) === 'cups');
-    if (await newGame(seed, name, clubId, loaded, active, pack, background, pool)) {
+    if (await newGame(seed, name, clubId, loaded, active, pack, background, pool, realCalendar, layers.guncel ? start : undefined)) {
       // Kayıtların tarayıcı tarafından kendiliğinden silinmemesi için kalıcı depolama istenir.
       void navigator.storage?.persist?.();
       navigate('/game', { replace: true });
@@ -151,6 +213,31 @@ export function NewGame() {
         }
       >
         <p className="mb-3 text-sm text-muted">{t('newGame.pickHint')}</p>
+        {(layers.guncel || layers.temmuz) && (
+          <div className="mb-3" data-testid="start-variants">
+            {layers.guncel && (
+              <Segment
+                label={t('newGame.startVariant')}
+                value={start}
+                onChange={setStart}
+                options={[{ value: 'temmuz', label: t('newGame.startJuly') }, { value: 'guncel', label: t('newGame.startCurrent') }]}
+                testId="start-variant"
+              />
+            )}
+            {(start === 'guncel' || layers.temmuz) && (
+              <p className="mt-1.5 text-[13px] leading-snug text-muted" data-testid="start-variant-hint">
+                {t(start === 'guncel' ? 'newGame.startCurrentHint' : 'newGame.startLocalHint')}
+              </p>
+            )}
+          </div>
+        )}
+        {([['temmuz', layers.temmuzHata], ['guncel', layers.guncelHata]] as const).map(([kip, err]) =>
+          err ? (
+            <p key={kip} className="mb-3 break-words rounded-md border border-warn/40 px-3 py-2 text-[13px] leading-snug text-warn" role="alert" data-testid={`layer-error-${kip}`}>
+              {layerErrorText(t, kip, err)}
+            </p>
+          ) : null,
+        )}
         {nations.length > 1 && (
           <>
             <div className="mb-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label={t('newGame.nation')} data-testid="nation-choices">
@@ -180,7 +267,7 @@ export function NewGame() {
                     <ul className="mt-1 text-muted">
                       {current.cups.map((cup, i) => (
                         <li key={CONT_KINDS[i]} data-testid="world-cup">
-                          {t(cup.ties > 0 ? 'newGame.worldCupQual' : 'newGame.worldCup', { name: t(`cup.name.${CONT_KINDS[i]!}`), teams: cup.teams, matches: cup.matches, ties: cup.ties })}
+                          {t(cup.ties > 0 ? 'newGame.worldCupQual' : 'newGame.worldCup', { name: cupName(t, { kind: CONT_KINDS[i]!, nationName: '' }), teams: cup.teams, matches: cup.matches, ties: cup.ties })}
                         </li>
                       ))}
                     </ul>
@@ -195,6 +282,12 @@ export function NewGame() {
                     <p className="text-[13px] leading-snug text-muted">{t('newGame.worldPoolHint')}</p>
                   </div>
                 )}
+                <div>
+                  <CheckRow checked={realCalendar} onChange={setRealCalendar} testId="world-real-calendar">
+                    {t('newGame.realCalendar')}
+                  </CheckRow>
+                  <p className="text-[13px] leading-snug text-muted">{t('newGame.realCalendarHint')}</p>
+                </div>
                 {nations.map((n) => (
                   <div key={n.id} data-testid="world-nation">
                     <p className="mb-1 text-[14px]">
@@ -242,6 +335,30 @@ export function NewGame() {
             </Sheet>
           </>
         )}
+        <div className="mb-4 rounded-xl border border-line bg-surface px-3 py-2" data-testid="new-census">
+          <p className="text-sm font-semibold text-muted">{t('club.data.census.title')}</p>
+          {census === null && <p className="text-[13px] leading-snug text-muted" data-testid="new-census-hint">{t('newGame.census.pickClub')}</p>}
+          {census === 'loading' && <p className="text-[13px] leading-snug text-muted" data-testid="new-census-loading">{t('newGame.census.loading')}</p>}
+          {census !== null && census !== 'loading' && (
+            <div className="flex items-center gap-2">
+              <p className="min-w-0 flex-1 text-[13px] leading-snug" data-testid="new-census-summary">
+                {t('newGame.census.summary', { inWorld: formatNumber(census.inWorld), pack: formatNumber(census.pack), total: formatNumber(census.total) })}
+              </p>
+              <Button className="min-h-11 shrink-0" onClick={() => setCensusOpen(true)} data-testid="new-census-open">
+                {t('newGame.census.open')}
+              </Button>
+            </div>
+          )}
+        </div>
+        <Sheet open={censusOpen && census !== null && census !== 'loading'} title={t('club.data.census.title')} onClose={() => setCensusOpen(false)}>
+          <div className="flex flex-col gap-3 pb-2" data-testid="new-census-box">
+            <p className="text-[13px] leading-snug text-muted">{t('newGame.census.hint')}</p>
+            {census !== null && census !== 'loading' && <CensusBox census={census} />}
+            <Button variant="primary" block className="h-12" onClick={() => setCensusOpen(false)} data-testid="new-census-done">
+              {t('common.close')}
+            </Button>
+          </div>
+        </Sheet>
         {tiers.map((tier) => {
           const list = inNation.filter((c) => c.tier === tier).sort((a, b) => b.rep - a.rep || a.id - b.id);
           return (

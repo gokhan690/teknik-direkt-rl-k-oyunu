@@ -11,7 +11,8 @@
 
 import { clockMinute } from './clock';
 import { defensiveLine, slotSpot } from './spots';
-import { ENTRY, EV, OUTCOME, type MatchEvent, type MatchState } from './types';
+import type { Tactic } from '../model/state';
+import { ENTRY, EV, OUTCOME, TC, TC_DIALS, type MatchEvent, type MatchState } from './types';
 
 /**
  * Maçın o anki dakikası ve uzatma dakikası (olay kaydındaki `m` / `a` ile aynı hesap). Uzatma devrelerinde
@@ -175,6 +176,46 @@ export function traceDuel(ms: MatchState, target: number, marker: number): void 
   const hm = idOf(ms, 1 - ms.side, marker);
   if (h >= 0) ev.h = h;
   if (hm >= 0) ev.hm = hm;
+}
+
+/** Bir özette en çok bu kadar değişiklik tutulur (kayıt boyutu). */
+const TC_MAX = 8;
+
+/**
+ * Maç içi taktik değişikliğinin özeti (D11): son yazılan `tactic` olayına önceki ve yeni taktiğin farkını yazar
+ * (bkz. `MatchEvent.tc`). Yalnızca karşılaştırma yapar; maç durumundan olay listesi dışında hiçbir şey değişmez.
+ */
+export function traceTactic(ms: MatchState, before: Tactic, after: Tactic): void {
+  const ev = ms.events[ms.events.length - 1];
+  if (!ev || ev.t !== EV.tactic) return;
+  const out: number[] = [];
+  const push = (kind: number, a: number, b: number, c: number): void => {
+    if (out.length < TC_MAX * 4) out.push(kind, a, b, c);
+  };
+  if (before.plan !== after.plan) push(TC.plan, after.plan, before.plan, 0);
+  if (before.formation !== after.formation || before.variant !== after.variant) push(TC.shape, after.formation, after.variant, 0);
+  else {
+    // Diziliş aynıysa mevki mevki görev farkı (diziliş değişince mevkiler zaten yeniden kurulur).
+    after.slots.forEach((slot, i) => {
+      const old = before.slots[i];
+      if (!old || old.pos !== slot.pos) return;
+      let mask = 0;
+      if (old.role !== slot.role) mask |= 1;
+      if (old.duty !== slot.duty) mask |= 2;
+      if (old.ins.some((v, k) => v !== slot.ins[k])) mask |= 4;
+      if (old.mv.some((v, k) => v !== slot.mv[k])) mask |= 8;
+      if (mask === 0) return;
+      // Yön: görev ve ileri koşu talimatı birlikte (savunma görevine çekmek ya da koşuyu azaltmak geri tutmaktır).
+      const lean = slot.duty - old.duty + (slot.mv[0]! - old.mv[0]!);
+      push(TC.slot, slot.pos, mask, lean > 0 ? 1 : lean < 0 ? -1 : 0);
+    });
+  }
+  const a = before as unknown as Record<string, number>;
+  const b = after as unknown as Record<string, number>;
+  TC_DIALS.forEach((key, i) => {
+    if (a[key] !== b[key]) push(TC.dial, i, a[key]!, b[key]!);
+  });
+  if (out.length > 0) ev.tc = out;
 }
 
 /** Son yazılan menajer kararına onu doğuran gözlemi ekler (`of` içinde `n`). */

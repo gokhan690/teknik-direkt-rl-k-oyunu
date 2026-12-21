@@ -5,6 +5,7 @@ import { useGame, useQuery } from '../store';
 import { AttrBadge, Chip, ClubBadge, OvrBadge, PosTag, Stars } from '../ui/badges';
 import { Button } from '../ui/Button';
 import { Sheet } from '../ui/Sheet';
+import { joinName, ShortName } from '../ui/ShortName';
 import { Loading, SectionTitle } from '../ui/SubHeader';
 import { Segment } from '../ui/Tabs';
 
@@ -63,7 +64,7 @@ export function Youth() {
                   <PosTag pos={catalog.positions[p.positions[0]!]!} line={catalog.posLine[p.positions[0]!]!} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px]">
-                      <span className="text-muted">{p.first.charAt(0)}.</span> {p.last}
+                      <ShortName first={p.first} last={p.last} />
                     </span>
                     <span className="flex min-h-4 items-center gap-1 text-[11px] text-muted">
                       {t('youth.age', { age: p.age })}
@@ -94,7 +95,7 @@ export function Youth() {
           </ol>
         </section>
       )}
-      <Sheet open={player !== undefined} title={player ? `${player.first} ${player.last}` : ''} onClose={() => setOpenId(null)}>
+      <Sheet open={player !== undefined} title={player ? joinName(player.first, player.last) : ''} onClose={() => setOpenId(null)}>
         {player && (
           <div className="flex flex-col gap-3 pb-2" data-testid="youth-sheet">
             <div className="flex items-center gap-2">

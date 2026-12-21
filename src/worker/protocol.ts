@@ -5,10 +5,44 @@
 
 import type {
   AdvanceResult, PressOutcome, TalkOutcome, TeamTalkOutcome, ClubChoice, ContractAnswer, ContractTerms, CounterResult, DateView, DealTerms, EngineErrorCode, Queries, QueryArgs, QueryResult, QueryResults,
-  QueryType, Tactic, DataPack, PackStats, PlanConflict, WorldPreview,
+  QueryType, Tactic, DataPack, PackStats, PlanConflict, WorldPreview, CensusView, NamePackCounts, WorldMatch,
 } from '../engine';
 
 export type SlotKind = 'auto' | 'manual';
+
+/** İsim modu (cihaza özgü, kayda yazılmaz): kurgusal adlar (varsayılan) ya da yerel pakette bulunan gerçek adlar. */
+export type NameMode = 'fiction' | 'real';
+
+/** Yerel isim paketinin durumu. Paketin içeriği arayüze gelmez; yalnız sayılar ve kupa adı tablosu gelir. */
+export interface NamesInfo {
+  present: boolean;
+  mode: NameMode;
+  /** Pakette bulunan kayıt sayıları (paket yoksa null). */
+  counts: NamePackCounts | null;
+  /** Paketin üretim tarihi (metin; boş olabilir). */
+  stamp: string;
+  /** Açık oyundaki tanınan / bulunan kayıt sayıları (açık oyun yoksa ya da paket yoksa null). */
+  world: WorldMatch | null;
+  /** Gerçek mod etkinse `tür|ülke adı` → kupa adı (kıta kupalarında ülke adı boş); değilse boş. */
+  cupNames: Record<string, string>;
+}
+
+/** Yeni oyun başlangıç seçeneği: 1 Temmuz 2026 (varsayılan) ya da 2026/27 güncel kadro (yalnız yerel katman yüklüyse). */
+export type StartVariant = 'temmuz' | 'guncel';
+
+/** Geliştirme derlemesinde yerel kalibrasyon katmanının yüklenip yüklenmediği (üretim derlemesinde ikisi de false). */
+export interface LocalLayerInfo {
+  temmuz: boolean;
+  guncel: boolean;
+  /** Katman dosyası var ama reddedildi: neden (motor `reason` kodu ya da 'kip-uyusmuyor'/'gecersiz') ve varsa oyuncu özeti (ad değil). Katman hiç yoksa alan yok. */
+  temmuzHata?: LocalLayerError;
+  guncelHata?: LocalLayerError;
+}
+
+export interface LocalLayerError {
+  neden: string;
+  oyuncu?: string;
+}
 
 /** Kayıt yuvasının listede gösterilen özeti. */
 export interface SlotInfo {
@@ -46,9 +80,24 @@ export interface Commands {
   /** Paketi doğrular; geçersizse `pack.invalid` hatası, geçerliyse özeti. */
   checkPack: { args: { pack: unknown }; result: PackStats };
   /** `nations`: dünyaya alınacak ülkeler; `active`: maçları tam motorla oynanacaklar (verilmezse yalnızca kulübün ülkesi); `background`: yalnız kıta kupaları için hafif kadroyla katılan ülkeler. */
-  newGame: { args: { seed: string; managerName: string; clubId: number; nations?: number[]; active?: number[]; pack?: unknown; background?: number[]; light?: boolean }; result: null };
+  newGame: { args: { seed: string; managerName: string; clubId: number; nations?: number[]; active?: number[]; pack?: unknown; background?: number[]; light?: boolean; realCalendar?: boolean; start?: StartVariant }; result: null };
+  /** Yerel kalibrasyon katmanı yüklü mü (yalnız geliştirme derlemesi; yoksa ikisi de false). Katman içeriği arayüze gelmez. */
+  localLayers: { args: NoArgs; result: LocalLayerInfo };
+  /** Yerel isim paketinin durumu (oyun açık olmasa da çalışır). */
+  namesInfo: { args: NoArgs; result: NamesInfo };
+  /** İsim paketini doğrular ve cihazda saklar (`host.namePack` hatası: geçersiz); mod değişmez. */
+  namesLoad: { args: { pack: unknown }; result: NamesInfo };
+  /** Paketi siler ve kurgusal moda döner. */
+  namesRemove: { args: NoArgs; result: NamesInfo };
+  /** İsim modunu seçer; gerçek mod yalnız paket varken seçilebilir. */
+  namesMode: { args: { mode: NameMode }; result: NamesInfo };
   /** Dünya seçiminin sonucu (kulüp sayısı, kıta kupalarının biçimi), oyun kurulmadan. `light`: kıta havuzu açık mı. */
   previewWorld: { args: { pack?: unknown; nations: number[]; background: number[]; light: boolean }; result: WorldPreview };
+  /**
+   * Yeni oyun ekranının dünya sayımı (V4 A1): `newGame` ile aynı seçeneklerle dünya kurulur ve oyundaki veri ekranının
+   * sayımıyla (`worldCensus`) sayılır; oyun açılmaz, açık oyun değişmez.
+   */
+  previewCensus: { args: { seed: string; clubId: number; nations?: number[]; active?: number[]; pack?: unknown; background?: number[]; light?: boolean; realCalendar?: boolean }; result: CensusView };
   closeGame: { args: NoArgs; result: null };
   advance: { args: { maxDays?: number }; result: AdvanceResult };
   markInboxRead: { args: { id: number | 'all' }; result: null };
@@ -112,7 +161,11 @@ export interface Commands {
   reviseOffer: { args: { offerId: number; terms: Partial<DealTerms> }; result: null };
   acceptCounter: { args: { offerId: number }; result: null };
   withdrawOffer: { args: { offerId: number }; result: null };
+  /** Planlı alımdan (katılış günü gelmemiş, oyun içinde anlaşılmış) vazgeçer; ayrılan bütçe geri döner. */
+  cancelMove: { args: { moveId: number }; result: null };
   proposeContract: { args: { offerId: number; terms: ContractTerms }; result: ContractAnswer };
+  /** Sağlık raporundan sonra karar (D10.2): 0 imzala, 1 bedeli forma başı ödemeye çevir, 2 vazgeç. */
+  medicalDecision: { args: { offerId: number; choice: number }; result: 'signed' | 'restructured' | 'refused' | 'withdrawn' };
   respondOffer: { args: { offerId: number; accept: boolean }; result: null };
   counterOffer: { args: { offerId: number; terms: Partial<DealTerms> }; result: CounterResult };
   setListed: { args: { playerId: number; listed: boolean }; result: null };
@@ -129,6 +182,11 @@ export interface Commands {
   /** Genci A takıma çıkarır; oyuncunun yeni kimliğini döndürür. */
   promoteYouth: { args: { playerId: number }; result: number };
   releaseYouth: { args: { playerId: number }; result: null };
+  /** Rezerv (kadro dışı) oyuncuyu A takıma çıkarır; yeni kimliğini döndürür. */
+  promoteReserve: { args: { playerId: number }; result: number };
+  /** Kadrodaki oyuncuyu rezerve indirir (kimliği korunur). */
+  demoteToReserve: { args: { playerId: number }; result: null };
+  releaseReserve: { args: { playerId: number }; result: null };
   /** Gözlemci görevi başlatır (tür 0 oyuncu, 1 lig, 2 gençler, 3 serbestler); görev kimliğini döndürür. */
   startScouting: { args: { kind: number; target: number }; result: number };
   cancelScouting: { args: { id: number }; result: null };
@@ -139,6 +197,7 @@ export interface Commands {
   toggleShortlist: { args: { playerId: number }; result: boolean };
   /** Oyuncuyu kıta kupası listesine alır ya da çıkarır. */
   setEuroList: { args: { playerId: number; on: boolean }; result: null };
+  setLeagueList: { args: { playerId: number; on: boolean }; result: null };
 
   // Kayıt
   saveGame: { args: { slotId?: string; name?: string }; result: SlotInfo };
@@ -168,6 +227,7 @@ export type HostErrorCode =
   | 'host.unknownSlot'
   | 'host.badRequest'
   | 'host.importTooLarge'
+  | 'host.namePack'
   | 'host.storage'
   | 'host.internal';
 

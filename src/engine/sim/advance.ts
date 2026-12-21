@@ -6,40 +6,103 @@
  * oynanmaz; `pending` olarak bırakılır ve ilerleme durur.
  */
 
-import { developU19, playU19Round } from '../youth/u19';
-import { scoutWeek } from '../scout/scouting';
-import { completeProjects } from '../finance/facilities';
-import { dynamicsWeek } from '../dynamics/dynamics';
-import { monthAward } from '../career/records';
-import { intlDay } from '../intl/intl';
-import { coachFactor, ensureStaff, physioFactor } from '../staff/staff';
-import { BALANCE } from '../balance';
-import { boardMonth, fillVacancies } from '../career/managers';
-import { expirePress, openPress } from '../career/press';
-import { fixtureIsActive, refreshEuroLists } from '../comp/cup';
-import { SEASON_KICKOFF } from '../comp/schedule';
-import { endSeason, ensureSquad, startSeason } from '../comp/season';
-import { fromYmd, toYmd } from '../core/gameDate';
-import { deriveRng } from '../core/rng';
-import { expectedIncome, monthlyFinance } from '../finance/finance';
-import { A, H } from '../model/attrs';
+import { developU19 as developU19_i, playU19Round as playU19Round_i } from '../youth/u19';
+import { developReserve } from '../youth/reserve';
+import { scoutWeek as scoutWeek_i } from '../scout/scouting';
+import { completeProjects as completeProjects_i } from '../finance/facilities';
+import { dynamicsWeek as dynamicsWeek_i } from '../dynamics/dynamics';
+import { monthAward as monthAward_i } from '../career/records';
+import { intlDay as intlDay_i } from '../intl/intl';
+import { coachFactor as coachFactor_i, ensureStaff as ensureStaff_i, physioFactor as physioFactor_i } from '../staff/staff';
+import { BALANCE as BALANCE_i } from '../balance';
+import { boardMonth as boardMonth_i, fillVacancies as fillVacancies_i } from '../career/managers';
+import { expirePress as expirePress_i, openPress as openPress_i } from '../career/press';
+import { fixtureIsActive as fixtureIsActive_i, refreshEuroLists as refreshEuroLists_i } from '../comp/cup';
+import { SEASON_KICKOFF as SEASON_KICKOFF_i } from '../comp/schedule';
+import { syncRegistrations as syncRegistrations_i } from '../comp/lists';
+import { reviewRest as reviewRest_i } from '../comp/postpone';
+import { endSeason as endSeason_i, ensureSquad as ensureSquad_i, startSeason as startSeason_i } from '../comp/season';
+import { fromYmd as fromYmd_i, toYmd as toYmd_i } from '../core/gameDate';
+import { deriveRng as deriveRng_i } from '../core/rng';
+import { expectedIncome as expectedIncome_i, monthlyFinance as monthlyFinance_i } from '../finance/finance';
+import { A as A_i, H as H_i } from '../model/attrs';
 import type { MatchState } from '../match/types';
 import type { Club, Fixture, GameState, ScheduledEvent } from '../model/state';
-import { developPlayer, retrainPlayer } from '../player/develop';
-import { trainHabit } from '../player/habits';
-import { settling } from '../player/personality';
-import { ILLNESS, INJURIES, injuryDays, pickInjuryKind } from '../player/injury';
-import { marketContext, marketValue } from '../player/value';
-import { transferDay } from '../transfer/ai';
-import { watchWeek } from '../transfer/insight';
-import { coolHeat } from '../transfer/market';
-import { checkRolePromises } from '../transfer/contract';
-import { payInstallments } from '../transfer/deal';
-import { fullName } from '../transfer/market';
-import { addInboxItem } from './inbox';
-import { fixturesOn, simulateFixture } from './matchday';
-import { popDueEvent, PRIORITY, scheduleEvent } from './queue';
-import { quickFixture } from './quick';
+import { youthCareWeek } from '../youth/aiDevelop';
+import { developPlayer as developPlayer_i, retrainPlayer as retrainPlayer_i } from '../player/develop';
+import { trainHabit as trainHabit_i } from '../player/habits';
+import { withRatingTrust } from '../player/rating';
+import { settling as settling_i } from '../player/personality';
+import { ILLNESS as ILLNESS_i, INJURIES as INJURIES_i, injuryDays as injuryDays_i, pickInjuryKind as pickInjuryKind_i } from '../player/injury';
+import { marketContext as marketContext_i, marketValue as marketValue_i, recordInjury } from '../player/value';
+import { runPlannedMoves as runPlannedMoves_i } from '../transfer/planned';
+import { transferDay as transferDay_i } from '../transfer/ai';
+import { watchWeek as watchWeek_i } from '../transfer/insight';
+import { coolHeat as coolHeat_i } from '../transfer/market';
+import { checkRolePromises as checkRolePromises_i } from '../transfer/contract';
+import { payInstallments as payInstallments_i } from '../transfer/deal';
+import { fullName as fullName_i } from '../transfer/market';
+import { addInboxItem as addInboxItem_i } from './inbox';
+import { fixturesOn as fixturesOn_i, simulateFixture as simulateFixture_i } from './matchday';
+import { popDueEvent as popDueEvent_i, PRIORITY as PRIORITY_i, scheduleEvent as scheduleEvent_i } from './queue';
+import { quickFixture as quickFixture_i } from './quick';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const developU19 = developU19_i;
+const playU19Round = playU19Round_i;
+const scoutWeek = scoutWeek_i;
+const completeProjects = completeProjects_i;
+const dynamicsWeek = dynamicsWeek_i;
+const monthAward = monthAward_i;
+const intlDay = intlDay_i;
+const coachFactor = coachFactor_i;
+const ensureStaff = ensureStaff_i;
+const physioFactor = physioFactor_i;
+const BALANCE = BALANCE_i;
+const boardMonth = boardMonth_i;
+const fillVacancies = fillVacancies_i;
+const expirePress = expirePress_i;
+const openPress = openPress_i;
+const fixtureIsActive = fixtureIsActive_i;
+const refreshEuroLists = refreshEuroLists_i;
+const SEASON_KICKOFF = SEASON_KICKOFF_i;
+const syncRegistrations = syncRegistrations_i;
+const reviewRest = reviewRest_i;
+const endSeason = endSeason_i;
+const ensureSquad = ensureSquad_i;
+const startSeason = startSeason_i;
+const fromYmd = fromYmd_i;
+const toYmd = toYmd_i;
+const deriveRng = deriveRng_i;
+const expectedIncome = expectedIncome_i;
+const monthlyFinance = monthlyFinance_i;
+const A = A_i;
+const H = H_i;
+const developPlayer = developPlayer_i;
+const retrainPlayer = retrainPlayer_i;
+const trainHabit = trainHabit_i;
+const settling = settling_i;
+const ILLNESS = ILLNESS_i;
+const INJURIES = INJURIES_i;
+const injuryDays = injuryDays_i;
+const pickInjuryKind = pickInjuryKind_i;
+const marketContext = marketContext_i;
+const marketValue = marketValue_i;
+const runPlannedMoves = runPlannedMoves_i;
+const transferDay = transferDay_i;
+const watchWeek = watchWeek_i;
+const coolHeat = coolHeat_i;
+const checkRolePromises = checkRolePromises_i;
+const payInstallments = payInstallments_i;
+const fullName = fullName_i;
+const addInboxItem = addInboxItem_i;
+const fixturesOn = fixturesOn_i;
+const simulateFixture = simulateFixture_i;
+const popDueEvent = popDueEvent_i;
+const PRIORITY = PRIORITY_i;
+const scheduleEvent = scheduleEvent_i;
+const quickFixture = quickFixture_i;
 
 const S = BALANCE.sim;
 const TR = BALANCE.training;
@@ -126,6 +189,8 @@ function weekly(state: GameState): void {
   const camp = inPreSeason(state.today);
   // Alışkanlık antrenmanı (V3) kendi RNG akışını kullanır.
   const habitRng = deriveRng(state.meta.seed, 'habit', state.today);
+  // Antrenman planı oyuncu başına yeniden kullanılan tek nesnedir (`developPlayer` planı saklamaz).
+  const planScratch = { rate: 0, team: 0, own: 0 };
   for (const p of state.players) {
     const before = p.clubId === user ? attrTotal(p.attrs) : 0;
     const learning = p.retrain;
@@ -138,7 +203,13 @@ function weekly(state: GameState): void {
       addInboxItem(state, drill.learn ? 'inbox.habitLearned' : 'inbox.habitDropped', { player: fullName(p), habit: drill.habit }, { t: 'player', id: p.id });
     }
     const level = club ? club.regime.intensity : 1;
-    const plan = club ? { rate: TR.growth[level]! * coach[club.id]!, team: club.regime.focus, own: p.focus } : undefined;
+    let plan: typeof planScratch | undefined;
+    if (club) {
+      planScratch.rate = TR.growth[level]! * coach[club.id]!;
+      planScratch.team = club.regime.focus;
+      planScratch.own = p.focus;
+      plan = planScratch;
+    }
     developPlayer(rng, p, state.today, club ? club.training : 0, plan, settling(state, p, club));
     if (p.clubId === user) {
       const d = attrTotal(p.attrs) - before;
@@ -154,6 +225,7 @@ function weekly(state: GameState): void {
     if (club && p.injury === null && p.away <= state.today && rng.float() < (S.trainingInjury * TR.injury[level]! * p.hidden[H.injuryProne]!) / 10) {
       const kind = pickInjuryKind(rng);
       const days = Math.max(1, Math.round(injuryDays(rng, kind) * physio[club.id]!));
+      recordInjury(state, p, kind, state.today + days);
       p.injury = { kind, until: state.today + days };
       if (p.clubId === user) addInboxItem(state, 'inbox.trainingInjury', { player: fullName(p), kind, days }, { t: 'player', id: p.id });
     }
@@ -168,10 +240,13 @@ function weekly(state: GameState): void {
   for (const club of state.clubs) ensureSquad(state, club, rng);
   // Altyapı: gençler gelişir, sezon içinde U19 ligi bir tur oynar. Kendi RNG akışları vardır.
   developU19(state, deriveRng(state.meta.seed, 'u19dev', state.today));
+  developReserve(state, deriveRng(state.meta.seed, 'reservedev', state.today));
   const month = toYmd(state.today).month;
   if (month !== 6 && month !== 7) playU19Round(state);
   scoutWeek(state);
   watchWeek(state);
+  // V4.1 / T2 (C8.3): YZ kulüplerinin genç yönetimi (odak, mevki eğitimi, kış döneminde geri çağırma, plan yenilemesi).
+  youthCareWeek(state);
   fillVacancies(state);
   for (const kind of completeProjects(state)) addInboxItem(state, 'inbox.projectDone', { facility: kind }, { t: 'club', id: user });
 }
@@ -237,7 +312,12 @@ function runDay(state: GameState, onMatch?: (match: MatchState, fixture: Fixture
     const reason = handleEvent(state, event);
     if (reason === 'seasonEnd' || (reason !== null && stop === null)) stop = reason;
   }
+  // Planlı geçişler günün olaylarından (dönem açılışı, sezon devri) sonra, transfer gününden ve maçlardan önce işler.
+  if (runPlannedMoves(state) && stop === null) stop = 'inbox';
   if (transferDay(state) && stop === null) stop = 'inbox';
+  // Lig/kıta kayıt listeleri günün transferlerinden sonra eşitlenir; kupa yükü dinlenmeyi kısaltan lig maçı ertelenir.
+  syncRegistrations(state);
+  reviewRest(state);
 
   const [from, to] = fixturesOn(state, state.today);
   if (to > from) {
@@ -284,7 +364,9 @@ export function advance(state: GameState, options: AdvanceOptions = {}): Advance
   let stop: StopReason = pendingStop(state) ?? 'maxDays';
   if (stop !== 'maxDays') return { daysAdvanced: 0, stop, newInboxItems: 0 };
   while (days < maxDays) {
-    const reason = runDay(state, options.onMatch);
+    // Gün boyunca özellikler yalnızca haftalık gelişimle değişir (`develop.ts` satırları bildirir): mevki puanı satırları
+    // gün içinde bir kez doğrulanır (`withRatingTrust`).
+    const reason = withRatingTrust(() => runDay(state, options.onMatch));
     days++;
     options.onDay?.(days, maxDays);
     const fired = pendingStop(state) === 'fired';

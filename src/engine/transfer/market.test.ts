@@ -73,7 +73,7 @@ describe('transferin gerçekleşmesi', () => {
     expect(player.contract).toEqual({
       wage: 12_000, start: g.today, end: contractEnd(g, 3), role: 1, clause: 9_000_000, signing: 50_000, appFee: 500, goalBonus: 0,
       // Yeni sözleşme sabit ücretlidir: eski sözleşmenin tarifesi, menajer payı ve opsiyonu taşınmaz.
-      steps: [], wageSeason: g.season, agentBp: 0, option: 0, disclosed: false,
+      steps: [], wageSeason: g.season, agentBp: 0, option: 0, disclosed: false, relCut: 0,
     });
     expect(g.transfers.history[0]).toMatchObject({ player: player.id, from: from.id, to: to.id, fee: 2_000_000, kind: 'transfer' });
     expect(stateProblems(g)).toEqual([]);

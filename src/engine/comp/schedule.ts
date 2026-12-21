@@ -1,7 +1,12 @@
 /** Fikstür üretimi: çift devreli lig (Berger tablosu) ve maç günlerinin takvime yerleşimi. */
 
-import { fromYmd, nextWeekday, type Day, type Weekday } from '../core/gameDate';
+import { fromYmd as fromYmd_i, nextWeekday as nextWeekday_i, type Day, type Weekday } from '../core/gameDate';
 import type { Rng } from '../core/rng';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const fromYmd = fromYmd_i;
+const nextWeekday = nextWeekday_i;
 
 export interface Pairing {
   round: number;

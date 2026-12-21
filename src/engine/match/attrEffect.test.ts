@@ -13,18 +13,48 @@ import { newGame } from '../testkit';
 import { playToEnd } from './engine';
 import { MATCH_ATTR_USE, MIX_ROWS } from './prepare';
 import { penKeeperSkill, penTakerSkill } from './shootout';
+import { cloneTactic } from '../tactics/tactic';
 import type { MatchState } from './types';
 
-const g = newGame('ozellik-etkisi');
-const league = g.fixtures.filter((f) => f.comp === g.clubs[0]!.comp);
+/** Bir dünya: lig fikstürleri ve kulüplerin başlangıç taktiği. */
+function world(seed: string) {
+  const game = newGame(seed);
+  return { g: game, league: game.fixtures.filter((f) => f.comp === game.clubs[0]!.comp), start: game.clubs.map((c) => cloneTactic(c.tactic)) };
+}
+const worlds = [world('ozellik-etkisi')];
+const league = worlds[0]!.league;
 
-function play(fixture: number, attr: number | null, amount: number): MatchState {
-  const ms = setupMatch(g, league[fixture]!, false, [true, true]);
+/**
+ * `i`. eşli maç: önce birinci dünyanın lig fikstürleri, sonra gerektiğinde ek dünyalarınki (`ozellik-etkisi-2`, `-3`…).
+ * V4.1 / M1b'den beri maç kurulumu YZ hocasının maç önü yerleşimini ve ilk 11'ini kulübün kalıcı taktiğine yazar; aynı
+ * maç her oynatılışında aynı başlangıçtan kurulsun (eşleştirme gerçekten aynı maçı karşılaştırsın, sonuç önceki
+ * çağrıların sırasına bağlı olmasın) diye iki kulübün taktiği her maçtan önce dünyanın başlangıç taktiğine döndürülür.
+ */
+function play(i: number, attr: number | null, amount: number): MatchState {
+  const n = league.length;
+  while (worlds.length <= Math.floor(i / n)) worlds.push(world(`ozellik-etkisi-${worlds.length + 1}`));
+  const w = worlds[Math.floor(i / n)]!;
+  const fixture = w.league[i % n]!;
+  for (const id of [fixture.home, fixture.away]) w.g.clubs[id]!.tactic = cloneTactic(w.start[id]!);
+  const ms = setupMatch(w.g, fixture, false, [true, true]);
   if (attr !== null) {
     for (const p of ms.players) if (p.side === 0) p.attrs[attr] = Math.max(10, Math.min(ATTR_MAX, p.attrs[attr]! + amount));
   }
   playToEnd(ms);
   return ms;
+}
+
+/**
+ * Eşli, simetrik tasarım: `n` maçın her biri aynı zar akışıyla iki kez oynanır, ev sahibinin özelliği bir kez `+amount`,
+ * bir kez `−amount` değiştirilir; fark `read(+) − read(−)`. Ortalama farkın %95 güven aralığı döner (yarı genişlik).
+ */
+function paired(attr: number, amount: number, read: (ms: MatchState) => number, n: number): { mean: number; half: number; text: string } {
+  const d: number[] = [];
+  for (let i = 0; i < n; i++) d.push(read(play(i, attr, amount)) - read(play(i, attr, -amount)));
+  const mean = d.reduce((s, x) => s + x, 0) / n;
+  const sd = Math.sqrt(d.reduce((s, x) => s + (x - mean) * (x - mean), 0) / (n - 1));
+  const half = (1.96 * sd) / Math.sqrt(n);
+  return { mean, half, text: `${ATTR_KEYS[attr]} ±${amount}, ${n} eşli maç: ${mean.toFixed(4)} ± ${half.toFixed(4)}` };
 }
 
 const signature = (ms: MatchState): string => JSON.stringify([ms.score, ms.teams.map((t) => t.stats), ms.players.map((p) => [p.cond, p.c])]);
@@ -69,24 +99,32 @@ describe('özelliklerin maç etkisi', () => {
   }, 120000);
 
   it('yön: belirgin etkiler eşleştirilmiş maçlarda doğru yöne gider', () => {
-    const N = 60;
-    const total = (attr: number | null, amount: number, read: (ms: MatchState) => number): number => {
-      let sum = 0;
-      for (let f = 0; f < N; f++) sum += read(play(f, attr, amount));
-      return sum;
-    };
+    // V4.1 / P1a: her yön iddiası eşli ve simetrik tasarımla (+a / −a, aynı maç aynı zar akışı) ölçülür ve ortalama farkın
+    // %95 güven aralığı sıfırı dışlamalıdır. Eski tasarım (tek koşuda 60 maçlık toplam, +a ile 0 karşılaştırması)
+    // gürültüde kalabiliyordu: bitiricilikte gol toplamı bir koşuda 100'e 100, refleksle yenen gol 78'e 78 çıktı; aynı
+    // eski tasarımla 60 maçlık eşli fark refleks için +0,033 ± 0,046, kayarak müdahale için +0,30 ± 0,99 idi.
+    // Örneklem: bir lig sezonu (306 maç); etkisi küçük olan kayarak müdahalede üç dünyanın ligi (918 maç). Eşikler
+    // gevşetilmedi: iddia hâlâ "doğru yöne gider"dir, yalnızca tek gürültülü karşılaştırma yerine güven aralığı sınanır.
+    // V4.1 ölçümleri (bu ağaçta, maç başına eşli fark ± %95 yarı genişlik): pas isabeti oranı +0,0185 ± 0,0035; gol
+    // (bitiricilik) +0,513 ± 0,126; yenen gol (refleks) −0,216 ± 0,066; sahadakilerin kondisyon toplamı (doğal form)
+    // +21,9 ± 2,3 ve (dayanıklılık) +50,7 ± 3,8; faul (agresiflik) +7,17 ± 0,44; top kapma (kayarak müdahale) +1,12 ± 0,30.
+    const season = league.length;
+    const above = (r: { mean: number; half: number; text: string }) => expect(r.mean - r.half, r.text).toBeGreaterThan(0);
     const ratio = (ms: MatchState) => ms.teams[0]!.stats.passOk / Math.max(1, ms.teams[0]!.stats.passes);
-    expect(total(A.passing, 60, ratio)).toBeGreaterThan(total(null, 0, ratio));
-    expect(total(A.finishing, 60, (ms) => ms.score[0]!)).toBeGreaterThan(total(null, 0, (ms) => ms.score[0]!));
-    expect(total(A.reflexes, 60, (ms) => ms.score[1]!)).toBeLessThan(total(null, 0, (ms) => ms.score[1]!));
+    above(paired(A.passing, 60, ratio, season));
+    above(paired(A.finishing, 60, (ms) => ms.score[0]!, season));
+    // Refleks: iyi kalecilerin refleksi tavana yakındır (ilk fikstürün ev sahibi kalecisinde 185 / 200; +60 fiilen +15),
+    // bu yüzden iki kol simetriktir (+60 ile −60). İddia: yenen gol azalır (aralığın üst ucu sıfırın altında).
+    {
+      const r = paired(A.reflexes, 60, (ms) => ms.score[1]!, season);
+      expect(r.mean + r.half, r.text).toBeLessThan(0);
+    }
     const cond = (ms: MatchState) => ms.players.filter((p) => p.side === 0 && p.slot >= 0).reduce((s, p) => s + p.cond, 0);
-    expect(total(A.naturalFitness, 60, cond)).toBeGreaterThan(total(null, 0, cond));
-    expect(total(A.stamina, 60, cond)).toBeGreaterThan(total(null, 0, cond));
-    const fouls = (ms: MatchState) => ms.teams[0]!.stats.fouls;
-    expect(total(A.aggression, 80, fouls)).toBeGreaterThan(total(null, 0, fouls));
-    const tackles = (ms: MatchState) => ms.teams[0]!.stats.tackles;
-    expect(total(A.slidingTackle, 80, tackles)).toBeGreaterThan(total(null, 0, tackles));
-  }, 60000);
+    above(paired(A.naturalFitness, 60, cond, season));
+    above(paired(A.stamina, 60, cond, season));
+    above(paired(A.aggression, 80, (ms) => ms.teams[0]!.stats.fouls, season));
+    above(paired(A.slidingTackle, 80, (ms) => ms.teams[0]!.stats.tackles, 3 * season));
+  }, 300000);
 
   it('penaltı: atış penaltı ve baskı altında performansa, kurtarış penaltı kurtarmaya bağlıdır', () => {
     const attrs = new Array<number>(ATTR_COUNT).fill(100);

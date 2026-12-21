@@ -11,7 +11,7 @@ import { EngineError } from '../model/errors';
 import type { Fixture, GameState, Tactic } from '../model/state';
 import { applyMatchPlan, applyMatchShape, applyMatchTactic, isFinished, playToEnd, setMatchCover, stepMatch, substitute } from '../match/engine';
 import { nextPeriod } from '../match/clock';
-import type { MatchReport, MatchState } from '../match/types';
+import { EV, type MatchReport, type MatchState } from '../match/types';
 import { FORMATION_COUNT, variantCount } from '../tactics/formations';
 import { applyFix, applyPlan, PLAN_COUNT, planConflicts, planStatus, type PlanConflict } from '../tactics/plans';
 import { pickLineup } from '../tactics/select';
@@ -65,6 +65,9 @@ export function userSubstitute(state: GameState, outSlot: number, inPlayer: numb
   const side = userSide(state, pendingFixture(state));
   const index = ms.players.findIndex((p) => p.id === inPlayer && p.side === side);
   if (index < 0 || !substitute(ms, side, outSlot, index)) bad('substitution');
+  // Maç sonu analizi kullanıcının kendi değişikliğini yardımcınınkinden ayırır (D11; sonucu etkilemez).
+  const last = ms.events[ms.events.length - 1];
+  if (last && last.t === EV.sub && last.s === side) last.u = 1;
 }
 
 /** Maç içi taktik değişikliği (talimat, rol, diziliş, mevki değişimi). */
@@ -279,8 +282,10 @@ function reshape(state: GameState, formation: number, variant: number): void {
   const pool = squadOf(state, club).filter((p) => eleven.has(p.id));
   pickLineup(tactic, pool, () => true, 0, false);
   tactic.bench = bench;
+  // Plan dizilişle birlikte değişmez (C7): elle değiştirilmemiş plan yeni yerleşime yeniden yazılır (kilitli yerler
+  // korunur, ayarlara dokunulmaz); elle değiştirilmiş planın adı kalır, durum "Özel" olarak görünür.
   if (status.plan >= 0 && !status.custom) applyPlan(tactic, status.plan, { dials: false });
-  else tactic.plan = -1;
+  else tactic.plan = status.plan;
 }
 
 export function setUserFormation(state: GameState, formation: number, variant = 0): void {

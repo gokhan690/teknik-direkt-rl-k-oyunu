@@ -102,3 +102,46 @@ export function wageSteps(
 export function dealSteps(pack: DataPack, deal: PackDeal): WageStep[] {
   return isVerifiedSource(pack, deal.src) ? wageSteps(pack.rates, deal) : [];
 }
+
+/**
+ * Açıklanan ücretin dayanağı (V4.1 W2). Kaynağın yazdığı tutar ile oyundaki karşılığı arasındaki varsayımları ayrı
+ * bayraklar olarak söyler; oyuncuya "gerçek" rozeti yalnız `exactGross` iken verilir:
+ *  - `exactGross`: kaynak avro ve brüt yazıyor; oyundaki tutar yalnız haftaya bölünmüştür (varsayım yok).
+ *  - `converted`: para birimi avrodan farklı; tutar paketin kur tarihindeki kurla çevrildi.
+ *  - `netAssumed`: kaynak net yazıyor; brüt, vergi varsayımıyla (`world.dealNetTax`) hesaplandı.
+ *  - `unspecified`: kaynak net mi brüt mü yazmıyor; tutar brüt sayıldı (varsayım).
+ *  - `noRate`: para biriminin kuru yok; çevrilemedi (oyundaki ücret modelin tahminidir).
+ * `kind`: tek sözcüklü sınıf; öncelik netAssumed > unspecified > converted (yalnız brüt ama yabancı para) > exactGross.
+ */
+export type WageBasisKind = 'exactGross' | 'converted' | 'netAssumed' | 'unspecified';
+
+export interface WageBasis {
+  exactGross: boolean;
+  converted: boolean;
+  netAssumed: boolean;
+  unspecified: boolean;
+  noRate: boolean;
+  kind: WageBasisKind;
+  /** Oyundaki karşılık tahmin mi (kesin brüt değilse). */
+  estimate: boolean;
+}
+
+export function wageBasisOf(cur: string, net: boolean | null | undefined, rate: number | null | undefined): WageBasis {
+  const converted = cur !== 'EUR';
+  const netAssumed = net === true;
+  const unspecified = net !== true && net !== false;
+  const noRate = converted && !(typeof rate === 'number' && rate > 0);
+  const exactGross = !converted && net === false;
+  const kind: WageBasisKind = netAssumed ? 'netAssumed' : unspecified ? 'unspecified' : converted ? 'converted' : 'exactGross';
+  return { exactGross, converted, netAssumed, unspecified, noRate, kind, estimate: !exactGross };
+}
+
+/** Paketteki bir açıklamanın dayanağı (kur paketin kur tablosundan). */
+export function packWageBasis(pack: DataPack, deal: Pick<PackDeal, 'cur' | 'net'>): WageBasis {
+  return wageBasisOf(deal.cur, deal.net, rateOf(pack.rates, deal.cur));
+}
+
+/** Oyun durumundaki açıklamanın dayanağı (durumda kur saklıdır). */
+export function dealWageBasis(deal: { cur: string; net: boolean | null; rate: number | null }): WageBasis {
+  return wageBasisOf(deal.cur, deal.net, deal.rate);
+}

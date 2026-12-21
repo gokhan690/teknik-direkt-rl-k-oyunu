@@ -5,12 +5,19 @@ import { formatMoney } from '../i18n/format';
 import { Button } from './Button';
 import { MoneyInput, niceStep } from './MoneyInput';
 import { Segment } from './Tabs';
+import { ContractCostBox } from './WageCost';
 
 interface ContractFormProps {
   /** Oyuncunun görüşmeyi açtığı talep; form bu şartlarla başlar. */
   initial: ContractTerms;
-  /** Oyuncunun beklediği haftalık karşılık (bilgi satırı). */
+  /** Oyuncunun beklediği haftalık karşılık (bilgi satırı; tahminde üst uç). */
   demand: number;
+  /**
+   * Görüşme öncesi tahmin (W1b): taban ve rol başına üst uç (`SquadRole` sırası). Verilirse bilgi satırı aralık olarak
+   * gösterilir ve seçilen role göre güncellenir (masa ve süzgeçle aynı hesap).
+   */
+  low?: number;
+  byRole?: readonly number[];
   /** Oyuncunun piyasa değeri: serbest kalma bedelinin adımı için. */
   value: number;
   submitLabel: string;
@@ -18,9 +25,13 @@ interface ContractFormProps {
   onAccepted: () => void;
   /** Oyuncu masadan kalktığında (form kapatılır). */
   onWalkedAway?: () => void;
+  /** Canlı maliyet satırları için oyuncu ve (varsa) kullanıcının teklifi; verilmezse satırlar gösterilmez. */
+  cost?: { player: number; offer?: number };
 }
 
 const ROLES = [0, 1, 2, 3, 4] as const;
+/** Küme düşme maddesi seçenekleri (düşmede ücret indirimi yüzdesi; 0 = madde yok). Motor 5'in katlarını ve en çok 40'ı kabul eder. */
+const REL_CUTS = [0, 10, 20, 30, 40] as const;
 
 /** Şartların tek satırlık özeti: maaş · süre · rol (+ varsa ek maddeler). */
 export function TermsLine({ terms }: { terms: ContractTerms }) {
@@ -31,6 +42,7 @@ export function TermsLine({ terms }: { terms: ContractTerms }) {
     terms.appFee > 0 ? t('contract.lineAppFee', { value: formatMoney(t, terms.appFee) }) : '',
     terms.goalBonus > 0 ? t('contract.lineGoalBonus', { value: formatMoney(t, terms.goalBonus) }) : '',
     terms.clause > 0 ? t('contract.lineClause', { value: formatMoney(t, terms.clause) }) : '',
+    (terms.relCut ?? 0) > 0 ? t('contract.lineRelCut', { pct: terms.relCut }) : '',
   ].filter((part) => part !== '');
   return <>{parts.join(' · ')}</>;
 }
@@ -39,7 +51,7 @@ export function TermsLine({ terms }: { terms: ContractTerms }) {
  * Sözleşme görüşmesi: maaş, süre, kadro rolü ve ek maddeler. Oyuncu kabul etmezse karşı talebi ve kalan
  * sabrı gösterilir; sabır biterse masadan kalkar.
  */
-export function ContractForm({ initial, demand, value, submitLabel, onSubmit, onAccepted, onWalkedAway }: ContractFormProps) {
+export function ContractForm({ initial, demand, low, byRole, value, submitLabel, onSubmit, onAccepted, onWalkedAway, cost }: ContractFormProps) {
   const { t } = useTranslation();
   const [terms, setTerms] = useState<ContractTerms>(initial);
   const [extras, setExtras] = useState(initial.signing > 0 || initial.goalBonus > 0 || initial.clause > 0);
@@ -57,10 +69,18 @@ export function ContractForm({ initial, demand, value, submitLabel, onSubmit, on
     else setAnswer(result);
   };
 
-  const walked = answer?.reason === 'walkedAway' || answer?.reason === 'rivalSigned';
+  // Sağlık raporu (D10.2): şartlar uzlaştı, karar teklif kartında verilir; form kapanır.
+  const walked = answer?.reason === 'walkedAway' || answer?.reason === 'rivalSigned' || answer?.reason === 'medical';
   return (
     <div className="flex flex-col gap-4 pb-2">
-      <p className="text-sm text-muted">{t('contract.demand', { wage: formatMoney(t, demand) })}</p>
+      <p className="text-sm text-muted" data-testid="contract-demand">
+        {low !== undefined
+          ? t('contract.demandRange', {
+              low: formatMoney(t, Math.min(low, byRole?.[terms.role] ?? demand)),
+              high: formatMoney(t, byRole?.[terms.role] ?? demand),
+            })
+          : t('contract.demand', { wage: formatMoney(t, demand) })}
+      </p>
       <MoneyInput label={t('contract.wage')} value={terms.wage} onChange={(wage) => set({ wage })} step={wageStep} min={wageStep} testId="contract-wage" />
       <div>
         <p className="mb-1 text-[13px] text-muted">{t('contract.years')}</p>
@@ -81,6 +101,17 @@ export function ContractForm({ initial, demand, value, submitLabel, onSubmit, on
           testId="contract-role"
         />
       </div>
+      <div>
+        <p className="mb-1 text-[13px] text-muted">{t('contract.relCut')}</p>
+        <Segment
+          label={t('contract.relCut')}
+          value={terms.relCut ?? 0}
+          onChange={(relCut) => set({ relCut })}
+          options={REL_CUTS.map((cut) => ({ value: cut, label: cut === 0 ? t('contract.relCutNone') : t('contract.relCutOption', { pct: cut }) }))}
+          testId="contract-relcut"
+        />
+        <p className="mt-1 text-[12px] text-muted" data-testid="contract-relcut-hint">{t('contract.relCutHint')}</p>
+      </div>
       <MoneyInput label={t('contract.appFee')} value={terms.appFee} onChange={(appFee) => set({ appFee })} step={niceStep(demand / 4)} />
       {extras ? (
         <>
@@ -93,11 +124,13 @@ export function ContractForm({ initial, demand, value, submitLabel, onSubmit, on
           {t('contract.extras')}
         </Button>
       )}
+      {cost && <ContractCostBox player={cost.player} offer={cost.offer} terms={terms} />}
       {answer && !answer.accepted && (
         <div className="rounded-xl border border-danger/50 bg-danger/10 px-3 py-2 text-sm" role="alert" data-testid="contract-refused">
           <p className="text-danger">
             {t(`contract.refused.${answer.reason}`, {
               wage: formatMoney(t, answer.demand),
+              pct: answer.ask?.relCut ?? 0,
               club: answer.rival?.name ?? '',
               why: answer.rival ? t(`contract.why.${answer.rival.why}`) : '',
             })}
@@ -108,7 +141,15 @@ export function ContractForm({ initial, demand, value, submitLabel, onSubmit, on
                 {t('contract.asks')} <TermsLine terms={answer.ask} />
               </p>
               <p className="mt-1 text-muted">{t('contract.patience', { count: answer.patience })}</p>
-              <Button block className="mt-2" onClick={() => setTerms(answer.ask!)} data-testid="contract-apply-ask">
+              <Button
+                block
+                className="mt-2"
+                onClick={() => {
+                  setTerms(answer.ask!);
+                  setAnswer(null);
+                }}
+                data-testid="contract-apply-ask"
+              >
                 {t('contract.applyAsk')}
               </Button>
             </>
@@ -116,7 +157,7 @@ export function ContractForm({ initial, demand, value, submitLabel, onSubmit, on
         </div>
       )}
       {walked ? (
-        <Button block className="h-12" onClick={() => onWalkedAway?.()}>
+        <Button block className="h-12" onClick={() => onWalkedAway?.()} data-testid="contract-close">
           {t('common.close')}
         </Button>
       ) : (

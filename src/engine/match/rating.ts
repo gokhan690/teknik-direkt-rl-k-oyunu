@@ -1,10 +1,20 @@
 /** Oyuncu maç puanı: olay sayaçlarından 1–10 ölçeğinde (×10 tam sayı). */
 
-import { BALANCE } from '../balance';
-import { clamp } from '../core/detMath';
-import { POS_LINE } from '../model/attrs';
-import { lineShares, mainPosition, positionSeconds } from './stints';
-import { CT, type MatchPlayer, type MatchState } from './types';
+import { BALANCE as BALANCE_i } from '../balance';
+import { clamp as clamp_i } from '../core/detMath';
+import { POS_LINE as POS_LINE_i } from '../model/attrs';
+import { lineShares as lineShares_i, mainPosition as mainPosition_i, positionSeconds as positionSeconds_i } from './stints';
+import { CT as CT_i, type MatchPlayer, type MatchState } from './types';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const BALANCE = BALANCE_i;
+const clamp = clamp_i;
+const POS_LINE = POS_LINE_i;
+const lineShares = lineShares_i;
+const mainPosition = mainPosition_i;
+const positionSeconds = positionSeconds_i;
+const CT = CT_i;
 
 const R = BALANCE.rating;
 

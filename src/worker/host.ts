@@ -5,15 +5,16 @@
  */
 
 import {
-  acceptCounter, acknowledgeSeasonEnd, answerPress, talkToPlayer, teamTalk, hireStaff, fireStaff, loadPreset, savePreset, takeJob, advance, autoPickUserLineup, chooseRotation, counterOffer, createGame, dateView, deserializeGame, EngineError,
-  finishUserMatch, extendByOption, makeOffer, DEFAULT_PACK, packStats, markInboxRead, previewClubs, previewWorld, proposeContract, releaseOwnPlayer, renewContract,
-  cancelScouting, chooseSponsor, promoteUserYouth, releaseUserYouth, repayLoan, setPlayerFocus, setPlayerHabit, setPlayerRetrain, setTraining, startScouting, respondOffer, reviseOffer, runQuery, serializeGame, setForLoan, setListed, setTicketPrice, startUserProject, takeLoan, setEuroList, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
-  userMatchTactic, userSubstitute, withdrawOffer,
-  clearUserOneOff, fixUserPlan, setUserLock, setUserMirror, setUserPlan, setUserVariant, undoUserTactic, userMatchCover, userMatchPlan, userMatchShape, type GameState, type SaveEnvelope,
+  acceptCounter, acknowledgeSeasonEnd, censusPreview, answerPress, talkToPlayer, teamTalk, hireStaff, fireStaff, loadPreset, savePreset, takeJob, advance, autoPickUserLineup, chooseRotation, counterOffer, createGame, dateView, deserializeGame, EngineError,
+  finishUserMatch, extendByOption, makeOffer, DEFAULT_PACK, packStats, markInboxRead, previewClubs, previewWorld, proposeContract, medicalDecision, releaseOwnPlayer, renewContract,
+  cancelScouting, chooseSponsor, demoteUserToReserve, promoteUserReserve, releaseUserReserve, promoteUserYouth, releaseUserYouth, repayLoan, setPlayerFocus, setPlayerHabit, setPlayerRetrain, setTraining, startScouting, respondOffer, reviseOffer, runQuery, serializeGame, setForLoan, setListed, setTicketPrice, startUserProject, takeLoan, setEuroList, setLeagueList, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
+  userMatchTactic, userSubstitute, withdrawOffer, cancelPlannedMove, parseLocalLayer, START_YEAR, NameBook, NamePackError, validateNamePack, namePackForStorage, DEFAULT_PACK_ID,
+  clearUserOneOff, fixUserPlan, setUserLock, setUserMirror, setUserPlan, setUserVariant, undoUserTactic, userMatchCover, userMatchPlan, userMatchShape, type GameState, type NamePack, type NamePackCounts, type SaveEnvelope,
 } from '../engine';
+import type { NameStore } from './nameStore';
 import { packSaveFile, unpackSaveFile, type SaveStore, type SlotRecord, type SlotTarget } from './persistence';
 import type {
-  CommandName, CommandRequest, Commands, ErrorCode, ErrorInfo, HostErrorCode, Push, Request, Response, SlotInfo,
+  CommandName, CommandRequest, Commands, ErrorCode, ErrorInfo, HostErrorCode, LocalLayerError, LocalLayerInfo, NameMode, NamesInfo, Push, Request, Response, SlotInfo, StartVariant,
 } from './protocol';
 
 export const AUTOSAVE_SLOT_ID = 'auto';
@@ -39,15 +40,41 @@ export interface HostDeps {
   emit: (push: Push) => void;
   /** Kabuk saati (ms). Yalnızca kayıt zaman damgası ve yuva kimliği için; oyun mantığına girmez. */
   now: () => number;
+  /**
+   * Yerel kalibrasyon katmanını getirir (kipe göre; yoksa null). Yalnız geliştirme derlemesinde bağlanır
+   * (`worker/localLayer.ts`); verilmezse katman yoktur ve yeni oyun bugünküyle aynıdır.
+   */
+  layer?: (variant: StartVariant) => Promise<unknown>;
+  /**
+   * Yerel isim paketi deposu (kayıt deposundan ayrı; yalnız gösterim katmanı). Verilmezse paket yüklenemez ve
+   * oyun bugünkü gibi kurgusal adlarla çalışır.
+   */
+  names?: NameStore;
+  /**
+   * Yerel sunucudan (yalnız beta yapısı) gelen ham isim paketi; yok ise null. `loadNames` içinde doğrulanır: geçersizse YOK SAYILIR,
+   * geçerli ve cihazdakinden farklıysa kaydedilir. Cihazda paket yokken gelen ilk paket gerçek modu açar; sonra kullanıcının seçimi korunur.
+   */
+  localNames?: () => Promise<unknown>;
 }
 
-function toSlotInfo(record: SlotRecord): SlotInfo {
+/** Sorgular içinde gerçek ad gösterimine girmeyenler: ad taşımazlar ya da durum özetini hesaplarlar (özet gösterimden etkilenmemeli). */
+const NO_DISPLAY: ReadonlySet<string> = new Set(['debug', 'catalog']);
+
+/**
+ * Sonucu oyun durumundan türetilen ve OYUNCU/KULÜP ADI taşıyan komutlar (basın toplantısı tepkileri ve sözü, sözleşme
+ * görüşmesinin rakip kulübü...). Komut durumu kurgusal adla değiştirir; sonuç nesnesi gerçek modda `NameBook.translate` ile
+ * çevrilir. Yeni bir komutun sonucu ad taşıyorsa BURAYA eklenir (`names.test.ts` bu listeyi sınar).
+ */
+export const NAMED_RESULTS: ReadonlySet<string> = new Set(['answerPress', 'proposeContract', 'renewContract', 'talkToPlayer', 'teamTalk']);
+
+function toSlotInfo(record: SlotRecord, book: NameBook | null = null): SlotInfo {
   return {
     id: record.id,
     name: record.name,
     kind: record.kind,
     managerName: record.summary.managerName,
-    club: record.summary.club ?? '',
+    // Yuva başlığındaki kulüp adı kayıtta kurgusal kalır; gerçek mod açıkken yalnız gösterimde, paketin tek kulübüne çözülürse çevrilir.
+    club: book !== null && record.packId === DEFAULT_PACK_ID ? book.slotClub(record.summary.club ?? '') : (record.summary.club ?? ''),
     season: record.summary.season ?? 0,
     seed: record.seed,
     date: dateView(record.summary.today),
@@ -87,6 +114,12 @@ export class EngineHost {
   private queue: Promise<unknown> = Promise.resolve();
   private slotCounter = 0;
   private readonly deps: HostDeps;
+  /** Yerel isim paketi durumu: ilk kullanımda depodan okunur (`ensureNames`). */
+  private namesReady: Promise<void> | null = null;
+  private namePack: NamePack | null = null;
+  private nameCounts: NamePackCounts | null = null;
+  private nameBook: NameBook | null = null;
+  private nameMode: NameMode = 'fiction';
 
   constructor(deps: HostDeps) {
     this.deps = deps;
@@ -101,14 +134,141 @@ export class EngineHost {
 
   private async process(request: Request): Promise<Response> {
     try {
-      const data =
-        request.kind === 'query'
-          ? runQuery(this.requireGame(), request.type, request.args as never)
-          : await this.execute(request);
+      let data: unknown;
+      if (request.kind === 'query') {
+        await this.ensureNames();
+        const game = this.requireGame();
+        // Gerçek isim modu: görünüm gösterim katmanı içinde üretilir (oyun durumu hiç değişmez; bkz. names/book.ts).
+        const book = this.activeBook();
+        data = book !== null && !NO_DISPLAY.has(request.type)
+          ? book.withDisplay(game, () => runQuery(game, request.type, request.args as never))
+          : runQuery(game, request.type, request.args as never);
+      } else {
+        data = await this.execute(request);
+        // Ad taşıyan komut sonuçları gerçek modda çevrilir (durum değişmez; yalnız dönen nesne).
+        const book = this.activeBook();
+        if (book !== null && this.game !== null && NAMED_RESULTS.has(request.name)) data = book.translate(this.game, data);
+      }
       return { id: request.id, ok: true, data };
     } catch (error) {
       return { id: request.id, ok: false, error: toErrorInfo(error) };
     }
+  }
+
+  /** Kipe uygun, doğrulanmış katman (ham JSON) ya da null. Geçersiz katman yok sayılır (içeriği hiçbir yere yazılmaz); ret nedeni `error` ile döner. */
+  private async loadLayerChecked(variant: StartVariant): Promise<{ raw: unknown; error?: LocalLayerError }> {
+    if (!this.deps.layer) return { raw: null };
+    let raw: unknown;
+    try {
+      raw = await this.deps.layer(variant);
+    } catch {
+      return { raw: null };
+    }
+    if (raw === null || raw === undefined) return { raw: null };
+    try {
+      const parsed = parseLocalLayer(raw, START_YEAR);
+      if (parsed.kip === (variant === 'guncel' ? 'guncel-2026-27' : 'temmuz-2026')) return { raw };
+      return { raw: null, error: { neden: 'kip-uyusmuyor' } };
+    } catch (error) {
+      const p = error instanceof EngineError ? error.params : {};
+      const neden = typeof p.reason === 'string' ? p.reason : typeof p.field === 'string' ? p.field : 'gecersiz';
+      return { raw: null, error: typeof p.player === 'string' ? { neden, oyuncu: p.player } : { neden } };
+    }
+  }
+
+  private async loadLayer(variant: StartVariant): Promise<unknown> {
+    return (await this.loadLayerChecked(variant)).raw;
+  }
+
+  private async localLayers(): Promise<LocalLayerInfo> {
+    const t = await this.loadLayerChecked('temmuz');
+    const g = await this.loadLayerChecked('guncel');
+    return {
+      temmuz: t.raw !== null,
+      guncel: g.raw !== null,
+      ...(t.error ? { temmuzHata: t.error } : {}),
+      ...(g.error ? { guncelHata: g.error } : {}),
+    };
+  }
+
+  private async ensureNames(): Promise<void> {
+    this.namesReady ??= this.loadNames();
+    await this.namesReady;
+  }
+
+  private async loadNames(): Promise<void> {
+    const store = this.deps.names;
+    if (!store) return;
+    try {
+      const saved = await store.load();
+      if (saved.pack !== null) {
+        // Depodaki içerik de güvenilmez sayılır: yeniden doğrulanır; bozuksa yok sayılır.
+        try {
+          // Eski sürümlerin sakladığı paket tek sözcüklü adları `ad: ''` ile tutar: saklama biçimine çevrilip doğrulanır (aksi halde bu adlar düşerdi).
+          this.setNamePack(validateNamePack(namePackForStorage(saved.pack)));
+          this.nameMode = saved.mode === 'real' ? 'real' : 'fiction';
+        } catch {
+          this.clearNamePack();
+        }
+      }
+    } catch {
+      this.clearNamePack();
+    }
+    await this.adoptLocalNames();
+  }
+
+  /** Yerel (beta) isim paketi: geçerliyse ve cihazdakinden farklıysa kaydedilir; hiçbir hata açılışı bozmaz. İlk pakette mod gerçek olur, sonra değişmez. */
+  private async adoptLocalNames(): Promise<void> {
+    const fetchNames = this.deps.localNames;
+    const store = this.deps.names;
+    if (!fetchNames || !store) return;
+    try {
+      const raw = await fetchNames();
+      if (raw === null || raw === undefined) return;
+      const valid = validateNamePack(raw);
+      if (this.namePack !== null && JSON.stringify(this.namePack) === JSON.stringify(valid.pack)) return;
+      // Cihazda hiç paket yokken gelen İLK yerel paket gerçek modda açılır (beta varsayılanı); sonraki seçim (kurgusal/gerçek) korunur.
+      const first = this.namePack === null;
+      await store.savePack(namePackForStorage(valid.pack));
+      this.setNamePack(valid);
+      if (first) {
+        await store.saveMode('real');
+        this.nameMode = 'real';
+      }
+    } catch {
+      // Geçersiz/okunamayan paket yok sayılır; cihazdaki paket (varsa) olduğu gibi kalır.
+    }
+  }
+
+  private setNamePack(valid: { pack: NamePack; counts: NamePackCounts }): void {
+    this.namePack = valid.pack;
+    this.nameCounts = valid.counts;
+    this.nameBook = new NameBook(valid.pack, DEFAULT_PACK);
+  }
+
+  private clearNamePack(): void {
+    this.namePack = null;
+    this.nameCounts = null;
+    this.nameBook = null;
+    this.nameMode = 'fiction';
+  }
+
+  /** Gerçek mod etkinse (paket var ve mod gerçek) defter; değilse null. */
+  private activeBook(): NameBook | null {
+    return this.nameMode === 'real' ? this.nameBook : null;
+  }
+
+  private namesInfo(): NamesInfo {
+    const book = this.nameBook;
+    const active = this.activeBook();
+    return {
+      present: book !== null,
+      mode: this.nameMode,
+      counts: this.nameCounts === null ? null : { ...this.nameCounts },
+      stamp: this.namePack?.uretim ?? '',
+      world: book !== null && this.game !== null ? book.worldMatch(this.game) : null,
+      cupNames: active !== null ? active.cupNames() : {},
+    };
   }
 
   private requireGame(): GameState {
@@ -129,16 +289,68 @@ export class EngineHost {
 
   private async execute(request: CommandRequest): Promise<Commands[CommandName]['result']> {
     switch (request.name) {
-      case 'previewClubs':
-        return previewClubs(request.args.seed, request.args.pack);
+      case 'previewClubs': {
+        await this.ensureNames();
+        const list = previewClubs(request.args.seed, request.args.pack);
+        // Yeni oyun kulüp listesi de gerçek modda gerçek adla gelir (yalnız yerleşik paket; özel paket adları eşleşmez).
+        const book = this.activeBook();
+        return book !== null && (request.args.pack === undefined || request.args.pack === null) ? book.clubChoices(list) : list;
+      }
       case 'previewWorld':
         return previewWorld(request.args.pack, request.args.nations, request.args.background, request.args.light);
+      case 'previewCensus':
+        return censusPreview(request.args);
       case 'defaultPack':
         return DEFAULT_PACK;
       case 'checkPack':
         return packStats(request.args.pack);
+      case 'localLayers':
+        return this.localLayers();
+      case 'namesInfo': {
+        await this.ensureNames();
+        return this.namesInfo();
+      }
+      case 'namesLoad': {
+        await this.ensureNames();
+        let valid: { pack: NamePack; counts: NamePackCounts };
+        try {
+          valid = validateNamePack(request.args.pack);
+        } catch (error) {
+          if (error instanceof NamePackError) throw new HostError('host.namePack', { reason: error.reason });
+          throw error;
+        }
+        await this.deps.names?.savePack(namePackForStorage(valid.pack));
+        this.setNamePack(valid);
+        this.invalidate();
+        this.deps.emit({ kind: 'slotsChanged', autosaved: false });
+        return this.namesInfo();
+      }
+      case 'namesRemove': {
+        await this.ensureNames();
+        await this.deps.names?.removePack();
+        this.clearNamePack();
+        this.invalidate();
+        this.deps.emit({ kind: 'slotsChanged', autosaved: false });
+        return this.namesInfo();
+      }
+      case 'namesMode': {
+        await this.ensureNames();
+        const mode: NameMode = request.args.mode === 'real' ? 'real' : 'fiction';
+        if (mode === 'real' && this.nameBook === null) throw new HostError('host.namePack', { reason: 'noPack' });
+        await this.deps.names?.saveMode(mode);
+        this.nameMode = mode;
+        this.invalidate();
+        this.deps.emit({ kind: 'slotsChanged', autosaved: false });
+        return this.namesInfo();
+      }
       case 'newGame': {
-        this.game = createGame(request.args);
+        const { start, ...options } = request.args;
+        // Başlangıç seçeneği: katman yoksa (üretim, bayraksız geliştirme, dosya yok) 1 Temmuz bugünkü gibi katmansız kurulur;
+        // güncel kadro istenip katman yüklenemiyorsa sessizce başka bir şey kurulmaz, hata verilir.
+        const variant: StartVariant = start === 'guncel' ? 'guncel' : 'temmuz';
+        const layer = await this.loadLayer(variant);
+        if (variant === 'guncel' && layer === null) throw new EngineError('game.invalidOptions', { field: 'start' });
+        this.game = createGame(layer === null ? options : { ...options, calibration: layer });
         this.autosavedOn = this.game.today;
         this.invalidate();
         return null;
@@ -235,8 +447,12 @@ export class EngineHost {
         return this.mutate((g) => acceptCounter(g, request.args.offerId)) ?? null;
       case 'withdrawOffer':
         return this.mutate((g) => withdrawOffer(g, request.args.offerId)) ?? null;
+      case 'cancelMove':
+        return this.mutate((g) => cancelPlannedMove(g, request.args.moveId)) ?? null;
       case 'proposeContract':
         return this.mutate((g) => proposeContract(g, request.args.offerId, request.args.terms));
+      case 'medicalDecision':
+        return this.mutate((g) => medicalDecision(g, request.args.offerId, request.args.choice));
       case 'respondOffer':
         return this.mutate((g) => respondOffer(g, request.args.offerId, request.args.accept)) ?? null;
       case 'counterOffer':
@@ -267,6 +483,12 @@ export class EngineHost {
         return this.mutate((g) => promoteUserYouth(g, request.args.playerId));
       case 'releaseYouth':
         return this.mutate((g) => releaseUserYouth(g, request.args.playerId)) ?? null;
+      case 'promoteReserve':
+        return this.mutate((g) => promoteUserReserve(g, request.args.playerId));
+      case 'demoteToReserve':
+        return this.mutate((g) => demoteUserToReserve(g, request.args.playerId)) ?? null;
+      case 'releaseReserve':
+        return this.mutate((g) => releaseUserReserve(g, request.args.playerId)) ?? null;
       case 'startScouting':
         return this.mutate((g) => startScouting(g, request.args.kind, request.args.target));
       case 'cancelScouting':
@@ -281,6 +503,8 @@ export class EngineHost {
         return this.mutate((g) => toggleShortlist(g, request.args.playerId));
       case 'setEuroList':
         return this.mutate((g) => setEuroList(g, request.args.playerId, request.args.on)) ?? null;
+      case 'setLeagueList':
+        return this.mutate((g) => setLeagueList(g, request.args.playerId, request.args.on)) ?? null;
       case 'saveGame': {
         const game = this.requireGame();
         const { slotId, name } = request.args;
@@ -304,8 +528,11 @@ export class EngineHost {
         this.invalidate();
         return null;
       }
-      case 'listSlots':
-        return (await this.deps.store.list()).map(toSlotInfo);
+      case 'listSlots': {
+        await this.ensureNames();
+        const book = this.activeBook();
+        return (await this.deps.store.list()).map((record) => toSlotInfo(record, book));
+      }
       case 'deleteSlot': {
         await this.deps.store.remove(request.args.slotId);
         this.deps.emit({ kind: 'slotsChanged', autosaved: false });
@@ -345,7 +572,8 @@ export class EngineHost {
 
   private async writeSlot(target: SlotTarget, envelope: SaveEnvelope): Promise<SlotInfo> {
     const { record } = await this.deps.store.write(target, envelope, this.deps.now());
-    return toSlotInfo(record);
+    await this.ensureNames();
+    return toSlotInfo(record, this.activeBook());
   }
 
   private newSlotId(): string {

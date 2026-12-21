@@ -19,6 +19,9 @@ function xgText(value: number): string {
 const OBSERVED: Readonly<Record<string, string>> = {
   dropLine: 'match', pushLine: 'match', easePress: 'match', guardFlank: 'flank',
   planPress: 'history', planLine: 'history', planLong: 'history', planGuess: 'history', holdPress: 'hold', holdWait: 'hold',
+  // V4.1 maç içi tepkiler: tetikleyen gözlemin sayısı ve penceresi (dakika).
+  centre: 'window', pressPlaymaker: 'window', protectBehind: 'window', breakPress: 'window', twoStrikers: 'window', protectScore: 'window',
+  switchFlank: 'window', undo: 'window',
 };
 
 function FlankTable({ title, flanks, testId }: { title: string; flanks: readonly FlankView[]; testId: string }) {

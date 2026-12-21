@@ -4,15 +4,28 @@
  * değişmez. Görevler haftada bir ilerler, bitince rapor yazılır.
  */
 
-import { BALANCE } from '../balance';
-import { ageOn } from '../core/gameDate';
-import { deriveRng } from '../core/rng';
-import { EngineError } from '../model/errors';
+import { BALANCE as BALANCE_i } from '../balance';
+import { ageOn as ageOn_i } from '../core/gameDate';
+import { deriveRng as deriveRng_i } from '../core/rng';
+import { EngineError as EngineError_i } from '../model/errors';
 import type { GameState, Player, ScoutMission } from '../model/state';
-import { addInboxItem } from '../sim/inbox';
-import { ROLE, scoutFactor, staffOf } from '../staff/staff';
-import { estimatePa } from '../transfer/insight';
-import { findPlayer } from '../world/lookup';
+import { addInboxItem as addInboxItem_i } from '../sim/inbox';
+import { ROLE as ROLE_i, scoutFactor as scoutFactor_i, staffOf as staffOf_i } from '../staff/staff';
+import { estimatePa as estimatePa_i } from '../transfer/insight';
+import { findPlayer as findPlayer_i } from '../world/lookup';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const BALANCE = BALANCE_i;
+const ageOn = ageOn_i;
+const deriveRng = deriveRng_i;
+const EngineError = EngineError_i;
+const addInboxItem = addInboxItem_i;
+const ROLE = ROLE_i;
+const scoutFactor = scoutFactor_i;
+const staffOf = staffOf_i;
+const estimatePa = estimatePa_i;
+const findPlayer = findPlayer_i;
 
 const S = BALANCE.scouting;
 
@@ -43,7 +56,7 @@ export function seedKnowledge(state: GameState): void {
     const club = p.clubId === null ? null : state.clubs[p.clubId]!;
     p.known = initialKnown(club ? club.id : null, club ? club.comp : null, user.id, user.comp);
   }
-  for (const club of state.clubs) for (const p of club.u19) p.known = club.id === user.id ? 100 : 0;
+  for (const club of state.clubs) for (const p of [...club.u19, ...club.reserve]) p.known = club.id === user.id ? 100 : 0;
 }
 
 /** Görev başına haftalık bilgi artışı: gözlemcilerin niteliğiyle ölçeklenir. */

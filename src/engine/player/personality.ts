@@ -17,9 +17,15 @@
  *   Para / kariyer önceliği    sözleşme talebi, pazarlık sabrı, maaş kıyası, transferde kazancın ağırlığı
  */
 
-import { BALANCE } from '../balance';
-import { A, H } from '../model/attrs';
+import { BALANCE as BALANCE_i } from '../balance';
+import { A as A_i, H as H_i } from '../model/attrs';
 import type { Club, GameState, Player } from '../model/state';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const BALANCE = BALANCE_i;
+const A = A_i;
+const H = H_i;
 
 const PE = BALANCE.personality;
 

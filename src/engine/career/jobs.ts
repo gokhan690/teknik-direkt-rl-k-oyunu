@@ -82,6 +82,6 @@ export function takeJob(state: GameState, clubId: number): void {
     state.world.active.sort((a, b) => a - b);
   }
   for (const p of state.players) if (p.clubId === club.id) p.known = 100;
-  for (const p of club.u19) p.known = 100;
+  for (const p of [...club.u19, ...club.reserve]) p.known = 100;
   addInboxItem(state, 'inbox.newJob', { club: club.name }, { t: 'club', id: club.id });
 }

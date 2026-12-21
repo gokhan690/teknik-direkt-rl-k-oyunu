@@ -21,6 +21,9 @@ import { dismiss, fillVacancies, managerOf } from './managers';
 import { planMatch } from './matchPlan';
 import { analysisDepth, estimateStyle, SOURCE } from './observe';
 
+/** Ölçülen sayıları test çıktısına yazar (motor tiplerinde `console` yok). */
+declare const console: { log: (...args: unknown[]) => void };
+
 const R = BALANCE.match.read;
 const USER = 3;
 
@@ -342,7 +345,7 @@ describe('C10 — maç içi: skor ve yorgunluk da değişiklikleri etkiler', () 
     stepMatch(ms, sec);
   };
 
-  it('skor: gözü kara hoca gerideyken erken açılır, temkinli hoca aynı dakikada bekler; öndeyken temkinli hoca erken kapanır', () => {
+  it('skor: gözü kara hoca gerideyken erken açılır, temkinli hoca aynı dakikada bekler', () => {
     const bold = aiMatch('c10-skor', [5, 3, 1]);
     const careful = aiMatch('c10-skor', [1, 3, 1]);
     for (const ms of [bold, careful]) {
@@ -354,11 +357,45 @@ describe('C10 — maç içi: skor ve yorgunluk da değişiklikleri etkiler', () 
     }
     expect(bold.teams[0]!.tactic.mentality).toBe(Math.min(5, bold.teams[0]!.baseMentality + 1));
     expect(careful.teams[0]!.tactic.mentality).toBe(careful.teams[0]!.baseMentality);
-    // Skor karar diliminin hemen önünde kurulur; araya rakip golü girerse öndelik bozulur (rastgele akıştan bağımsız).
-    until(careful, C.holdFrom[0]! * 60 - 30);
-    careful.score = [3, 2];
-    until(careful, C.holdFrom[0]! * 60 + 20);
-    expect(careful.teams[0]!.tactic.mentality).toBe(Math.max(1, careful.teams[0]!.baseMentality - 1));
+  });
+
+  it('skor: öndeyken temkinli hoca gözü kara hocadan önce kapanır (davranışın kendisi; dakika dilimine bağlı değil)', () => {
+    // V4.1 / M1b: eski sınama kapanmayı mutlak bir 5 dakikalık pencerede arıyordu; ilk yarının uzatması karar dilimlerini
+    // kaydırınca (dünyaya bağlı) pencere kaçıyordu. Burada iki hoca aynı tohumla öne geçirilir (gol yenirse fark yeniden
+    // kurulur) ve kapanma dakikası dakika dakika izlenir: temkinli hoca her tohumda kendi eşiğinden (holdFrom[0]) önce
+    // kapanmaz, gözü kara hocadan önce kapanır ve maç bitmeden kapanır. Tohumlar toplanır.
+    const closeMinute = (seed: string, traits: [number, number, number]): number => {
+      const ms = aiMatch(seed, traits);
+      until(ms, 50 * 60);
+      for (let sec = 50 * 60; sec <= 5400; sec += 60) {
+        // Fark her dakika tam bir gol (M1c): iki farka çıkınca karakterden bağımsız "rahat fark" kuralı (`comfortLead`)
+        // devreye girip iki hocayı da 55'ten sonra kapatıyordu; sınanan şey tek farkı koruma eşiği (`holdFrom`).
+        ms.score = [ms.score[1]! + 1, ms.score[1]!];
+        until(ms, sec);
+        if (ms.teams[0]!.tactic.mentality < ms.teams[0]!.baseMentality) return Math.floor(ms.sec / 60);
+      }
+      return 99;
+    };
+    // Gürültülü bir davranış tek tek tohumda kesin eşitsizlikle sınanmaz (M1c): sabit 30 tohumda eşleştirilmiş iddia —
+    // temkinli hoca açıkça yarıdan fazlasında önce kapanır, ortalama farkın %95 aralığı sıfırı dışarıda bırakır; tohum
+    // başına akıl sağlığı sınırları sürer. İlk beş tohum eski listedir.
+    const seeds = ['c10-skor', ...Array.from({ length: 29 }, (_, i) => `c10-skor-${i + 2}`)];
+    const diffs: number[] = [];
+    let earlier = 0;
+    for (const seed of seeds) {
+      const careful = closeMinute(seed, [1, 3, 1]);
+      const bold = closeMinute(seed, [5, 3, 1]);
+      expect(careful).toBeGreaterThanOrEqual(C.holdFrom[0]!);
+      expect(careful).toBeLessThan(90);
+      if (careful < bold) earlier++;
+      diffs.push(bold - careful);
+    }
+    const mean = diffs.reduce((a, b) => a + b, 0) / diffs.length;
+    const sd = Math.sqrt(diffs.reduce((a, b) => a + (b - mean) * (b - mean), 0) / (diffs.length - 1));
+    const half = (1.96 * sd) / Math.sqrt(diffs.length);
+    console.log(`C10 skor: ${earlier}/${seeds.length} tohumda temkinli önce kapanır; fark (gözü kara − temkinli) ${mean.toFixed(1)} dk [${(mean - half).toFixed(1)}; ${(mean + half).toFixed(1)}]`);
+    expect(earlier).toBeGreaterThanOrEqual(20);
+    expect(mean - half).toBeGreaterThan(0);
   });
 
   it('yorgunluk: sabırsız hoca tükenen oyuncuyu erken değiştirir, sabırlı hoca aynı dakikada bekler', () => {

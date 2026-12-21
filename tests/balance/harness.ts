@@ -335,9 +335,19 @@ function snapshot(game: GameState, startBalance: number, injuries: number, hash:
   };
 }
 
+/**
+ * Uzun koşu ölçümleri için kancalar (`npm run long`). `onDay` her ilerleyen günden sonra, `onSeasonEnd` sezon
+ * sonunda (defter henüz biten sezonunkiyken, devirden önce) çağrılır. Simülasyonu değiştirmezler.
+ */
+export interface SimulationHooks {
+  onDay?: (game: GameState) => void;
+  onSeasonEnd?: (game: GameState) => void;
+}
+
 /** Verilen tohumla `seasons` sezonu gün gün simüle eder. */
 export function simulateSeasons(
   seed: string, seasons: number, clubId = 0, withHash = true, world?: { nations: number[]; active?: number[]; light?: boolean },
+  hooks?: SimulationHooks,
 ): SimulationRun {
   const game = createGame({ seed, managerName: 'Denge Testi', clubId, ...world });
   const start = worldStats(game);
@@ -419,7 +429,9 @@ export function simulateSeasons(
       const offers = game.user.offers;
       takeJob(game, offers.find((id) => game.world.active.includes(game.clubs[id]!.nation)) ?? offers[0]!);
     }
+    if (result.daysAdvanced > 0) hooks?.onDay?.(game);
     if (result.stop === 'seasonEnd') {
+      hooks?.onSeasonEnd?.(game);
       snapshots.push(snapshot(game, startBalance, injuries, withHash ? hashGame(game) : '', autumn, lastSnapshot));
       lastSnapshot = game.today;
       snapshots[snapshots.length - 1]!.userFired = firedCount;

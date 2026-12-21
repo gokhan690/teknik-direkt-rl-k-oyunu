@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ENTRY, EV, type MatchEvent } from '../match/types';
 import { finishUserMatch, startUserMatch, stepUserMatch, userMatchTactic } from '../sim/userMatch';
 import { cloneTactic } from '../tactics/tactic';
-import { findSeed, newGame, playToFirstMatch } from '../testkit';
+import { newGame, playToFirstMatch } from '../testkit';
 import { diagnose } from './diagnosis';
-import { matchView, reportView } from './matchView';
+import { matchView, reportView, type MatchView } from './matchView';
 
 /** Devre arasına kadar oynanmış kullanıcı maçı. */
 function toHalfTime(seed: string) {
@@ -63,71 +63,103 @@ describe('taktik teşhis — sayım', () => {
 });
 
 describe('taktik teşhis — kayıtlı maç', () => {
-  const seed = findSeed('teshis', (s) => {
-    const alert = matchView(toHalfTime(s))!.diagnosis.alert;
-    return alert !== null && alert.lane !== 1 && alert.defender >= 0;
-  });
+  // Sabit, yazılı tohum listesi; tohum sonuca göre seçilmez. Önkoşul (devre arasında bir kanat uyarısı ve o kanatta bir
+  // bek) maçın rastlantısıdır. Önkoşulu tutan her tohumda iddia denetlenir; tutmayan her tohumda tamamlayıcı değişmez
+  // denetlenir. İki kolda da en az üç tohum zorunludur.
+  const SEEDS = Array.from({ length: 16 }, (_, i) => `teshis-${i + 1}`);
+  const holds = (alert: MatchView['diagnosis']['alert']) => alert !== null && alert.lane !== 1 && alert.defender >= 0;
 
   it('devre arasında açık veren kanadı dakika, koşan, pası veren ve bölgeyle gösterir', () => {
-    const g = toHalfTime(seed);
-    const view = matchView(g)!;
-    const { alert, against } = view.diagnosis;
-    expect(view.period).toBe(2);
-    expect(alert!.count).toBeGreaterThanOrEqual(3);
-    const side = view.userSide;
-    const rivals = new Set(view.players.filter((p) => p.side !== side).map((p) => p.id));
-    const mine = view.players.find((p) => p.id === alert!.defender)!;
-    expect(mine.side).toBe(side);
-    const entries = against[alert!.lane]!.entries;
-    expect(entries).toHaveLength(alert!.count);
-    for (const e of entries) {
-      expect(e.m).toBeGreaterThanOrEqual(1);
-      expect(e.m).toBeLessThanOrEqual(45);
-      expect(e.half).toBe(0);
-      expect(rivals.has(e.runner)).toBe(true);
-      if (e.kind === ENTRY.cross) expect(e.passer).toBe(-1);
-      else if (e.passer >= 0) {
-        expect(rivals.has(e.passer)).toBe(true);
-        expect(e.passer).not.toBe(e.runner);
+    let held = 0;
+    let other = 0;
+    for (const seed of SEEDS) {
+      const g = toHalfTime(seed);
+      const view = matchView(g)!;
+      const { alert, against } = view.diagnosis;
+      const side = view.userSide;
+      expect(view.period, seed).toBe(2);
+      // Anlatım akışı ve 2B saha aynı olay kayıtlarını okur: sayılar birebir tutar (her tohumda).
+      const fed = view.events.filter((e) => e.t === EV.entry && e.s !== side).length;
+      expect(fed, seed).toBe(against.reduce((sum, f) => sum + f.halves[0] + f.halves[1], 0));
+      expect(view.diagnosis.change, seed).toBeNull();
+      expect(view.rival, seed).not.toBeNull();
+      expect(view.rival!.coach, seed).toHaveLength(3);
+      if (!holds(alert)) {
+        // Tamamlayıcı değişmez: uyarı yoksa hiçbir kanat eşiğe (3 giriş) ulaşmadı; varsa en çok giriş yenen kanattadır.
+        other++;
+        const totals = against.map((f) => f.entries.length);
+        if (alert === null) expect(Math.max(...totals), seed).toBeLessThan(3);
+        else expect(alert.count, seed).toBe(Math.max(...totals));
+        continue;
       }
-      // Bölge son iki banttadır (rakibin hücum ettiği uç) ve koridoru uyarıdaki kanattır.
-      expect((side === 0 ? e.zone : 2 - (e.zone % 3)) % 3).toBe(alert!.lane);
+      held++;
+      expect(alert!.count, seed).toBeGreaterThanOrEqual(3);
+      const rivals = new Set(view.players.filter((p) => p.side !== side).map((p) => p.id));
+      const mine = view.players.find((p) => p.id === alert!.defender)!;
+      expect(mine.side, seed).toBe(side);
+      const entries = against[alert!.lane]!.entries;
+      expect(entries, seed).toHaveLength(alert!.count);
+      for (const e of entries) {
+        expect(e.m, seed).toBeGreaterThanOrEqual(1);
+        expect(e.m, seed).toBeLessThanOrEqual(45);
+        expect(e.half, seed).toBe(0);
+        expect(rivals.has(e.runner), seed).toBe(true);
+        if (e.kind === ENTRY.cross) expect(e.passer, seed).toBe(-1);
+        else if (e.passer >= 0) {
+          expect(rivals.has(e.passer), seed).toBe(true);
+          expect(e.passer, seed).not.toBe(e.runner);
+        }
+        // Bölge son iki banttadır (rakibin hücum ettiği uç) ve koridoru uyarıdaki kanattır.
+        expect((side === 0 ? e.zone : 2 - (e.zone % 3)) % 3, seed).toBe(alert!.lane);
+      }
     }
-    // Anlatım akışı ve 2B saha aynı olay kayıtlarını okur: sayılar birebir tutar.
-    const fed = view.events.filter((e) => e.t === EV.entry && e.s !== side).length;
-    expect(fed).toBe(against.reduce((sum, f) => sum + f.halves[0] + f.halves[1], 0));
-    expect(view.diagnosis.change).toBeNull();
-    expect(view.rival).not.toBeNull();
-    expect(view.rival!.coach).toHaveLength(3);
+    // Ölçüm (V4.1): 16 tohumun 8'inde önkoşul tuttu, 8'inde tutmadı.
+    expect(held).toBeGreaterThanOrEqual(3);
+    expect(other).toBeGreaterThanOrEqual(3);
   });
 
   it('rol değişikliğinden sonra ikinci yarıyı ilk yarıyla karşılaştırır; maç raporu aynı dökümü verir', () => {
-    const g = toHalfTime(seed);
-    const half = matchView(g)!;
-    const alert = half.diagnosis.alert!;
-    // O kanattaki beki savunma görevine çek, yükü öbür kanada ver.
-    const tactic = cloneTactic(half.tactic);
-    const slot = tactic.slots.findIndex((s) => s.player === alert.defender);
-    expect(slot).toBeGreaterThan(0);
-    tactic.slots[slot]!.duty = tactic.slots[slot]!.duty === 0 ? 1 : 0;
-    tactic.flank = alert.lane === 0 ? 2 : 1;
-    userMatchTactic(g, tactic);
-    for (let guard = 0; guard < 20 && g.live!.period < 4; guard++) stepUserMatch(g, 600);
-    const end = matchView(g)!;
-    expect(end.period).toBe(4);
-    const change = end.diagnosis.change!;
-    expect(change.lane).toBe(alert.lane);
-    expect(change.m).toBe(45);
-    expect(change.before).toBe(alert.count);
-    expect(change.after).toBe(end.diagnosis.against[alert.lane]!.halves[1]);
-    expect(change.beforeMin).toBe(45);
-    expect(change.afterMin).toBe(45);
-    expect(end.tactic.flank).toBe(tactic.flank);
-    finishUserMatch(g);
-    const report = reportView(g)!;
-    expect(report.diagnosis.against).toEqual(end.diagnosis.against);
-    expect(report.diagnosis.created).toEqual(end.diagnosis.created);
-    expect(report.diagnosis.change).toEqual(end.diagnosis.change);
-    expect(report.diagnosis.coach).toEqual(end.diagnosis.coach);
+    let held = 0;
+    let other = 0;
+    for (const seed of SEEDS) {
+      const g = toHalfTime(seed);
+      const half = matchView(g)!;
+      const alert = half.diagnosis.alert;
+      let tactic: ReturnType<typeof cloneTactic> | null = null;
+      if (holds(alert)) {
+        held++;
+        // O kanattaki beki savunma görevine çek, yükü öbür kanada ver.
+        tactic = cloneTactic(half.tactic);
+        const slot = tactic.slots.findIndex((s) => s.player === alert!.defender);
+        expect(slot, seed).toBeGreaterThan(0);
+        tactic.slots[slot]!.duty = tactic.slots[slot]!.duty === 0 ? 1 : 0;
+        tactic.flank = alert!.lane === 0 ? 2 : 1;
+        userMatchTactic(g, tactic);
+      } else other++;
+      for (let guard = 0; guard < 20 && g.live!.period < 4; guard++) stepUserMatch(g, 600);
+      const end = matchView(g)!;
+      expect(end.period, seed).toBe(4);
+      if (tactic === null) {
+        // Tamamlayıcı değişmez: değişiklik yapılmadıysa karşılaştırma uydurulmaz.
+        expect(end.diagnosis.change, seed).toBeNull();
+      } else {
+        const change = end.diagnosis.change!;
+        expect(change.lane, seed).toBe(alert!.lane);
+        expect(change.m, seed).toBe(45);
+        expect(change.before, seed).toBe(alert!.count);
+        expect(change.after, seed).toBe(end.diagnosis.against[alert!.lane]!.halves[1]);
+        expect(change.beforeMin, seed).toBe(45);
+        expect(change.afterMin, seed).toBe(45);
+        expect(end.tactic.flank, seed).toBe(tactic.flank);
+      }
+      finishUserMatch(g);
+      const report = reportView(g)!;
+      expect(report.diagnosis.against, seed).toEqual(end.diagnosis.against);
+      expect(report.diagnosis.created, seed).toEqual(end.diagnosis.created);
+      expect(report.diagnosis.change, seed).toEqual(end.diagnosis.change);
+      expect(report.diagnosis.coach, seed).toEqual(end.diagnosis.coach);
+    }
+    expect(held).toBeGreaterThanOrEqual(3);
+    expect(other).toBeGreaterThanOrEqual(3);
   });
 });

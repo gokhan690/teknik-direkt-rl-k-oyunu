@@ -230,7 +230,8 @@ describe('EngineHost — kayıt', () => {
       await b.cmd('advance', { maxDays: 7 });
     }
     expect((await b.query<DebugView>('debug')).stateHash).toBe((await a.query<DebugView>('debug')).stateHash);
-  });
+    // 20 kayıt + 20 yükleme + 2 × 140 gün: tek başına ~20 sn; tam koşuda (paralel dosyalar) varsayılan 30 sn'yi aşabiliyor.
+  }, 90_000);
 
   it('adsız kayıt menajer adını alır; var olan yuvanın üzerine yazılır', async () => {
     const { cmd } = setup();

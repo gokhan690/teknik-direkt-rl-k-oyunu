@@ -22,6 +22,10 @@ Faz 0 sonrası); her faz "kapanış kapısı"ndan geçer ve kısa bir durum notu
 | Faz 5 — editör, denge ayarı, mağaza hazırlığı | tamamlandı |
 | V2 — oyun planları ve gerçekçilik (şema v17) | tamamlandı |
 | V3 — gerçekçi veritabanı, 54 özellik, alışkanlık, kişilik (şema v18) | tamamlandı; commit ve push kullanıcı onayını bekliyor |
+| V8 — tarihli transferler, piyasa değeri, gelişim, maaş, gerçek isim, gizli PA kuralı (şema v19, yeni sürüm yok) | kod ve testler bitti; gerçek veriyle doğrulama, üç zamanlama metriği ve kapanış ölçümleri açık (bkz. "V8"); commit / push / yayın yok |
+| V8.1 — gerçek isim sistemini tamamlama (şema değişmedi) | kod, testler, ekran ve menü tabloları bitti; gerçek veri ve Windows doğrulaması kullanıcıda (bkz. "V8.1"); commit / push / yayın yok |
+| V8.2 — tam veri tanısı ve düzeltmeler (şema değişmedi) | aşama 1, 2 ve 3 (ikinci gerçek tanıya göre düzeltmeler; araç 8.2.1) bitti; gerçek veride doğrulama kullanıcının bir sonraki GUNCELLE + menü 23 + TANI koşusunda; API sorgusu yok; commit / push / yayın yok |
+| Beta — oynanabilir beta (BASLAT.cmd, araç 8.3; şema değişmedi) | beta paketi, yerel sunucu, otomatik hazırlık ve arayüz düzeltmeleri bitti; Windows üzerinde gerçek veriyle ilk açılış kullanıcıda; API sorgusu yok; commit / push / yayın yok |
 
 ### Verilen kararlar (Faz 0 sonrası)
 
@@ -1137,7 +1141,729 @@ Durum: **tamamlandı, commit ve push kullanıcı onayını bekliyor.** Teslim ra
   - kaynak kadro listesinde olup pakette olmayan oyuncular (ayrıntı denetim raporunda).
 
 
+### V4 talimatı: futbolcu kimliği, rakip hocalar ve uzun kariyer (kullanıcı isteği)
+
+Durum: **kabul aşamasında; son sessiz denge koşusu ve son `npm run check` bekleniyor. Yalnız yerelde, commit ve push kullanıcı onayını bekler.** Taban: `bc3dae8` (V3). Öncelik A → B → C → D.
+
+İş sırası (biten görev işaretlenir; ✅ tamamlandı, 🟡 kısmi, ⬜ bekliyor):
+
+- ✅ V4-0 Hazırlık: `npm run long` (uzun koşu komutu), V3 taban ölçümleri (aynı tohumlar), V3 başlangıç sayımı.
+- 🟡 A1 Tarihli transfer: öne çekme istisnası kalkar, planlı geçiş (anlaşma / katılma / oynama hakkı), tescil ayrımı,
+  gerçek takvim seçeneği, başlangıç sayımı tek sorgudan, çelişki taraması, nötr kaynak kimlikleri.
+- 🟡 A2 Gerçek veri / tahmin ayrımı: alan bazında beş sınıf, içe aktarma aracı (şablon, sentetik örnek, deneme modu).
+- 🟡 A3 Oyuncu profilleri ve rol davranışları, eşleştirilmiş profil deneyleri, üretilmiş pahalı oyuncu denetimi.
+- 🟡 B4 Piyasa değeri / satıcı talebi / gerçekleşen bedel ayrımı, dört senaryo, defter uzlaşması.
+- 🟡 B5 Maaş kalemleri ve toplam maliyet, teklif ekranı, maaş/gelir ayrıştırması.
+- 🟡 C6 Rakip hoca: profil, maç önü analiz, saha içi okuma, rövanş hafızası.
+- ✅ C7 Diziliş / varyant / plan davranışı, 282 kombinasyon davranış ölçüsü.
+- 🟡 C8 Kulüp transfer ve altyapı kimliği.
+- 🟡 D9 Avrupa: rövanşta toplam skor, kural kaynakları, tescil nedeni.
+- 🟡 D10 Basın: gazeteci türleri, transfer aşamaları, söz takibi.
+- 🟡 D11 Dört karar ekranı (karşılaştırma, rakip analizi, transfer masası, maç sonu) + e2e.
+- 🟡 Kabul: eşleştirilmiş maç deneyleri (son motor), 10 ve 30 sezon koşuları (25 koşu), kayıt göçü (v19), e2e 20 / 20, `docs/V4-*.md`.
+  Bekleyen: sessiz makinede son denge koşusu, son `npm run check`.
+
+İstek bazında durum tablosu: `docs/V4-SONUC-RAPORU.md` (58 istek: 26 tamamlandı, 29 kısmi, 1 engelli, 2 yapılmadı).
+Ölçüm çıktıları: `docs/v4-olcum/` (uzun koşu ve maaş tabloları, rol / hoca deneyleri, V4 veri denetimi, V4 etki raporu).
+
+#### V4 sonuç notları
+
+- **V4-0.** `npm run long` (`vitest.long.config.ts`, `tests/long/long.test.ts`) olağan testlere ve CI'a girmez. V3 tabanı
+  `tests/long/baseline/`: üç dünya × altı tohum × 10 sezon, her dünyada 30 sezon, `istanbul` senaryosu ve başlangıç sayımı.
+  Raporlar `scripts/long-report.mjs`, `scripts/wage-report.mjs` → `docs/v4-olcum/UZUN-KARIYER-TABLO.md`, `MAAS-AYRISTIRMA.md`.
+  Ham koşu çıktıları `long-results/` (depoya girmez).
+- **A1.** Başlangıç sayımı `views/census.ts` (`worldCensus`), veri ekranı ve testle aynı fonksiyon; `audit:data` raporu henüz
+  çağırmıyor (nedene göre dökümü `startStatus` ile verir). Sayım kutusu Kulüp ekranında, yeni oyun ekranında değil. Başlangıçtan
+  sonra tam tarihle katılan, geliş kaydı olmayan 8 paket oyuncusu başlangıç dünyasında yok ve sonradan da gelmiyor. Tarihli transfer öne çekilmez; geçici kadro fazlası tescilden ayrı; planlı geçiş (`transfer/planned.ts`) anlaşma,
+  katılma ve oynama hakkını ayırır; 15 Ağustos testi geçti. Gerçek takvim ayrı seçenek. Çelişki taraması ve 9 nötr kaynak kimliği.
+  - basitleştirildi: planlı geçişte oynama hakkı tek tarih; lig, kupa ve kıta kupası için ayrı tescil tarihi yok.
+- **A2.** 362 / 33 / 0 doğrulandı; resmî pay %3,2 ("%53,9" resmî oran değil). Alan bazında beş etiket ve sızıntı testi. Sürümlü
+  içe aktarma aracı (`npm run import:data`, şablon, sentetik örnek, deneme modu). Kaynak koşulları ağ yüzünden okunamadı (engelli).
+  - basitleştirildi: içe aktarılan ücret yalnız avro; net/brüt, imza parası, bonus ve bonservis içe aktarılmaz.
+  - basitleştirildi: sözleşme kaydının tek kaynağı var (`deal.src`); resmîliği farklı kaynak karıştırılmaz.
+  - basitleştirildi: istatistiğin lig düzeyi ve rolü içe aktarılmaz; penaltı, topa sahip olma ve hız bu görevde yok.
+  - basitleştirildi: tam eşitlikte paketteki değer kalır.
+  - basitleştirildi: "İstatistikten hesaplandı" var olan eşiği kullanır (dakika ağırlığı ≥ 0,5).
+  - basitleştirildi: kariyerin paketi elde değilse doğrulanmamış alanlar "Bilinmiyor" görünür.
+- **A3.** Sekiz arketip, paket profili (`prof`), istatistikten profil yolu, dört yeni maç sayacı, dolgu oyuncu kuralı. Kapsam: 463
+  oyuncu incelendi, 173 profil (hepsi editör değerlendirmesi), ölçülmüş istatistikten 0. Rol deneyi 612 maç, son motorla yeniden
+  koşuldu (`docs/v4-olcum/rol.json`): santrfor / kanat / bek hareket farkları anlamlı, gol farkı anlamsız; iki kaleci tipi zayıf
+  ayrışıyor (yüksek hatta süpürme +0,042 ± 0,042, sınırda; geliştirmenin başında +0,090 ± 0,047). Üretilen pahalı oyuncu: 5 M€ üstü
+  31 → 19, 10 M€ üstü 10 → 4.
+  - basitleştirildi: kişilik veri paketi profiline alınmadı.
+  - basitleştirildi: çizgi kanadına uyan adlı oyuncu bulunamadı (0).
+  - basitleştirildi: profil güveni yalnız 2–3; zayıf kanıtlı profil yazılmaz.
+- **B4.** Yeni fiyat modeli `transfer/pricing.ts`: açılış talebi, gizli kabul sınırı, alıcının ödeme gücü ayrı; kilit oyuncu ve
+  yedeksizlik payı artık çarpılmıyor. Görünen sakatlık ve emsal büzülmesi değerde. Ödeme defteri `transfers.book` iki kulüpte
+  uzlaşır. Dört stoper senaryosu testte. Taksit hatası (kalan aynı anda ödeniyordu) koordinatörce düzeltildi; sezon devrinde
+  bütçeye çift iade açığı kapatıldı.
+  - basitleştirildi: geniş emsal grubu = nötr piyasa çarpanı; lig/ülke emsal havuzu yok.
+  - basitleştirildi: görünen sakatlık geçmişi yalnız süren sakatlık ve son dönüş gününden.
+  - basitleştirildi: "belgelenmiş teklif" = açık ve ödenebilir bonservis teklifleri.
+  - basitleştirildi: kriz satışı kendi indirim kuralıyla; YZ kullanıcının oyuncusunun serbest kalma maddesini kullanmaz.
+- **B5.** Dört ayrı ücret niceliği (`views/wages.ts`), teklif ekranında dört maliyet satırı (`transfer/contractCost.ts`), YZ aynı
+  hesabı kullanır. Yeni sözleşme talebi kulübün ücret yapısına çekilir; soyunma odası tepkisi kişiliğe bağlı. V3 maaş/gelir
+  ayrıştırması yapıldı (düşüş zengin kulüplerde ve sözleşme stokunda).
+  - Ayar (koordinatör; yalnız ayar tohumu `v4-ayar-1`, 30 sezon, altı ülke, maaş/gelir on yıllara göre): `BALANCE.wage.slotWeight`
+    0,5 → %47,2 / 43,8 / 43,5; 0,75 → %47,3 / 45,1 / 44,8; **1 → %47,6 / 45,7 / 46,9 (donduruldu)**. Tek ülke 1 ile %52,3 / 53,7 / 58,3
+    (0,5 ile %53,8 / 56,5 / 59,9). V3: altı ülke %47,0 / 40,6 / 39,6, tek ülke %56,0 / 60,6 / 63,5. Açıklanmış sözleşme ve başlangıç
+    ücretleri değiştirilmedi.
+  - Doğrulama tohumu `v4-dogrulama-1` (ayarda kullanılmadı), 30 sezon: altı ülke %47,6 / 46,4 / 46,8; tek ülke %52,5 / 54,2 / 57,9;
+    havuz %49,0 / 49,3 / 50,8. 25 koşunun hiçbirinde iflas yok. Bandın dışında kalan alt gruplar raporlandı, zorlanmadı (tek ülke
+    2. kademe ve en yoksul çeyrek %71–73; altı ülke 2. çeyrek %43,6–44,7).
+  - basitleştirildi: rakip teklifler maaş talebini ayrıca yükseltmez.
+  - basitleştirildi: kaptanı atanmamış YZ kulübünde "kaptan" en yüksek ücretlidir.
+- **C6.** Hoca anlayışı (`career/coachStyle.ts`) hocayla taşınır. Maç önü rakip hoca kartı. Kanat kapatmada bekleme ve geri
+  dönüş, kırmızı karta anında cevap. Rövanş hafızası. Üç eşli deney 600'er çift, altı dünya. Pasöre baskı ve karşı kanadı kullanma
+  tepkileri yok.
+  - basitleştirildi: maç önü analizde yorgunluk, Avrupa yükü ve duran top yok; rakibin muhtemel ilk 11'i gösterilmez.
+  - basitleştirildi: maç içi okumada yeni gözlem türü yok; geri alma yalnız kanat kapatma için.
+  - basitleştirildi: kadro değişimi rövanş hafızasını zayıflatmaz; hızlı modelle oynanan maçlar yazılmaz.
+- **C7.** 282 birleşim korunur; her varyantın rolü, yerleşimi, bloğu ve ilk kararı açık; plan diziliş değiştirmeden değişir;
+  kilitli rol ve talimat korunur. Tam koşuda 282'nin hepsi kuruldu, kaydedildi, yüklendi, bitirildi; 1.034 / 1.034 plan ölçüsü
+  beklenen yönde. İkiz dizilişler raporlandı. Tam kipte eşiğin hemen altında kalan iki nokta tahmini kabulde eşli fark + %95 GA
+  denetimine çevrildi; son motorla tam kip (`C7_TAM=1`) 82 / 82 geçti. Ölçüm tabloları son motor değişikliklerinden önce alındı.
+  - basitleştirildi: birim koşusunda kayıt/yükleme 88, maç sonu 47 birleşimde; tamamı `npm run audit:shapes` ile.
+  - basitleştirildi: YZ varyant seçmez (temel yerleşim).
+  - basitleştirildi: güven aralığı normal yaklaşımla (1,96 × standart hata).
+- **C8.** Kalıcı kulüp kimliği (`transfer/identity.ts`) YZ alım puanına, altyapı alımına ve yükseltmeye girer; kulüp ekranında
+  görünür. Hafif kulüp takviyeleri kayda geçer, kayma sınırlanır. Mevki derinliği / gerekçe kaydı ve YZ genç planı yapılmadı.
+  - **Kimlik testi notu:** `identity.test.ts` geliştir-sat kulüplerinin yıldız kulüplerinden daha az ortalama bonservis ödediğini
+    iddia ediyordu; üç tohumda da tersi çıktı (`c8-sezonlar` 1,90 M€ ↔ 1,40 M€; ortanca iki grupta 0; birkaç büyük alım ortalamayı
+    belirliyor). Bedel iddiası assert'ten çıkarıldı, yalnız yazdırılıyor (gerekçe testte). Yaş (27,56 < 29,00) ve altyapı süresi
+    iddiaları sürüyor. Kimlik kimin alındığını değiştiriyor, tek büyük alımları kısmıyor. Bu iddia kullanıcının isteğinde yoktu;
+    uygulayan ajanın varsayımıydı.
+  - Uzun koşu (havuz): hafif kulüpler her sezon yaklaşık 220–230 oyuncuyu dünya dışından bedelsiz üretilmiş olarak alıyor.
+  - basitleştirildi: geliştir-sat kimliğinin satış tarafı yok; kimlik zamanla değişmez.
+  - basitleştirildi: mevki derinliği ve sözleşme bitişine dayalı ihtiyaç listesi ve gerekçe kaydı eklenmedi.
+  - basitleştirildi: hafif kulüpler hâlâ bedelsiz üretilen oyuncu alır; YZ gençlerin rol/kiralık/geri çağırma planı yok.
+- **D9.** Rövanşta bütün skor kararları toplam skoru okur (`match/lead.ts`). Kupa kuralları ve kapsam sayfası (kaynak yok, hepsi
+  "Tahmin"). 36 takım 8/8/6 testi; ödül bir kez. Yolculuk yükü ve YZ rotasyonu; kıta listesine alınmayanın nedeni taktik ekranında.
+  - basitleştirildi: yetişmiş oyuncu statüsü kuralı uygulanmıyor.
+  - basitleştirildi: ön eleme tek play-off turu; ülke kapsamına göre genişletilmedi.
+  - basitleştirildi: ertelenen lig maçı yok; takvim çakışmayı baştan önler.
+- **D10.** Dört gazeteci türü, yakın kulüp ve isabet sayacı; transfer haberinin aşamaları (tek kayıt, iddia ayrımı, gizli tutar
+  yok); söz zinciri gerçek olaylardan. Gizli ayrılma isteğinin tahmine sızması düzeltildi.
+  - basitleştirildi: kullanıcının alımında ayrı sağlık kontrolü adımı yok; bu aşama yalnız satışta yazılır.
+- **D11.** Karşılaştırma (`views/compare.ts`), rakip analizi (`views/rivalAnalysis.ts`), transfer masası (`views/desk.ts`) ve maç
+  sonu analizi (`views/postMatch.ts`) Worker sorgusu ve ekranla; dört V4 e2e testi ve V4 zinciri geçti (e2e 20 / 20).
+  Bilinen: "bütçeye uyanlar" süzgeci masayla tutarsız; bütçe aşımında gönder düğmesi etkin.
+  - basitleştirildi: karşılaştırmada geçmişte ödenmiş bonservis yıllık maliyete girmez; başka oyuncuda maliyet 3 yıla bölünür;
+    ilk sezonda geçen sezon dakikası "?".
+  - basitleştirildi: transfer masasında maliyet satırları sözleşmenin bugün başladığını varsayar; ücret açılış talebinden gelir.
+  - basitleştirildi: rakip analizi yalnız bu sezonun kayıtlı verileriyle; risk sayıları yalnız doğrudan katsayılı önlemlerde; giriş
+    yalnız maç önü kartından.
+- **Kabul (🟡).** Yapılan:
+  - Uzun koşular: 25 V4 koşusu (üç dünya × altı tohum × 10 sezon; her dünyada iki tohum × 30 sezon; `istanbul`), V3 tabanıyla yan
+    yana. Lig maaş/gelir bütün dünyalarda ve iki tohumda %45–70 içinde; iflas 0. Ayrıntı `docs/V4-UZUN-KARIYER.md` §4–5.
+  - Kayıt boyutu: ilk ölçümde havuzlu dünyanın sezon sonu kesiti 25. ve 30. sezonda 20 MiB'ı aşıyordu (20,12 / 20,08 MiB). Oyuncu
+    kaydı anahtarsız satır olarak yazılmaya başladı (`save/save.ts` `PLAYER_KEYS`; durum şekli ve şema v19 aynı, okuma iki biçimi
+    de kabul eder, yalnız `v19.json` örneği yeniden üretildi). Sonra: en büyük kesit 14,86 MiB, 30. sezon 14,81 MiB (doğrulama
+    tohumu 14,84 / 14,78 MiB).
+  - Hız: sessiz makinede 8 zamanlama ölçütü dışarıdaydı. Sonucu değiştirmeyen hızlandırmalar yapıldı (mevki puanı önbelleği,
+    yinelenen "yedek hazır mı" hesabı ve gereksiz pazar taraması, maç başına alışkanlık etkisi, içe aktarılan adların sabitlere
+    bağlanması); durum özetleri beş senaryoda ve 30 sezonluk iki koşuda birebir aynı. Havuzda 30 sezonun en yavaş haftası
+    2,08–2,24 sn → 0,74 / 0,55 sn (geliştirme makinesi; kazancın büyük kısmı test ortamına özgü). Android'de ölçülmedi.
+  - Kaynak koşulları (A2.2): federasyon sitesi, ansiklopedi ve bağlı veri koşulları okundu; KAP'ta koşul sayfası bulunamadı.
+    Federasyon koşulları ticari kullanımı ve izinsiz dağıtımı yasaklıyor: paketteki bu kaynaklı kayıtlar için izin ya da
+    çıkarma kararı kullanıcıda. İlk raporlardaki "ağ erişimi yok" ifadesi yanlıştı (yeni sorgu yapılmamasının nedeni koordinatörün
+    ajanlara verdiği kuraldı); düzeltildi.
+  - Eşli deneyler son motorla: hoca deneyleri 3 × 600 çift (sayılar öncekiyle aynı), rol 612 maç (yeni sayılar).
+  - Kayıt göçü: `tests/fixtures/saves/v19.json` üretildi; `gocV19.test.ts` 23 / 23; `tests/fixtures` 65 / 65 (v2–v18 + üç dünya /
+    kariyer örneği).
+  - Son koşu: `npm run check` yeşil (lint, tip denetimi ve derleme temiz; 161 dosya, 1.319 test: 1.314 geçti, 5 atlandı); e2e
+    20 / 20 (dört V4 ekranı ve kariyer → kayıt yükleme zinciri dahil); `C7_TAM=1` 82 / 82. İlk kabul koşusunda kırık kalan kimlik
+    testi düzenlendi (bedel iddiası çıkarıldı).
+  - Değiştirilen testler ve altın değerler: `docs/V4-SONUC-RAPORU.md`, "Başarısız / değiştirilen testler" (tohumu değişen tek test
+    `shootout`; `quick.test` tohum ekledi).
+  - Açık kalan (🟡 nedeni): `npm run balance` son iki koşuda 109 / 109 ve 108 / 109. 98 davranış ölçütü her koşuda aralıkta;
+    "hızlı mod en yavaş hafta" (sınır 330 ms) hızlandırmadan sonraki altı koşunun dördünde dışarıda (365–397 ms). Belirleyen hafta
+    koşunun ilk lig maç haftası; V3 bugün aynı makinede 344 ms. Eşik gevşetilmedi.
+  - Commit ve push yapılmadı (kullanıcının açık onayı bekleniyor); kapanış kapısının commit / push / CI adımı bu yüzden açık.
+
+### V4.1 talimatı: eksiklerin tamamlanması ve gerçekçilik düzeltmesi (kullanıcı isteği)
+
+Kullanıcı V4'ü tamamlanmış saymadı: 58 isteğin 29'u bitti, 27'si kısmi, 2'si yapılmadı. V5'e geçilmeden bu eksikler kapatılır.
+Kurallar aynı: yalnız yerelde çalışılır, açık onay gelmeden commit / push / yayın yok; ölçüt aralıkları gevşetilmez; başarısız
+test başka tohuma taşınarak çözülmez; veri bulunamazsa gerçekmiş gibi veri üretilmez; çözülmeyen madde tamamlandı sayılmaz.
+Değişen kural: veri araştırması için ağ kullanımı serbest (izinli kaynaklarla; ücretli hizmet ve üyelik yok).
+
+**V4'ten açık kalan 29 madde ve nedeni** (ayrıntı: `docs/V4-SONUC-RAPORU.md`, "İstek tablosu")
+
+| Madde | Durum | Neden eksik |
+|---|---|---|
+| A1.1 | kısmi | `audit:data` dünya sayımını çağırmıyor; sayım kutusu Yeni Oyun'da değil Kulüp ekranında |
+| A1.2 | kısmi | Tek uygunluk tarihi var; lig / kupa / kıta kaydı ayrı değil |
+| A2.2 | kısmi | Üç kaynağın koşulu okundu; KAP'ta koşul sayfası yok, UEFA yanıt vermedi, diğerleri izin listesinde değildi |
+| A2.3 | kısmi | Maaş yalnız avro; net / brüt, imza parası, prim, bonservis içe aktarılmıyor; gerçek veri alınmadı |
+| A2.4 | kısmi | Haber ve fiyat metinleri gizli özellik sızıntısı için taranmıyor |
+| A3.2 | kısmi | 463 oyuncu incelendi, 173 profilin hepsi editör yargısı; istatistikten gelen yok |
+| A3.3 | kısmi | Kod yolu var, pakette istatistik yok |
+| A3.4 | kısmi | Kaleci tipleri neredeyse aynı (çıkış farkı +0,042 ± 0,042); çizgi kanadı örneği yok |
+| B4.2 | kısmi | Geniş kadro grubu nötr çarpan; sakatlık geçmişi sınırlı |
+| B4.3 | kısmi | "Belgeli teklif" dar; YZ kullanıcının oyuncularının serbest kalma bedelini kullanmıyor; kriz satışı ayrı kural |
+| B5.2 | kısmi | Rakip teklif talebi yükseltmiyor |
+| B5.3 | kısmi | Kullanıcının maaş bütçesi kuralı haftalık ücretle, YZ'ninki primli yükle çalışıyor |
+| C6.2 | kısmi | Maç önü analizinde yorgunluk, Avrupa yükü, duran top yok |
+| C6.3 | kısmi | Yeni gözlem türü yok |
+| C6.4 | kısmi | Yalnız kanat kapatma tepkisi var |
+| C6.5 | kısmi | Kadro değişimi hafızayı zayıflatmıyor; hızlı model maçları saklanmıyor |
+| C6.6 | kısmi | Hızlı model yalnız yön tutuyor; devre arası / uzatma / on kişi testi yok |
+| C8.1 | kısmi | Satış tarafı yok; kimlik durağan; büyük alımları frenlemiyor |
+| C8.2 | yapılmadı | Mevki bazlı kadro planı ve gerekçesi; hoca değişiminde ayıklama yok |
+| C8.3 | yapılmadı | YZ genç gelişimi (rol, bireysel antrenman, mevki eğitimi, dakika hedefi, kiralık kulübü, geri çağırma) |
+| C8.4 | kısmi | Hafif kulüpler sezonda ~220–230 bedelsiz üretilmiş oyuncu alıyor; ayrı ekran yok |
+| D9.1 | kısmi | Kupa kurallarının hepsi "Tahmin"; kulüpte yetişen kuralı uygulanmıyor |
+| D9.2 | kısmi | Ön eleme tek play-off turu |
+| D9.4 | kısmi | Ertelenen lig maçı yok; sakatlık riski dolaylı |
+| D10.2 | kısmi | Kullanıcının alımında sağlık kontrolü adımı yok |
+| D11.1 | kısmi | İlk sezonda geçen sezon dakikası "?"; başka oyuncular için maliyet 3 yıla sabit |
+| D11.2 | kısmi | Risk yalnız doğrudan katsayı olan yerde sayısal; kanat tehlikesi ve duran top bulgu türü değil |
+| D11.5 | kısmi | Bu turda Android derlemesi denenmedi |
+| K4 | kısmi | Bir zamanlama ölçütü (hızlı mod en yavaş hafta, 330 ms) koşudan koşuya değişiyor |
+
+**Görevler**
+
+- [ ] **M1 Rakip hoca zekâsı** — 22 diziliş / 47 varyant / 282 plan içinden futbolca uygun seçim (hoca anlayışı, rakip, kadro);
+  maç içinde diziliş, varyant, rol, pres, çizgi, genişlik, tempo, hücum yönü değişimi; yedi tepki (merkez üstünlüğü, kanat
+  kapatma, oyun kurucuyu baskılama, savunma arkasını koruma, pres kırma, çift forvet, skoru koruma); hamleyi değerlendirme ve geri
+  alma; gizli talimat testi; farklı hocaların aynı rakibe farklı karar verdiğini gösteren testler. Kapsar: C6.2–C6.6.
+- [ ] **M2 Kaleci ve rol / alışkanlık senaryoları** — süpürücü ve çizgi kalecisi farkı (çıkış, hava topu, bire bir, geri pas,
+  savunma arkası); her rol ve alışkanlık için hareketi ölçen kontrollü senaryolar. Kapsar: A3.4.
+- [ ] **T1 Transfer zekâsı ve bonservis ekonomisi** — kimlik alım ve satışı gerçekten etkilesin; dört kulüp tipi; 62 M€ transferlerin
+  uygunluğu; 220–230 bedelsiz alımın nedeni; bütçe filtresi = teklif ekranı maliyeti. Kapsar: B4.2, B4.3, B5.2, B5.3, C8.1, C8.4.
+- [ ] **T2 Kadro planı ve YZ genç gelişimi** — Kapsar: C8.2, C8.3.
+- [ ] **V1 Veri kaynakları ve istatistikten özellik hesabı** — izinli kaynak araştırması; dokuz özellik ailesi için ayrı hesap
+  yöntemi; sağlayıcı / alan / maliyet / koşul tablosu; dağıtıma uygun paket üretimi. Kapsar: A2.2, A2.3, A3.3.
+- [ ] **V2 En az 1.000 incelenmiş oyun profili** — oyun tarzı kanıtı kaynaktan toplanır, her oyuncu ayrı sınıflanır; rastgele
+  alışkanlık dağıtılmaz; kaynaksız alan "tahmin" kalır. Kapsar: A3.2.
+- [ ] **W1 Maaş, değer ve sözleşme kalibrasyonu** — ücret tahmini (ülke, lig, kulüp geliri, statü, yaş, sözleşme, performans); en
+  değerli 100 oyuncu denetim tablosu; değer değişim nedenleri ekranda.
+- [ ] **R1 Kalan kısmi maddeler** — A1.1, A1.2, A2.4, D9.1, D9.2, D9.4, D10.2, D11.1, D11.2, D11.5.
+- [ ] **P1 Performans, testler, teslim** — 330 ms sınırı yükseltilmeden yavaş haftanın nedeni; beş atlanan testin açıklaması;
+  tohumu taşınan penaltı testinin düzeltilmesi; kulüp politikası testinin ekonomik ölçütlerle yeniden yazılması; 109 ölçüt art
+  arda üç koşu + aynı makinede V3 karşılaştırması; uzun kariyer ve kayıt boyutu korunur; 58 satırlık önce / sonra tablosu.
+
+#### V4.1 sonuç notları (sabit kod üzerindeki son denetim)
+
+Madde madde durum `docs/V41-KABUL.md` içindedir (58 satır: önceki durum, yeni durum, dosya, doğrulama testi, kalan eksik). Yukarıdaki
+görev kutuları bilerek işaretlenmedi: hiçbir görev grubunun bütün satırları "tamamlandı" değil.
+
+- **Denetim:** lint, tip denetimi, derleme temiz. Birim testleri 1.767 testten 1.756 geçti, 8 atlandı, 3 kırık
+  (`transfer/readiness.test.ts` iki test, `planLab.test.ts` bir test). Ekran testleri 29 / 29 (dört tam koşunun sonuncusu; önceki
+  koşularda test kaynaklı kırıklar düzeltildi). Denge art arda üç koşu: 111 testten 104 / 104 / 103 geçti.
+- **Aralık dışı ölçütler:** beraberlik %22,41 (23–28), üç koşuda da. Hızlı mod en yavaş hafta 605 / 527 / 538 ms (≤330), hızlı mod
+  ortalama hafta 232 / 239 / 213 (≤165), havuz en yavaş hafta 603 / 630 / 653 (≤450) üç koşuda da; tam mod ortalaması, hızlı mod ve
+  havuz sezon devri bazı koşularda. Sınırlar ve tohumlar değiştirilmedi.
+- **Yavaş haftanın nedeni:** transfer penceresi haftaları; sürenin çoğu `transferDay` / `aiBuy` içinde (kulüp başına 400 rastgele
+  + 150 yıldız adayı). Üç tur hız çalışması sonucu değiştirmeden yapıldı (her turda ayrı tohumlarla haftalık durum özetleri eşit).
+  Aynı makinede, havuzlu dünya iki sezon ortalama hafta: V3 156 ms, hız çalışmasından önce 357 ms, üçüncü turdan sonra yaklaşık
+  255 ms (tek başına koşuda). V3 düzeyine inilemedi.
+- **Uzun kariyer (doğrulama tohumları, 10 sezon):** dokuz koşuda ve 30 sezonluk havuz koşusunda durum bütünlüğü sorunu yok. Kayıt
+  boyutu 10. sezonda tek ülke 1,8 MB, altı ülke 10,3–10,4 MB, havuz 13,3–13,4 MB; 30. sezonda havuz 14,1 MB (sınır 20 MB). Maaş /
+  gelir 10. sezonda tek ülke %54,4–60,4, altı ülke %45,9–46,4, havuz %46,8–47,4. `v4-dogrulama-2` tohumunda tek ülke ve altı ülke
+  koşularında birer iflas var (V3'te 0).
+- **Kayıt:** şema v19; altın değerler güncellendi, `tests/fixtures/saves/v19.json` yeniden üretildi (kaynak adreslerinde ad yok).
+- basitleştirildi: beraberlik oranı için denenen maç ayarları korelasyonu, ev / deplasman oranını ya da senaryo testlerini bozduğu
+  için geri alındı; oran aralık dışında bırakıldı.
+- basitleştirildi: hız çalışması yalnız sonucu değiştirmeyen belleklemeyle sınırlı tutuldu; oyuncu verisinin yapısal olarak sıkı
+  dizilere taşınması yapılmadı.
+- basitleştirildi: e2e "tam sezon" testi aynı tohumda başka bir kulübe taşındı (ilk kulüp sezonu 3. bitirip kovuluyor; oyun bilerek
+  kulüp seçimi ekranında duruyor).
+- basitleştirildi: API-Football aracı yazıldı ve sınandı, ancak hesap askıya alındığı için pilot veri toplanamadı; API verisi pakete
+  ve depoya girmiyor.
+- **V4.1 / EKONOMI-2 — küme düşme maddesi:** küme düşünce YZ'ye uygulanan toptan maaş indirimi kaldırıldı; yerine sözleşmeye imza anında
+  yazılan madde (`Contract.relCut`, düşmede ücretin %'si; 0 = yok) geldi ve kullanıcı ile YZ kulüpleri için aynı kurala bağlandı
+  (`transfer/relClause.ts`): oyuncu, kulübün düşme riskine göre karşılık (ücret primi) ister ya da kabul sınırını (rol, hırs, sadakat)
+  aşan maddeyi reddeder; YZ kulübü durumuna göre (alt sıra, yeni yükselen, mali baskı) ister. Düşen kulüpte (kimin olursa olsun) yalnız
+  maddeli sözleşmenin ücreti, basamakları, maç başı ücreti ve gol primi maddedeki oranla iner, madde tüketilir; kiralıkta ücret
+  sahibinindir. Kaynaklı (açıklanmış) başlangıç sözleşmelerine madde atanmaz. Göç: `v18to19` bütün eski sözleşmelere 0 ekler.
+- basitleştirildi: eski kariyerlerde mevcut sözleşmelerde düşme maddesi yoktur; yeni imzalarla gelir.
+- basitleştirildi: başlangıçtaki üretilmiş sözleşmelerde madde tohumdan atanır ama karşılığı ücrete ayrıca eklenmez (başlangıç ücretleri
+  kalibre); altyapıdan çıkan gençlerin sözleşmeleri ve planlı (gerçek takvim) geçişlerin standart sözleşmesi maddesizdir.
+- **V4.1 / EKONOMI-2 — kiralama dengesi:** `world.loans` düşüşünün kök nedeni, daralan maaş bütçesinin (gerçek gelire dayalı bütçe ve sabit
+  gider payı) YZ gençlik kiralamasında seçilen tek hedefe uygulanan ücret kapısını sık düşürmesiydi (`youth/aiDevelop.ts aiYouthLoan`:
+  en iyi puanlı kulüp seçilir, bütçesi yetmezse kiralama hiç yapılmazdı). Hedef seçimine maaş odası katıldı ve ücret payı odaya göre
+  ayarlanır (`transfer/market.ts loanShareFor`, en az `transfer.loanMinShare`; yükünü bütçesinin üstüne taşıyan ya da baskıdaki kiralayan
+  payı düşürmez).
+
+### V8 talimatı: tarihli transferler, piyasa değeri, gelişim, maaş, gerçek isim ve gizli potansiyel kuralı (kullanıcı isteği) — şema v19 (yeni sürüm yok)
+
+V8, V4.1'in üstüne eklenen son düzeltme turudur. Kurallar aynı: yalnız yerelde çalışıldı; commit, push, merge ve yayın yok; buluttan gerçek API
+sorgusu yok; eşikler gevşetilmedi; başarısız test başka tohuma taşınarak çözülmedi. V8'de **yeni kapsam açılmadı**; sonraki öncelik tam veritabanı
+ve oynanabilir beta. Madde madde kabul durumu `docs/V41-KABUL.md` içindeki V8 bölümündedir.
+
+**Görevler ve durumları** (ölçüt: kod + test bitti ve bulutta ölçülebilen koşul sağlandı = "bitti"; gerçek veri gerektiren kısım ayrıca belirtilir)
+
+- [x] **TARIH Tarihli transferler ve mükerrer birleştirme** — aynı oyuncu + giren + çıkan + tür, ilk–son tarih ≤ 2 gün olan ikiz kayıtlar tek işlem
+  olur (seçilen tarih: çoğunluk, eşitlikte en erken; araya başka işlem giren grup birleşmez). Ayrılış sonrası dakika: sezon toplamı tarih kanıtı
+  sayılmaz (`tarih-dogrulanamadi`); yalnız ayrılıştan sonra başlayan sezondaki dakika `celiskili`. Doğrulanmış tarihli işlemler kalibrasyon
+  katmanına `tarihliIslemler` olarak yazılır ve motor bunları kariyerde kendi gününde işler (`transfer/layerMoves.ts`; kalıcı, kiralık +
+  dönüş, tek başına dönüş, dünya dışına satış, serbest). Başlangıç kariyeri ve güncel kadro kipleri ayrıdır; aynı işlem iki kez uygulanmaz.
+  Gerçek CSV'de satır düzeyinde simülasyon: 22 mükerrer grup, 2133 → 2111 satır, `celiskili` 4 → 0. Kayıt şeması değişmedi (`PlannedMove.act?` isteğe bağlı).
+- [x] **DEGER Piyasa değeri V8** — mevkiye özel yaş eğrisi, yeniden satış ufku, mevki kıtlığı, lig / kulüp ayrımı, süre kaydı ve güven (`dakikaGuveni`),
+  gözlenebilir bilgiden algılanan potansiyel (gizli PA okunmaz), 15 kalemli döküm (`valueBreakdown`). Bilinmeyen dakika sıfır sayılmaz; eski / eksik
+  veride güven düşer; aynı faktör iki kez cezalandırılmaz; oyuncuya özel sabit düzeltme yoktur. ≤ 27 yaş ve kayıtsız oyuncuda değer V7 ile aynı (oran 1,000);
+  fark 28+ yaşta mevkiye göre ve süre kaydı olanda. Dondurulmuş V7 işlevi 5.619 oyuncuda eşit çıktı (önce / sonra sütunu güvenilir).
+- [x] **GELISIM Gelişim profilleri** — oyuncu başına gizli profil (`Player.dev`: olgunlaşma zamanı −2…+3, ulaşma eğilimi, yıllık sıçrama, dayanıklılık)
+  ve gözlenebilir `trend`; PA yalnız `(PA − CA)` terimiyle tavandır, CA hiçbir koşulda PA'yı aşmaz. Geç gelişen, erken zirve yapan, düşüşü geç / erken
+  başlayan yollar var; kaleci +2 yıl kayık. Önce: geç gelişen %0,1, erken zirve sonrası düşüş %0; sonra çeşitlenme (ayrıntı: GELISIM8 raporu). Eski kayıt:
+  profil kimlikten sabit türetilir (migration yok). 30 sezon ölçüldü (tek ülke 3 tohum, altı ülke 1 tohum): elit sayıları ve ortalama CA tabanla aynı çizgide.
+- [x] **MAAS Maaş eşiği** — tahmini maaş tek tabandan (`baseDemand`) ve yuvarlamasız hesaplanır, tek yuvarlama sonda; rol bedeli sürekli (`fairRole`);
+  oyuncu itibarı (milli maç) yeni etken; lig ayrıca çarpılmaz. CA ±8 taramasında (5.567 oyuncu, 89.072 komşu çift) en büyük sıçrama %105 → %10,7
+  (yuvarlama dahil), p99 %54,5 → %8,7, %15 üstü sıçrama 10.600 → 0. Kaynaklı 33 oyuncunun ücreti değişmez (mutasyonla sınandı).
+- [x] **KADRO Kulüp ayarı dağılımı (menü 14)** — oyuncu başına en çok +4 CA, bir oyuncu istenen toplamın en çok %25'ini alır, dağıtım su doldurma;
+  hedefe ulaşılamazsa gizlenmez (HEDEF / ULAŞILAN, neden, D / İ / P seçenekleri); **PA varsayılan olarak değişmez** (isteğe bağlı `--pa-artir`, oyuncu başına en çok +3);
+  gerçek olmayan / boş kalibrasyonda işlemden önce uyarı; başlangıç / güncel kadro seçimi (B / G).
+- [x] **ISIM Gerçek isim kimlik sistemi (menü 9)** — zayıf kanıtlı kulüp için "lig bağlamı" ölçütü (eşikler gevşetilmedi), hoca eşlemesinin altı olası
+  düşme nedeni giderildi ve kodlandı, lig ve ulusal kupa / süper kupa kimliği ham takım listelerinden kanıtla kurulur (kanıt yoksa yazılmaz), oyuncu hunisi
+  her düşene kapalı bir neden kodu verir. Çıktılar yalnız `veri-yerel/isimler/` altında; dağıtım taraması ve ZIP bunları almaz (testle sınandı).
+- [x] **YZ YZ'nin algılanan potansiyeli ve aday kuralı** — rakip YZ gizli PA'yı hiç okumaz (`aiPotential` / `perceivedPotential`): yaş önseli + yaşıtlarına göre CA +
+  gözlenen gelişim hızı (`caLog`) + kulübün tanıma düzeyi; ortalama hata her yaş kovasında ±2,5 içinde. "22 yaş altındaki herkes umut vadeden sayılmaz":
+  aday eşiği belirsizlik payı düşülerek (`aiUpside`) uygulanır; kanıtsız genç önselle aday olmaz, hızlı gelişen geç gelişen aday kalır, erken zirve yapan olmaz.
+  Kullanıcıya dönük ekranlar eski `estimatePa` yolunda (gerçek PA ± sis) kalır. Genç / acil genç sözleşmeleri kulübün ödeme gücüne bağlandı (`wageAtClub`).
+- [x] **KALPA Kalibrasyonda PA kuralı (seçenek B)** — CA artınca PA aynı miktarda kaymaz; CA hiçbir zaman PA'yı aşmaz. ≥ 24 yaşta PA sabit; ≤ 23 yaşta PA
+  yalnız güçlü kanıtla (en az iki düzenli sezon × kalibrasyonun paket tahminine göre CA kazancı) ve tavanlı yükselir, hiç düşmez; kanıt zayıfsa PA sabit ve gencin
+  gelişim alanı korunur (CA, kalibrasyon öncesi CA'nın altına çekilmez). Katsayılar `balance.ts` `calibPotential`. Sentetik ölçüm (871 adlı oyuncu × 40 tekrar,
+  iki tohum): ≤ 23 yaşta tavana yapışma (%1,8–5,5) → 0; CA > PA 0; PA düşen 0.
+- [x] **TEST Test kararları** — kovulma: tek tohum iddiası 24 tohumda oran olarak sınanır (hedefin 2+ altı ≥ %60, kovulan ≥ %50; ölçülen %79 / %71; not muhasebesi
+  ve güven eğrisi iddiaları her tohumda aynen); rövanş "kanat kapatma" oran testi 1.024 maçta; kulüp kimliği "yıldız − yerli bonservis payı" ve "altyapıya güvenen
+  kulüp daha az kiralık gönderir" testleri 24 tohumda; kıta kupası itibar testi iki oyunda da 10.000'e dayanan şampiyonu dışlar, tavan altı en az 6 şampiyon şartı vardır
+  (hiç uygun kulüp kalmazsa test geçmez). Eşikler aynı; bağımsız tohum ailesiyle tutarlılık ayrıca ölçüldü. Ayrıca itibar enflasyonu ölçüldü (aşağıda).
+- [x] **MENU Menüler** — menü 18 (CA/PA dağılımı), menü 19 (pilot raporu, kadro seçimi), kadro seçimi (B / G) menü 8, 9, 14, 16, 17, 19'da; menü 9 sonunda yerel dosya
+  listesi ve hoca / kimlik neden özeti; bilinmeyen `--kip` hata verir, güncel dosya yoksa başlangıca sessizce düşülmez.
+- [~] **PERF Hız (ön eleme)** — transfer adayı için ucuz ön eleme (ilgi + yabancı kotası öne alındı, bütçe tabanı) davranış eşdeğer ve denetimlidir
+  (yaklaşık 112 bin aday karşılaştırıldı, mutasyonla sınandı) ama ölçülebilir kazancı yok. **Hedef tutmadı** (aşağıda "Açık kalanlar").
+
+**Kullanıcı kararları (19 Aralık)**
+
+1. Rakip hocanın diziliş seçimi ve maç içi kararları seyreltilmez; gerçekçilik önceliklidir.
+2. Transfer adayları 400'den 200'e doğrudan indirilmez; önce ucuz ön eleme (bütçe, mevki, yaş, taktik uygunluk, istek, erişilebilirlik), kalite karşılaştırmalı testle doğrulanır.
+3. Performans: indeksleme, tekrarın kaldırılması, yalnız değişeni yeniden hesaplama; gerçekçilikten ödün veren değişiklik yalnız ayrı deneydir (depoya girmez).
+4. Dağıtım paketi testi: yalnız dosya adına bakılmaz; gerçek yerel veri, kalibrasyon, gerçek isim dosyası ve kulüp ayarının sızmadığı doğrulanır; bilerek sızıntı eklenen örnekte test başarısız olmalıdır.
+5. Rövanş testindeki açıklanamayan sapma araştırılır; eşik gevşetilmez.
+6. Tarihli ayrılışların kaynakları doğrulanır; yakında ayrılacak oyuncu kulüp güçlendirmesine otomatik girmez.
+7. Kulüp ayarında PA değişimi ayrı ve isteğe bağlıdır; varsayılan potansiyeli korur.
+8. Gerçek başlangıç kadrosu, geçmiş sezon verisi ve güncel kadro kesin ayrılır; yıllardır az dakika alıp yüksek reyting ve değerle başlayan oyuncular incelenir.
+9. Commit, push, merge, yayın yok; buluttan gerçek API sorgusu yok; depo metninde gerçek kişi / kulüp / lig adı yok.
+
+V8 entegrasyon sonu:
+
+- Testler: rövanş "kanat kapatma" 1.024 maç, kulüp kimliği "yıldız − yerli bonservis payı" 24 tohum; eşikler gevşetilmez; bağımsız doğrulama tohumlarıyla tutarlılık kontrol edilir.
+- CA / PA: seçenek B temel alınır — CA artınca PA aynı miktarda artmaz; gençlerde potansiyel yaş, mevki, gelişim hızı, oynama süresi ve performans sürekliliğine göre ayrıca
+  değerlendirilir; güçlü kanıt olmadan PA artmaz; CA hiçbir zaman PA'yı aşmaz; gençlerin gelişim alanı gereksiz sıfırlanmaz; 22 yaş altındaki herkes umut vadeden sayılmaz;
+  geç gelişen ve erken zirve yapan korunur; rakip YZ ve piyasa değeri gizli PA'yı okuyamaz; editör güçlendirmesinde PA varsayılan değişmez.
+- Kovulma testindeki gevşetme **ilk turda onaylanmadı**, önce sonuçlar gösterildi; ikinci turda iddianın 24 tohumda oran olarak sınanması onaylandı (eşik: hedefin 2+ altı ≥ %60, kovulan ≥ %50).
+- V8'de mevcut işler tamamlanır, yeni kapsam açılmaz; sonraki öncelik tam veritabanı ve oynanabilir beta. Commit, push, merge ve yayın yok.
+- Altyapı ve kiralama testi 24 tohum (eşik aynı, bağımsız tohumlarla doğrulama, V8 öncesine göre etkinin neden zayıfladığı raporlanır); kupa testi tavandaki kulüpleri dışlar, tek kulübe
+  dayanmaz, hiç uygun kulüp kalmazsa otomatik geçmez; kulüplerin neden kolay 10.000 itibara ulaştığı ve uzun kariyerde itibar enflasyonu ölçülüp raporlanır.
+- 20 Aralık kapanış: `league.correlation` 22 tohum ortalamasıyla ölçülür, 0,72 alt sınırı değişmez, bağımsız 22 tohumla doğrulanır; ikinci ligin güç dağılımı ve güçlü takımların başarı oranı
+  raporlanır; gerçek sistem hatası bulunmadıkça sonuç zorlanmaz. Kupa ve Avrupa maçlarının dakikaları kalibrasyondaki gelişim kanıtına sayılır (onaylandı). Kalan dört performans sorunu
+  açıkça belgelenir, test sınırları yükseltilmez. V8 mevcut kapsamla biter; yeni özellik yok; sonraki öncelik tam veritabanı entegrasyonu ve telefonda oynanabilir beta.
+
+#### V8 sonuç notları
+
+- **Kovulma (24 tohum, zayıf kulüp pasif sezon):** ortalama sıra V8 öncesi 14,46 → şimdi 13,75 (eşli fark −0,71, t = −0,92; anlamlı değil). Hedefin 2+ altı 22 / 24 (%92) → 19 / 24 (%79);
+  kovulan 20 / 24 (%83) → 17 / 24 (%71). İlk 8 tohumdaki düşüş şanstı: bağımsız 16 tohumda şimdi 14,56, önce 14,31. Rakip kulüp gücü (ilk 11 CA) ligde taban +0,38, şimdi +0,33 (pratik fark yok).
+  Rakip zayıflaması **kanıtlanmadı**; motor kodu değiştirilmedi. Şimdiki sıra standart sapması 3,6 (taban 2,6; F testi p ≈ 0,07): açıklanmadı.
+- **İtibar:** uzun kariyerde enflasyon yok. 30 sezonda tüm kulüp ortalaması +%1–2 (ikinci kademe +%3–7, 5–10. sezonda platoya iniyor), p50 / p90 düz, kıta kupası şampiyonlarının itibarı artmıyor.
+  Tavan (10.000) yalnız bir ülkenin ilk iki–üç kulübünde: veri merdiveninin tepesi (9.960 / 9.760) zaten tavanın 40–240 altında doğuyor ve bir kıta sezonu boşluğu dolduruyor. Tavan korunmadı, ölçüm korundu.
+- **Kimlik kiralık etkisi:** 24 tohumda fark V8 öncesi −0,219 → şimdi −0,131 (%95 GA [−0,195; −0,067]); yön ve anlamlılık korunuyor, etki daraldı. Bağımsız tohum ailesinde −0,168 (alt sınır −0,103 < 0).
+  Daralmanın ≈ %42–68'i V8 gelişim / değer değişikliğinden, ≈ %32–58'i YZ potansiyel ve aday kuralından; ikisinin payı bu örnekle ayrılamıyor. Mekanizma: aday kuralı kiralık havuzunu ≈ %16–20 daraltıyor, güven 1 kulüpte kiralanan düşüyor.
+- **Rövanş oran testi:** aynı sahnede 256 maçta 0,909 (sınır 0,90), 1.024 maçta 0,819; kalan örneklerde 0,79: 256'lık çekiliş ≈ 2σ yukarı geldi, etki gerçek. Ayrı tohum ailesinde de 0,9'un altında (sahne `rovans-4`, iki ailenin toplamı 0,862); eşik payı ince (≈ ±0,03).
+- **Kulüp kimliği bonservis payı:** 24 tohumda +0,0082 [0,0033; 0,0131], V8 öncesi +0,0092; etki ve işaret değişmedi. Altı tohumda V8 öncesi de bıçak sırtındaydı (alt sınır +0,0013).
+- **Gizli PA:** değer ve YZ yolunda gerçek PA okunmaz (testle kanıtlı); tek okuma noktası kullanıcıya dönük `estimatePa`. Algılanan potansiyel ayrımı: yaş ortalaması çıkarılmış Spearman ≈ 0,5 (> 0,3) ve `estimatePa`'nınkinden (0,7–0,8) düşük, yani sızıntı yok.
+  Aday oranı (≤ 22 yaş, +3 sezon): yeni 0,88–0,89, gerçek 0,89–0,90; başlangıçta (CA geçmişi yok) bilgi olmadığı için ayrım yok (AUC ≈ 0,5).
+- **Kayıt:** `SCHEMA_VERSION` 19 kaldı, `v18to19` değişmedi; V8 alanları (`rec`, `caLog`, `dev`, `trend`, `transfers.scarcity`) isteğe bağlı ve yokluğu nötr. `tests/fixtures/eskiKayitNotr.test.ts` (3 test): eski örnek açılır, iki oturum aynı özet.
+  Kayıt boyutu 10 sezon (ham / gzip): altı ülke 11,91 → 12,29 MB / 3,28 gz, havuz 15,56 → 16,09 MB / 4,28 gz (bütçe 20 MB).
+- **Altın değerler:** durum özeti ve `v19.json` örneği V8 ile değişir (`Player.rec`, `caLog`, `dev`, kıtlık); kapanışta yenilenir. Yenileme durumu "Kapanış ölçümleri"nde yazılır.
+
+- basitleştirildi: rezerv (kadro dışı) oyuncu ücreti A takım ölçeğinin %60'ı (`reserveWagePct`), rezerv ücret toplamı kulübün A takım maaş yükünün %15'ini aşmaz (`reserveWageCap`); gerçek rezerv sözleşme verisi yok.
+- basitleştirildi: dünya dışı bir kulübe kiralık giden oyuncu yerinde kalır (kaydı yalnız atlanan işlem sayısına girer); dünya dışına kalıcı satış `exit` ile işlenir.
+- basitleştirildi: kalibrasyonda "gelişim hızı" kanıtı yalnız kalibrasyonun paket tahminine göre CA kazancı ve `Player.rec` dakikasıdır; maç reytingi sürekliliği ölçülmüyor. Araçta ayrı bir kanıt alanı yazılmıyor; `rec` yoksa PA hiç artmaz.
+- basitleştirildi: YZ'nin algılanan potansiyelinde oynama süresi ve maç reytingi yok (denendi: kalibrasyonda açıklanan değişime katkısı ≤ 0,012 ve katsayı işareti yaş kovaları arasında değişti); gelişim hızı `caLog` üzerinden girer.
+- basitleştirildi: kanıt eşiklerinin bir kısmı (`strongMin` 450, `regularMin` 1.200 dk, `fullMin` 2.700, `maxRaise` 12, `weakRoomShare` 500, `paZ` 0,65; kulüp ayarında 4 / %25 / +3 PA) tasarım varsayımıdır, gerçek veriden türetilmedi; gerçek veriyle ayarlanmalıdır.
+- basitleştirildi: ≥ 24 yaşta PA sabit (kullanıcı kararı B); bu yüzden 24–26 yaşta CA = PA yapışması kısmen sürer (sentetik: pilot benzeri %11,7, iyimser %28,5).
+- basitleştirildi: gelişim hedefleri (zirve yaşı, geç gelişen / erken zirve payı) tasarım hedefidir, gerçek istatistik değil; oynama dakikası gelişime doğrudan faktör değil (yalnız `sharp` üzerinden dolaylı); tesis / antrenman etkisi yeni ölçekle yeniden dengelenmedi.
+- basitleştirildi: tahmini maaşta pencere genişletildiği için yıldız ücretleri ortalama −%4 (en üst 20) / −%10 (birinci lig rol 0 ortancası), gençler +%12,5; sürekli eğimin kendisi ≤ ~%8, kalan sıçrama para yuvarlamasıdır. Oyuncu itibarı yalnız milli maç sayısıdır (ayrı "ün" alanı kayıt şeklini değiştirirdi).
+- basitleştirildi: tarihli işlemde kaynaklı sözleşme tarifesi (`steps`) taşınmaz, yalnız haftalık ücret / imza / yıl; rezervdeki oyuncu başlangıçta A takıma alınır; yeni `fixtures` indirmesi yok (yalnız diskte varsa okunur); doğrulanmamış tarihli ayrılış katmana yazılmaz ve oyunda zorlanmaz.
+- basitleştirildi: piyasa değerinde kaleci / stoper için gelişme beklentisi gecikmesi sıfırlandı (geç zirve yaş eğrisinde); gençte süre etkisi hafif (257 dakikalı 19 yaşta yalnız −%9).
+- basitleştirildi: ayrılış denetimi güncel kipte satır elemez, sınıflar; menü 3 / 11 içindeki pilot raporu adımı kadro sormaz (güncel pilot raporu menü 19 ile alınır).
+- basitleştirildi: ulusal kupa / süper kupa kimliği oyuncu istatistik satırı ister; yalnız lig bazlı veride kanıt olmadığından 66'nın büyük kısmı yazılamayabilir, tahminle doldurulmadı. Küçük "havuz" liglerde takım sayısı ≥ 8 kuralı eşik olarak korundu.
+- basitleştirildi: hız çalışmasında dirty-index (`nightly`) ve davranış değiştiren aday havuzu deneyi depoya alınmadı (güvenle kanıtlanamadı / hız kazandırmadı).
+
+**Açık kalanlar**
+
+- **Dört zamanlama (performans) ölçütü hedef aralığın dışında; sınırlar yükseltilmedi (kullanıcı kararı, 20 Aralık).** Kapanışta art arda üç denge koşusu (bu makine, Node; telefon için ~6 kat yavaşlık varsayımıyla türetilmiş sınırlar):
+
+  | Ölçüt (`tests/balance/world.test.ts`) | Sınır | Koşu 1 | Koşu 2 | Koşu 3 |
+  |---|---|---|---|---|
+  | `perf.slowestWeek` — hızlı mod en yavaş hafta (sezon devri hariç) | ≤ 330 ms | 434,5 | 407,9 | 497,8 |
+  | `perf.avgWeek` — hızlı mod ortalama hafta | ≤ 165 ms | 189,5 | 196,0 | 177,1 |
+  | `pool.slowestWeek` — havuzlu dünya en yavaş hafta (sezon devri hariç) | ≤ 450 ms | 466,2 | 582,1 | 451,1 |
+  | `pool.rollover` — havuzlu dünya sezon devri haftası | ≤ 750 ms | 911,9 | 861,0 | aralıkta |
+
+  Durum: ilk üçü üç koşunun üçünde, sezon devri üçte ikisinde dışarıda. Sorun V8'den önce de vardı (makine yüklüyken V3 bile 446 / 188 / 542 ms); PERF3 sonrası hash-nötr yapısal kazanç ≈ %0 (önceki turla birlikte ≲ %3). Ortalama hafta tek ülkede (49 ms, sınır 82,5) ve tam modda (6 ülke, 321 ms, sınır 330) aralıkta; sorun hızlı modun en yavaş haftası ve havuzlu dünyanın tepe haftalarında. Kapatmak davranış değiştiren bir seçenek ister (ör. `aiBuy`'ı günaşırı çalıştırmak ≈ −%5); rakip hoca kararlarının seyreltilmesi kullanıcı kararıyla yasak, transfer aday sayısı 400'de korundu. Mutlak süreler paylaşılan makinede ±%15–20 oynar; makine boşken ve gerçek telefonda yeniden ölçülmelidir.
+- **Gerçek telefon performansı ÖLÇÜLMEDİ.** Bütün süreler bu makinede Node ile ölçüldü; V8 maliyeti mikro ölçümle haftada ≈ +3–5 ms (değer) ve ≈ +5 ms (gelişim).
+- **Gerçek API verisiyle doğrulama yalnız kullanıcının bilgisayarında yapılabilir.** Bulutta yalnız sentetik veri kullanıldı: tarihli işlem ve mükerrer birleştirme, algılanan potansiyel katsayıları, kalibrasyon PA kuralı, kulüp ayarı hedefe ulaşma oranı, isim paketi (kulüp / hoca / lig / kupa / huni sayıları), düşük dakika denetimi. Hoca eşlemesinin gerçek kök nedeni kodla doğrulanamadı. Çalıştırma sırası ve önce / sonra ölçüm planı: `docs/V41-API-FOOTBALL.md` §8g.
+- **Kimlik kiralık etkisi daraldı (−0,219 → −0,131).** Yön ve anlamlılık korunuyor ama daralmanın V8 gelişim / değer değişikliğinden mi, YZ aday kuralından mı geldiği ayrılamadı. Aday kuralını gözlenebilir ayrımla güçlendirmek ya da `prospectUpside` eşiğini yeniden kalibre etmek denge işidir, yapılmadı.
+- **İtibar tavanı:** enflasyon yok; ama üç kulüp veri merdiveninin tepesi (9.960 / 9.760) yüzünden tavana (10.000) yakın doğuyor. Tavanı sertleştirmek (ör. `min(repTop + repHead, 9.950)`) davranışı değiştirir; yeni altın ve denge ölçümü ister, yapılmadı. Ölçüm yalnız 2 tohum (altı ülke), 1 tohum (havuz); büyüklük için daha çok tohum gerekir.
+- **Kovulma:** testin iddiası artık 24 tohumda oran; tek kulübe (kulüp 8) dayanır. Sıra standart sapmasının 3,6'ya çıkması (taban 2,6) açıklanmadı; 100+ tohumlu ayrı ölçüm yapılmadı.
+- **İstatistiksel testlerin payı ince:** rövanş oran testi (≈ 0,86 ± 0,03), `fit.test.ts` T3 negatif kontrol (oran 0,30 / 0,50, sınır 0,5), taksit görülme testi (`book.test.ts`, tohuma bağlı). Test örneklerini büyütmek ya da kontrolü regresyonla düzeltmek önerilir; kullanıcı onayı bekler.
+- **Denetim kuralı uyumsuzluğu:** `positionPremium` ve `wageValue` kuralları (`tests/veri/ucretDeger.ts`) V8'in yaş ve kıtlık kararlarıyla uyumsuz (10. sezonda ilk 100'de `positionPremium` 3–4, `wageValue` 5–7 vaka); kuralın emsali yaş ve kıtlık düzeltmeli olmalı. Eşik değişmedi.
+- Menü 18 (`ca-pa-dagilim`) artık motorun B kuralını raporlar (`paket` / `eski-kural` / `b-kurali`; katsayı ve kural eşitliği `tests/apifootball/caPaDagilimMotor.test.ts` ile zorlanır). Gençlerin dakika kanıtı önce kalibrasyon katmanındaki `sure` alanından (son 3 tamamlanmış sezon; lig + ulusal kupa + kıta kupası; hazırlık ve milli maç sayılmaz), yoksa dökümdeki `rec`'ten gelir. Pakette `rec` yalnız 349 / 4.721 oyuncuda dakika taşıdığından, gerçek veride kanıtın çalışması için menü 9 yeniden koşulup katmanın `sure` ile üretilmesi ve döküm (`npm run api:paket`) yenilenmesi gerekir; aksi hâlde PA artışı ≈ 0 görünür. Performans çarpanı katsayıları (`ratingLow/High`, `spreadFull/Zero`, `perfSwing`) tasarım varsayımıdır; reyting lig / mevki farkı düzeltilmedi. Araç CA'yı ikili aramayla değil sınıra eşitleyerek hesaplar; birkaç puan sapabilir. Gerçek veride ölçülmedi.
+- `world.valueTop` bir özel kopya koşusunda (`denge-2026`) −%30,77 ile sınırı 0,77 puan aşmıştı; kapanıştaki üç denge koşusunun üçünde geçti. Eşik gevşetilmedi; payı ince.
+- Altın değerler (`sim.test.ts`, 2 anlık görüntü) ve `tests/fixtures/saves/v19.json` örneği kapanışta V8 davranışıyla yenilendi (v19 yayımlanmadığı için yeni migration yok). Android derlemesi V8'de denenmedi.
+
+**Kapanış ölçümleri** (bu makine; paylaşımlı 4 çekirdek, süreler ±%15–20)
+
+| Ölçüm | Sonuç |
+|---|---|
+| Tam test (`npm run check`) | yeşil: lint + typecheck + 293 dosya (2 atlanan), 2.519 test geçti / 11 atlanan, derleme tamam (≈ 29,5 dk). Son değişikliklerden sonra yeniden koşu: aşağıda |
+| Denge ×3 (`npm run balance`, art arda) | 104–105 / 111 geçti (109 ölçüt + 2 atlanan). Dışarıda: `league.correlation` (o zamanki iki tohumlu ölçüm 0,711; 22 tohumlu ölçüm aşağıda, geçti) ve dört zamanlama ölçütü (yukarıdaki tablo). `world.valueTop` üçünde geçti |
+| e2e (`npm run e2e`) | 32 / 32 geçti (≈ 6,3 dk); arayüze V8'de dokunulmadı |
+| Uzun koşular | gelişim 30 sezon geçti; ekonomi 30 sezon × 3 tohum geçti (sorun 0; CA ortalaması 97,5 → 101,5–103,4; ilk 100 CA 128 → 136–137,5; eksi kasalı kulüp 0–2; en yavaş hafta 164–278 ms); CA / PA dağılımı (B kuralı) geçti: 21–23 yaşta CA = PA yapışması %0 (V7 kuralı %7), 24–26 yaşta %70 değişmedi. İtibar: enflasyon yok (10.000'de kulüp: varsayılan dünyada 0, altı ülke / havuzda 0–2) |
+| Kayıt boyutu (10. sezon) | altı ülke 12,29 MB, havuz 16,09 MB, 30 sezon tek ülke ≈ 1,9 MB (sınır 20 MB) |
+| `league.correlation` (22 tohum, kullanıcı onayı 20 Aralık) | test tohumları (`denge-2026`, `-b`, `-k3…k22`) ortalaması 0,736 (tek tohum sd 0,036; %95 GA 0,721–0,752) → aralıkta (0,72–0,90, sınır değişmedi). Bağımsız 22 tohum (`korel-dogr-1…22`): 0,741 [0,729–0,753]; iki aile farkı −0,005 (t −0,52). Lig 1 Spearman 0,86, lig 2 0,61–0,63; lig 2'de kadro gücü yayılımı lig 1'in yarısı (sd ≈ 5,2 / 11,6). Güçlü takım başarısı: lig 1'de en güçlü şampiyon %41–47, güç ilk 3 → ilk 3 %67–69, güç ilk 3 hiç düşmedi, en zayıf 3'ün %60'ı düştü; lig 2'de en güçlü şampiyon %34–36, ilk 3 → ilk 3 %48–50. Sistem hatası bulunmadı; V8 öncesine göre düşüş (test ailesinde −0,031, bağımsız ailede −0,008) lig 2'de ve tohum ailesine duyarlı. Denge koşusu bu yüzden ≈ 10,5 dk uzadı. Payı ince: GA alt ucu 0,721 |
+| Altın değerler ve `v19.json` yenileme | `sim.test.ts` 2 anlık görüntü yenilendi (24 / 24); `v19.json` yeniden yazıldı, örnek kayıt testleri 14 dosya / 79 test geçti |
+
+### V8.1 talimatı: gerçek isim sistemini tamamlama (kullanıcı isteği) — şema v19 (değişmedi)
+
+V8'in üstüne düzeltme paketi. Yeni oynanış yok; kayıt şekli, iç kimlikler ve durum özeti değişmedi (gerçek adlar yalnız görünüm sorgusunda,
+`withDisplay` içinde takas edilir). Buluttan gerçek API sorgusu yok; commit, push, merge ve yayın yok. Depoda gerçek ad yok: testler sentetik
+(ters çevrilmiş adlarla) paket kullanır.
+
+**Görevler**
+
+- [x] **ISIM81A Merkezi çözümleyici (araç)** — `scripts/apifootball/isim-coz.mjs`: oyuncu (bilinen ad + resmi tam ad), kulüp, kısa ad / kod, stadyum,
+  hoca, lig, kupa, kulüp arama. Kip önceliği: `--isim` > ortam değişkeni > `veri-yerel/isimler/mod.json` (menü 20) > varsayılan (paket varsa açık).
+  Paket yok / bozuk → kurgusal ad + tek uyarı. Menü 14 (terminal, CSV, HTML, lig sıralaması, `--kaldir` mesajı) çözümleyiciden geçer; ayar dosyası bayt bayt
+  aynı (kullanıcının +1,09 CA kulüp ayarı korunur). Kulüp arama: gerçek ad, kurgusal ad, önek, aksansız küçük harf, çok sözcüklü adlarda baş harf, yerel takma ad dosyası.
+- [x] **ISIM81B Raporlar (araç)** — `gosterim-ad.mjs`; menü 2, 3/11, 7, 8, 16, 17, 19 çıktıları (terminal, CSV, HTML) ana ad sütununda çözümleyici adı; kurgusal ad
+  yalnız sona eklenen denetim sütunlarında (`kurgusal_ad`, `paket_kimligi`, `ad_kaynagi`). Menü 17'ye ana `ad` sütunu eklendi (eski "ad içermez" beklentisi bilerek değişti).
+- [x] **ISIM81C Eksikler (araç)** — hoca kapanış kuralı (`hocaDegerlendir`), kişi birleştirme yalnız ad + soyad + tam doğum tarihi aynıysa, oyuncu / hoca `tam` alanı,
+  üç yerel tanı CSV'si (`gercek-isimler-hoca-tani.csv`, `-kulup-tani.csv`, `-lig-kupa-tani.csv`), menü 9 özetinde "ek sorgu gerekenler (onay bekler)". Sorgusuz yeni kimlik yazılmadı.
+- [x] **ISIM81D Oyun ekranları** — `NameBook.translate`: son maç oyuncuları, referanslı parametreler (gelen kutusu, haber, basın sonucu, sözleşme / konuşma sonuçları),
+  türetilmiş kısa ad / kod, kupa kısa adı; profilde "Tam adı", rakip hoca kartında "Hoca tam adı"; arama gerçek / kurgusal / resmi tam adla.
+- [x] **ISIM81E Tek tıkla güncelleme** — `GUNCELLE.cmd` / `GERI-AL.cmd` (+ `guncelle.ps1`, `geri-al.ps1`, `guncelle.mjs`, `kontrol-ekrani.mjs`): V8 klasörünü bulur, yedekler,
+  araç dosyalarını kurar, 22 sorgusuz adımı koşar (kalibrasyonlar, isim paketi, raporlar), 21 korunan dosyayı (ham veri, 306 kulüp eşleşmesi, kota / ilerleme,
+  kulüp ayarı) önce / sonra SHA-256 ile karşılaştırır, sonucu tek sayfada verir (`veri-yerel/raporlar/kontrol.html`). İstemcide `API_FOOTBALL_SORGUSUZ=1`
+  koruması: fetch'ten önce hata. Ek sorgu gerektirenler yalnız listelenir.
+- [x] **ZIP** — `teknik-direktor-api-araci-v8.1.zip` (67 dosya; GUNCELLE / GERI-AL kök sarmalayıcıları; anahtar, ham veri, `veri-yerel`, isim paketi yok; oyun paketi dökümü V8 ile aynı).
+
+**Araç menüleri (1–20), geçti / kaldı** — sentetik paketle birim testi; gerçek Windows ve gerçek veride koşulmadı.
+
+| Menü | Çıktı | Sonuç |
+|---|---|---|
+| 1, 4, 5, 6, 10, 15, 18 | terminal | GEÇTİ — oyuncu / paket kulüp adı basmaz (statik test) |
+| 2 doğrulama / kimlik | terminal, CSV, md | GEÇTİ |
+| 3 / 11 pilot, 19 pilot raporu | terminal, md, CSV, HTML | GEÇTİ |
+| 7 eşleştirme, CA dökümü, değer denetimi | CSV, HTML | GEÇTİ |
+| 8 karşılaştırma | HTML, CSV | GEÇTİ |
+| 9 isim paketi | paket + özet + 3 tanı CSV'si | GEÇTİ (sentetik); gerçek veride kök neden teyidi kullanıcıda |
+| 12 / 13 kulüp inceleme / içe aktarma | CSV, HTML, özet | GEÇTİ — yalnız çözülmemiş kulüpleri listeler, bunlar kurgusal kalır (doğru davranış) |
+| 14 kulüp güçlendirme | terminal, CSV ×2, HTML, ayar dosyası, arama | GEÇTİ (18 satırlık ayrıntılı tablo: ISIM81A) |
+| 16 ayrılış denetimi | CSV, HTML, metin | GEÇTİ |
+| 17 düşük dakika | CSV | GEÇTİ (ana `ad` sütunu eklendi) |
+| 20 isim kipi aç / kapat | `mod.json` | GEÇTİ (PowerShell yalnız sözdizimiyle denetlendi) |
+
+**Oyun ekranları, geçti / kaldı** — `tests/e2e/isim81-ekranlar.spec.ts`, 360×740, sentetik paket, gerçek kip: 43 satır GEÇTİ, 0 KALDI (kulüp seçimi, maç önü / içi / sonu,
+basın, profil, ana ekran, kadro, taktik, ilişkiler, antrenman, altyapı, karşılaştırma, transfer ×4, lig, fikstür, istatistik, milli, kulüp ×5, gelen kutusu, haberler,
+personel, rekorlar, ödüller, son maç raporu, rakip kulüp, kupa seçici, ulusal kupa, arama ×2, kip kapatma, önbellek yenileme). Ayrı test: çok ülkeli dünyada kıta kupaları
+gerçek kipte (seçici + kupa ekranı) GEÇTİ. Her ekranda eşleşmiş kaydın kurgusal adı ana gösterimde aranır; bulunursa test kırılır.
+
+**Sonuç notları**
+
+- basitleştirildi: "FB" gibi tek sözcüklü addan türeyen kısaltma uydurulmaz; bir kez takma ad kaydı gerekir (menü 14 sorar). "Fener" önekle bulunur.
+- basitleştirildi: pakette kod yoksa oyun kısa kodu gerçek adın ilk üç harfidir; pakette stadyum yoksa eşleşmiş kulübün stadyumu boş görünür (kurgusal stadyum gösterilmez).
+- basitleştirildi: bilinen ad soyadın içinde değilse tek sözcüklü bilinen ad kuralı değişmedi; takma ad ile soyadın örtüştüğü bazı durumlar resmi tam addan ayırt edilemez.
+- Gerçek veride doğrulanmadı: 6 pilot kulübün `hoca-belirsiz` kök nedeni (sentetikte yeniden üretildi ve düzeldi), 12 kulübün kimliği, lig 31 / 39 ve kupa 19 / 66 eksiklerinin
+  nedenleri. Teyit yolu: GUNCELLE sonrası üç tanı CSV'si. Ek sorgu gerektirenler `kontrol.html` ve menü 9 özetinde "onay bekler" olarak listelenir; hiçbiri çalıştırılmadı.
+- Windows'ta `GUNCELLE.cmd`, `GERI-AL.cmd` ve menü 20 gerçekten çalıştırılmadı (bulutta PowerShell yalnız sözdizimi ayrıştırıcısıyla ve Node tarafı birim testleriyle sınandı).
+
+**Kapanış ölçümleri (V8.1)**
+
+| Ölçüm | Sonuç |
+|---|---|
+| `npm run check` | yeşil: 309 dosya (2 atlanan), 2.684 test geçti / 11 atlanan; lint, typecheck, derleme tamam (≈ 41 dk) |
+| `npm run e2e` | 33 / 33 geçti; `isim81-ekranlar.spec.ts` son düzenlemeden sonra 2 / 2 |
+| Araç testleri (`tests/apifootball`) | 66 dosya / 670 test geçti; ESLint temiz |
+| Denge | 99 geçti / 10 kaldı / 2 atlanan. Kalan 10'un hepsi zamanlama ölçütü; zamanlama dışı bütün değerler V8 ile aynı (determinizm korundu). `league.correlation` geçti |
+| Zamanlama farkının nedeni | aynı makinede `world.test.ts` sırayla üç ağaçta: V8.1 → eski V8 ağacı → V8.1. Hızlı mod ortalama hafta 320,0 / 306,0 / 319,6 ms; tam mod 404,3 / 462,6 / 433,3; havuz 350,2 / 434,0 / 388,9. Eski V8 ağacı da aynı ölçüde yavaş: kötüleşme makinenin o anki hızından, V8.1 kodundan değil. Sınırlar yükseltilmedi; V8 kapanışındaki dört zamanlama sorunu sürüyor |
+| Altın değerler, `v19.json` | değişmedi |
+
+### V8.2 talimatı: tam veritabanıyla isim, kurum, kalibrasyon ve veritabanı denetimi (kullanıcı isteği) — şema v19 (değişmedi)
+
+Kullanıcı tam veritabanını kendi bilgisayarında indirdi; menü 7 ve 9 tam veriyle koşuldu. Gerçek veri bulutta yok. Bu yüzden V8.2 iki aşamalıdır:
+**aşama 1 — tanı** (kullanıcının bilgisayarında tek tıkla çalışan, sorgusuz tanı paketi + bulutta motorla dünya denetimi), **aşama 2 — düzeltmeler**
+(gerçek tanı sonuçları incelendikten sonra). Aşama 1'de eşleştirme kuralı, güven eşiği ve kalibrasyon davranışı değişmedi; yalnız ölçüldü, öneriler uygulanmadı.
+Buluttan API sorgusu yok; commit, push, merge, yayın yok.
+
+**Kullanıcının tam veri sayıları (21 Aralık):** 9.489 paket oyuncusu; gerçek adı yazılan 8.035; kısaltma nedeniyle reddedilen 384; incelemede 376; eşleşmeyen 694;
+eşleşmiş 8.419; reyting başlangıç 6.150 / güncel 6.758; kalibrasyon katmanı başlangıç 6.319 / güncel 6.998; reyting dışı nedenler 482 / 705 / 349 / 729 / 4;
+6.726 mükerrer satır, 78 şüpheli kopya; kulüp 306 doğrulandı, isim paketinde 295; hoca 282 / 306, stadyum 294 / 306, lig 34 / 39, ulusal kupa 31 / 66.
+
+**Aşama 1 görevleri**
+
+- [x] **V82A Kalibrasyon / reyting tanısı** (`tani-kalibrasyon.mjs`): her paket oyuncusu için iki kipte reyting ↔ katman uzlaşması (`oyuncu-uzlasma.csv`),
+  sayıların tanımları ve kaynakları, beş reyting dışı grup ayrı dosyalarda, mükerrer / şüpheli kopya türlere göre.
+- [x] **V82B İsim + kurum tanısı ve maliyet planı** (`tani-isim.mjs`, `tani-org.mjs`, `maliyet-plani.mjs`): isim hunisi oyuncu başına; eşleşmeyen / inceleme / kısaltmalı
+  için yerel kanıtla aday önerisi (doğum tarihi, milliyet, ad, kulüp-sezon örtüşmesi; güçlü / orta / zayıf; uygulanmaz); eksik kulüp, elle onay reddi, hoca, stadyum, lig,
+  kupa; bütün ek sorgular tek planda (diskte olan sayılmaz, tekrarlar birleşir; dakikada 180 / günde 7.000 sınırında süre; çalıştırıcı yok).
+- [x] **V82C Tanı paketi** (`tani-paketi.mjs`, `TANI.cmd`, menü 21, `cli.mjs tani`): modüller + yerel dosyalar (ad içermeyen kalibrasyon katmanları, kulüp ayarı,
+  isim tanı CSV'leri, kontrol ekranı, eşleşme alanları, kota sayıları) tek ZIP; `OZET.md` (yapıştırılabilir) + `TANI-MANIFEST.json`. Sızıntı kapısı: `ham/` yolu,
+  anahtar değeri, ham API yanıtı biçimi, anahtar benzeri dizi → dosya ZIP'e girmez. İsim paketi bir kez kurulup modüllere paylaştırılır.
+- [x] **V82D Bulut dünya denetimi** (`tests/apifootball/taniDunya.ts`, `scripts/tani-dunya.mjs`; ZIP'e girmez): tanı ZIP'indeki katmanlar ve kulüp ayarıyla dünya
+  oyunun kurduğu yolla kurulur (`host.ts` → `createGame`); oyuncu başına kalibrasyon uygulandı mı, tam veritabanı denetimi (CA, PA, 54 özellik, değer, maaş, yaş,
+  mevki, gelişim; kulüp ve lig gücü; başlangıç ve güncel kip ayrı), editör ayarının etkisi ve PA'nın değişmediği.
+- [x] **GUNCELLE V8.2**: sürüm etiketi 8.2; son adım tanı paketi (alt süreçte anahtar yok; anahtar değeriyle ek tarama `TANI.cmd`'de).
+- [x] **Aşama 2 — düzeltmeler**: kullanıcının gerçek tanı ZIP'i (21 Aralık) incelendi; aşağıdaki bölüm.
+
+**Aşama 1 bulguları (kodla; gerçek veriyle teyit tanı paketinde)**
+
+- Kalibrasyon katmanı > hesaplanan reyting farkı (başlangıç 169, güncel 240): katman `reyting.durum === 'tamam'` olan her oyuncuyu yazar (`iceaktar.mjs`
+  `katmanUret`); "hesaplanan" sayımı başlangıç dünyasında olmayan (`game: null`, `oyun-verisi-yok`) oyuncuları dışlar (`pilot-hedef.mjs` `hesaplananSatir`). Bu oyuncularda
+  mevcut özellik değeri olmadığından özellik adayı üretilmez (`reyting.mjs`, "mevcut-deger-yok"); yalnız sakatlık kaydı olan lig-sezonlarda `injuryProne` adayı çıkar,
+  o da 54 özellik dışında olduğu için motora girmez (`localCalibration.ts` yalnız `ATTR_KEYS`'i okur). Motor kalibrasyonu yalnız dünyaya kurulurken giren paket oyuncusuna
+  uygular (`worldgen.ts` dört çağrı); başlangıçta dünyada olmayan paket oyuncusu sonradan da oluşturulmaz (`planned.ts` `seedRealMoves`, `layerMoves` atlar). Sonuç:
+  oyun verisi olmayan oyuncuya kalibrasyon uygulanmaz. Gerçek katmanla kanıt: V82D `uygulama-kaniti.md` ("dünyada yok ama uygulandı" 0 olmalı).
+- 6.726 = eşleşmiş oyuncuların aynı oyuncu + sezon + takım + lig tekrar kayıtları (`cikti.mjs` `tekrarKaydi`); 78 = aynı lig-sezonda özdeş istatistik vektörü, farklı takım
+  (`supheliKayit`; dakika bir kez sayılır, kulüp kanıtla seçilir ya da belirsiz kalır).
+- Kulüp elle onayı: `kullaniciOnayliMi` paket kabulünde gerçek kapı değil (`ligler.json` dışı kayıt zaten onaylı sayılır); gerçek ret kapıları zayıf kanıt, aynı takımın
+  birden çok kulüpte olması, anahtar çakışması, ad yok / geçersiz, sınır. Elle kulüp dosyasında metin olarak yazılmış takım kimliği sessizce yok sayılıyor (tanıda işaretlenir).
+- Oyun paketi dökümünde oyuncu kariyer satırları yok; isim önerisindeki kariyer kanıtı yalnız güncel / başlangıç kulübü, kiralık sahibi ve API kadro / transfer kayıtlarından.
+- Raporlardaki milli takım listesi yanlış alan adını okuduğu için boş (`rapor-veri.mjs` `milliSatir` ↔ `cikti.mjs` `disiSatir`); aşama 2'de düzeltilecek.
+
+**Doğrulama (aşama 1)**
+
+| Ölçüm | Sonuç |
+|---|---|
+| Araç testleri (`tests/apifootball`) | 74 dosya, 724 geçti / 1 atlanan (gerçek girdi testi yalnız `API_TANI_KLASOR` ile) |
+| ZIP'ten anahtarsız `tani` koşusu | çalıştı; sorgu 0; ham / anahtar yok; `OZET.md` + 25 dosya |
+| `npm run check` | yeşil: lint, typecheck, 317 dosya (2 atlanan), 2.738 test geçti / 12 atlanan, derleme tamam (≈ 46 dk) |
+| Gerçek veri, Windows | doğrulanmadı (kullanıcıda) |
+
+- basitleştirildi: menü 21 / GUNCELLE içindeki tanı adımı anahtar değeriyle tarama yapmaz (alt süreçte anahtar yoktur); diğer üç sızıntı kuralı uygulanır. Anahtarla tarama `TANI.cmd`'de.
+- basitleştirildi: isim önerisi sınıf kuralları (güçlü / orta / zayıf) tasarım varsayımıdır; gerçek veride sınanmadan uygulanmayacak.
+
+**Aşama 2: gerçek tanı ZIP'ine göre düzeltmeler (21 Aralık; bağımsız incelemedeki 7 madde dahil)**
+
+Gerçek tanı ZIP'i bulutta yalnız veri olarak açıldı (çalıştırılmadı); gerçek adlar depoya girmedi. Buluttan API sorgusu yok. Ölçümler ad içermeyen
+kimlik özetleriyle yapıldı.
+
+*Bulgular*
+
+- **Kalibrasyon katmanları oyunda hiç uygulanmıyordu.** İki katmanda 16 oyuncunun birer sezonu motorun `sure` sınırını aşıyor (6.039–7.740 dk > 6.000).
+  Motor (`parseSure`) bu durumda katmanı BÜTÜNÜYLE reddeder; `host.ts` reddi sessizce yutuyordu. Sonuç: kalibrasyon, güncel kadro ve editör ayarı oyunda
+  uygulanmıyordu. Bu sezonlar aynı ligde kulüp değiştiren oyuncularda iki takımın satırlarının toplanmasından geliyor; satırlar birebir özdeş olmadığı için
+  `cikti.mjs` şüpheli kopya kuralına takılmıyor.
+- **Maliyet planı yanlış sayıyordu (520).** Üreticiler `'id,season'` ve `'player'` gibi eşittirsiz metin parametresi yazıyordu; `parametreCoz` bunları boş parametreye
+  çevirip yüzlerce isteği tek satıra çökertiyordu. Gerçek grup dosyalarından doğru sayı: 1.572 oyuncu için 3.344 tekil (oyuncu, sezon) çifti. 17 yaş altı
+  sezonlar elenince 3.226 kalıyor. Aşama 1 (en yeni eksik sezon) 1.539 sorgu, aşama 2 üst sınırı 1.687. Mükerrer kanıtı (~312), transfer (37) ve kısaltmalı ad
+  (~383) sorguları buna eklenir (kısmen örtüşür). Toplam bir günlük 7.000 sınırının içinde.
+- **İsim.** 123 güçlü önerinin hepsinde doğum tarihi tam eşit. Reddin nedeni eşik değil: aday havuzda yoktu (99) ya da adaş belirsizliği vardı (22). Yeni
+  `dogum-tam` kuralıyla CSV'den hesaplanan tahmin: 109'u kabul edilir (106 yazıldı, 3 kısaltmalı); kalan 14 kuralı sağlamıyor.
+- **11 eksik kulüp.** Hepsi `zayif-kanit`. Altısında "şehir çelişkisi" var, ama hepsi aynı şehrin başka yazımı ya da il ⊃ ilçe ilişkisi (exonim, il-ilçe).
+- **Hoca kipi.** Güncelleme isim adımını ortam değişkeni olmadan çalıştırdığı için kullanıcının "güncel" seçimi kayboldu (282 → 261). Eski paket kipi
+  saklamadığından tercih kendiliğinden geri alınamıyor.
+- **Editör ayarı ölçümü yanlış etiketliydi.** "İlk 11 ortalaması" diye gösterilen değer, bütün ayarlı oyuncuların kazancının 11'e bölümüydü (başlangıçta 3'ü başka kulüpte).
+  Doğru değerler: başlangıç kulüpteki 3 oyuncu +6 → +0,55; güncel kulüpteki 6 oyuncu +11 → +1,00. Motorun gerçek ilk 11 farkı (düzeltilmiş katmanla):
+  başlangıç +0,27, güncel +0,73. PA hiçbir ayarlı oyuncuda değişmedi; ayar dosyasının SHA-256 değeri aynı kaldı.
+- Aşama 1'deki "milli takım listesi hep boş" notu yanlıştı: eşleme `rapor-veri.mjs` `raporSatiri` içinde (`milliSatir: dn.disiSatir`) var; değişiklik gerekmedi.
+
+*Düzeltmeler (görevler)*
+
+- [x] **V82U Katman reddi görünür**: `host.ts` `loadLayerChecked` reddin nedenini ve oyuncu özetini döndürür; yeni oyun ekranı kip başına uyarı satırı
+  gösterir (`newGame.layerError.*`, tr + en). Worker protokolü: `temmuzHata` / `guncelHata`.
+- [x] **V82E Katman ↔ motor uyumu** (`iceaktar.mjs`): `katmanMotorUyumu` motorun `parseLocalLayer` kurallarının saf JS karşılığı (85 durumda motorun kararıyla
+  çapraz test). Sınırı aşan sezon kırpılmaz ve uydurulmaz: `[yıl, −1, −1, −1]` (bilinmiyor) yazılır. Ön kontrolden geçmeyen katman yazılmaz, menü 9 hatayı
+  oyuncu özetiyle gösterir. Gerçek katmanlarda: ham hâli 16 ihlal / reddedilir; sınır dışı sezonlar −1 yapılınca kabul edilir. Tanı dünyası reddi, nedeni ve
+  oyuncu özetini yazar; editör dosyasını `editor/` altında da bulur.
+- [x] **V82E Kalibrasyon tanısı**: `motor-uyumu`, `yuksek-dakika` (5.000 dk / 60 maç üstü sezonların satır satır sınıfı), `mukerrer-etki` (101 farklı
+  değerli tekrar, 37 kulübü belirsiz kopya, 224 belirsiz grup: alternatif kararla CA ve özellik farkı, katmana girip çıkma, dakika payı),
+  `uzlasma-ozet` "üç ayrı sayı" (hesaplanan / katmana yazılan / motorda gerçekten uygulanan). Sorgular somut, 17 yaş elemeli, aşamalı.
+- [x] **V82M Maliyet planı** (`maliyet-plani.mjs`): `sorguDogrula` (eşittirsiz metin, boş parametre, eksik zorunlu parametre, adet ≠ 1 → plana alınmaz, ayrı
+  listelenir); kanonik parametreyle tekilleştirme; şablonlar ayrı (`sablon`, `ustSinir`); aşama 0/1/2 (aşama 0 = en çok 100 sorguluk deterministik örnek);
+  fayda kesin / olası ayrı; `planOzeti` (SHA-256) ve onay kodu. Regresyon testi: eski çökmüş girdi 1 değil 0 sayılır; parametresiz players / transfers yok.
+- [x] **V82M Onaylı yürütücü** (`plan-calistir.mjs`, `cli.mjs plan-calistir`, menü 22): varsayılan kuru çalışma; gerçek çalışma `--calistir` + terminalde
+  `PLAN <özet8>` yazılmasını ister. Sıralı, aynı kota defteri, diskte olan atlanır, hata / askı / kota durumunda durur, `API_FOOTBALL_SORGUSUZ` altında 0 istek.
+  Tanı paketi planı `veri-yerel/tani/son-plan/maliyet/` altına da yazar (menü 22 ZIP açmadan bulur).
+- [x] **V82I Oyuncu eşleştirme** (`eslestir.mjs`, YENİ `kimlik-kume.mjs`): `dogum-tam` yolu. Hepsi gerekir: tam doğum tarihi; soyad ≥ 0,6; ilk ad uyumu
+  (`ESIK.ilkAd` 0,6); milliyet çelişmez; tek kişi; kimlik başka paket oyuncusuna bağlı değil; kulüp kanıtı (takım havuzu ya da transfer). Yalnız `aday-yok` ve
+  incelemede kalanlara uygulanır; kabul edilmiş eşleşme değişmez. Aynı futbolcunun birden çok API kimliği kümelenir. Yeni çıktılar: `isim/yeni-kabul.csv`
+  (örnek denetimi için) ve `isim/cakisma-denetim.csv`. Eşikler düşürülmedi.
+- [x] **V82O Kulüp kabulü** (`isim-kulup.mjs`, YENİ `sehir-esdeger.mjs`): lig bağlamı yolu aynen. Ek bağımsız yol `kadro-kanitli`: yalnız doğum kanıtlı
+  kadro örtüşmesi ≥ 8 oyuncu ve ≥ %40, ülke uyumu, ad ≥ 0,3, çelişki yok (eşikler `kimlik.mjs` `kadroKesin` ile aynı, testle bağlı). Şehir çelişkisi
+  yalnız eşdeğerlik tablosu "farklı" der ve ham benzerlik < 0,5 ise sayılır. Yeni çıktılar: `org/kadro-kanit.csv`, `org/sehir-arastirma.csv`,
+  `org/kullanici-karar-listesi.csv` (otomatik kabul yok). Kulüp eşleşme tablosu (`kimlik-tablosu.json`, 306) değişmez ve güncellemede korunan dosyadır.
+- [x] **V82O Hoca kipi**: her üretimde iki paket (`gercek-isimler-baslangic.json`, `gercek-isimler-guncel.json`); `gercek-isimler.json` tercih edilen kipin
+  kopyası. Tercih `veri-yerel/isimler/tercih.json`'da kalıcıdır; yalnız menü 9'daki açık seçim yazar, güncelleme dokunmaz. Güncelleme özeti, kontrol ekranı
+  ve tanı paketi iki kipin hoca sayısını gösterir.
+- [x] **V82O Editör ayarı ölçümü** (`kulup-ayari.mjs` `ayarOlcumu`): kulüpteki ayarlı oyuncuların kazancı ÷ 11 ile başka kulüpteki ayarlı oyuncular ayrı
+  satırda. Ayar dosyası ve PA değişmez; PA otomatik artırılmaz.
+- [x] **Entegrasyon**: tanı paketi iki hoca kipinin sayılarını yazar; iki isim paketi ve `tercih.json` ZIP'e girmez (test). Yardım metni kalıcı tercihi anlatır.
+
+*Basitleştirmeler*
+
+- basitleştirildi: aynı futbolcunun ek API kimliklerinin istatistikleri reytinge katılmaz (çift sayım riski); reyting temsilci kimliği kullanır.
+- basitleştirildi: `kimlik.mjs` `kadroKesin.rakipOrani` hesaplanmaz; yerine "bir API takımı tek kulübe" kuralı. Yerel havuz örtüşmesinin 0 olması çelişki sayılmaz.
+- basitleştirildi: şehir tablosu Türkiye illeri ve eksik kulüplerin ülkeleriyle (ve birkaç yakın örnekle) sınırlı. Stadyum ya da kulüp adıyla aynı semt adları
+  bilerek yazılmadı. Tabloda olmayan şehir eski kurala (ham benzerlik < 0,5 = çelişki) düşer.
+- basitleştirildi: mükerrer etkisinin alternatif hesabı yalnız 1 Temmuz kipinde ve her kategori için ayrı yapılır; `gercek-yuksek` sınıfının alternatifi yok.
+- `cikti.mjs` yinelenme kuralı değişmedi: karar, kullanıcının sonraki tanısındaki gerçek `yuksek-dakika` sınıflarına göre verilecek. Şimdilik sınır dışı
+  sezon "bilinmiyor" sayılır (kanıt uydurulmaz).
+
+*Gerçek veride doğrulanamayanlar (kullanıcının bilgisayarında, sorgusuz: GUNCELLE → TANI)*
+
+- 109 yeni oyuncu kabulünün gerçek sayısı (yeniden `match` ile), kadro örtüşmesiyle eklenecek kulüp sayısı, API şehir değerleri (`org/sehir-arastirma.csv`),
+  `yuksek-dakika` ve `mukerrer-etki` sayıları, yeni maliyet planının gerçek toplamı.
+- API sorgusu yalnız kullanıcı planı gördükten sonra, menü 22 ve onay ifadesiyle.
+
+*Doğrulama (aşama 2)*
+
+| Ölçüm | Sonuç |
+|---|---|
+| Araç testleri (`tests/apifootball`) | 81 dosya, 881 geçti / 1 atlanan (gerçek girdi testi yalnız `API_TANI_KLASOR` ile) |
+| Katman ↔ motor uyumu, gerçek katmanlar | ham: iki kip de reddedilir (16 oyuncu, 16 sezon, hepsi dakika); sınır dışı sezonlar −1: ikisi de kabul |
+| Tanı dünyası, düzeltilmiş gerçek katmanlar | başlangıç 6.319 kayıt / 5.941 aday / 5.935 uygulandı; güncel 6.998 / 6.424 / 6.330 (88 dünyada yok); dünyada yok ama uygulandı 0; CA > PA 0; PA değişen 0 |
+| ZIP'ten sorgusuz koşu (`tani`, `plan-calistir` kuru) | çalıştı; sorgu 0; plan sabit klasörde bulundu |
+| `npm run check` | yeşil: lint, typecheck, 324 dosya (2 atlanan), 2.896 test geçti / 12 atlanan, derleme tamam |
+| `npm run e2e` | yeşil: 34 / 34 (360×740) |
+| `npm run balance` | koşulmadı: motor ve denge katsayısı değişmedi (yalnız worker / arayüz hata bildirimi) |
+
+**Aşama 3: ikinci gerçek tanıya göre düzeltmeler (21 Aralık; araç sürümü 8.2.1)**
+
+İkinci tanı ZIP'i (GUNCELLE + TANI sonrası) bulutta yalnız veri olarak açıldı, çalıştırılmadı; gerçek adlar depoya girmedi; API sorgusu yok.
+
+*Bulgular*
+
+- **Katmanlar artık motorda uygulanıyor.** İki kip de kabul (0 ihlal). Gerçek katmanlarla tanı dünyası: başlangıç 6.360 kayıt / 5.975 aday / 5.969 uygulandı
+  (6'sı CA = PA sınırında değişmedi); güncel 7.044 / 6.459 / 6.363 (90'ı dünyada yok, beklenen). Dünyada yok ama uygulandı 0; CA > PA 0; yeniden hesap
+  farkı 0; bütün veritabanı denetimleri 0 ihlal. Editör: 6 ayarlı oyuncu uygulandı, PA değişen 0. Hoca kipi tercihi korundu (güncel: 291 hoca).
+- **İsim: +80 kabul (8.419 → 8.499); aşama 2'nin tahmini 109'du.** Eşiği düşürmeden kurtarılabilir 58 satırın 56'sında API'nin en iyi varyantında ilk ad boş:
+  tek adlı ya da görünen adla bilinen oyuncular. Kök neden: `adSkoru`, görünen addaki bir belirteç profil ilk adında da geçiyorsa onu soyad adayından
+  çıkarıyor. Görünen ad (ör. tek sözcük) profil ilk adının içinde olduğunda soyad hiç eşleşmiyordu.
+- **Kulüp: 305/306.** Eksik kulübün şehir çelişkisi, API şehir değerindeki `&apos;` HTML varlığının çözülmemesinden geliyordu; kadro kanıtı güçlü
+  (23/28, ülke uyumlu). Kalan 11 şehir çelişkisi zaten doğrulanmış kulüplerde (stadyumun bulunduğu semt): zararsız.
+- **Yanlış kulüp eşleşmesi.** Bir 1. lig kulübü (NED) API'de aynı şehrin amatör kulübüne bağlıydı: kadro eşleşmesi 10/32 (%31; büyük kulüplerde %75–95).
+  Neden ad benzerliği: amatör kulübün adındaki kısaltma ortak kelime listesinde olduğu için skoru gerçek kulübünkinden yüksek çıkıyor. Kaynak otomatik
+  kimlik tablosu (elle onay değil). Önceki tanılarda da vardı, fark edilmedi. LVA'da iki kulübün eşleşme oranı düşük (%21 ve %3); yanlış oldukları
+  kanıtlanmadı.
+- **Kupa: 38/66.** 16 `kapsama-dusuk` kaydının çoğu sahteydi. Payda "o sezon herhangi bir satırı olan bütün takımlar"dı; lig bazlı indirilen oyuncu
+  satırları kupayı hiç içermez, bu yüzden kupada oynamış kulüpler de "katılmadı" sayılıyordu. Süper kupa kayıtları ulusal kupanın red nedenini miras alıyordu.
+- **Mükerrer kuralı.** `mukerrer-etki`: her kategoride en çok |ΔCA| = 1; ≥ 2 etkilenen oyuncu yok; temel yeniden hesap farkı 0. `yuksek-dakika` 145 sezon:
+  106 gerçek yüksek, 14 farklı ligde özdeş, 13 belirsiz, 11 aynı ligde başka takımda yakın özdeş, 1 farklı ligde yakın özdeş. Desen: API oyuncunun eski
+  sezon satırını sonraki kulübüne kopyalıyor. **Karar: `cikti.mjs` kuralı değişmedi** (etki ≤ 1 CA; motor sınırını aşan sezon "bilinmiyor" kalır).
+- Maliyet planı (ikinci tanı, sorgu yok): 4.015 (4.002 somut + 13 şablon); aşama 0 = 100, aşama 1 = 2.236, aşama 2 = 1.666; geçersiz 0; ≈ 23–28 dk; bir gün.
+  Yeni kurallar planı değiştirir (kupa kanıt sorguları, görünen adla çözülen isim sorguları); gerçek sayı bir sonraki tanıda.
+
+*Düzeltmeler (görevler)*
+
+- [x] **V83A İsim görünen ad** (`eslestir.mjs`, `tani-isim.mjs`): `dogum-tam` yolu aynı doğum tarihli her adayı iki görünümle sınar: `profil` ve `gorunen`
+  (yalnız API görünen adı). Soyad iki görünümün büyüğü; tekillik iki görünümün birleşimiyle sınanır (eskisinden sıkı). İlk ad: profil geçer ya da görünen ad
+  geçer VE profilde ilk ad varsa baş harfler uyuşur. Eşikler aynı. Kabul kaydında `kanitGorunum`. Red nedenleri sayılır (`dogumTamRed`; `match` çıktısında
+  da). `oneri.csv` `dogum_tam_karari`, `oneri-ozet.md` güçlü önerilerin karar dağılımı, `yeni-kabul.csv` `kanit_gorunum`. Tanıda ham veri bir kez yüklenir.
+  Tanı CSV'sinden yaklaşık ölçüm (61 güçlü satır, profil alanları CSV'de olmadığı için görünen adla): 52 kabul, 4 `tekillik` (aynı gün doğmuş soyadı
+  benzeyen ikinci kişi; biri ikiz kardeş), 5 `ilk-ad-uyumsuz` (bunların profil ilk adıyla geçmesi beklenir). Gerçek sayı bir sonraki tanıda.
+- [x] **V83B Kulüp denetimi ve elle düzeltme** (`sehir-esdeger.mjs`, YENİ `kulup-denetim.mjs`, `tani-org.mjs`, `cli.mjs`, `windows/baslat.ps1`):
+  - şehir adları HTML varlıkları çözülerek karşılaştırılır;
+  - bütün kimlik tablosu için kadro denetimi (`org/kulup-denetim.csv`): doğum tarihi tam, soyadı benzeyen API adaylarının takımlarına paket oyuncusu
+    başına bir oy. Başka bir takım ≥ 8 oy, ≥ %40 ve bağlı takımın en az iki katı oy alırsa `supheli`; eşleşme oranı < %50 ise `dusuk-eslesme`; doğum
+    tarihi tam oyuncu 8'den azsa `veri-az`. Eşikler kadro kanıtı eşikleriyle aynı (içe aktarılır, kopya değil). Ülkesi bilinen başka ülke takımı ve
+    milli takım alternatif olamaz;
+  - otomatik düzeltme YOK. YENİ `kulup-duzelt` komutu (menü 23): şüpheli kulüpleri listeler, kanıtı gösterir, yalnız terminalde `DUZELT <takım kimliği>`
+    yazılınca yazar. Takım yerelde var, aynı ülke, milli takım değil, başka kulübe bağlı değil, şimdikinden farklı olmalı; `eslesmeyen-kulupler.csv`
+    içindeki farklı bir `elle_takim_id` düzeltmeyi geri alacağı için reddedilir. Önce iki dosyanın yedeği alınır; tablo kaydı `kaynak: 'elle'`, `kilitli`,
+    `onceki` (eski takım) saklanır; diğer kayıtlar ve dosya biçimi bayt bayt korunur. Sonraki `degerlendir` elle kaydı korur.
+- [x] **V83C Kupa kapsama paydası** (`isim-kimlik.mjs`, `isim-paketi.mjs`): payda yalnız kanıtlı sezonlardan kurulur: (T) kupanın takım listesi (payda =
+  ülkenin bütün doğrulanmış kulüpleri) ya da (O) kimlik / takım bazlı (tam kapsamlı) oyuncu satırı olan en az 2 doğrulanmış kulüp. Lig bazlı satırlar
+  paydaya girmez. Kanıt yoksa `kapsama-verisi-yok` ve aday başına somut `teams?league=&season=` sorgusu. Eşik 0,6 aynı.
+- [x] **Kupa red nedenleri** (planlayıcı): ülkenin bütün kupa türü yarışmaları uzunsa süper kupa `kisa-yarisma-yok` (API'de yok; eksik sayılmaz, sorgu
+  yok, karar listesine girmez). Kısa, karışık ya da süresi bilinmeyen tek bir kupa bile yokluk kanıtını engeller. Uzun adaya özgü red (kapsama) süper
+  kupaya, kısa adaya özgü red (katılımcı sayısı) ulusal kupaya yazılmaz. `org/kupa-eksik.csv` kupada `kapsama-dusuk` için artık "kulüp çözülünce" demez.
+- [x] **Entegrasyon** (planlayıcı): `match` çıktısı doğum-tam kabul / görünüm / red nedenlerini yazar; `org-ozet.md` ve kurum özeti `apideYok` ve
+  `eksikGercek`; `OZET.md` "öne çıkanlar" (kulüp denetimi, güçlü isim önerilerinin kararı, API'de olmayan süper kupa); OKU-BENI menü 23; araç ve tanı
+  sürümü 8.2.1 (`teknik-direktor-api-araci-v8.2.1.zip`; tanı ZIP'inin hangi araçla üretildiği görülsün diye).
+
+*Basitleştirmeler*
+
+- basitleştirildi: kulüp denetimi yalnız doğum tarihi tam olan paket oyuncularıyla oy sayar; payda doğum tarihi tam olan bütün paket oyuncularıdır (adayı
+  bulunamayanlar dahil; oran temkinli düşer).
+- basitleştirildi: aynı gün doğmuş, soyadı benzeyen iki aday (ikizler dahil) `tekillik` ile reddedilir, ilk ad farklı olsa bile; elle karar gerekir.
+- basitleştirildi: (O) kanıtında tam kapsamlı satırlar seçilmiş oyunculardan gelir; kupada oynamamış tek örnek oyuncu kulübünü "katılmadı" gösterebilir.
+  Takım listesi (T) varsa o kullanılır.
+- basitleştirildi: elle düzeltilen kulüp kaydında sonraki `degerlendir` `neden` ve `kanit` alanlarını kendi elle biçimine çevirir; `onceki` (eski takım) kalır.
+
+*Gerçek veride doğrulanamayanlar (kullanıcının bilgisayarında, sorgusuz: GUNCELLE → menü 23 (yazılı onayla) → menü 7 → menü 9 → TANI)*
+
+- görünen ad kuralının gerçek kabul sayısı; kulüp denetiminin şüpheli listesi (en az bir kulüp bekleniyor); 16 `kapsama-dusuk` kaydının kaçının
+  doğrulandığı; düzeltilen kulübün hoca ve stadyumunun diskte olup olmadığı; yeni maliyet planının toplamı.
+- API sorgusu yalnız kullanıcı planı gördükten sonra, menü 22 ve onay ifadesiyle.
+
+*Doğrulama (aşama 3)*
+
+| Ölçüm | Sonuç |
+|---|---|
+| Araç testleri (`tests/apifootball`) | 86 dosya, 950 geçti / 1 atlanan (gerçek girdi testi yalnız `API_TANI_KLASOR` ile) |
+| Tanı CSV'sinden görünen ad ölçümü (yerel, sorgusuz) | 61 güçlü satır: 52 kabul, 4 tekillik, 5 ilk ad uyumsuz |
+| ZIP'ten sorgusuz koşu (`kulup-duzelt`, `match`, `tani`, `plan-calistir` kuru; boş veri) | çalıştı; sorgu 0; eksik veri için Türkçe hata; plan sabit klasörde |
+| `npm run check` | yeşil: lint, typecheck, 329 dosya (2 atlanan), 2.965 test geçti / 12 atlanan, derleme tamam. İlk koşuda bir ajan test dosyasında iki tip hatası çıktı (ajanın denediği yapılandırma test dosyalarını kapsamıyordu); düzeltildi, ikinci koşu yeşil |
+| `npm run e2e` | yeşil: 34 / 34 (360×740) |
+| `npm run balance` | koşulmadı: motor, `src/` ve denge katsayısı değişmedi (yalnız Node aracı) |
+
 ---
+
+### Beta talimatı: oynanabilir beta (kullanıcı isteği) — şema v19 (değişmedi)
+
+Veri toplama kapandı (kullanıcının son tanısı, 21 Aralık: 8.498 eşleşen oyuncu, reyting başlangıç 6.953 / güncel 7.217, gerçek oyuncu adı 8.129,
+kulüp 305 / 306, güncel hoca 291). Hedef: tek tıkla açılan, gerçek veriyle oynanan beta. Yeni API sorgusu yok; gerçek veri, isim paketi ve anahtar depoya ve
+dağıtım paketine girmez; PA değişmez; yeni oynanış özelliği yok. Commit, push, yayın yok.
+
+- [x] **B1 Oyun yerel veri yükleyici**: `npm run build:beta` (`vite build --mode beta --outDir dist-beta`); `__BETA_YEREL__` normal derlemede `false`
+  (ölü kod atılır; `dist/` içinde `/yerel-veri/` yok, `tests/veri/dist-katman.test.ts`). Worker katmanları ve isim paketini yerel sunucudan alır
+  (`localLayer.ts`). İsim paketi cihazda yoksa otomatik benimsenir ve ilk benimsemede gerçek isim kipi açılır; kullanıcının sonraki seçimi korunur
+  (`host.ts` `adoptLocalNames`).
+- [x] **B2 BASLAT.cmd + yerel sunucu** (`scripts/beta/`): yalnız 127.0.0.1, sabit kapı 47820 (IndexedDB kayıtları kapıya bağlı), yalnız GET/HEAD, Host
+  denetimi, yol beyaz listesi. Veri klasörü `--veri` → önceki seçim → tarama ile bulunur; hazırlık: yedek → sorgusuz `kimlik` → `kulup-duzelt --otomatik` →
+  `guncelle` (sorgusuz); rapor `veri-yerel/raporlar/beta-hazirlik.md`. Başarısız hazırlık sonraki açılışta yeniden denenir. `paketle.mjs` sızıntı kapısıyla
+  ZIP kurar (`teknik-direktor-beta-v1.zip`).
+- [x] **B3 Veri aracı V8.3**: kulüp otomatik düzeltme (kadro oyu ≥ 8, oran < %50, rakip takım ≥ 3 kat; elle / kilitli / kullanıcı onaylı kayıtlara dokunmaz,
+  önceki takım saklanır); isim paketinde şüpheli kulüp koruması (eşleşme oranı < %50 ve en az 15 oyuncu → kulüp kurgusal kalır; kullanıcının elle onayladığı
+  kayıt muaf); `kimlik` sorgusuz kipte etkileşimsiz.
+- [x] **B4 Gerçek katman motor denetimi** (`tests/long/gercekKatman.test.ts`, yalnız `GERCEK_KATMAN_KLASOR` ile): başlangıç / güncel katman 7.020 / 7.402
+  kayıt; aday taşıyan 6.509 / 6.720; uygulanan 6.503 / 6.621; dünyada olmayan 0 / 93; PA değişen 0. 3 kip × 3 tohum × 5 sezon + 12 sezon: NaN 0, bütünlük
+  sorunu 0, 21 kupanın hepsinde şampiyon, iflas 0, kayıt gidiş-dönüş özeti 63 / 63 aynı, kayıt 14,4–14,6 MB, en yavaş hafta ≈ 1,5 sn.
+- [x] **B5 Arayüz uçtan uca denetimi** (gerçek katman + CSV'den kurulan isim paketi, iki kip): kritik hata yok; bulunan yüksek öncelikliler düzeltildi:
+  - tek sözcüklü adlar (Ederson tipi) sayfa yenilenince kayboluyordu: doğrulanmış paket `ad: ''` ile saklanıyor, yeniden doğrulamada reddediliyordu
+    (8.129 → 8.005). `namePackForStorage` boş adı saklamadan önce atar; eski biçimde saklanmış paket de yüklemede onarılır;
+  - oyuncu profili "A takım kariyeri" kulüp adları gerçek kipte kurgusaldı: gösterim bağlamına paket kulüp adı çevirici (`displayClubText`) eklendi;
+  - futbolu bırakıp dünyadan çıkan oyuncunun gelen kutusu / transfer geçmişi / rekor adı kurgusal kalıyordu: paketin bütün oyuncularından kurgusal → gerçek
+    ad tablosu; iki pakette oyuncuda ortak ad ve ad havuzlarından üretilebilecek ad (emekli üretilmiş oyuncu olabilir) çevrilmez;
+  - maç raporu "maçın adamı" düğmesi 44 px altındaydı.
+- [x] **Entegrasyon**: beta sunucusu üzerinden tarayıcıyla tam sezon (aşağıda); `eslint` `dist-beta/` klasörünü yok sayar.
+
+*Basitleştirmeler / bilinçli kararlar*
+
+- basitleştirildi: "Gerçek takvimi izle" seçeneği kapalı başlar ("önerilen" etiketiyle); açıkken ilk sezon kulüp başına 32–35 transfer ve 1–3 kulübün kısa
+  süre eksiye düşmesi (en düşük −3,43 M€) görüldü. Tarihli hareketlerden 711'i sahip uyuşmazlığı, 356'sı oyuncu yokluğu, 251'i kiralık dışı nedeniyle atlanır.
+- basitleştirildi: emekli oyuncu adı çevirisi kimlikle değil adla yapılır (oyuncu dünyadan çıkınca kimlik bağı kalmaz); belirsiz ya da havuzdan üretilebilir ad
+  kurgusal kalır.
+- Gerçek kipte kurgusal kalanlar (veri yok, uydurulmadı): 15 hoca, bir kulüp (pakette şüpheli/çözülmemiş), iki lig (BIH, LVA), oynanabilir ülkelerin ulusal
+  kupaları ve yükselme play-off adları, oyuncuların yaklaşık %2–6'sı, stadyumlar (paketin stadyum sayısı kullanıcının verisine bağlı).
+- Ajax benzeri kulüp yanlış takıma bağlıydı (oran 0,31): V8.3 koruması / otomatik düzeltme kullanıcının bilgisayarında hazırlıkta çalışır; bulutta yalnız
+  testle doğrulandı.
+
+*Doğrulama (beta)*
+
+| Ölçüm | Sonuç |
+|---|---|
+| Beta sunucusu üzerinden tarayıcı (360×740, güncel kip, Fenerbahçe, gerçek katman + CSV'den kurulan paket) | tam sezon + yeni sezon: 146 adım, 54 maç; konsol hatası 0; üç kayıt → yeniden açma → yükleme, durum özeti 3 / 3 aynı; tek sözcüklü adlar her yüklemeden sonra yerinde; kariyer kulüpleri gerçek adla; isim kipi aç/kapa çalışıyor |
+| Süreler (aynı koşu) | yeni kariyer 2,4 sn; gün ilerletme ort. 0,93 sn (en çok 4,3 sn); hızlı maç ort. 3,6 sn; sezon geçişi 0,12 sn; kayıt 3,3–4,3 sn; yükleme 2,3–3,4 sn; kayıt 10,1 → 11,8 MB |
+| Editör ayarı (Fenerbahçe) | PA değişen 0; gerçek ilk 11 CA farkı başlangıç +0,27 – +0,55, güncel +0,73 – +0,91 (ilk 11 seçim yöntemine göre); başlangıç kipinde ayarlı 6 oyuncudan 3'ü başka kulüpte |
+| ZIP'ten açılış (sunucu + tarayıcı, başlangıç kipi) | sunucu yalnız izinli yolları verir (yol geçişi 404, yabancı Host 403); isim paketi otomatik, gerçek kip açık, tek sözcüklü adlar var, 0 hata; ZIP'te `veri-yerel`, isim paketi, anahtar yok |
+| `npm run check` | yeşil: lint, typecheck, 340 dosya (2 atlanan), 3.073 test geçti / 12 atlanan, derleme tamam. İlk koşuda lint `dist-beta/` klasörünü taradı, ikinci koşuda bir test dosyasında DOM'suz yapılandırmada olmayan `structuredClone` vardı; ikisi düzeltildi |
+| `npm run e2e` | yeşil: 34 / 34 (360×740) |
+| `npm run balance` | koşulmadı: motor kuralları ve denge katsayıları değişmedi; değişiklikler yalnız gösterim (isim defteri, görünüm) ve aynı tohum → aynı özet testleri geçti |
 
 ## 7. Riskler ve açık sorular
 

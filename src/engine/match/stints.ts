@@ -4,8 +4,13 @@
  * durduğu mevkiye göre değil, her mevkide geçirdiği süreye göre hesaplanır.
  */
 
-import { POS_COUNT, POS_LINE } from '../model/attrs';
+import { POS_COUNT as POS_COUNT_i, POS_LINE as POS_LINE_i } from '../model/attrs';
 import type { MatchPlayer, MatchState } from './types';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const POS_COUNT = POS_COUNT_i;
+const POS_LINE = POS_LINE_i;
 
 export function emptyPosSec(): number[] {
   return new Array<number>(POS_COUNT).fill(0);

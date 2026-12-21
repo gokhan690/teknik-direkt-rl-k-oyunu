@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { FixtureView } from '../../engine';
 import { formatShortDate } from '../i18n/format';
+import { cupShort } from '../i18n/cup';
 import { ClubBadge } from './badges';
 
 /** Maç satırı: ev sahibi – skor/tarih – deplasman. Kullanıcının kulübü kalın yazılır. */
@@ -23,6 +24,12 @@ export function FixtureRow({ fixture, userClub, onClick }: { fixture: FixtureVie
         ) : (
           <span className="text-[12px] text-muted">{formatShortDate(t, fixture.date)}</span>
         )}
+        {fixture.orig && !fixture.played && (
+          <span className="max-w-full truncate text-[10px] text-warn" data-testid="fixture-postponed">
+            <span aria-hidden="true">{t('fixtures.postponedShort')}</span>
+            <span className="sr-only">{t('fixtures.postponedFrom', { date: formatShortDate(t, fixture.orig) })}</span>
+          </span>
+        )}
         {fixture.cup && (
           <span className="max-w-full truncate text-[10px] text-muted" data-testid="fixture-cup">
             {fixture.cup.pens.length === 2
@@ -31,7 +38,7 @@ export function FixtureRow({ fixture, userClub, onClick }: { fixture: FixtureVie
                 ? t('tie.short.extra')
                 : fixture.cup.tie && fixture.cup.leg === 2
                   ? t('tie.short.agg', { home: fixture.cup.tie.agg[0], away: fixture.cup.tie.agg[1] })
-                  : t(`cup.short.${fixture.cup.kind}`)}
+                  : cupShort(t, fixture.cup.kind)}
           </span>
         )}
       </span>

@@ -7,7 +7,8 @@ import { findSeed, newGame, play, playToFirstMatch } from '../testkit';
 import { finishUserMatch } from '../sim/userMatch';
 import { deserializeGame, serializeGame } from '../save/save';
 import { fixtureOutcome } from '../comp/cup';
-import { answerPress, pressEffect, PRESS_TOPICS } from './press';
+import { BOARD_NOTE } from './board';
+import { answerPress, pressEffect } from './press';
 
 const P = BALANCE.press;
 
@@ -47,8 +48,6 @@ describe('basın toplantısı', () => {
   });
 
   it('iddialı söz maçtan sonra hesaplaşır ve maç sonu toplantısı açılır', () => {
-    // Tohum: maç sonu toplantısına maça bağlı olay konusu düşmez (iki genel konu; V3 dünyasında 'soz' tohumunda olay
-    // konusu çıkıyordu, ton etkisi o konuda farklıdır).
     const state = newGame('soz-3', 0);
     playToFirstMatch(state);
     answerPress(state, [2, 2]);
@@ -61,7 +60,11 @@ describe('basın toplantısı', () => {
     expect(board.confidence).toBe(before + 2 * (result === 2 ? P.promiseKept : P.promiseBroken));
     expect(runQuery(state, 'press')!.result).toBe(result);
     expect(state.press).toMatchObject({ phase: 1, fixture: fixture.id, promised: 0 });
-    expect(state.press!.topics.every((t) => t >= 3 && t < PRESS_TOPICS)).toBe(true);
+    // Maç sonu konuları maçın olaylarına göre değişir (olay konusu düşebilir); ton etkisi konuya göre farklıdır. Senaryo
+    // maçın gidişatından bağımsız olsun diye konular elle iki genel konuya kurulur (M3b).
+    expect(state.press!.topics.length).toBeGreaterThan(0);
+    expect(state.press!.topics.every((t) => t >= 0)).toBe(true);
+    state.press!.topics = [3, 4];
 
     const outcome = answerPress(state, [0, 2]);
     expect(outcome.morale).toBe(P.postMorale[0]![result]! + P.postMorale[2]![result]!);
@@ -76,20 +79,26 @@ describe('basın toplantısı', () => {
       answerPress(state, [2, 2]);
       const before = state.clubs[0]!.board.confidence;
       const fixture = state.fixtures[state.press!.fixture]!;
+      const promised = state.press!.promised;
       finishUserMatch(state);
       const tie = fixture.cup >= 0 ? state.cups[fixture.cup]!.rounds[0]?.ties.find((t) => t.fixture === fixture.id) : undefined;
-      return { state, before, fixture, tie };
+      return { state, before, fixture, tie, promised };
     };
     const seed = findSeed('soz', (s) => {
       const r = run(s);
       return r.fixture.hg === r.fixture.ag && r.tie !== undefined && r.tie.winner === 0;
     });
-    const { state, before, fixture, tie } = run(seed);
+    const { state, before, fixture, tie, promised } = run(seed);
     expect(fixture.hg).toBe(fixture.ag);
     expect(tie!.pens).toHaveLength(2);
     expect(tie!.winner).toBe(0);
     // Normal skor berabere olsa da söz tutulmuş, basın açısından maç kazanılmış sayılır.
-    expect(state.clubs[0]!.board.confidence).toBe(before + 2 * P.promiseKept);
+    // Güven toplamı maçın başka yönetim kalemlerini de taşır (maç sonucu, kupa); söz payı kendi kaleminden okunur (M3b).
+    const note = state.clubs[0]!.board.notes.filter((n) => n.kind === BOARD_NOTE.promise);
+    expect(note).toHaveLength(1);
+    expect(promised).toBeGreaterThan(0);
+    expect(note[0]!.delta).toBe(promised * P.promiseKept);
+    expect(state.clubs[0]!.board.confidence).toBeGreaterThan(before);
     expect(runQuery(state, 'press')!.result).toBe(2);
   });
 

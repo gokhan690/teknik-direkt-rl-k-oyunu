@@ -1,0 +1,254 @@
+{
+ "format": "tdpack",
+ "version": 2,
+ "id": "sentetik",
+ "name": "Sentetik örnek paket",
+ "dataVersion": "sentetik.1",
+ "dataDate": "2026-07-01",
+ "sources": [
+  {
+   "id": "syn-kap",
+   "name": "Sentetik resmî bildirim",
+   "kind": "kap",
+   "url": "https://sentetik.invalid/kayit"
+  },
+  {
+   "id": "syn-basin",
+   "name": "Sentetik basın",
+   "kind": "press"
+  }
+ ],
+ "nations": [
+  {
+   "code": "SYN",
+   "name": "Sentetik Ülke",
+   "firstNames": [
+    "Ad01",
+    "Ad02",
+    "Ad03",
+    "Ad04",
+    "Ad05",
+    "Ad06",
+    "Ad07",
+    "Ad08",
+    "Ad09",
+    "Ad10",
+    "Ad11",
+    "Ad12",
+    "Ad13",
+    "Ad14",
+    "Ad15",
+    "Ad16",
+    "Ad17",
+    "Ad18",
+    "Ad19",
+    "Ad20"
+   ],
+   "lastNames": [
+    "Soyad01",
+    "Soyad02",
+    "Soyad03",
+    "Soyad04",
+    "Soyad05",
+    "Soyad06",
+    "Soyad07",
+    "Soyad08",
+    "Soyad09",
+    "Soyad10",
+    "Soyad11",
+    "Soyad12",
+    "Soyad13",
+    "Soyad14",
+    "Soyad15",
+    "Soyad16",
+    "Soyad17",
+    "Soyad18",
+    "Soyad19",
+    "Soyad20"
+   ],
+   "blockedNames": [],
+   "cities": [
+    {
+     "name": "Örnekkent A",
+     "pop": 100
+    },
+    {
+     "name": "Örnekkent B",
+     "pop": 100
+    },
+    {
+     "name": "Örnekkent C",
+     "pop": 100
+    },
+    {
+     "name": "Örnekkent D",
+     "pop": 100
+    }
+   ],
+   "clubPatterns": [
+    "{city} Sentetik"
+   ],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#112233",
+     "#ddeeff"
+    ],
+    [
+     "#334455",
+     "#ffeedd"
+    ]
+   ],
+   "leagues": [
+    {
+     "name": "Sentetik Lig",
+     "short": "SNL",
+     "clubs": 4,
+     "promoted": 0,
+     "relegated": 0,
+     "weekday": 6,
+     "repTop": 5000,
+     "repBottom": 4000,
+     "teams": [
+      {
+       "name": "Sentetik A",
+       "short": "SNA",
+       "city": "Örnekkent A",
+       "colors": [
+        "#112233",
+        "#ddeeff"
+       ],
+       "players": [
+        {
+         "first": "Örnek",
+         "last": "Bir",
+         "pos": "F",
+         "p": "ST",
+         "born": 2000,
+         "ovr": 70,
+         "id": "syn:p01",
+         "sid": "syn:1001"
+        },
+        {
+         "first": "Örnek",
+         "last": "İki",
+         "pos": "M",
+         "p": "MC",
+         "born": 1999,
+         "ovr": 68,
+         "id": "syn:p02",
+         "wiki": 900001
+        },
+        {
+         "first": "Örnek",
+         "last": "Üç",
+         "pos": "G",
+         "p": "GK",
+         "born": 1995,
+         "ovr": 66,
+         "id": "syn:p03"
+        },
+        {
+         "first": "Örnek",
+         "last": "Dört",
+         "pos": "D",
+         "p": "DC",
+         "born": 1997,
+         "ovr": 67,
+         "id": "syn:p04",
+         "deal": {
+          "cur": "TRY",
+          "wage": 5200000,
+          "until": 2028,
+          "src": "syn-kap",
+          "date": "2026-06-01"
+         }
+        },
+        {
+         "first": "Örnek",
+         "last": "Beş",
+         "pos": "D",
+         "p": "DL",
+         "born": 1998,
+         "ovr": 65,
+         "id": "syn:p05",
+         "deal": {
+          "cur": "EUR",
+          "wage": 520000,
+          "until": 2027,
+          "src": "syn-kap",
+          "date": "2026-06-01"
+         }
+        }
+       ]
+      },
+      {
+       "name": "Sentetik B",
+       "short": "SNB",
+       "city": "Örnekkent B",
+       "colors": [
+        "#112233",
+        "#ddeeff"
+       ],
+       "players": [
+        {
+         "first": "Adaş",
+         "last": "Örnek",
+         "pos": "M",
+         "p": "MC",
+         "born": 2001,
+         "ovr": 60,
+         "sid": "syn:2001"
+        },
+        {
+         "first": "Adaş",
+         "last": "Örnek",
+         "pos": "F",
+         "p": "ST",
+         "born": 2001,
+         "ovr": 61
+        },
+        {
+         "first": "Örnek",
+         "last": "Altı",
+         "pos": "F",
+         "p": "AMR",
+         "born": 2002,
+         "ovr": 64,
+         "id": "syn:p06",
+         "stats": {
+          "min": 900,
+          "goals": 3
+         }
+        }
+       ]
+      },
+      {
+       "name": "Sentetik C",
+       "short": "SNC",
+       "city": "Örnekkent C",
+       "colors": [
+        "#112233",
+        "#ddeeff"
+       ],
+       "players": []
+      },
+      {
+       "name": "Sentetik D",
+       "short": "SND",
+       "city": "Örnekkent D",
+       "colors": [
+        "#112233",
+        "#ddeeff"
+       ],
+       "players": []
+      }
+     ]
+    }
+   ],
+   "wealth": 1,
+   "foreignLimit": 0
+  }
+ ]
+}

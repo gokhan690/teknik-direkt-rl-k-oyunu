@@ -31,7 +31,8 @@ function pathOf(raw: unknown): string {
 
 const team = (pack: DataPack, index = 0): PackTeam => pack.nations[0]!.leagues[0]!.teams![index]!;
 const start = (pack: unknown, seed = 'veri') => createGame({ seed, managerName: 'Test Menajer', clubId: 0, pack });
-const byKey = (state: GameState, key: string): Player | undefined => state.players.find((p) => p.data?.key === key);
+const byKey = (state: GameState, key: string): Player | undefined =>
+  state.players.find((p) => p.data?.key === key) ?? state.clubs.flatMap((c) => c.reserve).find((p) => p.data?.key === key);
 
 /** Yerleşik paketin kopyası: resmî kaynak tanımlı, ilk takımın ilk iki oyuncusu belgeli. */
 function sourced(): { pack: Raw; a: PackSquadPlayer; b: PackSquadPlayer } {
@@ -153,7 +154,7 @@ describe('veri paketi: kariyere uygulanışı', () => {
     expect(stateProblems(g)).toEqual([]);
     const info = runQuery(g, 'dataInfo', {});
     expect(info.version).toBe('2026.12.4');
-    expect(info.packPlayers + info.generated).toBe(g.players.length);
+    expect(info.packPlayers + info.generated).toBe(g.players.length + g.clubs.reduce((n, c) => n + c.reserve.length, 0));
     expect(info.verifiedPct).toBeGreaterThan(0);
   });
 

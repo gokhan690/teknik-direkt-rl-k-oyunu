@@ -11,20 +11,41 @@
  * daha erken başlar, izni daha uzundur).
  */
 
-import { intlNationCount, packOf } from '../world/pack';
-import { BALANCE } from '../balance';
-import { exp } from '../core/detMath';
-import { poisson } from '../core/dist';
-import { fromYmd, toYmd } from '../core/gameDate';
-import { deriveRng, type Rng } from '../core/rng';
-import { P, POS_LINE } from '../model/attrs';
+import { intlNationCount as intlNationCount_i, packOf as packOf_i } from '../world/pack';
+import { BALANCE as BALANCE_i } from '../balance';
+import { exp as exp_i } from '../core/detMath';
+import { poisson as poisson_i } from '../core/dist';
+import { fromYmd as fromYmd_i, toYmd as toYmd_i } from '../core/gameDate';
+import { deriveRng as deriveRng_i, type Rng } from '../core/rng';
+import { P as P_i, POS_LINE as POS_LINE_i } from '../model/attrs';
 import type { GameState, IntlFixture, IntlRow, Player } from '../model/state';
-import { injuryDays, pickInjuryKind } from '../player/injury';
-import { bestPosition } from '../player/rating';
-import { updateIntlRecords } from '../career/records';
-import { addInboxItem } from '../sim/inbox';
-import { fixturesOn } from '../sim/matchday';
-import { addNews } from '../sim/news';
+import { injuryDays as injuryDays_i, pickInjuryKind as pickInjuryKind_i } from '../player/injury';
+import { bestPosition as bestPosition_i } from '../player/rating';
+import { updateIntlRecords as updateIntlRecords_i } from '../career/records';
+import { addInboxItem as addInboxItem_i } from '../sim/inbox';
+import { fixturesOn as fixturesOn_i } from '../sim/matchday';
+import { addNews as addNews_i } from '../sim/news';
+import { recordInjury } from '../player/value';
+
+// İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
+// bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
+const intlNationCount = intlNationCount_i;
+const packOf = packOf_i;
+const BALANCE = BALANCE_i;
+const exp = exp_i;
+const poisson = poisson_i;
+const fromYmd = fromYmd_i;
+const toYmd = toYmd_i;
+const deriveRng = deriveRng_i;
+const P = P_i;
+const POS_LINE = POS_LINE_i;
+const injuryDays = injuryDays_i;
+const pickInjuryKind = pickInjuryKind_i;
+const bestPosition = bestPosition_i;
+const updateIntlRecords = updateIntlRecords_i;
+const addInboxItem = addInboxItem_i;
+const fixturesOn = fixturesOn_i;
+const addNews = addNews_i;
 
 const I = BALANCE.intl;
 const Q = BALANCE.quick;
@@ -306,7 +327,10 @@ function playSide(state: GameState, rng: Rng, xi: readonly Player[], goals: numb
       const kind = pickInjuryKind(rng);
       const days = injuryDays(rng, kind);
       const until = state.today + days;
-      if (!p.injury || p.injury.until < until) p.injury = { kind, until };
+      if (!p.injury || p.injury.until < until) {
+        recordInjury(state, p, kind, until);
+        p.injury = { kind, until };
+      }
       if (p.clubId === state.user.clubId) {
         addInboxItem(state, 'inbox.intlInjury', { player: `${p.first} ${p.last}`, kind, days }, { t: 'player', id: p.id });
       }

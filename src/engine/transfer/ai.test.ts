@@ -6,7 +6,8 @@ import { deriveRng } from '../core/rng';
 import { GROUP_TARGET, groupOf } from '../player/groups';
 import { newGame, play, playUntilSeason } from '../testkit';
 import { squadOf } from '../world/lookup';
-import { spendable, squadAverage, squadNeed, transferDay } from './ai';
+import { aiForcedSale, isFreeStar, rivalOrder, spendable, squadAverage, squadNeed, transferDay } from './ai';
+import { askingPrice } from './market';
 import { foreignCount, foreignLimit } from './market';
 
 const T = BALANCE.transfer;
@@ -110,4 +111,53 @@ describe('yabancı sınırı ve YZ', () => {
     expect(g.clubs.reduce((n, c) => n + foreignCount(g, c), 0)).toBeGreaterThan(50);
     expect(stateProblems(g)).toEqual([]);
   }, 120000);
+});
+
+describe('zorunlu satış derinliği', () => {
+  it('en değerli oyuncuların hiçbirine alıcı yoksa kriz kulübü sıradaki dilimden satılabilir oyuncuyu satar', () => {
+    const g = newGame('zorunlu-derin');
+    expect(g.transfers.window).not.toBe(0);
+    for (const p of g.players) p.joined -= 60; // yeni katılan satılmaz kuralı bu testin konusu değil
+    let sold = 0;
+    for (const club of g.clubs.filter((c) => c.id !== g.user.clubId).slice(0, 12)) {
+      const squad = squadOf(g, club).filter((p) => p.loan === null && g.today - p.joined >= 30).sort((a, b) => b.value - a.value || a.id - b.id);
+      if (squad.length < T.forcedLook + 4) continue;
+      club.fin.mustSell = 1e12;
+      club.fin.stress = 2;
+      // Alıcıların ödeme gücü, ilk dilimin en ucuz oyuncusunun kriz fiyatının altında; sonraki dilimdeki oyuncuya yeter.
+      const price = (i: number) => Math.round(askingPrice(g, squad[i]!) * BALANCE.finance.crisisDiscount);
+      const power = price(T.forcedLook + 1);
+      if (power >= price(T.forcedLook - 1)) continue;
+      for (const other of g.clubs) {
+        if (other.id === club.id) continue;
+        other.fin.transferBudget = power;
+        other.fin.balance = Math.max(other.fin.balance, power);
+      }
+      const top = new Set(squad.slice(0, T.forcedLook).map((p) => p.id));
+      const before = g.transfers.history.length;
+      if (!aiForcedSale(g, deriveRng(g.meta.seed, 'test-zorunlu', club.id), club)) continue;
+      const deal = g.transfers.history.slice(before).find((t) => t.from === club.id && t.kind === 'transfer')!;
+      expect(top.has(deal.player)).toBe(false);
+      expect(deal.fee).toBeLessThanOrEqual(power);
+      sold++;
+    }
+    expect(sold).toBeGreaterThan(0);
+  }, 120_000);
+});
+
+describe('serbest yıldız talipleri (V4.1 / DEGER)', () => {
+  it('serbest yıldızda tarama sırası itibara göre azalan; sıradan oyuncuda kulüp sırası', () => {
+    const g = newGame('deger-serbest');
+    const star = squadOf(g, g.clubs[0]!)[0]!;
+    star.ca = T.choice.freeStarCa;
+    expect(isFreeStar(star)).toBe(false); // kulübü var
+    star.clubId = null;
+    expect(isFreeStar(star)).toBe(true);
+    const order = rivalOrder(g, star);
+    for (let i = 1; i < order.length; i++) expect(order[i - 1]!.rep).toBeGreaterThanOrEqual(order[i]!.rep);
+    expect(order[0]!.rep).toBe(Math.max(...g.clubs.map((c) => c.rep)));
+    star.ca = T.choice.freeStarCa - 1;
+    expect(isFreeStar(star)).toBe(false);
+    expect(rivalOrder(g, star)).toBe(g.clubs);
+  });
 });

@@ -1,0 +1,13 @@
+# tdimport,1
+# SENTETİK ÖRNEK: buradaki kimlikler, kaynaklar ve sayılar uydurmadır; gerçek veri değildir.
+# Sentetik paketle çalışır (src/engine/datapack/importSample.ts); gerçek kapsam ölçümü olarak kullanılmaz.
+player,season,metric,value,unit,source,kind,date,conf,team,minutes,url,sourceName
+syn:p01,2025,goals,11,total,syn-olcum,provider,2026-06-30,3,Sentetik A,1800,https://sentetik.invalid/kayit,Sentetik ölçüm sağlayıcı
+syn:p01,2025,shots,2.5,per90,syn-olcum,provider,2026-06-30,3,Sentetik A,1800,https://sentetik.invalid/kayit,Sentetik ölçüm sağlayıcı
+syn:p01,2025,passPct,78.5,percent,syn-olcum,provider,2026-06-30,3,Sentetik A,1800,https://sentetik.invalid/kayit,Sentetik ölçüm sağlayıcı
+syn:1001,2025,attr.pace,15,rating_1_20,syn-olcum,provider,2026-06-30,3,,,https://sentetik.invalid/kayit,Sentetik ölçüm sağlayıcı
+wiki:900001,2025,keyPasses,1.4,per90,syn-olcum,provider,2026-06-30,3,,2250,https://sentetik.invalid/kayit,Sentetik ölçüm sağlayıcı
+syn:p02,2025,wage,1040000,eur_year,syn-kap,kap,2026-06-30,3,,,,
+syn:p02,2025,contractEnd,2028,year,syn-kap,kap,2026-06-30,3,,,,
+syn:p03,2025,savePct,71,percent,syn-olcum,provider,2026-06-30,3,,2700,https://sentetik.invalid/kayit,Sentetik ölçüm sağlayıcı
+syn:p03,2025,wage,9000,eur_week,syn-basin,press,2026-06-30,2,,,,

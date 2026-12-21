@@ -1,0 +1,11 @@
+# tdimport,2
+# Boş şablon. Sütunlar: player (paket kimliği | kaynak kimliği alan:numara | wiki:<n>), season (başlangıç yılı),
+# metric, value, unit (total|per90|percent|rating_1_20|eur_week|eur_year|year), source (kaynak kimliği),
+# kind (kap|club|federation|provider|press|estimate), date (geçerlilik, YYYY-AA-GG), conf (1..3),
+# team (isteğe bağlı, paketteki kulüp adı), minutes (istatistikte zorunlu), url (yeni resmî kaynakta zorunlu), sourceName.
+# Ham veri, gerçek ad ve erişim anahtarı bu depoya eklenmez: doldurulmuş dosya depo dışında tutulur.
+# Sürüm 2: metric ayrıca s.<ölçüt> (sezon kaydı; ör. s.apps, s.goals, s.passes; sözlük seasonStats.ts) alır.
+# comp (yarışma: lig, kupa, avrupa, milli…; aynı sezonda ikinci kulüp lig2), level (yarışma düzeyi 1..99),
+# poss (takımın topa sahip olma oranı 20..80), pos (oynadığı mevki). s. satırında minutes ya da aynı kayıtta s.apps
+# gerekir; dakika yoksa motor maç sayısından tahmin eder ve kanıtı "dakika maçtan" diye işaretler.
+player,season,metric,value,unit,source,kind,date,conf,team,minutes,url,sourceName,comp,level,poss,pos

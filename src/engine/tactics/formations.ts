@@ -128,6 +128,34 @@ export function layoutOf(tactic: { formation: number; variant?: number }): reado
   return (formation.variants[tactic.variant ?? 0] ?? formation.variants[0]!).slots;
 }
 
+/**
+ * Varyantın mevkiye yazdığı hareket talimatı: `[hareket alanı (TacticSlot.mv indeksi), değer]` ya da yoksa `null`.
+ *
+ * Mevkileri değiştiren varyantlar (ön libero, 10 numara, kenar orta saha…) rolünü yeni mevkiden alır. "Dar" ve
+ * "geniş" varyantlarda ise mevki aynı kalır, oyuncu yalnızca yana kayar; bu varyantların sahadaki karşılığı kayan
+ * oyuncunun hareketidir:
+ *  - dar: kayan kenar oyuncusu içe kat eder (genişlik 0); o yanda genişliği arkasındaki bek, kanat beki ya da kenar
+ *    orta saha verir. Arkasında genişlik verecek kimse yoksa (3-1-4-2) genişlik onda kalır, top rakipteyken geri
+ *    üçlünün yanına iner (geri dönüş 2).
+ *  - geniş: kayan oyuncu çizgiye açılır (genişlik 2).
+ * Hem varsayılan taktik (`slotsFor`) hem altı hazır plan (`buildPlan`) bu kuralı uygular; temel yerleşimde etkisi yoktur.
+ */
+export function variantMove(formation: number, variant: number, slot: number): readonly [index: number, value: number] | null {
+  const family = FORMATIONS[formation];
+  const chosen = family?.variants[variant];
+  if (!family || !chosen || variant === 0 || (chosen.key !== 'narrow' && chosen.key !== 'wide')) return null;
+  const moved = (i: number): boolean => chosen.slots[i]!.pos === family.slots[i]!.pos && chosen.slots[i]!.x !== family.slots[i]!.x;
+  if (!moved(slot)) return null;
+  if (chosen.key === 'wide') return [1, 2];
+  const left = chosen.slots[slot]!.x < 0.5;
+  for (let i = 1; i < chosen.slots.length; i++) {
+    const other = chosen.slots[i]!;
+    if (i === slot || moved(i) || other.pos === P.DC || other.x < 0.5 !== left) continue;
+    if (Math.abs(other.x - 0.5) >= 0.25) return [1, 0];
+  }
+  return [2, 2];
+}
+
 /** Dizilişin varyant sayısı (temel yerleşim dahil). */
 export function variantCount(formation: number): number {
   return FORMATIONS[formation]?.variants.length ?? 0;

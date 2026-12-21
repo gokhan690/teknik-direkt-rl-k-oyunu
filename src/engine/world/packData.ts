@@ -1,10 +1,15 @@
 /** Paket kaydından oyuncunun veri künyesi: kalıcı kimlik, doğrulanmış alanlar ve açıklanan sözleşme. */
 
-import { isVerifiedSource, packKeys, packSource, PACK_FACTS, type DataPack, type PackDeal, type PackSquadPlayer } from '../datapack/schema';
+import { isVerifiedSource, packKeys, packSource, PACK_FACTS, PACK_POSITIONS, type DataPack, type PackDeal, type PackSquadPlayer } from '../datapack/schema';
 import { ATTR_KEYS } from '../model/attrs';
-import type { DisclosedDeal, PlayerData } from '../model/state';
+import { HABIT_KEYS } from '../model/habits';
+import type { DisclosedDeal, PlayerData, PlayerProfileMark } from '../model/state';
 import { dealAmount, dealCost, dealWageFor, rateOf } from './dealCost';
+import { profileHabits } from '../player/archetypes';
 import { statMeasured } from './statAttrs';
+import { computedAttrs, entryPos } from '../datapack/statMethods';
+import { onlyCountLines, packSeasons } from '../datapack/seasonStats';
+import { statProfile } from './statProfile';
 
 /**
  * `asOf` (YYYY-AA-GG): kaydın geçerli olduğu gün; bundan sonra açıklanan sözleşme künyeye girmez (oyuncu o gün
@@ -31,12 +36,55 @@ export function playerDataOf(pack: DataPack, entry: PackSquadPlayer, asOf?: stri
       rate: rateOf(pack.rates, d.cur) ?? null, rateDate: d.cur === 'EUR' ? null : (pack.ratesDate ?? null),
     };
   }
-  return { key: packKeys(pack).get(entry) ?? '', facts, deal, bdEst: entry.bd === undefined, measured: measuredAttrs(entry) };
+  const data: PlayerData = { key: packKeys(pack).get(entry) ?? '', facts, deal, bdEst: entry.bd === undefined, measured: measuredAttrs(entry) };
+  const mark = profileMark(entry);
+  if (mark) data.prof = mark;
+  return data;
+}
+
+/** Paketten gelen önceki sezon lig satırı: maç, gol, (varsa) dakika ve künyesi (kaynağın adı, tarihi, güveni 1..3). */
+export interface PackPrevSeason {
+  season: number;
+  apps: number;
+  goals: number | null;
+  mins: number | null;
+  source: string;
+  date: string;
+  conf: number;
+}
+
+/** Lig kayıtlarının yarışma anahtarı: "lig", aynı sezonda ikinci kulüp "lig2"… (`scripts/career-import.mjs`). */
+const LEAGUE_COMP = /^lig\d*$/;
+
+/**
+ * Paketteki sezon kayıtlarından bir sezonun lig satırı (V4.1 V1b): o sezonun bütün lig kayıtları (kulüp değiştirdiyse
+ * hepsi) toplanır. Maç sayısı olmayan kayıt varsa satır üretilmez (eksik toplam olgu gibi gösterilmez). Gol ve dakika
+ * yalnız her kayıtta varsa verilir; yoksa null (dakika maç sayısından tahmin EDİLMEZ). Künye: en yeni kaydın kaynağı ve tarihi,
+ * güven kayıtların en düşüğü.
+ */
+export function prevSeasonOf(pack: DataPack, entry: PackSquadPlayer, season: number): PackPrevSeason | null {
+  const recs = packSeasons(entry).filter((r) => r.season === season && LEAGUE_COMP.test(r.comp));
+  if (recs.length === 0 || recs.some((r) => r.m.apps === undefined)) return null;
+  let apps = 0;
+  let goals: number | null = 0;
+  let mins: number | null = 0;
+  let newest = recs[0]!;
+  let conf = 3;
+  for (const r of recs) {
+    apps += r.m.apps!;
+    goals = goals === null || r.m.goals === undefined ? null : goals + r.m.goals;
+    mins = mins === null || r.min === undefined ? null : mins + r.min;
+    if (r.date > newest.date) newest = r;
+    conf = Math.min(conf, r.conf);
+  }
+  return { season, apps, goals, mins, source: packSource(pack, newest.src)?.name ?? newest.src, date: newest.date, conf };
 }
 
 /** Pakette ölçülmüş gelen (doğrudan verilen ya da yeterli dakikalı istatistikten çıkan) özelliklerin indeksleri (artan sırada). */
 export function measuredAttrs(entry: PackSquadPlayer): number[] {
-  const fromStats = statMeasured(entry.stats);
+  // Yalnız maç/gol satırı hiçbir özelliği "hesaplandı" yapmaz (kısa yol, satır açılmaz; `computedAttrs` ile aynı sonuç).
+  const seasons = onlyCountLines(entry) ? null : packSeasons(entry);
+  const fromStats = seasons === null ? [] : seasons.length > 0 ? computedAttrs(seasons, entryPos(entry.p, entry.pos)) : statMeasured(entry.stats);
   const out: number[] = [];
   for (let i = 0; i < ATTR_KEYS.length; i++) if (entry.attrs?.[ATTR_KEYS[i]!] !== undefined || fromStats.includes(i)) out.push(i);
   return out;
@@ -53,4 +101,25 @@ export function toGameMoney(pack: DataPack, deal: PackDeal, amount: number | und
 /** Açıklanan yıllık ücretin `season` sezonundaki haftalık brüt karşılığı; çevrilemiyorsa null. */
 export function weeklyWage(pack: DataPack, deal: PackDeal, season?: number): number | null {
   return dealCost(pack, deal, season ?? Number(deal.date.slice(0, 4))).weekly;
+}
+
+/**
+ * Başlangıç alışkanlıklarının dayanağı: pakette yazılı profil, yoksa yeterli dakikalı istatistikten hesaplanan arketip.
+ * İkisi de yoksa undefined (alışkanlıklar tohumdan üretilir: model tahmini).
+ */
+export function profileMark(entry: PackSquadPlayer): PlayerProfileMark | undefined {
+  if (entry.prof) {
+    const prof = entry.prof;
+    const habits = profileHabits(prof.arch, prof.habits);
+    const mark: PlayerProfileMark = { basis: prof.basis, arch: prof.arch ?? null, ev: prof.ev.slice(), conf: prof.conf, habits };
+    if (prof.basis === 'cited') {
+      // Kaynaklı profilde liste açıkça yazılıdır: uygulanan her alışkanlığın güveni yazıldığı sıradan bulunur.
+      mark.hc = habits.map((h) => prof.hc?.[(prof.habits ?? []).indexOf(HABIT_KEYS[h]!)] ?? 2);
+      mark.cites = prof.cite?.length ?? 0;
+    }
+    return mark;
+  }
+  const pos = entry.p !== undefined ? PACK_POSITIONS.indexOf(entry.p) : -1;
+  const fromStats = pos >= 0 ? statProfile(entry.stats, pos) : null;
+  return fromStats ? { basis: 'stats', arch: fromStats.arch, ev: ['stats'], conf: fromStats.conf, habits: profileHabits(fromStats.arch, undefined) } : undefined;
 }

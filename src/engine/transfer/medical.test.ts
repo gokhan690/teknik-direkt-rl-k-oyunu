@@ -158,9 +158,13 @@ describe('kayıtlı transfer: son gün as stopere gelen teklifte sağlık kontro
         .sort((a, b) => b.ca - a.ca || a.id - b.id)[0]!;
       cb.injury = null;
       cb.hidden[H.injuryProne] = 5;
-      const buyer = g.clubs.find(
-        (c) => c.id !== USER && isInterested(g, cb, c) && squadAverage(squadOf(g, c)) <= cb.ca && squadOf(g, c).length > BALANCE.transfer.squadMin,
-      )!;
+      // Alıcı: oyuncunun gitmeye razı olduğu, kadro ortalaması stoperin gücüne en yakın (en düşük) kulüp. YZ'nin son gün
+      // kuralı mevkideki eksikte kadro ortalamasının 2 altına kadar oyuncuya bakar (`aiDeadlineBid`); V4'te bu tohumda
+      // ortalaması stoperin gücünün altında kalan ilgili kulüp kalmadığı için kulüp sabit eşikle değil sıralamayla seçilir.
+      const buyer = g.clubs
+        .filter((c) => c.id !== USER && isInterested(g, cb, c) && squadOf(g, c).length > BALANCE.transfer.squadMin)
+        .sort((a, b) => squadAverage(squadOf(g, a)) - squadAverage(squadOf(g, b)) || a.id - b.id)[0]!;
+      expect(squadAverage(squadOf(g, buyer)) - 2).toBeLessThanOrEqual(cb.ca);
       buyer.fin.transferBudget = cb.value * 3;
       buyer.fin.balance = cb.value * 3;
       buyer.fin.wageBudget = wageBill(g, buyer) + 500_000;

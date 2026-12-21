@@ -3,7 +3,10 @@ import { formatShortDate } from '../i18n/format';
 import { useQuery } from '../store';
 import { SectionTitle } from './SubHeader';
 
-/** Basın hafızası: gazetecilerin güveni, basın önünde verilmiş sözler ve olaya bağlı son yanıtlar. */
+/**
+ * Basın hafızası: gazetecilerin uzmanlığı, güveni ve iddia isabeti; transfer haberlerinin aşamaları; basın önünde
+ * verilmiş sözler (kaptan sözü ve açık sözler: son gün, durum, zincir) ve olaya bağlı son yanıtlar.
+ */
 export function PressMemory() {
   const { t } = useTranslation();
   const media = useQuery('media');
@@ -20,16 +23,75 @@ export function PressMemory() {
       )}
       <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
         {media.journalists.map((j) => (
-          <li key={j.id} className="flex min-h-11 items-center gap-2 px-3" data-testid="press-journalist-row">
+          <li key={j.id} className="flex min-h-11 items-center gap-2 px-3 py-1.5" data-testid="press-journalist-row">
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[15px]">{j.name}</span>
-              <span className="block text-[12px] text-muted">{t(`press.outlet.${j.outlet}`)}</span>
+              <span className="block text-[12px] text-muted" data-testid="press-journalist-beat">
+                {t('press.memory.beatLine', { beat: t(`press.beat.${j.beat}`), outlet: t(`press.outlet.${j.outlet}`) })}
+              </span>
+              <span className="block text-[12px] leading-snug text-muted">{t(`press.beatHint.${j.beat}`)}</span>
+              <span className="block text-[12px] text-muted" data-testid="press-journalist-record">
+                {j.near ? `${t('press.memory.near', { club: j.near.name })} · ` : ''}
+                {j.claims > 0 ? t('press.memory.accuracy', { hits: j.hits, claims: j.claims }) : t('press.memory.noClaims')}
+              </span>
             </span>
             <span className={`text-[12px] ${tone(j.mood)}`}>{t(`press.mood.${j.mood}`)}</span>
             <span className="w-8 text-right tabular-nums">{j.trust}</span>
           </li>
         ))}
       </ul>
+      <p className="mb-1 mt-3 text-[13px] text-muted">{t('press.memory.stories')}</p>
+      {media.stories.length === 0 ? (
+        <p className="text-[13px] text-muted">{t('press.memory.noStories')}</p>
+      ) : (
+        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+          {media.stories.map((s) => (
+            <li key={s.id} className="px-3 py-2" data-testid="press-story-row">
+              <p className="text-[14px] leading-snug">
+                {s.club ? t(`press.memory.storyTitle.${s.dir}`, { player: s.player?.name ?? '', club: s.club }) : t('press.memory.storyFree', { player: s.player?.name ?? '' })}
+                {s.loan && ` · ${t('press.memory.storyLoan')}`}
+              </p>
+              <p className="text-[13px]">
+                <span className={s.stage === 7 ? 'text-danger' : s.stage === 6 ? 'text-tier-3' : 'text-warn'} data-testid="press-story-stage-name">
+                  {t(`press.stage.${s.stage}`)}
+                </span>
+                {s.why >= 0 && <span className="text-muted"> · {t(`press.storyEnd.${s.why}`)}</span>}
+              </p>
+              <p className="text-[12px] leading-snug text-muted">
+                {t('press.memory.storyPath', { path: s.path.map((stage) => t(`press.stage.${stage}`)).join(' → ') })}
+              </p>
+              <p className="text-[12px] leading-snug text-muted">
+                {formatShortDate(t, s.updated)} · {t(`press.memory.storySource.${s.sure ? 1 : 0}`, { journalist: s.journalist })}
+                {s.guess >= 0 && ` · ${t(`press.memory.storyGuess.${s.guess}`)}`}
+                {s.said >= 0 && ` · ${t(`press.memory.storySaid.${s.said}`)}`}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mb-1 mt-3 text-[13px] text-muted">{t('press.memory.vows')}</p>
+      {media.vows.length === 0 ? (
+        <p className="text-[13px] text-muted">{t('press.memory.noVows')}</p>
+      ) : (
+        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+          {media.vows.map((v) => (
+            <li key={v.id} className="px-3 py-2" data-testid="press-vow-row">
+              <p className="text-[14px] leading-snug">{t(`press.memory.vowLine.${v.kind}`, { player: v.player?.name ?? '', n: v.target })}</p>
+              <p className="text-[13px]">
+                <span className={v.state === 2 || v.state === 4 ? 'text-danger' : v.state === 1 ? 'text-tier-3' : v.state === 0 ? 'text-warn' : 'text-muted'} data-testid="press-vow-state">
+                  {t(`press.memory.vowState.${v.state}`)}
+                </span>
+                {v.state === 0 && <span className="text-muted"> · {v.due ? t('press.memory.vowDue', { date: formatShortDate(t, v.due) }) : t('press.memory.vowLeft', { n: v.left })}</span>}
+                {v.state === 0 && v.excuse >= 0 && <span className="text-muted"> · {t('press.memory.vowExcuse', { why: t(`press.why.${v.excuse}`) })}</span>}
+                {v.pending && <span className="text-warn"> · {t('press.memory.vowPending', { journalist: v.journalist })}</span>}
+                {v.dodged > 0 && <span className="text-danger"> · {t('press.memory.vowDodged', { times: v.dodged })}</span>}
+                {v.reply > 0 && <span className="text-muted"> · {t(`press.memory.vowReply.${v.reply}`)}</span>}
+              </p>
+              <p className="text-[12px] text-muted">{t('press.memory.vowTo', { journalist: v.journalist, date: formatShortDate(t, v.made) })}</p>
+            </li>
+          ))}
+        </ul>
+      )}
       <p className="mb-1 mt-3 text-[13px] text-muted">{t('press.memory.pledges')}</p>
       {media.pledges.length === 0 ? (
         <p className="text-[13px] text-muted">{t('press.memory.noPledges')}</p>

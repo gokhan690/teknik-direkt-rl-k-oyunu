@@ -17,9 +17,15 @@ import { PACK_POSITIONS, type PackLine, type PackSquadPlayer } from '../datapack
 import { A, ATTR_COUNT, ATTR_KEYS, ATTR_MAX, ATTR_MIN, P, POS_NATURAL } from '../model/attrs';
 import type { Player } from '../model/state';
 import { assemblePlayer, fitToTarget, generateAttrs, generateHidden, generatePositions, heightRange, leftFootChance, rollWeight } from '../player/generate';
+import { rollDev } from '../player/devProfile';
 import { generateHabits, profileOf } from '../player/habits';
 import { ovrToCa } from '../player/scale';
+import { profileMark } from './packData';
 import { STAT_MEASURED, statAttrs } from './statAttrs';
+import { posGroup, pulledValue, refSeasonFor, statEvidence } from '../datapack/statMethods';
+import { onlyCountLines, packSeasons } from '../datapack/seasonStats';
+import { priorRecordOf } from '../player/priorRecord';
+import { citedAttrs, packCited } from '../datapack/citedTraits';
 
 /**
  * Adlı oyuncuların tahminî alanlarının üretim sürümü. Tahmin yöntemi değiştiğinde artırılır.
@@ -50,6 +56,28 @@ export function traitAttrs(words: readonly string[] | undefined): number[] {
   const out: number[] = [];
   for (const word of words ?? []) for (const attr of TRAIT_ATTRS[word] ?? []) if (!out.includes(attr)) out.push(attr);
   return out;
+}
+
+/**
+ * Üretimin özellik ipuçları (V4.1 V3): önce kaynakta yazılı yönler (`ct`, `datapack/citedTraits.ts`), sonra paketin
+ * güçlü/zayıf listeleri (`plus`/`minus`). Liste sözcüğünün özelliklerinden biri kaynakta ters yönde yazılıysa sözcük
+ * bütünüyle atılır (kaynaklı yön geçerlidir); bir özellik iki yönde birden bulunmaz.
+ */
+export function hintAttrs(entry: PackSquadPlayer): { plus: number[]; minus: number[] } {
+  const cited = citedAttrs(packCited(entry), entry.pos === 'G');
+  const plus = cited.plus.slice();
+  const minus = cited.minus.slice();
+  // Kaynaklı yönü olmayan oyuncuda sonuç `traitAttrs(plus)`, `traitAttrs(minus)` ile birebir aynıdır.
+  const add = (words: readonly string[] | undefined, into: number[], against: readonly number[]): void => {
+    for (const word of words ?? []) {
+      const attrs = TRAIT_ATTRS[word] ?? [];
+      if (attrs.some((a) => against.includes(a))) continue;
+      for (const a of attrs) if (!into.includes(a)) into.push(a);
+    }
+  };
+  add(entry.plus, plus, cited.minus);
+  add(entry.minus, minus, cited.plus);
+  return { plus, minus };
 }
 
 /** Mevkisi verilmemiş adın hattına göre olası asıl mevkileri (seçim oyuncunun kendi akışından yapılır). */
@@ -131,11 +159,24 @@ export function createNamedPlayer(entry: PackSquadPlayer, key: string, spec: Nam
 
   const hidden = generateHidden(stream(key, 'gizli'));
 
-  const attrs = generateAttrs(stream(key, 'ozellik'), pos, target, traitAttrs(entry.plus), traitAttrs(entry.minus));
+  const hints = hintAttrs(entry);
+  const attrs = generateAttrs(stream(key, 'ozellik'), pos, target, hints.plus, hints.minus);
   // Pakette ölçülmüş özellik aynen alınır; genel hedef yalnızca ölçülmemiş (tahminî) özelliklerle tutturulur.
   // İstatistikten çıkan değer profil tahminini güveni kadar çeker; yeterli dakikası olan ölçüm sayılır.
   let locked: boolean[] | null = null;
-  if (entry.stats) {
+  // Kısa yol (sonuç aynıdır): yalnız maç/gol satırı olan ve hücum grubunda olmayan oyuncuda hiçbir ölçüt kullanılamaz
+  // (`statFamilies`); satır açılmaz.
+  const idle = onlyCountLines(entry) && !(BALANCE.statEvidence.countsOnlyGroups as readonly number[]).includes(posGroup(pos));
+  const seasons = idle ? [] : packSeasons(entry);
+  if (idle || seasons.length > 0) {
+    // Sezon kayıtları (V4.1): aile yöntemleri. Öncül profil tahminidir; sonuç öncülden ham tahmine güveni kadar, en çok
+    // kanıtın izin verdiği sınır kadar gider (V1b). Yakınlık başlangıçtan önceki son tamamlanmış sezondan ölçülür.
+    locked = new Array<boolean>(ATTR_COUNT).fill(false);
+    for (const ev of idle ? [] : statEvidence(seasons, pos, refSeasonFor(spec.startYear))) {
+      attrs[ev.attr] = pulledValue(attrs[ev.attr]!, ev);
+      if (ev.computed) locked[ev.attr] = true;
+    }
+  } else if (entry.stats) {
     locked = new Array<boolean>(ATTR_COUNT).fill(false);
     for (const est of statAttrs(entry.stats, pos)) {
       attrs[est.attr] = clamp(Math.round(attrs[est.attr]! + est.weight * (est.value - attrs[est.attr]!)), ATTR_MIN, ATTR_MAX);
@@ -171,9 +212,16 @@ export function createNamedPlayer(entry: PackSquadPlayer, key: string, spec: Nam
   });
 
   player.weight = entry.w ?? rollWeight(stream(key, 'kilo'), player.height, pos);
+  // V8: paketteki geçmiş sezon satırları (son üç sezon) piyasa değerinin süre güveni için oyuncuya yazılır; satırı olmayan sezon bilinmiyor sayılır.
+  const rec = priorRecordOf(entry, spec.startYear);
+  if (rec) player.rec = rec;
 
-  // Alışkanlıklar: pakette alışkanlık verisi yok; özellik, mevki, ayak, boy ve kişilikten tahmin (kendi akışından).
-  player.habits = generateHabits(stream(key, 'aliskanlik'), profileOf(player));
+  // Alışkanlıklar: pakette profil varsa (ya da yeterli dakikalı istatistikten arketip çıkıyorsa) aynen o; her kariyerde
+  // aynıdır ve kota doldurulmaz. Yoksa özellik, mevki, ayak, boy ve kişilikten tahmin (kendi akışından).
+  const mark = profileMark(entry);
+  player.habits = mark ? mark.habits.slice() : generateHabits(stream(key, 'aliskanlik'), profileOf(player));
+  // Gizli gelişim profili (V8): kendi akışından (kayıt + kimlik aynıysa oyuncu aynıdır).
+  player.dev = rollDev(stream(key, 'gelisim'));
 
   const deal = stream(key, 'sozlesme');
   const years = age >= 32 ? deal.int(1, 2) : age <= 21 ? deal.int(2, 4) : deal.int(1, 4);

@@ -1,0 +1,4417 @@
+{
+ "surum": 1,
+ "tarih": "2026-12-18",
+ "aciklama": "Sınıflandırma kural tablosu v1. Her alışkanlık için dil başına açık (a) ve zayıf (z) kanıt kalıpları (JS düzenli ifade, i+u bayrağı). Önceki üretimde sınıflamayı yapay zeka okurlar yaptı; bu tablo yalnız kural tabanlı ön süzgeç ve yeniden üretilebilir taban çizgisidir (bkz. scripts/profil/README.md).",
+ "karsit": {
+  "en": [
+   "\\bcompar(?:ed|ison|isons|es|ing)\\b",
+   "\\blikened\\b",
+   "\\breminiscent\\b",
+   "\\bdubbed\\b",
+   "\\bnicknamed\\b",
+   "\\bsimilar to\\b",
+   "\\bin the mould? of\\b",
+   "\\bin the mold of\\b"
+  ],
+  "it": [
+   "\\bparagon\\w+",
+   "\\baccostat\\w+",
+   "\\bricorda\\w*\\b",
+   "\\bsomigli\\w+",
+   "\\bsoprannominat\\w+",
+   "\\bsimile a\\b"
+  ],
+  "es": [
+   "\\bcompar\\w+",
+   "\\brecuerda\\b",
+   "\\bsimilar a\\b",
+   "\\bapodad\\w+"
+  ],
+  "fr": [
+   "\\bcompar\\w+",
+   "\\brappelle\\b",
+   "\\b[ée]voque\\b",
+   "\\bsurnomm\\w+",
+   "\\bsimilaire [àa]\\b"
+  ],
+  "pt": [
+   "\\bcompar\\w+",
+   "\\blembra\\b",
+   "\\bsemelhante a\\b",
+   "\\bapelidad\\w+"
+  ],
+  "de": [
+   "\\bverglichen\\b",
+   "\\bVergleich\\w*",
+   "\\berinnert\\b",
+   "\\b[äa]hnlich\\w*\\b",
+   "\\bgenannt\\b"
+  ],
+  "nl": [
+   "\\bvergeleken\\b",
+   "\\bvergelijk\\w*",
+   "\\bdoet denken\\b",
+   "\\blijkt op\\b",
+   "\\bgenoemd\\b"
+  ],
+  "tr": [
+   "\\bkıyasla\\w*",
+   "\\bkarşılaştır\\w*",
+   "\\bbenzet\\w*",
+   "\\bandır\\w*",
+   "\\blakap\\w*"
+  ]
+ },
+ "alisanliklar": {
+  "cutsInside": {
+   "en": {
+    "a": [
+     "\\bcut(?:s|ting)? (?:inside|in(?:to)? the (?:centre|center|middle|box)|in\\b)",
+     "\\bdrift(?:s|ing)? inside",
+     "\\binverted (?:winger|wing-?back|full-?back)"
+    ],
+    "z": [
+     "\\bonto his (?:stronger|favou?red|preferred|left|right) foot"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\brientr\\w+ (?:sul|verso|all[\\'’]interno)",
+     "\\btaglia\\w* (?:verso )?(?:l[\\'’]interno|dentro|al centro)",
+     "\\baccentr\\w+ (?:verso|sul)",
+     "\\bsul suo piede"
+    ],
+    "z": []
+   },
+   "es": {
+    "a": [
+     "\\b(?:se )?(?:cierra|mete|recorta|corta) hacia (?:dentro|el centro|adentro)",
+     "\\bperfil cambiado"
+    ],
+    "z": []
+   },
+   "fr": {
+    "a": [
+     "\\b(?:rentre|repique|coupe|repiquer?) (?:vers l[\\'’]int[ée]rieur|dans l[\\'’]axe|[àa] l[\\'’]int[ée]rieur|vers l[\\'’]axe)",
+     "\\brentrer sur son pied"
+    ],
+    "z": []
+   },
+   "pt": {
+    "a": [
+     "\\b(?:corta|puxa|fecha) para (?:dentro|o meio|o centro)",
+     "\\bpor dentro\\b"
+    ],
+    "z": []
+   },
+   "de": {
+    "a": [
+     "\\bzieht (?:\\w+ )?nach innen",
+     "\\bnach innen (?:ziehen|zu ziehen)"
+    ],
+    "z": [
+     "\\beinr[üu]cken"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\bnaar binnen (?:snijdt|trekt|kantelt)"
+    ],
+    "z": [
+     "\\binsnijden"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\bi[çc]eri(?:ye)? (?:kat|doğru kat|kes)",
+     "\\biçe kat"
+    ],
+    "z": []
+   }
+  },
+  "hugsLine": {
+   "en": {
+    "a": [
+     "\\bhug(?:s|ging)? the (?:touchline|line|flank|wing)",
+     "\\b(?:stays?|staying|remain(?:s|ing)?) wide",
+     "\\b(?:goes?|going|get(?:s|ting)?|reach(?:es|ing)?) (?:to )?(?:the )?by-?line",
+     "\\btraditional (?:winger|wide player)"
+    ],
+    "z": [
+     "\\bdown the (?:wing|flank|touchline)",
+     "\\bbeats? (?:his|the) (?:man|full-?back) on the outside"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\b(?:sulla|lungo la) linea laterale",
+     "\\b(?:va|arriva|scende) (?:sul )?fondo",
+     "\\bala tradizionale",
+     "\\bresta(?:re)? largo"
+    ],
+    "z": []
+   },
+   "es": {
+    "a": [
+     "\\b(?:pegado|pegada) a la banda",
+     "\\bllega(?:r)? a la l[ií]nea de fondo",
+     "\\bextremo cl[áa]sico"
+    ],
+    "z": []
+   },
+   "fr": {
+    "a": [
+     "\\b(?:reste|rester|restant) (?:sur le c[ôo]t[ée]|large)",
+     "\\bjusqu[\\'’]?(?:à|a) la ligne de fond"
+    ],
+    "z": [
+     "\\bd[ée]borde"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\bcolado [àa] linha",
+     "\\b(?:chega|chegar) [àa] linha de fundo",
+     "\\bponta cl[áa]ssico"
+    ],
+    "z": []
+   },
+   "de": {
+    "a": [
+     "\\b(?:an der|entlang der) (?:Seitenlinie|Außenlinie)"
+    ],
+    "z": [
+     "\\bgrundlinie"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\blangs de zijlijn"
+    ],
+    "z": [
+     "\\bbasislijn"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\bkenar(?:da| çizgisi)",
+     "\\bkanat(?:ta)? kal"
+    ],
+    "z": []
+   }
+  },
+  "runsBehind": {
+   "en": {
+    "a": [
+     "\\b(?:runs?|running|run) (?:in )?behind (?:the )?(?:defen[cs]e|defenders|back line|last defender|opposition)",
+     "\\bbehind the (?:defen[cs]e|defensive line|back line|last (?:line|defender))",
+     "\\b(?:in|into) (?:the )?space(?:s)? behind",
+     "\\bon the shoulder of the (?:last )?defender",
+     "\\bdepth\\b.{0,40}\\bruns?\\b|\\bruns?\\b.{0,40}\\bdepth\\b",
+     "\\bplays? off the shoulder"
+    ],
+    "z": [
+     "\\bgets? in behind",
+     "\\bthrough balls? (?:to|for) (?:him|his runs)"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\b(?:attacc\\w+|attacco|inserimenti?|tagli\\w*|corse?) (?:della |nella |in )?profondit[àa]",
+     "\\balle spalle (?:dei|della|del)",
+     "\\b(?:negli|nello) spazi?\\b.{0,30}\\bspalle",
+     "\\bsul filo del fuorigioco"
+    ],
+    "z": [
+     "\\bprofondit[àa]"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\b(?:desmarques?|desmarca) (?:de ruptura|en profundidad)",
+     "\\ba la espalda de (?:la defensa|los defensas|los centrales)",
+     "\\bataque(?:a)? (?:de )?la profundidad"
+    ],
+    "z": [
+     "\\bprofundidad"
+    ]
+   },
+   "fr": {
+    "a": [
+     "\\bdans le dos de la d[ée]fense",
+     "\\bappels? en profondeur"
+    ],
+    "z": [
+     "\\bprofondeur"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\b[àa]s costas da defesa",
+     "\\b(?:ataque|ataca) (?:ao|o) espa[çc]o"
+    ],
+    "z": [
+     "\\bprofundidade"
+    ]
+   },
+   "de": {
+    "a": [
+     "\\bin die Tiefe",
+     "\\bhinter die (?:Abwehr|Kette)"
+    ],
+    "z": [
+     "\\bTiefenl[äa]ufe"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\bachter de verdediging"
+    ],
+    "z": [
+     "\\bdiepte(?:loop|lopen)"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\bsavunmanın arkasına"
+    ],
+    "z": [
+     "\\bderinlik"
+    ]
+   }
+  },
+  "backToGoal": {
+   "en": {
+    "a": [
+     "\\bback to goal",
+     "\\btarget man",
+     "\\bhold(?:s|ing)?[- ]up (?:the )?(?:play|ball)",
+     "\\bwith (?:his|their) back to"
+    ],
+    "z": [
+     "\\bhold(?:s|ing)? up\\b"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\bspalle alla porta",
+     "\\bpunto di riferimento (?:offensivo|avanzato)",
+     "\\bfa(?:re)? da sponda",
+     "\\bcentravanti di (?:peso|riferimento)"
+    ],
+    "z": [
+     "\\bsponda",
+     "\\bboa\\b",
+     "\\bpivot\\b"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\bde espaldas (?:a la porter[ií]a|al arco|a la meta)",
+     "\\bdelantero (?:referencia|pivote)"
+    ],
+    "z": [
+     "\\bpivot[ea]"
+    ]
+   },
+   "fr": {
+    "a": [
+     "\\bdos au but",
+     "\\bpoint de fixation"
+    ],
+    "z": [
+     "\\bpivot\\b"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\bde costas para o gol",
+     "\\bbola segura"
+    ],
+    "z": [
+     "\\bpivô\\b",
+     "\\bpivo\\b"
+    ]
+   },
+   "de": {
+    "a": [
+     "\\bmit dem R[üu]cken zum Tor",
+     "\\bPosition des Zielspielers"
+    ],
+    "z": [
+     "\\bBallhalter",
+     "\\bPrallt?er",
+     "\\bPivot"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\bmet de rug naar (?:het )?doel"
+    ],
+    "z": [
+     "\\bdoelmen"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\bsırtı dönük",
+     "\\btop saklay"
+    ],
+    "z": [
+     "\\bpivot"
+    ]
+   }
+  },
+  "shootsFromDistance": {
+   "en": {
+    "a": [
+     "\\b(?:long[- ]range|from distance|from outside the (?:penalty )?(?:box|area)|from long range|speculative (?:shots?|efforts?)|long[- ]distance)\\b.{0,60}\\b(?:shot|shoot|strike|goal|effort|finish)",
+     "\\b(?:shot|shoot|strike|goal|effort|finish)\\w*\\b.{0,60}\\b(?:long[- ]range|from distance|from outside the (?:penalty )?(?:box|area)|from long range|long[- ]distance)",
+     "\\blong[- ]range (?:shooter|shooting|specialist|strikes?)"
+    ],
+    "z": [
+     "\\bpotent shot from range"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\btiri? (?:da|dalla) (?:lunga )?distanza",
+     "\\bconclusion\\w* dalla distanza",
+     "\\bdal limite",
+     "\\btiratore dalla distanza"
+    ],
+    "z": [
+     "\\bdi prima intenzione dalla distanza"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\bdisparo(?:s)? (?:de|desde) (?:larga )?distancia",
+     "\\bremate(?:s)? de larga distancia",
+     "\\btiros? de larga distancia",
+     "\\bdesde fuera del [áa]rea"
+    ],
+    "z": []
+   },
+   "fr": {
+    "a": [
+     "\\bfrappes? (?:de loin|lointaine|de l[\\'’]ext[ée]rieur)",
+     "\\btirs? de loin",
+     "\\bdepuis l[\\'’]ext[ée]rieur de la surface",
+     "\\bde loin\\b"
+    ],
+    "z": []
+   },
+   "pt": {
+    "a": [
+     "\\bchutes? (?:de|em) longa dist[âa]ncia",
+     "\\bde fora da [áa]rea",
+     "\\bchute de longe"
+    ],
+    "z": []
+   },
+   "de": {
+    "a": [
+     "\\baus der Distanz",
+     "\\bvon außerhalb des Strafraums"
+    ],
+    "z": [
+     "\\bDistanzsch[üu]sse",
+     "\\bFernsch[üu]sse"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\bvan buiten de zestien"
+    ],
+    "z": [
+     "\\bdistanschoten",
+     "\\blangeafstandsschoten"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\buzak(?:tan)? (?:şut|vuruş)"
+    ],
+    "z": [
+     "\\bmesafeden"
+    ]
+   }
+  },
+  "shootsEarly": {
+   "en": {
+    "a": [
+     "\\bfirst[- ]time (?:shot|finish|strike|effort)s?",
+     "\\bshoot(?:s|ing)? (?:at|on) (?:sight|the first opportunity)",
+     "\\bquick (?:release|shot)",
+     "\\bsnap ?shot"
+    ],
+    "z": [
+     "\\bshoot(?:s|ing)? (?:at every|whenever|on sight)",
+     "\\binstinctive"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\bdi prima intenzione",
+     "\\btiro(?:\\w*)? (?:immediato|rapido)",
+     "\\bconclusione immediata"
+    ],
+    "z": [
+     "\\bcalcia(?:re)? subito"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\bremate (?:r[áa]pido|de primera)",
+     "\\bdisparo(?:s)? de primera",
+     "\\bdispara a la primera"
+    ],
+    "z": []
+   },
+   "fr": {
+    "a": [
+     "\\bfrappe (?:imm[ée]diate|de volée|instinctive)",
+     "\\ben une touche de balle"
+    ],
+    "z": []
+   },
+   "pt": {
+    "a": [
+     "\\bfinaliza(?:ç|c)[ãa]o (?:de primeira|r[áa]pida)",
+     "\\bchute de primeira"
+    ],
+    "z": []
+   },
+   "de": {
+    "a": [
+     "\\bschnelle(?:r|n)? Abschluss",
+     "\\bohne zu zögern"
+    ],
+    "z": [
+     "\\bDirektabnahme"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\bdirect schieten",
+     "\\bsnelle afwerk"
+    ],
+    "z": []
+   },
+   "tr": {
+    "a": [
+     "\\btek vuruş",
+     "\\bilk fırsatta şut"
+    ],
+    "z": []
+   }
+  },
+  "chipsKeeper": {
+   "en": {
+    "a": [
+     "\\b(?:chip|lob)(?:s|ping|ped)? (?:the )?(?:goal)?keeper",
+     "\\bchipped finish",
+     "\\blobbed finish"
+    ],
+    "z": [
+     "\\bpanenka"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\baltero? (?:il |sul )?portiere"
+    ],
+    "z": [
+     "\\bpallonett\\w+",
+     "\\bcucchiaio"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\b(?:picad|vaselina|globo) (?:al|sobre el) portero"
+    ],
+    "z": [
+     "\\bvaselina"
+    ]
+   },
+   "fr": {
+    "a": [
+     "\\bpar-dessus le gardien",
+     "\\bpiqu[ée]e? (?:le|au-dessus du) gardien",
+     "\\bcup?(?:é|e)e? (?:le|au-dessus du) gardien"
+    ],
+    "z": [
+     "\\blob\\b"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\bencobrir o goleiro",
+     "\\bbalãozinho sobre o goleiro"
+    ],
+    "z": [
+     "\\bcavadinha"
+    ]
+   },
+   "de": {
+    "a": [
+     "\\bheber (?:über|gegen) den Torh[üu]ter"
+    ],
+    "z": [
+     "\\bL(?:ü|u)pfer",
+     "\\bBogenlampe"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\bchip(?:t|pen)? (?:de )?keeper"
+    ],
+    "z": [
+     "\\blobje"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\bkaleciyi aşırtma",
+     "\\bkalecinin üzerinden aşırt"
+    ],
+    "z": []
+   }
+  },
+  "oneTouch": {
+   "en": {
+    "a": [
+     "\\bone[- ]touch\\b",
+     "\\bfirst[- ]time pass",
+     "\\bwall[- ]pass",
+     "\\bquick (?:one|short) (?:touch )?(?:passes|combinations)",
+     "\\bquick combinations?"
+    ],
+    "z": [
+     "\\bcombin(?:es|ing|ation)s? (?:play )?with team-?mates",
+     "\\bone-two",
+     "\\blay-?offs?\\b"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\bun tocco\\b",
+     "\\btocco di prima",
+     "\\bgiocate? di prima",
+     "\\bpassaggi? (?:rapidi|veloci|di prima)",
+     "\\bscambi (?:rapidi|veloci|stretti)"
+    ],
+    "z": [
+     "\\bscarichi\\b",
+     "\\bsmarcamenti?\\b",
+     "\\btriangolazion\\w+"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\bun toque\\b",
+     "\\bde primera\\b",
+     "\\btoque (?:r[áa]pido|a un toque)",
+     "\\bcombinaciones r[áa]pidas"
+    ],
+    "z": [
+     "\\bpared(?:es)?\\b"
+    ]
+   },
+   "fr": {
+    "a": [
+     "\\ben une touche",
+     "\\b[àa] une touche",
+     "\\bde premi[èe]re",
+     "\\bjeu de (?:une|deux) touches?"
+    ],
+    "z": [
+     "\\bun-deux"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\bde primeira\\b",
+     "\\bum toque\\b",
+     "\\btoques? r[áa]pidos?"
+    ],
+    "z": [
+     "\\bparedes?\\b"
+    ]
+   },
+   "de": {
+    "a": [
+     "\\bein(?:en)? Kontakt",
+     "\\bdirekt(?:e|es|en)? (?:Passspiel|Pass|Abspiel)"
+    ],
+    "z": [
+     "\\bDoppelpass",
+     "\\bWand(?:spiel|pass)"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\bn touch",
+     "\\bop de eerste",
+     "\\bdirect doorspelen"
+    ],
+    "z": [
+     "\\been-?tweetje"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\btek (?:pas|dokunuş)",
+     "\\bduvar pas",
+     "\\bilk dokunuş"
+    ],
+    "z": []
+   }
+  },
+  "riskyPasses": {
+   "en": {
+    "a": [
+     "\\bthrough[- ]?balls?",
+     "\\bkiller pass",
+     "\\bincisive pass",
+     "\\b(?:risky|ambitious|audacious|penetrating|defence-splitting|defense-splitting) pass",
+     "\\bfinal pass",
+     "\\bvertical pass",
+     "\\bthreaded passes",
+     "\\bdefen[cs]e[- ]splitting"
+    ],
+    "z": [
+     "\\bchance[- ]creat\\w+",
+     "\\bkey passes"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\bpassaggi? (?:filtrant\\w+|chiave|illuminant\\w+|verticali|in profondit[àa]|smarcant\\w+|rischios\\w+|decisiv\\w+)",
+     "\\bassist\\w+ (?:decisiv\\w+)"
+    ],
+    "z": [
+     "\\bultimo passaggio",
+     "\\blancio\\b",
+     "\\bfiltrant\\w+"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\bpases? (?:filtrad\\w+|de la muerte|entre l[ií]neas|verticales|en profundidad|arriesgad\\w+|decisivos?)",
+     "\\bpase(?:s)? (?:clave|definitiv\\w+)"
+    ],
+    "z": [
+     "\\b[úu]ltimo pase",
+     "\\bgenerar ocasiones"
+    ]
+   },
+   "fr": {
+    "a": [
+     "\\bpasses? filtrantes?",
+     "\\bpasse(?:s)? dans l[\\'’]espace"
+    ],
+    "z": [
+     "\\bdernier(?:e)? passe"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\bpasses? (?:de ruptura|em profundidade|verticais|decisivos?|arriscados?|filtrados?)",
+     "\\bpasse(?:s)? (?:chave|decisivo)"
+    ],
+    "z": [
+     "\\b[úu]ltimo passe"
+    ]
+   },
+   "de": {
+    "a": [
+     "\\btiefe(?:n)? P[äa]sse",
+     "\\bpassgenauigkeit.{0,20}riskant",
+     "\\bpr[äa]zise(?:n)? Pass",
+     "\\bSpielentscheidende Pässe",
+     "\\bPässe? in die Schnittstellen"
+    ],
+    "z": [
+     "\\bSteilp[äa]sse"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\bgevaarlijke passes"
+    ],
+    "z": [
+     "\\bdieptepass",
+     "\\bsleutelpass",
+     "\\bsteekpass"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\bkilit pas",
+     "\\bara pas",
+     "\\brisk(?:li)? pas",
+     "\\bdikey pas"
+    ],
+    "z": []
+   }
+  },
+  "dictatesTempo": {
+   "en": {
+    "a": [
+     "\\bdictat\\w+ (?:the )?(?:tempo|pace|rhythm|play|game)",
+     "\\b(?:set|sets|setting) the (?:tempo|pace|rhythm)",
+     "\\bcontrol(?:s|ling)? the (?:tempo|pace|rhythm|game)",
+     "\\bdeep-lying playmaker"
+    ],
+    "z": [
+     "\\bgame reader",
+     "\\bregista\\b",
+     "\\bmetronom\\w+",
+     "\\borchestrat\\w+"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\b(?:detta|dettare|dettando|impone|imporre|gestisce|gestire|regola|regolare) (?:i )?(?:tempi|il ritmo|il gioco|i ritmi)",
+     "\\bcervello della squadra",
+     "\\bdirige\\w* l[\\'’]orchestra",
+     "\\borganizzatore (?:del|di) gioco"
+    ],
+    "z": [
+     "\\bcentrocampista (?:di regia|di costruzione)",
+     "\\bregista\\b",
+     "\\bmetronomo\\b",
+     "\\bplaymaker\\b"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\bmarca(?:r)? (?:el )?(?:ritmo|tempo)",
+     "\\bcontrola(?:r)? (?:el )?(?:ritmo|tempo|juego)",
+     "\\bpivote organizador",
+     "\\borganizador de juego",
+     "\\bcerebro del equipo"
+    ],
+    "z": [
+     "\\bregista\\b",
+     "\\bmetr[óo]nomo"
+    ]
+   },
+   "fr": {
+    "a": [
+     "\\bdicte(?:r)? le (?:tempo|rythme|jeu)",
+     "\\bchef d[\\'’]orchestre"
+    ],
+    "z": [
+     "\\bmétronome",
+     "\\brégulateur",
+     "\\borganisateur"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\bdita(?:r)? o (?:ritmo|jogo)",
+     "\\bcontrola(?:r)? o (?:ritmo|jogo)"
+    ],
+    "z": [
+     "\\bmetr[óo]nomo",
+     "\\bregista\\b",
+     "\\borganizador"
+    ]
+   },
+   "de": {
+    "a": [
+     "\\bdas Tempo (?:diktier|bestimm|kontrollier)"
+    ],
+    "z": [
+     "\\bSpielmacher",
+     "\\bTaktgeber",
+     "\\bRegista",
+     "\\bSpiel(?:ge)?stalter"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\bhet tempo (?:bepaalt|dicteert|regelt)"
+    ],
+    "z": [
+     "\\bregisseur",
+     "\\bspelverdeler",
+     "\\bmetronoom"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\btempo(?:yu)? (?:belirle|yönet|kontrol)",
+     "\\boyun kurucu",
+     "\\boyunun temposu"
+    ],
+    "z": [
+     "\\bregista"
+    ]
+   }
+  },
+  "buildsFromBack": {
+   "en": {
+    "a": [
+     "\\bball-?playing (?:defender|centre-?back|center-?back|goalkeeper|keeper)",
+     "\\b(?:build|builds|building|start|starts|starting|initiate|initiates) (?:the )?(?:attacks?|play|moves?) from (?:the )?(?:back|deep|defen[cs]e|his own half)",
+     "\\bplay(?:s|ing)? out from the back",
+     "\\bcomfortable (?:on|with) the ball",
+     "\\bdistribut\\w+ (?:from|out of) (?:the )?(?:back|defen[cs]e)",
+     "\\bpassing (?:ability|range)\\b.{0,40}\\b(?:defender|keeper|goalkeeper)"
+    ],
+    "z": [
+     "\\bgood (?:with|on) (?:the |his )?(?:feet|ball)",
+     "\\bpasses? out from"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\b(?:imposta|impostare|costruzione|costruisce|costruire|avvia|avviare|inizia|iniziare|fa partire|far partire) (?:l[\\'’]azione|il gioco|la manovra|dal basso|dalle retrovie|dal fondo)",
+     "\\bdal basso\\b",
+     "\\bbuona (?:tecnica|qualit[àa]) (?:di|nel) (?:palleggio|impostazione)",
+     "\\bdifensore (?:moderno|con i piedi)",
+     "\\bportiere (?:moderno|con i piedi)"
+    ],
+    "z": [
+     "\\bbuon piede",
+     "\\bpiedi? (?:buoni|educati)",
+     "\\bbuoni piedi",
+     "\\bimpostazione\\b"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\bsalida de bal[óo]n",
+     "\\bsale (?:jugando|con el bal[óo]n)",
+     "\\b(?:construye|construcci[óo]n|inicia|iniciar) (?:el juego|las jugadas|el juego desde atr[áa]s)",
+     "\\bdesde atr[áa]s",
+     "\\bsalida limpia",
+     "\\bbuen pie\\b",
+     "\\bbuena (?:salida|distribuci[óo]n)"
+    ],
+    "z": []
+   },
+   "fr": {
+    "a": [
+     "\\bconstruction du jeu",
+     "\\bsorties? de balle",
+     "\\bd[ée]fenseur relanceur",
+     "\\bbon (?:pied|jeu de pied)",
+     "\\bjeu long"
+    ],
+    "z": [
+     "\\brelance(?:r)?"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\bsa[ií]da de bola",
+     "\\b(?:constr[óo]i|inicia) (?:o jogo|as jogadas)",
+     "\\bbom p[ée]",
+     "\\bsa[ií]da (?:limpa|de jogo)",
+     "\\bzagueiro (?:que sai|com)"
+    ],
+    "z": []
+   },
+   "de": {
+    "a": [
+     "\\bf[üu]hrt (?:das|den) Spielaufbau",
+     "\\bgutes? Passspiel"
+    ],
+    "z": [
+     "\\bSpielaufbau",
+     "\\bmitspielende",
+     "\\baufbauend",
+     "\\bfußballerisch",
+     "\\bBallsicher"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\bopbouwen vanuit",
+     "\\bopbouw (?:van|vanuit)"
+    ],
+    "z": [
+     "\\bvoetballende",
+     "\\bmeevoetballende",
+     "\\bspelopbouw"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\bgeriden (?:oyun|çık|kur)",
+     "\\boyun kurma",
+     "\\bayağıyla iyi",
+     "\\bpasla çık"
+    ],
+    "z": []
+   }
+  },
+  "overlaps": {
+   "en": {
+    "a": [
+     "\\b(?:runs?|running) (?:up|down) the (?:flank|wing|touchline)",
+     "\\bsupport(?:s|ing)? the winger",
+     "\\b(?:overlapping|forward) runs? (?:down|along) the (?:flank|wing)"
+    ],
+    "z": [
+     "\\bwide runs?",
+     "\\boverlap(?:s|ping|ped)?\\b"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\bsi sovrappone",
+     "\\bcorse sulla fascia"
+    ],
+    "z": [
+     "\\bspinte? (?:sulla|lungo la) fascia",
+     "\\bsovrapposizion\\w+",
+     "\\bsovrapporsi",
+     "\\bsovrapponendosi",
+     "\\bsgroppate\\b",
+     "\\bsgroppata\\b"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\bincorporaciones? (?:al ataque|por la banda)",
+     "\\bsubidas? (?:por la banda|constantes)",
+     "\\bbanda arriba"
+    ],
+    "z": [
+     "\\bsubidas?\\b",
+     "\\bsolapa\\w*",
+     "\\bsuperposici[óo]n"
+    ]
+   },
+   "fr": {
+    "a": [
+     "\\bmont[ée]es? (?:sur|le long de) (?:le|l[\\'’]aile)",
+     "\\bpercussion\\w* sur le c[ôo]t[ée]"
+    ],
+    "z": [
+     "\\bmont[ée]es?\\b",
+     "\\bd[ée]bordements?",
+     "\\bchevauch\\w+"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\bapoia(?:r)? o ataque",
+     "\\bsobe pela (?:ala|lateral)",
+     "\\bapoios? (?:ao|pela) (?:ataque|ala)",
+     "\\bsubidas? pelo lado"
+    ],
+    "z": [
+     "\\bsubidas?\\b",
+     "\\bsobreposi[çc][ãa]o"
+    ]
+   },
+   "de": {
+    "a": [
+     "\\bvorst(?:ö|o)ße (?:über|entlang) (?:die|den) (?:Flügel|Außen)",
+     "\\bOffensivdrang.{0,30}(?:Flanke|Seite)"
+    ],
+    "z": [
+     "\\b[üu]berlappen",
+     "\\bÜberlaufen"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\bsnelle (?:loop|lopen) langs de lijn"
+    ],
+    "z": [
+     "\\boverlap(?:pen|t)",
+     "\\bflank(?:en|loopt)"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\bkanat\\w* (?:ileri|hücum)",
+     "\\bhücuma (?:destek|katıl)"
+    ],
+    "z": [
+     "\\bbindirme",
+     "\\bbindirir"
+    ]
+   }
+  },
+  "lateRuns": {
+   "en": {
+    "a": [
+     "\\blate (?:runs?|arrivals?)",
+     "\\barriv(?:es|ing) late (?:in|into) the (?:box|area)",
+     "\\bruns? (?:from|into) (?:deep|midfield).{0,40}\\b(?:box|area)",
+     "\\b(?:forward|goal-scoring|goalscoring|attacking) runs? (?:from|into) (?:deep|midfield|the box)"
+    ],
+    "z": [
+     "\\bgoal contributions? from midfield",
+     "\\bgets? into the box",
+     "\\b(?:box-to-box)\\b",
+     "\\binsert\\w*"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\binserimenti? (?:in area|senza palla|offensiv\\w+|centrali)",
+     "\\binserisc\\w+ (?:in area|negli spazi|tra le linee|senza palla)",
+     "\\bbox to box",
+     "\\bsorpassi? (?:in area|offensiv\\w+)",
+     "\\bnegli ultimi sedici metri"
+    ],
+    "z": [
+     "\\binserimento\\b",
+     "\\bgoleador? (?:dalla|di) centrocampo",
+     "\\binserire"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\bllegada(?:s)? (?:desde segunda l[ií]nea|al [áa]rea|tard[ií]as?)",
+     "\\bllega(?:r)? (?:al|a) [áa]rea",
+     "\\bbox to box",
+     "\\bpenetraciones? (?:desde segunda l[ií]nea)",
+     "\\bsegunda l[ií]nea"
+    ],
+    "z": []
+   },
+   "fr": {
+    "a": [
+     "\\bboîte à boîte",
+     "\\bbox to box",
+     "\\bappels? (?:dans la surface|tardifs?)",
+     "\\bl[\\'’]arrivée (?:lancée|dans la surface)",
+     "\\bsurgi\\w+ (?:dans la surface)"
+    ],
+    "z": []
+   },
+   "pt": {
+    "a": [
+     "\\bchegada(?:s)? (?:[àa] (?:grande )?[áa]rea|tardias?)",
+     "\\bbox to box",
+     "\\bchega (?:ao|[àa]) (?:ataque|[áa]rea)"
+    ],
+    "z": [
+     "\\binfiltra\\w*"
+    ]
+   },
+   "de": {
+    "a": [
+     "\\bsp[äa]te(?:s|n)? Einl[äa]ufe",
+     "\\bstoßt? (?:aus der Tiefe|in den Strafraum)",
+     "\\bTiefenl[äa]ufe aus dem Mittelfeld"
+    ],
+    "z": [
+     "\\bBox-to-Box",
+     "\\bnachr[üu]ck\\w+"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\bte laat in de box",
+     "\\blate loopacties",
+     "\\binlopen? (?:in|naar) (?:het|de) (?:zestien|strafschopgebied)"
+    ],
+    "z": [
+     "\\bbox-to-box"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\bceza sahasına (?:geç|gir)",
+     "\\bgeriden (?:gelen|gelip)"
+    ],
+    "z": [
+     "\\bboxtobox"
+    ]
+   }
+  },
+  "tightMarking": {
+   "en": {
+    "a": [
+     "\\b(?:tight|close) marking",
+     "\\bmarks? (?:his|the) (?:man|opponent|opposite)s?\\b",
+     "\\bstick(?:s|ing)? to (?:his|the) (?:man|opponent)",
+     "\\bphysical marker"
+    ],
+    "z": [
+     "\\bgood (?:at )?marking",
+     "\\bmarking\\b",
+     "\\bman-?marking",
+     "\\bmarker\\b",
+     "\\bman-marking"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\bmarcatura (?:stretta|a uomo|asfissiante|serrata)",
+     "\\bmarca(?:re)? (?:a uomo|stretto|l[\\'’]avversario)",
+     "\\bmarcature? strette",
+     "\\bmarcatore (?:arcigno|implacabile|ferreo)"
+    ],
+    "z": [
+     "\\bmarcatore\\b"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\bmarcaje (?:personal|estricto|al hombre|pegajoso|f[ée]rreo|individual)",
+     "\\bmarca(?:r)? (?:de cerca|al hombre|con dureza)",
+     "\\bhombre a hombre"
+    ],
+    "z": [
+     "\\bmarcaje\\b",
+     "\\bmarcador\\b"
+    ]
+   },
+   "fr": {
+    "a": [
+     "\\bmarquage (?:serr[ée]|individuel|rigoureux|[àa] l[\\'’]homme|strict|[àa] la culotte)",
+     "\\bmarquer (?:de pr[èe]s|[àa] la culotte)"
+    ],
+    "z": [
+     "\\bmarquage\\b",
+     "\\bmarqueur\\b"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\bmarca[çc][ãa]o (?:forte|cerrada|individual|pelo homem|ao homem|firme|r[ií]gida)",
+     "\\bmarcar (?:de perto|ao homem)",
+     "\\bmarca[çc][ãa]o homem a homem"
+    ],
+    "z": [
+     "\\bmarca[çc][ãa]o\\b",
+     "\\bmarcador\\b"
+    ]
+   },
+   "de": {
+    "a": [
+     "\\bengen? Deckung",
+     "\\bhartn[äa]ckiger? Manndecker",
+     "\\bGegenspieler eng (?:decken|bewachen)",
+     "\\bkompromisslos(?:er|e|en)? (?:Zweikampf|Verteidiger)"
+    ],
+    "z": [
+     "\\bManndeckung",
+     "\\bManndecker"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\bman(?:-| )?dekking",
+     "\\bpersoonlijke dekking",
+     "\\bstrakke dekking"
+    ],
+    "z": [
+     "\\bmandekker"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\badam adama (?:marke|savun)",
+     "\\bsıkı (?:marke|savunma)"
+    ],
+    "z": [
+     "\\bmarkaj"
+    ]
+   }
+  },
+  "slidingTackles": {
+   "en": {
+    "a": [
+     "\\bslid(?:e|es|ing) tackl\\w+",
+     "\\bslide challenges?",
+     "\\bsliding challenges?",
+     "\\bslid(?:e|es|ing) in\\b",
+     "\\bwell-?timed (?:slid\\w+|tackl\\w+)"
+    ],
+    "z": [
+     "\\btimely tackles?"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\bintervent\\w+ in scivolata",
+     "\\bentrat\\w+ in scivolata",
+     "\\bin scivolata"
+    ],
+    "z": [
+     "\\bscivolat\\w+",
+     "\\bscivolate\\b"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\bentradas? (?:deslizantes?|bien medidas|al suelo|a ras de suelo)",
+     "\\bde barrida",
+     "\\bentrada(?:s)? (?:de|con) barrida"
+    ],
+    "z": [
+     "\\bbarrid\\w+"
+    ]
+   },
+   "fr": {
+    "a": [
+     "\\btacles? (?:gliss[ée]s?|[àa] la glissade|propres)",
+     "\\btacles? glissant"
+    ],
+    "z": [
+     "\\bglissades?"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\bd[ée]sarme (?:deslizante|rasteiro)",
+     "\\bdesarmes? (?:de carrinho|ao ch[ãa]o)"
+    ],
+    "z": [
+     "\\bcarrinhos?",
+     "\\bcarrinho\\b"
+    ]
+   },
+   "de": {
+    "a": [],
+    "z": [
+     "\\bGrätschen",
+     "\\bGr[äa]tsche",
+     "\\bGrätschtackling",
+     "\\bgrätscht"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\bglijdende tackles?"
+    ],
+    "z": [
+     "\\binglijdende",
+     "\\bschuiftackle",
+     "\\bglijtackle"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\bkayarak (?:müdahale|top kapma)",
+     "\\bkayma (?:müdahale|tackle)"
+    ],
+    "z": [
+     "\\bkayarak\\b"
+    ]
+   }
+  },
+  "changesDirection": {
+   "en": {
+    "a": [
+     "\\bchang(?:es|ing|e) (?:of )?(?:direction|pace and direction|of pace)",
+     "\\bchange(?:s)? of direction",
+     "\\bquick(?:ly)? chang\\w+ direction",
+     "\\bsharp turns?",
+     "\\bchanges? of pace and direction",
+     "\\bdrop of (?:the )?shoulder"
+    ],
+    "z": [
+     "\\bswerv\\w+",
+     "\\bfeints?\\b",
+     "\\bdummy\\b"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\bcambi(?:o|are|ando)? (?:di|del)? ?(?:direzione|passo|ritmo|marcia)",
+     "\\bcambi di direzione",
+     "\\bfinte? (?:di corpo|e controfinte)",
+     "\\bcambi di ritmo"
+    ],
+    "z": [
+     "\\bsterzat\\w+",
+     "\\bsterzate?\\b",
+     "\\bfinte\\b"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\bcambios? de (?:direcci[óo]n|ritmo|velocidad|marcha)",
+     "\\bgiros? repentinos?"
+    ],
+    "z": [
+     "\\bagilidad",
+     "\\bregates?\\b",
+     "\\bquiebres?\\b",
+     "\\bfintas?\\b"
+    ]
+   },
+   "fr": {
+    "a": [
+     "\\bchangements? (?:de (?:direction|rythme|vitesse))",
+     "\\bchange (?:de|brusquement de) direction",
+     "\\bfeintes? de corps",
+     "\\bruptures? de rythme",
+     "\\bchangement de rythme"
+    ],
+    "z": [
+     "\\bagilit[ée]"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\bmudan[çc]as? de (?:dire[çc][ãa]o|ritmo|velocidade|passo)",
+     "\\bdrible curto",
+     "\\bquebra de ritmo",
+     "\\bdesloca\\w+ r[áa]pidos"
+    ],
+    "z": [
+     "\\bagilidade",
+     "\\bfintas?\\b",
+     "\\bgingas?\\b"
+    ]
+   },
+   "de": {
+    "a": [
+     "\\bwechselt (?:schnell )?(?:die )?Richtung"
+    ],
+    "z": [
+     "\\bwendig",
+     "\\bRichtungswechsel",
+     "\\bTempowechsel",
+     "\\bT[äa]uschungs?man[öo]ver",
+     "\\bK[öo]rpert[äa]uschung"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\bverandering van richting",
+     "\\bsnelle richting",
+     "\\bsnelheid- en richtingsverandering"
+    ],
+    "z": [
+     "\\bwendbaar",
+     "\\brichtingsverandering",
+     "\\bschijnbeweging",
+     "\\btempowisseling"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\byön değiştir",
+     "\\bhızlı yön",
+     "\\bteknik (?:yön|dönüş)",
+     "\\bdönüş\\w* hareket"
+    ],
+    "z": [
+     "\\bçeviklik"
+    ]
+   }
+  },
+  "tightDribble": {
+   "en": {
+    "a": [
+     "\\bdribbl\\w+ (?:in|within) (?:tight|small|confined|limited) (?:spaces?|areas?)",
+     "\\bin tight (?:spaces?|areas?)",
+     "\\bclose control\\b",
+     "\\bbeat(?:s|ing)? (?:his|a|the) (?:man|marker|defender|opponent)s? (?:in|with)",
+     "\\b(?:one[- ]on[- ]one|1v1|one-to-one) dribbl\\w+",
+     "\\bskilful dribbl\\w+",
+     "\\bskillful dribbl\\w+",
+     "\\bexcellent dribbl\\w+",
+     "\\bdribbling (?:skills?|ability|technique|prowess)",
+     "\\bdribbl\\w+ (?:at )?speed",
+     "\\bglues? to"
+    ],
+    "z": [
+     "\\bdribbl\\w+",
+     "\\bcarry the ball\\b.{0,30}\\bclose",
+     "\\bdribbler\\b"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\bdribbl\\w+ (?:nello|negli) stretto",
+     "\\bnello stretto",
+     "\\bdribbling (?:secco|stretto|veloce|ubriacante|a (?:grande )?velocit[àa])",
+     "\\bdribbl\\w+ (?:in )?(?:uno contro uno|1 contro 1|1vs1)",
+     "\\bun contro uno",
+     "\\bcontrollo di palla",
+     "\\bsaltare l[\\'’]uomo",
+     "\\bsalta l[\\'’]uomo"
+    ],
+    "z": [
+     "\\bdribbler\\b",
+     "\\bdribbling\\b",
+     "\\bdriblare\\b",
+     "\\bdribbl\\w+"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\bregate(?:s)? (?:en espacios reducidos|en corto)",
+     "\\bespacios reducidos",
+     "\\bunocontra uno",
+     "\\buno contra uno",
+     "\\bbalón pegado",
+     "\\bcontrol (?:de balón|del bal[óo]n)",
+     "\\bhabilidad en el regate"
+    ],
+    "z": [
+     "\\bregateador",
+     "\\bdribl(?:ing|e|ea)\\w*"
+    ]
+   },
+   "fr": {
+    "a": [
+     "\\bdribbles? (?:dans les petits espaces|en espace r[ée]duit)",
+     "\\bespaces r[ée]duits",
+     "\\bun contre un",
+     "\\bballe coll[ée]e au pied",
+     "\\bconduite de balle",
+     "\\bcontrôle de balle"
+    ],
+    "z": [
+     "\\bdribbleur",
+     "\\bdribbl\\w+",
+     "\\bpercussion\\b"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\bdrible(?:s)? (?:em espa[çc]os reduzidos|curto)",
+     "\\bespa[çc]os reduzidos",
+     "\\bum contra um",
+     "\\bbola colada",
+     "\\bcontrole de bola"
+    ],
+    "z": [
+     "\\bdriblador",
+     "\\bdrible",
+     "\\bdriblar"
+    ]
+   },
+   "de": {
+    "a": [
+     "\\bauf engstem Raum",
+     "\\bin engen R[äa]umen"
+    ],
+    "z": [
+     "\\bDribbl\\w+",
+     "\\bEins-gegen-eins",
+     "\\bBallführung",
+     "\\bBallbehandlung",
+     "\\bdribbelstark",
+     "\\bBallkontrolle"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\bop kleine ruimte",
+     "\\bgeharde dribbel"
+    ],
+    "z": [
+     "\\bdribbel\\w+",
+     "\\ben-tegen-een",
+     "\\bbalcontrole"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\bdar alanda",
+     "\\bbire bir",
+     "\\btopa hakimiyet",
+     "\\btop kontrol"
+    ],
+    "z": [
+     "\\bdripling",
+     "\\bdriple\\w*"
+    ]
+   }
+  },
+  "holdsBall": {
+   "en": {
+    "a": [
+     "\\bhold(?:s|ing)? (?:on to )?(?:the )?(?:ball|possession)",
+     "\\bshield(?:s|ing)? the ball",
+     "\\bprotect(?:s|ing)? the ball",
+     "\\bkeep(?:s|ing)? (?:the )?(?:ball|possession)",
+     "\\bretain(?:s|ing)? (?:the )?(?:ball|possession)",
+     "\\bslow(?:s|ing)? (?:down )?(?:the )?(?:play|game|tempo)",
+     "\\bprotects? possession",
+     "\\bwithstand\\w* pressure"
+    ],
+    "z": [
+     "\\bball retention",
+     "\\bball-retention",
+     "\\bposesi[óo]n"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\bprotegge\\w* (?:la )?palla",
+     "\\bproteggere (?:la )?palla",
+     "\\bcopre (?:la )?palla",
+     "\\bcoprire (?:la )?palla",
+     "\\bconserva\\w* (?:il )?possesso",
+     "\\bconservare (?:il )?(?:possesso|palla)",
+     "\\bmantiene\\w* (?:il )?possesso",
+     "\\bmantenere (?:il )?possesso",
+     "\\bgestione della palla",
+     "\\brallenta\\w* (?:il )?gioco",
+     "\\briparare (?:la )?palla",
+     "\\bcustodire (?:la )?palla"
+    ],
+    "z": [
+     "\\bmantenimento del possesso"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\bprotege(?:r)? (?:el|la) (?:bal[óo]n|pelota)",
+     "\\bcubre (?:el|la) (?:bal[óo]n|pelota)",
+     "\\bmantiene(?:r)? la posesi[óo]n",
+     "\\bconserva(?:r)? (?:el|la) (?:bal[óo]n|posesi[óo]n)",
+     "\\bretiene(?:r)? (?:el|la) (?:bal[óo]n|pelota)",
+     "\\bpausar el juego"
+    ],
+    "z": [
+     "\\bpausa\\b"
+    ]
+   },
+   "fr": {
+    "a": [
+     "\\bprot[èe]ge(?:r)? (?:le|la) (?:ballon|balle)",
+     "\\bconserve(?:r)? (?:le|la) (?:ballon|balle|possession)",
+     "\\bgarde(?:r)? (?:le|la) (?:ballon|balle)",
+     "\\bralentir le jeu",
+     "\\bmaintien de la possession",
+     "\\bcouvre le ballon"
+    ],
+    "z": []
+   },
+   "pt": {
+    "a": [
+     "\\bprotege(?:r)? a bola",
+     "\\bmant[ée]m(?:er)? a posse",
+     "\\bsegura(?:r)? a bola",
+     "\\bconserva(?:r)? a bola",
+     "\\bretém a bola",
+     "\\bdesacelera(?:r)? o jogo",
+     "\\bcobre a bola"
+    ],
+    "z": []
+   },
+   "de": {
+    "a": [
+     "\\bBall(?:es)? abschirm\\w+",
+     "\\bschirmt den Ball ab",
+     "\\bBall zu behaupten",
+     "\\bbeh[äa]lt den Ball",
+     "\\bSpiel verlangsam\\w+"
+    ],
+    "z": [
+     "\\bBallbehauptung",
+     "\\bBallsicherheit",
+     "\\bBallschutz"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\bbal (?:af)?schermen",
+     "\\bde bal vasthouden",
+     "\\bballen vasthouden",
+     "\\bdekt de bal af",
+     "\\bde bal te beschermen"
+    ],
+    "z": [
+     "\\bbalbehoud",
+     "\\bbalvast"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\btopu (?:koru|sakla|tut)",
+     "\\btop saklama",
+     "\\boyunu yavaşlat",
+     "\\btopa sahip"
+    ],
+    "z": []
+   }
+  },
+  "switchesPlay": {
+   "en": {
+    "a": [
+     "\\bswitch(?:es|ing)? (?:the )?(?:play|flanks?|sides?|wings?|field)",
+     "\\bchang(?:es|ing) the (?:side|point) of (?:play|attack)",
+     "\\b(?:long|diagonal|cross-?field) (?:passes?|balls?|switches|passing)",
+     "\\bswitch(?:es)? of play",
+     "\\bsweeping (?:passes?|balls?)",
+     "\\blong-?range pass(?:ing)?",
+     "\\blong passes? (?:to|across)"
+    ],
+    "z": [
+     "\\blong (?:passes?|balls?)",
+     "\\blong-passing",
+     "\\bdiagonal",
+     "\\bcross-field"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\bcambi(?:o|are|a|ando)? (?:di )?(?:gioco|fronte|lato)",
+     "\\blanci (?:lunghi|in diagonale|precisi|di trenta metri|a (?:lunga )?(?:distanza|gittata))",
+     "\\bcambio di gioco",
+     "\\bcambi di gioco",
+     "\\blancio (?:lungo|preciso|lungo e preciso)",
+     "\\blungo lancio",
+     "\\bpassaggi lunghi",
+     "\\bpassaggio lungo",
+     "\\blanci lunghi"
+    ],
+    "z": [
+     "\\blancio\\b",
+     "\\bsventagliat\\w+",
+     "\\bsventaglia\\w*"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\bcambios? de (?:juego|orientaci[óo]n|banda|lado|frente)",
+     "\\bpases? (?:largos?|en diagonal|de (?:larga )?distancia|cruzados?|largo)",
+     "\\bcambia(?:r)? (?:de )?(?:orientaci[óo]n|banda|lado|el juego)",
+     "\\bpase largo",
+     "\\bcambiar el juego"
+    ],
+    "z": [
+     "\\bpase largo"
+    ]
+   },
+   "fr": {
+    "a": [
+     "\\bchangements? d[\\'’](?:aile|jeu|c[ôo]t[ée]|orientation)",
+     "\\bpasses? (?:longues?|en diagonale|cross[ée]e?s?|[àa] long(?:ue)? distance|laser|lasers)",
+     "\\brenverse(?:r)? le jeu",
+     "\\bchange(?:r)? le jeu",
+     "\\bpasse longue",
+     "\\bpasses longues",
+     "\\bjeu long"
+    ],
+    "z": []
+   },
+   "pt": {
+    "a": [
+     "\\bmudan[çc]as? de (?:jogo|lado|flanco|corredor|dire[çc][ãa]o)",
+     "\\blan[çc]amentos? (?:longos?|em diagonal|de longa dist[âa]ncia)",
+     "\\binvers[ãa]o de jogo",
+     "\\binvers[õo]es (?:de jogo|longas)",
+     "\\bpasses? (?:longos?|em diagonal|cruzados?)",
+     "\\binverte o jogo",
+     "\\binverter o jogo"
+    ],
+    "z": []
+   },
+   "de": {
+    "a": [
+     "\\bverlagert das Spiel",
+     "\\blange(?:n)? (?:Diagonal)?(?:b[äa]lle|p[äa]sse)"
+    ],
+    "z": [
+     "\\bSpielverlagerung\\w*",
+     "\\bSeitenwechsel",
+     "\\bDiagonalb[äa]lle",
+     "\\bDiagonalp[äa]sse",
+     "\\bSpielverlagerungen",
+     "\\bverlagern"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\bspel (?:te )?verleggen",
+     "\\blange (?:ballen|passes|diagonale)",
+     "\\bdiagonale (?:ballen|passes)",
+     "\\bverlegt het spel"
+    ],
+    "z": [
+     "\\bspelomkeer",
+     "\\bwisselpas",
+     "\\bspelverlegging"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\boyunu (?:ters )?yön",
+     "\\buzun pas",
+     "\\bçapraz (?:pas|top)",
+     "\\boyun yön",
+     "\\boyunu açar",
+     "\\boyunu genişlet"
+    ],
+    "z": []
+   }
+  },
+  "sweeperKeeper": {
+   "en": {
+    "a": [
+     "\\bsweeper[- ]?keeper",
+     "\\bsweeping (?:goalkeeper|keeper)",
+     "\\b(?:comes?|coming|rushes?|rushing|ventures?|venturing|leaves?|leaving) (?:out(?:side)? )?(?:of )?(?:his|the) (?:penalty )?(?:area|box|line|goal)",
+     "\\bsweep(?:s|ing)? (?:up|behind)",
+     "\\bhigh defensive line",
+     "\\banticipat\\w+ (?:through|long|balls)",
+     "\\bcome(?:s)? off his line",
+     "\\boff his line\\b",
+     "\\bout of (?:his|the) (?:box|area|goal)"
+    ],
+    "z": [
+     "\\baggressive (?:keeper|goalkeeper)",
+     "\\bproactive"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\bportiere (?:libero|moderno)",
+     "\\bportiere\\b.{0,50}\\blibero",
+     "\\bfa(?:re)? il libero",
+     "\\bsweeper keeper",
+     "\\bcome (?:un )?libero",
+     "\\bpiedi (?:da )?(?:libero)",
+     "\\bin funzione di libero",
+     "\\busc\\w+ (?:alte|fuori dai pali)",
+     "\\bportiere (?:che esce|d\\'area)"
+    ],
+    "z": []
+   },
+   "es": {
+    "a": [
+     "\\bportero (?:l[ií]bero|moderno)",
+     "\\bsale(?:r)? (?:de|fuera de) (?:su )?(?:[áa]rea|porter[ií]a|l[ií]nea)",
+     "\\bsalidas? (?:del|de) (?:[áa]rea|porter[ií]a|su [áa]rea|a por|valientes?)",
+     "\\bsweeper[- ]?keeper",
+     "\\bcomo (?:un )?l[ií]bero",
+     "\\bportero(?:-| )l[ií]bero",
+     "\\bjuega adelantado"
+    ],
+    "z": []
+   },
+   "fr": {
+    "a": [
+     "\\bgardien (?:lib[ée]ro|moderne)",
+     "\\bsort(?:ie|ir|ies|s)? (?:de (?:sa )?(?:surface|zone|ligne)|hors de sa surface|dans le dos de la d[ée]fense|loin de sa ligne)",
+     "\\bsweeper[- ]?keeper",
+     "\\bcomme (?:un )?lib[ée]ro",
+     "\\bjoue haut"
+    ],
+    "z": [
+     "\\bsorties?\\b",
+     "\\bbalayeur"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\bgoleiro[- ]l[ií]bero",
+     "\\bsai(?:r)? (?:da|fora da) (?:grande )?[áa]rea",
+     "\\bsaídas? (?:da|do) (?:gol|[áa]rea|da baliza)",
+     "\\bsweeper[- ]?keeper",
+     "\\bcomo (?:um )?l[ií]bero",
+     "\\bgoleiro l[ií]bero",
+     "\\bjoga adiantado",
+     "\\bsai bem do gol",
+     "\\bsaídas? de gol"
+    ],
+    "z": []
+   },
+   "de": {
+    "a": [
+     "\\bmitspielende(?:r|n)? Torwart",
+     "\\bmitspielender Torh[üu]ter",
+     "\\bmitspielender Keeper",
+     "\\bl[äa]sst? das Tor (?:hinter sich)?",
+     "\\bverl[äa]sst? (?:oft )?(?:seinen|den) (?:Strafraum|Kasten)",
+     "\\bweit vor dem Tor",
+     "\\bkommt (?:weit )?heraus",
+     "\\bals Libero",
+     "\\bhinter die Abwehr"
+    ],
+    "z": [
+     "\\bTorwart-Libero",
+     "\\bSweeper-?Keeper",
+     "\\blibero(?:-?artig)?",
+     "\\bR[üu]ckraumsicherung"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\bkeepers?(?: als)? libero",
+     "\\bsweeper[- ]?keeper",
+     "\\bverlaat (?:regelmatig )?zijn (?:doel|zestien|strafschopgebied)",
+     "\\bmeevoetballende keeper",
+     "\\bkomt (?:ver )?uit (?:zijn )?(?:doel|zestien)",
+     "\\bhoog (?:uit )?(?:het|zijn) doel",
+     "\\bhoge positie"
+    ],
+    "z": []
+   },
+   "tr": {
+    "a": [
+     "\\bsüpürücü kaleci",
+     "\\bkale (?:önünden|çizgisinden) (?:çık|uzaklaş)",
+     "\\bceza sahası (?:dışına|dışında) (?:çık|müdahale)",
+     "\\bçizgiden çık",
+     "\\blibero kaleci"
+    ],
+    "z": [
+     "\\bsweeper"
+    ]
+   }
+  },
+  "pressesHard": {
+   "en": {
+    "a": [
+     "\\bpress(?:es|ing)? (?:high|hard|intensely|relentlessly|aggressively|tirelessly|the opposition|opponents?|the ball|opposition)",
+     "\\bpress(?:ing)? (?:from the front|the defen\\w+)",
+     "\\bhigh press",
+     "\\bpressing (?:game|style|work|ability|intensity|forward)",
+     "\\b(?:aggressive|tireless|intense|relentless|constant|high|hard) press(?:ing|er)?",
+     "\\bwork[- ]?rate\\b",
+     "\\bwork(?:s|ing)? (?:hard|tirelessly) (?:off|without|to win)",
+     "\\bball[- ]winning",
+     "\\bwin(?:s|ning)? (?:the )?ball back",
+     "\\bchas(?:es|ing) (?:down|the ball|opponents|opposition)",
+     "\\bclosing down",
+     "\\bcloses? down"
+    ],
+    "z": [
+     "\\btireless\\b",
+     "\\bdefensive (?:work|contribution)",
+     "\\bpressers?\\b",
+     "\\bharass\\w+"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\brecupero (?:palla|del pallone)",
+     "\\bcorsa e (?:sacrificio|pressing)",
+     "\\bgrande (?:corsa|dinamismo)",
+     "\\bprimo difensore",
+     "\\bchiude\\w* (?:gli )?spazi",
+     "\\bcorre (?:molto|tanto)"
+    ],
+    "z": [
+     "\\bpressing\\b",
+     "\\bpressa\\w*",
+     "\\bpressare\\b",
+     "\\binstancabile",
+     "\\bfrenetic\\w+",
+     "\\baggression\\w+",
+     "\\bsfianc\\w+"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\bpresi[óo]n (?:alta|intensa|constante|asfixiante|sobre)",
+     "\\bpresiona(?:r)? (?:alto|mucho|constantemente|a los rivales|al rival|en)",
+     "\\brecuperaci[óo]n de bal[óo]n",
+     "\\brecupera(?:r)? (?:el )?bal[óo]n",
+     "\\btrabajo defensivo",
+     "\\bcorredor incansable"
+    ],
+    "z": [
+     "\\bpress(?:ing)?\\b",
+     "\\bincansable",
+     "\\bsacrificio\\b",
+     "\\bpresiona\\b"
+    ]
+   },
+   "fr": {
+    "a": [
+     "\\bpresse(?:r)? (?:haut|intens[ée]ment|constamment|l[\\'’]adversaire|les (?:d[ée]fenseurs|adversaires))",
+     "\\bgrand pressing",
+     "\\br[ée]cup[ée]rat(?:ion|eur) (?:de balle|du ballon)",
+     "\\btravail d[ée]fensif",
+     "\\bpremier d[ée]fenseur"
+    ],
+    "z": [
+     "\\bpressing\\b",
+     "\\binlassable",
+     "\\binfatigable",
+     "\\bpresseur"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\bpress[ãa]o (?:alta|constante|intensa|ap[óo]s|sobre)",
+     "\\bpressiona(?:r)? (?:alto|muito|constantemente|o advers[áa]rio|os advers[áa]rios)",
+     "\\brecupera[çc][ãa]o de bola",
+     "\\brecupera(?:r)? (?:a )?bola",
+     "\\bprimeiro defensor"
+    ],
+    "z": [
+     "\\bpressing\\b",
+     "\\bincans[áa]vel",
+     "\\bsacrif[íi]cio"
+    ]
+   },
+   "de": {
+    "a": [
+     "\\bdefensive Arbeit"
+    ],
+    "z": [
+     "\\bPressing",
+     "\\bpresst",
+     "\\bpressen",
+     "\\bangreifend",
+     "\\bgegenpressing",
+     "\\bBallgewinn",
+     "\\bunerm[üu]dlich",
+     "\\bLaufbereitschaft",
+     "\\bLaufstärke",
+     "\\bLaufarbeit",
+     "\\barbeitsintensiv",
+     "\\bBallr[üu]ckeroberung",
+     "\\bunerm[üu]dliche"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\bhoog (?:druk|drukken|pressen)",
+     "\\bveel loopwerk",
+     "\\bhard werkend",
+     "\\bdefensief werk"
+    ],
+    "z": [
+     "\\bpress(?:ing|en|t)\\b",
+     "\\bbalverovering",
+     "\\bonvermoeibaar",
+     "\\bwerkpaard",
+     "\\bafpakker",
+     "\\bdrukzetten"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\byüksek pres",
+     "\\btop kazan",
+     "\\byorulmak bilmez",
+     "\\bçok koş",
+     "\\bsavunma katkısı",
+     "\\bgüçlü pres"
+    ],
+    "z": [
+     "\\bpres\\b",
+     "\\bpresle",
+     "\\bagresif"
+    ]
+   }
+  },
+  "staysBack": {
+   "en": {
+    "a": [
+     "\\b(?:stays?|staying|remain(?:s|ing)?|hold(?:s|ing)?) (?:back|deep|in (?:front of|position))",
+     "\\bin front of the (?:defen[cs]e|back four|defenders|back line)",
+     "\\bdefensive[- ]minded",
+     "\\bdefensively (?:minded|solid|disciplined)",
+     "\\bpositional discipline",
+     "\\bshields? the (?:defen[cs]e|back four)",
+     "\\brarely (?:goes?|ventures?|attacks?|ventures? forward)",
+     "\\bscreen(?:s|ing)? the (?:defen[cs]e|back four)"
+    ],
+    "z": [
+     "\\bpurely defensive",
+     "\\bdefensive-minded",
+     "\\bscreening",
+     "\\banchor(?:s|man)?\\b",
+     "\\bdisciplined\\b",
+     "\\bconservative"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\bmantiene\\w* la posizione",
+     "\\bresta(?:re)? (?:a|in) (?:protezione|difesa|copertura|posizione)",
+     "\\bsolo difensiv\\w+",
+     "\\bpuramente difensiv\\w+",
+     "\\bgioca davanti alla difesa",
+     "\\bdisciplina tattica",
+     "\\bposizionamento (?:difensivo|tattico)",
+     "\\bsi limita a (?:difendere|coprire)",
+     "\\bterzino (?:di spinta|difensiv\\w+|di contenimento|di copertura)",
+     "\\bnon (?:si spinge|avanza)",
+     "\\bpoco propenso (?:ad|alla) (?:avanzare|spinta)",
+     "\\braramente (?:si spinge|avanza|supera)"
+    ],
+    "z": [
+     "\\bschermo\\b",
+     "\\bfrangiflutti",
+     "\\bdiga\\b"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\bdelante de la defensa",
+     "\\bpermanece(?:r)? (?:atr[áa]s|en posici[óo]n)",
+     "\\bse queda (?:atr[áa]s|en posici[óo]n)",
+     "\\bposicionalmente disciplinado",
+     "\\bjugador defensivo",
+     "\\bpivote defensivo",
+     "\\bmedio defensivo",
+     "\\bcentrocampista defensivo",
+     "\\bmedio centro defensivo",
+     "\\bdisciplina t[áa]ctica",
+     "\\bsolo (?:se )?dedica a defender",
+     "\\brara vez (?:sube|ataca|se proyecta)"
+    ],
+    "z": [
+     "\\bcontenci[óo]n",
+     "\\bescudo\\b",
+     "\\bbarredora",
+     "\\bpantalla"
+    ]
+   },
+   "fr": {
+    "a": [
+     "\\bdevant la d[ée]fense",
+     "\\bresiste?r? (?:en arri[èe]re|en position)",
+     "\\bne monte (?:pas|que rarement)",
+     "\\bjoueur d[ée]fensif",
+     "\\bmilieu de terrain d[ée]fensif",
+     "\\bpositionnement d[ée]fensif",
+     "\\bdiscipline tactique",
+     "\\bsolide d[ée]fensivement",
+     "\\brarement (?:vers l[\\'’]avant|offensif|se projette)",
+     "\\bne se projette (?:pas|que rarement)",
+     "\\bs[\\'’]acquitte de t[âa]ches d[ée]fensives",
+     "\\bd[ée]fensif de formation"
+    ],
+    "z": [
+     "\\bbouclier"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\bna frente da defesa",
+     "\\bfica(?:r)? (?:atr[áa]s|na posi[çc][ãa]o)",
+     "\\bmeio-campista defensivo",
+     "\\bpapel defensivo",
+     "\\bdisciplina t[áa]tica",
+     "\\braramente (?:sobe|ataca|avan[çc]a)",
+     "\\bsolidez defensiva",
+     "\\bposicionamento defensivo",
+     "\\bapenas defensiv\\w+"
+    ],
+    "z": [
+     "\\bcobertura\\b",
+     "\\bescudo\\b"
+    ]
+   },
+   "de": {
+    "a": [
+     "\\bvor der Abwehr",
+     "\\bbleibt (?:hinten|in (?:der )?Position)",
+     "\\bdefensive(?:r|n)? (?:Mittelfeldspieler|Aufgaben|Rolle|Absicherung)",
+     "\\bdefensiv (?:eingestellt|ausgerichtet|orientiert)",
+     "\\btaktisch diszipliniert",
+     "\\bselten nach vorn",
+     "\\bdefensiv ausgerichtet",
+     "\\bsichert ab"
+    ],
+    "z": [
+     "\\bAbr[äa]umer",
+     "\\bSechser",
+     "\\bpositionsdisziplin",
+     "\\bAbsicherung",
+     "\\bdefensivst[äa]rke"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\bvoor de verdediging",
+     "\\bblijft (?:achter|in positie)",
+     "\\bverdedigende middenvelder",
+     "\\bverdedigend ingesteld",
+     "\\bdefensief ingesteld",
+     "\\bzelden naar voren",
+     "\\bzuiver defensief",
+     "\\bdefensieve taken",
+     "\\bsterk verdedigend"
+    ],
+    "z": [
+     "\\bpositiespel",
+     "\\bankerman",
+     "\\bhangende",
+     "\\bgedisciplineerd"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\bsavunmanın önünde",
+     "\\bpozisyonunu koru",
+     "\\bgerde kal",
+     "\\bsavunma (?:görev|odaklı|yönlü)",
+     "\\bdefansif (?:orta saha|görev|yönü)",
+     "\\bnadiren (?:ileri|hücum)",
+     "\\bsavunmacı (?:oyuncu|oyun)",
+     "\\bpozisyon (?:disiplini|bilgisi)",
+     "\\btaktik disiplin"
+    ],
+    "z": [
+     "\\bönlibero"
+    ]
+   }
+  },
+  "getsForward": {
+   "en": {
+    "a": [
+     "\\b(?:attack-?minded|attacking-?minded|offensive-?minded) (?:full-?back|wing-?back|defender|centre-?back|center-?back|player)",
+     "\\bgets? forward",
+     "\\bgoing forward",
+     "\\bforward runs?",
+     "\\bwhenever possible",
+     "\\boffensive (?:full-?back|wing-?back|forays|runs|contribution|tendencies|abilities|role|style)",
+     "\\bpush(?:es|ing)? (?:up|forward|high)",
+     "\\badvanc(?:es|ing) (?:up|forward|high)",
+     "\\bstep(?:s|ping)? (?:up|forward|into midfield)",
+     "\\boffensive forays",
+     "\\bburst\\w* forward",
+     "\\bmakes? (?:forward|overlapping|attacking) runs?",
+     "\\bforays (?:forward|into attack)",
+     "\\bcarr(?:y|ies|ying) the ball forward",
+     "\\bfull-?back who (?:attacks|goes forward)"
+    ],
+    "z": [
+     "\\bwing-?back\\b",
+     "\\battacking threat",
+     "\\bmarauding",
+     "\\bsurges?\\b",
+     "\\bforward-?thinking"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\b(?:spinge|si spinge|spingersi|spinta|si propone|proporsi|propensione|propens\\w+) (?:in avanti|offensiv\\w+|in fase offensiva|alla fase offensiva|ad? attaccare|ad? (?:avanzare|spingersi))",
+     "\\bterzino (?:di spinta|offensivo|moderno|fluidificante)",
+     "\\b(?:fase|spinta|vocazione|propensione|propensioni) offensiv\\w+",
+     "\\bsi (?:inserisce|sgancia|proietta|spinge|propone|porta) (?:in avanti|in attacco|spesso)",
+     "\\bpropenso (?:alla|all[\\'’]) (?:offensiva|attacco|fase offensiva|spinta)",
+     "\\bsi proiet\\w+ in avanti",
+     "\\bspingersi (?:in avanti|in attacco|avanti)",
+     "\\bvoglia di (?:attaccare|spingere)",
+     "\\bsale (?:in avanti|spesso|molto)",
+     "\\bdifensore offensivo",
+     "\\bdifensore moderno",
+     "\\bdifensore (?:che )?(?:attacca|va (?:in avanti|avanti))",
+     "\\bgiocatore offensivo"
+    ],
+    "z": [
+     "\\bspinta\\b",
+     "\\bspinge\\b",
+     "\\bfluidificante",
+     "\\bsgancia\\w*",
+     "\\bsganciarsi",
+     "\\bproiettarsi",
+     "\\bsalire\\b"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\b(?:subidas?|incorporaci[óo]n(?:es)?|proyecci[óo]n|proyecta(?:r|rse)?|incorpora(?:r|rse)?|sube|subir|se suma|sumar(?:se)?) (?:al ataque|al juego ofensivo|a la ofensiva|por (?:la banda|el costado)|constantes?|hacia (?:adelante|el frente)|ofensiv\\w+)",
+     "\\blateral (?:ofensivo|de proyecci[óo]n|largo|con proyecci[óo]n|brasile[ñn]o|moderno)",
+     "\\bapoya(?:r)? al ataque",
+     "\\bvoca[ci][ió]n ofensiva",
+     "\\bdefensor ofensivo",
+     "\\bjugador ofensivo",
+     "\\bproyecci[óo]n ofensiva",
+     "\\bpropenso a (?:subir|atacar|ir al ataque)",
+     "\\bsube (?:constantemente|mucho|con frecuencia)",
+     "\\bimpulso ofensivo",
+     "\\bdefensor que ataca",
+     "\\bsale (?:al ataque|a atacar|jugando)"
+    ],
+    "z": [
+     "\\bcarrilero"
+    ]
+   },
+   "fr": {
+    "a": [
+     "\\b(?:monte(?:es|r)?|se projette(?:r)?|se porte(?:r)?|participe(?:r)?|appui(?:e|er)?|se joint|s[\\'’]associe(?:r)?|s[\\'’]infiltre(?:r)?) (?:vers l[\\'’]avant|souvent|fréquemment|[àa] l[\\'’]attaque|aux attaques|offensivement|dans le camp adverse|dans les phases offensives|au jeu offensif|en avant)",
+     "\\bd[ée]fenseur (?:offensif|moderne|[àa] vocation offensive)",
+     "\\bl?at[ée]ral (?:offensif|[àa] vocation offensive|moderne|de poids|buteur)",
+     "\\bvocation offensive",
+     "\\bpropension offensive",
+     "\\bpropension [àa] monter",
+     "\\bse projette (?:vers l[\\'’]avant|souvent|fréquemment)",
+     "\\bjoueur offensif",
+     "\\bapport offensif",
+     "\\bincursions? (?:offensives?|vers l[\\'’]avant)",
+     "\\bs[\\'’]offr\\w+ (?:vers l[\\'’]avant|en attaque)",
+     "\\bd[ée]fenseur (?:qui )?(?:monte|attaque|se projette)"
+    ],
+    "z": [
+     "\\bmont[ée]es?\\b"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\b(?:apoia(?:r)?|apoio|sobe|subir|avan[çc]a|avan[çc]ar|projeta(?:r|-se)?|projec[çc][ãa]o|incorpora(?:r|-se)?|participa(?:r)?|vai) (?:ao|ao) ataque",
+     "\\b(?:apoia(?:r)?|apoio|sobe|subir|avan[çc]a|avan[çc]ar|projeta(?:r|-se)?|projec[çc][ãa]o|incorpora(?:r|-se)?|participa(?:r)?|vai) (?:para|pela|ao|à) (?:frente|ofensiva|fase ofensiva|linha de frente)",
+     "\\blateral (?:ofensivo|moderno|com vocação ofensiva|ala|de apoio|de ataque|que apoia)",
+     "\\bvoca[çc][ãa]o ofensiva",
+     "\\bpropens[ãa]o ofensiva",
+     "\\bzagueiro (?:ofensivo|que ataca|que apoia)",
+     "\\bjogador ofensivo",
+     "\\bsobe (?:ao ataque|constantemente|com frequ[êe]ncia|muito)",
+     "\\bapoia (?:constantemente|o ataque)",
+     "\\bincorpora-se ao ataque",
+     "\\bprojetando-se (?:ao ataque|para a frente)",
+     "\\bdefensor ofensivo"
+    ],
+    "z": []
+   },
+   "de": {
+    "a": [
+     "\\b(?:schaltet|schalten|schaltete) sich (?:oft|h[äa]ufig|immer wieder|gerne|regelm[äa]ßig)? ?(?:in den Angriff|in die Offensive|nach vorn|ein)",
+     "\\bnach vorne? (?:vorst|dr[äa]ng|ger[üu]ck|marschier|geh|schalt|st[üu]rm)",
+     "\\bin die Offensive",
+     "\\boffensiv(?:e|er|en|es)? (?:Verteidiger|Außenverteidiger|Außenbahn(?:spieler)?|Ausrichtung|Qualit[äa]ten|Spielweise|Auftreten|Gedanken|Ausrichtungen|Vorst[öo]ße|Aktionen)",
+     "\\bnach vorn schalten",
+     "\\bnach vorne gehen",
+     "\\boffensiv eingestellt",
+     "\\bnach vorn gerichtet",
+     "\\bsch[äa]lt (?:sich )?(?:immer wieder )?(?:ins|in das) Angriffsspiel",
+     "\\bvorw[äa]rts (?:orientiert|gerichtet)",
+     "\\bin die Spitze",
+     "\\bsucht (?:immer wieder )?den Weg nach vorn"
+    ],
+    "z": [
+     "\\bOffensivdrang",
+     "\\boffensivst[äa]rke",
+     "\\bvorw[äa]rtsdrang",
+     "\\bangriffslustig",
+     "\\boffensivfreudig",
+     "\\boffensivausrichtung",
+     "\\bVorst[öo]ße",
+     "\\bangriffsunterst[üu]tzung"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\b(?:schuift|schuiven|sluit|sluiten|gaat|gaan|stoot|stoten|komt|komen) (?:\\w+ )?(?:mee )?(?:op|naar vorren|naar voren|in de aanval|aan op|mee in de aanval|mee naar voren|mee met de aanval|vooruit|mee)",
+     "\\boffensief (?:ingestelde|ingesteld|georiënteerd|ingestelde verdediger)",
+     "\\baanvallend (?:ingestelde|ingesteld|aangelegde|aangelegd|georiënteerd|georiënteerde|ingestelde verdediger|vermogen|vermogens|instelling|talent)",
+     "\\bsteekt (?:vaak )?(?:de|zijn) (?:aanval|zijde) (?:mee|aan)",
+     "\\bmeedoen in de aanval",
+     "\\bmee (?:naar voren|in de aanval|opkomen)",
+     "\\bnaar voren (?:komen|komt|schuiven)",
+     "\\baanvallende (?:verdediger|backs?|speler|instelling|aanleg|kwaliteiten)"
+    ],
+    "z": [
+     "\\bmeeschuivende",
+     "\\bopkomende",
+     "\\bopkomen\\b",
+     "\\bopkomend\\b",
+     "\\baanvalsdrang",
+     "\\baanvallend\\b"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\bhücuma (?:destek|katıl|çık|yardım|bindir)",
+     "\\bileri (?:çık|gid|git|hareket|yönelir|yönelik|hücum)",
+     "\\bhücum (?:yönlü|odaklı|eğilimi|desteği|yeteneği|katkısı|oyuncusu|bek|görevi|rolü)",
+     "\\bhücumcu (?:bek|stoper|savunma)",
+     "\\bileri çık",
+     "\\bhücuma katılm",
+     "\\bhücumda (?:aktif|etkili|görev|yer)",
+     "\\bhücum (?:etme|eden|ederek)",
+     "\\bhücuma (?:sık sık|çokça|oldukça)",
+     "\\bhücum odaklı",
+     "\\bileri (?:doğru )?oyna",
+     "\\bhücum\\w* (?:yönü|tarafı) (?:güçlü|ağır)"
+    ],
+    "z": []
+   }
+  },
+  "divesIn": {
+   "en": {
+    "a": [
+     "\\b(?:rash|reckless|impetuous|over-?aggressive|hot-?headed|clumsy|careless|mistimed|late|poorly[- ]timed|heavy|crude|rough)\\b.{0,30}\\b(?:tackl\\w+|challenge\\w*)",
+     "\\b(?:tackl\\w+|challenge\\w*)\\b.{0,30}\\b(?:rash|reckless|impetuous|over-?aggressive|hot-?headed|clumsy|careless|mistimed|late|poorly[- ]timed|heavy|crude|rough)",
+     "\\bdive[sd]? in\\b",
+     "\\bdiving in\\b",
+     "\\b(?:commit(?:s|ted|ting)?|concede(?:s|d)?|give(?:s|n)? away) (?:many |a lot of |numerous |too many |frequent |unnecessary )?fouls",
+     "\\bdisciplinary (?:record|problems|issues)",
+     "\\baggressive (?:tackl\\w+|challenge\\w*|style|play)"
+    ],
+    "z": [
+     "\\bfouls?\\b",
+     "\\bfoul-?prone",
+     "\\bcard(?:s)?-?prone",
+     "\\bover-?physical"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\b(?:entrate?|interventi|tackle|contrasti|falli) (?:\\w+ )?(?:irruent\\w+|imprudent\\w+|scomposti?|falloso|fallosi|duri|ruvid\\w+|scoordinat\\w+|in ritardo|in ritardo|scorretti|eccessivi|esagerat\\w+|spesso in ritardo|a gamba tesa)",
+     "\\bgamba tesa",
+     "\\bpropenso ai (?:falli|cartellini|cartellino)",
+     "\\bammonizion\\w+ frequent\\w+",
+     "\\bcommette (?:molti |tanti )?falli",
+     "\\bcommettere falli",
+     "\\bgioco duro",
+     "\\bentrate dure",
+     "\\bmanca di disciplina",
+     "\\bsi tuffa"
+    ],
+    "z": [
+     "\\birruenza",
+     "\\birruent\\w+",
+     "\\bimprudenz\\w+",
+     "\\bfalloso",
+     "\\bfallosit[àa]",
+     "\\bcartellini",
+     "\\bespulsion\\w+",
+     "\\bindisciplinat\\w+",
+     "\\bscorrett\\w+",
+     "\\btemperamentale"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\b(?:entradas?|intervenciones?|faltas?) (?:\\w+ )?(?:imprudentes?|temerarias?|bruscas?|duras?|tard[íi]as?|violentas?|fuertes?|excesivas?|innecesarias?)",
+     "\\bpropenso a (?:las )?(?:faltas|tarjetas|amonestaciones)",
+     "\\bcomete (?:muchas )?faltas",
+     "\\bcometer (?:muchas )?faltas",
+     "\\btarjetas amarillas",
+     "\\bagresividad (?:excesiva|descontrolada)",
+     "\\bjuego (?:duro|brusco)",
+     "\\bpierna fuerte",
+     "\\bse lanza al suelo",
+     "\\bse tira"
+    ],
+    "z": [
+     "\\bimprudente",
+     "\\btemerari\\w+",
+     "\\bamonestaciones",
+     "\\bindisciplina",
+     "\\bdesmedid\\w+"
+    ]
+   },
+   "fr": {
+    "a": [
+     "\\b(?:tacles?|interventions?|fautes?) (?:\\w+ )?(?:imprudent\\w*|t[ée]m[ée]raires?|rudes?|durs?|tardifs?|tardive\\w*|violents?|excessif\\w*|inutiles?|brutal\\w*)",
+     "\\bpropens(?:e|ion) (?:aux|[àa]) (?:fautes|cartons|commettre des fautes)",
+     "\\bcommet (?:de nombreuses |beaucoup de |trop de )?fautes",
+     "\\bcommettre (?:de nombreuses |beaucoup de )?fautes",
+     "\\bcartons? (?:jaunes?|rouges?)",
+     "\\bagressivit[ée] (?:excessive|incontr[ôo]l[ée]e)",
+     "\\bjeu (?:dur|rugueux|viril)",
+     "\\bse jette"
+    ],
+    "z": [
+     "\\bimprudent\\w*",
+     "\\bt[ée]m[ée]rair\\w+",
+     "\\bindisciplin\\w+",
+     "\\bsanguin\\w*",
+     "\\bimpulsi\\w+",
+     "\\bplonge"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\b(?:entradas?|interven[çc][õo]es?|faltas?) (?:\\w+ )?(?:imprudentes?|temer[áa]rias?|duras?|violentas?|fortes?|exageradas?|desnecess[áa]rias?|brutas?|em atraso|atrasadas?)",
+     "\\bpropenso a (?:faltas|cart[õo]es)",
+     "\\bcomete (?:muitas )?faltas",
+     "\\bcometer (?:muitas )?faltas",
+     "\\bcart[õo]es (?:amarelos|vermelhos)",
+     "\\bagressividade (?:excessiva|descontrolada)",
+     "\\bjogo (?:duro|bruto)",
+     "\\bse atira"
+    ],
+    "z": [
+     "\\bimprudente",
+     "\\btemer[áa]ri\\w+",
+     "\\bindisciplin\\w+",
+     "\\bimpulsivo"
+    ]
+   },
+   "de": {
+    "a": [
+     "\\b(?:Zweikampf|Tackling|Fouls?|Foulspiel|Grätschen|Einsteigen)\\w* (?:\\w+ )?(?:ungestüm|unbeherrscht|übertrieben|hart|riskant|zu hart|unn[öo]tig|rücksichtslos|übermotiviert|ruppig|überhart|zu ungestüm|brutal)",
+     "\\bunn[öo]tige Fouls",
+     "\\bst[äa]ndig im Foulspiel",
+     "\\bbegeht viele Fouls",
+     "\\bgelbe Karten",
+     "\\bzu hartes Einsteigen",
+     "\\bgreift? (?:oft )?zu (?:hart|ungestüm)"
+    ],
+    "z": [
+     "\\bungest[üu]m",
+     "\\bfoulanf[äa]llig",
+     "\\bkartenanf[äa]llig",
+     "\\bH[äa]rte",
+     "\\bunbeherrscht",
+     "\\br[üu]cksichtslos",
+     "\\bdisziplinlos",
+     "\\bübereifrig",
+     "\\bheißspornig",
+     "\\bunbedacht"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\b(?:tackles?|duels?|overtredingen|fouls?) (?:\\w+ )?(?:onbesuisd|onbezonnen|te hard|roekeloos|hard|ruw|onnodig|overdreven|laat|te laat|zwaar|wild)",
+     "\\bveel overtredingen",
+     "\\bmaakt veel (?:overtredingen|fouten)",
+     "\\bgele kaarten",
+     "\\boverdreven (?:fysiek|agressie|hard)",
+     "\\bruw spel",
+     "\\bte fel",
+     "\\bte vurig"
+    ],
+    "z": [
+     "\\bonbesuisd",
+     "\\bonbezonnen",
+     "\\broekeloos",
+     "\\bondisciplin\\w+",
+     "\\bheetgebakerd",
+     "\\binstormen"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\b(?:müdahale|faul|sert)\\w* (?:\\w+ )?(?:sert|acele|düşüncesiz|gereksiz|geç|aşırı|ölçüsüz|tehlikeli|kontrolsüz|hırçın|hatalı)",
+     "\\bacele\\w* müdahale",
+     "\\bfazla faul",
+     "\\bkart gör",
+     "\\bsarı kart",
+     "\\bsert oyun",
+     "\\bsert müdahale",
+     "\\bfaul yap"
+    ],
+    "z": [
+     "\\bdisiplinsiz",
+     "\\bkontrolsüz",
+     "\\bhırçın",
+     "\\bkaba",
+     "\\batılıp"
+    ]
+   }
+  },
+  "runsWithBall": {
+   "en": {
+    "a": [
+     "\\b(?:carr(?:y|ies|ying)|drives?|driving|runs?|running|dribbles?|dribbling|bursts?|bursting|surges?|surging|marches?|marching|powers?|powering|glides?|gliding|charges?|charging) (?:with )?(?:the )?(?:ball )?(?:forward|upfield|up the (?:pitch|field)|through (?:the )?midfield|from (?:deep|midfield|the back)|over (?:long )?distances?|into (?:space|the (?:final third|opposition half|box|area)))",
+     "\\bball[- ]carr(?:y|ier|ying)",
+     "\\bcarr(?:y|ies|ying) the ball\\b",
+     "\\bruns? (?:with|at) the ball",
+     "\\bdrives? (?:forward|the team|his team)",
+     "\\bprogressive (?:runs?|carr\\w+|dribbl\\w+)",
+     "\\bforward runs? with the ball",
+     "\\bconducting the ball",
+     "\\bsurging runs?",
+     "\\bpowerful runs?",
+     "\\bpowerful dribbl\\w+",
+     "\\bmazy runs?",
+     "\\bdriving runs?",
+     "\\bdribbling runs?",
+     "\\bhis (?:driving|powerful|surging|dribbling|bursting) runs?",
+     "\\blong (?:dribbl\\w+|runs?)",
+     "\\bcarry (?:the ball)?"
+    ],
+    "z": [
+     "\\bdribbl\\w+ (?:runs?|forward)"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\b(?:conduzion\\w+|conduce|condurre|portare|porta|palleggia|avanza|avanzare|sfonda|sfondare|progredisce|progredire|galoppa|galoppare|trascina|trascinare|spinge|corre|correre|percorre|percorrere) (?:\\w+ )?(?:(?:la )?palla|il pallone) (?:\\w+ )?(?:in avanti|palla al piede|per metri|da (?:solo|dietro|centrocampo)|fino|verso|attraverso)",
+     "\\bpalla al piede",
+     "\\bconduzione (?:di )?palla",
+     "\\b(?:progressione|progressioni|percussione|percussioni|accelerazione palla al piede|cavalcate?|cavalcata|strappo|strappi)\\b",
+     "\\bavanza palla al piede",
+     "\\bpalla (?:incollata )?al piede",
+     "\\bportare palla",
+     "\\bporta palla",
+     "\\bportatore di palla",
+     "\\bfa(?:re)? (?:salire|avanzare) (?:la )?squadra",
+     "\\bavanzare palla al piede",
+     "\\bcorsa palla al piede",
+     "\\bforza fisica.{0,30}palla al piede"
+    ],
+    "z": [
+     "\\bconduzione\\b",
+     "\\bsfondamento",
+     "\\bsfonda\\w*",
+     "\\bpercuotere",
+     "\\bpercussion\\w+",
+     "\\bgalopp\\w+"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\b(?:conduce|conducir|lleva|llevar|avanza|avanzar|progresa|progresar|arrastra|arrastrar|corre|correr) (?:\\w+ )?(?:el )?(?:bal[óo]n|pelota)\\b",
+     "\\bbal[óo]n (?:pegado|controlado|dominado) al pie",
+     "\\b(?:carreras?|progresiones?|arrancadas?|galopadas?|cabalgadas?) (?:con (?:el )?bal[óo]n|con la pelota|desde (?:atr[áa]s|el medio|el mediocampo))",
+     "\\bprogresi[óo]n (?:con bal[óo]n|desde)",
+     "\\bconducir el bal[óo]n",
+     "\\bllevar el bal[óo]n",
+     "\\bpotente (?:conducci[óo]n|carrera)",
+     "\\bcarrera con (?:el )?bal[óo]n",
+     "\\bcon el bal[óo]n pegado",
+     "\\bcorre con el bal[óo]n"
+    ],
+    "z": [
+     "\\bconducci[óo]n(?:es)?",
+     "\\barrancadas?",
+     "\\bgalopar",
+     "\\bgalopa",
+     "\\bacarrear"
+    ]
+   },
+   "fr": {
+    "a": [
+     "\\b(?:conduit|conduire|porte|porter|avance|avancer|progresse|progresser|traverse|traverser|perce|percer|d[ée]borde|d[ée]border|transperce|transpercer) (?:\\w+ )?(?:le )?(?:ballon|balle)\\b",
+     "\\bconduites? de balle",
+     "\\bporteur de balle",
+     "\\b(?:percussion|percussions|cavalcades?|progressions?|chevauch[ée]es|courses?|raids?|slaloms?) (?:\\w+ )?(?:avec le ballon|balle au pied|ballon au pied|depuis|de la d[ée]fense|du milieu)",
+     "\\bballe au pied",
+     "\\bballon au pied",
+     "\\bconduite de balle",
+     "\\bprogress\\w+ (?:avec|ballon|balle)",
+     "\\bcourse balle au pied",
+     "\\bporter le ballon",
+     "\\bporter la balle",
+     "\\bfaire avancer l[\\'’]équipe",
+     "\\bpuissan\\w+ (?:conduite|course)"
+    ],
+    "z": [
+     "\\bcavalcade\\w*",
+     "\\bpercussion\\w*",
+     "\\braids?\\b",
+     "\\bperforations?",
+     "\\bperfore"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\b(?:conduz|conduzir|leva|levar|avan[çc]a|avan[çc]ar|progride|progredir|arrasta|arrastar|corre|correr|carrega|carregar) (?:\\w+ )?(?:a )?bola\\b",
+     "\\bconduç[ãa]o (?:de|da) bola",
+     "\\bbola (?:colada|dominada|controlada) (?:ao|no) p[ée]",
+     "\\bprogress(?:[ãa]o|[õo]es) (?:com a bola|desde|pelo meio)",
+     "\\b(?:arrancadas?|cavalgadas?|galopadas?|corridas?) (?:com a bola|desde|da defesa)",
+     "\\bbola nos p[ée]s",
+     "\\bcondu(?:z|zir) a bola",
+     "\\blevar a bola",
+     "\\bcarregar a bola",
+     "\\bcorre com a bola",
+     "\\bavan[çc]a com a bola",
+     "\\bcom a bola dominada"
+    ],
+    "z": [
+     "\\bconduç[ãa]o",
+     "\\barrancadas?",
+     "\\bcavalgadas?",
+     "\\bgalopadas?"
+    ]
+   },
+   "de": {
+    "a": [
+     "\\b(?:f[üu]hrt|f[üu]hren|tr[äa]gt|tragen|treibt|treiben|trägt|trägt|dribbelt|dribbeln|geht|gehen|l[äa]uft|laufen|st[öo]ßt|st[öo]ßen) (?:\\w+ )?(?:den )?Ball (?:\\w+ )?(?:nach vorn|nach vorne|\\w+ Meter|aus der Tiefe|aus dem Mittelfeld|durch das Mittelfeld|durchs Mittelfeld|in die Spitze|bis|vor)",
+     "\\bBall(?:mitnahme| am Fuß)",
+     "\\bmit dem Ball (?:am Fuß|nach vorn|nach vorne|durch das Mittelfeld|aus der Tiefe|\\w+ Meter)",
+     "\\bDribbl\\w+ (?:nach vorn|aus der Tiefe|durch das Mittelfeld)",
+     "\\bBall (?:nach vorn|nach vorne) (?:tragen|treiben|führen)",
+     "\\bnach vorn tragen",
+     "\\bdynamische(?:n|r)? Vorst[öo]ße"
+    ],
+    "z": [
+     "\\bBallf[üu]hrung",
+     "\\bBallmitnahme",
+     "\\bBallvortrag",
+     "\\bBallvortr[äa]ge",
+     "\\bBalltreiber",
+     "\\bballf[üu]hrend",
+     "\\bBallf[üu]hrer",
+     "\\bantreiber",
+     "\\bTempodribbling",
+     "\\bdurchbruch",
+     "\\bsolol[äa]ufe",
+     "\\bsolol[äa]ufen"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\b(?:voert|voeren|draagt|dragen|dribbelt|dribbelen|loopt|lopen|brengt|brengen|neemt|nemen|rijdt|rijden) (?:\\w+ )?(?:de )?bal (?:\\w+ )?(?:naar voren|vooruit|met zich mee|mee|door het midden|door het middenveld|over (?:lange )?afstand|vanuit de diepte|vanuit het middenveld|vanuit de verdediging)",
+     "\\bballen? (?:aan de voet|aan zijn voet)",
+     "\\bbal(?: naar voren)? (?:dragen|brengen|voeren)",
+     "\\blange (?:dribbels?|loopacties|slalom\\w*|runs)",
+     "\\bbal aan de voet",
+     "\\bmet de bal aan de voet",
+     "\\bindrukwekkende (?:dribbels|solo\\w*)",
+     "\\bdribbel\\w* (?:naar voren|vanuit)",
+     "\\bkrachtig(?:e)? (?:dribbel|loopacties|run)"
+    ],
+    "z": [
+     "\\bbalvoering",
+     "\\bbaldrager",
+     "\\bdoorbraken?",
+     "\\bdoorbreken\\b",
+     "\\bdoorbreekt",
+     "\\bsolo\\w*",
+     "\\bsolodribbel"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\b(?:topu|top) (?:ile )?(?:ileri|ileriye|ileri doğru|uzun|çok)? ?(?:taşı|götür|sür|çık|ilerle|koş)",
+     "\\btopla (?:ileri|ilerle|koş|çık|atılım|hareket)",
+     "\\btop sürme",
+     "\\btopu taşı",
+     "\\btopla birlikte",
+     "\\btopla koş",
+     "\\btopla çık",
+     "\\btopla ilerle",
+     "\\bsüratli (?:koşu|atılım)",
+     "\\btopu ileri taşı",
+     "\\bgüçlü koşu",
+     "\\bdripling yap\\w* ileri",
+     "\\buzun koşu"
+    ],
+    "z": [
+     "\\batılımlar?",
+     "\\btaşıyıcı"
+    ]
+   }
+  },
+  "playsSimple": {
+   "en": {
+    "a": [
+     "\\bplays? (?:a )?(?:simple|safe|basic)\\b",
+     "\\bsimple (?:and (?:effective|tidy|safe) )?(?:passing|passes|game|style|play|football|distribution)",
+     "\\b(?:safe|tidy|neat|short|economical|efficient|uncomplicated|unfussy|low-risk|no-frills|basic) (?:passes|passing|game|style|play|football|distribution|ball|player)",
+     "\\bkeeps? (?:it|things|the game) simple",
+     "\\bkeeps? (?:the ball )?moving",
+     "\\bdoes(?:n[\\'’]t| not) (?:take|try) (?:any )?risks?",
+     "\\bwithout (?:taking )?risks?",
+     "\\brarely (?:tries|attempts|takes) (?:risks?|anything|difficult)",
+     "\\bavoid(?:s|ing)? (?:risks?|difficult|unnecessary)",
+     "\\bpass(?:es|ing)? (?:safe|short|simple)(?:ly)?",
+     "\\bbasics? (?:well|right|first)",
+     "\\bdoing the simple things"
+    ],
+    "z": [
+     "\\brisk-averse",
+     "\\bno-nonsense",
+     "\\bunfussy",
+     "\\buncomplicated",
+     "\\bsimplicity"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\b(?:gioco|giocate|giocatore|calcio|stile|passaggi|passaggio|stile di gioco|giocatore) (?:\\w+ )?(?:semplice|essenziale|lineare|pulito|ordinato|sicuro|senza fronzoli|poco spettacolare|elementare|concreto|razionale|di (?:prima|poco) rischio)",
+     "\\bsenza (?:fronzoli|rischi|(?:troppi )?(?:giri|complicazioni|ricami|fronzoli))",
+     "\\bpoco (?:incline|propenso) (?:al|ai) (?:rischio|rischi|virtuosismi|fronzoli)",
+     "\\bgioca (?:semplice|sicuro|facile)",
+     "\\bpassaggi? (?:semplici|sicuri|corti|puliti|essenziali)",
+     "\\bpulizia (?:tecnica|di gioco)",
+     "\\bmai (?:complicare|complicato|banale)",
+     "\\bevita (?:i |il )?(?:rischi|rischio|virtuosismi)",
+     "\\bpasso dopo passo"
+    ],
+    "z": [
+     "\\bsemplicit[àa]",
+     "\\bsemplificare",
+     "\\bsemplifica",
+     "\\bpulito\\b",
+     "\\bessenzialit[àa]",
+     "\\bessenziale\\b",
+     "\\blineare\\b",
+     "\\bordinato\\b"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\b(?:juego|jugador|f[úu]tbol|estilo|pases?|toque) (?:\\w+ )?(?:sencillo|simple|seguro|limpio|ordenado|sobrio|austero|b[áa]sico|elemental|sin riesgos|sin complicaciones|racional|pragm[áa]tico|sin adornos)",
+     "\\bjuega (?:sencillo|simple|seguro|f[áa]cil)",
+     "\\bsin (?:riesgos?|adornos|complicaciones|florituras|alardes)",
+     "\\bpoco (?:dado|propenso) (?:al riesgo|a los riesgos|a florituras)",
+     "\\bpases? (?:sencillos|simples|seguros|cortos|limpios)",
+     "\\bevita (?:los )?(?:riesgos|riesgo|florituras|complicaciones)",
+     "\\blimpieza (?:t[ée]cnica|en el juego)",
+     "\\bsin dar(?:se)? (?:muchas )?vueltas"
+    ],
+    "z": [
+     "\\bsencillez",
+     "\\bsimplicidad",
+     "\\bsobriedad"
+    ]
+   },
+   "fr": {
+    "a": [
+     "\\b(?:jeu|joueur|football|style|passes?|touche) (?:\\w+ )?(?:simple|s[ûu]r|propre|ordonn[ée]|sobre|basique|[ée]l[ée]mentaire|sans risque|sans fioritures|rationnel|pragmatique|[ée]pur[ée]|efficace et simple)",
+     "\\bjoue (?:simple|s[ûu]r|facile)",
+     "\\bsans (?:risque|fioritures|chichis|fantaisie|prise de risque|artifices|complication)",
+     "\\bpeu enclin (?:[àa]|au) (?:prendre des risques|risque|fioritures)",
+     "\\bpasses? (?:simples|s[ûu]res|courtes|propres|faciles)",
+     "\\b[ée]vite (?:les )?(?:risques|risque|fioritures|complications)",
+     "\\bsimple et efficace",
+     "\\bne prend pas de risques",
+     "\\bn[\\'’]essaie pas",
+     "\\bjeu [ée]pur[ée]",
+     "\\bsans prise de risque"
+    ],
+    "z": [
+     "\\bsimplicit[ée]",
+     "\\bsobri[ée]t[ée]"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\b(?:jogo|jogador|futebol|estilo|passes?|toque) (?:\\w+ )?(?:simples|seguro|limpo|organizado|sóbrio|b[áa]sico|elementar|sem riscos|sem complica[çc][õo]es|racional|pragm[áa]tico|sem floreios)",
+     "\\bjoga (?:simples|seguro|f[áa]cil)",
+     "\\bsem (?:riscos?|floreios|complica[çc][õo]es|firulas|invenções|inventar)",
+     "\\bpouco (?:dado|propenso) (?:ao|a) (?:risco|riscos|floreios)",
+     "\\bpasses? (?:simples|seguros|curtos|limpos|f[áa]ceis)",
+     "\\bevita (?:os )?(?:riscos|risco|floreios|complica[çc][õo]es)",
+     "\\bn[ãa]o (?:arrisca|complica|faz firula)",
+     "\\bjogo simples",
+     "\\bsimples e eficaz"
+    ],
+    "z": [
+     "\\bsimplicidade",
+     "\\bsobriedade"
+    ]
+   },
+   "de": {
+    "a": [
+     "\\b(?:einfach(?:e|es|er|en)?|schlicht(?:e|es|er|en)?|sicher(?:e|es|er|en)?|unkompliziert(?:e|es|er|en)?|nüchtern(?:e|es|er|en)?|pragmatisch(?:e|es|er|en)?|risikolos(?:e|es|er|en)?|ohne Schnörkel|schnörkellos) (?:\\w+ )?(?:Spiel|Spielweise|Passspiel|P[äa]sse|Pass|Spielstil|Fußball|Spieler|Stil|Aufbauspiel|Art)",
+     "\\bspielt (?:einfach|sicher|schlicht|unkompliziert|pragmatisch|nüchtern)",
+     "\\bohne (?:Risiko|Schnörkel|Schnickschnack|Firlefanz|Spielereien)",
+     "\\bscheut (?:das )?Risiko",
+     "\\bkein Risiko",
+     "\\bsolide(?:s|r|n)? (?:Passspiel|P[äa]sse|Pass)",
+     "\\bvermeidet (?:Risiko|unnötige|riskante)",
+     "\\bsicheres Passspiel"
+    ],
+    "z": [
+     "\\bEinfachheit",
+     "\\bschlichtheit",
+     "\\bschnörkellos",
+     "\\bunauff[äa]llig",
+     "\\bkurzp[äa]sse",
+     "\\bKurzpassspiel",
+     "\\bnüchtern"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\b(?:eenvoudig(?:e)?|simpel(?:e)?|veilig(?:e)?|ongecompliceerd(?:e)?|sober(?:e)?|nuchter(?:e)?|pragmatisch(?:e)?|risicoloos|risicoloze|zonder (?:risico|franje|fratsen)) (?:\\w+ )?(?:spel|speelstijl|passes?|pass|voetbal|speler|stijl|opbouw)",
+     "\\bspeelt (?:eenvoudig|simpel|veilig|ongecompliceerd|pragmatisch|nuchter)",
+     "\\bzonder (?:risico|franje|fratsen|opsmuk|poespas)",
+     "\\bgeen risico",
+     "\\bmijdt (?:het )?(?:risico|risico\\'s|onnodige)",
+     "\\bveilige (?:passes|pass|spel)",
+     "\\bkorte passes",
+     "\\bniet te veel risico",
+     "\\bgeen (?:fratsen|poespas)"
+    ],
+    "z": [
+     "\\beenvoud",
+     "\\bsimpliciteit",
+     "\\bnuchter\\w*",
+     "\\bsober\\w*"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\b(?:basit|sade|güvenli|temiz|düzenli|sakin|pragmatik|riskli olmayan|risksiz|gösterişsiz|kısa|sağlam) (?:\\w+ )?(?:oyun|pas|oyuncu|futbol|tarz|stil|dağıtım|oynar)",
+     "\\bbasit (?:oyna|oynar|pas|futbol)",
+     "\\bsade (?:oyna|oynar|pas|futbol)",
+     "\\bgüvenli (?:oyna|oynar|pas|futbol)",
+     "\\brisk(?:e)? (?:girmez|almaz|almadan)",
+     "\\bbasit pas",
+     "\\bkısa pas",
+     "\\bgereksiz risk"
+    ],
+    "z": [
+     "\\bgösterişsiz",
+     "\\bbasitlik",
+     "\\bsadelik",
+     "\\brisksiz"
+    ]
+   }
+  },
+  "crossesEarly": {
+   "en": {
+    "a": [
+     "\\b(?:cross(?:es|ing)?|deliver(?:s|ing)?) (?:the ball |early |from deep|from (?:a )?(?:deep|wide|distance))",
+     "\\bearly cross(?:es|ing)?",
+     "\\bcross(?:es|ing)? (?:early|from deep|before|at (?:every|any) opportunity|whenever|frequently|often|regularly|constantly)",
+     "\\bdelivers? (?:early|crosses? (?:from|early|at))",
+     "\\bcross(?:es|ing)? at (?:every|any|the first) (?:opportunity|chance)",
+     "\\bwhipp(?:s|ed|ing)? (?:in )?crosses",
+     "\\bswing(?:s|ing)? in crosses",
+     "\\bexcellent cross(?:er|ing)\\b",
+     "\\bcrosses? (?:with|from) (?:both|either) (?:foot|feet)",
+     "\\bwithout (?:going|reaching) (?:to )?the by-?line",
+     "\\bcrosses? (?:the ball )?into the box",
+     "\\bfloat(?:s|ing)? (?:in )?crosses",
+     "\\bcross(?:es)? from (?:wide|the flank|out wide|deeper positions|deeper)",
+     "\\bfrom (?:a )?deeper (?:position|area)"
+    ],
+    "z": [
+     "\\bcross(?:er|ers)\\b"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\bcross (?:\\w+ )?(?:dal fondo|dalla trequarti|precisi|tesi|in area|dalla fascia|dalla linea laterale)",
+     "\\b(?:traversoni|traversone|cross|traversoni|palloni) (?:\\w+ )?(?:in area|dal fondo|dalla trequarti|dalla fascia|dalla linea laterale|dalla sinistra|dalla destra|precisi|tesi|calibrati|morbidi|a rientrare|a uscire|a giro|rasoterra|radenti)",
+     "\\bspecialista del cross",
+     "\\bcrossare in area",
+     "\\bservizi? (?:per le punte|in area|ai compagni)",
+     "\\bcross dal fondo",
+     "\\bcross da lontano",
+     "\\bcrossare subito",
+     "\\bcrossa subito",
+     "\\bcrossa di prima",
+     "\\bcrossa a ripetizione",
+     "\\bcrossa spesso",
+     "\\bcrossare spesso",
+     "\\bcrossa non appena",
+     "\\bcrossa appena"
+    ],
+    "z": [
+     "\\bcrossare",
+     "\\btraversoni\\b",
+     "\\btraversone\\b",
+     "\\bcrossatore"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\bcentros? (?:\\w+ )?(?:desde (?:lejos|atr[áa]s|el fondo|la banda|fuera del [áa]rea|la derecha|la izquierda)|al [áa]rea|precisos|tensos|templados|medidos|constantes|continuos|frecuentes|r[áa]pidos|tempranos|desde (?:posiciones )?(?:retrasadas|alejadas))",
+     "\\bcentra(?:r)? (?:\\w+ )?(?:desde lejos|al [áa]rea|constantemente|continuamente|con frecuencia|a menudo|pronto|temprano|siempre|r[áa]pido|bien|mucho|con ambas piernas|con las dos piernas|con ambos pies|desde la banda|sin llegar a la l[ií]nea de fondo|sin llegar al fondo)",
+     "\\bespecialista (?:del|en) centro",
+     "\\bbuen centrador",
+     "\\bcentros templados",
+     "\\bcentra(?:r)? al primer toque",
+     "\\bcentros? al primer toque",
+     "\\bcentros? r[áa]pidos",
+     "\\bcentra con ambas",
+     "\\bcentrar (?:en cuanto|apenas|tan pronto)",
+     "\\bcentra (?:en cuanto|apenas|tan pronto)",
+     "\\bcentra desde (?:la media distancia|lejos|el medio|atr[áa]s)"
+    ],
+    "z": [
+     "\\bcentros\\b",
+     "\\bcentrador"
+    ]
+   },
+   "fr": {
+    "a": [
+     "\\bcentres? (?:\\w+ )?(?:depuis (?:loin|l[\\'’]arri[èe]re|le c[ôo]t[ée]|la ligne|l[\\'’]aile)|dans la surface|pr[ée]cis|tendus|mesur[ée]s|constants|fr[ée]quents|rapides|pr[ée]coces|[àa] hauteur|en retrait|lointains)",
+     "\\bcentre(?:r)? (?:\\w+ )?(?:de loin|dans la surface|constamment|continuellement|fr[ée]quemment|souvent|t[ôo]t|rapidement|bien|beaucoup|des deux pieds|des deux jambes|depuis la ligne|sans atteindre la ligne de fond)",
+     "\\bsp[ée]cialiste du centre",
+     "\\bbon centreur",
+     "\\bcentres? (?:[àa] la vol[ée]e|au premier poteau|au second poteau|en retrait)",
+     "\\bcentre(?:r)? (?:d[èe]s que|aussit[ôo]t|d[èe]s qu[\\'’]il|d[èe]s qu[\\'’]elle|chaque fois)",
+     "\\bcentre (?:d[èe]s que|chaque fois|souvent|rapidement|tr[èe]s t[ôo]t|de loin|de plus loin)"
+    ],
+    "z": [
+     "\\bcentres\\b",
+     "\\bcentreur"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\bcruzamentos? (?:\\w+ )?(?:de (?:longe|tr[áa]s|fundo|fora)|na [áa]rea|precisos|tensos|medidos|constantes|frequentes|r[áa]pidos|precoces|antecipados|do lado|desde a linha)",
+     "\\bcruza(?:r)? (?:\\w+ )?(?:de longe|na [áa]rea|constantemente|continuamente|frequentemente|com frequ[êe]ncia|cedo|rapidamente|bem|muito|com os dois p[ée]s|com ambos os p[ée]s|sem chegar [àa] linha de fundo|assim que|sempre que)",
+     "\\bespecialista em cruzamentos",
+     "\\bbom cruzador",
+     "\\bcruza (?:de primeira|logo|assim que|sempre que|quando)",
+     "\\bcruzar (?:de primeira|logo|assim que|sempre que|quando)"
+    ],
+    "z": [
+     "\\bcruzamentos\\b",
+     "\\bcruzamento\\b",
+     "\\bcruzador",
+     "\\bcruza\\b",
+     "\\bcruzar\\b"
+    ]
+   },
+   "de": {
+    "a": [
+     "\\bFlanken? (?:\\w+ )?(?:aus (?:dem Halbfeld|der Tiefe|der Distanz|dem Lauf)|in den Strafraum|pr[äa]zise|scharf|gef[äa]hrlich|konstant|h[äa]ufig|fr[üu]h|schnell|von der Seite|aus der zweiten Reihe)",
+     "\\bflankt (?:\\w+ )?(?:aus der Tiefe|in den Strafraum|h[äa]ufig|oft|fr[üu]h|schnell|sofort|gleich|direkt|konstant|regelm[äa]ßig|immer wieder|bei jeder Gelegenheit)",
+     "\\bbei jeder Gelegenheit",
+     "\\bdirekt flank",
+     "\\bFlanken aus dem Halbfeld",
+     "\\bFlanken von (?:der|rechts|links)",
+     "\\bFlanken fr[üu]h"
+    ],
+    "z": [
+     "\\bFlanken\\b",
+     "\\bFlanke\\b",
+     "\\bflanken\\b",
+     "\\bflanker\\w*",
+     "\\bFlankengeber",
+     "\\bFlankenspezialist",
+     "\\bflankenstark",
+     "\\bFlankenschlagen",
+     "\\bFlankenqualit[äa]t",
+     "\\bFlankenl[äa]ufe",
+     "\\bflankt\\b",
+     "\\bFlankenbälle"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\b(?:voorzetten?|voorzet) (?:\\w+ )?(?:van (?:ver|diep|achter|opzij|de zijkant|de zijlijn|buiten)|in de (?:zestien|box)|precies|strak|gevaarlijk|constant|veelvuldig|vroeg|snel|vanaf)",
+     "\\bzet(?:ten)? (?:\\w+ )?(?:voor|vroeg voor|snel voor|veel voor|vaak voor|direct voor|constant voor|vanuit de diepte voor|bij elke gelegenheid voor)",
+     "\\bgoede voorzetten",
+     "\\bvoorzetten? (?:geven|leveren|verzorgen|afleveren)",
+     "\\bgeeft (?:veel )?voorzetten",
+     "\\bvroege voorzetten",
+     "\\bvoorzetten? (?:vanuit|vanaf) (?:de diepte|ver|achter|het middenveld)",
+     "\\bzet(?:t)? voor\\b",
+     "\\bvoor te zetten"
+    ],
+    "z": [
+     "\\bvoorzetten\\b",
+     "\\bvoorzet\\b",
+     "\\bvoorzetter",
+     "\\bvoorzetspecialist",
+     "\\bvoorzettend"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\b(?:orta|ortalar|ortalama) (?:\\w+ )?(?:açar|açma|yap|yapar|yapma|at|atar|atma|kullan|kullanır|kullanma|çok|sık|erken|hızlı|uzaktan|derinden|geriden|kanattan|çizgiden|iki ayağıyla|iki ayakla|her fırsatta)",
+     "\\borta\\b.{0,20}\\b(?:aç|yap|at|kullan)",
+     "\\borta (?:açma|yapma|atma|kalitesi|yeteneği|becerisi|uzmanı)",
+     "\\berken orta",
+     "\\bsık sık orta",
+     "\\bçok orta",
+     "\\bhızlı orta",
+     "\\buzaktan orta",
+     "\\bgeriden orta",
+     "\\bkanattan orta",
+     "\\bçizgiye inmeden orta",
+     "\\bher fırsatta orta",
+     "\\borta yapar",
+     "\\borta açar",
+     "\\borta atar"
+    ],
+    "z": [
+     "\\bortalar\\b",
+     "\\bortacı"
+    ]
+   }
+  },
+  "attacksAerial": {
+   "en": {
+    "a": [
+     "\\baerial (?:threat|presence|ability|duels?|dominance|prowess|strength|power|danger|force)",
+     "\\b(?:strong|good|excellent|powerful|dangerous|accurate|great) (?:in the air|header of the ball|heading ability|at heading)",
+     "\\bheading (?:ability|prowess|skills?|power)",
+     "\\bheaders? (?:of the ball)?\\b",
+     "\\bwins? (?:most )?aerial",
+     "\\bin the air\\b",
+     "\\bat set pieces.{0,40}\\bheader",
+     "\\bheads? (?:the ball|home|in)",
+     "\\bthreat (?:from|at) (?:set pieces|corners)"
+    ],
+    "z": []
+   },
+   "it": {
+    "a": [
+     "\\bpotente di testa",
+     "\\bforte di testa",
+     "\\bpericoloso (?:di|nel gioco aereo|sulle palle alte)",
+     "\\bdominio (?:aereo|nel gioco aereo|dell[\\'’]area)",
+     "\\bpalle (?:alte|aeree)",
+     "\\bdominante (?:nel gioco aereo|di testa)",
+     "\\bimpatto aereo",
+     "\\bsul piano aereo"
+    ],
+    "z": []
+   },
+   "es": {
+    "a": [
+     "\\b(?:juego a[ée]reo|remate de cabeza|cabezazos?|de cabeza|dominio a[ée]reo|presencia a[ée]rea|potencia a[ée]rea|fuerte (?:de|por) arriba|por alto|poder a[ée]reo)",
+     "\\bfuerte en el juego a[ée]reo",
+     "\\bdominante (?:por alto|en el aire)"
+    ],
+    "z": []
+   },
+   "fr": {
+    "a": [
+     "\\b(?:jeu a[ée]rien|jeu de t[êe]te|de la t[êe]te|duels? a[ée]riens?|domination a[ée]rienne|pr[ée]sence a[ée]rienne|puissance a[ée]rienne|dans les airs|force a[ée]rienne|dominant dans les airs|jeu de t[êe]te)",
+     "\\bt[êe]te\\b.{0,25}\\b(?:puissant|dominant|redoutable|efficace|pr[ée]cis)"
+    ],
+    "z": []
+   },
+   "pt": {
+    "a": [
+     "\\b(?:jogo a[ée]reo|cabeceio|cabeceador|de cabeça|dom[ií]nio a[ée]reo|presen[çc]a a[ée]rea|pot[êe]ncia a[ée]rea|for[çc]a a[ée]rea|pelo alto|no alto|bola a[ée]rea)",
+     "\\bforte (?:no jogo a[ée]reo|de cabeça|pelo alto)"
+    ],
+    "z": []
+   },
+   "de": {
+    "a": [
+     "\\b(?:Kopfballst[äa]rke|Kopfballspiel|kopfballstark|Luftduell\\w*|Luftkampf|Kopfball\\w*|Luftst[äa]rke|luftst[äa]rk|Lufthoheit|Heading|Spiel in der Luft|Luftspiel|im Luftkampf)",
+     "\\bstark in der Luft"
+    ],
+    "z": []
+   },
+   "nl": {
+    "a": [
+     "\\b(?:kopbal\\w*|luchtduel\\w*|luchtmacht|luchtsterk|koppen|speelt (?:sterk )?in de lucht|in de lucht|luchtkracht|koppend)",
+     "\\bsterk in de lucht"
+    ],
+    "z": [
+     "\\bkopbalsterk"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\bkafa vuruş\\w*",
+     "\\bhavada (?:güçlü|etkili|baskın|üstün)"
+    ],
+    "z": []
+   }
+  },
+  "triesTricks": {
+   "en": {
+    "a": [
+     "\\bflair player"
+    ],
+    "z": [
+     "\\bflamboyant",
+     "\\bunorthodox",
+     "\\bmagic"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\bfa(?:re)? (?:dei )?numeri"
+    ],
+    "z": []
+   },
+   "es": {
+    "a": [],
+    "z": []
+   },
+   "fr": {
+    "a": [
+     "\\b(?:passements? de jambes?|petits? ponts?|talonnades?|roulette|r[ée]verse|rabona|aile de pigeon|[ée]lastico|geste technique|gestes techniques|fantaisie|fioritures?|virtuos\\w*|spectaculaire|artiste|showman|dribbles? (?:spectaculaires?|chaloup[ée]s?)|feintes?|[ée]clat|flair|tours? de magie|[ée]l[ée]gance|jeu spectaculaire|dribble de fantaisie)"
+    ],
+    "z": []
+   },
+   "pt": {
+    "a": [],
+    "z": []
+   },
+   "de": {
+    "a": [],
+    "z": [
+     "\\b(?:Übersteiger|Tunnel|Hackentrick|Hacke|Rabona|Elastico|Showeinlagen?|Showman|Zauberer|Zaubertricks?|Tricks?|Trickser|Dribbelk[üu]nstler|K[üu]nstler|Spielerei\\w*|Schlenzer|Finten?|Kunstst[üu]ck\\w*|Verspieltheit|verspielt|spektakul[äa]r\\w*|Flair|Genie|Kabinettst[üu]ck\\w*)"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\b(?:beentjesvlucht|panna|tunnel(?:tje)?|hakje|rabona|elastico|trucs?|trucjes|kunstjes?|fratsen|showelement\\w*|show\\w*|flair|virtuoos|virtuoze|spectaculair\\w*|schijnbewegingen?|kunstenaar|goochelaar|goocheltrucs?|creatief spel|verrassende acties|verrassend)"
+    ],
+    "z": []
+   },
+   "tr": {
+    "a": [],
+    "z": []
+   }
+  },
+  "placesShots": {
+   "en": {
+    "a": [
+     "\\bplac(?:e|es|ed|ing) (?:the )?(?:ball|shots?|finish(?:es)?|efforts?)",
+     "\\bplaced (?:shots?|finish(?:es)?|efforts?)",
+     "\\bcurl(?:s|ed|ing)? (?:the )?(?:ball|shots?|finish(?:es)?|efforts?)",
+     "\\bcurled (?:shots?|finish(?:es)?|efforts?)",
+     "\\bprecision (?:shots?|finish(?:es)?|shooting|striking)",
+     "\\bpicks? (?:his|the) (?:spot|corner)",
+     "\\bfinesse (?:shots?|finish(?:es)?|goals?)",
+     "\\bcool (?:finish|finisher)",
+     "\\bcalm (?:finish|finisher)",
+     "\\bcomposed (?:finish|finisher)",
+     "\\bbottom corner",
+     "\\bfar post"
+    ],
+    "z": [
+     "\\bpin-?point\\b"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\b(?:tiro|tiri|conclusione|conclusioni|finalizzazione|finalizzazioni|tocco) (?:\\w+ )?(?:piazzat\\w+|a giro|di precisione|di piatto|di destro|di sinistro|preciso|precisi|angolat\\w+|chirurgic\\w+|fredd\\w+|rasoterra)",
+     "\\ba giro\\b",
+     "\\bprecisione (?:nel|nei|nelle|negli) (?:tiro|tiri|conclusion\\w+|finalizz\\w+)",
+     "\\bangolo (?:basso|alto|lontano)",
+     "\\bfreddezza (?:sottoporta|davanti|nella finalizzazione)",
+     "\\bfreddo (?:sottoporta|davanti)",
+     "\\bdi piatto",
+     "\\bpalo lontano"
+    ],
+    "z": [
+     "\\bchirurgic\\w+",
+     "\\bsottoporta"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\b(?:tiros?|disparos?|remates?|definici[óo]n|definiciones) (?:\\w+ )?(?:colocad\\w+|colocados?|a (?:media )?altura|ras de suelo|rasos?|c[óo]modos?|precisos?|templad\\w+|con (?:efecto|rosca)|de rosca|con el interior|al palo|cruzados?|c[ru]uzados?|al [áa]ngulo)",
+     "\\bcoloca(?:r)? (?:el )?bal[óo]n",
+     "\\bprecisi[óo]n (?:en|de) (?:el|los|la|las) (?:tiros?|disparos?|remates?|definiciones?)",
+     "\\bde rosca",
+     "\\bcon rosca",
+     "\\bpalo largo",
+     "\\bal [áa]ngulo",
+     "\\bfr[ií]a (?:definici[óo]n|ante)",
+     "\\bsangre fr[ií]a"
+    ],
+    "z": [
+     "\\bcolocaci[óo]n",
+     "\\bcolocad\\w+",
+     "\\bc[ló]inico",
+     "\\bcl[íi]nico"
+    ]
+   },
+   "fr": {
+    "a": [
+     "\\b(?:frappes?|tirs?|finitions?|conclusions?) (?:\\w+ )?(?:plac[ée]e?s?|enroul[ée]e?s?|pr[ée]cise?s?|[àa] ras de terre|ras du sol|crois[ée]e?s?|en finesse|lov[ée]e?s?|millim[ée]tr[ée]e?s?|chirurgical\\w*|soign[ée]e?s?|calme|froide?s?)",
+     "\\ben finesse",
+     "\\bpr[ée]cision (?:dans|de) (?:ses )?(?:frappes|tirs|finitions)",
+     "\\bpoteau (?:oppos[ée]|lointain)",
+     "\\bbout du pied"
+    ],
+    "z": [
+     "\\bplac[ée]e?s?\\b",
+     "\\benroul[ée]e?s?\\b",
+     "\\bsang-froid",
+     "\\bclinique",
+     "\\bchirurgical\\w*"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\b(?:chutes?|finaliza[çc][õo]es?|finaliza[çc][ãa]o|remates?|conclus[õo]es?) (?:\\w+ )?(?:colocad\\w+|colocados?|com efeito|de efeito|r[áa]steiros?|rasteiros?|precis\\w+|cruzad\\w+|de curva|ao canto|no [âa]ngulo|certeiros?|milim[ée]tric\\w+|frios?|calmos?|cl[ií]nic\\w+)",
+     "\\bcoloca(?:r)? (?:a )?bola",
+     "\\bprecis[ãa]o (?:nos|nas|no|na) (?:chutes?|finaliza\\w+|remates?)",
+     "\\bcom efeito",
+     "\\bao canto",
+     "\\bno [âa]ngulo",
+     "\\bfrieza (?:no|na|diante)",
+     "\\bsangue frio"
+    ],
+    "z": [
+     "\\bcoloca[çc][ãa]o",
+     "\\bcolocad\\w+",
+     "\\bcl[ií]nico",
+     "\\bcirurgic\\w+"
+    ]
+   },
+   "de": {
+    "a": [
+     "\\b(?:platziert\\w*|Platzierung|pr[äa]zis\\w*|Pr[äa]zision|gezielt\\w*|Heber|Schlenzer|Außenrist|Innenrist|Einschuss|ecke|Pfosten|kaltbl[üu]tig\\w*|Kaltbl[üu]tigkeit|abgekl[äa]rt\\w*|sicher\\w* (?:Abschluss|Abschl[üu]sse)|ruhig\\w* (?:Abschluss|Abschl[üu]sse)|Torabschluss|Abschlussst[äa]rke|abschlussst[äa]rk)",
+     "\\bplatzierte(?:r|n)? (?:Sch[üu]sse|Abschl[üu]sse|Schuss|Abschluss)"
+    ],
+    "z": [
+     "\\bcool\\w*"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\bgeplaatste? (?:schoten|schot|afwerking|afronding)"
+    ],
+    "z": [
+     "\\b(?:geplaatste?|plaatst|plaatsen|plaatsing|precies\\w*|precisie|gericht\\w*|gerichte|krulbal|krul(?:t|len)?|binnenkant|buitenkant|koel\\w*|koelbloedig\\w*|koelbloedigheid|nauwkeurig\\w*|nauwkeurigheid|afgemeten|afgekeken|beheerst\\w*|kalm\\w*|rustig\\w*|trefzeker\\w*|trefzekerheid|afwerking\\w*)",
+     "\\bhoekje\\w*",
+     "\\bdraaibal",
+     "\\bkrul\\w*"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\b(?:plase\\w*|plasman\\w*|plase vuruş\\w*|plase şut\\w*|falsolu|falso\\w*|kıvrak\\w*|isabetli\\w*|isabet\\w*|hassas\\w*|soğukkanlı\\w*|soğukkanlılık\\w*|köşeye\\w*|köşe\\w*|direk dibine|uzak köşe\\w*|yerden\\w*|dipten\\w*|ince\\w*|ustalıkla|yerleştir\\w*)",
+     "\\bkesin\\w* (?:vuruş|şut|bitiriş)"
+    ],
+    "z": [
+     "\\bplase\\b",
+     "\\bsoğukkanlı\\b"
+    ]
+   }
+  },
+  "powerShots": {
+   "en": {
+    "a": [
+     "\\b(?:powerful|strong|hard|thunderous|booming|fierce|ferocious|venomous|explosive|rocket|cannon|ballistic|bullet|crunching|stinging|scorching|ferocious|fearsome|ferocious|heavy|rasping|fiery|violent|brutal|bone-crunching|rifled|hammered|piledriver|powerhouse) (?:shots?|strikes?|shooting|striking|finish(?:es)?|efforts?|drives?|free-?kicks?|penalt\\w+|left foot|right foot|foot)",
+     "\\b(?:shot|shoots|strikes?|strike|shooting|striking|kick|kicks|volleys?)\\b.{0,30}\\b(?:power|force|hard|thunderous|fierce|venom)",
+     "\\bpowerful (?:shooter|shot|striker|strike|left|right)",
+     "\\bshot power",
+     "\\bpower (?:shooter|shot|shots|shooting|strike|striker|striking|kick)",
+     "\\bstrikes? the ball (?:with|very|extremely|incredibly) (?:power|hard|force|cleanly)",
+     "\\bstrikes? (?:the ball )?(?:hard|cleanly|powerfully)",
+     "\\bhits? (?:the ball )?(?:hard|powerfully|with power)",
+     "\\bpotent (?:shot|left|right)",
+     "\\bexplosive (?:shot|strike)",
+     "\\bpowerful (?:left|right)-?(?:foot|footed)",
+     "\\bunstoppable (?:shot|strike)"
+    ],
+    "z": [
+     "\\bhammer\\w*",
+     "\\bbullet\\b",
+     "\\bcannon\\b",
+     "\\bcanon\\b",
+     "\\bthunderbolt\\w*",
+     "\\bhard-?hitting",
+     "\\bsledgehammer"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\b(?:tiro|tiri|conclusione|conclusioni|sinistro|destro|piede|bomber|bomba|bombe|cannonata|cannonate|fucilata|fucilate|botta|botte|mazzata|mazzate|rasoiata|rasoiate|bordata|bordate|missile|missili|tuono|saetta|saette|fulmine|fulmini|cannone|cannoni) (?:\\w+ )?(?:potent\\w+|violent\\w+|fort\\w+|esplosiv\\w+|micidial\\w+|devastant\\w+|devastante|bruciant\\w+|secc\\w+|poderos\\w+|tremend\\w+|prepotent\\w+|formidabil\\w+|micidiale|letale|letal\\w+|assassin\\w+|di potenza|con (?:potenza|forza))",
+     "\\bpotenza (?:nel|nei|nelle|negli|del|dei|delle|degli) (?:tiro|tiri|conclusion\\w+|sinistro|destro|piede|calcio|calci)",
+     "\\bpotenza di tiro",
+     "\\btiro potente",
+     "\\btiri potenti",
+     "\\bsinistro (?:potente|devastante|micidiale|fulminante|esplosivo)",
+     "\\bdestro (?:potente|devastante|micidiale|fulminante|esplosivo)",
+     "\\bpiede potente",
+     "\\bforza (?:nel|del|dei) (?:tiro|tiri|sinistro|destro)"
+    ],
+    "z": [
+     "\\bbordate?\\b",
+     "\\bcannonata\\w*",
+     "\\bfucilata\\w*",
+     "\\bmazzata\\w*",
+     "\\bpotenza\\b",
+     "\\bpotenti\\b",
+     "\\bsiluro\\w*",
+     "\\bmissile\\w*"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\b(?:tiros?|disparos?|remates?|zurdazos?|derechazos?|pegada|cañonazos?|bal[ao]zos?|latigazos?|trallazos?|misiles?|bombazos?|golpeo|golpeos|chut\\w*|pierna|pie|zurda|derecha) (?:\\w+ )?(?:potent\\w+|fuert\\w+|violent\\w+|explosiv\\w+|contundent\\w+|poderos\\w+|brutal\\w+|demoledor\\w+|colosal\\w+|secos?|duros?|con (?:potencia|fuerza)|de potencia)",
+     "\\bpotencia (?:en|de) (?:el|los|la|las) (?:tiros?|disparos?|remates?|golpeo|pierna|pie|zurda|derecha)",
+     "\\bpotencia de (?:tiro|disparo|remate)",
+     "\\btiro potente",
+     "\\bdisparo potente",
+     "\\bchut potente",
+     "\\bgolpeo potente"
+    ],
+    "z": [
+     "\\bpegada\\b",
+     "\\bcañonazo\\w*",
+     "\\btrallazo\\w*",
+     "\\bzurdazo\\w*",
+     "\\bderechazo\\w*",
+     "\\bpotente\\b",
+     "\\bpotencia\\b",
+     "\\bpotentes\\b",
+     "\\blatigazo\\w*",
+     "\\bmisil\\w*",
+     "\\bbombazo\\w*"
+    ]
+   },
+   "fr": {
+    "a": [
+     "\\b(?:frappes?|tirs?|coups? de pied|pied gauche|pied droit|gauche|droit|bombes?|boulets?|missiles?|obus|canons?|pétards?|mitraillette|mine|lourd\\w*) (?:\\w+ )?(?:puissant\\w*|violent\\w*|fort\\w*|explosi\\w+|redoutable\\w*|d[ée]vastat\\w+|[ée]norme\\w*|sec\\w*|dur\\w*|lourd\\w*|de (?:puissance|force)|avec (?:puissance|force)|terrible\\w*|foudroyant\\w*|mortel\\w*|l[ée]tal\\w*)",
+     "\\bpuissance (?:de|dans) (?:la |les |sa |ses )?(?:frappe|tirs?|pied)",
+     "\\bfrappe (?:de mule|puissante|lourde|d[ée]moniaque|surpuissante|surpuissant)",
+     "\\bboulet de canon",
+     "\\bpied (?:gauche|droit) (?:puissant|d[ée]vastateur|redoutable|surpuissant|foudroyant)"
+    ],
+    "z": [
+     "\\bpuissance\\b",
+     "\\bobus\\b",
+     "\\bmissile\\w*",
+     "\\bbomb\\w+",
+     "\\bcanonnier"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\b(?:chutes?|finaliza[çc][õo]es?|finaliza[çc][ãa]o|remates?|p[ée] esquerdo|p[ée] direito|canhota|perna|canh[õo]es?|bomba|bombas|m[ií]sseis?|foguetes?|pancada|pancadas|petardo|petardos|tir[ãa]o|tir[õo]es|torpedo|torpedos) (?:\\w+ )?(?:potent\\w+|fort\\w+|violent\\w+|explosiv\\w+|contundent\\w+|poderos\\w+|brutal\\w+|devastador\\w*|seco\\w*|duro\\w*|de (?:pot[êe]ncia|for[çc]a)|com (?:pot[êe]ncia|for[çc]a)|forte\\w*|terr[ií]vel\\w*|fulminante\\w*|letal\\w*)",
+     "\\bpot[êe]ncia (?:no|nos|na|nas|de) (?:chute|chutes|remate|remates|p[ée]|perna|finaliza\\w+)",
+     "\\bchute (?:forte|potente|violento|colossal|poderoso)",
+     "\\bchute potente",
+     "\\bfinaliza[çc][ãa]o potente"
+    ],
+    "z": [
+     "\\bpotente\\b",
+     "\\bpot[êe]ncia\\b",
+     "\\bpotentes\\b",
+     "\\bpancada\\w*",
+     "\\bpetardo\\w*",
+     "\\btorpedo\\w*",
+     "\\bm[ií]ssil\\w*",
+     "\\bbomba\\w*",
+     "\\btir[ãa]o\\w*"
+    ]
+   },
+   "de": {
+    "a": [
+     "\\b(?:Sch[üu]sse?|Schuss|Abschl[üu]sse?|Abschluss|Fernsch[üu]sse?|Fernschuss|Distanzsch[üu]sse?|Distanzschuss|linker Fuß|rechter Fuß|Kanonen\\w*|Bomben?|Raketen?|Hammer|H[äa]mmer|Granaten?|Geschosse?|Hochgeschwindigkeit\\w*|Knaller|Fuß|Linksschuss|Rechtsschuss) (?:\\w+ )?(?:wuchtig\\w*|hart\\w*|kraftvoll\\w*|gewaltig\\w*|explosi\\w+|m[äa]chtig\\w*|stark\\w*|rasant\\w*|scharf\\w*|schlagkr[äa]ftig\\w*|ger[äa]uschvoll\\w*|donnernd\\w*|vernichtend\\w*|mit (?:Wucht|Kraft)|voller (?:Wucht|Kraft))",
+     "\\bhart(?:er|en|es|e)? Schuss",
+     "\\bgewaltig(?:er|en|es|e)? Schuss",
+     "\\bkraftvoll(?:er|en|es|e)? (?:Schuss|Sch[üu]sse|Abschluss|Abschl[üu]sse)"
+    ],
+    "z": [
+     "\\bSchussst[äa]rke",
+     "\\bschusskraft",
+     "\\bSchusskraft",
+     "\\bwuchtig\\w*",
+     "\\bWucht\\b",
+     "\\bgewaltig\\w*",
+     "\\bkanone\\w*",
+     "\\bhammer\\w*",
+     "\\braket\\w*",
+     "\\bgranat\\w*",
+     "\\bschussgewaltig",
+     "\\bschussstark",
+     "\\bknaller\\w*"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\b(?:schoten?|schot|afwerkingen?|afwerking|linkerbeen|rechterbeen|linkervoet|rechtervoet|kanonskogels?|bommen?|raketten?|hamers?|knallen?|knal|granaat|granaten|kanonnen|kanon|knaller\\w*|bal|been|voet) (?:\\w+ )?(?:krachtig\\w*|hard\\w*|zwaar\\w*|gewelddadig\\w*|explosie\\w*|machtig\\w*|sterk\\w*|snel\\w*|scherp\\w*|doeltreffend\\w*|donderend\\w*|vernietigend\\w*|met (?:kracht|vaart)|vol (?:kracht|vaart))",
+     "\\bkrachtig(?:e)? (?:schot|schoten|afwerking|trap|linkerbeen|rechterbeen)",
+     "\\bhard(?:e)? (?:schot|schoten|trap)"
+    ],
+    "z": [
+     "\\bschotkracht",
+     "\\bschotvermogen",
+     "\\bkanon\\w*",
+     "\\braket\\w*",
+     "\\bknal\\w*",
+     "\\bbom\\w*",
+     "\\bhamer\\w*",
+     "\\bkrachtschot",
+     "\\bkrachtpatser",
+     "\\bkrachtig\\b",
+     "\\bkracht\\b"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\b(?:şut\\w*|vuruş\\w*|sol ayak\\w*|sağ ayak\\w*|top\\w*|füze\\w*|roket\\w*|top atış\\w*|bomba\\w*|gol\\w*) (?:\\w+ )?(?:güçlü\\w*|sert\\w*|kuvvetli\\w*|şiddetli\\w*|patlayıcı\\w*|müthiş\\w*|ağır\\w*|etkili\\w*|top gibi|füze gibi|roket gibi)",
+     "\\bşut gücü",
+     "\\bgüçlü şut",
+     "\\bsert şut",
+     "\\bkuvvetli şut",
+     "\\bgüçlü vuruş",
+     "\\bgüçlü sol",
+     "\\bgüçlü sağ",
+     "\\btop gibi"
+    ],
+    "z": [
+     "\\bfüze\\w*",
+     "\\broket\\w*",
+     "\\bbomba\\w*",
+     "\\bgüçlü\\b",
+     "\\bsert\\b",
+     "\\bkuvvet\\w*"
+    ]
+   }
+  },
+  "dropsDeep": {
+   "en": {
+    "a": [
+     "\\bdrop(?:s|ping)? (?:deep|back|deeper|into midfield|between the lines|off|to receive|into (?:the )?(?:pockets|hole|space))",
+     "\\b(?:comes?|coming|come|dropping|drops|drop) (?:deep|back|short|deeper|towards midfield|to (?:receive|collect|pick up|get))",
+     "\\bfalse (?:nine|9)\\b",
+     "\\bfalse number nine",
+     "\\bbetween the lines",
+     "\\bdeep-?lying (?:forward|striker|attacker|number)",
+     "\\bwithdrawn (?:striker|forward|role|position|attacker)",
+     "\\bshadow striker",
+     "\\bplaymaking (?:forward|striker|role)",
+     "\\bcreative forward",
+     "\\bhold-?up and link",
+     "\\blinks? up (?:the play|with)",
+     "\\bretreat(?:s|ing)? (?:into|to)",
+     "\\bdrops? off the front",
+     "\\bdeeper (?:role|position|lying)",
+     "\\bdeep position",
+     "\\bfrom a deeper"
+    ],
+    "z": [
+     "\\bdrop(?:s|ping)?\\b"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\b(?:arretra|arretrare|arretrando|si abbassa|abbassarsi|abbassandosi|scende|scendere|scendendo|torna indietro|tornare indietro|retrocede|retrocedere|si allarga|si defila|defilarsi|rientra|si sposta|spostarsi|arretrato|abbassato)(?: il suo raggio d[\\'’]azione| il raggio d[\\'’]azione| la sua posizione)?(?: a)? (?:\\w+ )?(?:centrocampo|ricevere|raccogliere|cercare palla|prendere palla|giocare|legare|dialogare|fungere|fare)",
+     "\\bfalso (?:nueve|nove|9|centravanti|attaccante)",
+     "\\bfalso nove\\b",
+     "\\btra le linee",
+     "\\bpunta di movimento",
+     "\\battaccante (?:arretrato|di manovra|di raccordo|che si abbassa|di movimento|di fantasia|di regia|che gioca)",
+     "\\bfa(?:re)? (?:da )?(?:raccordo|collegamento)",
+     "\\bcollegamento tra (?:centrocampo|reparti)",
+     "\\bsi abbassa\\b",
+     "\\bcentravanti (?:arretrato|di manovra|di movimento)",
+     "\\bcentrocampo\\b.{0,30}\\bricevere"
+    ],
+    "z": [
+     "\\bentrelinee",
+     "\\babbassa\\w*",
+     "\\barretrata"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\b(?:baja|bajar|bajando|se baja|retrocede|retroceder|retrasa|retrasar|se retrasa|retrasarse|desciende|descender|baja a recibir|baja a buscar|baja a recoger|baja al mediocampo|baja a la medular|baja a medio campo|baja a ayudar|baja a asociarse|baja para recibir)",
+     "\\bfalso (?:nueve|9|delantero)",
+     "\\bentre l[ií]neas",
+     "\\bsegundo delantero",
+     "\\bsegunda punta",
+     "\\bdelantero (?:de enlace|retrasado|ca[íi]do|de movimientos|conector|ofensivo)",
+     "\\bhace de enlace",
+     "\\bcae a recibir",
+     "\\bcae a (?:la )?(?:banda|medio)",
+     "\\bse (?:retrasa|baja|ofrece)",
+     "\\bposici[óo]n retrasada"
+    ],
+    "z": [
+     "\\benlace\\b",
+     "\\bretrasa(?:r)?\\w*",
+     "\\bbaja\\w*"
+    ]
+   },
+   "fr": {
+    "a": [
+     "\\b(?:redescend|redescendre|redescendant|d[ée]croche|d[ée]crocher|d[ée]crochant|recule|reculer|reculant|se replace|se replacer|redescendu|redescendue|se positionne plus bas|se d[ée]place|venir chercher|vient chercher|va chercher|aller chercher|descend|descendre|descendant)(?: bas| plus bas| entre les lignes| au milieu| dans l[\\'’]entrejeu| dans l[\\'’]entre-?jeu| chercher le ballon| r[ée]cup[ée]rer| rechercher| prendre)?",
+     "\\bfaux (?:neuf|9|attaquant|avant-centre|numéro 9)",
+     "\\bentre les lignes",
+     "\\bsecond attaquant",
+     "\\bseconde pointe",
+     "\\battaquant (?:de soutien|de liaison|de mouvement|[àa] la peine|d[ée]croch\\w+|reculé|évoluant en retrait|en retrait|de d[ée]crochage)",
+     "\\bfait la liaison",
+     "\\ben retrait",
+     "\\bposition en retrait",
+     "\\bjoue en retrait",
+     "\\bvient chercher les ballons",
+     "\\bvenir chercher les ballons",
+     "\\bvient chercher le ballon"
+    ],
+    "z": [
+     "\\bliaison\\b",
+     "\\bd[ée]crochages?",
+     "\\bd[ée]croch\\w+",
+     "\\bredescend\\w*",
+     "\\brecule\\w*"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\bfalso (?:nove|9|atacante|centroavante|camisa 9)",
+     "\\bsegundo atacante",
+     "\\bsegundo avan[çc]ado",
+     "\\batacante (?:de apoio|de liga[çc][ãa]o|de movimenta[çc][ãa]o|recuado|que (?:recua|baixa|cai|volta)|m[óo]vel|que gosta de recuar)",
+     "\\bfaz a liga[çc][ãa]o",
+     "\\bcai pelos lados",
+     "\\bcai para receber",
+     "\\bposi[çc][ãa]o recuada",
+     "\\bmais recuado",
+     "\\bbusca (?:a bola|jogo)"
+    ],
+    "z": [
+     "\\bentrelinhas",
+     "\\bliga[çc][ãa]o\\b",
+     "\\bapoio\\b",
+     "\\brecua\\w*",
+     "\\bbaixa\\w*"
+    ]
+   },
+   "de": {
+    "a": [
+     "\\b(?:l[äa]sst sich (?:\\w+ )?(?:fallen|zur[üu]ckfallen|zurückfallen|tief fallen|ins Mittelfeld fallen|ins Mittelfeld zur[üu]ck|zur[üu]ck)|f[äa]llt (?:\\w+ )?(?:zur[üu]ck|ins Mittelfeld|tief|weit zur[üu]ck|oft zur[üu]ck|immer wieder zur[üu]ck)|zieht sich (?:\\w+ )?zur[üu]ck|weicht (?:\\w+ )?(?:aus|zur[üu]ck|ins Mittelfeld)|kommt (?:\\w+ )?(?:entgegen|zur[üu]ck|tief|ins Mittelfeld|zum Ball|aus der Tiefe)|holt sich (?:\\w+ )?(?:die B[äa]lle|den Ball) (?:\\w+ )?(?:tief|im Mittelfeld|zur[üu]ck|ab)|sinkt (?:\\w+ )?(?:ab|zur[üu]ck|ins Mittelfeld)|f[äa]llt ab|zur[üu]ckfallen|abkippen|kippt ab|r[üu]ckt (?:\\w+ )?zur[üu]ck|r[üu]ckt (?:\\w+ )?ins Mittelfeld)",
+     "\\bfalsche(?:n|r|s)? (?:Neun|9|Mittelst[üu]rmer|Sturmspitze)",
+     "\\bzwischen den Linien",
+     "\\bh[äa]ngende(?:r|n)? (?:Spitze|St[üu]rmer|Mittelst[üu]rmer)",
+     "\\bzweite(?:r|n)? (?:Spitze|St[üu]rmer)",
+     "\\bst[üu]rmender? (?:Spielmacher|Spielgestalter)",
+     "\\bhinter(?:m)? (?:den )?(?:Spitzen|St[üu]rmern|Sturm)"
+    ],
+    "z": [
+     "\\bAnspielstation",
+     "\\bVerbindungsspieler",
+     "\\bzur[üu]ckfallen\\w*",
+     "\\bzur[üu]ckh[äa]ngend",
+     "\\bzur[üu]ckgezogen"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\b(?:laat zich|laten zich|zakt|zakken|zakkend|valt terug|vallen terug|terugvallen|laat zich terugvallen|zakt terug|zakt weg|zakt diep|komt (?:\\w+ )?(?:terug|diep|laag|tussen de linies|halen|ophalen)|ruilt|zet|keert terug|trekt (?:\\w+ )?(?:terug|zich terug)|zakt af|zakt naar|zak(?:ken)? in|laat zich zakken|laat zich afzakken|laat zich terugzakken)",
+     "\\bvalse (?:negen|9|spits|aanvaller)",
+     "\\btussen de linies",
+     "\\bhangende (?:spits|aanvaller)",
+     "\\btweede spits",
+     "\\bschakel(?: tussen)?",
+     "\\bdiep (?:liggende|lopende)",
+     "\\blaat zich zakken",
+     "\\bhalen de bal",
+     "\\bpakt de bal"
+    ],
+    "z": [
+     "\\bterugzakken",
+     "\\bterugvallen",
+     "\\bafzakken",
+     "\\bzakt",
+     "\\bterugtrekken",
+     "\\bhangend"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\b(?:geri(?:ye)? (?:çek|çekil|düş|in|dön|gel|gid|iner|inerek|inip|çıkıp)|derine (?:in|çekil|düş|gel|gid|iner)|orta sahaya (?:in|çekil|düş|gel|gid|iner|geri|yardım|destek|katkı)|toplu (?:oyuna)? (?:katıl|yardım|destek)|top almaya (?:gel|in|çek|düş|geri|gid)|top (?:al|topla|bulma|taşıma)\\w* (?:gel|in|çek|düş|geri|gid))",
+     "\\bsahte (?:forvet|9|santrfor|golcü)",
+     "\\bhatlar arası",
+     "\\bhatlar arasında",
+     "\\bikinci forvet",
+     "\\bgeride (?:kal|oyna|çık)",
+     "\\bgeri(?:ye)? (?:çeki|düşe|inip)\\w*",
+     "\\bbağlantı oyuncusu",
+     "\\bgeri çek\\w*",
+     "\\bgeriye in\\w*",
+     "\\bgeriye düş\\w*",
+     "\\bgeriye gel\\w*",
+     "\\bgerilere in\\w*",
+     "\\bgerilere gel\\w*",
+     "\\bgerilere düş\\w*"
+    ],
+    "z": [
+     "\\bbağlantı\\w*"
+    ]
+   }
+  },
+  "driftsWide": {
+   "en": {
+    "a": [
+     "\\b(?:drift(?:s|ing)?|move(?:s|d|ing)?|pull(?:s|ed|ing)?|roam(?:s|ed|ing)?|wander(?:s|ed|ing)?|stray(?:s|ed|ing)?|float(?:s|ed|ing)?|swing(?:s|ing)?|shift(?:s|ed|ing)?|slide(?:s|ing)?|peel(?:s|ed|ing)?|veer(?:s|ed|ing)?|fade(?:s|ed|ing)?|come(?:s|ing)?|gravitat(?:es|ed|ing)) (?:out |off |away )?(?:wide|to the (?:flank|wing|flanks|wings|sides|touchline|left|right)|out (?:wide|to the (?:flank|wing|flanks|wings|sides|touchline|left|right))|onto the (?:flank|wing)|into (?:the )?(?:wide|channel|channels|wing|flank|wings|flanks)|towards the (?:flank|wing|flanks|wings|touchline|left|right)|laterally|sideways|across the (?:pitch|field|front line))",
+     "\\bwide (?:positions?|areas?|channels?|roles?|movements?)",
+     "\\bmovement (?:wide|to the (?:flank|wing|flanks|wings))",
+     "\\binto the channels",
+     "\\bchannel runs?",
+     "\\bpulling wide",
+     "\\bdrift wide",
+     "\\bdrifts? out"
+    ],
+    "z": []
+   },
+   "it": {
+    "a": [
+     "\\b(?:si (?:allarga|defila|sposta|decentra|apre|porta|dirige|muove)|allargarsi|defilarsi|spostarsi|decentrarsi|aprirsi|portarsi|dirigersi|muoversi|allargandosi|defilandosi|spostandosi|decentrandosi|aprendosi|portandosi|dirigendosi|muovendosi|allarga|defila|decentra|apre|dirige|muove)(?:\\w+ )?(?:\\w+ )?(?:sulla|verso la|lungo la|sulle|verso le|sull[\\'’]|verso l[\\'’]|in) (?:fascia|fasce|corsia|corsie|laterale|laterali|esterno|esterni|ali|ala|destra|sinistra|linea laterale|ampiezza|larghezza|banda|bande|out|largo)",
+     "\\bsulle fasce",
+     "\\bsi decentra",
+     "\\bsi allarga",
+     "\\bsi defila",
+     "\\bverso l[\\'’]esterno",
+     "\\bverso gli esterni",
+     "\\bverso le fasce",
+     "\\bverso la fascia",
+     "\\bverso destra",
+     "\\bverso sinistra"
+    ],
+    "z": [
+     "\\bdecentrat\\w+",
+     "\\bdecentrarsi",
+     "\\ballargars\\w+",
+     "\\bdefilars\\w+",
+     "\\bampiezza",
+     "\\blarghezza",
+     "\\bdefilato",
+     "\\bdefilata",
+     "\\ballarg\\w+"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\b(?:se (?:abre|desplaza|mueve|va|desv[ií]a|escora|ensancha|aleja|desmarca|inclina|corre|traslada)|abrirse|desplazarse|moverse|irse|desviarse|escorarse|ensancharse|alejarse|desmarcarse|inclinarse|correrse|trasladarse|abre|desplaza|mueve|desv[ií]a|escora|ensancha|aleja|desmarca|inclina|corre|traslada)(?:\\w+ )?(?:\\w+ )?(?:hacia|a|por|en|sobre) (?:la )?(?:banda|bandas|ala|alas|flanco|flancos|costado|costados|derecha|izquierda|lateral|laterales|extremo|extremos|carril|carriles|exterior|exteriores|ancho|anchura|amplitud|bandas)",
+     "\\bse abre (?:a|hacia|por)",
+     "\\bse desplaza (?:a|hacia|por)",
+     "\\babrirse (?:a|hacia|por)",
+     "\\bpor las bandas",
+     "\\bpor la banda",
+     "\\bhacia las bandas",
+     "\\bhacia la banda",
+     "\\bhacia los costados",
+     "\\bhacia el costado",
+     "\\bal costado",
+     "\\ba la banda",
+     "\\ba las bandas",
+     "\\bhacia afuera",
+     "\\bhacia fuera",
+     "\\bhacia el exterior",
+     "\\bhacia el lateral",
+     "\\bhacia los laterales",
+     "\\bdesplazamientos? (?:a|hacia|por) (?:la |las )?(?:banda|bandas|ala|alas|flanco|flancos|costado|costados)"
+    ],
+    "z": [
+     "\\bamplitud",
+     "\\banchura"
+    ]
+   },
+   "fr": {
+    "a": [
+     "\\b(?:se (?:d[ée]place|d[ée]cale|porte|dirige|d[ée]porte|d[ée]tourne|[ée]carte|d[ée]gage|laisse glisser|glisse|replace|projette|met)|d[ée]placer|d[ée]caler|porter|diriger|d[ée]porter|d[ée]tourner|[ée]carter|d[ée]gager|glisser|replacer|projeter|d[ée]place|d[ée]cale|porte|dirige|d[ée]porte|d[ée]tourne|[ée]carte|d[ée]gage|glisse|replace|projette)(?:\\w+ )?(?:\\w+ )?(?:sur|vers|dans) (?:les |le |la |l[\\'’])?(?:ailes?|c[ôo]t[ée]s?|flancs?|couloirs?|touches?|lat[ée]ral|lat[ée]raux|ext[ée]rieur|ext[ée]rieurs|largeur|largeurs|bandes?|droite|gauche|axes?|extérieur)",
+     "\\bvers les (?:ailes|c[ôo]t[ée]s|flancs|couloirs)",
+     "\\bvers l[\\'’]aile",
+     "\\bvers le c[ôo]t[ée]",
+     "\\bvers l[\\'’]ext[ée]rieur",
+     "\\bvers les ext[ée]rieurs",
+     "\\bd[ée]placements? (?:vers|sur|dans) (?:les |le |la |l[\\'’])?(?:ailes?|c[ôo]t[ée]s?|flancs?|couloirs?)",
+     "\\bd[ée]placements? lat[ée]raux",
+     "\\bse d[ée]centre",
+     "\\ben largeur"
+    ],
+    "z": [
+     "\\bd[ée]portant",
+     "\\bd[ée]borde",
+     "\\bd[ée]centr\\w+",
+     "\\blargeur",
+     "\\bs[\\'’]excentre",
+     "\\bs[\\'’]excentrer"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\b(?:se (?:desloca|abre|move|dirige|desvia|afasta|inclina|ala|projeta|posiciona|joga|mete|lan[çc]a|coloca|corre|vai)|deslocar-se|abrir-se|mover-se|dirigir-se|desviar-se|afastar-se|inclinar-se|alar-se|projetar-se|posicionar-se|desloca|abre|move|dirige|desvia|afasta|inclina|projeta|posiciona|corre|vai)(?:\\w+ )?(?:\\w+ )?(?:para|pelas?|pelos?|nas?|nos?|em) (?:a |as |o |os )?(?:ala|alas|flanco|flancos|lateral|laterais|costado|costados|direita|esquerda|extremo|extremos|corredor|corredores|lado|lados|beirada|beiradas|extremidade|extremidades|largura|amplitude|ponta|pontas|bandas?)",
+     "\\bpara as alas",
+     "\\bpara a ala",
+     "\\bpara os lados",
+     "\\bpara o lado",
+     "\\bpara os flancos",
+     "\\bpara o flanco",
+     "\\bpelas alas",
+     "\\bpela ala",
+     "\\bpelos lados",
+     "\\bpelos flancos",
+     "\\bpelo flanco",
+     "\\bpara as pontas",
+     "\\bpara a ponta",
+     "\\bpara fora",
+     "\\bpara o exterior",
+     "\\bpara os extremos",
+     "\\bpara os corredores",
+     "\\bpara o corredor",
+     "\\bpara as beiradas",
+     "\\bpara a beirada",
+     "\\bpara as laterais",
+     "\\bpara a lateral",
+     "\\bpara a direita",
+     "\\bpara a esquerda",
+     "\\bdeslocamentos? (?:para|pelas?|pelos?) (?:as |a |os |o )?(?:alas?|lados?|flancos?|laterais|lateral|beiradas?|pontas?)",
+     "\\bpelas pontas",
+     "\\bpela ponta"
+    ],
+    "z": [
+     "\\bamplitude",
+     "\\blargura"
+    ]
+   },
+   "de": {
+    "a": [
+     "\\b(?:weicht|weichen|wich|gleitet|gleiten|rückt|r[üu]cken|driftet|driften|wandert|wandern|zieht|ziehen|bewegt|bewegen|schiebt|schieben|verschiebt|verschieben|orientiert|orientieren|streift|streifen|schlendert|schlendern|st[öo]ßt|st[öo]ßen|geht|gehen|l[äa]uft|laufen|verlagert|verlagern|wechselt|wechseln|dreht|drehen|sucht|suchen|zeigt|zeigen|taucht|tauchen|bricht|brechen|schwenkt|schwenken|scheint|scheinen|schl[äa]gt|schlagen|biegt|biegen|neigt|neigen|f[äa]llt|fallen|geraten|gerät|schleicht|schleichen|schweift|schweifen|streunt|streunen|gerät|stellt|stellen|lenkt|lenken|trägt|tragen|setzt|setzen|schlägt)(?:\\w+ )?(?:\\w+ )?(?:auf die|auf den|auf|in die|in den|an die|an den|nach|zu den|zu die|zur|zum|über) (?:Fl[üu]gel|Flügel|Außenbahn|Außenbahnen|Außen|Seite|Seiten|Seitenlinie|Seitenlinien|Außenlinie|Außenlinien|rechte|linke|rechten|linken|Außenposition|Außenpositionen|Außenseite|Außenseiten|Breite|Flügelpositionen|Fl[üu]gelpositionen|Flügelzone|Fl[üu]gelzone|Flanke|Flanken|außen|Außenr[äa]ume|Außenraum|Halbr[äa]ume|Halbraum)",
+     "\\bnach außen",
+     "\\bauf den Flügel",
+     "\\bauf die Flügel",
+     "\\bauf die Außen",
+     "\\bin die Breite",
+     "\\bin die Außenbahn",
+     "\\bin die Außenbahnen",
+     "\\bauf die Seite",
+     "\\bauf die Seiten",
+     "\\bzu den Außen",
+     "\\bzu den Flügeln",
+     "\\bzu den Seiten",
+     "\\bauf die Außenbahn",
+     "\\bauf die Außenbahnen",
+     "\\bnach rechts außen",
+     "\\bnach links außen",
+     "\\bauf rechts",
+     "\\bauf links",
+     "\\bauf die rechte (?:Seite|Außenbahn|Fl[üu]gel)",
+     "\\bauf die linke (?:Seite|Außenbahn|Fl[üu]gel)",
+     "\\bin die Halbr[äa]ume",
+     "\\bin den Halbraum",
+     "\\bweicht auf",
+     "\\bweicht nach",
+     "\\bweicht oft",
+     "\\bweicht h[äa]ufig",
+     "\\bweicht gerne",
+     "\\bweicht immer",
+     "\\bweichen auf",
+     "\\bweichen nach"
+    ],
+    "z": [
+     "\\bBreite\\b",
+     "\\bseitlich",
+     "\\bseitw[äa]rts"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\b(?:wijkt|wijken|zwerft|zwerven|drijft|drijven|trekt|trekken|beweegt|bewegen|schuift|schuiven|verschuift|verschuiven|orienteert|orienteren|glijdt|glijden|dwaalt|dwalen|wandelt|wandelen|loopt|lopen|gaat|gaan|komt|komen|zoekt|zoeken|zet|zetten|neemt|nemen|geeft|geven|houdt|houden|maakt|maken|speelt|spelen|stelt|stellen|stuurt|sturen|zwenkt|zwenken|buigt|buigen|helt|hellen|valt|vallen|geraakt|geraken|sluipt|sluipen|zweeft|zweven|dwarrelt|dwarrelen|laat zich|laten zich)(?:\\w+ )?(?:\\w+ )?(?:uit naar|uit|naar|op|in|aan|over|langs|richting|naar de|naar het|naar een|naar zijn|op de|op het|in de|in het|aan de|aan het|over de|over het|langs de|langs het|richting de|richting het) (?:de )?(?:flank|flanken|vleugel|vleugels|zijkant|zijkanten|zijlijn|zijlijnen|rand|randen|buitenkant|buitenkanten|breedte|zijkanten|zijde|zijden|buitenspelers|buitenspeler|buitenposities|buitenpositie|linkerflank|rechterflank|linkervleugel|rechtervleugel|linkerzijde|rechterzijde|kant|kanten|buiten|zijkant|zijlijn)",
+     "\\bnaar de flank",
+     "\\bnaar de flanken",
+     "\\bnaar de vleugel",
+     "\\bnaar de vleugels",
+     "\\bnaar de zijkant",
+     "\\bnaar de zijkanten",
+     "\\bnaar de zijlijn",
+     "\\bnaar buiten",
+     "\\bnaar de kant",
+     "\\bnaar de zijde",
+     "\\bnaar de rand",
+     "\\bop de flank",
+     "\\bop de flanken",
+     "\\bop de vleugel",
+     "\\bop de vleugels",
+     "\\bop de zijkant",
+     "\\bop de zijkanten",
+     "\\bop de zijlijn",
+     "\\bin de breedte",
+     "\\bnaar links",
+     "\\bnaar rechts",
+     "\\bwijkt uit",
+     "\\bwijken uit",
+     "\\bwijkt vaak uit",
+     "\\bwijkt regelmatig uit",
+     "\\bwijkt graag uit"
+    ],
+    "z": [
+     "\\bbreedte\\b",
+     "\\bzijwaarts",
+     "\\blateraal",
+     "\\buitwijken"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\b(?:kanat\\w*|kenar\\w*|yan\\w*|dış\\w*|geniş\\w*|çizgi\\w*) (?:\\w+ )?(?:aç\\w*|kay\\w*|git\\w*|yönel\\w*|kaç\\w*|çık\\w*|taş\\w*|yer\\w*|kaymak|açılmak|gitmek|yönelmek|kaçmak|çıkmak|taşmak|yerleşmek|açıl\\w*|geç\\w*|sapa\\w*)",
+     "\\bkanatlara (?:aç|kay|git|yönel|kaç|çık|taş|yerleş|geç|sapa)",
+     "\\bkanada (?:aç|kay|git|yönel|kaç|çık|taş|yerleş|geç|sapa)",
+     "\\bkenara (?:aç|kay|git|yönel|kaç|çık|taş|yerleş|geç|sapa)",
+     "\\bdışa (?:aç|kay|git|yönel|kaç|çık|taş|yerleş|geç|sapa)",
+     "\\bgeniş (?:alan|oyna|oyun|pozisyon)",
+     "\\bkanat(?:a|lara) (?:doğru|yönelik)",
+     "\\bkanatlara açıl\\w*",
+     "\\byanlara (?:aç|kay|git|yönel|kaç|çık|taş|yerleş|geç|sapa)",
+     "\\byana (?:aç|kay|git|yönel|kaç|çık|taş|yerleş|geç|sapa)",
+     "\\byanlara doğru",
+     "\\byana doğru"
+    ],
+    "z": [
+     "\\bgenişlik",
+     "\\bkanatlara\\b",
+     "\\bkanatlarda\\b"
+    ]
+   }
+  },
+  "quickDistribution": {
+   "en": {
+    "a": [
+     "\\b(?:distribut(?:es|ing|ion)|throws?|throwing|kicks?|kicking|restarts?|releas(?:es|ing)|deliver(?:s|ing)|clear(?:s|ing)|punt(?:s|ing)) (?:\\w+ )?(?:quickly|fast|rapidly|swiftly|promptly|immediately|instantly|accurately|precisely|long|far|well|early|in a flash)",
+     "\\bstarts? counter",
+     "\\binitiat(?:es|ing) counter",
+     "\\bquick(?:ly)? (?:throws?|restarts?|distribution)",
+     "\\bthrow(?:s|ing)? (?:the ball )?(?:quickly|fast|long|far|accurately|precisely)",
+     "\\bto launch counter",
+     "\\bdistribution (?:skills?|abilit\\w+|quality)",
+     "\\bgoalkeeper (?:distribution|throw)",
+     "\\bkeeper (?:distribution|throw)",
+     "\\bkicking (?:range|ability|accuracy|distance)",
+     "\\bthrowing (?:range|ability|accuracy|distance)"
+    ],
+    "z": [
+     "\\blaunch(?:es|ing)?\\b",
+     "\\bpunts?\\b"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\brapido (?:nel|nei|nella|nelle|negli) (?:rilancio|rilanci|ripartenza|ripartenze|rimessa|rimesse|distribuzione)",
+     "\\brapidit[àa] (?:nel|nei|nella|nelle|negli|di) (?:rilancio|rilanci|ripartenza|ripartenze|rimessa|rimesse|distribuzione)",
+     "\\bfar ripartire",
+     "\\bfa ripartire",
+     "\\bfa partire",
+     "\\bgenera\\w* (?:il )?contropiede",
+     "\\binnesca\\w* (?:il )?contropiede",
+     "\\bavvia\\w* (?:il )?contropiede",
+     "\\bvelocit[àa] di (?:rilancio|rimessa)",
+     "\\bdistribuzione (?:rapida|veloce|immediata|precisa|della palla)"
+    ],
+    "z": [
+     "\\bcontropiede",
+     "\\bcontrattacco",
+     "\\bcontrattacchi",
+     "\\bripartenza",
+     "\\bripartenze",
+     "\\brilancio",
+     "\\brilanci",
+     "\\bbraccio"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\b(?:saques?|sacar|sacando|lanzamientos?|lanzar|lanzando|reinicios?|reiniciar|reiniciando|distribuci[óo]n|distribuir|distribuyendo|despejes?|despejar|despejando|rapidez|velocidad|precisi[óo]n|longitud|potencia|fuerza|contragolpes?|contraataques?|salida|salidas|reanudaci[óo]n|reanudaciones|reanudar|reanudando|lanza|saca|reinicia|distribuye|despeja|reanuda) (?:\\w+ )?(?:r[áa]pid\\w+|veloz|veloces|precis\\w+|larg\\w+|potent\\w+|inmediat\\w+|instant[áa]ne\\w+|a la mano|con la mano|con el pie|de mano|de pie|de larga distancia|de precisi[óo]n|de potencia|de rapidez)",
+     "\\bsaque r[áa]pido",
+     "\\bsaques r[áa]pidos",
+     "\\bsaca r[áa]pido",
+     "\\bsacar r[áa]pido",
+     "\\blanza r[áa]pido",
+     "\\blanzar r[áa]pido",
+     "\\breanuda r[áa]pido",
+     "\\breanudar r[áa]pido",
+     "\\breinicia r[áa]pido",
+     "\\breiniciar r[áa]pido",
+     "\\bdistribuci[óo]n r[áa]pida",
+     "\\bdistribuci[óo]n veloz",
+     "\\bdistribuci[óo]n precisa",
+     "\\bdistribuci[óo]n larga",
+     "\\bdistribuci[óo]n con la mano",
+     "\\bdistribuci[óo]n con el pie",
+     "\\bdistribuci[óo]n del bal[óo]n",
+     "\\bdistribuci[óo]n de bal[óo]n"
+    ],
+    "z": [
+     "\\bcontragolpe",
+     "\\bcontraataque",
+     "\\bcontraataques",
+     "\\bcontragolpes",
+     "\\blanzamiento\\w*",
+     "\\bbrazo"
+    ]
+   },
+   "fr": {
+    "a": [
+     "\\b(?:relances?|relancer|relan[çc]ant|remises? en jeu|remise en jeu|d[ée]gagements?|d[ée]gager|d[ée]gageant|distribution|distribuer|distribuant|lancers?|lancer|lan[çc]ant|contre-attaques?|contre-attaquer|contre-attaquant|rapidit[ée]|vitesse|pr[ée]cision|longueur|puissance|force|remise|remises|engagement|engagements|relance|d[ée]gagement|lancement|lancements) (?:\\w+ )?(?:rapide\\w*|vite|pr[ée]cis\\w+|long\\w+|puissant\\w*|imm[ée]diat\\w+|instantan[ée]\\w+|[àa] la main|avec la main|avec le pied|[àa] la sortie|de pr[ée]cision|de puissance|de rapidit[ée])",
+     "\\brelance rapide",
+     "\\brelances rapides",
+     "\\brelancer rapidement",
+     "\\brelance vite",
+     "\\brelancer vite",
+     "\\bremise en jeu rapide",
+     "\\bremises en jeu rapides",
+     "\\bremet rapidement",
+     "\\bremettre rapidement",
+     "\\bd[ée]gagement rapide",
+     "\\bd[ée]gagements rapides",
+     "\\bd[ée]gage rapidement",
+     "\\bd[ée]gager rapidement",
+     "\\blance rapidement",
+     "\\blancer rapidement",
+     "\\bdistribution rapide",
+     "\\bdistribution pr[ée]cise",
+     "\\bdistribution longue",
+     "\\bdistribution (?:du|de) (?:ballon|jeu)"
+    ],
+    "z": [
+     "\\bcontre-attaque",
+     "\\bcontre-attaques",
+     "\\bbras"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\b(?:reposi[çc][õo]es|reposi[çc][ãa]o|lan[çc]amentos?|lan[çc]ar|lan[çc]ando|reinicios?|reiniciar|reiniciando|distribui[çc][ãa]o|distribuir|distribuindo|afastamentos?|afastar|afastando|rapidez|velocidade|precis[ãa]o|comprimento|pot[êe]ncia|for[çc]a|contra-ataques?|contra-atacar|contra-atacando|sa[ií]da|sa[ií]das|reposi[çc][ãa]o|reposi[çc][õo]es|repor|repondo|lan[çc]a|reinicia|distribui|afasta|repõe) (?:\\w+ )?(?:r[áa]pid\\w+|veloz|velozes|precis\\w+|long\\w+|potent\\w+|imediat\\w+|instant[âa]ne\\w+|[àa] m[ãa]o|com a m[ãa]o|com o p[ée]|de m[ãa]o|de p[ée]|de longa dist[âa]ncia|de precis[ãa]o|de pot[êe]ncia|de rapidez)",
+     "\\breposi[çc][ãa]o r[áa]pida",
+     "\\breposi[çc][õo]es r[áa]pidas",
+     "\\brepor r[áa]pido",
+     "\\brepõe r[áa]pido",
+     "\\blan[çc]amento r[áa]pido",
+     "\\blan[çc]amentos r[áa]pidos",
+     "\\blan[çc]a r[áa]pido",
+     "\\blan[çc]ar r[áa]pido",
+     "\\bdistribui[çc][ãa]o r[áa]pida",
+     "\\bdistribui[çc][ãa]o veloz",
+     "\\bdistribui[çc][ãa]o precisa",
+     "\\bdistribui[çc][ãa]o longa",
+     "\\bdistribui[çc][ãa]o (?:da|de) bola"
+    ],
+    "z": [
+     "\\bcontra-ataque",
+     "\\bcontra-ataques",
+     "\\blan[çc]amento\\w*",
+     "\\bbra[çc]o"
+    ]
+   },
+   "de": {
+    "a": [
+     "\\b(?:Abwurf|Abw[üu]rfe|Abschlag|Abschl[äa]ge|Abstoß|Abst[öo]ße|Einwurf|Einw[üu]rfe|Spieler[öo]ffnung|Spieleröffnung|Spieler[öo]ffnungen|Spielerröffnungen|Weitabwurf|Weitabw[üu]rfe|Schnellabwurf|Schnellabw[üu]rfe|Konter|Gegenstoß|Gegenst[öo]ße|Umschaltspiel|Umschaltmoment|Umschaltmomente|Verteilung|Weiterleiten|Weiterleitung|schnelle(?:r|n|s)?|pr[äa]zise(?:r|n|s)?|weite(?:r|n|s)?|kraftvolle(?:r|n|s)?|sofortige(?:r|n|s)?) (?:\\w+ )?(?:Abwurf|Abw[üu]rfe|Abschlag|Abschl[äa]ge|Abstoß|Abst[öo]ße|Einwurf|Einw[üu]rfe|Spieler[öo]ffnung|Spieleröffnung|schnell\\w*|pr[äa]zis\\w*|weit\\w*|kraftvoll\\w*|sofort\\w*|Konter|Gegenstoß|Gegenst[öo]ße|Umschaltspiel|Verteilung)",
+     "\\bschneller Abwurf",
+     "\\bschnelle Abw[üu]rfe",
+     "\\bschnelle(?:r|n)? Abschlag",
+     "\\bschnelle Abschl[äa]ge",
+     "\\bschnelle Spieler[öo]ffnung",
+     "\\bschnelle(?:s|n)? Umschaltspiel",
+     "\\bVerteilung (?:der|des) Ball"
+    ],
+    "z": [
+     "\\bKonter\\b",
+     "\\bKontern\\b",
+     "\\bGegenst[öo]ße\\b",
+     "\\bGegenstoß\\b",
+     "\\bUmschalt\\w*",
+     "\\bSpieler[öo]ffnung\\w*",
+     "\\bAbwurf\\w*",
+     "\\bAbschlag\\w*",
+     "\\bWeitabwurf\\w*",
+     "\\bSchnellabwurf\\w*",
+     "\\bBallverteilung",
+     "\\bArm"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\b(?:uittrappen|uittrap|uitworpen|uitworp|inworpen|inworp|spelhervatting|spelhervattingen|counters?|counteraanvallen|counteraanval|omschakeling|omschakelen|omschakelend|verdeling|verdelen|verdelend|snelle|precieze|lange|krachtige|directe|onmiddellijke) (?:\\w+ )?(?:uittrappen|uittrap|uitworpen|uitworp|inworpen|inworp|spelhervatting|spelhervattingen|counters?|counteraanvallen|counteraanval|omschakeling|snel\\w*|precies\\w*|lang\\w*|krachtig\\w*|direct\\w*|onmiddellijk\\w*|verdeling)",
+     "\\bsnelle uitworp",
+     "\\bsnelle uitworpen",
+     "\\bsnelle uittrap",
+     "\\bsnelle uittrappen",
+     "\\bsnelle spelhervatting",
+     "\\bsnelle spelhervattingen",
+     "\\bsnelle counter",
+     "\\bsnelle counters",
+     "\\bsnelle omschakeling"
+    ],
+    "z": [
+     "\\bcounter\\b",
+     "\\bcounters\\b",
+     "\\bcounteraanval\\w*",
+     "\\bomschakel\\w*",
+     "\\buitworp\\w*",
+     "\\buittrap\\w*",
+     "\\bbalverdeling",
+     "\\barm"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\b(?:hızlı|çabuk|ani|anında|süratli|isabetli|uzun|güçlü|kuvvetli|keskin|doğru|kesin) (?:\\w+ )?(?:dağıtım|atış|vuruş|oyun başlatma|başlatma|kontra|kontratak|hücum başlatma|top çıkarma|çıkış|çıkışlar|atışlar|vuruşlar|dağıtımlar|elle atış|ayakla atış|degaj|degajlar)",
+     "\\bkarşı atak\\w*",
+     "\\bhızlı (?:dağıt|başlat|at|vur|çık)",
+     "\\bçabuk (?:dağıt|başlat|at|vur|çık)",
+     "\\boyun başlat\\w*",
+     "\\btop çıkar\\w*",
+     "\\belle (?:at|atış|dağıt)",
+     "\\bayakla (?:at|atış|dağıt)"
+    ],
+    "z": [
+     "\\bkontra\\w*",
+     "\\bkontratak\\w*",
+     "\\bdağıtım\\w*",
+     "\\bdegaj\\w*",
+     "\\bkol"
+    ]
+   }
+  },
+  "punchesBall": {
+   "en": {
+    "a": [
+     "\\bpunch(?:es|ing|ed)? (?:the )?(?:ball|crosses?|clear|away|out)",
+     "\\bprefer(?:s|red)? (?:to )?punch",
+     "\\btends? to punch",
+     "\\bhabit of punching",
+     "\\bpunch rather than",
+     "\\bpunching rather than"
+    ],
+    "z": [
+     "\\bpunching\\b",
+     "\\bpunches\\b",
+     "\\bfist(?:s|ing)?\\b",
+     "\\bpunch(?:ed)?\\b"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\bpugni (?:in|sul|sulla|sui|sulle|per)",
+     "\\brespinge\\w* di pugno",
+     "\\brespinge\\w* con i pugni",
+     "\\bdi pugno",
+     "\\bcon i pugni",
+     "\\bpreferisce (?:respingere|alzare|rinviare|allontanare) (?:di|con i) pugn",
+     "\\bpreferisc\\w* (?:i )?pugn"
+    ],
+    "z": [
+     "\\bpugni\\b",
+     "\\bpugno\\b",
+     "\\bpugnata",
+     "\\bpugnate"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\bdespeja\\w* (?:de|con (?:el|los)) pu[ñn]o",
+     "\\bde pu[ñn]os?",
+     "\\bcon (?:el|los) pu[ñn]os?",
+     "\\bprefiere (?:despejar|blocar|rechazar|golpear) (?:de|con) pu[ñn]o"
+    ],
+    "z": [
+     "\\bpu[ñn]os?\\b",
+     "\\bpu[ñn]etazo",
+     "\\bpuñetazos"
+    ]
+   },
+   "fr": {
+    "a": [
+     "\\bd[ée]gage\\w* (?:du|des|au|aux) poings?",
+     "\\bau poing",
+     "\\bdes poings",
+     "\\bpr[ée]f[èe]re (?:boxer|d[ée]gager|repousser) (?:du|des|au|aux) poings?",
+     "\\bboxe le ballon",
+     "\\bboxe les ballons",
+     "\\bd[ée]gagements? aux poings"
+    ],
+    "z": [
+     "\\bpoings?\\b",
+     "\\bboxe\\w*",
+     "\\bboxer\\b",
+     "\\bboxant\\b"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\bde soco",
+     "\\bafasta\\w* (?:de|com) (?:soco|punhos)",
+     "\\bprefere (?:socar|afastar|espalmar|rebater) (?:de|com) (?:soco|punhos?)"
+    ],
+    "z": [
+     "\\bsoco\\w*",
+     "\\bpunhos?\\b",
+     "\\bsocando",
+     "\\bsocar\\b",
+     "\\bsoca\\b",
+     "\\bsocos\\b",
+     "\\bsoco\\b"
+    ]
+   },
+   "de": {
+    "a": [
+     "\\bmit (?:der|den) Faust",
+     "\\bmit (?:den )?F[äa]usten",
+     "\\bpr[äa]feriert (?:es,? )?(?:zu )?f[äa]usten"
+    ],
+    "z": [
+     "\\bfaust\\w*",
+     "\\bf[äa]usten",
+     "\\bf[äa]ustet",
+     "\\bFaustabwehr",
+     "\\bFaustabwehren",
+     "\\bFaustabwehr\\w*",
+     "\\bboxt\\b",
+     "\\bboxen\\b",
+     "\\bboxte",
+     "\\bboxend"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\bmet (?:de|zijn) vuist",
+     "\\bmet (?:de|zijn) vuisten",
+     "\\bvuist(?:en)? (?:de )?bal",
+     "\\bprefereert (?:te )?vuisten"
+    ],
+    "z": [
+     "\\bvuist\\w*",
+     "\\bvuisten",
+     "\\bwegvuisten",
+     "\\bvuistslag",
+     "\\bvuistslagen",
+     "\\bvuistbal",
+     "\\bvuistballen",
+     "\\bvuistend",
+     "\\bvuistte",
+     "\\bbokst\\b",
+     "\\bboksen\\b",
+     "\\bboksend"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\byumrukla uzaklaştır\\w*",
+     "\\byumrukla vur\\w*",
+     "\\byumrukla çık\\w*",
+     "\\byumrukla top\\w*",
+     "\\btoplara yumruk",
+     "\\byumrukla (?:savun|kes|çel|uzak)"
+    ],
+    "z": [
+     "\\byumruk\\w*",
+     "\\byumrukla\\w*",
+     "\\byumruğu",
+     "\\byumrukl\\w*",
+     "\\bboks\\w*"
+    ]
+   }
+  },
+  "arguesWithReferee": {
+   "en": {
+    "a": [
+     "\\b(?:argu(?:es|ing|ed)|protest(?:s|ing|ed)|complain(?:s|ing|ed)|dispute(?:s|d|ing)|remonstrat(?:es|ing|ed)|confront(?:s|ing|ed)|clash(?:es|ed|ing)|bicker(?:s|ing|ed)|moan(?:s|ing|ed)|whing(?:es|ing|ed)|criticis(?:es|ing|ed)|crit(?:icize|icizes|icizing|icized)|berat(?:es|ing|ed)|harass(?:es|ing|ed)|surround(?:s|ing|ed)|abus(?:es|ing|ed)|insult(?:s|ing|ed)|swear(?:s|ing)|swore|lose(?:s)? (?:his )?(?:temper|composure|cool|head)|lost (?:his )?(?:temper|composure|cool|head)) (?:\\w+ )?(?:with|at|to|against|over|about|towards?) (?:the )?(?:referees?|officials?|match officials?|umpires?|linesm[ae]n|assistants?|VAR|arbiters?|referee)",
+     "\\b(?:referees?|officials?|match officials?|umpires?|linesm[ae]n|assistants?|VAR|arbiters?)\\b.{0,40}\\b(?:argu\\w+|protest\\w+|complain\\w+|disput\\w+|remonstrat\\w+|confront\\w+|clash\\w+|bicker\\w+|moan\\w+|whing\\w+|criticis\\w+|crit(?:icize|icizes|icizing|icized)|berat\\w+|harass\\w+|surround\\w+|abus\\w+|insult\\w+|swear\\w*|temper|composure|cool|head)",
+     "\\bshort[- ]tempered",
+     "\\bhot[- ]tempered",
+     "\\bfiery temperament",
+     "\\bexplosive temperament",
+     "\\bbehaviou?r towards (?:the )?(?:referees?|officials?)",
+     "\\bconfrontations? with (?:the )?(?:referees?|officials?)",
+     "\\bdisputes? with (?:the )?(?:referees?|officials?)",
+     "\\bargu\\w+ with (?:the )?(?:referees?|officials?)",
+     "\\bprotest\\w+ (?:to|against|at) (?:the )?(?:referees?|officials?)",
+     "\\bcomplain\\w+ (?:to|at|about) (?:the )?(?:referees?|officials?)",
+     "\\bcrit(?:icis|ic)\\w+ (?:of )?(?:the )?(?:referees?|officials?)"
+    ],
+    "z": [
+     "\\bdissent\\b",
+     "\\bdissenting",
+     "\\btemperamental",
+     "\\bhot-?headed",
+     "\\bvolatile",
+     "\\bquick-?tempered",
+     "\\bfiery",
+     "\\bremonstrat\\w+"
+    ]
+   },
+   "it": {
+    "a": [
+     "\\b(?:protest\\w*|contest\\w*|discut\\w*|polemizz\\w*|litig\\w*|battibecc\\w*|rimostranz\\w*|lamentel\\w*|lament\\w*|critich\\w*|insult\\w*|offes\\w*|offend\\w*|aggredi\\w*|minacci\\w*|perde\\w* (?:la testa|le staffe|la pazienza|il controllo)|perso (?:la testa|le staffe|la pazienza|il controllo)) (?:\\w+ )?(?:con|contro|verso|nei confronti di|all[\\'’]indirizzo di|a|per|sull[\\'’]operato di) (?:\\w+ )?(?:l[\\'’]|il |lo |gli |i |le |la )?(?:arbitr\\w*|direttor\\w* di gara|guardalinee|assistent\\w*|var|ufficial\\w* di gara|giacchett\\w*)",
+     "\\b(?:arbitr\\w*|direttor\\w* di gara|guardalinee|assistent\\w*|var|ufficial\\w* di gara|giacchett\\w*)\\b.{0,40}\\b(?:protest\\w*|contest\\w*|discut\\w*|polemizz\\w*|litig\\w*|battibecc\\w*|rimostranz\\w*|lamentel\\w*|lament\\w*|critich\\w*|insult\\w*|offes\\w*|offend\\w*|aggredi\\w*|minacci\\w*|testa|staffe|pazienza|controllo)",
+     "\\bproteste\\s+(?:nei confronti|contro|verso)",
+     "\\bproteste contro (?:gli )?arbitr\\w*",
+     "\\bcaratter\\w* (?:focoso|fumantino|irascibile|nervoso|impulsivo|esuberante|difficile|spigoloso|burrascoso|turbolento|ribelle|insofferente|bollente|infuocato|irruento|collerico|iracondo|bellicoso|polemico|litigioso|rissoso|aggressivo)",
+     "\\bnervos\\w+ (?:con|contro|verso|nei confronti di) (?:gli )?arbitr\\w*",
+     "\\bcontesta\\w* (?:gli )?arbitr\\w*",
+     "\\bproteste con (?:gli )?arbitr\\w*",
+     "\\bproteste (?:accese|veementi|ripetute|frequenti|continue)",
+     "\\bespulsion\\w* per proteste",
+     "\\bammonizion\\w* per proteste",
+     "\\bammonito per proteste",
+     "\\bespulso per proteste"
+    ],
+    "z": [
+     "\\bproteste\\b",
+     "\\btemperamentale",
+     "\\bfumantino",
+     "\\bfocoso",
+     "\\birascibile",
+     "\\bcollerico",
+     "\\bpolemico",
+     "\\bpolemic\\w*",
+     "\\blitigioso",
+     "\\brissoso",
+     "\\bcontestazion\\w*"
+    ]
+   },
+   "es": {
+    "a": [
+     "\\b(?:protest\\w*|discut\\w*|reclam\\w*|queja\\w*|quej\\w*|disput\\w*|encar\\w*|enfrent\\w*|criticar\\w*|critic\\w*|insult\\w*|ofend\\w*|agred\\w*|amenaz\\w*|pierde\\w* (?:los papeles|la cabeza|la paciencia|el control|los nervios|los estribos)|perdi[óo] (?:los papeles|la cabeza|la paciencia|el control|los nervios|los estribos)) (?:\\w+ )?(?:con|contra|hacia|ante|a|por|sobre) (?:\\w+ )?(?:el |los |la |las |al )?(?:[áa]rbitr\\w*|colegiad\\w*|juez\\w*|linier\\w*|asistent\\w*|var|oficial\\w*)",
+     "\\b(?:[áa]rbitr\\w*|colegiad\\w*|juez\\w*|linier\\w*|asistent\\w*|var|oficial\\w*)\\b.{0,40}\\b(?:protest\\w*|discut\\w*|reclam\\w*|queja\\w*|quej\\w*|disput\\w*|encar\\w*|enfrent\\w*|criticar\\w*|critic\\w*|insult\\w*|ofend\\w*|agred\\w*|amenaz\\w*|papeles|cabeza|paciencia|control|nervios|estribos)",
+     "\\bprotestas? (?:ante|contra|hacia|con) (?:los )?[áa]rbitr\\w*",
+     "\\bcar[áa]cter (?:fuerte|dif[ií]cil|explosivo|impulsivo|irascible|volc[áa]nico|nervioso|conflictivo|pol[ée]mico|bronco|agresivo|fogoso|ardiente|vehemente|apasionado)",
+     "\\bprotesta\\w* (?:al|a los|ante el|ante los) [áa]rbitr\\w*",
+     "\\bdiscute\\w* con (?:los )?[áa]rbitr\\w*",
+     "\\breclama\\w* (?:al|a los) [áa]rbitr\\w*",
+     "\\bexpulsado por protestas",
+     "\\bamonestado por protestas",
+     "\\bexpulsi[óo]n por protestas",
+     "\\bamonestaci[óo]n por protestas",
+     "\\bamarilla por protestas",
+     "\\broja por protestas"
+    ],
+    "z": [
+     "\\bprotestas?\\b",
+     "\\btemperamental",
+     "\\bconflictivo",
+     "\\bpol[ée]mico",
+     "\\birascible",
+     "\\bfogoso",
+     "\\bvehemente",
+     "\\bimpulsivo"
+    ]
+   },
+   "fr": {
+    "a": [
+     "\\b(?:prot[èe]st\\w*|contest\\w*|discut\\w*|r[ée]clam\\w*|plaint\\w*|plaign\\w*|dispute\\w*|querell\\w*|critiqu\\w*|insult\\w*|offens\\w*|agress\\w*|mena[çc]\\w*|perd\\w* (?:son sang-froid|la t[êe]te|patience|le contr[ôo]le|ses nerfs|ses moyens)|perdu (?:son sang-froid|la t[êe]te|patience|le contr[ôo]le|ses nerfs|ses moyens)) (?:\\w+ )?(?:avec|contre|envers|aupr[èe]s de|vers|[àa]|pour|sur) (?:\\w+ )?(?:l[\\'’]|le |les |la |au |aux )?(?:arbitr\\w*|juge\\w*|assistant\\w*|var|officiel\\w*|directeur\\w* de jeu)",
+     "\\b(?:arbitr\\w*|juge\\w*|assistant\\w*|var|officiel\\w*|directeur\\w* de jeu)\\b.{0,40}\\b(?:prot[èe]st\\w*|contest\\w*|discut\\w*|r[ée]clam\\w*|plaint\\w*|plaign\\w*|dispute\\w*|querell\\w*|critiqu\\w*|insult\\w*|offens\\w*|agress\\w*|mena[çc]\\w*|sang-froid|t[êe]te|patience|contr[ôo]le|nerfs|moyens)",
+     "\\bcaract[èe]re (?:bouillant|difficile|explosif|impulsif|irascible|volcanique|nerveux|conflictuel|pol[ée]mique|brusque|agressif|fougueux|ardent|v[ée]h[ée]ment|passionn[ée]|emport[ée]|sanguin|colérique)",
+     "\\bproteste\\w* (?:aupr[èe]s de|contre|envers) (?:l[\\'’]|les )?arbitr\\w*",
+     "\\bcontest\\w* (?:les d[ée]cisions|l[\\'’]arbitrage)",
+     "\\bcartons? (?:jaune|rouge) pour (?:contestation|protestations)",
+     "\\bexpuls[ée] pour contestation",
+     "\\bavertissement pour contestation"
+    ],
+    "z": [
+     "\\bprotestations?\\b",
+     "\\bcontestations?\\b",
+     "\\bcontestataire",
+     "\\btemp[ée]ramental",
+     "\\bbouillant",
+     "\\bconflictuel",
+     "\\bpol[ée]mique",
+     "\\birascible",
+     "\\bfougueux",
+     "\\bv[ée]h[ée]ment",
+     "\\bemport[ée]",
+     "\\bsanguin",
+     "\\bcol[ée]rique"
+    ]
+   },
+   "pt": {
+    "a": [
+     "\\b(?:protest\\w*|discut\\w*|reclam\\w*|queix\\w*|disput\\w*|encar\\w*|enfrent\\w*|critic\\w*|insult\\w*|ofend\\w*|agred\\w*|amea[çc]\\w*|perde\\w* (?:a cabe[çc]a|a paci[êe]ncia|o controle|os nervos|a compostura|a linha)|perdeu (?:a cabe[çc]a|a paci[êe]ncia|o controle|os nervos|a compostura|a linha)) (?:\\w+ )?(?:com|contra|para com|[àa]|ao|aos|pela|pelo|sobre|junto de) (?:\\w+ )?(?:o |os |a |as |[àa] |ao |aos )?(?:[áa]rbitr\\w*|juiz\\w*|ju[ií]z\\w*|auxiliar\\w*|bandeirinh\\w*|var|oficial\\w*|apitador\\w*)",
+     "\\b(?:[áa]rbitr\\w*|juiz\\w*|ju[ií]z\\w*|auxiliar\\w*|bandeirinh\\w*|var|oficial\\w*|apitador\\w*)\\b.{0,40}\\b(?:protest\\w*|discut\\w*|reclam\\w*|queix\\w*|disput\\w*|encar\\w*|enfrent\\w*|critic\\w*|insult\\w*|ofend\\w*|agred\\w*|amea[çc]\\w*|cabe[çc]a|paci[êe]ncia|controle|nervos|compostura|linha)",
+     "\\btemperamento (?:forte|dif[ií]cil|explosivo|impulsivo|irascível|vulc[âa]nico|nervoso|conflituoso|pol[êe]mico|agressivo|fogoso|ardente|veemente|apaixonado|inflam[áa]vel)",
+     "\\bprotesta\\w* (?:contra|com|ao|aos) (?:o |os )?[áa]rbitr\\w*",
+     "\\bdiscute\\w* com (?:o |os )?[áa]rbitr\\w*",
+     "\\bexpulso por protestos",
+     "\\badvertido por protestos",
+     "\\bexpuls[ãa]o por protestos",
+     "\\bcart[ãa]o amarelo por protestos",
+     "\\bcart[ãa]o vermelho por protestos"
+    ],
+    "z": [
+     "\\bprotestos?\\b",
+     "\\btemperamental",
+     "\\bconflituoso",
+     "\\bpol[êe]mico",
+     "\\birascível",
+     "\\bfogoso",
+     "\\bveemente",
+     "\\binflam[áa]vel"
+    ]
+   },
+   "de": {
+    "a": [
+     "\\b(?:meckert|meckern|protestiert|protestieren|diskutiert|diskutieren|reklamiert|reklamieren|beschwert sich|beschweren sich|streitet|streiten|kritisiert|kritisieren|beleidigt|beleidigen|beschimpft|beschimpfen|bedroht|bedrohen|verliert (?:\\w+ )?(?:die Nerven|die Beherrschung|die Fassung|den Kopf|die Geduld)|verlor (?:\\w+ )?(?:die Nerven|die Beherrschung|die Fassung|den Kopf|die Geduld)|motzt|motzen|schimpft|schimpfen|pöbelt|pöbeln|lamentiert|lamentieren|wettert|wettern|schreit|schreien|brüllt|brüllen|zetert|zetern) (?:\\w+ )?(?:mit|gegen|[üu]ber|bei|auf|an|zu) (?:\\w+ )?(?:den |die |dem |das |der |einen |eine |einem )?(?:Schiedsrichter\\w*|Referee\\w*|Unparteiische\\w*|Linienrichter\\w*|Assistent\\w*|Videoassistent\\w*|VAR|Spielleiter\\w*|Offizielle\\w*)",
+     "\\b(?:Schiedsrichter\\w*|Referee\\w*|Unparteiische\\w*|Linienrichter\\w*|Assistent\\w*|Videoassistent\\w*|VAR|Spielleiter\\w*|Offizielle\\w*)\\b.{0,40}\\b(?:meckert\\w*|protest\\w*|diskutier\\w*|reklamier\\w*|beschwer\\w*|streit\\w*|kritisier\\w*|beleidig\\w*|beschimpf\\w*|bedroh\\w*|Nerven|Beherrschung|Fassung|Kopf|Geduld|motz\\w*|schimpf\\w*|pöbel\\w*|lamentier\\w*|wetter\\w*|schrei\\w*|brüll\\w*|zeter\\w*)",
+     "\\bgelbe Karte wegen (?:Meckerns|Reklamierens|Protestes|Protests)",
+     "\\bgelb(?:e|en) Karte(?:n)? (?:wegen|für) (?:Meckerns|Reklamierens|Protestes|Protests|Schiedsrichterbeleidigung)",
+     "\\broten? Karte (?:wegen|für) (?:Meckerns|Reklamierens|Protestes|Protests|Schiedsrichterbeleidigung)",
+     "\\bwegen Meckerns",
+     "\\bwegen Reklamierens",
+     "\\bwegen Protestes",
+     "\\bwegen Protests"
+    ],
+    "z": [
+     "\\bProteste?\\b",
+     "\\bMeckern\\b",
+     "\\bMeckerei\\b",
+     "\\bReklamieren\\b",
+     "\\bReklamation\\b",
+     "\\bSchiedsrichterbeleidigung",
+     "\\bSchiedsrichter-?kritik",
+     "\\btemperamentvoll",
+     "\\bhitzk[öo]pfig",
+     "\\bheißbl[üu]tig",
+     "\\bjähzornig",
+     "\\bcholerisch",
+     "\\bimpulsiv",
+     "\\bstreitbar",
+     "\\bstreits[üu]chtig",
+     "\\bunbeherrscht",
+     "\\bAusraster",
+     "\\bAusrasten",
+     "\\bausgerastet"
+    ]
+   },
+   "nl": {
+    "a": [
+     "\\b(?:protesteert|protesteren|discussieert|discussiëren|klaagt|klagen|zeurt|zeuren|ruziet|ruziën|bekritiseert|bekritiseren|beledigt|beledigen|bedreigt|bedreigen|verliest (?:\\w+ )?(?:zijn geduld|zijn zelfbeheersing|zijn kalmte|zijn hoofd|zijn zelfbeheersing|de controle)|verloor (?:\\w+ )?(?:zijn geduld|zijn zelfbeheersing|zijn kalmte|zijn hoofd|de controle)|mort|morren|moppert|mopperen|foeterd|foeteren|scheldt|schelden|vloekt|vloeken|schreeuwt|schreeuwen|brult|brullen|jammert|jammeren|reageert|reageren|kankert|kankeren|zanikt|zeiken|zeikt) (?:\\w+ )?(?:met|tegen|over|bij|op|aan|naar) (?:\\w+ )?(?:de |het |een |zijn |hun )?(?:scheidsrechter\\w*|arbiter\\w*|arbiters|grensrechter\\w*|assistent\\w*|videoscheidsrechter\\w*|VAR|official\\w*|spelleider\\w*)",
+     "\\b(?:scheidsrechter\\w*|arbiter\\w*|arbiters|grensrechter\\w*|assistent\\w*|videoscheidsrechter\\w*|VAR|official\\w*|spelleider\\w*)\\b.{0,40}\\b(?:protest\\w*|discussi\\w*|klag\\w*|zeur\\w*|ruzi\\w*|bekritiser\\w*|beledig\\w*|bedreig\\w*|geduld|zelfbeheersing|kalmte|hoofd|controle|mor\\w*|moppe\\w*|foeter\\w*|schel\\w*|vloek\\w*|schreeu\\w*|brul\\w*|jammer\\w*|kanker\\w*|zanik\\w*|zeik\\w*)",
+     "\\bkort lontje",
+     "\\bgele kaart (?:wegens|voor) (?:protest|protesteren|commentaar|mopperen|morren)",
+     "\\brode kaart (?:wegens|voor) (?:protest|protesteren|commentaar|mopperen|morren)",
+     "\\bwegens protest",
+     "\\bwegens protesteren",
+     "\\bwegens commentaar",
+     "\\bwegens mopperen",
+     "\\bwegens morren"
+    ],
+    "z": [
+     "\\bprotesten\\b",
+     "\\bprotest\\b",
+     "\\bgeklaag\\b",
+     "\\bgemor\\b",
+     "\\bgezeur\\b",
+     "\\btemperamentvol",
+     "\\bheethoofdig",
+     "\\bopvliegend",
+     "\\bimpulsief",
+     "\\bruziezoeker",
+     "\\bruzieachtig"
+    ]
+   },
+   "tr": {
+    "a": [
+     "\\b(?:itiraz\\w*|protesto\\w*|tartış\\w*|şikâyet\\w*|şikayet\\w*|kavga\\w*|eleştir\\w*|hakaret\\w*|küfür\\w*|tehdit\\w*|sinir\\w*|öfke\\w*|kızgın\\w*|kızar\\w*|bağır\\w*|sitem\\w*|dırdır\\w*|yakın\\w*|tepki\\w*|isyan\\w*) (?:\\w+ )?(?:hakem\\w*|yardımcı hakem\\w*|yan hakem\\w*|VAR|hakemlere|hakemle|hakeme|hakemden)",
+     "\\b(?:hakem\\w*|yardımcı hakem\\w*|yan hakem\\w*|VAR)\\b.{0,40}\\b(?:itiraz\\w*|protesto\\w*|tartış\\w*|şikâyet\\w*|şikayet\\w*|kavga\\w*|eleştir\\w*|hakaret\\w*|küfür\\w*|tehdit\\w*|sinir\\w*|öfke\\w*|kızgın\\w*|kızar\\w*|bağır\\w*|sitem\\w*|dırdır\\w*|yakın\\w*|tepki\\w*|isyan\\w*)",
+     "\\bhakemlere (?:itiraz|tepki|tartış|bağır|sitem|küfür|hakaret|kızar|öfkelen)",
+     "\\bhakemle (?:tartış|kavga|tepki|münakaşa)",
+     "\\bhakeme (?:itiraz|tepki|tartış|bağır|sitem|küfür|hakaret|kızar|öfkelen)",
+     "\\bhakem(?:lere|e|le|den|in) ",
+     "\\bsert mizaç",
+     "\\bsıcak kanlı",
+     "\\bsarı kart (?:gör|al)\\w* (?:itiraz|tepki|protesto)",
+     "\\bitirazdan (?:sarı|kırmızı) kart",
+     "\\bitiraz\\w* (?:sarı|kırmızı) kart"
+    ],
+    "z": [
+     "\\bitirazlar\\b",
+     "\\bitiraz\\b",
+     "\\bprotesto\\b",
+     "\\bprotestolar\\b",
+     "\\bsinirli",
+     "\\bmizaçlı",
+     "\\bhırçın",
+     "\\bkavgacı",
+     "\\btartışmacı",
+     "\\bsabırsız",
+     "\\bhararetli",
+     "\\bkızgın"
+    ]
+   }
+  }
+ },
+ "guvenKurallari": {
+  "yuksek": "en az iki ayrı dilde açık kanıt VEYA tek kaynakta en az iki farklı açık kalıp",
+  "orta": "tek açık kanıt VEYA en az iki ayrı dilde yalnız zayıf kanıt",
+  "yok": "yalnız tek zayıf kanıt: alışkanlık yazılmaz",
+  "guncellik": "bütün destek kaynakları eskiYil yıldan eskiyse yüksek orta olur (zaman damgası yoksa uygulanmaz)",
+  "eskiYil": 5
+ },
+ "kaynakIfadeleri": "Kalıplar cümle düzeyinde aranır; cümlede karşıt (kıyas) ifadesi varsa o cümle kanıt sayılmaz.",
+ "budama": {
+  "yontem": "Kalıp düzeyinde budama: okur etiketli oyuncuların çift sıradaki yarısında bir kalıp en az 6 kez eşleşip eşleşmelerin %25'inden azı okur etiketiyle örtüşüyorsa atıldı; tek sıradaki yarı yalnızca sınama için kullanıldı.",
+  "atilan": 79,
+  "olcumSinama": {
+   "once": {
+    "precision": 0.422,
+    "recall": 0.467,
+    "f1": 0.443,
+    "tamEsit": "338/1083"
+   },
+   "sonra": {
+    "precision": 0.548,
+    "recall": 0.43,
+    "f1": 0.482,
+    "tamEsit": "431/1083"
+   }
+  }
+ }
+}

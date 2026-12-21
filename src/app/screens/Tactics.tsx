@@ -10,6 +10,7 @@ import { ActorList, ConflictList, HabitNoteList, PhaseOverlay, PhaseSwitch, phas
 import { PlanSheet } from '../ui/PlanSheet';
 import { layoutSlots, planStatusText, presetText, shapeName, variantDiff, variantName } from '../ui/planText';
 import { Sheet } from '../ui/Sheet';
+import { joinName, shortName } from '../ui/ShortName';
 import { Loading, SectionTitle } from '../ui/SubHeader';
 import { Segment } from '../ui/Tabs';
 
@@ -58,6 +59,7 @@ export function Tactics() {
   const [selected, setSelected] = useState<number | null>(null);
   const [phase, setPhase] = useState<Phase>('base');
   const [benchOpen, setBenchOpen] = useState(false);
+  const [blockedOpen, setBlockedOpen] = useState<boolean | null>(null);
   const [previewPlan, setPreviewPlan] = useState<number | null>(null);
 
   if (!view || !catalog) return <Loading />;
@@ -67,7 +69,7 @@ export function Tactics() {
   const formation = catalog.formations[tactic.formation]!;
   const layout = layoutSlots(catalog, tactic.formation, tactic.variant);
   const apply = (next: Tactic) => void cmd('setTactic', { tactic: next }, { quiet: true });
-  const name = (p: TacticPlayerView | undefined) => (p ? `${p.first.charAt(0)}. ${p.last}` : t('tactic.emptySlot'));
+  const name = (p: TacticPlayerView | undefined) => (p ? shortName(p.first, p.last) : t('tactic.emptySlot'));
   const slotName = (i: number): string => {
     const s = tactic.slots[i];
     if (!s) return '';
@@ -90,6 +92,9 @@ export function Tactics() {
   const onBench = new Set(tactic.bench);
   const reserves = players.filter((p) => !inEleven.has(p.id) && !onBench.has(p.id)).sort((a, b) => b.posOvr[b.bestPos]! - a.posOvr[a.bestPos]! || a.id - b.id);
   const eleven = tactic.slots.map((s) => (s.player === null ? undefined : byId.get(s.player))).filter((p): p is TacticPlayerView => p !== undefined);
+  // Sıradaki maçta oynayamayanlar, nedenleriyle: maç kadrosundakiler öne gelir. Kıta listesi nedeni varsa liste açık başlar.
+  const blocked = players.filter((p) => p.blocks.length > 0).sort((x, y) => Number(inEleven.has(y.id) || onBench.has(y.id)) - Number(inEleven.has(x.id) || onBench.has(x.id)) || y.posOvr[y.bestPos]! - x.posOvr[x.bestPos]! || x.id - y.id);
+  const showBlocked = blockedOpen ?? blocked.some((p) => p.blocks.some((b) => b.startsWith('euro')));
 
   const assign = (index: number, playerId: number) => {
     const next = clone(tactic);
@@ -116,6 +121,48 @@ export function Tactics() {
             <p key={problem}>{t(`problem.${problem}`)}</p>
           ))}
         </div>
+      )}
+
+      {(blocked.length > 0 || view.euro) && (
+        <section className="overflow-hidden rounded-xl border border-line bg-surface" data-testid="blocked-players">
+          {view.euro && (
+            <p className="px-3 pt-2 text-[12px] leading-snug text-muted" data-testid="blocked-euro">
+              {t(view.euro.open ? 'tactic.blocked.euroOpen' : 'tactic.blocked.euroClosed', { count: view.euro.count, max: view.euro.max })}
+            </p>
+          )}
+          {blocked.length > 0 && (
+            <button
+              type="button"
+              className="flex min-h-11 w-full items-center justify-between gap-2 px-3 text-left text-[13px] active:bg-surface-2"
+              aria-expanded={showBlocked}
+              onClick={() => setBlockedOpen(!showBlocked)}
+              data-testid="blocked-toggle"
+            >
+              <span className="min-w-0 font-semibold">{t('tactic.blocked.title', { count: blocked.length })}</span>
+              <span className="shrink-0 text-accent">{t(showBlocked ? 'tactic.blocked.hide' : 'tactic.blocked.show')}</span>
+            </button>
+          )}
+          {showBlocked && blocked.length > 0 && (
+            <ul className="divide-y divide-line border-t border-line">
+              {blocked.map((p) => (
+                <li key={p.id} className="px-3 py-2" data-testid="blocked-row">
+                  <p className="truncate text-[14px]">
+                    {joinName(p.first, p.last)}
+                  </p>
+                  {p.blocks.map((b) => (
+                    <p key={b} className={`text-[12px] leading-snug ${b.startsWith('euro') || b.startsWith('league') ? 'text-warn' : 'text-muted'}`} data-testid="blocked-reason">
+                      {t(`tactic.block.${b}`)}
+                    </p>
+                  ))}
+                  {p.blocks.some((b) => b === 'euroLate' || b === 'euroClosed' || b === 'leagueClosed') && (
+                    <p className="text-[11px] leading-snug text-muted" data-testid="blocked-deadline-guess">{t('tactic.block.deadlineGuess')}</p>
+                  )}
+                  {(inEleven.has(p.id) || onBench.has(p.id)) && <p className="text-[12px] leading-snug text-danger">{t('tactic.blocked.inSquad')}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
 
       <section className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3" data-testid="plan-card">
@@ -643,6 +690,9 @@ export function Tactics() {
                           {p.injury && <Chip tone="danger">{t('player.injuredDays', { count: p.injury.days })}</Chip>}
                           {p.away > 0 && <Chip tone="warn">{t('player.awayDays', { count: p.away })}</Chip>}
                           {p.susp > 0 && <Chip tone="warn">{t('player.suspended', { count: p.susp })}</Chip>}
+                          {p.blocks.filter((b) => b === 'notEligible' || b.startsWith('euro')).map((b) => (
+                            <Chip key={b} tone="danger">{t(`tactic.blockShort.${b}`)}</Chip>
+                          ))}
                         </span>
                       </span>
                       <span className={`text-[13px] tabular-nums ${pctClass(p.cond)}`}>{p.cond}</span>
@@ -671,7 +721,7 @@ export function Tactics() {
               >
                 <PosTag pos={catalog.positions[p.bestPos]!} line={catalog.posLine[p.bestPos]!} />
                 <span className="min-w-0 flex-1 truncate text-[15px]">{name(p)}</span>
-                {!p.available && <Chip tone="danger">{t('tactic.unavailable')}</Chip>}
+                {!p.available && <Chip tone="danger">{p.blocks[0] ? t(`tactic.blockShort.${p.blocks[0]}`) : t('tactic.unavailable')}</Chip>}
                 <OvrBadge value={p.posOvr[p.bestPos]!} />
               </button>
             </li>

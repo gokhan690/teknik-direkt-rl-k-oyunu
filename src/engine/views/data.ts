@@ -1,17 +1,27 @@
 /** Veri künyesi görünümleri: kariyerin veri sürümü, kapsamı ve oyuncunun alan bazında kaynak durumu. */
 
 import { DEFAULT_PACK } from '../datapack/defaultPack';
-import { PACK_FACTS, packDataInfo, packKeys, packRecordUrl, packSource, type DataPack, type PackSquadPlayer } from '../datapack/schema';
+import { PACK_FACTS, packDataInfo, packJoin, packKeys, packRecordRef, packRecordUrl, packSource, type DataPack, type PackSquadPlayer } from '../datapack/schema';
+import {
+  addToMeasure, allLabels, entryLabels, groupLabels, newMeasure, DATA_LABELS, LABEL_FIELDS, type DataLabel, type DataMeasure, type FieldLabels, type GroupLabel,
+  type LabelField,
+} from '../datapack/provenance';
 import { toYmd } from '../core/gameDate';
+import { prevSeasonOf, type PackPrevSeason } from '../world/packData';
+import { dealWageBasis, type WageBasis } from '../world/dealCost';
+import { citedDirections, packCited } from '../datapack/citedTraits';
+import { ATTR_COUNT } from '../model/attrs';
 import type { DisclosedDeal, GameState, Player } from '../model/state';
+import { worldCensus, type CensusView } from './census';
 import { coverageView, type CoverageView } from './coverage';
+import { displayClubText } from '../names/active';
 
 export interface PlayerDataView {
   key: string;
   /** Kaynak kimliği (dış kayıttaki kişi numarası); görünen addan ayrıdır. Eşleşmemiş oyuncuda null. */
   sid: string | null;
   /** Doğrulanmış alanlar: kaynak adı, verinin tarihi, kaynağın bağlantısı ve türü (güven düzeyi). */
-  verified: { field: string; source: string; date: string; url?: string; kind?: string }[];
+  verified: { field: string; source: string; date: string; url?: string; kind?: string; rec?: string; fp?: string }[];
   /**
    * Bugünkü sözleşmenin bitişi ve ücreti nereden geliyor: `verified` doğrulanmış kaynaktan (kulübü doğrulanmış olması
    * yetmez; ikisi ayrı ayrı kaynak ister), `estimate` oyunun tahmini (kulübün ödeme gücü, rol ve emsal ücretler),
@@ -40,7 +50,7 @@ export interface PlayerDataView {
    * açıklama geçmiş bilgisidir ve `weekly` başka bir sözleşmenin ücretidir. `season`: `weekly` ücretinin sezonu;
    * `disclosed`: o sezon için açıklanan tutar (açıklandığı para biriminde ve döneminde; yürürlükte değilse null).
    */
-  dealWage: { applied: boolean | null; weekly: number; inForce: boolean; season: number; disclosed: number | null } | null;
+  dealWage: { applied: boolean | null; weekly: number; inForce: boolean; season: number; disclosed: number | null; basis: WageBasis } | null;
   /**
    * Ansiklopedinin de teyit ettiği (basın düzeyi, doğrulanmış sayılmayan) temel alanlar ve kaynağı. Kariyerin başladığı
    * paket elde değilse ya da teyitli alan yoksa null. Buradaki alanlar `estimated` listesinde yer almaz.
@@ -48,6 +58,12 @@ export interface PlayerDataView {
   press: DataSourceRef & { fields: string[] } | null;
   /** Kaynaklı biyografi (paketteki kayıttan): forma numarası, kulübe katılış, ikinci uyruk, A takım kariyeri, milli takım. */
   bio: PlayerBioView | null;
+  /**
+   * Yönü kaynakta yazılı özellikler (V4.1 V3): özellik indeksi ve yön (1 güçlü, −1 zayıf yön). Sayı yine tahmindir.
+   * Yalnız görünen özellikler; gizli özellikler (sakatlık yatkınlığı, çok yönlülük) bu yolla yazılmaz ve görünmez.
+   * Kariyerin başladığı paket elde değilse boş.
+   */
+  cited: { attr: number; dir: number }[];
 }
 
 /** Bir veri bloğunun kaynağı: kaynak adı, verinin tarihi, oyuncunun kaynaktaki sayfası (varsa). */
@@ -55,12 +71,20 @@ export interface DataSourceRef {
   source: string;
   date: string;
   url: string | null;
+  /** Adresi paketlenmeyen kaynakta (K1): kaynağın nötr kimliği ve parmak izinin ilk 12 hanesi. */
+  rec?: string;
+  fp?: string;
 }
 
 export interface PlayerBioView extends DataSourceRef {
   no: number | null;
   /** Kulübe katıldığı gün ya da yıl ("YYYY-AA-GG" ya da "YYYY"). */
   since: string | null;
+  /**
+   * Katılış günü bilinmiyor (kaynakta yalnız yıl var ve o yıl kariyerin başladığı yıl): oyuncu kariyer başında
+   * kulübünde sayıldı; bu bir tahmindir (V4 A1).
+   */
+  sinceEst: boolean;
   /** İkinci uyruğun ülke adı (paketteki adıyla; pakette yoksa kodu). */
   nat2: string | null;
   /** A takım kariyeri, eskiden yeniye: kulüp paketteki (benzetilmiş) adıyla, pakette olmayan kulüpte null. */
@@ -101,7 +125,8 @@ function bioSource(pack: DataPack, entry: PackSquadPlayer): DataSourceRef | null
   const src = entry.bio?.src ?? (entry.wiki !== undefined ? pack.sources?.find((s) => s.key === 'wiki')?.id : undefined);
   const source = src === undefined ? null : packSource(pack, src);
   if (!source) return null;
-  return { source: source.name, date: entry.bio?.date ?? source.date ?? '', url: packRecordUrl(pack, source.id, entry) };
+  const ref = packRecordRef(pack, source.id);
+  return { source: source.name, date: entry.bio?.date ?? source.date ?? '', url: packRecordUrl(pack, source.id, entry), ...(ref ? { rec: ref.id, fp: ref.fp } : {}) };
 }
 
 function pressOf(pack: DataPack, entry: PackSquadPlayer, verified: ReadonlySet<string>): PlayerDataView['press'] {
@@ -111,16 +136,27 @@ function pressOf(pack: DataPack, entry: PackSquadPlayer, verified: ReadonlySet<s
   return ref ? { ...ref, fields: PACK_FACTS.filter((f) => fields.includes(f)) } : null;
 }
 
-function bioOf(pack: DataPack, entry: PackSquadPlayer): PlayerBioView | null {
+function bioOf(pack: DataPack, entry: PackSquadPlayer, startYear: number): PlayerBioView | null {
   if (entry.no === undefined && entry.since === undefined && entry.nat2 === undefined && entry.car === undefined && entry.intl === undefined) return null;
   const ref = bioSource(pack, entry);
   if (!ref) return null;
   return {
-    ...ref, no: entry.no ?? null, since: entry.since ?? null,
+    ...ref, no: entry.no ?? null, since: entry.since ?? null, sinceEst: packJoin(entry, startYear).est,
     nat2: entry.nat2 === undefined ? null : (pack.nations.find((n) => n.code === entry.nat2)?.name ?? entry.nat2),
-    career: (entry.car ?? []).map((c) => ({ from: c.y, to: c.to ?? null, club: c.c ?? null, apps: c.a ?? null, goals: c.g ?? null, loan: c.l === 1 })),
+    career: (entry.car ?? []).map((c) => ({ from: c.y, to: c.to ?? null, club: c.c === undefined ? null : displayClubText(c.c), apps: c.a ?? null, goals: c.g ?? null, loan: c.l === 1 })),
     intl: entry.intl ? { caps: entry.intl.a, goals: entry.intl.g, youth: entry.intl.y ?? null } : null,
   };
+}
+
+/** Paket kaydındaki kaynaklı yönler (özellik sırasıyla). */
+function citedOf(entry: PackSquadPlayer | undefined): PlayerDataView['cited'] {
+  if (!entry) return [];
+  const dirs = citedDirections(packCited(entry), entry.pos === 'G', ATTR_COUNT);
+  const out: PlayerDataView['cited'] = [];
+  dirs.forEach((dir, attr) => {
+    if (dir !== 0) out.push({ attr, dir });
+  });
+  return out;
 }
 
 /** Kalıcı kimlik → paket kaydı (paket başına bir kez kurulur). */
@@ -132,6 +168,19 @@ function packEntry(pack: DataPack, key: string): PackSquadPlayer | undefined {
     entryCache.set(pack, map);
   }
   return map.get(key);
+}
+
+/**
+ * Kariyer başlangıcından önceki son sezonun paketteki lig satırı (V4.1 V1b/V3; kaynaklı olgu, ör. ansiklopedi kariyer
+ * tablosu). Kayda yazılmaz: kariyerin paketinden (özel paket ya da aynı sürümdeki yerleşik paket) sorgu anında okunur.
+ * Yalnız `season` başlangıçtan önceki sezonsa verilir (sonraki sezonları oyun kendisi oynar); paket bağı olmayan
+ * (üretilmiş, altyapı) oyuncuda ya da paket değiştiyse null.
+ */
+export function packPrevSeason(state: GameState, p: Player, season: number): PackPrevSeason | null {
+  if (!p.data || season !== toYmd(state.meta.startDay).year - 1) return null;
+  const pack = sourcePack(state);
+  const entry = pack ? packEntry(pack, p.data.key) : undefined;
+  return pack && entry ? prevSeasonOf(pack, entry, season) : null;
 }
 
 /** Açıklanan sözleşmenin `season` sezonu için açıkladığı tutar (açıklandığı dönemde): sezon sezon verildiyse o sezonun. */
@@ -154,16 +203,81 @@ export function playerDataView(p: Player, state?: GameState): PlayerDataView | n
   const pressed = new Set<string>(press?.fields ?? []);
   return {
     key: p.data.key, sid: p.data.sid ?? null, terms: termsOf(p, state), verified, estimated: PACK_FACTS.filter((f) => !seen.has(f) && !pressed.has(f)),
-    deal: p.data.deal ? { ...p.data.deal } : null, press, bio: entry && pack ? bioOf(pack, entry) : null,
+    deal: p.data.deal ? { ...p.data.deal } : null, press, cited: citedOf(entry), bio: entry && pack && state ? bioOf(pack, entry, toYmd(state.meta.startDay).year) : null,
     birthdayEstimated: p.data.bdEst, measured: [...p.data.measured], packOvr: entry?.ovr ?? null,
     dealWage: p.data.deal?.wage != null && p.contract
       ? {
           applied: p.data.deal.costMethod === 'none' ? null : p.data.deal.costMethod === 'gross', weekly: p.contract.wage,
           inForce: p.contract.disclosed, season: p.contract.wageSeason,
           disclosed: p.contract.disclosed ? disclosedWageIn(p.data.deal, p.contract.wageSeason) : null,
+          basis: dealWageBasis(p.data.deal),
         }
       : null,
   };
+}
+
+/** Alan bazında veri künyesi etiketleri (V4 A2): her alan beş etiketten birini taşır; değer taşımaz. */
+export interface PlayerLabelsView {
+  /** Oyuncu pakette kayıtlı mı? Değilse oyunun ürettiği oyuncudur ve her alanı `model` etiketlidir. */
+  pack: boolean;
+  fields: { field: LabelField; label: DataLabel }[];
+  /** Özellik grupları: çoğunluk etiketi ve etiket başına özellik sayısı (`DATA_LABELS` sırasıyla, yalnız sıfırdan büyükler). */
+  groups: { group: GroupLabel['group']; label: DataLabel; counts: { label: DataLabel; count: number }[] }[];
+  /** Görünen özelliklerin etiketi (`ATTR_KEYS` sırası). Saklı özellikler ve gerçek potansiyel burada yer almaz. */
+  attrs: DataLabel[];
+}
+
+/**
+ * Oyuncunun etiketleri. Paket kaydı elde ise kayıttan (`entryLabels`), sonra kariyerin kendi olguları uygulanır:
+ * kariyerde imzalanan sözleşme ve kariyerde değişen kulüp oyunun ürettiği değerdir (`model`); kariyer başında
+ * uygulanmamış ölçüm etiket almaz. Kariyerin başladığı paket elde değilse doğrulanmamış alanın nereden geldiği
+ * saptanamaz (`unknown`). Girdi olarak yalnızca künye (`p.data`), sözleşme ve transfer geçmişi okunur: saklı
+ * özellikler, gerçek potansiyel ve gözlem düzeyi etiketi etkilemez.
+ */
+function labelsOf(p: Player, state: GameState | undefined, entry: PackSquadPlayer | undefined, pack: DataPack | null): FieldLabels {
+  if (!p.data) return allLabels('model');
+  let labels: FieldLabels;
+  const measured = new Set<number>(p.data.measured);
+  if (entry && pack) {
+    labels = entryLabels(pack, entry);
+    // Kaynaklı yön ölçüm değildir: ölçülmemiş özellikte de etiketi korunur (sayı tahmindir, yalnız yön kaynaklıdır).
+    labels.attrs = labels.attrs.map((label, i) => (measured.has(i) ? (label === 'model' ? 'unknown' : label) : label === 'cited' ? 'cited' : 'model'));
+  } else {
+    labels = allLabels('unknown');
+    labels.attrs = labels.attrs.map((_, i) => (measured.has(i) ? 'unknown' : 'model'));
+    if (p.data.bdEst) labels.fields.birthday = 'model';
+  }
+  // Künyedeki doğrulanmış alanlar kayıttan bağımsız olarak açıklanmıştır (kariyer başında yazıldı).
+  const fields: Partial<Record<string, LabelField>> = { club: 'club', born: 'born', nat: 'nat', pos: 'pos', height: 'height', weight: 'weight', foot: 'foot' };
+  for (const f of p.data.facts) {
+    const field = fields[f.field];
+    if (field) labels.fields[field] = 'disclosed';
+    if (f.field === 'born' && !p.data.bdEst) labels.fields.birthday = 'disclosed';
+  }
+  if (p.deals.length > 0) labels.fields.club = 'model';
+  const terms = termsOf(p, state);
+  const c = p.contract;
+  const deal = p.data.deal;
+  const term = (source: TermSource, match: boolean): DataLabel =>
+    source === 'verified' ? 'disclosed' : source === 'estimate' && deal !== null && !deal.verified && match ? 'editor' : 'model';
+  labels.fields.contractEnd = terms && c ? term(terms.end, deal?.until != null && toYmd(c.end).year === deal.until) : 'unknown';
+  labels.fields.wage = terms && c ? term(terms.wage, deal?.cost != null && deal.cost === c.wage) : 'unknown';
+  // Kur çevirisi ya da net/belirtilmemiş varsayımı içeren ücret "açıklanmış" rozeti almaz (V4.1 W2).
+  if (labels.fields.wage === 'disclosed' && deal !== null && dealWageBasis(deal).estimate) labels.fields.wage = 'derived';
+  // Serbest kalma bedeli hiçbir pakette açıklanmaz (şemada alan yok): sözleşme varsa oyunun değeridir (model), yoksa ya
+  // da kariyerin paketi elde değilse bilinmiyor; ücret ve bitişle aynı ayrım.
+  labels.fields.clause = terms && c ? 'model' : 'unknown';
+  return labels;
+}
+
+export function playerLabelsView(p: Player, state?: GameState): PlayerLabelsView {
+  const pack = state ? sourcePack(state) : null;
+  const entry = pack && p.data ? packEntry(pack, p.data.key) : undefined;
+  const labels = labelsOf(p, state, entry, pack);
+  const groups = groupLabels(labels.attrs).map((g) => ({
+    group: g.group, label: g.label, counts: DATA_LABELS.map((label, i) => ({ label, count: g.counts[i]! })).filter((x) => x.count > 0),
+  }));
+  return { pack: p.data !== null, fields: LABEL_FIELDS.map((field) => ({ field, label: labels.fields[field] })), groups, attrs: labels.attrs };
 }
 
 export interface DataInfoView {
@@ -186,6 +300,28 @@ export interface DataInfoView {
   verifiedPct: number;
   /** Kulüp kulüp kadro kapsamı (`views/coverage.ts`). */
   coverage: CoverageView;
+  /**
+   * Alan bazında etiket ölçümü (V4 A2): temel alan hücrelerinin resmî / basın / tahmin dağılımı, açıklanmış sözleşme
+   * bitişi ve ücret, ölçülmüş özellik ve etiket sayıları. Kariyerin başladığı paket elde değilse null.
+   */
+  measure: DataMeasure | null;
+  /** Etiket sırası (`measure.labels[].counts` sütunları). */
+  labels: string[];
+  /** Dünya sayımı (`views/census.ts`): denetim raporuyla aynı sorgu. */
+  census: CensusView;
+}
+
+/** Kariyerdeki paket oyuncularının etiket ölçümü (rapor ve veri ekranı aynı sorguyu kullanır: `dataInfo`). */
+function measureOf(state: GameState): DataMeasure | null {
+  const pack = sourcePack(state);
+  if (!pack) return null;
+  const measure = newMeasure();
+  // Rezerv (kadro dışı) listedeki gerçek oyuncular da kariyerdeki paket oyuncusudur.
+  for (const p of [...state.players, ...state.clubs.flatMap((c) => c.reserve)]) {
+    const entry = p.data ? packEntry(pack, p.data.key) : undefined;
+    if (entry) addToMeasure(measure, pack, entry, labelsOf(p, state, entry, pack));
+  }
+  return measure;
 }
 
 export function dataInfoView(state: GameState): DataInfoView {
@@ -195,7 +331,7 @@ export function dataInfoView(state: GameState): DataInfoView {
   let generated = 0;
   let deals = 0;
   let dealsUnverified = 0;
-  for (const p of state.players) {
+  for (const p of [...state.players, ...state.clubs.flatMap((c) => c.reserve)]) {
     if (!p.data) {
       generated++;
       continue;
@@ -213,7 +349,8 @@ export function dataInfoView(state: GameState): DataInfoView {
   const cells = packPlayers * fields.length;
   const hit = verified.reduce((a, b) => a + b, 0);
   return {
+    measure: measureOf(state), labels: [...DATA_LABELS],
     version: state.meta.data.version, date: state.meta.data.date, custom: state.pack !== null, gen: state.meta.data.gen, packPlayers, generated, fields, verified,
-    deals, dealsUnverified, verifiedPct: cells > 0 ? Math.round((hit / cells) * 1000) / 10 : 0, coverage: coverageView(state),
+    deals, dealsUnverified, verifiedPct: cells > 0 ? Math.round((hit / cells) * 1000) / 10 : 0, coverage: coverageView(state), census: worldCensus(state),
   };
 }
