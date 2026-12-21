@@ -22,7 +22,7 @@ const engineMathRule = [
 ];
 
 export default tseslint.config(
-  { ignores: ['android', 'dist', 'dev-dist', 'node_modules', 'playwright-report', 'test-results', 'scratch'] },
+  { ignores: ['android', 'dist', 'dist-beta', 'dev-dist', 'node_modules', 'playwright-report', 'test-results', 'scratch'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
