@@ -1,0 +1,264 @@
+{
+ "surum": 1,
+ "kip": "guncel-2026-27",
+ "tur": "kalibrasyon-katmani",
+ "kaynak": "ornek (sentetik)",
+ "uyari": "SENTETİK ÖRNEK: gerçek veri değildir; tamamen uydurma kimlik özetleri. Ad içermez; PA içermez.",
+ "uretim": "2026-01-01T00:00:00.000Z",
+ "baslangicYili": 2026,
+ "baslangicGunu": "2026-07-01",
+ "kimlikKipi": "sha256-16",
+ "etiketler": {
+  "api-olculen": "API istatistiği özelliği doğrudan temsil eder",
+  "api-dolayli": "API istatistiğinden dolaylı (0,4 katsayılı) tahmin",
+  "tahmin": "API ölçmez; oyunun mevcut değeri kalır"
+ },
+ "tahminAlanlari": {
+  "marketValue": "tahmin",
+  "wage": "tahmin",
+  "contractEnd": "tahmin",
+  "potentialAbility": "tahmin"
+ },
+ "ozet": {
+  "eslesmisOyuncu": 3,
+  "yetersizVeri": 0,
+  "katmandakiOyuncu": 4,
+  "adayOzellik": 4,
+  "caAdayi": 2,
+  "anahtarCakismasi": 0
+ },
+ "kadro": {
+  "h0123456789abcdef": {
+   "kulup": "kaaa241704b798329"
+  },
+  "h1111222233334444": {
+   "kulup": null
+  },
+  "h89abcdef01234567": {
+   "kulup": "kdaec76e4728b21fc"
+  }
+ },
+ "oyuncular": {
+  "h0123456789abcdef": {
+   "durum": "tamam",
+   "mevki": "F",
+   "dakika": 2900,
+   "etkinDakika": 2900,
+   "guven": 0.62,
+   "sezonlar": [
+    2025,
+    2024
+   ],
+   "eskiVeri": false,
+   "veriYasi": 1,
+   "ozellikler": {
+    "finishing": {
+     "deger": 150,
+     "onceki": 140,
+     "aralik": [
+      130,
+      170
+     ],
+     "guven": 0.62,
+     "koken": "olculen",
+     "etiket": "api-olculen",
+     "uygulanir": true,
+     "neden": null
+    },
+    "longShots": {
+     "deger": 120,
+     "onceki": 110,
+     "aralik": [
+      100,
+      140
+     ],
+     "guven": 0.62,
+     "koken": "dolayli",
+     "etiket": "api-dolayli",
+     "uygulanir": false,
+     "neden": "zayif-kanit"
+    }
+   },
+   "ca": {
+    "deger": 123,
+    "onceki": 120,
+    "aralik": [
+     120,
+     126
+    ],
+    "guven": 0.55,
+    "koken": "dolayli",
+    "etiket": "api-dolayli",
+    "uygulanir": true,
+    "neden": null
+   },
+   "caTuretilen": {
+    "deger": 122,
+    "onceki": 120,
+    "aralik": [
+     120,
+     124
+    ],
+    "etiket": "tahmin",
+    "not": "motor-formulu"
+   },
+   "degerGirdisi": {
+    "etiket": "tahmin",
+    "performansEgilimi": null,
+    "sakatlikMacSayisi": {},
+    "milliDakika": null
+   },
+   "aliskanlikAdaylari": [
+    {
+     "k": "shootsEarly",
+     "z": 1.9,
+     "guven": 3,
+     "uyum": "yeni",
+     "uygulanir": true,
+     "neden": null
+    },
+    {
+     "k": "tightDribble",
+     "z": 1.1,
+     "guven": 2,
+     "uyum": "yeni",
+     "uygulanir": false,
+     "neden": "guven-yeterli-degil"
+    }
+   ]
+  },
+  "h1111222233334444": {
+   "durum": "tamam",
+   "mevki": "D",
+   "dakika": 2900,
+   "etkinDakika": 2900,
+   "guven": 0.62,
+   "sezonlar": [
+    2025,
+    2024
+   ],
+   "eskiVeri": false,
+   "veriYasi": 1,
+   "ozellikler": {
+    "tackling": {
+     "deger": 130,
+     "onceki": 150,
+     "aralik": [
+      120,
+      140
+     ],
+     "guven": 0.62,
+     "koken": "olculen",
+     "etiket": "api-olculen",
+     "uygulanir": true,
+     "neden": null
+    }
+   },
+   "ca": {
+    "deger": 106,
+    "onceki": 110,
+    "aralik": [
+     103,
+     109
+    ],
+    "guven": 0.55,
+    "koken": "dolayli",
+    "etiket": "api-dolayli",
+    "uygulanir": true,
+    "neden": null
+   },
+   "caTuretilen": {
+    "deger": 106,
+    "onceki": 110,
+    "aralik": [
+     104,
+     108
+    ],
+    "etiket": "tahmin",
+    "not": "motor-formulu"
+   },
+   "degerGirdisi": {
+    "etiket": "tahmin",
+    "performansEgilimi": null,
+    "sakatlikMacSayisi": {},
+    "milliDakika": null
+   },
+   "caAsiyorPA": true
+  },
+  "h89abcdef01234567": {
+   "durum": "tamam",
+   "mevki": "M",
+   "dakika": 1500,
+   "etkinDakika": 1500,
+   "guven": 0.4,
+   "sezonlar": [
+    2025
+   ],
+   "eskiVeri": false,
+   "veriYasi": 1,
+   "ozellikler": {
+    "passing": {
+     "deger": 140,
+     "onceki": 140,
+     "aralik": [
+      125,
+      155
+     ],
+     "guven": 0.4,
+     "koken": "olculen",
+     "etiket": "api-olculen",
+     "uygulanir": true,
+     "neden": null
+    }
+   },
+   "ca": null,
+   "degerGirdisi": {
+    "etiket": "tahmin",
+    "performansEgilimi": null,
+    "sakatlikMacSayisi": {},
+    "milliDakika": null
+   }
+  },
+  "hfedcba9876543210": {
+   "durum": "tamam",
+   "mevki": "M",
+   "dakika": 1500,
+   "etkinDakika": 1500,
+   "guven": 0.4,
+   "sezonlar": [
+    2025
+   ],
+   "eskiVeri": false,
+   "veriYasi": 1,
+   "ozellikler": {
+    "passing": {
+     "deger": 140,
+     "onceki": 140,
+     "aralik": [
+      125,
+      155
+     ],
+     "guven": 0.4,
+     "koken": "olculen",
+     "etiket": "api-olculen",
+     "uygulanir": true,
+     "neden": null
+    }
+   },
+   "ca": null,
+   "degerGirdisi": {
+    "etiket": "tahmin",
+    "performansEgilimi": null,
+    "sakatlikMacSayisi": {},
+    "milliDakika": null
+   }
+  }
+ },
+ "degisiklik": [
+  "DEĞİŞİKLİK: kalibrasyon-katmani.json ve kalibrasyon-katmani-guncel.json üst düzey `kip` alanı taşır ('temmuz-2026' | 'guncel-2026-27'); eski tek-katman dosyası temmuz-2026 sayılır.",
+  "DEĞİŞİKLİK: yalnız guncel katmanda üst düzey `kadro`: { '<h+16 hane>': { 'kulup': '<döküm kulüp anahtarı>' | null } } (kayıt yok = bilgi yok; null = oyun dünyasının dışına gitti).",
+  "DEĞİŞİKLİK: oyuncu kaydında isteğe bağlı yeni alanlar: `caTuretilen` {deger, onceki, aralik, etiket:'tahmin', not} (uygulanan adaylarla motorun computeCa değeri), `caAsiyorPA` (yalnız true olursa bulunur; PA değeri YOKTUR), `aliskanlikAdaylari` [{k, z, guven 1-3, uyum 'yeni'|'uyumlu'|'celisir', uygulanir, neden}].",
+  "DEĞİŞİKLİK: KATMAN_SURUM değişmedi (1): bütün yeni alanlar ekleme niteliğindedir.",
+  "DEĞİŞİKLİK: `kadro[...].kulup` = 'k' + SHA-256('<ülke kodu>|<kulüp adı>') ilk 16 hane (motor `clubKey`); düz ad ya da döküm kulüp anahtarı DEĞİL."
+ ]
+}
