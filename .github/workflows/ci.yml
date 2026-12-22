@@ -11,8 +11,9 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    # V2 talimatıyla birim testleri ~4,5 dk → ~8,5 dk (132 plan kurulumu, sahne ve veri testleri); e2e ile 15 dk yetmiyor.
-    timeout-minutes: 25
+    # Yalnız işin toplam süresi (test eşikleri değil). Geliştirme makinesinde birim testleri ~40 dk, denge ~14–22 dk, e2e ~10 dk;
+    # 25 dakikada birim testleri bitmeden iptal oluyordu. 90 dk kullanıcı kararı.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 

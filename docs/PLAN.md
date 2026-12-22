@@ -26,7 +26,7 @@ Faz 0 sonrası); her faz "kapanış kapısı"ndan geçer ve kısa bir durum notu
 | V8.1 — gerçek isim sistemini tamamlama (şema değişmedi) | kod, testler, ekran ve menü tabloları bitti; gerçek veri ve Windows doğrulaması kullanıcıda (bkz. "V8.1"); commit / push / yayın yok |
 | V8.2 — tam veri tanısı ve düzeltmeler (şema değişmedi) | aşama 1, 2 ve 3 (ikinci gerçek tanıya göre düzeltmeler; araç 8.2.1) bitti; gerçek veride doğrulama kullanıcının bir sonraki GUNCELLE + menü 23 + TANI koşusunda; API sorgusu yok; commit / push / yayın yok |
 | Beta — oynanabilir beta (BASLAT.cmd, araç 8.3; şema değişmedi) | beta paketi, yerel sunucu, otomatik hazırlık ve arayüz düzeltmeleri bitti; Windows üzerinde gerçek veriyle ilk açılış kullanıcıda; API sorgusu yok; kullanıcı onayıyla gönderildi (`075d0f8`) |
-| Beta ekonomi düzeltmesi (değer yaş eğrisi, tahmini yıldız maaşı, hatalı paket verisi; şema değişmedi) | düzeltmeler ve testler bitti; e2e yeşil, denge ekonomi ölçütleri aralıkta (süre ölçütleri dışarıda, aşağıda); kullanıcı onayıyla gönderildi; CI süre sınırı kullanıcı kararı bekliyor |
+| Beta ekonomi düzeltmesi (değer yaş eğrisi, tahmini yıldız maaşı, hatalı paket verisi; şema değişmedi) | düzeltmeler ve testler bitti; e2e yeşil, denge ekonomi ölçütleri aralıkta (süre ölçütleri dışarıda, aşağıda); kullanıcı onayıyla gönderildi (`bf558b8`); CI iş süresi sınırı kullanıcı kararıyla 25 → 90 dk |
 
 ### Verilen kararlar (Faz 0 sonrası)
 
@@ -1908,7 +1908,7 @@ tohum `LISTE`) çıkarıldı. Gerçek adlı liste yalnız yerelde; depoya girmed
 | `npm run e2e` | yeşil: 34 / 34 (360×740) |
 | `npm run balance` (ilk konteyner) | 106 geçti / 3 dışarıda: `perf.slowestWeek` 420 ms (≤ 330), `perf.avgWeek` 183 ms (≤ 165), `pool.slowestWeek` 490 ms (≤ 450) — V8 kapanışından beri bilinen süre sorunu (o zaman 434 / 189 / 466); ekonomi ölçütleri aralıkta (maaş / gelir %46,5, hedef 45–70) |
 | `npm run balance` (konteyner yeniden başladıktan sonra, son kod) | süre dışı bütün ölçütler aralıkta (maaş / gelir yine %46,5); 11 süre ölçütü dışarıda; koşu 14 → 21,8 dk (makine ~%55 yavaş). Aynı makinede tek ülke testi eski kod / yeni kod sırayla iki kez: ortalama hafta 66,9 / 83,3 ms, sonra 73,4 / 73,7 ms; en yavaş hafta 384 / 397, sonra 316 / 346 ms (eski kod da sınırı aşıyor). Kod kaynaklı yavaşlama yok; süre sınırları değiştirilmedi |
-| CI (`075d0f8`) | iptal: birim testleri işin 25 dakikalık süre sınırını aştı (lint ve tip denetimi geçti; Pages ve Android başarılı). Süre sınırı kullanıcı kararı bekliyor |
+| CI (`075d0f8`) | iptal: birim testleri işin 25 dakikalık süre sınırını aştı (lint ve tip denetimi geçti; Pages ve Android başarılı). İş süresi sınırı kullanıcı kararıyla 25 → 90 dk (test eşikleri aynı) |
 
 ## 7. Riskler ve açık sorular
 
