@@ -1,9 +1,11 @@
 // Oyuna GÖMÜLEN gerçek veri (kullanıcı kararı, 22 Aralık 2026): `src/worker/veri/isimler.json` + `src/worker/veri/guncel-kadro.json`.
 //   node scripts/beta/gomulu-veri.mjs <veri-yerel klasörü> [çıktı klasörü]
 // Girdi yerel dosyalardır (isim paketi + güncel kadro katmanı). Çıktı yalnız oyunun OKUDUĞU alanları taşır: isimler, kulüp üyeliği, uygulanan özellik değerleri ve
-// (yalnız 23 yaş ve altında PA kararına giren) `sure`. Ham API yanıtı, anahtar, takım/oyuncu API kimliği, aralık/güven/köken, dakika özeti ve editör kulüp ayarı ALINMAZ.
+// (yalnız 23 yaş ve altında PA kararına giren) `sure`; varsa kullanıcının editör kulüp ayarının oyuncu artışları (`kulupAyari`). Ham API yanıtı, anahtar,
+// takım/oyuncu API kimliği, aralık/güven/köken, dakika özeti ve ayarın hedef/özet alanları ALINMAZ.
+// Çıktı klasöründeki isim paketi SİLİNMEZ: girdide olmayan adlar (ör. `ad-tamamla.mjs` ile kaynaktan tamamlananlar) korunur, çakışmada mevcut ad kalır.
 // Sorgu göndermez. Aynı girdi → aynı bayt (anahtarlar sıralı).
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -50,7 +52,35 @@ export function katmaniSec(k, gencMi) {
     const sure = k.oyuncular[id].sure;
     oyuncular[id] = { ozellikler: oz, ...(Array.isArray(sure) && gencMi(id) ? { sure } : {}) };
   }
-  return { surum: 1, tur: 'kalibrasyon-katmani', kimlikKipi: 'sha256-16', baslangicYili: k.baslangicYili, kip: k.kip, kadro, oyuncular };
+  const ayar = ayariSec(k.kulupAyari, k.baslangicYili);
+  return { surum: 1, tur: 'kalibrasyon-katmani', kimlikKipi: 'sha256-16', baslangicYili: k.baslangicYili, kip: k.kip, kadro, oyuncular, ...(ayar ? { kulupAyari: ayar } : {}) };
+}
+
+/** Editör kulüp ayarı: yalnız oyuncu özeti → tam sayı özellik artışı. Kulüp, hedef ve taban özeti alanları düşer; artışı olmayan ayar yazılmaz. */
+export function ayariSec(a, baslangicYili) {
+  if (a === undefined || a === null) return null;
+  if (a.tur !== 'kulup-ayari' || a.surum !== 1 || (a.baslangicYili !== undefined && a.baslangicYili !== baslangicYili)) throw new Error('Kulüp ayarı geçersiz.');
+  const oyuncular = {};
+  for (const id of sirali(a.oyuncular ?? {})) {
+    const artis = {};
+    for (const oz of sirali(a.oyuncular[id]?.artis ?? {})) {
+      const v = a.oyuncular[id].artis[oz];
+      if (Number.isInteger(v) && v > 0) artis[oz] = v;
+    }
+    if (Object.keys(artis).length > 0) oyuncular[id] = { artis };
+  }
+  return Object.keys(oyuncular).length > 0 ? { surum: 1, tur: 'kulup-ayari', baslangicYili, oyuncular } : null;
+}
+
+/** Var olan isim paketini yeni üretimle birleştirir: mevcut kayıt kalır, yalnız eksik olan eklenir. */
+export function isimleriBirlestir(mevcut, yeni) {
+  if (!mevcut) return yeni;
+  const out = { ...yeni };
+  for (const b of ['oyuncular', 'kulupler', 'hocalar', 'ligler', 'kupalar']) {
+    const hepsi = { ...yeni[b], ...mevcut[b] };
+    out[b] = Object.fromEntries(sirali(hepsi).map((k) => [k, hepsi[k]]));
+  }
+  return out;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -59,13 +89,15 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const oku = (...p) => JSON.parse(readFileSync(join(kaynak, ...p), 'utf8').replace(/^\uFEFF/, ''));
   // Genç listesi verilmezse `sure` hepsinde korunur (motor 24+ yaşta zaten okumaz).
   const genc = gencDosyasi ? new Set(JSON.parse(readFileSync(gencDosyasi, 'utf8'))) : null;
-  const isimler = isimleriSec(oku('isimler', 'gercek-isimler.json'));
-  const katman = katmaniSec(oku('kalibrasyon', 'kalibrasyon-katmani-guncel.json'), (id) => genc === null || genc.has(id));
+  const eski = join(hedef, 'isimler.json');
+  const isimler = isimleriBirlestir(existsSync(eski) ? isimleriSec(JSON.parse(readFileSync(eski, 'utf8'))) : null, isimleriSec(oku('isimler', 'gercek-isimler.json')));
+  const ayarVar = existsSync(join(kaynak, 'kalibrasyon', 'kulup-ayari.json'));
+  const katman = katmaniSec({ ...oku('kalibrasyon', 'kalibrasyon-katmani-guncel.json'), ...(ayarVar ? { kulupAyari: oku('kalibrasyon', 'kulup-ayari.json') } : {}) }, (id) => genc === null || genc.has(id));
   mkdirSync(hedef, { recursive: true });
   for (const [ad, v] of [['isimler.json', isimler], ['guncel-kadro.json', katman]]) {
     const s = JSON.stringify(v);
     writeFileSync(join(hedef, ad), `${s}\n`);
     console.log(`${ad}: ${(s.length / 1048576).toFixed(2)} MB`);
   }
-  console.log(`oyuncu adı ${Object.keys(isimler.oyuncular).length}, kulüp ${Object.keys(isimler.kulupler).length}, hoca ${Object.keys(isimler.hocalar).length}; kadro ${Object.keys(katman.kadro).length}, özellik kaydı ${Object.keys(katman.oyuncular).length}, sure ${Object.values(katman.oyuncular).filter((o) => o.sure).length}`);
+  console.log(`oyuncu adı ${Object.keys(isimler.oyuncular).length}, kulüp ${Object.keys(isimler.kulupler).length}, hoca ${Object.keys(isimler.hocalar).length}; kadro ${Object.keys(katman.kadro).length}, özellik kaydı ${Object.keys(katman.oyuncular).length}, sure ${Object.values(katman.oyuncular).filter((o) => o.sure).length}, kulüp ayarı ${Object.keys(katman.kulupAyari?.oyuncular ?? {}).length}`);
 }

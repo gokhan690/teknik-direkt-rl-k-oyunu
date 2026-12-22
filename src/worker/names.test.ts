@@ -55,7 +55,7 @@ describe('EngineHost — yerel isim paketi', () => {
     const fictional = await query<SquadView>('squad');
     const shellFict = await query<ShellView>('shell');
     const info = await cmd('namesLoad', { pack: RAW_PACK });
-    expect(info).toMatchObject({ present: true, mode: 'fiction', counts: { players: 9489, clubs: 306 }, cupNames: {} });
+    expect(info).toMatchObject({ present: true, mode: 'fiction', counts: { players: 9435, clubs: 306 }, cupNames: {} });
     expect(info.world?.players.matched).toBeGreaterThan(500);
     expect(info.world?.clubs).toEqual({ matched: 36, present: 36 });
     // Yüklemek modu değiştirmez.
@@ -96,7 +96,7 @@ describe('EngineHost — yerel isim paketi', () => {
     await first.cmd('namesMode', { mode: 'real' });
     const second = setup(names);
     const info = await second.cmd('namesInfo', {});
-    expect(info).toMatchObject({ present: true, mode: 'real', counts: { players: 9489 } });
+    expect(info).toMatchObject({ present: true, mode: 'real', counts: { players: 9435 } });
     const removed = await second.cmd('namesRemove', {});
     expect(removed).toMatchObject({ present: false, mode: 'fiction', counts: null });
     const third = setup(names);

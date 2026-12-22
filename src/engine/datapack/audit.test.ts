@@ -47,6 +47,21 @@ describe('veri paketi denetimi', () => {
     expect(count(pack, 'staleCareer')).toBe(count(DEFAULT_PACK, 'staleCareer') + 1);
   });
 
+  it('aynı kulüpte benzer adlı kaynaksız kaydı (elle yazılmış ikiz) yakalar; yerleşik pakette yoktur', () => {
+    // İki kopya kayıt (Josh Ezen, doğum yılı olmayan Kolato) kadro listesine bağlı olduğundan bu denetime girmez; pakette bilerek
+    // duruyorlar (docs/PLAN.md, Paket 1) ve güncel dünyaya girmedikleri `tests/beta/gomuluVeri.test.ts` içinde sınanır.
+    expect(count(DEFAULT_PACK, 'nearCopy')).toBe(0);
+    const pack = clone();
+    const team = pack.nations[0]!.leagues[0]!.teams![0]!;
+    const a = team.players.find((p) => p.wiki !== undefined && p.last.length >= 6 && !p.last.includes(' '))!;
+    const copy = { first: a.first, last: `${a.last.slice(0, -1)}${a.last.endsWith('e') ? 'a' : 'e'}`, pos: a.pos, p: a.p, ovr: a.ovr, nat: a.nat };
+    team.players.push(copy);
+    expect(count(pack, 'nearCopy')).toBe(1);
+    // Kaynağa bağlı iki kayıt (ör. kardeşler) sorun sayılmaz.
+    team.players[team.players.length - 1] = { ...copy, wiki: 999999999 };
+    expect(count(pack, 'nearCopy')).toBe(0);
+  });
+
   it('ansiklopedi maddesi olan oyuncuda teyitsiz alanları sayar; basın teyidi alanı teyitli yapar', () => {
     const pack = clone();
     const p = packSquadTeams(pack.nations).flatMap((t) => t.players).find((x) => x.wiki !== undefined && x.press?.includes('height'))!;

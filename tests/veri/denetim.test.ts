@@ -292,6 +292,7 @@ function report(rows: BeforeAfter[], census: ReturnType<typeof censusSection>): 
     namesake: 'Adaş (aynı ad ve soyad; kayıtlar birleştirilmez, ayrı kimlik taşır)',
     birthClash: 'Doğum yılıyla çelişen kariyer (A takım kariyeri ya da katılış 14 yaşından önce)',
     joinClash: 'Katılış tarihi çelişiyor (geliş kaydı ile biyografi 45 günden fazla ayrışıyor)',
+    nearCopy: 'Aynı kulüpte benzer adlı kaynaksız kayıt (kopya olabilir: elle bakılmalı)',
     joinUnknown: 'Katılış günü bilinmiyor (2026 içinde; başlangıçta kulübünde sayıldı — tahmin)',
   };
   out.push(table(['Sorun', 'Sayı'], AUDIT_ISSUES.map((k, i) => [labels[k], num(audit.issueCounts[i]!)])), '');

@@ -19,7 +19,7 @@ export const DEFAULT_PACK: DataPack = {
  "version": 2,
  "id": "default",
  "name": "Varsayılan paket",
- "dataVersion": "2026.12.4",
+ "dataVersion": "2026.12.5",
  "dataDate": "2026-12-13",
  "sources": [
   {
@@ -20582,18 +20582,6 @@ export const DEFAULT_PACK: DataPack = {
          "sl": "ansiklopedi-kariyer 2026-11-10 3;2023 lig 27 0 l61;2024 lig 31 1 l69;2025 lig 4 1 l69"
         },
         {
-         "first": "Allan",
-         "last": "Godoy",
-         "pos": "D",
-         "nat": "BRA",
-         "p": "DC",
-         "born": 2003,
-         "ovr": 70,
-         "pot": 74,
-         "h": 188,
-         "foot": "R"
-        },
-        {
          "first": "Noah",
          "last": "Sonko Sundbarg",
          "pos": "D",
@@ -22392,7 +22380,7 @@ export const DEFAULT_PACK: DataPack = {
         "missingByLine": {
          "X": 4
         },
-        "notInSource": 3,
+        "notInSource": 2,
         "unlinked": 5
        }
       },
@@ -39067,18 +39055,6 @@ export const DEFAULT_PACK: DataPack = {
          "ct": "vikipedi-tarz 2026-12-14 1;+technique +vision;it:152746239 fr:241118522"
         },
         {
-         "first": "Atakan",
-         "last": "Müjda",
-         "pos": "M",
-         "nat": "TUR",
-         "p": "DM",
-         "born": 1999,
-         "ovr": 65,
-         "pot": 67,
-         "h": 182,
-         "foot": "R"
-        },
-        {
          "first": "Kerem",
          "last": "Demirbey",
          "pos": "M",
@@ -40384,7 +40360,7 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 28,
         "missing": 0,
         "missingByLine": {},
-        "notInSource": 3,
+        "notInSource": 2,
         "unlinked": 6
        }
       },
@@ -52128,7 +52104,20 @@ export const DEFAULT_PACK: DataPack = {
          "ovr": 56,
          "pot": 65,
          "h": 179,
-         "foot": "R"
+         "foot": "R",
+         "no": 41,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-12"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         }
         },
         {
          "first": "Emre",
@@ -52860,11 +52849,6 @@ export const DEFAULT_PACK: DataPack = {
          "pos": "M",
          "nat": "WAL",
          "p": "MC",
-         "no": 41,
-         "bio": {
-          "src": "vikipedi-kadro",
-          "date": "2026-12-12"
-         },
          "link": {
           "by": [
            "club",
@@ -55095,18 +55079,6 @@ export const DEFAULT_PACK: DataPack = {
          "sl": "ansiklopedi-kariyer 2026-11-11 3;2023 lig 34 0 l69;2024 lig 24 0 l59;2025 lig 7 0 l69"
         },
         {
-         "first": "Osman Ertuğrul",
-         "last": "Çetan",
-         "pos": "G",
-         "nat": "TUR",
-         "p": "GK",
-         "born": 1999,
-         "ovr": 62,
-         "pot": 64,
-         "h": 189,
-         "foot": "R"
-        },
-        {
          "first": "Luccas",
          "last": "Klaro",
          "pos": "D",
@@ -56943,7 +56915,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-11-26",
         "listed": 26,
         "missing": 0,
-        "notInSource": 10
+        "notInSource": 9
        }
       },
       {
@@ -57477,25 +57449,6 @@ export const DEFAULT_PACK: DataPack = {
           ],
           "src": "tff-oyuncu"
          }
-        },
-        {
-         "first": "Ahmet",
-         "last": "Aslen",
-         "pos": "M",
-         "nat": "TUR",
-         "p": "MC",
-         "born": 1994,
-         "ovr": 63,
-         "pot": 63,
-         "alt": [
-          "DM"
-         ],
-         "h": 180,
-         "foot": "R",
-         "plus": [
-          "workrate",
-          "passing"
-         ]
         },
         {
          "first": "Mustafa",
@@ -58676,7 +58629,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-11-26",
         "listed": 30,
         "missing": 0,
-        "notInSource": 16
+        "notInSource": 15
        }
       },
       {
@@ -66410,18 +66363,6 @@ export const DEFAULT_PACK: DataPack = {
          }
         },
         {
-         "first": "Tuncer Duhan",
-         "last": "Aksa",
-         "pos": "D",
-         "nat": "TUR",
-         "p": "DL",
-         "born": 2002,
-         "ovr": 60,
-         "pot": 64,
-         "h": 178,
-         "foot": "L"
-        },
-        {
          "first": "İbrahim",
          "last": "Akdağe",
          "pos": "M",
@@ -67632,7 +67573,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-11-29",
         "listed": 26,
         "missing": 0,
-        "notInSource": 17
+        "notInSource": 16
        }
       },
       {
@@ -67743,18 +67684,6 @@ export const DEFAULT_PACK: DataPack = {
           "src": "tff-oyuncu"
          },
          "sl": "ansiklopedi-kariyer 2026-12-08 3;2023 lig 34 0 l59;2024 lig 6 0 l59"
-        },
-        {
-         "first": "Muhammed Birkan",
-         "last": "Tetak",
-         "pos": "G",
-         "nat": "TUR",
-         "p": "GK",
-         "born": 2001,
-         "ovr": 59,
-         "pot": 63,
-         "h": 189,
-         "foot": "R"
         },
         {
          "first": "Matheus",
@@ -69232,21 +69161,6 @@ export const DEFAULT_PACK: DataPack = {
          }
         },
         {
-         "first": "Sami Gökhan",
-         "last": "Altıparmek",
-         "pos": "F",
-         "nat": "TUR",
-         "p": "ST",
-         "born": 1998,
-         "ovr": 62,
-         "pot": 62,
-         "h": 184,
-         "foot": "R",
-         "plus": [
-          "finishing"
-         ]
-        },
-        {
          "first": "Pedro",
          "last": "Pedrenho",
          "pos": "F",
@@ -69733,7 +69647,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-11-26",
         "listed": 27,
         "missing": 0,
-        "notInSource": 10
+        "notInSource": 8
        }
       },
       {
@@ -73526,18 +73440,6 @@ export const DEFAULT_PACK: DataPack = {
          }
         },
         {
-         "first": "Yunus Emre",
-         "last": "Gedak",
-         "pos": "D",
-         "nat": "TUR",
-         "p": "DL",
-         "born": 1999,
-         "ovr": 59,
-         "pot": 61,
-         "h": 178,
-         "foot": "L"
-        },
-        {
          "first": "Andrej",
          "last": "Dokanovik",
          "pos": "M",
@@ -75134,7 +75036,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-11-26",
         "listed": 33,
         "missing": 0,
-        "notInSource": 17
+        "notInSource": 16
        }
       },
       {
@@ -75146,18 +75048,6 @@ export const DEFAULT_PACK: DataPack = {
         "#000000"
        ],
        "players": [
-        {
-         "first": "Abdulsamed",
-         "last": "Damlo",
-         "pos": "G",
-         "nat": "TUR",
-         "p": "GK",
-         "born": 2002,
-         "ovr": 60,
-         "pot": 65,
-         "h": 192,
-         "foot": "R"
-        },
         {
          "first": "Alperen",
          "last": "Uysel",
@@ -76319,18 +76209,6 @@ export const DEFAULT_PACK: DataPack = {
          "sl": "ansiklopedi-kariyer 2026-11-12 3;2023 lig 38 12;2024 lig 8 0;2025 lig 2 0"
         },
         {
-         "first": "Alvaro",
-         "last": "Oliveyra",
-         "pos": "F",
-         "nat": "UAE",
-         "p": "ST",
-         "born": 1998,
-         "ovr": 61,
-         "pot": 61,
-         "h": 184,
-         "foot": "R"
-        },
-        {
          "first": "İlkan",
          "last": "Sevar",
          "pos": "F",
@@ -77055,7 +76933,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-12-11",
         "listed": 33,
         "missing": 0,
-        "notInSource": 21
+        "notInSource": 19
        }
       },
       {
@@ -77372,24 +77250,6 @@ export const DEFAULT_PACK: DataPack = {
           ],
           "src": "tff-oyuncu"
          }
-        },
-        {
-         "first": "Muhlis",
-         "last": "Dağaşen",
-         "pos": "D",
-         "nat": "TUR",
-         "p": "DC",
-         "born": 2002,
-         "ovr": 60,
-         "pot": 64,
-         "alt": [
-          "AMR"
-         ],
-         "h": 176,
-         "foot": "R",
-         "plus": [
-          "pace"
-         ]
         },
         {
          "first": "Yusuf Ali",
@@ -78162,18 +78022,6 @@ export const DEFAULT_PACK: DataPack = {
           ],
           "src": "tff-oyuncu"
          }
-        },
-        {
-         "first": "Mamadou",
-         "last": "Fal",
-         "pos": "F",
-         "nat": "SEN",
-         "p": "AMR",
-         "born": 2002,
-         "ovr": 60,
-         "pot": 65,
-         "h": 176,
-         "foot": "R"
         },
         {
          "first": "Phellipe",
@@ -79135,7 +78983,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-11-26",
         "listed": 40,
         "missing": 2,
-        "notInSource": 24,
+        "notInSource": 22,
         "missingByLine": {
          "D": 1,
          "G": 1
@@ -79427,18 +79275,6 @@ export const DEFAULT_PACK: DataPack = {
          }
         },
         {
-         "first": "Muhammet Zeki",
-         "last": "Dursan",
-         "pos": "D",
-         "nat": "TUR",
-         "p": "DL",
-         "born": 2003,
-         "ovr": 56,
-         "pot": 62,
-         "h": 178,
-         "foot": "L"
-        },
-        {
          "first": "Juan Cruz",
          "last": "Arguelo",
          "pos": "M",
@@ -79551,18 +79387,6 @@ export const DEFAULT_PACK: DataPack = {
           "src": "vikipedi-kadro",
           "date": "2026-12-12"
          }
-        },
-        {
-         "first": "Ege",
-         "last": "Özkayımoğla",
-         "pos": "M",
-         "nat": "TUR",
-         "p": "MC",
-         "born": 2005,
-         "ovr": 55,
-         "pot": 64,
-         "h": 179,
-         "foot": "R"
         },
         {
          "first": "Muhammed",
@@ -79777,18 +79601,6 @@ export const DEFAULT_PACK: DataPack = {
           "src": "vikipedi-kadro",
           "date": "2026-12-12"
          }
-        },
-        {
-         "first": "Mustafa Alptekin",
-         "last": "Çayla",
-         "pos": "F",
-         "nat": "TUR",
-         "p": "ST",
-         "born": 2002,
-         "ovr": 58,
-         "pot": 63,
-         "h": 187,
-         "foot": "R"
         },
         {
          "first": "Rodrigo",
@@ -80568,7 +80380,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-11-26",
         "listed": 33,
         "missing": 0,
-        "notInSource": 29
+        "notInSource": 26
        }
       }
      ]
@@ -124523,23 +124335,6 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "players": [
         {
-         "first": "Robin",
-         "last": "Roeffs",
-         "pos": "G",
-         "nat": "NED",
-         "p": "GK",
-         "born": 2000,
-         "ovr": 80,
-         "pot": 83,
-         "h": 193,
-         "foot": "R",
-         "plus": [
-          "reflexes",
-          "oneonones",
-          "handling"
-         ]
-        },
-        {
          "first": "Simon",
          "last": "Moora",
          "pos": "G",
@@ -126902,7 +126697,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-12-06",
         "listed": 29,
         "missing": 0,
-        "notInSource": 1
+        "notInSource": 0
        }
       },
       {
@@ -174878,18 +174673,6 @@ export const DEFAULT_PACK: DataPack = {
          "sl": "ansiklopedi-kariyer 2026-12-14 3;2023 lig 42 0;2024 lig 38 0;2025 lig2 2 0;2026 lig 0 0 l67"
         },
         {
-         "first": "Matt",
-         "last": "Turnar",
-         "pos": "G",
-         "nat": "WAL",
-         "p": "GK",
-         "born": 2000,
-         "ovr": 60,
-         "pot": 62,
-         "h": 193,
-         "foot": "R"
-        },
-        {
          "first": "Gabriel",
          "last": "Oshoh",
          "pos": "D",
@@ -176717,7 +176500,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-12-12",
         "listed": 28,
         "missing": 0,
-        "notInSource": 3
+        "notInSource": 2
        }
       }
      ]
@@ -191226,24 +191009,6 @@ export const DEFAULT_PACK: DataPack = {
          "ct": "vikipedi-tarz 2026-12-14 1;+technique +pace +dribbling;it:153693536"
         },
         {
-         "first": "Malik",
-         "last": "Pimpongg",
-         "pos": "F",
-         "nat": "DEN",
-         "p": "AML",
-         "born": 2005,
-         "ovr": 68,
-         "pot": 78,
-         "alt": [
-          "ST"
-         ],
-         "h": 183,
-         "foot": "R",
-         "plus": [
-          "pace"
-         ]
-        },
-        {
          "first": "Jonathan",
          "last": "Burkart",
          "pos": "F",
@@ -191908,7 +191673,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-11-26",
         "listed": 27,
         "missing": 0,
-        "notInSource": 3
+        "notInSource": 2
        }
       },
       {
@@ -226641,22 +226406,6 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "players": [
         {
-         "first": "Julian",
-         "last": "Kral",
-         "pos": "G",
-         "nat": "GER",
-         "p": "GK",
-         "born": 1998,
-         "ovr": 67,
-         "pot": 67,
-         "h": 192,
-         "foot": "R",
-         "plus": [
-          "reflexes",
-          "oneonones"
-         ]
-        },
-        {
          "first": "Jacob",
          "last": "Rasmusenn",
          "pos": "D",
@@ -228263,7 +228012,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-12-08",
         "listed": 29,
         "missing": 0,
-        "notInSource": 8
+        "notInSource": 7
        }
       },
       {
@@ -274682,21 +274431,6 @@ export const DEFAULT_PACK: DataPack = {
          "sl": "ansiklopedi-kariyer 2026-11-20 3;2023 lig 9 1;2023 lig2 33 5 l64;2024 lig 40 14 l64;2025 lig 3 0;2025 lig2 26 4 l75;2026 lig 7 0 l75"
         },
         {
-         "first": "Sergio",
-         "last": "Camelo",
-         "pos": "F",
-         "nat": "ESP",
-         "p": "ST",
-         "born": 1993,
-         "ovr": 73,
-         "pot": 73,
-         "h": 177,
-         "foot": "R",
-         "plus": [
-          "workrate"
-         ]
-        },
-        {
          "first": "Randy",
          "last": "Ntekka",
          "pos": "F",
@@ -275008,7 +274742,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-12-12",
         "listed": 26,
         "missing": 0,
-        "notInSource": 1
+        "notInSource": 0
        }
       },
       {
@@ -275665,26 +275399,6 @@ export const DEFAULT_PACK: DataPack = {
          "w": 75,
          "noStyle": true,
          "ct": "vikipedi-tarz 2026-12-14 1;+freeKicks +anticipation +tackling;en:1385936702 it:152018148"
-        },
-        {
-         "first": "Lucas",
-         "last": "Toro",
-         "pos": "M",
-         "nat": "ESP",
-         "p": "DM",
-         "born": 1998,
-         "ovr": 76,
-         "pot": 76,
-         "h": 191,
-         "foot": "L",
-         "plus": [
-          "strength",
-          "heading",
-          "longshots"
-         ],
-         "minus": [
-          "pace"
-         ]
         },
         {
          "first": "Jon",
@@ -276621,7 +276335,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-11-26",
         "listed": 24,
         "missing": 0,
-        "notInSource": 1
+        "notInSource": 0
        }
       },
       {
@@ -276633,22 +276347,6 @@ export const DEFAULT_PACK: DataPack = {
         "#05642c"
        ],
        "players": [
-        {
-         "first": "Matias",
-         "last": "Diturro",
-         "pos": "G",
-         "nat": "ARG",
-         "p": "GK",
-         "born": 1994,
-         "ovr": 75,
-         "pot": 75,
-         "h": 191,
-         "foot": "R",
-         "plus": [
-          "reflexes",
-          "distribution"
-         ]
-        },
         {
          "first": "Alejandro",
          "last": "Iturbi",
@@ -278664,7 +278362,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-12-12",
         "listed": 28,
         "missing": 0,
-        "notInSource": 1
+        "notInSource": 0
        }
       },
       {
@@ -294924,18 +294622,6 @@ export const DEFAULT_PACK: DataPack = {
          ]
         },
         {
-         "first": "Adrian",
-         "last": "Suares",
-         "pos": "G",
-         "nat": "ESP",
-         "p": "GK",
-         "born": 2003,
-         "ovr": 59,
-         "pot": 66,
-         "h": 188,
-         "foot": "R"
-        },
-        {
          "first": "Alex",
          "last": "Suares",
          "pos": "D",
@@ -296774,7 +296460,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-12-01",
         "listed": 30,
         "missing": 0,
-        "notInSource": 1
+        "notInSource": 0
        }
       },
       {
@@ -298549,21 +298235,6 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "w": 75,
          "sl": "ansiklopedi-kariyer 2026-11-10 3;2023 lig 27 1 l69"
-        },
-        {
-         "first": "Agustin",
-         "last": "Sienrra",
-         "pos": "D",
-         "nat": "ARG",
-         "p": "DC",
-         "born": 2001,
-         "ovr": 65,
-         "pot": 68,
-         "h": 186,
-         "foot": "R",
-         "plus": [
-          "tackling"
-         ]
         },
         {
          "first": "Fabrizio",
@@ -300449,7 +300120,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-12-08",
         "listed": 29,
         "missing": 0,
-        "notInSource": 2
+        "notInSource": 1
        }
       },
       {
@@ -313085,24 +312756,6 @@ export const DEFAULT_PACK: DataPack = {
          "sl": "ansiklopedi-kariyer 2026-11-20 3;2023 lig 18 1;2024 lig 23 1;2025 lig 28 9;2025 lig2 2 0 l74;2026 lig 0 0 l74;2026 lig2 0 0 l64"
         },
         {
-         "first": "Victor",
-         "last": "Valverdde",
-         "pos": "F",
-         "nat": "ESP",
-         "p": "AMR",
-         "born": 2003,
-         "ovr": 63,
-         "pot": 67,
-         "alt": [
-          "AML"
-         ],
-         "h": 175,
-         "foot": "L",
-         "plus": [
-          "dribbling"
-         ]
-        },
-        {
          "first": "Munir",
          "last": "El Hadadi",
          "pos": "F",
@@ -313569,7 +313222,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-12-09",
         "listed": 25,
         "missing": 0,
-        "notInSource": 1
+        "notInSource": 0
        }
       },
       {
@@ -315799,21 +315452,6 @@ export const DEFAULT_PACK: DataPack = {
          ]
         },
         {
-         "first": "David",
-         "last": "Rodrigues",
-         "pos": "D",
-         "nat": "ESP",
-         "p": "DR",
-         "born": 2002,
-         "ovr": 63,
-         "pot": 66,
-         "h": 178,
-         "foot": "R",
-         "plus": [
-          "pace"
-         ]
-        },
-        {
          "first": "César",
          "last": "Álvaraz",
          "pos": "D",
@@ -317053,7 +316691,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-12-08",
         "listed": 26,
         "missing": 0,
-        "notInSource": 1
+        "notInSource": 0
        }
       },
       {
@@ -317954,18 +317592,6 @@ export const DEFAULT_PACK: DataPack = {
           "club"
          ],
          "sl": "ansiklopedi-kariyer-it 2026-12-05 3;2023 lig 11 1"
-        },
-        {
-         "first": "Nacho",
-         "last": "Kintana",
-         "pos": "M",
-         "nat": "ESP",
-         "p": "MC",
-         "born": 2003,
-         "ovr": 61,
-         "pot": 65,
-         "h": 178,
-         "foot": "R"
         },
         {
          "first": "Sergio",
@@ -319338,7 +318964,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-12-07",
         "listed": 28,
         "missing": 0,
-        "notInSource": 2
+        "notInSource": 1
        }
       },
       {
@@ -320050,18 +319676,6 @@ export const DEFAULT_PACK: DataPack = {
           "club"
          ],
          "w": 69
-        },
-        {
-         "first": "Ale",
-         "last": "Melendes",
-         "pos": "M",
-         "nat": "ESP",
-         "p": "MC",
-         "born": 2001,
-         "ovr": 63,
-         "pot": 66,
-         "h": 176,
-         "foot": "R"
         },
         {
          "first": "Marino",
@@ -321311,7 +320925,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-11-26",
         "listed": 27,
         "missing": 0,
-        "notInSource": 2
+        "notInSource": 1
        }
       }
      ]
@@ -392583,24 +392197,6 @@ export const DEFAULT_PACK: DataPack = {
          "ct": "vikipedi-tarz 2026-12-14 1;+vision +freeKicks +crossing +strength -aerial;it:153717516 fr:238639085"
         },
         {
-         "first": "Kevin",
-         "last": "Varaz",
-         "pos": "M",
-         "nat": "ECU",
-         "p": "MC",
-         "born": 1997,
-         "ovr": 65,
-         "pot": 65,
-         "alt": [
-          "AMC"
-         ],
-         "h": 178,
-         "foot": "R",
-         "plus": [
-          "technique"
-         ]
-        },
-        {
          "first": "Pietro",
          "last": "Fuso",
          "pos": "M",
@@ -393743,7 +393339,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-12-07",
         "listed": 29,
         "missing": 0,
-        "notInSource": 8
+        "notInSource": 7
        }
       },
       {
@@ -404386,18 +403982,6 @@ export const DEFAULT_PACK: DataPack = {
          ]
         },
         {
-         "first": "Mohamed",
-         "last": "Chakar",
-         "pos": "F",
-         "nat": "ITA",
-         "p": "ST",
-         "born": 2005,
-         "ovr": 61,
-         "pot": 67,
-         "h": 185,
-         "foot": "R"
-        },
-        {
          "first": "Francesco",
          "last": "Galuppine",
          "pos": "F",
@@ -404702,7 +404286,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-11-26",
         "listed": 29,
         "missing": 0,
-        "notInSource": 9
+        "notInSource": 8
        }
       },
       {
@@ -416407,26 +415991,6 @@ export const DEFAULT_PACK: DataPack = {
          "w": 70
         },
         {
-         "first": "Benjamin",
-         "last": "Andrey",
-         "pos": "M",
-         "nat": "FRA",
-         "p": "DM",
-         "born": 1997,
-         "ovr": 79,
-         "pot": 79,
-         "alt": [
-          "MC"
-         ],
-         "h": 180,
-         "foot": "R",
-         "plus": [
-          "workrate",
-          "tackling",
-          "aggression"
-         ]
-        },
-        {
          "first": "Ngal'ayel",
          "last": "Mukao",
          "pos": "M",
@@ -417468,7 +417032,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-12-08",
         "listed": 25,
         "missing": 0,
-        "notInSource": 1
+        "notInSource": 0
        }
       },
       {
@@ -428638,21 +428202,6 @@ export const DEFAULT_PACK: DataPack = {
          ]
         },
         {
-         "first": "Alexis",
-         "last": "Vossa",
-         "pos": "M",
-         "nat": "FRA",
-         "p": "MC",
-         "born": 2006,
-         "ovr": 68,
-         "pot": 77,
-         "alt": [
-          "DM"
-         ],
-         "h": 180,
-         "foot": "R"
-        },
-        {
          "first": "Thomas",
          "last": "Jørgensan",
          "pos": "M",
@@ -429326,7 +428875,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-11-26",
         "listed": 24,
         "missing": 0,
-        "notInSource": 2
+        "notInSource": 1
        }
       },
       {
@@ -429782,23 +429331,6 @@ export const DEFAULT_PACK: DataPack = {
           "club"
          ],
          "sl": "ansiklopedi-kariyer-it 2026-11-28 3;2023 lig 1 0 l71;2024 lig 4 0 l71"
-        },
-        {
-         "first": "Bradley",
-         "last": "Loko",
-         "pos": "D",
-         "nat": "FRA",
-         "p": "DL",
-         "born": 1998,
-         "ovr": 75,
-         "pot": 75,
-         "h": 178,
-         "foot": "L",
-         "plus": [
-          "workrate",
-          "tackling",
-          "pace"
-         ]
         },
         {
          "first": "Justin",
@@ -430902,7 +430434,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-11-26",
         "listed": 24,
         "missing": 0,
-        "notInSource": 4
+        "notInSource": 3
        }
       },
       {
@@ -432107,18 +431639,6 @@ export const DEFAULT_PACK: DataPack = {
          "ct": "vikipedi-tarz 2026-12-14 1;+technique +firstTouch;it:151577528"
         },
         {
-         "first": "Noah",
-         "last": "Cadiu",
-         "pos": "M",
-         "nat": "GLP",
-         "p": "MC",
-         "born": 2004,
-         "ovr": 70,
-         "pot": 75,
-         "h": 180,
-         "foot": "R"
-        },
-        {
          "first": "Gabin",
          "last": "Bernardau",
          "pos": "M",
@@ -432720,7 +432240,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-12-03",
         "listed": 27,
         "missing": 0,
-        "notInSource": 2
+        "notInSource": 1
        }
       },
       {
@@ -434918,38 +434438,6 @@ export const DEFAULT_PACK: DataPack = {
          "sl": "ansiklopedi-kariyer 2026-11-10 3;2023 lig 0 0 l71;2024 lig 1 0 l71;2025 lig 13 0;2026 lig 5 0 l71"
         },
         {
-         "first": "Ayumu",
-         "last": "Sekko",
-         "pos": "D",
-         "nat": "JPN",
-         "p": "DC",
-         "born": 1997,
-         "ovr": 72,
-         "pot": 72,
-         "alt": [
-          "DM",
-          "DR"
-         ],
-         "h": 176,
-         "foot": "R",
-         "plus": [
-          "workrate",
-          "tackling"
-         ]
-        },
-        {
-         "first": "Stephan",
-         "last": "Zagadu",
-         "pos": "D",
-         "nat": "FRA",
-         "p": "DC",
-         "born": 2004,
-         "ovr": 69,
-         "pot": 75,
-         "h": 190,
-         "foot": "R"
-        },
-        {
          "first": "Vincent",
          "last": "Sassu",
          "pos": "D",
@@ -436658,7 +436146,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-11-27",
         "listed": 27,
         "missing": 0,
-        "notInSource": 3
+        "notInSource": 1
        }
       },
       {
@@ -437281,23 +436769,6 @@ export const DEFAULT_PACK: DataPack = {
          ]
         },
         {
-         "first": "Haris",
-         "last": "Belkeble",
-         "pos": "M",
-         "nat": "ALG",
-         "p": "DM",
-         "born": 1994,
-         "ovr": 72,
-         "pot": 72,
-         "h": 177,
-         "foot": "R",
-         "plus": [
-          "tackling",
-          "workrate",
-          "aggression"
-         ]
-        },
-        {
          "first": "Branco",
          "last": "van den Boomin",
          "pos": "M",
@@ -437860,8 +437331,7 @@ export const DEFAULT_PACK: DataPack = {
          "pos": "M",
          "nat": "ALG",
          "p": "MC",
-         "born": 2000,
-         "bd": "08-03",
+         "born": 1994,
          "h": 177,
          "wiki": 43597863,
          "no": 93,
@@ -437922,12 +437392,12 @@ export const DEFAULT_PACK: DataPack = {
           "conf": 2
          },
          "press": [
-          "born",
           "nat",
           "pos",
           "height",
           "club"
-         ]
+         ],
+         "id": "alg:haris-belkeble:1994"
         },
         {
          "first": "Usman",
@@ -438066,7 +437536,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-11-26",
         "listed": 24,
         "missing": 0,
-        "notInSource": 3
+        "notInSource": 2
        }
       },
       {
@@ -438148,18 +437618,6 @@ export const DEFAULT_PACK: DataPack = {
           "height",
           "club"
          ]
-        },
-        {
-         "first": "Ewan",
-         "last": "Hatfut",
-         "pos": "G",
-         "nat": "FRA",
-         "p": "GK",
-         "born": 2005,
-         "ovr": 58,
-         "pot": 68,
-         "h": 190,
-         "foot": "R"
         },
         {
          "first": "Lucas",
@@ -438364,21 +437822,6 @@ export const DEFAULT_PACK: DataPack = {
           "height",
           "club"
          ]
-        },
-        {
-         "first": "Theo",
-         "last": "Eyum",
-         "pos": "D",
-         "nat": "FRA",
-         "p": "DC",
-         "born": 2000,
-         "ovr": 66,
-         "pot": 67,
-         "alt": [
-          "DL"
-         ],
-         "h": 176,
-         "foot": "L"
         },
         {
          "first": "Raúl",
@@ -438966,21 +438409,6 @@ export const DEFAULT_PACK: DataPack = {
           "height",
           "club"
          ]
-        },
-        {
-         "first": "Edwin",
-         "last": "Quarshi",
-         "pos": "M",
-         "nat": "FRA",
-         "p": "MC",
-         "born": 1998,
-         "ovr": 66,
-         "pot": 66,
-         "alt": [
-          "ML"
-         ],
-         "h": 178,
-         "foot": "L"
         },
         {
          "first": "Jean",
@@ -440031,7 +439459,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-12-03",
         "listed": 29,
         "missing": 0,
-        "notInSource": 4
+        "notInSource": 1
        }
       },
       {
@@ -445411,21 +444839,6 @@ export const DEFAULT_PACK: DataPack = {
          "ct": "vikipedi-tarz 2026-12-14 1;+strength +stamina +positioning;en:1387565460"
         },
         {
-         "first": "Armel Junior",
-         "last": "Zohoury",
-         "pos": "D",
-         "nat": "CIV",
-         "p": "DR",
-         "born": 2003,
-         "ovr": 66,
-         "pot": 70,
-         "h": 178,
-         "foot": "R",
-         "plus": [
-          "pace"
-         ]
-        },
-        {
          "first": "Sergio",
          "last": "Akiemo",
          "pos": "D",
@@ -446655,7 +446068,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-11-30",
         "listed": 30,
         "missing": 0,
-        "notInSource": 9
+        "notInSource": 8
        }
       },
       {
@@ -446667,34 +446080,6 @@ export const DEFAULT_PACK: DataPack = {
         "#ffffff"
        ],
        "players": [
-        {
-         "first": "Jonathan",
-         "last": "Fisher",
-         "pos": "G",
-         "nat": "DEN",
-         "p": "GK",
-         "born": 1991,
-         "ovr": 70,
-         "pot": 70,
-         "h": 191,
-         "foot": "R",
-         "plus": [
-          "reflexes",
-          "handling"
-         ]
-        },
-        {
-         "first": "Pape",
-         "last": "Sye",
-         "pos": "G",
-         "nat": "SEN",
-         "p": "GK",
-         "born": 2001,
-         "ovr": 65,
-         "pot": 67,
-         "h": 192,
-         "foot": "R"
-        },
         {
          "first": "Ousmane",
          "last": "Baa",
@@ -448590,7 +447975,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-11-26",
         "listed": 32,
         "missing": 0,
-        "notInSource": 9
+        "notInSource": 7
        }
       },
       {
@@ -449385,21 +448770,6 @@ export const DEFAULT_PACK: DataPack = {
          "w": 72
         },
         {
-         "first": "Nicolas",
-         "last": "Payz",
-         "pos": "M",
-         "nat": "FRA",
-         "p": "MC",
-         "born": 1997,
-         "ovr": 64,
-         "pot": 64,
-         "h": 180,
-         "foot": "R",
-         "plus": [
-          "passing"
-         ]
-        },
-        {
          "first": "Theo",
          "last": "Chennahy",
          "pos": "M",
@@ -450077,7 +449447,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-12-12",
         "listed": 27,
         "missing": 0,
-        "notInSource": 7
+        "notInSource": 6
        }
       },
       {
@@ -452299,18 +451669,6 @@ export const DEFAULT_PACK: DataPack = {
          "sl": "ansiklopedi-kariyer 2026-11-13 3;2023 lig 34 3 l61;2024 lig 31 2 l61;2025 lig 13 1 l71"
         },
         {
-         "first": "Kemo",
-         "last": "Cissey",
-         "pos": "F",
-         "nat": "FRA",
-         "p": "AMR",
-         "born": 2001,
-         "ovr": 62,
-         "pot": 64,
-         "h": 178,
-         "foot": "R"
-        },
-        {
          "first": "Kevin",
          "last": "Cabrel",
          "pos": "F",
@@ -452649,7 +452007,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-11-26",
         "listed": 25,
         "missing": 0,
-        "notInSource": 7
+        "notInSource": 6
        }
       },
       {
@@ -453172,24 +452530,6 @@ export const DEFAULT_PACK: DataPack = {
          "noStyle": true
         },
         {
-         "first": "Quentin",
-         "last": "Daubain",
-         "pos": "M",
-         "nat": "FRA",
-         "p": "DM",
-         "born": 1997,
-         "ovr": 63,
-         "pot": 63,
-         "alt": [
-          "MC"
-         ],
-         "h": 182,
-         "foot": "R",
-         "plus": [
-          "tackling"
-         ]
-        },
-        {
          "first": "Jessy",
          "last": "Benay",
          "pos": "M",
@@ -453395,18 +452735,6 @@ export const DEFAULT_PACK: DataPack = {
           "pos",
           "club"
          ]
-        },
-        {
-         "first": "Kylian",
-         "last": "Gasnie",
-         "pos": "M",
-         "nat": "FRA",
-         "p": "MC",
-         "born": 2000,
-         "ovr": 62,
-         "pot": 64,
-         "h": 178,
-         "foot": "R"
         },
         {
          "first": "Luan",
@@ -454225,7 +453553,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-11-26",
         "listed": 26,
         "missing": 0,
-        "notInSource": 6
+        "notInSource": 4
        }
       },
       {
@@ -454296,18 +453624,6 @@ export const DEFAULT_PACK: DataPack = {
           "club"
          ],
          "sl": "ansiklopedi-kariyer 2026-11-12 3;2023 lig 1 0;2023 lig2 4 0 l61"
-        },
-        {
-         "first": "Theo",
-         "last": "Guivarche",
-         "pos": "G",
-         "nat": "FRA",
-         "p": "GK",
-         "born": 2003,
-         "ovr": 62,
-         "pot": 66,
-         "h": 188,
-         "foot": "R"
         },
         {
          "first": "Yoann",
@@ -455637,7 +454953,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-11-26",
         "listed": 29,
         "missing": 0,
-        "notInSource": 16
+        "notInSource": 15
        }
       },
       {
@@ -459977,21 +459293,6 @@ export const DEFAULT_PACK: DataPack = {
          ]
         },
         {
-         "first": "Raphael",
-         "last": "Lipinsky",
-         "pos": "D",
-         "nat": "FRA",
-         "p": "DL",
-         "born": 1998,
-         "ovr": 64,
-         "pot": 64,
-         "h": 178,
-         "foot": "L",
-         "plus": [
-          "crossing"
-         ]
-        },
-        {
          "first": "Ryan",
          "last": "Ponte",
          "pos": "D",
@@ -460048,18 +459349,6 @@ export const DEFAULT_PACK: DataPack = {
           "height",
           "club"
          ]
-        },
-        {
-         "first": "Jordan",
-         "last": "Mendez",
-         "pos": "M",
-         "nat": "CPV",
-         "p": "MC",
-         "born": 2001,
-         "ovr": 63,
-         "pot": 65,
-         "h": 178,
-         "foot": "R"
         },
         {
          "first": "Damjan",
@@ -460985,7 +460274,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-11-27",
         "listed": 25,
         "missing": 0,
-        "notInSource": 13
+        "notInSource": 11
        }
       },
       {
@@ -462520,18 +461809,6 @@ export const DEFAULT_PACK: DataPack = {
          ]
         },
         {
-         "first": "Maxime",
-         "last": "Hautboix",
-         "pos": "G",
-         "nat": "FRA",
-         "p": "GK",
-         "born": 1997,
-         "ovr": 62,
-         "pot": 62,
-         "h": 188,
-         "foot": "R"
-        },
-        {
          "first": "William",
          "last": "Biandu",
          "pos": "D",
@@ -463309,18 +462586,6 @@ export const DEFAULT_PACK: DataPack = {
          }
         },
         {
-         "first": "Ethan",
-         "last": "Clavreuil",
-         "pos": "F",
-         "nat": "FRA",
-         "p": "AMR",
-         "born": 2004,
-         "ovr": 61,
-         "pot": 66,
-         "h": 175,
-         "foot": "R"
-        },
-        {
          "first": "Trevis",
          "last": "Dagou",
          "pos": "F",
@@ -463721,7 +462986,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-11-26",
         "listed": 25,
         "missing": 0,
-        "notInSource": 14
+        "notInSource": 12
        }
       },
       {
@@ -466669,18 +465934,6 @@ export const DEFAULT_PACK: DataPack = {
          }
         },
         {
-         "first": "Zoran",
-         "last": "Mocco",
-         "pos": "D",
-         "nat": "GLP",
-         "p": "DC",
-         "born": 1998,
-         "ovr": 61,
-         "pot": 61,
-         "h": 186,
-         "foot": "R"
-        },
-        {
          "first": "Demba",
          "last": "Thiem",
          "pos": "D",
@@ -466744,18 +465997,6 @@ export const DEFAULT_PACK: DataPack = {
           "height",
           "club"
          ]
-        },
-        {
-         "first": "Adrien",
-         "last": "Pinaut",
-         "pos": "D",
-         "nat": "FRA",
-         "p": "DR",
-         "born": 1996,
-         "ovr": 61,
-         "pot": 61,
-         "h": 178,
-         "foot": "R"
         },
         {
          "first": "Julien",
@@ -467579,7 +466820,7 @@ export const DEFAULT_PACK: DataPack = {
         "date": "2026-11-26",
         "listed": 27,
         "missing": 0,
-        "notInSource": 19
+        "notInSource": 17
        }
       }
      ]

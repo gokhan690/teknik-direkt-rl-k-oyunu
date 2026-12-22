@@ -110,6 +110,8 @@ export const BALANCE = {
     parentShare: 0.55,
     childNoise: 0.8,
     squadSize: 26,
+    /** Güncel kadro kipinde üretilen dolgu oyuncusunun yetenek tavanı: kulübün bu sıradaki (güce göre) gerçek oyuncusu. */
+    fillRankCurrent: 18,
     /**
      * V4.1 (başlangıç kadrosu): 1 = kadro planına (`squadSize`) sığmayan, U19'a gitmeyen gerçek oyuncu başlangıç dünyasından
      * düşmez; kulübünün rezerv (kadro dışı) listesinde başlar (`club.reserve`, `youth/reserve.ts`). Rezervler kadro sınırına,

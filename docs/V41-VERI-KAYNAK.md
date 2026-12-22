@@ -122,12 +122,14 @@ Hedef aşıldı: **1.426 kaynaklı profil** (hedefin %142,6). "Özel profil" bur
 | Okundu, kanıt yok (`noStyle`), editör profili YOK (ayrık) | **715** | %7,5 |
 | Okundu, kanıt yok (`noStyle`) bayrağı taşıyan, editörlü olanlar dahil (çakışık sayı) | 741 | %7,8 |
 | İncelenen toplam (kaynaklı 1.426 + `noStyle` 741; 26 oyuncu editör profiliyle de anılır) | 2.167 | %22,8 |
-| Okunmamış, tohumdan üretilmiş | 7.314 | %77,1 |
-| **Toplam (yüksek 807 + orta 619 + editör 34 + okundu-kanıtsız 715 + tohum 7.314)** | **9.489** | **%100** |
+| Okunmamış, tohumdan üretilmiş | 7.260 | %76,9 |
+| **Toplam (yüksek 807 + orta 619 + editör 34 + okundu-kanıtsız 715 + tohum 7.260)** | **9.435** | **%100** |
 
 Alışkanlık sayısı/profil: 0:1, 1:722, 2:439, 3:169, 4:95.
 
-### 9.489 oyuncunun ayrık dökümü ve 715 farkı
+### 9.435 oyuncunun ayrık dökümü ve 715 farkı
+
+Veri 2026.12.5 ile 54 kopya kayıt çıktı (9.489 → 9.435; hepsi "tohumdan" sınıfındaydı). Belgenin sınıf tabloları yeni sayımdır; öteki tablolar 2026.12.4 (9.489 oyuncu) sayımıdır.
 
 Her oyuncu tam bir sınıfa girer (`tests/veri/profilSinif.test.ts` ayrıklığı ve toplamı zorlar):
 
@@ -137,8 +139,8 @@ Her oyuncu tam bir sınıfa girer (`tests/veri/profilSinif.test.ts` ayrıklığ�
 | Kaynaklı, orta güven | 619 |
 | Editör profili (26'sı `noStyle` da taşır, 8'i hiç okunmamış) | 34 |
 | Okunup kanıt bulunamayan (`noStyle`), editör profili yok | **715** |
-| Okunmamış, tohumdan üretilmiş | 7.314 |
-| **Toplam** | **9.489** |
+| Okunmamış, tohumdan üretilmiş | 7.260 |
+| **Toplam** | **9.435** |
 
 Önceki toplam "1.426 + 7.314 + 34 = 8.774" idi ve paketten 715 eksikti: eksik olan, kaynak metni OKUNUP oyun tarzına dair kanıt bulunamayan, profili olmayan oyunculardır. Bunlar "profilsiz" değil "okundu, kanıt yok"tur; bu yüzden ne kaynaklı ne tohumdan sayılmışlardı. Eşdeğer yazım: 2.167 okunan (1.426 profil + 741 `noStyle`) + 7.314 + 8 okunmamış editör = 9.489. `noStyle` bayrağı 741 oyuncuda vardır ama 26'sı editör profiliyle çakıştığından toplamda 715 sayılır (741 + 7.314 + 1.426 + 34 yazılsaydı 9.515 çıkardı). Bu belgedeki diğer sayılar (özellik 0, yönü yazılı 2.017, sezon satırı 4.984, sözleşme bitişi 651, maaş 49, bonservis 20, opsiyon 21, piyasa değeri alanı yok) bağımsız olarak yeniden sayıldı ve doğru çıktı; yanlış olan yalnız sınıf dökümüydü.
 

@@ -1930,9 +1930,38 @@ Türkiye kadroları birebir aynı; sebep sürümün kendisi. **Kullanıcı karar
   (yük altındaki e2e yakaladı). Kendi düzenlenen veri paketiyle varsayılan başlangıç 1 Temmuz'dur, güncel kadro yine seçilebilir.
 - [x] **Testler**: `gomuluVeri.test.ts` (alan listesi, kimlikler), `dist-katman.test.ts` (derlemede tam iki parça, kaynakla birebir; geri kalan her dosya eskisi gibi
   taranır), `names.test.ts`, `sayim.test.ts`, `gomulu-veri.spec.ts` (dosya yüklemeden gerçek ad, güncel kadro, çevrimdışı).
-- basitleştirildi: 1 Temmuz başlangıcının özellik katmanı ve tarihli işlemleri telefona konmadı (paket kadrosu kullanılır). Editör kulüp ayarı da konmadı.
+- basitleştirildi: 1 Temmuz başlangıcının özellik katmanı ve tarihli işlemleri telefona konmadı (paket kadrosu kullanılır). Editör kulüp ayarı da konmadı (sonradan kondu, aşağıda Paket 1).
 - Açık: isim paketinde karşılığı olmayan oyuncular benzetilmiş adla görünür (dört büyük kulübün kadrosunda 7 oyuncu). Uydurma ad eşlemesi yapılmadı.
-- Risk: API kaynaklı verinin dağıtım izni doğrulanmadı; depo herkese açık. Kullanıcı bilerek karar verdi, depoyu özel yapmayı planlıyor.
+- Risk: API kaynaklı verinin dağıtım izni doğrulanmadı; depo herkese açık. Kullanıcı bilerek karar verdi (22 Aralık 2026: depo şimdilik açık kalır; özel yapılırsa ücretsiz hesapta telefondaki adres kapanır).
+
+### Oyunu toparlama: kadro ve adlar, güç/değer/maaş, oynanış, renkler (kullanıcı isteği, 22 Aralık 2026) — şema v19 (değişmez)
+
+Kullanıcı kararları: renkler kulüp rengiyle; oynanışta canlı maç, az tık/bildirim, transferler ve zorluk/lig gerçekçiliği birlikte; gizli avantaj ya da ceza yok;
+depo şimdilik açık kalır. Dört paket ayrı ayrı yayınlanır. İndirilmiş veri kaydındaki doğum yıllarının `guncel-kadro.json`'a girmesi ve yaşı düzelen oyuncunun
+PA'sının gerçek yaşına göre yeniden hesaplanması onaylandı; başka PA değişikliği yok. Ad ve veri uydurulmaz, yeni sorgu gönderilmez.
+
+| Paket | Kapsam | Durum |
+|---|---|---|
+| 1 | Doğru kadrolar, gerçek adlar, Fenerbahçe güç ayarı | sürüyor |
+| 2 | Yaş, güç, değer, maaş | bekliyor |
+| 3 | Oynanış | bekliyor |
+| 4 | Kulüp rengiyle görünüm | bekliyor |
+
+#### Paket 1
+- [x] **Ayrılan ve gelen oyuncular** (`world/localRoster.ts`): güncel kadro kipinde kadro tablosunda satırı olmayan oyuncuya paketin kendi `left` / `move` / tarihli `since`
+  kaydı uygulanır. Önceden 398 ayrılmış oyuncu (116'sı ilk 11'de; Fenerbahçe'de 4) kulübünde kalıyor, 28 oyuncu yeni kulübü yerine eskisinde başlıyordu. 1 Temmuz kipi değişmedi.
+- [x] **Kopya oyuncular** (veri 2026.12.5): kaynaklı bir oyuncunun kaynaksız ikizi olan 54 kayıt elle gözden geçirilip çıkarıldı (9.489 → 9.435; geri kalan bütün kimlikler aynı).
+  `audit.ts` "aynı kulüpte benzer adlı kaynaksız kayıt" sorununu sayar; pakette 0 olduğu testlidir.
+- [x] **Dolgu oyuncusu** (`world.fillRankCurrent` 18): güncel kipte üretilen oyuncu kulübün paketteki 18. gerçek oyuncusunu aşamaz (önceden 11.).
+- [x] **Adlar** (`scripts/beta/ad-tamamla.mjs`; aday dökümü depoda durmaz): 1.006 oyuncunun gerçek adı tamamlandı (kaynak sırası Vikipedi sayfa kimliği → TFF → indirilmiş veri kaydı;
+  195'inde yalnız baş harf + soyadı biliniyor), 277 uzun resmî ad yaygın ada indi. Üretici artık var olan adları silmeden birleştirir.
+- [x] **Fenerbahçe ayarı**: kullanıcının bilgisayarda yaptığı 6 oyunculuk güç ayarı `guncel-kadro.json` içinde `kulupAyari` bölümüdür (yalnız özellik artışları; PA değişmez).
+- basitleştirildi: başka kulübe kiralık giden oyuncu da "ayrılmış" sayılır ve oyun dünyasına girmez (gittiği kulüp çoğunda bilinmiyor ya da oyunda yok).
+- basitleştirildi: dolgu tavanı paket gücüne göredir; kalibrasyon sonrası sıralamada birkaç kulüpte dolgu oyuncusu ilk 18'e girebilir (PLAN tohumunda 306 kulüpte 13).
+- Açık: iki kopya kayıt (Karagümrük Josh Ezen, Basel'de doğum yılı olmayan Kolato) pakette duruyor: çıkarılırlarsa `tahmin.test.ts` sayımı 1.189'dan 1.187'ye iner ve eşik
+  kullanıcı onayı olmadan değişmez. `guncel-kadro.json`'da kulüpleri `null` olduğu için güncel dünyaya girmezler; yalnız 1 Temmuz başlangıcında görünürler. Bu iki satır ve
+  kopyalardan taşınan satırlar elle eklendi: dosya yeniden üretilirse testler eksikliği yakalar.
+- Açık: 298 oyuncunun gerçek adı için güvenilir kaynak bulunamadı; benzetilmiş adla görünürler. Ajax'ın kadro tablosu eşleşmesi yok, kadrosu yalnız paket kaydındandır.
 
 ## 7. Riskler ve açık sorular
 

@@ -340,7 +340,10 @@ function generateSquad(
   // ve yeteneği paketteki en iyi on birin en zayıfını aşmaz. Yaş dağılımı yuvanınki olarak kalır. Eskiden sonradan gelen bir yıldızın yuvasını
   // tutan oyuncu o yuvanın düzeyinde (ilk 11, yıldız rolü) üretiliyordu: 25 adlı oyunculu kadronun ikinci en iyisi
   // çıkabiliyordu. Sabit bir fiyat tavanı yoktur; genç yuvalarındaki gelişim payı ve altyapı üretimi değişmez.
+  // Güncel kadro kipinde (kadro tablosu) boş yuva, sonradan ayrılan gerçek bir oyuncunun değil yalnız kadro tamamlamanın yeridir:
+  // dolgu, kulübün `fillRankCurrent`. gerçek oyuncusunu aşamaz (gerçek yedeklerin önüne uydurma oyuncu geçmesin).
   const benchFill = rated.length >= 11;
+  const fillCap = roster?.calibration?.squad ? Math.min(W.fillRankCurrent, rated.length) - 1 : 10;
   for (let i = 0; i < slots.length; i++) {
     const slot = slots[i]!;
     const pos = slot.pos;
@@ -355,7 +358,7 @@ function generateSquad(
     else age = clamp(Math.round(rng.normal(27, 3.2)), 20, 34);
     if (pos === P.GK && tier < 2) age = Math.min(36, age + rng.int(0, 3));
     const rolled = base + W.tierOffset[tier]! + rng.normal(0, W.tierSpread[tier]!);
-    const peak = !entry && benchFill ? Math.min(rolled, rated[10]!) : rolled;
+    const peak = !entry && benchFill ? Math.min(rolled, rated[fillCap]!) : rolled;
     // Gençler henüz zirvelerinde değildir; yaşlılar zirveyi geçmiştir.
     const ca = age <= 23 ? peak - (24 - age) * rng.range(0.6, 2.2) * (tier === 2 ? 0.4 : 1) : age >= 32 ? peak - (age - 31) * 1.5 : peak;
     const growth = age <= 23 ? (24 - age) * rng.range(1.5, 6) + rng.range(0, 8) : age <= 26 ? rng.range(0, 5) : 0;

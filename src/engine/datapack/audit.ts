@@ -69,13 +69,15 @@ export interface AuditNationRow extends AuditCounts {
  * Sorun türleri: kopya kayıt (aynı kişi iki kulüpte), aynı kulüpte aynı forma numarası, kariyerin son kulübü ile
  * paketteki kulübün çelişmesi, maddesindeki kariyeri 2024'ten önce biten (eski madde ya da adaş: elle bakılmalı),
  * olağandışı doğum yılı, eksik sözleşme, tahminî özellik, kaynağı olmayan kayıt; V4: adaş, doğumla çelişen kariyer,
- * çelişen ve bilinmeyen katılış tarihi.
+ * çelişen ve bilinmeyen katılış tarihi; aynı kulüpte benzer adlı kaynaksız kayıt.
  */
 export const AUDIT_ISSUES = [
   'duplicate', 'shirtClash', 'careerClub', 'staleCareer', 'ageRange', 'noContract', 'estimatedAttrs', 'unmatched',
   // V4 A1 — çelişki taraması: adaşlar (birleştirilmez, yalnız listelenir), doğum yılıyla çelişen kariyer, katılış
   // tarihinin kayıtlar arasında çelişmesi, katılış günü bilinmeyen (başlangıçta kulübünde sayılan) kayıt.
   'namesake', 'birthClash', 'joinClash', 'joinUnknown',
+  // Aynı kulüpte benzer adlı iki kayıt, biri hiçbir kaynağa bağlı değil (kaynaklı oyuncunun elle yazılmış ikizi olabilir: elle bakılmalı).
+  'nearCopy',
 ] as const;
 export type AuditIssueKind = (typeof AUDIT_ISSUES)[number];
 
@@ -126,6 +128,36 @@ function joinGap(move: string, since: string): number {
   const gap = days(move) - days(since);
   return gap < 0 ? -gap : gap;
 }
+
+/** Ad karşılaştırması için sade biçim: küçük harf, aksansız, yalnız a-z. */
+function foldName(text: string): string {
+  return text.replace(/[ıİ]/g, 'i').normalize('NFD').toLowerCase().replace(/ø/g, 'o').replace(/đ/g, 'd').replace(/ł/g, 'l').replace(/æ/g, 'ae').replace(/ß/g, 'ss').replace(/[^a-z]/g, '');
+}
+
+function editDistance(a: string, b: string): number {
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let diagonal = row[0]!;
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const above = row[j]!;
+      row[j] = Math.min(above + 1, row[j - 1]! + 1, diagonal + (a[i - 1] === b[j - 1] ? 0 : 1));
+      diagonal = above;
+    }
+  }
+  return row[b.length]!;
+}
+
+/** İki adın aynı kişiye ait olabilecek kadar benzemesi: soyadı en çok iki harf farklı (ya da biri ötekini içeriyor), ön ad aynı ya da birbirinin parçası. */
+function similarName(a: PackSquadPlayer, b: PackSquadPlayer): boolean {
+  const [la, lb, fa, fb] = [foldName(a.last), foldName(b.last), foldName(a.first), foldName(b.first)];
+  const shortest = Math.min(la.length, lb.length);
+  const last = editDistance(la, lb) <= (shortest >= 5 ? 2 : shortest >= 3 ? 1 : 0) || (shortest >= 4 && (la.includes(lb) || lb.includes(la)));
+  return last && (editDistance(fa, fb) <= 1 || fa.includes(fb) || fb.includes(fa));
+}
+
+/** Kaynağa bağlı olmayan kayıt: madde numarası, kişi kaydı, kadro satırı bağlantısı ve forma numarası yok. */
+const unsourced = (p: PackSquadPlayer): boolean => p.wiki === undefined && p.sid === undefined && p.link === undefined && p.no === undefined;
 
 function countPlayer(pack: DataPack, p: PackSquadPlayer, c: AuditCounts): void {
   c.players++;
@@ -228,6 +260,9 @@ export function auditPack(pack: DataPack, sample = 20): PackAudit {
           if (!p.facts?.[field] && !p.press?.includes(field)) unconfirmed[i]!++;
         });
       }
+    }
+    for (const p of team.players) {
+      if (unsourced(p) && team.players.some((q) => q !== p && !unsourced(q) && similarName(p, q))) issue('nearCopy', team.nation.code, team.name, p);
     }
     for (const p of team.players) {
       if (p.no !== undefined && !p.left && (shirts.get(p.no) ?? 0) > 1) issue('shirtClash', team.nation.code, team.name, p);

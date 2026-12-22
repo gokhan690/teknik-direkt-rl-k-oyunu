@@ -297,8 +297,9 @@ export interface PackSquadPlayer {
   /** Güç, potansiyel ve özellik tahmininin dayanağı ve güven düzeyi. Verilmezse elle derlenmiş tahmindir (güven 1). */
   est?: PackEstimate;
   /**
-   * Kariyer başlangıcından sonra gerçekte bu kulüpten ayrıldığı gün (bilgi): oyuncu başlangıç günü bu kulüptedir; oyun
-   * ayrılışı zorlamaz (kariyer kendi yolunda ilerler). Denetim raporunda "başlangıçta kadroda, sonra ayrıldı" görünür.
+   * Kariyer başlangıcından sonra gerçekte bu kulüpten ayrıldığı gün. 1 Temmuz kipinde bilgidir: oyuncu başlangıç günü bu
+   * kulüptedir, oyun ayrılışı zorlamaz. Güncel kadro kipinde kadro tablosunda satırı olmayan oyuncu bu kayda göre kulübünde
+   * değildir (`world/localRoster.ts`). Denetim raporunda "başlangıçta kadroda, sonra ayrıldı" görünür.
    */
   left?: PackFact;
   /**

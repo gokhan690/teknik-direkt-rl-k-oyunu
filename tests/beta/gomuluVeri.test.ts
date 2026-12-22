@@ -13,6 +13,7 @@ type Nesne = Record<string, unknown>;
 interface Uretici {
   isimleriSec(p: unknown): Nesne;
   katmaniSec(k: unknown, gencMi: (id: string) => boolean): Nesne;
+  isimleriBirlestir(mevcut: unknown, yeni: unknown): Nesne;
 }
 const uretici = (await import(/* @vite-ignore */ new URL('../../scripts/beta/gomulu-veri.mjs', import.meta.url).href)) as Uretici;
 const oku = (ad: string): Nesne => JSON.parse(readFileSync(join(__dirname, '../../src/worker/veri', ad), 'utf8')) as Nesne;
@@ -23,7 +24,7 @@ const h = (n: number) => `h${n.toString(16).padStart(16, '0')}`;
 const k = (n: number) => `k${n.toString(16).padStart(16, '0')}`;
 
 describe('gömülü veri üreticisi (uydurma girdi)', () => {
-  it('katman: yalnız üyelik, uygulanan özellik ve gençlerin süre kaydı kalır; 1-20 ölçeği ham ölçeğe çevrilir', () => {
+  it('katman: yalnız üyelik, uygulanan özellik, gençlerin süre kaydı ve kulüp ayarının oyuncu artışları kalır; 1-20 ölçeği ham ölçeğe çevrilir', () => {
     const kayit = (sure: number[]) => ({
       durum: 'tamam', dakika: 2000, guven: 0.7, ca: { deger: 100 }, degerGirdisi: { etiket: 'tahmin' }, sure,
       ozellikler: {
@@ -36,14 +37,28 @@ describe('gömülü veri üreticisi (uydurma girdi)', () => {
       surum: 1, tur: 'kalibrasyon-katmani', kimlikKipi: 'sha256-16', baslangicYili: 2026, kip: 'guncel-2026-27', uyari: 'YEREL', kaynak: 'api',
       kadro: { [h(2)]: { kulup: k(1), apiKimlik: 7 }, [h(1)]: { kulup: null } },
       oyuncular: { [h(2)]: kayit([2025, 900, 12, 7000]), [h(1)]: kayit([2025, 800, 11, 6900]), [h(3)]: { ozellikler: { pace: { deger: 5, uygulanir: false } } } },
-      kulupAyari: { surum: 1 },
+      kulupAyari: {
+        surum: 1, tur: 'kulup-ayari', kaynak: 'editor', kimlikKipi: 'sha256-16', baslangicYili: 2026, tabanOzeti: 'x', kulupler: { [k(1)]: { hedefCA: 2, oyuncular: [h(2)] } },
+        oyuncular: { [h(2)]: { artis: { vision: 3, passing: 2, pace: 0 }, pa: 150 }, [h(1)]: { artis: {} } },
+      },
     }, (id) => id === h(1));
     const oz = { injuryProne: { uygulanir: true, deger: 82 }, passing: { uygulanir: true, deger: 120 } };
     expect(cikti).toEqual({
       surum: 1, tur: 'kalibrasyon-katmani', kimlikKipi: 'sha256-16', baslangicYili: 2026, kip: 'guncel-2026-27',
       kadro: { [h(1)]: { kulup: null }, [h(2)]: { kulup: k(1) } },
       oyuncular: { [h(1)]: { ozellikler: oz, sure: [2025, 800, 11, 6900] }, [h(2)]: { ozellikler: oz } },
+      kulupAyari: { surum: 1, tur: 'kulup-ayari', baslangicYili: 2026, oyuncular: { [h(2)]: { artis: { passing: 2, vision: 3 } } } },
     });
+    const temel = { surum: 1, tur: 'kalibrasyon-katmani', kimlikKipi: 'sha256-16', baslangicYili: 2026, kip: 'guncel-2026-27' };
+    expect(uretici.katmaniSec(temel, () => true).kulupAyari).toBeUndefined();
+    expect(() => uretici.katmaniSec({ ...temel, kulupAyari: { surum: 1, tur: 'baska' } }, () => true)).toThrow();
+  });
+
+  it('isim paketi birleştirme: var olan ad silinmez ve değişmez, yalnız eksik olan eklenir; anahtarlar sıralıdır', () => {
+    const paket = (oyuncular: Nesne) => ({ surum: 1, tur: 'isim-paketi', kimlikKipi: 'sha256-16', uretim: '', oyuncular, kulupler: {}, hocalar: {}, ligler: {}, kupalar: {} });
+    const cikti = uretici.isimleriBirlestir(paket({ [h(3)]: { soyad: 'Tamamlanan' }, [h(1)]: { ad: 'Eldeki', soyad: 'Ad' } }), paket({ [h(1)]: { ad: 'Yeni', soyad: 'Ad' }, [h(2)]: { ad: 'Eklenen', soyad: 'Ad' } }));
+    expect(JSON.stringify(cikti.oyuncular)).toBe(JSON.stringify({ [h(1)]: { ad: 'Eldeki', soyad: 'Ad' }, [h(2)]: { ad: 'Eklenen', soyad: 'Ad' }, [h(3)]: { soyad: 'Tamamlanan' } }));
+    expect(uretici.isimleriBirlestir(null, paket({ [h(1)]: { soyad: 'X' } })).oyuncular).toEqual({ [h(1)]: { soyad: 'X' } });
   });
 
   it('isim paketi: şema dışı alanlar ve ad olmayan kupa kayıtları ("Super Cup") düşer; yanlış tür reddedilir', () => {
@@ -75,8 +90,12 @@ describe('depodaki gömülü veri', () => {
     const yabanci = (liste: Iterable<string>, var_: Set<string>) => [...liste].filter((x) => !var_.has(x)).length;
     expect(yabanci(Object.keys(isimler.oyuncular as Nesne), oyuncu)).toBe(0);
     expect(yabanci(Object.keys(isimler.kulupler as Nesne), kulup)).toBe(0);
+    expect(kat.adjust?.size ?? 0).toBe(6); // kullanıcının Fenerbahçe güç ayarı
+    expect(yabanci(kat.adjust?.keys() ?? [], oyuncu)).toBe(0);
     expect(yabanci(kat.players.keys(), oyuncu)).toBe(0);
     expect(yabanci(kat.squad!.keys(), oyuncu)).toBe(0);
     expect(yabanci([...kat.squad!.values()].filter((c): c is string => c !== null), kulup)).toBe(0);
+    // Pakette bilerek bırakılan iki kopya kayıt (`audit.test.ts` nearCopy) güncel dünyaya girmez: aynı oyuncu iki kez görünmez.
+    for (const kopya of ['sui:giacomo-kolato:0', 'wal:josh-ezen:0']) expect(kat.squad!.get(playerKey(kopya))).toBeNull();
   });
 });
