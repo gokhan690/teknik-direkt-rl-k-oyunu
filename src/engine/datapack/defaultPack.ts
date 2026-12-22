@@ -165067,9 +165067,7 @@ export const DEFAULT_PACK: DataPack = {
          "car": [
           {
            "y": 2012,
-           "to": 2012,
-           "a": 201,
-           "g": 0
+           "to": 2012
           },
           {
            "y": 2014,
@@ -165092,9 +165090,7 @@ export const DEFAULT_PACK: DataPack = {
           },
           {
            "y": 2021,
-           "to": 2021,
-           "a": 161,
-           "g": 0
+           "to": 2021
           },
           {
            "y": 2025,
@@ -170827,9 +170823,7 @@ export const DEFAULT_PACK: DataPack = {
           },
           {
            "y": 2020,
-           "to": 2020,
-           "a": 83,
-           "g": 4
+           "to": 2020
           },
           {
            "y": 2023,
@@ -230976,9 +230970,7 @@ export const DEFAULT_PACK: DataPack = {
           {
            "y": 2020,
            "to": 2020,
-           "c": "SV Darmstat 98",
-           "a": 124,
-           "g": 5
+           "c": "SV Darmstat 98"
           }
          ],
          "intl": {
@@ -233788,9 +233780,7 @@ export const DEFAULT_PACK: DataPack = {
           },
           {
            "y": 2021,
-           "to": 2021,
-           "a": 83,
-           "g": 26
+           "to": 2021
           },
           {
            "y": 2024,
@@ -479631,9 +479621,7 @@ export const DEFAULT_PACK: DataPack = {
         "car": [
          {
           "y": 2012,
-          "to": 2012,
-          "a": 112,
-          "g": 8
+          "to": 2012
          },
          {
           "y": 2016,
@@ -482229,9 +482217,7 @@ export const DEFAULT_PACK: DataPack = {
          {
           "y": 2017,
           "to": 2017,
-          "c": "Granadda CF",
-          "a": 111,
-          "g": 0
+          "c": "Granadda CF"
          },
          {
           "y": 2021,
@@ -505024,9 +505010,7 @@ export const DEFAULT_PACK: DataPack = {
          {
           "y": 2018,
           "to": 2018,
-          "c": "FC Midtjyland",
-          "a": 81,
-          "g": 0
+          "c": "FC Midtjyland"
          },
          {
           "y": 2019,
@@ -510381,26 +510365,13 @@ export const DEFAULT_PACK: DataPack = {
          },
          {
           "y": 2026,
-          "c": "Hayduk Split",
-          "a": 216,
-          "g": 1
+          "c": "Hayduk Split"
          }
         ],
         "intl": {
          "a": 0,
          "g": 0,
          "y": 41
-        },
-        "ovr": 90,
-        "est": {
-         "by": [
-          "club",
-          "age",
-          "caps",
-          "apps",
-          "career"
-         ],
-         "conf": 2
         },
         "press": [
          "born",
@@ -512561,7 +512532,7 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "src": "vikipedi-kadro"
         },
-        "ovr": 67,
+        "ovr": 65,
         "est": {
          "by": [
           "club",
@@ -512589,7 +512560,7 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "src": "vikipedi-kadro"
         },
-        "ovr": 67,
+        "ovr": 65,
         "est": {
          "by": [
           "club",
@@ -512617,7 +512588,7 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "src": "vikipedi-kadro"
         },
-        "ovr": 67,
+        "ovr": 65,
         "est": {
          "by": [
           "club",
@@ -512645,7 +512616,7 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "src": "vikipedi-kadro"
         },
-        "ovr": 67,
+        "ovr": 65,
         "est": {
          "by": [
           "club",
@@ -512673,7 +512644,7 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "src": "vikipedi-kadro"
         },
-        "ovr": 67,
+        "ovr": 65,
         "est": {
          "by": [
           "club",
@@ -512701,7 +512672,7 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "src": "vikipedi-kadro"
         },
-        "ovr": 67,
+        "ovr": 65,
         "est": {
          "by": [
           "club",
@@ -512729,7 +512700,7 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "src": "vikipedi-kadro"
         },
-        "ovr": 67,
+        "ovr": 65,
         "est": {
          "by": [
           "club",
@@ -600306,9 +600277,7 @@ export const DEFAULT_PACK: DataPack = {
         "car": [
          {
           "y": 2016,
-          "to": 2016,
-          "a": 83,
-          "g": 22
+          "to": 2016
          },
          {
           "y": 2017,
@@ -600319,9 +600288,7 @@ export const DEFAULT_PACK: DataPack = {
          },
          {
           "y": 2021,
-          "to": 2021,
-          "a": 77,
-          "g": 14
+          "to": 2021
          },
          {
           "y": 2025,
@@ -604685,9 +604652,7 @@ export const DEFAULT_PACK: DataPack = {
          {
           "y": 2023,
           "to": 2023,
-          "c": "Slovan Bratislova",
-          "a": 91,
-          "g": 20
+          "c": "Slovan Bratislova"
          }
         ],
         "intl": {
@@ -624080,9 +624045,7 @@ export const DEFAULT_PACK: DataPack = {
          },
          {
           "y": 2021,
-          "to": 2021,
-          "a": 74,
-          "g": 2
+          "to": 2021
          },
          {
           "y": 2022,

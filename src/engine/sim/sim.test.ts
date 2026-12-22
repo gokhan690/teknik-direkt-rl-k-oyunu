@@ -87,7 +87,7 @@ describe('yeni oyun', () => {
     expect(hashGame(a)).toBe(hashGame(b));
     expect(hashGame(newGame('altin', 1))).not.toBe(hashGame(a));
     // Dondurulmuş altın değer: dünya üretimi değişirse kırılır (bilerek).
-    expect(hashGame(a)).toMatchInlineSnapshot(`"9c5ded88baa687856bd283308f1fc411"`);
+    expect(hashGame(a)).toMatchInlineSnapshot(`"cf838590560e9fb503b3ec6c3a39f023"`);
   });
 });
 
@@ -123,7 +123,7 @@ describe('gün ilerletme', () => {
     };
     const first = run();
     expect(run()).toBe(first);
-    expect(first).toMatchInlineSnapshot(`"ee05eeef94dd2e620203c699da5e15f4"`);
+    expect(first).toMatchInlineSnapshot(`"1f605554c0e4df46a3b5e352cf06e971"`);
   });
 
   it('adım büyüklüğü sonucu değiştirmez', () => {

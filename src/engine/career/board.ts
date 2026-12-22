@@ -30,7 +30,8 @@ export function logBoard(state: GameState, club: Club, kind: number, delta: numb
     if (last.delta === 0) notes.pop();
     return;
   }
-  if (delta === 0 && kind !== BOARD_NOTE.europe && kind !== BOARD_NOTE.budget && kind !== BOARD_NOTE.leagueSeason) return;
+  // Aylık lig değerlendirmesi değişim 0 olsa da yazılır (hedefin bir-iki sıra altı: "değişim yok" gerekçesi görünür).
+  if (delta === 0 && kind !== BOARD_NOTE.europe && kind !== BOARD_NOTE.budget && kind !== BOARD_NOTE.leagueSeason && kind !== BOARD_NOTE.leagueMonth) return;
   notes.push({ day: state.today, kind, delta, a, b, c });
   if (notes.length > MAX_BOARD_NOTES) notes.splice(0, notes.length - MAX_BOARD_NOTES);
 }

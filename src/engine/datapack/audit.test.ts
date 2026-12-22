@@ -118,3 +118,34 @@ describe('çelişki taraması (V4 A1)', () => {
     expect(renamePackSources(raw)).toBe(0);
   });
 });
+
+describe('tahmini güç ve kariyer satırı aykırılıkları (beta)', () => {
+  it('kaynağı olmayan (tahmini) güç, A milli maçı yokken kulübün ilk 15 medyanını 15 puandan fazla aşmaz', () => {
+    const out: string[] = [];
+    for (const t of packSquadTeams(DEFAULT_PACK.nations)) {
+      const ovrs = t.players.map((p) => p.ovr).filter((x): x is number => x !== undefined).sort((a, b) => b - a);
+      if (ovrs.length < 8) continue;
+      const top = ovrs.slice(0, 15);
+      const med = top[Math.floor(top.length / 2)]!;
+      for (const p of t.players) {
+        if (p.ovr === undefined || !p.est || (p.intl?.a ?? 0) > 0) continue;
+        if (p.ovr - med > 15) out.push(`${p.first} ${p.last}: ${p.ovr} / ${med}`);
+      }
+    }
+    expect(out).toEqual([]);
+  });
+
+  it('kariyer satırında sezon başına maç sayısı inanılmaz değil (en çok 70)', () => {
+    const out: string[] = [];
+    for (const t of packSquadTeams(DEFAULT_PACK.nations)) {
+      for (const p of t.players) {
+        for (const c of p.car ?? []) {
+          if (c.a === undefined) continue;
+          const seasons = Math.max(1, (c.to ?? 2026) - c.y + 1);
+          if (c.a / seasons > 70) out.push(`${p.first} ${p.last} ${c.y}: ${c.a}`);
+        }
+      }
+    }
+    expect(out).toEqual([]);
+  });
+});

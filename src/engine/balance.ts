@@ -852,7 +852,8 @@ export const BALANCE = {
     payRefIncome: 30_000_000,
     payExp: 0.55,
     payMin: 0.4,
-    payMax: 7,
+    // Beta: 7 iken en zengin ~15 kulübün tahmini yıldız maaşları gerçek düzeyin 1,5–2 katıydı (haftalık 700–900 bin €).
+    payMax: 4.5,
     startBalanceShare: 0.45,
     transferBudgetShare: 0.15,
     /** Sezon devrinde transfer bütçesi: kasanın bu payı, en çok beklenen gelirin `transferBudgetIncome` payı. */
@@ -2254,8 +2255,13 @@ export const BALANCE = {
      * 1 → %47,6 / 45,7 / 46,9 (hedef %45–70). Tek ülke 1 ile %52,3 / 53,7 / 58,3 (0,5 ile %53,8 / 56,5 / 59,9).
      */
     slotWeight: 1,
-    /** Çekilme sınırı: talep, oyuncu düzeyinden çıkan tutarın bu aralığında kalır. */
-    slotClamp: [0.75, 1.5],
+    /**
+     * Çekilme sınırı: talep, oyuncu düzeyinden çıkan tutarın bu aralığında kalır. Beta: üst sınır 1,5 → 1. En zengin kulüplerde
+     * yapının üst sıraları (gelirin yarısı × sıra payı) yıldızı kendi düzeyinin 1,3–1,5 katına çekiyordu: tahmini haftalık ücretler
+     * 600–920 bin € (gerçek düzeyin 1,5–2 katı). Yapı artık talebi düşürebilir ama oyuncu düzeyinin üstüne çıkaramaz; yıldızı
+     * düzeyinin altında kalan kulüpler (ör. Türkiye'nin büyükleri) değişmez.
+     */
+    slotClamp: [0.75, 1],
     /** Serbest oyuncu: bu kadar gün kulüpsüz kaldıktan sonra her 30 günde talebin düştüğü pay; en çok. */
     freeGraceDays: 45,
     freeMonthly: 0.03,
@@ -2864,7 +2870,9 @@ export const BALANCE = {
      */
     ageCurve: {
       start: [31, 29.5, 27.5, 28, 27, 28.5],
-      shape: [1, 0.96, 0.9, 0.8, 0.68, 0.55, 0.42, 0.32, 0.24, 0.18, 0.14, 0.1],
+      // Beta: 30 yaş üstü değer piyasaya göre yaklaşık iki kat yüksekti (ör. 33 yaşında orta saha, aynı yetenekteki 27 yaşındakinin
+      // ~0,54'ü); düşüş dikleşti (~0,31). Eski eğri: [1, 0.96, 0.9, 0.8, 0.68, 0.55, 0.42, 0.32, 0.24, 0.18, 0.14, 0.1].
+      shape: [1, 0.86, 0.7, 0.54, 0.4, 0.29, 0.21, 0.15, 0.11, 0.08, 0.06, 0.045],
     },
     resaleYears: 2,
     resaleShare: 0.3,

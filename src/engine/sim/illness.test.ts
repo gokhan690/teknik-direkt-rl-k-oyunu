@@ -67,7 +67,8 @@ describe('hastalık (normal akış)', () => {
     expect(p.cond).toBeLessThanOrEqual(S.illnessCond + 8);
     // Yeniden sakatlanma çarpanı hastalıktan etkilenmez (sakatlık dönüşü yok → 1).
     if (back === 0) expect(relapseFactor(p.back, p.sharp, g.today)).toBe(1);
-    expect(isAvailable(p, g.today, 0)).toBe(true);
+    // Hastalık engeli kalkmıştır. Hastalıktan önce gelen kart cezası (tohuma göre olabilir) ayrı bir engeldir; ölçülmez.
+    expect(isAvailable({ ...p, susp: p.susp.map(() => 0) }, g.today, 0)).toBe(true);
     expect(stateProblems(g)).toEqual([]);
   });
 

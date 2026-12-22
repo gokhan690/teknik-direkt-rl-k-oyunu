@@ -7,7 +7,7 @@ import { standardTerms } from '../transfer/contract';
 import { cashDeal } from '../transfer/deal';
 import { coolHeat, executeTransfer, feedHeat } from '../transfer/market';
 import { groupOf } from './groups';
-import { comparableHeat, injuryFactor, marketContext, marketValue } from './value';
+import { BREAKDOWN_KEYS, comparableHeat, injuryFactor, marketContext, marketValue, valueBreakdown } from './value';
 
 const E = BALANCE.economy;
 const P = BALANCE.transfer.pricing;
@@ -35,8 +35,18 @@ describe('piyasa değeri: emsal, geniş grup ve görünen sakatlık (V4 B4)', ()
     watched.forEach((p, i) => {
       if (p.id === star.id) return;
       const after = marketValue(p, g.today, ctx1);
-      if (groupOf(p) === 5) expect(Math.abs(after - before[i]!) / before[i]!).toBeLessThan(0.026);
-      else expect(after).toBe(before[i]);
+      if (groupOf(p) === 5) {
+        // Yuvarlanmamış ölçüm: değer para adımına yuvarlanır (1 M'un hemen üstünde adım 50 bin, yani %5'e kadar); oynama
+        // yuvarlanmış değerden değil, talep payından (ln × 1000) okunur. Talep dışındaki bileşenler hiç oynamaz
+        // (`saturation` yuvarlamayı da taşır).
+        const b = valueBreakdown(p, g.today, ctx0).ln;
+        const a = valueBreakdown(p, g.today, ctx1).ln;
+        BREAKDOWN_KEYS.forEach((key, k) => {
+          // %2,6 sınırı: 1000 × ln(1,026) = 25,7 (paylar tam sayı).
+          if (key === 'demand') expect(Math.abs(a[k]! - b[k]!)).toBeLessThanOrEqual(25);
+          else if (key !== 'saturation') expect(a[k], key).toBe(b[k]);
+        });
+      } else expect(after).toBe(before[i]);
     });
   });
 

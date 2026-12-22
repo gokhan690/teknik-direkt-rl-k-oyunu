@@ -241,7 +241,9 @@ export function boardMonth(state: GameState): boolean {
     const { pos, played } = positionOf(state, club);
     if (pos === 0 || played < B.minGames) continue;
     const diff = board.target - pos;
-    const delta = diff >= -2 && diff <= 2 ? 1 : clamp(Math.round(diff * B.perPlace), -B.maxDrop, B.maxGain);
+    // Hedefte ya da en çok iki sıra üstünde küçük artı; bir-iki sıra altında değişim yok (beta: önceden altı da +1 alıyordu ve
+    // hedefin altında geçen sezonun aylık artıları sezon sonu cezasını silebiliyordu).
+    const delta = diff >= 0 && diff <= 2 ? 1 : diff < 0 && diff >= -2 ? 0 : clamp(Math.round(diff * B.perPlace), -B.maxDrop, B.maxGain);
     board.confidence = clamp(board.confidence + delta, 0, 100);
     const isUser = club.id === state.user.clubId;
     if (isUser && !state.user.fired) logBoard(state, club, BOARD_NOTE.leagueMonth, delta, board.target, pos);

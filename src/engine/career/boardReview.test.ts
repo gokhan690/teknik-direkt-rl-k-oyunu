@@ -114,7 +114,7 @@ describe('C13 yönetim: hedefler ayrı ayrı değerlendirilir, güvenin gerekçe
       expect(n.a).toBe(club.board.target);
       expect(n.b).toBeGreaterThanOrEqual(1);
       const diff = n.a - n.b;
-      expect(n.delta).toBe(diff >= -2 && diff <= 2 ? 1 : Math.max(-B.maxDrop, Math.min(B.maxGain, Math.round(diff * B.perPlace))));
+      expect(n.delta).toBe(diff >= 0 && diff <= 2 ? 1 : diff < 0 && diff >= -2 ? 0 : Math.max(-B.maxDrop, Math.min(B.maxGain, Math.round(diff * B.perPlace))));
     }
     expect(club.board.notes.length).toBeLessThanOrEqual(MAX_BOARD_NOTES);
   });

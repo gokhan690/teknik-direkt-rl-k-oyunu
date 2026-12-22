@@ -85,8 +85,11 @@ describe('yönetimin lig beklentisi: kural', () => {
       expect(delta).toBeLessThanOrEqual(previous);
       previous = delta;
     }
-    // Hedefin üç ve daha fazla sıra altı güveni düşürür; hedefte ve iki sıra altına kadar küçük artı.
+    // Hedefin üç ve daha fazla sıra altı güveni düşürür; hedefte küçük artı, bir-iki sıra altında değişim yok (hedefin altı
+    // hiçbir ay güveni artırmaz).
     expect(deltas[0]).toBeGreaterThan(0);
+    expect(deltas[1]).toBe(0);
+    expect(deltas[2]).toBe(0);
     expect(deltas[3]!).toBeLessThan(0);
   });
 

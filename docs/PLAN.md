@@ -25,7 +25,8 @@ Faz 0 sonrası); her faz "kapanış kapısı"ndan geçer ve kısa bir durum notu
 | V8 — tarihli transferler, piyasa değeri, gelişim, maaş, gerçek isim, gizli PA kuralı (şema v19, yeni sürüm yok) | kod ve testler bitti; gerçek veriyle doğrulama, üç zamanlama metriği ve kapanış ölçümleri açık (bkz. "V8"); commit / push / yayın yok |
 | V8.1 — gerçek isim sistemini tamamlama (şema değişmedi) | kod, testler, ekran ve menü tabloları bitti; gerçek veri ve Windows doğrulaması kullanıcıda (bkz. "V8.1"); commit / push / yayın yok |
 | V8.2 — tam veri tanısı ve düzeltmeler (şema değişmedi) | aşama 1, 2 ve 3 (ikinci gerçek tanıya göre düzeltmeler; araç 8.2.1) bitti; gerçek veride doğrulama kullanıcının bir sonraki GUNCELLE + menü 23 + TANI koşusunda; API sorgusu yok; commit / push / yayın yok |
-| Beta — oynanabilir beta (BASLAT.cmd, araç 8.3; şema değişmedi) | beta paketi, yerel sunucu, otomatik hazırlık ve arayüz düzeltmeleri bitti; Windows üzerinde gerçek veriyle ilk açılış kullanıcıda; API sorgusu yok; commit / push / yayın yok |
+| Beta — oynanabilir beta (BASLAT.cmd, araç 8.3; şema değişmedi) | beta paketi, yerel sunucu, otomatik hazırlık ve arayüz düzeltmeleri bitti; Windows üzerinde gerçek veriyle ilk açılış kullanıcıda; API sorgusu yok; kullanıcı onayıyla gönderildi (`075d0f8`) |
+| Beta ekonomi düzeltmesi (değer yaş eğrisi, tahmini yıldız maaşı, hatalı paket verisi; şema değişmedi) | düzeltmeler ve testler bitti; e2e yeşil, denge ekonomi ölçütleri aralıkta (süre ölçütleri dışarıda, aşağıda); kullanıcı onayıyla gönderildi; CI süre sınırı kullanıcı kararı bekliyor |
 
 ### Verilen kararlar (Faz 0 sonrası)
 
@@ -1864,6 +1865,50 @@ dağıtım paketine girmez; PA değişmez; yeni oynanış özelliği yok. Commit
 | `npm run check` | yeşil: lint, typecheck, 340 dosya (2 atlanan), 3.073 test geçti / 12 atlanan, derleme tamam. İlk koşuda lint `dist-beta/` klasörünü taradı, ikinci koşuda bir test dosyasında DOM'suz yapılandırmada olmayan `structuredClone` vardı; ikisi düzeltildi |
 | `npm run e2e` | yeşil: 34 / 34 (360×740) |
 | `npm run balance` | koşulmadı: motor kuralları ve denge katsayıları değişmedi; değişiklikler yalnız gösterim (isim defteri, görünüm) ve aynı tohum → aynı özet testleri geçti |
+
+### Beta ekonomi düzeltmesi: piyasa değeri, tahmini maaş, hatalı paket verisi (kullanıcı isteği) — şema v19 (değişmedi)
+
+Kullanıcı gerçek veriyle kurulan dünyada değer ve sözleşmelerin yanlış göründüğünü söyledi; liste yerelde (güncel kip, gerçek katman,
+tohum `LISTE`) çıkarıldı. Gerçek adlı liste yalnız yerelde; depoya girmedi. Yeni API sorgusu yok.
+
+*Bulgular ve düzeltmeler*
+
+- [x] Hatalı paket verisi: bir stoperin (Hırvat ligi) kariyer satırında son sezona 216 maç yazılmıştı; tahmini güç (`est`, milli maçı 0)
+  bunun üstüne 90 çıkmış, oyuncu CA 163 / 105 M € ile dünyanın en iyileri arasındaydı. Satırın maç/gol sayısı ve dayanaksız `ovr`
+  kaldırıldı (oyuncu kulüp düzeyinden üretilir: CA 110, 2,55 M €, kadro kesiminde rezervde). Aynı taramada sezon başına 70'ten fazla
+  maç yazılmış 11 kariyer satırı daha bulundu (10 oyuncu); hepsinden yalnız maç/gol sayısı kaldırıldı (kulüp ve yıllar duruyor).
+  Hatalı 90 aynı kulübün ilk 11 ortalamasını da şişirmişti (123,5 → 119,1); kulübün kulüp + rol dayanaklı 7 tahmini bu şişkin
+  düzeye göre 67'ydi. V3 kuralı (tahminlerin ortası = düzey − 18) düzeltilmiş düzeyle yeniden uygulandı: 67 → 65
+  (`tests/veri/tahmin.test.ts`).
+  Yeni denetim testleri (`datapack/audit.test.ts`): tahmini güç, milli maçı yokken kulübün ilk 15 medyanını 15 puandan çok aşamaz;
+  kariyer satırında sezon başına en çok 70 maç.
+- [x] 30 yaş üstü değer yaklaşık iki kat yüksekti: `valueModel.ageCurve.shape` dikleşti (orta saha 33 yaşında, aynı yetenekteki
+  27 yaşındakinin 0,54 → 0,31 katı). CA 135–145 medyan değer: 26–28 yaş 24,5 → 23,0 M; 31–32 yaş 14,5 → 9,0 M; 33–34 yaş 10,5 → 5,8 M.
+- [x] En zengin kulüplerde tahmini yıldız maaşları gerçeğin 1,5–2 katıydı (haftalık 600–910 bin €). Neden: başlangıç ücreti kulübün
+  ücret yapısına (gelirin yarısı, kadro sırasına göre) çekiliyor ve yapı talebi oyuncu düzeyinin 1,5 katına kadar yükseltebiliyordu.
+  `wage.slotClamp` üst sınırı 1,5 → 1 (yapı talebi düşürebilir, düzeyin üstüne çıkaramaz); `finance.payMax` 7 → 4,5. Türkiye'nin
+  büyüklerinde (yıldızı düzeyinin altında kalan kulüpler) maaşlar değişmedi. Açıklanan (KAP / kulüp) sözleşmelere dokunulmadı.
+  Önce denenen `slotDecay` 0,2 → 0,1 geri alındı: Türk kulüplerinde yıldızı alt sınıra yapıştırıyordu (`wages.test.ts`).
+- [x] Yönetim kuralı (yan bulgu): aylık değerlendirme hedefin bir-iki sıra altındaki takıma da +1 veriyordu; hedefin 3 altında biten
+  bir sezonda aylık artılar sezon sonu cezasını sıfırlayabiliyordu (`kovulma.test.ts`, tohum S5: güven 56 → 56). Artık +1 yalnız
+  hedefte ya da üstünde; bir-iki sıra altında değişim 0 (aylık not yine yazılır, gerekçe görünür). Tohum ve eşikler aynı.
+- [x] Test düzeltmeleri (eşik gevşetilmedi): `comparables.test.ts` değer oynamasını yuvarlanmış değerden değil talep payından
+  (ln × 1000, aynı %2,6 sınırı) ölçer; 1 M'un hemen üstünde para adımı %5 olduğundan %0,4'lük gerçek oynama %4 görünüyordu.
+  `illness.test.ts` hastalıktan önce gelen kart cezasını (tohuma bağlı) hastalık engelinden ayırır. Dondurulmuş durum özetleri
+  (`sim.test.ts`) bilerek güncellendi. Eski kayıtların sözleşmeleri değişmez; yeni kariyer yeni değerlerle başlar.
+
+*Sonuç (güncel kip, gerçek katman, haftalık brüt, tahmin)*: bir numaralı yıldızlar 910 → 715 bin €, 815 → 675, 730 → 515,
+630 → 435; Türkiye'nin iki büyüğünde aynı. Değer: 33 yaşındaki orta saha 11,5 → 5,8 M €, 34 yaşındaki forvet 22,5 → 10,5 M €.
+
+*Doğrulama*
+
+| Ölçüm | Sonuç |
+|---|---|
+| `npm run check` | lint, typecheck geçti; 340 dosya, 3.074 test geçti / 12 atlanan, 1 kırmızı: `career/returnLeg.test.ts` iddiaları geçtiği hâlde 480 sn süre sınırını yük altında 3 sn aştı (483 sn). Dosya tek başına 7 / 7 geçti; derleme ayrıca koşuldu, tamam |
+| `npm run e2e` | yeşil: 34 / 34 (360×740) |
+| `npm run balance` (ilk konteyner) | 106 geçti / 3 dışarıda: `perf.slowestWeek` 420 ms (≤ 330), `perf.avgWeek` 183 ms (≤ 165), `pool.slowestWeek` 490 ms (≤ 450) — V8 kapanışından beri bilinen süre sorunu (o zaman 434 / 189 / 466); ekonomi ölçütleri aralıkta (maaş / gelir %46,5, hedef 45–70) |
+| `npm run balance` (konteyner yeniden başladıktan sonra, son kod) | süre dışı bütün ölçütler aralıkta (maaş / gelir yine %46,5); 11 süre ölçütü dışarıda; koşu 14 → 21,8 dk (makine ~%55 yavaş). Aynı makinede tek ülke testi eski kod / yeni kod sırayla iki kez: ortalama hafta 66,9 / 83,3 ms, sonra 73,4 / 73,7 ms; en yavaş hafta 384 / 397, sonra 316 / 346 ms (eski kod da sınırı aşıyor). Kod kaynaklı yavaşlama yok; süre sınırları değiştirilmedi |
+| CI (`075d0f8`) | iptal: birim testleri işin 25 dakikalık süre sınırını aştı (lint ve tip denetimi geçti; Pages ve Android başarılı). Süre sınırı kullanıcı kararı bekliyor |
 
 ## 7. Riskler ve açık sorular
 
