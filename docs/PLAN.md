@@ -1942,15 +1942,15 @@ PA'sının gerçek yaşına göre yeniden hesaplanması onaylandı; başka PA de
 
 | Paket | Kapsam | Durum |
 |---|---|---|
-| 1 | Doğru kadrolar, gerçek adlar, Fenerbahçe güç ayarı | kod hazır, yayınlanmadı |
-| 2 | Yaş, güç, değer, maaş | kod hazır, yayınlanmadı |
-| 3 | Oynanış | kod hazır, yayınlanmadı |
-| 4 | Kulüp rengiyle görünüm | kod hazır, yayınlanmadı |
+| 1 | Doğru kadrolar, gerçek adlar, Fenerbahçe güç ayarı | ✅ yayınlandı (22 Aralık) |
+| 2 | Yaş, güç, değer, maaş | ✅ yayınlandı (22 Aralık) |
+| 3 | Oynanış | ✅ yayınlandı (22 Aralık) |
+| 4 | Kulüp rengiyle görünüm | ✅ yayınlandı (22 Aralık) |
 
 #### Paket 1
 - [x] **Ayrılan ve gelen oyuncular** (`world/localRoster.ts`): güncel kadro kipinde kadro tablosunda satırı olmayan oyuncuya paketin kendi `left` / `move` / tarihli `since`
   kaydı uygulanır. Önceden 398 ayrılmış oyuncu (116'sı ilk 11'de; Fenerbahçe'de 4) kulübünde kalıyor, 28 oyuncu yeni kulübü yerine eskisinde başlıyordu. 1 Temmuz kipi değişmedi.
-- [x] **Kopya oyuncular** (veri 2026.12.5): kaynaklı bir oyuncunun kaynaksız ikizi olan 54 kayıt elle gözden geçirilip çıkarıldı (9.489 → 9.435; geri kalan bütün kimlikler aynı).
+- [x] **Kopya oyuncular** (veri 2026.12.5): kaynaklı bir oyuncunun kaynaksız ikizi olan 54 kayıt elle gözden geçirilip çıkarıldı (9.489 → 9.435; aşağıdaki iki kayıtla 9.433; geri kalan bütün kimlikler aynı).
   `audit.ts` "aynı kulüpte benzer adlı kaynaksız kayıt" sorununu sayar; pakette 0 olduğu testlidir.
 - [x] **Dolgu oyuncusu** (`world.fillRankCurrent` 18): güncel kipte üretilen oyuncu kulübün paketteki 18. gerçek oyuncusunu aşamaz (önceden 11.).
 - [x] **Adlar** (`scripts/beta/ad-tamamla.mjs`; aday dökümü depoda durmaz): 1.006 oyuncunun gerçek adı tamamlandı (kaynak sırası Vikipedi sayfa kimliği → TFF → indirilmiş veri kaydı;
@@ -1958,9 +1958,8 @@ PA'sının gerçek yaşına göre yeniden hesaplanması onaylandı; başka PA de
 - [x] **Fenerbahçe ayarı**: kullanıcının bilgisayarda yaptığı 6 oyunculuk güç ayarı `guncel-kadro.json` içinde `kulupAyari` bölümüdür (yalnız özellik artışları; PA değişmez).
 - basitleştirildi: başka kulübe kiralık giden oyuncu da "ayrılmış" sayılır ve oyun dünyasına girmez (gittiği kulüp çoğunda bilinmiyor ya da oyunda yok).
 - basitleştirildi: dolgu tavanı paket gücüne göredir; kalibrasyon sonrası sıralamada birkaç kulüpte dolgu oyuncusu ilk 18'e girebilir (PLAN tohumunda 306 kulüpte 13).
-- Açık: iki kopya kayıt (Karagümrük Josh Ezen, Basel'de doğum yılı olmayan Kolato) pakette duruyor: çıkarılırlarsa `tahmin.test.ts` sayımı 1.189'dan 1.187'ye iner ve eşik
-  kullanıcı onayı olmadan değişmez. `guncel-kadro.json`'da kulüpleri `null` olduğu için güncel dünyaya girmezler; yalnız 1 Temmuz başlangıcında görünürler. Bu iki satır ve
-  kopyalardan taşınan satırlar elle eklendi: dosya yeniden üretilirse testler eksikliği yakalar.
+- [x] İki kez yazılmış iki oyuncunun kaynaksız kopyası (Karagümrük, Basel) da paketten ve `guncel-kadro.json`'dan çıkarıldı; `tahmin.test.ts` sayımı kullanıcı onayıyla
+  1.189'dan 1.187'ye indi. Kopyalardan asıl kayda taşınan satırlar elle eklendi: dosya yeniden üretilirse testler eksikliği yakalar.
 - Açık: 298 oyuncunun gerçek adı için güvenilir kaynak bulunamadı; benzetilmiş adla görünürler. Ajax'ın kadro tablosu eşleşmesi yok, kadrosu yalnız paket kaydındandır.
 
 #### Paket 2
@@ -2027,15 +2026,16 @@ PA'sının gerçek yaşına göre yeniden hesaplanması onaylandı; başka PA de
 - basitleştirildi: çok uzun soyadları sahada ve dar listelerde yine kısalır (%120 yazıda daha çok).
 - Bağımsız denetimde bulunup düzeltildi: büyük yazıda kaybolan ve kendi kadromuzda bölünen potansiyel, 42 px'e inen hız düğmesi, rakip kazanınca kulüp rengiyle yazılan kupa sonucu.
 
-#### Doğrulama (22 Aralık)
-- Ekran testleri: 36/36 geçti; `v41-kita` ve `v41-saglik` toplu koşuda 5 saniyelik açılış süresine takıldı (aynı anda başka ölçüm koşuyordu), tek başına geçti. Yeni kariyer
-  kurulumunun süresi eski sürümle aynıdır (ortanca ~1,1–1,2 sn).
+#### Doğrulama (22 Aralık, son hâl)
+- Birim testleri 3 parçada geçti; ekran testleri 36/36 ilk koşuda geçti; lint, tip denetimi ve derleme temiz. Yeni kariyer kurulumunun süresi eski sürümle aynıdır (ortanca ~1,1–1,2 sn).
 - Gömülü gerçek kadroyla 3 sezon, 2 tohum: iflas yok, kadro ve fikstür sorunu yok, maaş/gelir %46–49, kayıt 14,0 MB, en yavaş hafta 1,4 sn.
-- Denge testi (boş makine): 99 ölçüt geçti, 10'u kırıldı; gerçekçilik ve ekonomi ölçütlerinin hepsi geçti, kırılanların tamamı çok ülkeli dünyanın hafta süresidir. Aynı makinede
-  yan yana ölçüm (3 sezon, ikişer koşu): yayındaki sürüm ortalama 263 ve 269 ms/hafta, yeni sürüm 260 ve 240 ms. Yavaşlama yok; sınırı yayındaki sürüm de bu makinede aşıyor.
-  Sınırlar değiştirilmedi.
-- **Onay bekleyen test düzeltmeleri** (uygulanmadı; ilk ikisi CI'da kırmızı): `career/kovulma.test.ts` (güven düşüşü iddiası), `transfer/fit.test.ts` (ilgisiz aile ölçümü),
-  `tests/veri/tahmin.test.ts` (iki çift kayıt için 1189 → 1187), `tests/long/gercekKatman.test.ts` (doğum kaydıyla değişen 68 oyuncu; CI'da koşmaz).
+- Denge testi (boş makine): 109 ölçütün 103'ü geçti; gerçekçilik ve ekonomi ölçütlerinin hepsi geçti, kırılan 6'sı çok ülkeli dünyanın hafta süresidir. Aynı makinede yan yana
+  ölçüm (üçer koşu, ortalama ms/hafta, yayındaki → yeni): hızlı mod 252 → 248, havuzlu dünya 316 → 303, tam mod 381 → 363. Yavaşlama yok; yayındaki sürüm de bu makinede sınırları
+  aşıyor. Sınırlar değiştirilmedi; kullanıcı bu durumda yayını onayladı. CI aynı ölçütleri `PERF_SCALE` 1,6 ile koşar.
+- İki kopya kayıt silinince sayılar (9.435 → 9.433) ve `sim.test.ts` dondurulmuş özeti güncellendi: silmeden önceki hâl eski özeti birebir verir, fark yalnız Karagümrük kadrosundadır.
+- **Değişen testler** (kullanıcı onayı, 22 Aralık): `career/kovulma.test.ts` (güven düşüşü, aylarının yarısından çoğunu hedefin altında geçirenlerde aranır; her tohumda aylık
+  değerlendirme sayısı ve sezon sonu notu ayrıca sınanır), `transfer/fit.test.ts` (pas ile hava gücünün doğal ters ilişkisi aynı aday listelerinden ölçülüp çıkarılır; tohumlar ve
+  eşikler aynı), `tests/veri/tahmin.test.ts` (1.189 → 1.187), `tests/long/gercekKatman.test.ts` (doğum kaydıyla değişen 68 oyuncu ayrı sayılır; açıklanamayan değişiklik yine 0).
 
 ## 7. Riskler ve açık sorular
 

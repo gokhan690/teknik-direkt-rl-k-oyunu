@@ -13,6 +13,7 @@ import { advance } from '../sim/advance';
 import { newGame, resolveStop } from '../testkit';
 import { squadAverage } from '../transfer/rivals';
 import { squadOf } from '../world/lookup';
+import { BOARD_NOTE } from './board';
 import { boardMonth, boardSeasonEnd } from './managers';
 
 const B = BALANCE.board;
@@ -264,16 +265,22 @@ describe('pasif sezon: e2e "tam sezon" testinin eski kulübü', () => {
     expect(fired.length / weaks.length, `kovulan ${fired.length}/${weaks.length}`).toBeGreaterThanOrEqual(0.5);
   });
 
-  it('her tohumda: hedefin 2+ altında bitip sezonu tamamlayan zayıf kulüpte güven eğrisi uzun ve gün sırasıdır; güven başlangıcın altına iner', () => {
+  it('her tohumda: hedefin 2+ altında bitip sezonu tamamlayan zayıf kulüpte aylık değerlendirmeler düzenlidir ve sezon sonu notu eksidir; ayların çoğunu hedefin altında geçirende güven başlangıcın altına iner', () => {
     const done = weaks.filter((w) => w.pos >= w.target + 2 && !w.firedInSeason);
     expect(done.length, 'hedefin 2+ altında bitip sezonu tamamlayan tohum sayısı').toBeGreaterThanOrEqual(3);
+    const monthly = (w: Season) => w.notes.filter((n) => n.kind === BOARD_NOTE.leagueMonth);
     for (const w of done) {
-      // Güven eğrisi: aylık kontroller (ilk tur ay sonları) sıra 1'den düştükten sonra monoton azalır.
       const days = w.curve.map((c) => c.day);
       expect([...days].sort((a, b) => a - b), w.seed).toEqual(days);
-      expect(w.curve.length, w.seed).toBeGreaterThanOrEqual(5);
-      expect(w.end, w.seed).toBeLessThan(w.start);
+      // Değerlendirme her ay yapılır; hedefin bir-iki sıra altında geçen ay "değişim yok" (0) olarak yazılır.
+      expect(monthly(w).length, w.seed).toBeGreaterThanOrEqual(5);
+      expect(w.notes.find((n) => n.kind === BOARD_NOTE.leagueSeason)?.delta ?? 0, w.seed).toBeLessThan(0);
     }
+    // Sezonun çoğunu hedefte geçirip sonunda düşen kulübün güveni başlangıcın üstünde kalabilir (kullanıcı onayı, 22 Aralık):
+    // düşüş iddiası, aylarının yarısından çoğunu hedefin altında geçirenlerde sınanır.
+    const below = done.filter((w) => monthly(w).filter((n) => n.delta <= 0).length * 2 > monthly(w).length);
+    expect(below.length, 'aylarının çoğunu hedefin altında geçiren tohum sayısı').toBeGreaterThanOrEqual(3);
+    for (const w of below) expect(w.end, w.seed).toBeLessThan(w.start);
   });
 
   it('her tohumda: güvenin son hâli, defterin motor kuralıyla yeniden oynatılmasıdır (kayıtsız değişim yok); kırpılmayan tohumda start + toplam', () => {

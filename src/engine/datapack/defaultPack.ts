@@ -53672,29 +53672,6 @@ export const DEFAULT_PACK: DataPack = {
          }
         },
         {
-         "first": "Josh",
-         "last": "Ezen",
-         "pos": "M",
-         "nat": "WAL",
-         "p": "MC",
-         "link": {
-          "by": [
-           "club",
-           "name",
-           "line"
-          ],
-          "src": "vikipedi-kadro"
-         },
-         "ovr": 60,
-         "est": {
-          "by": [
-           "club",
-           "role"
-          ],
-          "conf": 1
-         }
-        },
-        {
          "first": "Muhammed",
          "last": "Kadıoğlo",
          "pos": "D",
@@ -521756,29 +521733,6 @@ export const DEFAULT_PACK: DataPack = {
         "pos": "M",
         "nat": "SUI",
         "p": "MC",
-        "link": {
-         "by": [
-          "club",
-          "name",
-          "line"
-         ],
-         "src": "vikipedi-kadro"
-        },
-        "ovr": 70,
-        "est": {
-         "by": [
-          "club",
-          "role"
-         ],
-         "conf": 1
-        }
-       },
-       {
-        "first": "Giacomo",
-        "last": "Kolato",
-        "pos": "F",
-        "nat": "SUI",
-        "p": "ST",
         "link": {
          "by": [
           "club",

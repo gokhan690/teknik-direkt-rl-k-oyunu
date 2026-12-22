@@ -34,6 +34,7 @@ describe('paket: kulüp + rol dayanaklı güç tahmini', () => {
       estimates += est.length;
     }
     expect(clubs).toBeGreaterThan(100);
-    expect(estimates).toBeGreaterThanOrEqual(1189);
+    // 1189 → 1187 (kullanıcı onayı, 22 Aralık): iki kez yazılmış iki oyuncunun kaynaksız kopyası paketten çıktı.
+    expect(estimates).toBeGreaterThanOrEqual(1187);
   });
 });

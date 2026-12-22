@@ -260,6 +260,7 @@ describe('normal oyun akışı: dört sezonda YZ alımları', () => {
  */
 describe('karar düzeyi: hocanın oyun anlayışı alım seçimini çevirir (V4.1 / T3)', () => {
   const SEEDS = ['oyun-akis', 'oyun-akis-t2a', 'oyun-akis-t2b'] as const;
+  const GROUPS = [0, 1, 2, 3, 4, 5];
   const FAMILY = ['topa sahip (pas)', 'kontra (koşucu)', 'önde baskı', 'kanat (orta, dripling)', 'direkt (kafa, güç)'];
 
   interface Row {
@@ -274,6 +275,8 @@ describe('karar düzeyi: hocanın oyun anlayışı alım seçimini çevirir (V4.
     phase: 0 | 1;
     gained: number[];
     lost: number[];
+    /** Aynı kısa listenin bütün adaylarında pas ve hava profilinin birlikte değişimi (merkezlenmiş): Σ pas², Σ hava², Σ pas·hava. */
+    spread: [number, number, number];
   }
   const rows: Row[] = [];
   let ran = false;
@@ -307,8 +310,18 @@ describe('karar düzeyi: hocanın oyun anlayışı alım seçimini çevirir (V4.
         const b = d.cands[off]!.player;
         const dProf: number[] = [];
         for (let k = 0; k < PHIL_COUNT; k++) dProf.push(philosophyProfile(a, k) - philosophyProfile(b, k));
+        const pass = d.cands.map((c) => philosophyProfile(c.player, PHIL.possession));
+        const air = d.cands.map((c) => philosophyProfile(c.player, PHIL.direct));
+        const mp = mean(pass);
+        const ma = mean(air);
+        const spread: [number, number, number] = [0, 0, 0];
+        for (let i = 0; i < pass.length; i++) {
+          spread[0] += (pass[i]! - mp) * (pass[i]! - mp);
+          spread[1] += (air[i]! - ma) * (air[i]! - ma);
+          spread[2] += (pass[i]! - mp) * (air[i]! - ma);
+        }
         const ch = changed.get(club.id);
-        rows.push({ group: d.group, phil: philosophies(club), dProf, dCa: a.ca - b.ca, flipped: a.id !== b.id, phase, gained: ch?.gained ?? [], lost: ch?.lost ?? [] });
+        rows.push({ group: d.group, phil: philosophies(club), dProf, dCa: a.ca - b.ca, flipped: a.id !== b.id, phase, gained: ch?.gained ?? [], lost: ch?.lost ?? [], spread });
       };
       try {
         playUntilSeason(g, g.season + 1);
@@ -375,16 +388,24 @@ describe('karar düzeyi: hocanın oyun anlayışı alım seçimini çevirir (V4.
   it('negatif kontrol: mevkide yalnız tek anlayışı etkin kulüp, aradığı profille ilgisiz bir ailede adayı aranan kadar kaydırmaz', () => {
     collect();
     // Aranan profille ortak özelliği olmayan aile (topa sahip: pas, ilk dokunuş, soğukkanlılık… ↔ direkt: kafa, güç, sıçrama).
-    // Pas yeteneği ile hava gücü doğal olarak ters yönde değişir (pasör olan oyuncu çoğu zaman daha az havalıdır): ilgisiz
-    // ailedeki kayma bu yüzden tam sıfır değil, hafif eksi çıkabilir; sınanan, aranan ailedeki kaymanın yarısından küçük
-    // olması ve artı yönde bir kayma olmamasıdır.
+    // Pas yeteneği ile hava gücü oyuncularda doğal olarak ters yönde değişir: iyi pasör çoğu zaman daha az havalıdır. Bu yüzden pas
+    // arayan kulübün adayı hava gücünde kendiliğinden biraz geride çıkar. Sınanan, bu doğal payın ötesindeki kaymadır (kullanıcı onayı,
+    // 22 Aralık): doğal pay, seçimden bağımsız olarak kısa listelerin bütün adaylarından mevki grubu başına eğimle ölçülür. Eşikler aynı:
+    // kalan kayma aranan ailedekinin yarısından küçüktür ve üst sınırı aranan ailenin alt sınırının altındadır.
     const unrelated: [number, number][] = [[PHIL.possession, PHIL.direct], [PHIL.direct, PHIL.possession]];
     for (const [k, other] of unrelated) {
       // Kararın mevki grubunda yalnız `k` etkin olan kulüpler (öbür anlayışların bu mevkide ağırlığı sıfır ya da kulüpte yok).
       const only = rows.filter((r) => relevant(r, k) && r.phil.every((v, j) => j === k || v === 0 || PO.fitGroupW[j]![r.group]! === 0));
       const target = interval(only.map((r) => r.dProf[k]!));
-      const control = interval(only.map((r) => r.dProf[other]!));
-      console.log(`[T3 negatif kontrol] ${FAMILY[k]} (mevkide yalnız bu anlayış, ${only.length} karar): aranan ${target.mean.toFixed(2)} [${target.lo.toFixed(2)}; ${target.hi.toFixed(2)}], ilgisiz ${FAMILY[other]} ${control.mean.toFixed(2)} [${control.lo.toFixed(2)}; ${control.hi.toFixed(2)}]`);
+      const own = k === PHIL.possession ? 0 : 1;
+      const slope = GROUPS.map((group) => {
+        const list = only.filter((r) => r.group === group);
+        const total = list.reduce((sum, r) => sum + r.spread[own], 0);
+        return total > 0 ? list.reduce((sum, r) => sum + r.spread[2], 0) / total : 0;
+      });
+      const raw = interval(only.map((r) => r.dProf[other]!));
+      const control = interval(only.map((r) => r.dProf[other]! - slope[r.group]! * r.dProf[k]!));
+      console.log(`[T3 negatif kontrol] ${FAMILY[k]} (mevkide yalnız bu anlayış, ${only.length} karar): aranan ${target.mean.toFixed(2)} [${target.lo.toFixed(2)}; ${target.hi.toFixed(2)}], ilgisiz ${FAMILY[other]} ${control.mean.toFixed(2)} [${control.lo.toFixed(2)}; ${control.hi.toFixed(2)}] (doğal pay çıkarılmadan ${raw.mean.toFixed(2)})`);
       expect(only.length).toBeGreaterThan(100);
       expect(target.lo).toBeGreaterThan(0);
       expect(Math.abs(control.mean)).toBeLessThan(target.mean / 2);

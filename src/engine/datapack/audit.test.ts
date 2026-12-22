@@ -48,8 +48,7 @@ describe('veri paketi denetimi', () => {
   });
 
   it('aynı kulüpte benzer adlı kaynaksız kaydı (elle yazılmış ikiz) yakalar; yerleşik pakette yoktur', () => {
-    // İki kopya kayıt (Josh Ezen, doğum yılı olmayan Kolato) kadro listesine bağlı olduğundan bu denetime girmez; pakette bilerek
-    // duruyorlar (docs/PLAN.md, Paket 1) ve güncel dünyaya girmedikleri `tests/beta/gomuluVeri.test.ts` içinde sınanır.
+    // Kadro listesine bağlı olduğundan bu denetime girmeyen iki kopya kayıt da çıkarıldı (`tests/beta/gomuluVeri.test.ts` pakette olmadıklarını sınar).
     expect(count(DEFAULT_PACK, 'nearCopy')).toBe(0);
     const pack = clone();
     const team = pack.nations[0]!.leagues[0]!.teams![0]!;

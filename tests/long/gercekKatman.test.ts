@@ -16,7 +16,8 @@ import { describe, expect, it } from 'vitest';
 import { acknowledgeSeasonEnd, advance, autoPickUserLineup, createGame, deserializeGame, finishUserMatch, hashGame, serializeGame, stateProblems, takeJob, type GameState } from '../../src/engine';
 import { DEFAULT_PACK } from '../../src/engine/datapack/defaultPack';
 import { clubKey, parseLocalLayer, playerKey, potentialPlan, type LocalCalibration } from '../../src/engine/datapack/localCalibration';
-import { packKeys } from '../../src/engine/datapack/schema';
+import { packKeys, type PackSquadPlayer } from '../../src/engine/datapack/schema';
+import { clubRoleEstimate, idleEstimate } from '../../src/engine/world/packPlayer';
 import { ageOn, fromYmd } from '../../src/engine/core/gameDate';
 import { START_YEAR } from '../../src/engine/sim/newGame';
 import { layerSkipKeys, seedLayerMoves } from '../../src/engine/transfer/layerMoves';
@@ -135,14 +136,22 @@ describe.skipIf(!var_('sayim'))('gerçek katman: kip başına sayım', () => {
         neden.set(n, (neden.get(n) ?? 0) + 1);
       }
     }
-    // Katmanda olmayan paket oyuncusu kalibre edilmez (özellikleri kalibrasyonsuz dünyayla aynı olmalı).
-    let katmansizDegisen = 0; let katmansizSayi = 0;
+    // Katmanda ne özellik ne doğum kaydı olan paket oyuncusu kalibre edilmez (özellikleri kalibrasyonsuz dünyayla aynı olmalı). Tek istisna
+    // kulübün 18. oyuncusuna göre konan başlangıç tavanıdır (kanıtsız ya da uzun süredir oynamayan tahmin; tavan kulübün o kipteki kadrosundan
+    // gelir): bunlar ayrı sayılır, PA'ları değişemez (kullanıcı onayı, 22 Aralık).
+    const paketKaydi = new Map<string, PackSquadPlayer>();
+    for (const [entry, key] of packKeys(DEFAULT_PACK)) paketKaydi.set(key, entry);
+    let katmansizDegisen = 0; let katmansizSayi = 0; let dogumDegisen = 0; let tavanDegisen = 0;
     for (const [key, y2] of w2) {
       if (cal.players.has(playerKey(key))) continue;
       const y0 = w0.get(key);
       if (!y0) continue;
       katmansizSayi++;
-      if (farkSayisi(y0.p.attrs, y2.p.attrs) > 0) katmansizDegisen++;
+      if (farkSayisi(y0.p.attrs, y2.p.attrs) === 0) continue;
+      const entry = paketKaydi.get(key);
+      if (cal.births?.has(playerKey(key))) dogumDegisen++;
+      else if (entry && y0.p.pa === y2.p.pa && y0.p.ca !== y2.p.ca && (clubRoleEstimate(entry) || idleEstimate(entry, START_YEAR, ageOn(y2.p.birth, fromYmd(START_YEAR, 7, 1))))) tavanDegisen++;
+      else katmansizDegisen++;
     }
     // Dünyada olup kalibrasyonsuz dünyada olmayan katman oyuncusu (0 olmalı).
     let yalnizKalibreli = 0;
@@ -192,7 +201,7 @@ describe.skipIf(!var_('sayim'))('gerçek katman: kip başına sayım', () => {
     const sonuc = {
       kip, hedefKulup: hedef, dunyaKurSn: { kalibrasyonsuz: k0.sn, kalibrasyonlu: k2.sn }, paketOyuncuDunyada: w2.size, oyuncuDunyada: k2.v.players.length,
       say, nedenDegismedi: Object.fromEntries(neden), pa, genc23: genc, caFarkOrt: ort(caFark), caFarkMed: yuzdelik(caFark, 0.5),
-      katmanDisiPaketOyuncusu: { sayi: katmansizSayi, degisen: katmansizDegisen }, yalnizKalibreliDunyadaOlan: yalnizKalibreli,
+      katmanDisiPaketOyuncusu: { sayi: katmansizSayi, degisen: katmansizDegisen, dogumlaDegisen: dogumDegisen, tavanlaDegisen: tavanDegisen }, yalnizKalibreliDunyadaOlan: yalnizKalibreli,
       kadro: { kayit: kadroKayit, dunyaDisi: kadroDunyaDisi, hedefKulupYok: kadroHedefYok }, sureOzet: cal.counts, moves,
     };
     yaz(`sayim-${kip}.json`, sonuc);

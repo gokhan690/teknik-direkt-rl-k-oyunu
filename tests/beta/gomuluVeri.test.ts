@@ -103,8 +103,12 @@ describe('depodaki gömülü veri', () => {
     expect(kat.births?.size ?? 0).toBe(370);
     expect(yabanci(kat.births!.keys(), yilsiz)).toBe(0);
     for (const celisen of ['tur:yunus-kosa:0', 'tun:omar-ben-ale:0']) expect(kat.births!.has(playerKey(celisen))).toBe(false);
-    // Pakette bilerek bırakılan iki kopya kayıt (`audit.test.ts` nearCopy) ve kulübünün yayımladığı kadroda bulunmayan, hiçbir kaynağı olmayan
-    // bir kayıt (Kızılyıldız) güncel dünyaya girmez.
-    for (const kopya of ['sui:giacomo-kolato:0', 'wal:josh-ezen:0', 'rou:miodrag-belodedeci:0']) expect(kat.squad!.get(playerKey(kopya))).toBeNull();
+    // İki kez yazılmış iki oyuncunun kaynaksız kopyası ne pakette ne katmandadır; kulübünün yayımladığı kadroda bulunmayan, hiçbir kaynağı
+    // olmayan bir kayıt (Kızılyıldız) güncel dünyaya girmez.
+    for (const kopya of ['sui:giacomo-kolato:0', 'wal:josh-ezen:0']) {
+      expect(oyuncu.has(playerKey(kopya))).toBe(false);
+      expect(kat.squad!.has(playerKey(kopya))).toBe(false);
+    }
+    expect(kat.squad!.get(playerKey('rou:miodrag-belodedeci:0'))).toBeNull();
   });
 });
