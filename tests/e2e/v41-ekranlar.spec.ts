@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { closeDecision } from './karar';
 
 /**
  * V4.1 ekranları (D11.5), 360×740, normal kullanıcı yolundan: rakip kartı ve tamamlanan rakip analizi, İngiltere
@@ -47,6 +48,7 @@ async function step(page: Page, cont = 'Devam et'): Promise<'match' | 'season' |
   const before = await page.getByTestId('today').textContent();
   await page.getByTestId('continue').click();
   await expect(page.getByTestId('today')).not.toHaveText(before ?? '', { timeout: 30_000 });
+  await closeDecision(page);
   return 'day';
 }
 
@@ -76,6 +78,9 @@ async function expectSheetTargets(page: Page, where: string): Promise<void> {
 async function openAnalysis(page: Page, home: string): Promise<Locator> {
   // Bağlantının adında okunmamış sayısı da olabilir ("2 Ana Sayfa"): ad içinde aranır.
   await page.getByRole('link', { name: home }).click();
+  // Maç hazırlığı kapalı satırdadır; önce o açılır.
+  const brief = page.getByTestId('brief-open');
+  if ((await brief.getAttribute('aria-expanded')) !== 'true') await brief.click();
   await page.getByTestId('rival-analysis-open').click();
   const sheet = page.getByTestId('rival-analysis');
   await expect(sheet).toBeVisible();

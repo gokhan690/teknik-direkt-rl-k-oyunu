@@ -96,7 +96,21 @@ export function canPay(state: GameState, club: Club, terms: DealTerms): boolean 
   return budgetCost(terms) <= spendable(club) && terms.later <= deferRoom(state, club);
 }
 
-/** YZ kulübü bu oyuncuya bugün talip olabilir mi (kadro yeri, ilgi, yabancı sınırı, bütçe, maaş, kadro ihtiyacı). */
+/**
+ * YZ kulübünün bu dönem bu mevki grubuna yeni bir oyuncu için ödeyebileceği en yüksek bedel (`transfer.sameGroup`): gruba bu
+ * dönem bonservisle oyuncu aldıysa ikincisi ilkinin belli bir payını aşamaz; almadıysa sınır yoktur. Kadrodan okunur (kayıt yok).
+ */
+export function groupCap(state: GameState, club: Club, group: number): number {
+  let top = 0;
+  for (const p of squadOf(state, club)) {
+    if (state.today - p.joined > T.sameGroup.days || groupOf(p) !== group) continue;
+    const deal = p.deals[p.deals.length - 1];
+    if (deal && deal.kind === 'transfer' && deal.to === club.id && state.today - deal.day <= T.sameGroup.days) top = Math.max(top, deal.fee);
+  }
+  return top > 0 ? Math.max(T.sameGroup.floor, top * T.sameGroup.share) : Infinity;
+}
+
+/** YZ kulübü bu oyuncuya bugün talip olabilir mi (kadro yeri, ilgi, yabancı sınırı, bütçe, maaş, kadro ihtiyacı, aynı mevkiye ikinci pahalı alım sınırı). */
 export function canBid(state: GameState, club: Club, p: Player, price: number): boolean {
   if (club.id === state.user.clubId || ownerOf(p) === club.id || p.clubId === club.id) return false;
   if (club.squad.length >= T.squadMax) return false;
@@ -104,6 +118,7 @@ export function canBid(state: GameState, club: Club, p: Player, price: number): 
   if (price * 0.5 > spendable(club)) return false;
   const squad = squadOf(state, club);
   const group = groupOf(p);
+  if (price > T.sameGroup.floor && price > groupCap(state, club, group)) return false;
   // Kadro ortalaması (saf) bir kez hesaplanır; mevki sayısına yalnızca ilk koşul tutmazsa bakılır. Bütün koşullar saf
   // olduğundan sıra sonucu değiştirmez: ucuz kadro koşulu önce bakılır, pahalı maaş yükü (`aiWeeklyLoad`) yalnızca gerekirse.
   const average = squadAverage(squad);

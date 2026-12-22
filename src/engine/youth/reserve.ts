@@ -27,7 +27,7 @@ import { P } from '../model/attrs';
 import { valueOf } from '../player/value';
 import { addInboxItem } from '../sim/inbox';
 import { aiPotential } from '../transfer/insight';
-import { detachFromClub, fullName, hasForeignRoom } from '../transfer/market';
+import { detachFromClub, fullName, hasSquadPlace } from '../transfer/market';
 import { addPlayer, removePlayers, squadOf } from '../world/lookup';
 import { toYmd } from '../core/gameDate';
 
@@ -97,7 +97,7 @@ function userReserve(state: GameState, playerId: number): { club: Club; player: 
 export function promoteUserReserve(state: GameState, playerId: number): number {
   const { club, player } = userReserve(state, playerId);
   if (club.squad.length >= T.squadMax) bad('squadFull');
-  if (!hasForeignRoom(state, club, player)) bad('foreignFull');
+  if (!hasSquadPlace(state, club, player)) bad('foreignFull');
   return promoteReserve(state, club, player).id;
 }
 
@@ -156,7 +156,7 @@ export function reserveFill(state: GameState, club: Club): number {
     let best: Player | null = null;
     for (const p of club.reserve) {
       if (group >= 0 && groupOf(p) !== group) continue;
-      if (!hasForeignRoom(state, club, p)) continue;
+      if (!hasSquadPlace(state, club, p)) continue;
       if (!best || p.ca > best.ca || (p.ca === best.ca && p.id < best.id)) best = p;
     }
     if (!best) break;

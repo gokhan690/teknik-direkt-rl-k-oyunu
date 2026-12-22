@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { closeDecision } from './karar';
 
 /** Yeni oyun: ad + tohum → kulüp seçimi → yalnız kulübün ülkesi → oyun (smoke.spec.ts ile aynı yol). */
 async function startGame(page: Page, name: string, seed: string, club = 4): Promise<void> {
@@ -38,6 +39,7 @@ async function step(page: Page): Promise<'match' | 'season' | 'day'> {
   const before = await page.getByTestId('today').textContent();
   await page.getByTestId('continue').click();
   await expect(page.getByTestId('today')).not.toHaveText(before ?? '', { timeout: 30_000 });
+  await closeDecision(page);
   return 'day';
 }
 
@@ -77,6 +79,9 @@ async function openTactics(page: Page): Promise<void> {
 /** Ana sayfadaki maç önü rakip kartından rakip analizini açar (normal kullanıcı yolu). */
 async function openAnalysis(page: Page): Promise<Locator> {
   await page.getByRole('link', { name: 'Ana Sayfa' }).click();
+  // Maç hazırlığı kapalı satırdadır; önce o açılır.
+  const brief = page.getByTestId('brief-open');
+  if ((await brief.getAttribute('aria-expanded')) !== 'true') await brief.click();
   await page.getByTestId('rival-analysis-open').click();
   const sheet = page.getByTestId('rival-analysis');
   await expect(sheet).toBeVisible();

@@ -25,7 +25,7 @@ function whatText(t: TFunction, catalog: CatalogView, f: PostMatchFinding): stri
 
 /**
  * Maç sonu analizi (D11): kullanıcının maç içi değişikliklerinden önce / sonra, motorun kaydettiği gerçek sayılar.
- * Küçük örneklem neden gibi anlatılmaz; büyük örneklem de yalnızca "değişiklikten sonra olan" diye verilir.
+ * Raporda kapalı satırın içinde açılır (başlığı o satırdadır). Küçük örneklem neden gibi anlatılmaz; büyük örneklem de yalnızca "değişiklikten sonra olan" diye verilir.
  */
 export function PostMatch() {
   const { t } = useTranslation();
@@ -33,8 +33,7 @@ export function PostMatch() {
   const catalog = useQuery('catalog');
   if (!view || !catalog) return null;
   return (
-    <section className="rounded-xl border border-line bg-surface px-3 py-2" data-testid="post-match">
-      <p className="mb-1 text-[13px] font-semibold">{t('postMatch.title')}</p>
+    <section data-testid="post-match">
       {!view.available ? (
         <p className="text-[13px] text-muted" data-testid="post-match-none">{t('postMatch.none')}</p>
       ) : view.findings.length === 0 ? (

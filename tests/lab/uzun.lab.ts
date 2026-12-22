@@ -39,7 +39,7 @@ const q = (a: number[], p: number) => {
 function manageSquad(game: GameState, promote: boolean): void {
   if (promote) {
     const size = runQuery(game, 'squad', {}).players.length;
-    const ready = runQuery(game, 'youth').players.filter((p) => p.age >= 17).slice(0, Math.max(3, 23 - size));
+    const ready = runQuery(game, 'youth').players.filter((p) => p.age >= 17 && !p.foreignFull).slice(0, Math.max(3, 23 - size));
     for (const row of ready) {
       try {
         promoteUserYouth(game, row.id);

@@ -42,6 +42,7 @@ import { coolHeat as coolHeat_i } from '../transfer/market';
 import { checkRolePromises as checkRolePromises_i } from '../transfer/contract';
 import { payInstallments as payInstallments_i } from '../transfer/deal';
 import { fullName as fullName_i } from '../transfer/market';
+import { windowDaysLeft as windowDaysLeft_i } from '../transfer/readiness';
 import { addInboxItem as addInboxItem_i } from './inbox';
 import { fixturesOn as fixturesOn_i, simulateFixture as simulateFixture_i } from './matchday';
 import { popDueEvent as popDueEvent_i, PRIORITY as PRIORITY_i, scheduleEvent as scheduleEvent_i } from './queue';
@@ -96,6 +97,7 @@ const coolHeat = coolHeat_i;
 const checkRolePromises = checkRolePromises_i;
 const payInstallments = payInstallments_i;
 const fullName = fullName_i;
+const windowDaysLeft = windowDaysLeft_i;
 const addInboxItem = addInboxItem_i;
 const fixturesOn = fixturesOn_i;
 const simulateFixture = simulateFixture_i;
@@ -311,6 +313,12 @@ function runDay(state: GameState, onMatch?: (match: MatchState, fixture: Fixture
   for (let event = popDueEvent(state, state.today); event; event = popDueEvent(state, state.today)) {
     const reason = handleEvent(state, event);
     if (reason === 'seasonEnd' || (reason !== null && stop === null)) stop = reason;
+  }
+  // Dönemin son günleri: bir kez hatırlatılır, açılış ve kapanış haberleri gibi oyunu durdurmaz. İleti günler sonra okunabildiği
+  // için kalan gün değil kapanış tarihi yazılır (tarih parametreleri `inboxParams`ın ortak adlarını taşır).
+  if (windowDaysLeft(state) === BALANCE.transfer.closingNotice) {
+    const close = toYmd(state.today + BALANCE.transfer.closingNotice);
+    addInboxItem(state, 'inbox.windowClosing', { window: state.transfers.window, joinDay: close.day, joinMonth: close.month, joinYear: close.year });
   }
   // Planlı geçişler günün olaylarından (dönem açılışı, sezon devri) sonra, transfer gününden ve maçlardan önce işler.
   if (runPlannedMoves(state) && stop === null) stop = 'inbox';

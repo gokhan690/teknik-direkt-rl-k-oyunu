@@ -30,7 +30,7 @@ import { playerDataOf } from './packData';
 import { withProvenance } from './provenance';
 import { applyLocalSquads } from './localRoster';
 import { applyStartLoans, startLoanActive, startRoster, type StartRoster } from './startRoster';
-import { createNamedPlayer, namedBirth, namedPosition, packSeed } from './packPlayer';
+import { createNamedPlayer, namedBirth, namedPosition, packSeed, packStartCa } from './packPlayer';
 
 export interface World {
   nations: Nation[];
@@ -354,7 +354,16 @@ function generateSquad(
   // Güncel kadro kipinde (kadro tablosu) boş yuva, sonradan ayrılan gerçek bir oyuncunun değil yalnız kadro tamamlamanın yeridir:
   // dolgu, kulübün `fillRankCurrent`. gerçek oyuncusunu aşamaz (gerçek yedeklerin önüne uydurma oyuncu geçmesin).
   const benchFill = rated.length >= 11;
-  const fillCap = roster?.calibration?.squad ? Math.min(W.fillRankCurrent, rated.length) - 1 : 10;
+  const fillRank = roster?.calibration?.squad ? Math.min(W.fillRankCurrent, rated.length) - 1 : 10;
+  // Sınır, adlı oyuncuların paket puanından değil başlangıç yeteneğinden okunur: kanıtsız gencin gücü indiyse dolgu da onu aşmaz.
+  const starts: number[] = [];
+  for (const entry of named) {
+    if (entry.ovr === undefined) continue;
+    const layer = layerBirth(roster, keys!.get(entry)!);
+    const age = ageOn(namedBirth(entry, keys!.get(entry)!, year, layer), today);
+    starts.push(packStartCa(entry, entry.ovr, age, year, entry.born !== undefined || layer !== undefined, capCa).start);
+  }
+  starts.sort((a, b) => b - a);
   for (let i = 0; i < slots.length; i++) {
     const slot = slots[i]!;
     const pos = slot.pos;
@@ -369,7 +378,7 @@ function generateSquad(
     else age = clamp(Math.round(rng.normal(27, 3.2)), 20, 34);
     if (pos === P.GK && tier < 2) age = Math.min(36, age + rng.int(0, 3));
     const rolled = base + W.tierOffset[tier]! + rng.normal(0, W.tierSpread[tier]!);
-    const peak = !entry && benchFill ? Math.min(rolled, rated[fillCap]!) : rolled;
+    const peak = !entry && benchFill ? Math.min(rolled, starts[fillRank]!) : rolled;
     // Gençler henüz zirvelerinde değildir; yaşlılar zirveyi geçmiştir.
     const ca = age <= 23 ? peak - (24 - age) * rng.range(0.6, 2.2) * (tier === 2 ? 0.4 : 1) : age >= 32 ? peak - (age - 31) * 1.5 : peak;
     const growth = age <= 23 ? (24 - age) * rng.range(1.5, 6) + rng.range(0, 8) : age <= 26 ? rng.range(0, 5) : 0;

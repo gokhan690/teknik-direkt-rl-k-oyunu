@@ -831,11 +831,65 @@ function injure(ms: MatchState, rng: Rng, side: number, slot: number): void {
   const team = ms.teams[side]!;
   removeFromPitch(ms, side, slot);
   team.vacant = slot;
-  if (slot === 0) coverGoal(ms, side);
+  if (slot === 0) coverHurtKeeper(ms, side);
   if (ms.auto[side]) aiFillVacancy(ms, side);
 }
 
-/** Oyuncu değişikliği. Geçersizse false döner ve hiçbir şey değişmez. */
+/**
+ * Kaleci sakatlandı (iki takımda da aynı kural): hak ve yedek kaleci varsa doğrudan onun yerine girer (kimse feda edilmez). Yoksa
+ * bir saha oyuncusu kaleye geçer; onun boşalan yeri sakatlıktan kalan boşluktur, değişiklikle doldurulabilir.
+ */
+function coverHurtKeeper(ms: MatchState, side: number): void {
+  const team = ms.teams[side]!;
+  const keeper = bestBench(ms, side, P.GK);
+  if (keeper >= 0 && substitute(ms, side, 0, keeper)) return;
+  const before = [...team.xi];
+  coverGoal(ms, side);
+  team.vacant = team.xi.findIndex((index, s) => index < 0 && before[s]! >= 0);
+}
+
+/** Sakatlıktan boş kalan yer: mevki sırası ve oradan çıkan sakat oyuncu (`players` indeksi, bilinmiyorsa -1). */
+export interface InjuryGap {
+  slot: number;
+  out: number;
+}
+
+/**
+ * Takımın sakatlık yüzünden boş duran yerleri: boş yer sayısından kırmızı kart sayısı düşülür. `team.vacant` yalnızca son
+ * sakatlığı tutar; kullanıcı ilk boşluğu doldurmadan ikinci oyuncu da sakatlanırsa ikisi de burada görünür.
+ */
+export function injuryGaps(ms: MatchState, side: number): InjuryGap[] {
+  const team = ms.teams[side];
+  if (!team || ms.period === 4) return [];
+  const holes: number[] = [];
+  for (let s = 0; s < SLOTS; s++) if (team.xi[s]! < 0) holes.push(s);
+  if (holes.length === 0) return [];
+  let open = holes.length;
+  const hurt: number[] = [];
+  ms.players.forEach((p, index) => {
+    if (p.side !== side) return;
+    if (p.red) open--;
+    else if (p.injury > 0 && p.slot === -2) hurt.push(index);
+  });
+  if (open <= 0) return [];
+  // En son çıkan önce: aynı mevkide daha önce sakatlanıp yeri doldurulmuş oyuncuyla karışmasın.
+  hurt.sort((a, b) => ms.players[b]!.offAt - ms.players[a]!.offAt || b - a);
+  const posOf = (s: number): number => team.tactic.slots[s]!.pos;
+  const rank = (s: number): number =>
+    s === team.vacant ? 0 : s === team.hole ? 3 : hurt.some((i) => ms.players[i]!.playedPos === posOf(s)) ? 1 : 2;
+  return holes
+    .sort((a, b) => rank(a) - rank(b) || a - b)
+    .slice(0, open)
+    .map((slot) => {
+      const at = Math.max(0, hurt.findIndex((i) => ms.players[i]!.playedPos === posOf(slot)));
+      return { slot, out: hurt.splice(at, 1)[0] ?? -1 };
+    });
+}
+
+/**
+ * Oyuncu değişikliği. Boş yere yalnızca sakatlıktan kaldıysa oyuncu girer (kırmızı kartta giremez). Geçersizse false
+ * döner ve hiçbir şey değişmez.
+ */
 export function substitute(ms: MatchState, side: number, outSlot: number, inIndex: number): boolean {
   const team = ms.teams[side];
   const incoming = ms.players[inIndex];
@@ -843,7 +897,7 @@ export function substitute(ms: MatchState, side: number, outSlot: number, inInde
   if (team.subsLeft <= 0 || incoming.side !== side || incoming.slot !== -1) return false;
   if (!Number.isInteger(outSlot) || outSlot < 0 || outSlot >= SLOTS) return false;
   const outIndex = team.xi[outSlot]!;
-  if (outIndex < 0 && team.vacant !== outSlot) return false;
+  if (outIndex < 0 && team.vacant !== outSlot && !(ms.hands === side && injuryGaps(ms, side).some((g) => g.slot === outSlot))) return false;
   let outId = -1;
   if (outIndex >= 0) {
     const out = ms.players[outIndex]!;
@@ -2103,6 +2157,8 @@ function aiTick(ms: MatchState, side: number): void {
   const minute = ms.sec / 60;
   // Çift maçlı eşleşmede hoca toplam skora bakar (ilk maçın skoru `tieAgg`).
   const diff = aggLead(ms, side);
+  // Kullanıcı iki sakatın yerini de boş bırakıp maçı yardımcıya devrettiyse sıradaki boşluk da doldurulur.
+  if (ms.hands === side && team.vacant < 0 && team.subsLeft > 0) team.vacant = injuryGaps(ms, side)[0]?.slot ?? -1;
   aiFillVacancy(ms, side);
   if (ms.hands === side) {
     // Kullanıcının takımı (maçı yardımcı tamamlıyor): yardımcı oyun planına, görevlere ve takım ayarlarına

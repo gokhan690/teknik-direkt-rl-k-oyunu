@@ -44,9 +44,15 @@ function clone(tactic: Tactic): Tactic {
   return { ...tactic, slots: tactic.slots.map((s) => ({ ...s, ins: [...s.ins], mv: [...s.mv] })), bench: [...tactic.bench] };
 }
 
+/** Sahadaki kısa işaret: oyuncu sıradaki maçta neden yok (sakat, cezalı, milli izin ya da kayıt/hak engeli). */
+function missingKey(p: TacticPlayerView): 'injured' | 'suspended' | 'away' | 'other' {
+  const first = p.blocks[0];
+  return first === 'injured' || first === 'suspended' || first === 'away' ? first : 'other';
+}
+
 /**
- * Taktik ekranı: diziliş, varyant ve oyun planı (üç bağımsız seçim), faz görünümleri (top bizde / rakipte / geçiş),
- * ilk 11 (sahada), roller ve kilitli görevler, yedekler, takım talimatları, kayıtlı düzenler ve duran top görevlileri.
+ * Taktik ekranı: en üstte diziliş ve ilk 11 (sahada), altında oyun planı, varyant, faz görünümleri (top bizde / rakipte / geçiş),
+ * roller ve kilitli görevler, yedekler, takım talimatları, kayıtlı düzenler ve duran top görevlileri.
  */
 export function Tactics() {
   const { t } = useTranslation();
@@ -94,6 +100,9 @@ export function Tactics() {
   const eleven = tactic.slots.map((s) => (s.player === null ? undefined : byId.get(s.player))).filter((p): p is TacticPlayerView => p !== undefined);
   // Sıradaki maçta oynayamayanlar, nedenleriyle: maç kadrosundakiler öne gelir. Kıta listesi nedeni varsa liste açık başlar.
   const blocked = players.filter((p) => p.blocks.length > 0).sort((x, y) => Number(inEleven.has(y.id) || onBench.has(y.id)) - Number(inEleven.has(x.id) || onBench.has(x.id)) || y.posOvr[y.bestPos]! - x.posOvr[x.bestPos]! || x.id - y.id);
+  // Kalıcı ilk 11'de kalan sakat/cezalı oyuncu hata değildir: maça çıkarken yerine başkası seçilir, dönünce yeri durur.
+  const missing = eleven.filter((p) => !p.available);
+  const errors = view.problems.filter((problem) => problem !== 'unavailable');
   const showBlocked = blockedOpen ?? blocked.some((p) => p.blocks.some((b) => b.startsWith('euro')));
 
   const assign = (index: number, playerId: number) => {
@@ -115,13 +124,139 @@ export function Tactics() {
   return (
     <div className="flex flex-col gap-4 p-3" data-testid="tactics">
       {live && <p className="rounded-xl border border-warn/50 bg-warn/10 px-3 py-2 text-sm text-warn">{t('tactic.liveNote')}</p>}
-      {view.problems.length > 0 && (
+      {errors.length > 0 && (
         <div className="rounded-xl border border-danger/50 bg-danger/10 px-3 py-2 text-sm text-danger" role="alert" data-testid="tactic-problems">
-          {view.problems.map((problem) => (
+          {errors.map((problem) => (
             <p key={problem}>{t(`problem.${problem}`)}</p>
           ))}
         </div>
       )}
+
+      <section className="flex flex-col gap-2">
+        <div className="flex gap-2">
+          <label className="min-w-0 flex-1">
+            <span className="sr-only">{t('tactic.formation')}</span>
+            <select
+              className={selectClass}
+              value={tactic.formation}
+              disabled={live}
+              onChange={(e) => void cmd('setFormation', { formation: Number(e.target.value) }, { quiet: true })}
+              data-testid="formation"
+            >
+              {['4', '3', '5'].map((back) => (
+                <optgroup key={back} label={t(`tactic.back.${back}`)}>
+                  {catalog.formations.map((f, i) =>
+                    f.key.startsWith(back) ? (
+                      <option key={f.key} value={i}>
+                        {f.key}
+                      </option>
+                    ) : null,
+                  )}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          <Button className="shrink-0" disabled={live} onClick={() => void cmd('autoPick', {}, { quiet: true })} data-testid="auto-pick">
+            {t('tactic.autoPick')}
+          </Button>
+        </div>
+        <div className="flex items-center gap-2" data-testid="plan-card">
+          <p className="min-w-0 flex-1 truncate pl-1 text-[15px] font-semibold" data-testid="plan-status">
+            {shapeName(t, catalog, tactic.formation, tactic.variant)} · {planStatusText(t, catalog, panel.plan, panel.custom)}
+          </p>
+          <Button className="shrink-0" disabled={live || busy || !panel.canUndo} onClick={() => void cmd('undoTactic', {}, { quiet: true })} data-testid="plan-undo">
+            {t('tactic.plan.undo')}
+          </Button>
+        </div>
+        <Pitch
+          overlay={<PhaseOverlay panel={panel} slot={selected} />}
+          spots={tactic.slots.map((s, i) => {
+            const p = s.player === null ? undefined : byId.get(s.player);
+            const ovr = p ? p.posOvr[s.pos]! : 0;
+            const misfit = p ? (view.fits[i]?.fam ?? 2) : 2;
+            const at = phaseSpot(panel, phase, i);
+            const isSel = selected === i;
+            const out = p && !p.available ? missingKey(p) : null;
+            return {
+              key: i,
+              pos: s.pos,
+              x: at ? at.x : (layout[i]?.x ?? 0.5),
+              ...(at ? { row: at.row } : {}),
+              node: (
+                <button
+                  type="button"
+                  disabled={live}
+                  onClick={() => tapSlot(i)}
+                  className="flex w-[4.5rem] flex-col items-center gap-0.5"
+                  data-testid="tactic-slot"
+                  aria-pressed={isSel}
+                  aria-label={`${t(`posName.${catalog.positions[s.pos]!}`)}: ${name(p)}${out ? ` (${t(`tactic.missing.${out}`)})` : ''}`}
+                >
+                  <span
+                    className={`relative flex size-9 items-center justify-center rounded-full border-2 bg-bg/80 text-[13px] font-bold tabular-nums ${!p ? 'border-danger text-danger' : out ? 'border-dashed border-warn text-white/60' : TIER_RING[ovrTier(ovr)]} ${isSel ? 'ring-2 ring-accent ring-offset-1 ring-offset-[#12331f]' : ''}`}
+                  >
+                    {p ? ovr : '?'}
+                    {s.lock === 1 && <span className="absolute -top-1 -right-1 size-3 rounded-full border border-bg bg-warn" aria-hidden="true" data-testid="slot-locked" />}
+                  </span>
+                  <span className="max-w-full truncate rounded bg-bg/70 px-1 text-[11px] leading-4">{p ? p.last : t('tactic.emptySlot')}</span>
+                  {out ? (
+                    <span className="max-w-full truncate rounded bg-warn px-1 text-[10px] leading-3.5 font-semibold text-bg" data-testid="slot-missing">
+                      {t(`tactic.missing.${out}`)}
+                    </span>
+                  ) : (
+                    <span
+                      className={`text-[9px] leading-3 ${misfit === 0 ? 'font-bold text-danger' : misfit === 1 ? 'text-warn' : 'text-white/60'}`}
+                      data-testid={misfit < 2 ? 'slot-misfit' : undefined}
+                    >
+                      {t(`pos.${catalog.positions[s.pos]!}`)}
+                      {misfit < 2 ? ' !' : ''}
+                    </span>
+                  )}
+                </button>
+              ),
+            };
+          })}
+        />
+        {missing.length > 0 && (
+          <p className="px-1 text-[12px] leading-snug text-warn" data-testid="tactic-missing">
+            {t('tactic.missing.note', { names: missing.map((p) => p.last).join(', ') })}
+          </p>
+        )}
+        <PhaseSwitch value={phase} onChange={setPhase} />
+        <p className="text-[12px] leading-snug text-muted">{t(`tactic.plan.phaseHint.${phase}`)}</p>
+        {picked && selected !== null && (
+          <div className="flex flex-col gap-2 rounded-xl border border-accent/50 bg-surface p-3" data-testid="slot-info">
+            <div className="flex items-center gap-2">
+              <PosTag pos={catalog.positions[picked.pos]!} line={catalog.posLine[picked.pos]!} />
+              <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{name(pickedPlayer)}</span>
+              <span className="max-w-[45%] shrink-0 truncate text-[12px] text-muted">
+                {t(`role.${catalog.roles[picked.role]!.key}`)} · {t(`duty.${picked.duty}`)}
+              </span>
+            </div>
+            <SlotPlanInfo panel={panel} slot={selected} />
+            <div className="flex gap-2">
+              <Button className="min-w-0 flex-1" disabled={live} onClick={() => setSlotIndex(selected)} data-testid="slot-edit">
+                {t('tactic.plan.slotEdit')}
+              </Button>
+              {selected > 0 && (
+                <Button
+                  className="shrink-0"
+                  disabled={live || busy}
+                  onClick={() => void cmd('setLock', { slot: selected, lock: picked.lock !== 1 }, { quiet: true })}
+                  data-testid="slot-lock-toggle"
+                >
+                  {t(picked.lock === 1 ? 'tactic.plan.unlock' : 'tactic.plan.lock')}
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+        {twin && (
+          <p className="rounded-lg bg-surface-2 px-3 py-2 text-[13px] leading-snug" data-testid="plan-twin">
+            {t('tactic.plan.twin', { a: formation.key, b: twin.key })}
+          </p>
+        )}
+      </section>
 
       {(blocked.length > 0 || view.euro) && (
         <section className="overflow-hidden rounded-xl border border-line bg-surface" data-testid="blocked-players">
@@ -157,7 +292,7 @@ export function Tactics() {
                   {p.blocks.some((b) => b === 'euroLate' || b === 'euroClosed' || b === 'leagueClosed') && (
                     <p className="text-[11px] leading-snug text-muted" data-testid="blocked-deadline-guess">{t('tactic.block.deadlineGuess')}</p>
                   )}
-                  {(inEleven.has(p.id) || onBench.has(p.id)) && <p className="text-[12px] leading-snug text-danger">{t('tactic.blocked.inSquad')}</p>}
+                  {(inEleven.has(p.id) || onBench.has(p.id)) && <p className="text-[12px] leading-snug text-muted">{t('tactic.blocked.inSquad')}</p>}
                 </li>
               ))}
             </ul>
@@ -165,73 +300,41 @@ export function Tactics() {
         </section>
       )}
 
-      <section className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3" data-testid="plan-card">
-        <div className="flex items-center gap-2">
-          <div className="min-w-0 flex-1">
-            <p className="text-[12px] text-muted">{t('tactic.plan.title')}</p>
-            <p className="truncate text-[16px] font-semibold" data-testid="plan-status">
-              {shapeName(t, catalog, tactic.formation, tactic.variant)} · {planStatusText(t, catalog, panel.plan, panel.custom)}
-            </p>
-          </div>
-          <Button className="shrink-0" disabled={live || busy || !panel.canUndo} onClick={() => void cmd('undoTactic', {}, { quiet: true })} data-testid="plan-undo">
-            {t('tactic.plan.undo')}
-          </Button>
+      <section>
+        <SectionTitle>{t('tactic.plan.pick')}</SectionTitle>
+        <PlanGrid catalog={catalog} plan={panel.plan} custom={panel.custom} disabled={live} onPick={setPreviewPlan} />
+        <div className="mt-2 flex flex-col gap-2 empty:hidden">
+          {oneOff && (
+            <div className="flex flex-col gap-2 rounded-lg bg-accent/10 px-3 py-2 text-[13px] leading-snug" data-testid="plan-once-note">
+              <p>{t('tactic.plan.onceNote', { plan: presetText(t, catalog, oneOff) })}</p>
+              <Button disabled={live} onClick={() => void cmd('clearOneOff', {}, { quiet: true })} data-testid="plan-clear-once">
+                {t('tactic.plan.clearOnce')}
+              </Button>
+            </div>
+          )}
+          {panel.conflicts.length > 0 && (
+            <ConflictList
+              catalog={catalog}
+              conflicts={panel.conflicts}
+              slots={tactic.slots}
+              label={slotName}
+              disabled={live || busy}
+              onFix={(index) => void cmd('fixPlan', { index }, { quiet: true })}
+            />
+          )}
+          <HabitNoteList catalog={catalog} notes={panel.habitNotes} label={slotName} />
         </div>
-        {oneOff && (
-          <div className="flex flex-col gap-2 rounded-lg bg-accent/10 px-3 py-2 text-[13px] leading-snug" data-testid="plan-once-note">
-            <p>{t('tactic.plan.onceNote', { plan: presetText(t, catalog, oneOff) })}</p>
-            <Button disabled={live} onClick={() => void cmd('clearOneOff', {}, { quiet: true })} data-testid="plan-clear-once">
-              {t('tactic.plan.clearOnce')}
-            </Button>
-          </div>
-        )}
-        {panel.conflicts.length > 0 && (
-          <ConflictList
-            catalog={catalog}
-            conflicts={panel.conflicts}
-            slots={tactic.slots}
-            label={slotName}
-            disabled={live || busy}
-            onFix={(index) => void cmd('fixPlan', { index }, { quiet: true })}
+        <div className="mt-3">
+          <p className="mb-1 text-[13px] text-muted">{t('tactic.plan.mirror.label')}</p>
+          <Segment
+            label={t('tactic.plan.mirror.label')}
+            value={panel.mirror}
+            testId="plan-mirror"
+            onChange={(mirror) => !live && void cmd('setMirror', { mirror }, { quiet: true })}
+            options={[0, 1].map((value) => ({ value, label: t(`tactic.plan.mirror.${value}`) }))}
           />
-        )}
-        <HabitNoteList catalog={catalog} notes={panel.habitNotes} label={slotName} />
-      </section>
-
-      <section className="flex flex-col gap-2">
-        <SectionTitle>{t('tactic.formation')}</SectionTitle>
-        <div className="flex gap-2">
-          <label className="min-w-0 flex-1">
-            <span className="sr-only">{t('tactic.formation')}</span>
-            <select
-              className={selectClass}
-              value={tactic.formation}
-              disabled={live}
-              onChange={(e) => void cmd('setFormation', { formation: Number(e.target.value) }, { quiet: true })}
-              data-testid="formation"
-            >
-              {['4', '3', '5'].map((back) => (
-                <optgroup key={back} label={t(`tactic.back.${back}`)}>
-                  {catalog.formations.map((f, i) =>
-                    f.key.startsWith(back) ? (
-                      <option key={f.key} value={i}>
-                        {f.key}
-                      </option>
-                    ) : null,
-                  )}
-                </optgroup>
-              ))}
-            </select>
-          </label>
-          <Button className="shrink-0" disabled={live} onClick={() => void cmd('autoPick', {}, { quiet: true })} data-testid="auto-pick">
-            {t('tactic.autoPick')}
-          </Button>
+          <p className="mt-1 text-[12px] leading-snug text-muted">{t('tactic.plan.mirrorHint')}</p>
         </div>
-        {twin && (
-          <p className="rounded-lg bg-surface-2 px-3 py-2 text-[13px] leading-snug" data-testid="plan-twin">
-            {t('tactic.plan.twin', { a: formation.key, b: twin.key })}
-          </p>
-        )}
       </section>
 
       {formation.variants.length > 1 && (
@@ -282,93 +385,6 @@ export function Tactics() {
       )}
 
       <section>
-        <SectionTitle>{t('tactic.plan.pick')}</SectionTitle>
-        <PlanGrid catalog={catalog} plan={panel.plan} custom={panel.custom} disabled={live} onPick={setPreviewPlan} />
-        <div className="mt-3">
-          <p className="mb-1 text-[13px] text-muted">{t('tactic.plan.mirror.label')}</p>
-          <Segment
-            label={t('tactic.plan.mirror.label')}
-            value={panel.mirror}
-            testId="plan-mirror"
-            onChange={(mirror) => !live && void cmd('setMirror', { mirror }, { quiet: true })}
-            options={[0, 1].map((value) => ({ value, label: t(`tactic.plan.mirror.${value}`) }))}
-          />
-          <p className="mt-1 text-[12px] leading-snug text-muted">{t('tactic.plan.mirrorHint')}</p>
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-2">
-        <PhaseSwitch value={phase} onChange={setPhase} />
-        <p className="text-[12px] leading-snug text-muted">{t(`tactic.plan.phaseHint.${phase}`)}</p>
-        <Pitch
-          overlay={<PhaseOverlay panel={panel} slot={selected} />}
-          spots={tactic.slots.map((s, i) => {
-            const p = s.player === null ? undefined : byId.get(s.player);
-            const ovr = p ? p.posOvr[s.pos]! : 0;
-            const misfit = p ? (view.fits[i]?.fam ?? 2) : 2;
-            const at = phaseSpot(panel, phase, i);
-            const isSel = selected === i;
-            return {
-              key: i,
-              pos: s.pos,
-              x: at ? at.x : (layout[i]?.x ?? 0.5),
-              ...(at ? { row: at.row } : {}),
-              node: (
-                <button
-                  type="button"
-                  disabled={live}
-                  onClick={() => tapSlot(i)}
-                  className="flex w-[4.5rem] flex-col items-center gap-0.5"
-                  data-testid="tactic-slot"
-                  aria-pressed={isSel}
-                  aria-label={`${t(`posName.${catalog.positions[s.pos]!}`)}: ${name(p)}`}
-                >
-                  <span
-                    className={`relative flex size-9 items-center justify-center rounded-full border-2 bg-bg/80 text-[13px] font-bold tabular-nums ${p ? TIER_RING[ovrTier(ovr)] : 'border-danger text-danger'} ${p && !p.available ? 'opacity-50' : ''} ${isSel ? 'ring-2 ring-accent ring-offset-1 ring-offset-[#12331f]' : ''}`}
-                  >
-                    {p ? ovr : '?'}
-                    {s.lock === 1 && <span className="absolute -top-1 -right-1 size-3 rounded-full border border-bg bg-warn" aria-hidden="true" data-testid="slot-locked" />}
-                  </span>
-                  <span className="max-w-full truncate rounded bg-bg/70 px-1 text-[11px] leading-4">{p ? p.last : t('tactic.emptySlot')}</span>
-                  <span
-                    className={`text-[9px] leading-3 ${misfit === 0 ? 'font-bold text-danger' : misfit === 1 ? 'text-warn' : 'text-white/60'}`}
-                    data-testid={misfit < 2 ? 'slot-misfit' : undefined}
-                  >
-                    {t(`pos.${catalog.positions[s.pos]!}`)}
-                    {misfit < 2 ? ' !' : ''}
-                  </span>
-                </button>
-              ),
-            };
-          })}
-        />
-        {picked && selected !== null && (
-          <div className="flex flex-col gap-2 rounded-xl border border-accent/50 bg-surface p-3" data-testid="slot-info">
-            <div className="flex items-center gap-2">
-              <PosTag pos={catalog.positions[picked.pos]!} line={catalog.posLine[picked.pos]!} />
-              <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{name(pickedPlayer)}</span>
-              <span className="max-w-[45%] shrink-0 truncate text-[12px] text-muted">
-                {t(`role.${catalog.roles[picked.role]!.key}`)} · {t(`duty.${picked.duty}`)}
-              </span>
-            </div>
-            <SlotPlanInfo panel={panel} slot={selected} />
-            <div className="flex gap-2">
-              <Button className="min-w-0 flex-1" disabled={live} onClick={() => setSlotIndex(selected)} data-testid="slot-edit">
-                {t('tactic.plan.slotEdit')}
-              </Button>
-              {selected > 0 && (
-                <Button
-                  className="shrink-0"
-                  disabled={live || busy}
-                  onClick={() => void cmd('setLock', { slot: selected, lock: picked.lock !== 1 }, { quiet: true })}
-                  data-testid="slot-lock-toggle"
-                >
-                  {t(picked.lock === 1 ? 'tactic.plan.unlock' : 'tactic.plan.lock')}
-                </Button>
-              )}
-            </div>
-          </div>
-        )}
         <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3">
           <p className="text-[13px] font-semibold">{t('tactic.plan.actor.title')}</p>
           <ActorList actors={panel.actors} label={slotName} />

@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DealTerms, DeskPayment, DeskView } from '../../engine';
 import { formatDate, formatMoney } from '../i18n/format';
 import { useQuery } from '../store';
+import { DealSummaryContext } from './DealForm';
 
 /** Paket değiştikçe Worker'a her tıklamada değil, kısa bir duraksamadan sonra sorulur. */
 const DEBOUNCE_MS = 250;
@@ -90,6 +91,13 @@ export function TransferDesk({ player, terms, offer, onBlocked }: { player: numb
   useEffect(() => {
     onBlocked?.(blockedText);
   }, [blockedText, onBlocked]);
+  // Kulübün talebi ve kalan bütçe formun üstünde de durur; aynı sorgudan gelir.
+  const report = useContext(DealSummaryContext);
+  const ask = desk?.ask;
+  const left = desk?.budget.left;
+  useEffect(() => {
+    if (report && ask !== undefined && left !== undefined) report({ ask, left });
+  }, [report, ask, left]);
   if (!desk) return null;
   const money = (v: number) => formatMoney(t, v);
   const tone = (v: number) => (v < 0 ? 'text-danger' : 'text-tier-3');

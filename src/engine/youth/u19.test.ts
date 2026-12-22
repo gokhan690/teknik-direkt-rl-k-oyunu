@@ -8,7 +8,10 @@ import { deriveRng } from '../core/rng';
 import { createGame } from '../sim/newGame';
 import { wageBill } from '../finance/finance';
 import { lightImport } from '../transfer/economy';
-import { releasePlayer } from '../transfer/market';
+import { foreignCount, foreignLimit, releasePlayer } from '../transfer/market';
+import { squadOf } from '../world/lookup';
+import { youthView } from '../views/staff';
+import type { Club, GameState } from '../model/state';
 import { lightIntake } from '../transfer/identity';
 import { wageAtClub } from '../transfer/wages';
 import { developU19 } from './u19';
@@ -100,6 +103,44 @@ describe('altyapı (U19)', () => {
     const count = club.u19.length;
     releaseUserYouth(g, other.id);
     expect(club.u19).toHaveLength(count - 1);
+  });
+
+  /** Kulübün A takımındaki yabancı sayısını tam sınıra getirir ve U19'daki bir genci yabancı yapar. */
+  function fullOfForeigners(g: GameState, club: Club): number {
+    const limit = foreignLimit(g, club);
+    expect(limit).toBeGreaterThan(0);
+    const other = club.nation === 0 ? 1 : 0;
+    squadOf(g, club).forEach((p, i) => (p.nation = i < limit ? other : club.nation));
+    club.loanedOut = [];
+    expect(foreignCount(g, club)).toBe(limit);
+    const youth = club.u19.filter((p) => ageOn(p.birth, g.today) >= Y.aiPromoteAge).sort((a, b) => b.ca - a.ca)[0]!;
+    youth.nation = other;
+    Object.assign(youth, { ca: 150, pa: 180 });
+    return youth.id;
+  }
+
+  it('yabancı sınırı doluyken yabancı genç A takıma çıkamaz: kural kullanıcıda da YZ kulübünde de aynıdır', () => {
+    const g = newGame();
+    const user = g.clubs[g.user.clubId]!;
+    const id = fullOfForeigners(g, user);
+    expect(youthView(g).players.find((p) => p.id === id)!.foreignFull).toBe(true);
+    expect(youthView(g).players.filter((p) => p.foreignFull)).toHaveLength(user.u19.filter((p) => p.nation !== user.nation).length);
+    expect(reason(() => promoteUserYouth(g, id))).toBe('foreignFull');
+    // Bir yabancı ayrılınca yer açılır.
+    squadOf(g, user).find((p) => p.nation !== user.nation)!.nation = user.nation;
+    expect(youthView(g).players.find((p) => p.id === id)!.foreignFull).toBe(false);
+    promoteUserYouth(g, id);
+    expect(foreignCount(g, user)).toBe(foreignLimit(g, user));
+
+    const h = newGame();
+    const club = h.clubs.find((c) => c.id !== h.user.clubId && c.nation === user.nation)!;
+    const best = fullOfForeigners(h, club);
+    const before = club.squad.length;
+    u19NewSeason(h, deriveRng('yabanci-genc', 'youth', 1));
+    // En yetenekli genç yabancıdır ama sırası yerliye geçer: çıkan genç sayısı değişmez, sınır aşılmaz.
+    expect(foreignCount(h, club)).toBe(foreignLimit(h, club));
+    expect(club.squad.length - before).toBeGreaterThanOrEqual(Y.intake[0]!);
+    expect(squadOf(h, club).some((p) => p.id === best)).toBe(false);
   });
 
   it('V8: terfi eden gencin sözleşme ücreti kulübün ücret yapısına göredir (`wageAtClub`), ham talebe değil', () => {

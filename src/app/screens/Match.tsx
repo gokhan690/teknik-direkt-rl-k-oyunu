@@ -2,45 +2,56 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { matchMeta } from '../i18n/cup';
 import { Navigate, useNavigate } from 'react-router-dom';
-import type { ClubRef, MatchPlayerView } from '../../engine';
-import { describeEvent } from '../i18n/commentary';
+import type { MatchPlayerView } from '../../engine';
+import { describeEvent, eventMinute, goalSide, isKeyEvent, scorers, scorerText, surname } from '../i18n/commentary';
 import { formatRating } from '../i18n/format';
 import { gameStore, useGame, useQuery } from '../store';
+import { usePrefs, type MatchFeed } from '../store/prefs';
 import { usePrimaryAction } from '../store/ui';
 import { Chip, pctClass, PosTag } from '../ui/badges';
 import { Button } from '../ui/Button';
 import { Diagnosis } from '../ui/Diagnosis';
 import { LivePlan, PrePlan } from '../ui/LivePlan';
-import { MatchCanvas } from '../ui/MatchCanvas';
-import { KeeperCompare, Scoreboard, StatCompare } from '../ui/MatchParts';
+import { matchColors } from '../ui/matchColors';
+import { MatchCanvas, type SceneFrame } from '../ui/MatchCanvas';
+import { Fold, KeeperCompare, Scoreboard, StatCompare, type GoalFlash } from '../ui/MatchParts';
 import { POS_ROW } from '../ui/Pitch';
 import { frameKind, sceneFrames, type Frame } from '../ui/pitchLayout';
 import { Sheet } from '../ui/Sheet';
-import { Loading, SectionTitle } from '../ui/SubHeader';
+import { Loading } from '../ui/SubHeader';
 import { Segment, Tabs } from '../ui/Tabs';
 import { TeamTalk } from '../ui/TeamTalk';
 
-/** Hız kademesi → her adımda oynanan maç saniyesi (adımlar 450 ms arayla atılır). */
+/**
+ * Hız kademesi → her adımda oynanan maç saniyesi (adımlar 450 ms arayla atılır) ve golde / kurtarışta ve direkte
+ * maçın beklediği süre (ms). Bekleme yalnız ekrandadır: motorun adımları ve sonucu değişmez.
+ */
 const SPEEDS = [
-  { value: 1, seconds: 20 },
-  { value: 2, seconds: 50 },
-  { value: 4, seconds: 140 },
+  { value: 1, seconds: 20, goalMs: 2500, nearMs: 1000 },
+  { value: 2, seconds: 50, goalMs: 2500, nearMs: 700 },
+  { value: 4, seconds: 140, goalMs: 800, nearMs: 0 },
 ] as const;
+const speedOf = (value: number) => SPEEDS.find((s) => s.value === value) ?? SPEEDS[0];
 const TICK_MS = 450;
 const SHOWN_EVENTS = 60;
+/** Gol bandı en az bu kadar durur; yavaş hızlarda maçın beklediği süre boyunca kalır. */
+const BANNER_MIN_MS = 1500;
+/** Canlı maçta "Hızlı sonuç" onayının açık kaldığı süre. */
+const CONFIRM_MS = 3500;
+/** Kondisyonu bunun altına düşen oyuncu devre arasında "yorgun" diye yazılır. */
+const TIRED_COND = 70;
+const NEAR = new Set(['shotSaved', 'post', 'penaltyMissed']);
+/** Maçı engellemeyen kadro sorunları: motor maçlık yedeği kendisi koyar. */
+const SELF_FILLED = new Set(['unavailable', 'bench', 'empty', 'notInSquad']);
 
 type Tab = 'feed' | 'stats' | 'diag' | 'lineup';
 
-function rgb(hex: string): [number, number, number] {
-  const n = Number.parseInt(hex.replace('#', ''), 16);
-  return Number.isNaN(n) ? [128, 128, 128] : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-
-/** Sahadaki nokta renkleri: iki takımın ana rengi birbirine yakınsa deplasman ikinci rengini giyer. */
-function kitColors(clubs: readonly [ClubRef, ClubRef]): [string, string] {
-  const [a, b] = [rgb(clubs[0].colors[0]), rgb(clubs[1].colors[0])];
-  const far = Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) > 150;
-  return [clubs[0].colors[0], far ? clubs[1].colors[0] : clubs[1].colors[1]];
+/** Değişiklik penceresinin konusu: sahadaki oyuncunun ya da sakatlıktan boş kalan yerin sırası. */
+interface SubTarget {
+  slot: number;
+  pos: number;
+  name: string;
+  empty: boolean;
 }
 
 function PreMatch() {
@@ -51,7 +62,9 @@ function PreMatch() {
   const catalog = useQuery('catalog');
   const cmd = useGame((s) => s.cmd);
   const busy = useGame((s) => s.busy);
-  const blocked = tactic ? tactic.problems.some((p) => p !== 'unavailable' && p !== 'bench') : true;
+  // Oynayamayanın ve boş yerin yerini motor maç kurulurken doldurur (`matchday.ts fillForMatch`); kalıcı 11'e dokunulmaz.
+  const fixable = tactic ? tactic.problems.filter((p) => !SELF_FILLED.has(p)) : [];
+  const blocked = !tactic || fixable.length > 0;
 
   usePrimaryAction({
     label: t('match.start'),
@@ -61,13 +74,25 @@ function PreMatch() {
   });
 
   if (!home || !tactic || !home.next) return <Loading />;
+  // Yerine kimin oynadığı satır satır yazılıyorsa genel "sakat ya da cezalı var" uyarısı tekrarlanmaz.
+  const problems = tactic.problems.filter((p) => p !== 'unavailable' || tactic.swaps.length === 0);
   return (
     <div data-testid="pre-match">
       <Scoreboard clubs={[home.next.home, home.next.away]} score={null} status={matchMeta(t, home.next)} />
       <div className="flex flex-col gap-3 p-3">
-        {tactic.problems.length > 0 && (
+        {tactic.swaps.length > 0 && (
+          <div className="rounded-xl border border-warn/60 bg-warn/10 px-3 py-2 text-sm leading-snug" role="alert" data-testid="lineup-swaps">
+            {tactic.swaps.map((s) => (
+              <p key={s.out}>{t(`match.swap.${s.reason}`, { out: s.outName, in: s.inName })}</p>
+            ))}
+            <Button className="mt-2" block onClick={() => navigate('/game/squad?tab=tactic')} data-testid="swaps-tactic">
+              {t('match.swapFix')}
+            </Button>
+          </div>
+        )}
+        {problems.length > 0 && (
           <div className="rounded-xl border border-danger/50 bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">
-            {tactic.problems.map((problem) => (
+            {problems.map((problem) => (
               <p key={problem}>{t(`problem.${problem}`)}</p>
             ))}
           </div>
@@ -78,7 +103,7 @@ function PreMatch() {
         <Button block className="h-12" onClick={() => navigate('/game/squad?tab=tactic')} data-testid="pre-tactic">
           {t('match.toTactic')}
         </Button>
-        {tactic.problems.length > 0 && (
+        {tactic.problems.some((p) => p !== 'unavailable') && (
           <Button block className="h-12" disabled={busy} onClick={() => void cmd('autoPick', {})} data-testid="pre-autopick">
             {t('tactic.autoPick')}
           </Button>
@@ -110,22 +135,35 @@ function LiveMatch() {
   const cmd = useGame((s) => s.cmd);
   const busy = useGame((s) => s.busy);
   const [playing, setPlaying] = useState(true);
-  const [speed, setSpeed] = useState<number>(1);
+  const speed = usePrefs((s) => s.matchSpeed);
+  const feedMode = usePrefs((s) => s.matchFeed);
+  const setPrefs = usePrefs((s) => s.set);
   const [tab, setTab] = useState<Tab>('feed');
-  const [subOut, setSubOut] = useState<MatchPlayerView | null>(null);
+  const [subOut, setSubOut] = useState<SubTarget | null>(null);
+  const [planOpen, setPlanOpen] = useState(false);
+  const [planSheet, setPlanSheet] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [flash, setFlash] = useState<GoalFlash | null>(null);
   const stepping = useRef(false);
+  /** Golden / kurtarıştan sonra maçın beklediği an (performance.now); o ana dek adım atılmaz. */
+  const holdUntil = useRef(0);
+  const seenEvents = useRef(-1);
 
   const period = match?.period ?? 0;
-  const running = playing && (period === 0 || period === 1 || period === 3 || period === 6 || period === 8);
+  const inPlay = period === 0 || period === 1 || period === 3 || period === 6 || period === 8;
+  // Değişiklik ya da diziliş penceresi açıkken saat durur; kapanınca kendiliğinden sürer.
+  const running = playing && inPlay && subOut === null && !planSheet;
   // Aralar: devre arası (2), uzatma öncesi (5), uzatma arası (7). Sonraki devreyi kullanıcı başlatır.
   const resumeKey = period === 2 ? 'match.secondHalf' : period === 5 ? 'match.extraStart' : period === 7 ? 'match.extraSecond' : null;
+
+  const onBreak = resumeKey !== null;
 
   // Maç saati: aralıklarla motoru bir adım ilerletir. Aralarda ve maç sonunda kendiliğinden durur.
   useEffect(() => {
     if (!running) return;
-    const seconds = SPEEDS.find((s) => s.value === speed)?.seconds ?? 20;
+    const { seconds } = speedOf(speed);
     const timer = setInterval(() => {
-      if (stepping.current) return;
+      if (stepping.current || performance.now() < holdUntil.current) return;
       stepping.current = true;
       void gameStore
         .getState()
@@ -137,6 +175,57 @@ function LiveMatch() {
     }, TICK_MS);
     return () => clearInterval(timer);
   }, [running, speed]);
+
+  const names = useMemo(() => new Map((match?.players ?? []).map((p) => [p.id, p.name])), [match]);
+
+  // Yeni olaylar: golde bant ve bekleme, kurtarış ile direkte kısa bekleme. Ekrana dönüşte eski goller yeniden gösterilmez.
+  useEffect(() => {
+    if (!match || !catalog) return;
+    const from = seenEvents.current;
+    seenEvents.current = match.eventCount;
+    if (from < 0 || match.eventCount <= from) return;
+    let hold = 0;
+    match.events.slice(from).forEach((event, i) => {
+      const kind = catalog.events[event.t] ?? '';
+      const side = goalSide(kind, event.s);
+      if (side >= 0) {
+        hold = Math.max(hold, speedOf(speed).goalMs);
+        const mark = kind === 'ownGoal' ? ` ${t('match.ownMark')}` : catalog.shots[event.x] === 'penalty' ? ` ${t('match.penMark')}` : '';
+        setFlash({
+          key: from + i,
+          text: `${t('match.goalBanner', { minute: eventMinute(event), name: surname(names.get(event.p) ?? '') })}${mark}`,
+          club: match.clubs[side === 1 ? 1 : 0].short,
+          mine: side === match.userSide,
+        });
+      } else if (NEAR.has(kind)) hold = Math.max(hold, speedOf(speed).nearMs);
+    });
+    if (hold > 0) holdUntil.current = performance.now() + hold;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnız olay sayısı artınca çalışır
+  }, [match?.eventCount, catalog]);
+  useEffect(() => {
+    if (flash === null) return;
+    const timer = setTimeout(() => setFlash(null), Math.max(BANNER_MIN_MS, speedOf(speed).goalMs));
+    return () => clearTimeout(timer);
+  }, [flash, speed]);
+  useEffect(() => {
+    if (!confirming) return;
+    const timer = setTimeout(() => setConfirming(false), CONFIRM_MS);
+    return () => clearTimeout(timer);
+  }, [confirming]);
+  // Ara gelince ara özeti (skor, istatistik, konuşma, plan) en baştan görünür.
+  useEffect(() => {
+    if (!onBreak) return;
+    setTab('feed');
+    // Diziliş penceresi sekmeyle birlikte kapanır: ikinci yarıda saat onun yüzünden durmasın.
+    setPlanSheet(false);
+    document.getElementById('game-main')?.scrollTo(0, 0);
+  }, [onBreak]);
+
+  /** Değişiklik sekmesine geçince maç bir kez durur; kullanıcı sekmedeyken de sürdürebilir. */
+  const openTab = (next: Tab) => {
+    if (next === 'lineup' && tab !== 'lineup' && inPlay) setPlaying(false);
+    setTab(next);
+  };
 
   const finish = async () => {
     setPlaying(false);
@@ -155,13 +244,12 @@ function LiveMatch() {
         : { label: t(playing ? 'match.pause' : 'match.resume'), testId: 'match-toggle', onClick: () => setPlaying(!playing) },
   );
 
-  const names = useMemo(() => new Map((match?.players ?? []).map((p) => [p.id, p.name])), [match]);
   const pitch = useMemo(() => {
     if (!match || !catalog) return null;
     const dots = match.players
       .filter((p) => p.slot >= 0)
-      .map((p) => ({ id: p.id, side: p.side, row: POS_ROW[p.pos] ?? 3, lateral: p.x, spot: p.spot }));
-    const events: (Frame & { index: number })[] = [];
+      .map((p) => ({ id: p.id, name: surname(p.name), side: p.side, row: POS_ROW[p.pos] ?? 3, lateral: p.x, spot: p.spot }));
+    const events: SceneFrame[] = [];
     match.events.forEach((event, index) => {
       const kind = frameKind(catalog.events[event.t] ?? '');
       // Kendi kalesine gol: top, olayın tarafının kendi kalesine gider.
@@ -170,11 +258,16 @@ function LiveMatch() {
       const side = own ? 1 - event.s : event.s;
       // Giriş, kademe, ofsayt ve kaleci çıkışı motorun kaydettiği konumlarla oynatılır (teşhisteki tekrarla aynı kayıt).
       const frames = sceneFrames({ name: catalog.events[event.t] ?? '', kind, side, zone: event.z, p: event.p, q: event.q, f: event.f, e: event.e, d: event.d, rp: event.rp, dp: event.dp, l: event.l });
-      for (const frame of frames) events.push({ index, ...frame });
+      const name = catalog.events[event.t] ?? '';
+      const hold = kind === 'goal' ? speedOf(speed).goalMs : NEAR.has(name) ? speedOf(speed).nearMs : 0;
+      for (const frame of frames) events.push({ index, hold, ...frame });
     });
-    const now: Frame = { zone: match.ball.zone, side: match.ball.side, carrier: -1, kind: '' };
-    return { dots, events, now, colors: kitColors(match.clubs) };
-  }, [match, catalog]);
+    // Topun şimdiki sahibi: son olayda topla oynayan, takımı hâlâ topa sahipse ve sahadaysa; bilinmiyorsa ad yazılmaz.
+    const last = events[events.length - 1];
+    const holder = last && last.kind === '' && last.side === match.ball.side && dots.some((d) => d.id === last.carrier) ? last.carrier : -1;
+    const now: Frame = { zone: match.ball.zone, side: match.ball.side, carrier: holder, kind: '' };
+    return { dots, events, now, colors: matchColors(match.clubs) };
+  }, [match, catalog, speed]);
   if (!match || !catalog || !pitch) return <Loading />;
 
   // Toplam skor (rövanşta ilk maçla birlikte): turu belirleyen maçta eşitse uzatma ve penaltılar gelir.
@@ -198,8 +291,15 @@ function LiveMatch() {
             ? `${match.minute}+${match.added}'`
             : `${match.minute}'`;
 
-  const shownFrom = Math.max(0, match.events.length - SHOWN_EVENTS);
-  const feed = match.events.slice(shownFrom).map((event, i) => describeEvent(t, catalog, event, shownFrom + i, names, match.clubs)).reverse();
+  // Süzgeç son olaylar kesilmeden önce uygulanır: "Önemli anlar"da da son 60 satır kalır.
+  const feed = match.events
+    .map((event, index) => ({ event, index }))
+    .filter(({ event }) => feedMode === 'all' || isKeyEvent(catalog.events[event.t] ?? ''))
+    .slice(-SHOWN_EVENTS)
+    .map(({ event, index }) => ({ index, ...describeEvent(t, catalog, event, index, names, match.clubs) }))
+    .reverse();
+  const [homeGoals, awayGoals] = scorers(catalog, match.events, names);
+  const goals = [homeGoals.map((s) => scorerText(t, s)), awayGoals.map((s) => scorerText(t, s))] as const;
   const mine = match.players.filter((p) => p.side === match.userSide);
   const onPitch = mine.filter((p) => p.slot >= 0).sort((a, b) => a.slot - b.slot);
   // Yedekler: çıkan oyuncunun mevkisine, sonra hattına uyanlar öne gelir.
@@ -208,9 +308,46 @@ function LiveMatch() {
   const bench = mine.filter((p) => p.slot === -1).sort((a, b) => fit(a) - fit(b));
   const canSub = match.subsLeft > 0 && period !== 4;
 
+  // Devre arası uyarıları: sakat, yorgun ve sarı kartlı oyuncular (en çok üç ad).
+  const listed = (players: MatchPlayerView[], text: (p: MatchPlayerView) => string = (p) => surname(p.name)): string => {
+    const list = players.slice(0, 3).map(text).join(', ');
+    return players.length > 3 ? t('match.more', { list, count: players.length - 3 }) : list;
+  };
+  const hurt = onPitch.filter((p) => p.injured);
+  const tired = onPitch.filter((p) => !p.injured && p.cond < TIRED_COND).sort((a, b) => a.cond - b.cond);
+  const booked = onPitch.filter((p) => p.yellow > 0);
+  const paused = inPlay && !playing;
+
+  const quickButton = (
+    <Button
+      className={`w-21 shrink-0 px-1! leading-tight ${confirming ? 'border-danger/60 text-[12px] font-semibold' : 'text-[13px]'}`}
+      variant={confirming ? 'danger' : 'secondary'}
+      disabled={busy || period === 4}
+      onClick={() => {
+        if (!confirming) setConfirming(true);
+        else void finish();
+      }}
+      data-testid="quick-result"
+    >
+      {t(confirming ? 'match.quickConfirm' : 'match.quickResult')}
+    </Button>
+  );
+  const filterButton = (
+    <button
+      type="button"
+      onClick={() => setPrefs({ matchFeed: (feedMode === 'all' ? 'key' : 'all') satisfies MatchFeed })}
+      className="flex min-h-11 min-w-22 flex-1 flex-col items-center justify-center rounded-xl border border-line bg-surface-2 px-1 leading-tight active:bg-line"
+      data-testid="feed-filter"
+      data-mode={feedMode}
+    >
+      <span className="text-[11px] text-muted">{t('match.feedLabel')}</span>
+      <span className="text-[13px] font-medium">{t(`match.feedMode.${feedMode}`)}</span>
+    </button>
+  );
+
   return (
     <div data-testid="live-match">
-      <Scoreboard clubs={match.clubs} score={match.score} status={status} />
+      <Scoreboard clubs={match.clubs} score={match.score} status={status} note={paused ? t('match.paused') : undefined} goals={goals} flash={flash} />
       {(first || match.reg.length === 2 || (match.decider && period !== 4)) && (
         <div className="border-b border-line bg-surface px-3 py-1.5 text-center text-[12px] leading-snug text-muted tabular-nums" data-testid="tie-live">
           {first && <p>{t('tie.live.first', { home: first[0], away: first[1], aggHome: agg[0], aggAway: agg[1] })}</p>}
@@ -223,37 +360,46 @@ function LiveMatch() {
           {match.decider && period !== 4 && match.reg.length === 0 && <p>{t('tie.live.decider')}</p>}
         </div>
       )}
-      <div className="flex items-center gap-2 px-3 pt-3">
-        <div className="min-w-0 flex-1">
-          <Segment
-            label={t('match.speed')}
-            value={speed}
-            onChange={setSpeed}
-            testId="match-speed"
-            options={SPEEDS.map((s) => ({ value: s.value, label: t('match.speedValue', { value: s.value }) }))}
-          />
-        </div>
-        <Button className="shrink-0 px-3" disabled={busy || period === 4} onClick={() => void finish()} data-testid="quick-result">
-          {t('match.quickResult')}
-        </Button>
-      </div>
-      {period === 2 && (
-        <div className="px-3 pt-3">
-          <TeamTalk />
+      {match.vacant.map((v) => {
+        const name = names.get(v.player);
+        return (
+          <div key={v.slot} className="flex items-center gap-2 border-b border-danger/50 bg-danger/15 px-3 py-2" role="alert" data-testid="vacant-spot">
+            <p className="min-w-0 flex-1 text-[14px] leading-snug font-medium">
+              {name ? t('match.vacantTitle', { name: surname(name) }) : t('match.vacantUnknown')} ({t(`pos.${catalog.positions[v.pos]!}`)})
+            </p>
+            <Button
+              variant="primary"
+              className="shrink-0 px-3 text-[14px]"
+              onClick={() => setSubOut({ slot: v.slot, pos: v.pos, name: name ?? t(`posName.${catalog.positions[v.pos]!}`), empty: true })}
+              data-testid="vacant-fill"
+            >
+              {t('match.vacantFill')}
+            </Button>
+          </div>
+        );
+      })}
+      {!onBreak && (
+        <div className="flex flex-wrap items-center gap-1.5 px-3 pt-2">
+          <div className="w-37">
+            <Segment
+              label={t('match.speed')}
+              value={speed}
+              onChange={(value) => setPrefs({ matchSpeed: value })}
+              testId="match-speed"
+              options={SPEEDS.map((s) => ({ value: s.value as number, label: t('match.speedValue', { value: s.value }) }))}
+            />
+          </div>
+          {filterButton}
+          {quickButton}
         </div>
       )}
-      {period === 2 && tab !== 'lineup' && (
-        <div className="px-3 pt-3">
-          <LivePlan match={match} catalog={catalog} compact />
-        </div>
-      )}
-      <div className="mt-3">
+      <div className="mt-1">
         <Tabs
           label={t('match.sections')}
           value={tab}
-          onChange={setTab}
+          onChange={openTab}
           options={[
-            { value: 'feed', label: t('match.tab.feed') },
+            { value: 'feed', label: t(onBreak ? 'match.tab.break' : 'match.tab.feed') },
             { value: 'stats', label: t('match.tab.stats') },
             { value: 'diag', label: t('match.tab.diag'), badge: match.diagnosis.alert ? match.diagnosis.alert.count : 0 },
             { value: 'lineup', label: t('match.tab.lineup') },
@@ -261,7 +407,35 @@ function LiveMatch() {
         />
       </div>
 
-      {tab === 'feed' && (
+      {tab === 'feed' && onBreak && (
+        <div className="flex flex-col gap-2 px-3 pb-3" data-testid="break-summary">
+          <div className="-mx-3 -mb-3">
+            <StatCompare stats={match.stats} clubs={match.clubs} only={['possession', 'shots', 'onTarget', 'xg']} />
+          </div>
+          {hurt.length + tired.length + booked.length > 0 && (
+            <button
+              type="button"
+              onClick={() => openTab('lineup')}
+              className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-warn/60 bg-warn/10 px-3 py-1.5 text-left text-[13px] leading-snug"
+              data-testid="break-warning"
+            >
+              <span className="min-w-0 flex-1">
+                {hurt.length > 0 && <span className="block text-danger">{t('match.hurt', { list: listed(hurt) })}</span>}
+                {tired.length > 0 && <span className="block">{t('match.tired', { list: listed(tired, (p) => `${surname(p.name)} ${p.cond}`) })}</span>}
+                {booked.length > 0 && <span className="block text-warn">{t('match.booked', { list: listed(booked) })}</span>}
+              </span>
+              <span className="shrink-0 font-semibold">{t('match.toSubs')} ›</span>
+            </button>
+          )}
+          {period === 2 && <TeamTalk compact />}
+          <LivePlan match={match} catalog={catalog} compact />
+          <div className="flex justify-end gap-1.5">
+            {filterButton}
+            {quickButton}
+          </div>
+        </div>
+      )}
+      {tab === 'feed' && !onBreak && (
         <div className="px-2 pt-2">
           <MatchCanvas
             dots={pitch.dots}
@@ -270,29 +444,34 @@ function LiveMatch() {
             now={pitch.now}
             stepMs={TICK_MS}
             colors={pitch.colors}
+            codes={[match.clubs[0].code, match.clubs[1].code]}
             label={t('match.pitchLabel', { home: match.clubs[0].short, away: match.clubs[1].short })}
           />
         </div>
       )}
       {tab === 'feed' && (
         <ol className="divide-y divide-line" data-testid="commentary" aria-live="polite">
-          {feed.map((line, i) => (
-            <li key={feed.length - i} className={`flex gap-2 px-3 py-2 ${line.tone === 'goal' ? 'bg-accent/10' : ''}`}>
-              <span className="w-11 shrink-0 text-[13px] text-muted tabular-nums">{line.minute}</span>
-              <span
-                className={`min-w-0 flex-1 text-[14px] leading-snug ${line.tone === 'goal' ? 'font-semibold text-accent' : line.tone === 'card' ? 'text-warn' : line.tone === 'info' ? 'text-muted' : ''}`}
-              >
-                {line.text}
-              </span>
-            </li>
-          ))}
+          {feed.map((line) => {
+            const goal = line.tone === 'goal';
+            const against = goal && line.side !== match.userSide;
+            return (
+              <li key={line.index} className={`flex gap-1.5 px-3 py-1 ${goal ? (against ? 'bg-danger/15' : 'bg-accent/15') : ''}`}>
+                <span className={`${match.reg.length === 2 ? 'w-11' : 'w-9'} shrink-0 text-[12px] leading-snug text-muted tabular-nums`}>{line.minute}</span>
+                <span
+                  className={`min-w-0 flex-1 text-[14px] leading-snug ${goal ? `font-semibold ${against ? 'text-danger' : 'text-accent'}` : line.tone === 'card' ? 'text-warn' : line.tone === 'info' ? 'text-muted' : ''}`}
+                >
+                  {line.text}
+                </span>
+              </li>
+            );
+          })}
           {feed.length === 0 && <li className="px-3 py-6 text-center text-muted">{t('match.aboutToStart')}</li>}
         </ol>
       )}
 
       {tab === 'stats' && (
         <>
-          <StatCompare stats={match.stats} />
+          <StatCompare stats={match.stats} clubs={match.clubs} />
           {match.keeper && <KeeperCompare keeper={match.keeper} />}
         </>
       )}
@@ -312,47 +491,28 @@ function LiveMatch() {
       )}
 
       {tab === 'lineup' && (
-        <div className="flex flex-col gap-4 p-3">
-          <LivePlan match={match} catalog={catalog} />
-          <div>
-            <p className="mb-1 text-[13px] text-muted">{t('tactic.mentality.label')}</p>
-            <Segment
-              label={t('tactic.mentality.label')}
-              value={match.tactic.mentality}
-              testId="match-mentality"
-              onChange={(value) => void cmd('matchTactic', { tactic: { ...match.tactic, mentality: value } }, { quiet: true })}
-              options={[1, 2, 3, 4, 5].map((value) => ({ value, label: t(`tactic.mentality.${value}`) }))}
-            />
-          </div>
-          <div>
-            <p className="mb-1 text-[13px] text-muted">{t('tactic.flank.label')}</p>
-            <Segment
-              label={t('tactic.flank.label')}
-              value={match.tactic.flank}
-              testId="match-flank"
-              onChange={(value) => void cmd('matchTactic', { tactic: { ...match.tactic, flank: value } }, { quiet: true })}
-              options={[0, 1, 2].map((value) => ({ value, label: t(`tactic.flank.${value}`) }))}
-            />
-          </div>
-          <div>
-            <p className="mb-1 text-[13px] text-muted">{t('tactic.guard.label')}</p>
-            <Segment
-              label={t('tactic.guard.label')}
-              value={match.tactic.guard}
-              testId="match-guard"
-              onChange={(value) => void cmd('matchTactic', { tactic: { ...match.tactic, guard: value } }, { quiet: true })}
-              options={[0, 1, 2].map((value) => ({ value, label: t(`tactic.guard.${value}`) }))}
-            />
-          </div>
+        <div className="flex flex-col gap-3 p-3">
+          {paused && (
+            <p className="rounded-xl bg-warn/15 px-3 py-2 text-[13px] leading-snug text-warn" role="status" data-testid="paused-note">
+              {t('match.pausedHint')}
+            </p>
+          )}
           <section>
-            <SectionTitle trailing={<span className="text-[12px] text-muted">{t('match.subsLeft', { count: match.subsLeft })}</span>}>{t('match.onPitch')}</SectionTitle>
+            <div className="mb-1 flex items-baseline gap-2">
+              <h2 className="min-w-0 flex-1 text-[15px] font-semibold" data-testid="subs-left">
+                {t('match.subsLeft', { count: match.subsLeft })}
+              </h2>
+              <span className="w-8 shrink-0 text-center text-[11px] text-muted">{t('cols.cond')}</span>
+              <span className="mr-3 w-8 shrink-0 text-center text-[11px] text-muted">{t('cols.rating')}</span>
+            </div>
+            <p className="mb-2 text-[12px] text-muted">{t('match.subHint')}</p>
             <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
               {onPitch.map((p) => (
                 <li key={p.id}>
                   <button
                     type="button"
                     disabled={period === 4}
-                    onClick={() => setSubOut(p)}
+                    onClick={() => setSubOut({ slot: p.slot, pos: p.pos, name: p.name, empty: false })}
                     className="flex min-h-12 w-full items-center gap-2 px-3 text-left active:bg-surface-2"
                     data-testid="pitch-player"
                   >
@@ -367,13 +527,54 @@ function LiveMatch() {
                 </li>
               ))}
             </ul>
-            <p className="mt-2 text-[12px] text-muted">{t('match.subHint')}</p>
           </section>
+          <Fold
+            title={t('match.planFold')}
+            hint={match.cover.pending ? t('match.coverPending') : undefined}
+            open={planOpen}
+            onToggle={() => setPlanOpen(!planOpen)}
+            testId="plan-fold"
+            plain
+          >
+            <div className="flex flex-col gap-4">
+              <LivePlan match={match} catalog={catalog} onSheet={setPlanSheet} />
+              <div>
+                <p className="mb-1 text-[13px] text-muted">{t('tactic.mentality.label')}</p>
+                <Segment
+                  label={t('tactic.mentality.label')}
+                  value={match.tactic.mentality}
+                  testId="match-mentality"
+                  onChange={(value) => void cmd('matchTactic', { tactic: { ...match.tactic, mentality: value } }, { quiet: true })}
+                  options={[1, 2, 3, 4, 5].map((value) => ({ value, label: t(`tactic.mentality.${value}`) }))}
+                />
+              </div>
+              <div>
+                <p className="mb-1 text-[13px] text-muted">{t('tactic.flank.label')}</p>
+                <Segment
+                  label={t('tactic.flank.label')}
+                  value={match.tactic.flank}
+                  testId="match-flank"
+                  onChange={(value) => void cmd('matchTactic', { tactic: { ...match.tactic, flank: value } }, { quiet: true })}
+                  options={[0, 1, 2].map((value) => ({ value, label: t(`tactic.flank.${value}`) }))}
+                />
+              </div>
+              <div>
+                <p className="mb-1 text-[13px] text-muted">{t('tactic.guard.label')}</p>
+                <Segment
+                  label={t('tactic.guard.label')}
+                  value={match.tactic.guard}
+                  testId="match-guard"
+                  onChange={(value) => void cmd('matchTactic', { tactic: { ...match.tactic, guard: value } }, { quiet: true })}
+                  options={[0, 1, 2].map((value) => ({ value, label: t(`tactic.guard.${value}`) }))}
+                />
+              </div>
+            </div>
+          </Fold>
         </div>
       )}
 
       <Sheet open={subOut !== null} title={subOut ? t('match.subFor', { name: subOut.name }) : ''} onClose={() => setSubOut(null)}>
-        {subOut && subOut.slot > 0 && match.tactic.slots[subOut.slot] && (
+        {subOut && !subOut.empty && subOut.slot > 0 && match.tactic.slots[subOut.slot] && (
           <div className="mb-3">
             <p className="mb-1 text-[13px] text-muted">{t('tactic.dutyLabel')}</p>
             <Segment
@@ -384,7 +585,7 @@ function LiveMatch() {
                 const slots = match.tactic.slots.map((s, i) => (i === subOut.slot ? { ...s, duty: value } : s));
                 void cmd('matchTactic', { tactic: { ...match.tactic, slots } }, { quiet: true });
               }}
-              options={([0, 1, 2] as const).map((value) => ({ value, label: t(`tactic.duty.${value}`) }))}
+              options={([0, 1, 2] as const).map((value) => ({ value, label: t(`duty.${value}`) }))}
             />
           </div>
         )}

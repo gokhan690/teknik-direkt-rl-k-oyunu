@@ -172,6 +172,20 @@ export interface NamedPlayer {
   wageNoise: number;
 }
 
+/**
+ * Paket gücü verilmiş oyuncunun başlangıç yeteneği. `level`: ortak ölçekle paket gücü; kulüp + rol tahmini yaşı görmediğinden (kulübün yedeği
+ * düzeyi, kabaca 20 yaş) yaşı bilinen daha genç oyuncuda yılı bilinen yaşıtlarının kulüp düzeyine göre ortanca farkı düşülür
+ * (`youngEstimateCut`: ≤16, 17, 18, 19 yaş). `start`: kişisel kanıtı olmayan ya da uzun süredir oynamayan tahminde `capCa` tavanı uygulanmış
+ * hâli. Kimse yükselmez.
+ */
+export function packStartCa(entry: PackSquadPlayer, ovr: number, age: number, startYear: number, birthKnown: boolean, capCa?: number): { level: number; start: number } {
+  const estimate = clubRoleEstimate(entry);
+  const cut = age <= 19 && birthKnown && estimate ? BALANCE.world.youngEstimateCut[Math.max(0, age - 16)]! : 0;
+  const level = clamp(Math.round(ovrToCa(ovr)) - cut, 15, 195);
+  const capped = capCa !== undefined && level > capCa && (estimate || idleEstimate(entry, startYear, age));
+  return { level, start: capped ? Math.max(15, Math.round(capCa)) : level };
+}
+
 /** Paket kaydından oyuncu üretir. Aynı kayıt + aynı kimlik + aynı başlangıç günü = aynı oyuncu (id dışında). */
 export function createNamedPlayer(entry: PackSquadPlayer, key: string, spec: NamedSpec): NamedPlayer {
   const W = BALANCE.world;
@@ -186,12 +200,13 @@ export function createNamedPlayer(entry: PackSquadPlayer, key: string, spec: Nam
   const lateGrowth = level.range(0, 5);
   let target: number;
   let growth: number;
+  // Potansiyel tavandan ÖNCEKİ düzeyden gelir: tavan yalnız başlangıç gücünü indirir, PA'ya dokunmaz.
+  let start: number | undefined;
   if (entry.ovr !== undefined) {
     // Paket gücü ortak ölçekle doğrudan yeteneğe çevrilir: lig ve kulüp dönüşüme girmez.
-    target = Math.round(ovrToCa(entry.ovr));
-    // Kulüp + rol tahmini yaşı görmez (kulübün yedeği düzeyi, kabaca 20 yaş): yaşı bilinen daha genç oyuncu, yılı bilinen yaşıtlarının
-    // kulüp düzeyine göre ortanca farkına iner (`youngEstimateCut`: ≤16, 17, 18, 19 yaş). Kimse yükselmez.
-    if (age <= 19 && (entry.born !== undefined || spec.birth !== undefined) && clubRoleEstimate(entry)) target -= W.youngEstimateCut[Math.max(0, age - 16)]!;
+    const made = packStartCa(entry, entry.ovr, age, spec.startYear, entry.born !== undefined || spec.birth !== undefined, spec.capCa);
+    target = made.level;
+    start = made.start;
     growth = entry.pot !== undefined ? Math.max(0, Math.round(ovrToCa(entry.pot)) - target) : age <= 23 ? (24 - age) * youngGrowth + extraGrowth : age <= 26 ? lateGrowth : 0;
   } else {
     const peak = spec.levelCa + levelNoise;
@@ -199,9 +214,8 @@ export function createNamedPlayer(entry: PackSquadPlayer, key: string, spec: Nam
     growth = age <= 23 ? (24 - age) * youngGrowth + extraGrowth : age <= 26 ? lateGrowth : 0;
   }
   target = clamp(target, 15, 195);
-  // Potansiyel tavandan ÖNCEKİ düzeyden gelir: tavan yalnız başlangıç gücünü indirir, PA'ya dokunmaz.
   const pa = target + growth;
-  if (spec.capCa !== undefined && target > spec.capCa && (clubRoleEstimate(entry) || idleEstimate(entry, spec.startYear, age))) target = Math.max(15, Math.round(spec.capCa));
+  if (start !== undefined) target = start;
 
   const hidden = generateHidden(stream(key, 'gizli'));
 

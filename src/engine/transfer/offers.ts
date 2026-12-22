@@ -121,6 +121,15 @@ function inCooldown(state: GameState, playerId: number): boolean {
   );
 }
 
+/**
+ * Kullanıcının reddettiği ya da yanıtsız bıraktığı gelen teklif henüz soğumadı mı: bu sürede aynı oyuncuya (hangi kulüpten
+ * olursa olsun) yeni bonservis teklifi gelmez (`ai.ts`).
+ */
+export function isCooling(state: GameState, offer: Offer): boolean {
+  const user = state.user.clubId;
+  return offer.to === user && offer.from !== user && offer.status === 'rejected' && state.today - offer.day < T.offerCooldown;
+}
+
 function pushOffer(state: GameState, kind: OfferKind, player: Player, from: number, to: number | null, terms: DealTerms, status: Offer['status']): Offer {
   const offer: Offer = {
     id: state.transfers.nextOfferId++, kind, player: player.id, from, to, terms, counter: null, rounds: 0, contract: null,
@@ -159,8 +168,12 @@ function respondTransfer(state: GameState, offer: Offer, player: Player, seller:
       { player: fullName(player), club: seller.name, fee: counter.fee + counter.later }, ref,
     );
   } else if (stance.refuse === 'noCover') {
+    // Dönem kapanırken yedeksiz kalan kulüp ile yıldızını kışın satmayan kulüp (`pricing.ts keepsStar`) aynı ret, ayrı açıklama.
+    const days = windowDaysLeft(state);
+    const names = { player: fullName(player), club: seller.name };
     offer.status = 'rejected';
-    addInboxItem(state, 'inbox.offerRejectedNoCover', { player: fullName(player), club: seller.name, days: Math.max(0, windowDaysLeft(state)) }, ref);
+    if (stance.coverLevel === 2 && days >= 0 && days <= T.deadlineDays) addInboxItem(state, 'inbox.offerRejectedNoCover', { ...names, days }, ref);
+    else addInboxItem(state, 'inbox.offerRejectedStar', names, ref);
   } else {
     offer.status = 'rejected';
     addInboxItem(state, 'inbox.offerRejected', { player: fullName(player), club: seller.name }, ref);
@@ -231,16 +244,22 @@ export function resolveOffers(state: GameState): boolean {
       attention = true;
     } else if (age > 10 || (!isWindowOpen(state) && (offer.kind === 'transfer' || offer.kind === 'loan') && offer.to !== null && offer.status !== 'agreed' && age > 3)) {
       const waiting = offer.status === 'agreed' && offer.from === user && offer.rivals.length > 0;
+      // Kullanıcının yanıtlamadığı gelen teklif reddedilmiş sayılır; ayrıca haber verilmez (kullanıcı teklifi zaten görmüştü).
+      if (offer.to === user && offer.from !== user) {
+        offer.status = 'rejected';
+        offer.day = state.today;
+        continue;
+      }
       offer.status = 'withdrawn';
-      if (offer.kind !== 'renew' && (offer.from === user || offer.to === user)) {
+      if (offer.kind !== 'renew' && offer.from === user) {
         addInboxItem(state, 'inbox.offerExpired', { player: fullName(player) }, { t: 'offer', id: offer.id });
       }
       // Kullanıcı sözleşmeyi bağlamadıysa bekleyen rakip oyuncuyu alır.
       if (waiting && rivalSigns(state, offer, player)) attention = true;
     }
   }
-  // Kapanmış tekliflerden yalnızca son 30'u tutulur.
-  const closed = state.transfers.offers.filter((o) => !isOpen(o));
+  // Kapanmış tekliflerden yalnızca son 30'u tutulur; soğuma süresi dolmayan ret bunun dışındadır.
+  const closed = state.transfers.offers.filter((o) => !isOpen(o) && !isCooling(state, o));
   if (closed.length > 30) {
     const drop = new Set(closed.slice(0, closed.length - 30).map((o) => o.id));
     state.transfers.offers = state.transfers.offers.filter((o) => !drop.has(o.id));
@@ -563,6 +582,7 @@ export function respondOffer(state: GameState, offerId: number, accept: boolean)
   const offer = incomingOffer(state, offerId);
   if (!accept) {
     offer.status = 'rejected';
+    offer.day = state.today;
     return;
   }
   completeIncoming(state, offer);

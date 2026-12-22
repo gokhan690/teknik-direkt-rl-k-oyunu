@@ -3,6 +3,8 @@ import { goalPoint, spotTarget, trimFrames, zonePoint, type Frame, type Point } 
 
 export interface CanvasDot {
   id: number;
+  /** Topu taşırken noktanın yanına yazılan kısa ad. */
+  name: string;
   side: number;
   row: number;
   lateral: number;
@@ -10,10 +12,13 @@ export interface CanvasDot {
   spot?: { atk: readonly number[]; def: readonly number[] };
 }
 
+/** Akıştaki sırasıyla kare; `hold`: olayın (gol, kurtarış, direk) sahada ağır çekimde oynatılacağı süre (ms). */
+export type SceneFrame = Frame & { index: number; hold?: number };
+
 interface Props {
   dots: readonly CanvasDot[];
   /** Maçın sahada gösterilebilen olayları; `index` olayın akıştaki sırasıdır. */
-  events: readonly (Frame & { index: number })[];
+  events: readonly SceneFrame[];
   /** Akıştaki toplam olay sayısı: artınca yeni olaylar sırayla oynatılır. */
   count: number;
   /** Topun şimdiki yeri (oynatmanın son karesi). */
@@ -21,12 +26,16 @@ interface Props {
   /** Bir adımın süresi (ms): kareler bu süreye yayılır. */
   stepMs: number;
   colors: readonly [string, string];
+  /** İki kulübün kısa kodu: köşede hücum yönü okuyla yazılır. */
+  codes: readonly [string, string];
   label: string;
 }
 
 const PAD = 6;
-const RATIO = 0.58;
+const RATIO = 0.53;
 const LINE = 'rgba(255,255,255,0.28)';
+/** Bir ad en az bu kadar durur (ms): hızlı oynatmada yazı titremez. */
+const NAME_MS = 450;
 
 interface Live {
   pos: Map<number, Point>;
@@ -38,6 +47,9 @@ interface Live {
   flash: number;
   flashSide: number;
   trail: number;
+  /** Adı yazılan oyuncu ve yazının yaşı. */
+  named: number;
+  namedMs: number;
 }
 
 function drawPitch(ctx: CanvasRenderingContext2D, w: number, h: number) {
@@ -71,24 +83,71 @@ function drawPitch(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillRect(w - PAD, h / 2 - ih * 0.06, 4, ih * 0.12);
 }
 
+/** Köşelerde iki takımın kodu ve hücum yönü; topa sahip takımınki parlak. */
+function drawDirections(ctx: CanvasRenderingContext2D, w: number, codes: readonly [string, string], colors: readonly [string, string], side: number) {
+  ctx.save();
+  ctx.font = '700 11px system-ui, sans-serif';
+  ctx.textBaseline = 'middle';
+  const y = PAD + 11;
+  ([0, 1] as const).forEach((team) => {
+    ctx.globalAlpha = team === side ? 1 : 0.45;
+    const dir = team === 0 ? 1 : -1;
+    const x = team === 0 ? PAD + 8 : w - PAD - 8;
+    ctx.textAlign = team === 0 ? 'left' : 'right';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(codes[team], x, y);
+    const start = x + dir * (ctx.measureText(codes[team]).width + 6);
+    ctx.strokeStyle = colors[team];
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(start, y);
+    ctx.lineTo(start + dir * 20, y);
+    ctx.moveTo(start + dir * 14, y - 5);
+    ctx.lineTo(start + dir * 21, y);
+    ctx.lineTo(start + dir * 14, y + 5);
+    ctx.stroke();
+  });
+  ctx.restore();
+}
+
+/** Oyuncunun adı: koyu kenarlı yazı, saha dışına taşmayacak yerde. */
+function drawName(ctx: CanvasRenderingContext2D, w: number, x: number, y: number, r: number, text: string) {
+  ctx.save();
+  ctx.font = '600 12px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const half = ctx.measureText(text).width / 2;
+  const at = Math.max(PAD + half + 2, Math.min(w - PAD - half - 2, x));
+  const top = y - r - 10;
+  const row = top < PAD + 24 ? y + r + 10 : top;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = 'rgba(4,12,8,0.9)';
+  ctx.strokeText(text, at, row);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(text, at, row);
+  ctx.restore();
+}
+
 /**
  * Üstten 2D maç sahası: 22 nokta ve top. Oyuncular motorun hesapladığı konumda (topa sahip takım hücum,
  * öbürü savunma konumunda) durur, takım bloğu topla kayar; kritik anlarda koşan, eşleşen savunmacı ve kaleci
  * olay kaydındaki yerine gider, markaj çizgisi ve kayıttaki savunma hattı çizilir. Topa sahip olmayan takımın
- * en gerideki saha oyuncusundan ince bir ofsayt çizgisi geçer. Maçın sonucuna hiçbir etkisi yoktur (yalnızca çizer).
+ * en gerideki saha oyuncusundan ince bir ofsayt çizgisi geçer. Topu taşıyanın adı noktasının yanında, iki takımın
+ * hücum yönü üst köşelerde yazılır. Maçın sonucuna hiçbir etkisi yoktur (yalnızca çizer).
  */
-export function MatchCanvas({ dots, events, count, now, stepMs, colors, label }: Props) {
+export function MatchCanvas({ dots, events, count, now, stepMs, colors, codes, label }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const live = useRef<Live | null>(null);
-  const props = useRef({ dots, colors });
-  props.current = { dots, colors };
+  const props = useRef({ dots, colors, codes });
+  props.current = { dots, colors, codes };
 
   const seen = useRef(-1);
 
   // Yeni olaylar kuyruğa alınır ve adım süresine yayılır; son kare topun şimdiki yeridir.
   useEffect(() => {
     if (live.current === null) {
-      live.current = { pos: new Map(), ball: zonePoint(now.zone), queue: [], current: now, frameMs: stepMs, left: 0, flash: 0, flashSide: 0, trail: 0 };
+      live.current = { pos: new Map(), ball: zonePoint(now.zone), queue: [], current: now, frameMs: stepMs, left: 0, flash: 0, flashSide: 0, trail: 0, named: -1, namedMs: 0 };
       seen.current = count;
       return;
     }
@@ -96,7 +155,9 @@ export function MatchCanvas({ dots, events, count, now, stepMs, colors, label }:
     const fresh = events.filter((e) => e.index >= seen.current);
     seen.current = count;
     state.queue = trimFrames([...fresh, now]);
-    state.frameMs = Math.max(60, stepMs / state.queue.length);
+    // Gol, kurtarış ve direkte maç kısa süre bekler: kareler o süreye yayılır (ağır çekim).
+    const span = Math.max(stepMs, ...fresh.map((e) => (e.hold ?? 0) * 0.7));
+    state.frameMs = Math.max(60, span / state.queue.length);
     state.left = 0;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- olay listesi sayaçla birlikte değişir
   }, [count, now.zone, now.side]);
@@ -132,7 +193,7 @@ export function MatchCanvas({ dots, events, count, now, stepMs, colors, label }:
       if (state.left <= 0 && state.queue.length > 0) {
         state.current = state.queue.shift()!;
         state.left = state.frameMs;
-        if (state.current.kind === 'goal') {
+        if (state.current.kind === 'goal' && !still) {
           state.flash = 1100;
           state.flashSide = state.current.side;
         }
@@ -150,7 +211,7 @@ export function MatchCanvas({ dots, events, count, now, stepMs, colors, label }:
       state.ball.x += (ballTarget.x - state.ball.x) * fast;
       state.ball.y += (ballTarget.y - state.ball.y) * fast;
 
-      const { dots: list, colors: kit } = props.current;
+      const { dots: list, colors: kit, codes: tags } = props.current;
       for (const dot of list) {
         let target = spotTarget(dot, origin, frame.side);
         const placed = frame.moves?.find((m) => m.id === dot.id);
@@ -171,6 +232,7 @@ export function MatchCanvas({ dots, events, count, now, stepMs, colors, label }:
       const px = (p: Point) => PAD + p.x * (cssW - PAD * 2);
       const py = (p: Point) => PAD + p.y * (cssH - PAD * 2);
 
+      drawDirections(ctx, cssW, tags, kit, frame.side);
       if (state.flash > 0) {
         const k = state.flash / 1100;
         const g = goalPoint(state.flashSide);
@@ -248,6 +310,17 @@ export function MatchCanvas({ dots, events, count, now, stepMs, colors, label }:
       ctx.strokeStyle = '#111827';
       ctx.stroke();
 
+      // Topu taşıyanın adı: taşıyan değişince yazı en az NAME_MS durduktan sonra değişir.
+      state.namedMs += dt;
+      if (state.named !== frame.carrier && (state.named < 0 || state.namedMs >= NAME_MS)) {
+        state.named = frame.carrier;
+        state.namedMs = 0;
+      }
+      const holder = state.named >= 0 ? list.find((d) => d.id === state.named) : undefined;
+      const holderAt = holder ? state.pos.get(holder.id) : undefined;
+      if (holder && holderAt && holder.name !== '') drawName(ctx, cssW, px(holderAt), py(holderAt), r, holder.name);
+
+      canvas.dataset.carrier = holder?.name ?? '';
       if (drawn !== list.length) {
         drawn = list.length;
         canvas.dataset.dots = String(list.length);

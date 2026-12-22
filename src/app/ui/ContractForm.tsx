@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ContractAnswer, ContractTerms } from '../../engine';
 import { formatMoney } from '../i18n/format';
 import { Button } from './Button';
+import { STICKY_FOOT } from './DealForm';
 import { MoneyInput, niceStep } from './MoneyInput';
 import { Segment } from './Tabs';
 import { ContractCostBox } from './WageCost';
@@ -57,6 +58,11 @@ export function ContractForm({ initial, demand, low, byRole, value, submitLabel,
   const [extras, setExtras] = useState(initial.signing > 0 || initial.goalBonus > 0 || initial.clause > 0);
   const [answer, setAnswer] = useState<ContractAnswer | null>(null);
   const [busy, setBusy] = useState(false);
+  const refusedRef = useRef<HTMLDivElement>(null);
+  // Düğme yapışık olduğundan ret kutusu görünümün altında kalabilir: yanıt gelince görünür yere kaydırılır.
+  useEffect(() => {
+    if (answer && !answer.accepted) refusedRef.current?.scrollIntoView({ block: 'center' });
+  }, [answer]);
   const wageStep = niceStep(demand);
   const set = (patch: Partial<ContractTerms>) => setTerms((current) => ({ ...current, ...patch }));
 
@@ -72,7 +78,7 @@ export function ContractForm({ initial, demand, low, byRole, value, submitLabel,
   // Sağlık raporu (D10.2): şartlar uzlaştı, karar teklif kartında verilir; form kapanır.
   const walked = answer?.reason === 'walkedAway' || answer?.reason === 'rivalSigned' || answer?.reason === 'medical';
   return (
-    <div className="flex flex-col gap-4 pb-2">
+    <div className="flex flex-col gap-4">
       <p className="text-sm text-muted" data-testid="contract-demand">
         {low !== undefined
           ? t('contract.demandRange', {
@@ -126,7 +132,7 @@ export function ContractForm({ initial, demand, low, byRole, value, submitLabel,
       )}
       {cost && <ContractCostBox player={cost.player} offer={cost.offer} terms={terms} />}
       {answer && !answer.accepted && (
-        <div className="rounded-xl border border-danger/50 bg-danger/10 px-3 py-2 text-sm" role="alert" data-testid="contract-refused">
+        <div ref={refusedRef} className="rounded-xl border border-danger/50 bg-danger/10 px-3 py-2 text-sm" role="alert" data-testid="contract-refused">
           <p className="text-danger">
             {t(`contract.refused.${answer.reason}`, {
               wage: formatMoney(t, answer.demand),
@@ -156,6 +162,7 @@ export function ContractForm({ initial, demand, low, byRole, value, submitLabel,
           )}
         </div>
       )}
+      <div className={STICKY_FOOT}>
       {walked ? (
         <Button block className="h-12" onClick={() => onWalkedAway?.()} data-testid="contract-close">
           {t('common.close')}
@@ -165,6 +172,7 @@ export function ContractForm({ initial, demand, low, byRole, value, submitLabel,
           {submitLabel}
         </Button>
       )}
+      </div>
     </div>
   );
 }

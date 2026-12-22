@@ -48,6 +48,7 @@ test('transfer masası: başka kulübün oyuncusuna teklif hazırlarken değer, 
   await expect(left).not.toHaveText(before);
 
   // Taksit eklenince takvimde taksit satırı da görünür.
+  await page.getByTestId('offer-extras').click();
   await page.getByTestId('offer-later-plus').click();
   await expect.poll(async () => desk.getByTestId('desk-calendar-row').count()).toBeGreaterThan(1);
 

@@ -158,11 +158,18 @@ describe('kayıtlı transfer: son gün as stopere gelen teklifte sağlık kontro
         .sort((a, b) => b.ca - a.ca || a.id - b.id)[0]!;
       cb.injury = null;
       cb.hidden[H.injuryProne] = 5;
+      const interested = (): Club[] => g.clubs.filter((c) => c.id !== USER && isInterested(g, cb, c) && squadOf(g, c).length > BALANCE.transfer.squadMin);
+      // Sahne paketin o günkü güçlerine bağlı kalmasın: stoper, kendisini isteyebilecek kulüplerin düzeyinin altındaysa dünyadaki
+      // en yakın üst stoperin özelliklerini alır (readiness.test.ts ile aynı).
+      const level = Math.min(...interested().map((c) => squadAverage(squadOf(g, c)))) - 2;
+      if (cb.ca < level) {
+        const model = g.players.filter((p) => groupOf(p) === CB && p.ca >= level).sort((a, b) => a.ca - b.ca || a.id - b.id)[0]!;
+        Object.assign(cb, { attrs: [...model.attrs], pos: [...model.pos], ca: model.ca, pa: Math.max(cb.pa, model.ca) });
+      }
       // Alıcı: oyuncunun gitmeye razı olduğu, kadro ortalaması stoperin gücüne en yakın (en düşük) kulüp. YZ'nin son gün
       // kuralı mevkideki eksikte kadro ortalamasının 2 altına kadar oyuncuya bakar (`aiDeadlineBid`); V4'te bu tohumda
       // ortalaması stoperin gücünün altında kalan ilgili kulüp kalmadığı için kulüp sabit eşikle değil sıralamayla seçilir.
-      const buyer = g.clubs
-        .filter((c) => c.id !== USER && isInterested(g, cb, c) && squadOf(g, c).length > BALANCE.transfer.squadMin)
+      const buyer = interested()
         .sort((a, b) => squadAverage(squadOf(g, a)) - squadAverage(squadOf(g, b)) || a.id - b.id)[0]!;
       expect(squadAverage(squadOf(g, buyer)) - 2).toBeLessThanOrEqual(cb.ca);
       buyer.fin.transferBudget = cb.value * 3;

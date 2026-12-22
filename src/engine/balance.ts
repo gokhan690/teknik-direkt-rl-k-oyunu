@@ -2004,6 +2004,26 @@ export const BALANCE = {
      */
     deadlineOffer: 0.12,
     deadlineBid: [1.15, 1.5],
+    /** Kullanıcının reddettiği ya da yanıtsız bıraktığı tekliften sonra aynı oyuncuya bu kadar gün yeni bonservis teklifi gelmez (satış listesindekine gelir). */
+    offerCooldown: 45,
+    /** Dönemin kapanmasına bu kadar gün kala gelen kutusuna tek bir hatırlatma düşer. */
+    closingNotice: 7,
+    /**
+     * YZ kulübü kış döneminde kadrosunun en yetenekli bu kadar oyuncusunu olağan bedelle satmaz (`pricing.ts keepsStar`): yalnız
+     * nakit sıkıntısı, serbest kalma bedeli, oyuncunun ayrılma isteği ya da kulübün kendi satış listesi kapıyı açar. Alıcının kim olduğu fark etmez.
+     */
+    winterStars: 2,
+    /**
+     * Kariyerin ilk kışı: başlangıç kadrosunda herkes "bugün katıldı" sayıldığı için ilk yaz YZ bonservisli alım yapmaz (kadrolar gerçek
+     * yaz transferlerini zaten içerir), yazın kapanmayan mevki eksikleri tek ayda ilk Ocak'a yığılıyordu (olağan Ocak'ın iki katı).
+     * YZ kulübü ilk kışta bonservisli alım ve olgunluk satışı fırsatlarının yalnız bu payını kullanır; kalan eksikler ilk yaz penceresine kalır.
+     */
+    firstWinterDeals: 0.4,
+    /**
+     * YZ kulübü aynı dönemde aynı mevki grubuna ikinci kez pahalı oyuncu almaz: ikinci bedel, o dönem o gruba ödenen en yüksek bedelin
+     * `share` katını aşamaz; `floor` altındaki bedel (kadro tamamlama) serbesttir. `days`: en uzun dönem (yaz) kadar geriye bakılır.
+     */
+    sameGroup: { share: 0.5, floor: 10_000_000, days: 65 },
     /**
      * Rakip kulübün oyuncu hakkındaki bilgisi (0..100): taban [aynı lig, aynı ülke, yurt dışı], sahaya çıktıkça
      * gelen görünürlük (maç başına, üst sınırlı) ve izleme listesindeki haftalık artış. Potansiyel tahmini gerçek

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import { cupName, cupShort } from '../i18n/cup';
@@ -7,7 +7,6 @@ import { useGame, useQuery } from '../store';
 import { AttrBadge, Chip, ClubBadge, OvrBadge, pctClass, PosTag, Stars } from '../ui/badges';
 import { Button } from '../ui/Button';
 import type { DealTerms, PlayerView } from '../../engine';
-import { ContractForm } from '../ui/ContractForm';
 import { WageSummary } from '../ui/WageCost';
 import { DealForm, type DealKind } from '../ui/DealForm';
 import { TransferDesk } from '../ui/TransferDesk';
@@ -15,6 +14,7 @@ import { Sheet } from '../ui/Sheet';
 import { Loading, SectionTitle, SubHeader } from '../ui/SubHeader';
 import { Segment, Tabs } from '../ui/Tabs';
 import { joinName } from '../ui/ShortName';
+import { RenewSheet } from './Expiring';
 
 type Tab = 'attrs' | 'stats' | 'deal';
 
@@ -302,6 +302,96 @@ function AskBreakdown({ price }: { price: NonNullable<NonNullable<PlayerView['ma
   );
 }
 
+interface Warning {
+  text: string;
+  testId?: string;
+}
+
+function Warnings({ list }: { list: readonly Warning[] }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-xl border border-warn/40 bg-warn/10 px-3 py-2">
+      {list.map((w) => (
+        <p key={w.text} className="text-[13px] leading-snug text-warn" data-testid={w.testId}>{w.text}</p>
+      ))}
+    </div>
+  );
+}
+
+/** Sekmelerin üstündeki ana işlem: solda pazarlığın tek sayısı, sağda tek dokunuşluk düğme; altında varsa engelin nedeni. */
+function DealBar({ player, borrowed, warning, onRenew, onOffer, onPre, onView }: {
+  player: PlayerView;
+  /** Kiraladığımız oyuncu: yalnız satın alma opsiyonu kullanılabilir. */
+  borrowed: boolean;
+  warning: Warning | null;
+  onRenew: () => void;
+  onOffer: () => void;
+  onPre: () => void;
+  onView: () => void;
+}) {
+  const { t } = useTranslation();
+  const market = player.market;
+  const main = 'min-w-0 flex-1 px-3 text-[15px]';
+  let label = '';
+  let value = '';
+  let buttons: ReactNode = null;
+  if (borrowed) {
+    if (!market || !player.loan || player.loan.option <= 0) return null;
+    buttons = (
+      <Button variant="primary" className={main} onClick={player.offerId > 0 ? onView : onOffer} data-testid="buy-option">
+        {t(player.offerId > 0 ? 'player.viewOffer' : 'player.buyOption', { value: formatMoney(t, player.loan.option) })}
+      </Button>
+    );
+  } else if (player.own && player.renewal) {
+    label = t('player.untilShort');
+    value = player.contract ? formatDate(t, player.contract.end) : '–';
+    buttons = (
+      <Button variant="primary" className={main} disabled={player.renewal.cooldown || player.pre !== null} onClick={onRenew} data-testid="renew">
+        {t('player.renew')}
+      </Button>
+    );
+  } else if (market) {
+    const closed = market.price?.notForSale != null;
+    label = t(!player.club ? 'player.demandShort' : closed ? 'player.clubShort' : 'player.askShort');
+    value = closed ? t('player.notForSaleShort') : player.club ? formatMoney(t, market.asking) : t('player.wagePerWeek', { wage: formatMoney(t, market.wageDemand) });
+    buttons =
+      player.offerId > 0 ? (
+        <Button variant="primary" className={main} onClick={onView} data-testid="view-offer">
+          {t('player.viewOffer')}
+        </Button>
+      ) : (
+        <Button
+          variant="primary"
+          className={main}
+          disabled={market.cooldown || market.foreignFull || (player.club !== null && (!market.windowOpen || player.loan !== null))}
+          onClick={onOffer}
+          data-testid="make-offer"
+        >
+          {t(player.club ? 'player.makeOffer' : 'player.offerContract')}
+        </Button>
+      );
+  }
+  if (buttons === null) return null;
+  return (
+    <div className="flex flex-col gap-2 px-3 pt-3" data-testid="player-action">
+      <div className="flex items-center gap-3">
+        {value !== '' && (
+          <p className="min-w-0 max-w-[45%] shrink-0 leading-tight">
+            <span className="block truncate text-[11px] text-muted">{label}</span>
+            <span className="block truncate text-[14px] font-semibold tabular-nums">{value}</span>
+          </p>
+        )}
+        {buttons}
+      </div>
+      {market?.canPre && player.club && !borrowed && player.offerId === 0 && (
+        <Button block disabled={market.cooldown || market.foreignFull} onClick={onPre} data-testid="make-pre">
+          {t('player.preContract')}
+        </Button>
+      )}
+      {warning && <p className="text-[12px] leading-snug text-warn" data-testid={warning.testId}>{warning.text}</p>}
+    </div>
+  );
+}
+
 /** Oyuncu ekranı; başka bir oyuncuya geçilince sekme, form ve karşılaştırma durumu sıfırlanır. */
 export function Player() {
   const { id } = useParams();
@@ -336,7 +426,10 @@ function PlayerScreen() {
   }
 
   const isKeeper = player.bestPos === 0;
-  const groups = catalog.attrGroups.filter((g) => (isKeeper ? g.group !== 'technical' : g.group !== 'goalkeeping'));
+  // İlk ekranda oyuncunun asıl işi görünsün: kalecide kalecilik grubu öne gelir.
+  const groups = catalog.attrGroups
+    .filter((g) => (isKeeper ? g.group !== 'technical' : g.group !== 'goalkeeping'))
+    .sort((a, b) => Number(b.group === 'goalkeeping') - Number(a.group === 'goalkeeping'));
   const naturals = player.positions.map((fam, pos) => ({ fam, pos })).filter((p) => p.fam >= 10).sort((a, b) => b.fam - a.fam || a.pos - b.pos);
   const measured = new Set(player.data?.measured ?? []);
   const citedDir = new Map((player.data?.cited ?? []).map((c) => [c.attr, c.dir]));
@@ -352,6 +445,22 @@ function PlayerScreen() {
     setSheet(null);
     navigate('/game/transfers?tab=offers');
   };
+
+  // Anlaşmayı zorlaştıran ya da engelleyen durumlar, önemlisi önce: ilki üstteki işlem satırının altında, kalanı sözleşme sekmesinde.
+  const warnings: Warning[] = [];
+  const warn = (on: boolean, text: string, testId?: string) => on && warnings.push({ text, ...(testId ? { testId } : {}) });
+  if (player.pre && player.renewal) warn(true, t('player.preLeaving', { club: player.pre.name }));
+  if (player.renewal?.cooldown || (market?.cooldown && !borrowed)) warn(true, t('player.cooldown'));
+  if (market && !borrowed) {
+    warn(market.foreignFull, t('player.foreignFull'), 'foreign-full');
+    warn(player.club !== null && !market.windowOpen, t('player.windowClosed'));
+    warn(player.club !== null && player.loan !== null, t('player.loanOut'));
+    if (market.price?.notForSale) warn(true, t(`player.notForSale.${market.price.notForSale}`));
+    warn(!market.interested, t('player.notInterested'));
+    warn(market.euro > 0, t(`player.euroRegistration.${market.euro}`), 'euro-registration');
+  }
+  // Kiraya verdiğimiz oyuncuda üstte işlem satırı yoktur: engellerin hepsi sekmede kalır.
+  const rest = player.renewal && !player.own ? warnings : warnings.slice(1);
 
   return (
     <div className="pb-4">
@@ -436,7 +545,17 @@ function PlayerScreen() {
         </p>
       )}
 
-      <div className="mt-3">
+      <DealBar
+        player={player}
+        borrowed={borrowed}
+        warning={warnings[0] ?? null}
+        onRenew={() => setSheet('renew')}
+        onOffer={() => (player.club && !borrowed ? setSheet('offer') : void onOffer('transfer'))}
+        onPre={() => void onOffer('pre')}
+        onView={() => navigate('/game/transfers?tab=offers')}
+      />
+
+      <div className="mt-2">
         <Tabs
           label={t('player.sections')}
           value={tab}
@@ -450,44 +569,29 @@ function PlayerScreen() {
       </div>
 
       {tab === 'attrs' && (
-        <div className="flex flex-col gap-4 p-3" data-testid="player-attrs">
+        <div className="flex flex-col gap-3 p-3" data-testid="player-attrs">
           {!player.own && player.known < 90 && (
-            <div className="rounded-xl border border-line bg-surface p-3" data-testid="player-fog">
-              <div className="flex items-center justify-between gap-2 text-[13px]">
-                <span>{t('scout.known')}</span>
-                <span className="tabular-nums">%{player.known}</span>
+            <div className="flex flex-col gap-1.5" data-testid="player-fog">
+              <div className="flex items-center gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="flex justify-between gap-2 text-[13px]">
+                    <span className="truncate">{t('player.known')}</span>
+                    <span className="tabular-nums">%{player.known}</span>
+                  </p>
+                  <div className="mt-1 h-1.5 rounded-full bg-line" aria-hidden>
+                    <div className="h-full rounded-full bg-accent" style={{ width: `${player.known}%` }} />
+                  </div>
+                </div>
+                {!player.scouted && (
+                  <Button className="shrink-0 px-3 text-[14px]" onClick={() => void cmd('startScouting', { kind: 0, target: player.id })} data-testid="scout-player">
+                    {t('scout.sendScout')}
+                  </Button>
+                )}
               </div>
-              <div className="mt-1.5 h-1.5 rounded-full bg-line" aria-hidden>
-                <div className="h-full rounded-full bg-accent" style={{ width: `${player.known}%` }} />
-              </div>
-              <p className="mt-2 text-[12px] leading-snug text-muted">{t('scout.fogHint')}</p>
-              {player.scouted ? (
-                <p className="mt-2 text-[13px] text-warn" data-testid="scout-running">{t('scout.watching')}</p>
-              ) : (
-                <Button
-                  block
-                  className="mt-2"
-                  onClick={() => void cmd('startScouting', { kind: 0, target: player.id })}
-                  data-testid="scout-player"
-                >
-                  {t('scout.sendScout')}
-                </Button>
-              )}
+              {player.scouted && <p className="text-[13px] text-warn" data-testid="scout-running">{t('scout.watching')}</p>}
             </div>
           )}
-          {player.own && (
-            <div>
-              <p className="mb-1.5 text-[13px] text-muted">{t('training.ownFocus')}</p>
-              <Segment
-                label={t('training.ownFocus')}
-                value={player.focus}
-                onChange={(focus) => void cmd('setPlayerFocus', { playerId: player.id, focus })}
-                testId="player-focus"
-                options={[0, 1, 2, 3].map((value) => ({ value, label: t(`training.focus.${value}`) }))}
-              />
-            </div>
-          )}
-          {compareId !== null && other ? (
+          {compareId !== null && other && (
             <div className="flex items-center gap-2 rounded-xl border border-line bg-surface py-1 pr-1 pl-3" data-testid="compare-bar">
               <span className="min-w-0 flex-1 truncate text-[13px]">
                 {t('player.comparedWith', { name: joinName(other.first, other.last) })}
@@ -497,14 +601,69 @@ function PlayerScreen() {
                 {t('player.compareClear')}
               </Button>
             </div>
-          ) : (
-            <Button block onClick={() => setPicking(true)} data-testid="compare-open">
-              {t('player.compare')}
-            </Button>
           )}
-          <Button block onClick={() => navigate(`/game/compare/${player.id}`)} data-testid="compare-role-open">
-            {t('compare.open')}
-          </Button>
+          {groups.map((g) => (
+            <section key={g.group}>
+              <SectionTitle>{t(`attrGroup.${g.group}`)}</SectionTitle>
+              <div className={`grid gap-x-4 gap-y-0.5 ${compareId !== null && other ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                {g.list.map((index) => (
+                  <div key={index} className="flex min-h-8 items-center justify-between gap-2">
+                    <span className="min-w-0 flex-1 truncate text-[13px]">
+                      {t(`attr.${catalog.attrs[index]!}`)}
+                      {measured.has(index) && (
+                        <span className="ml-1 text-accent" title={t('player.data.measuredMark')} data-testid="attr-measured">●</span>
+                      )}
+                      {!measured.has(index) && citedDir.has(index) && (
+                        <span className="ml-1 text-warn" title={t('player.data.citedMark')} data-testid="attr-cited" data-dir={citedDir.get(index)}>
+                          {citedDir.get(index)! > 0 ? '▲' : '▼'}
+                        </span>
+                      )}
+                    </span>
+                    <AttrBadge value={player.attrs[index]!} hi={player.attrsHi[index]!} invert={catalog.invertedAttrs.includes(index)} />
+                    {compareId !== null && other && (
+                      <span className="opacity-70">
+                        <AttrBadge value={other.attrs[index]!} invert={catalog.invertedAttrs.includes(index)} />
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+          {!player.own && player.known < 90 && <p className="text-[12px] leading-snug text-muted">{t('scout.fogHint')}</p>}
+          {compareId !== null && other && (
+            <section data-testid="compare-summary">
+              <SectionTitle>{t('player.compareSummary')}</SectionTitle>
+              <div className="overflow-hidden rounded-xl border border-line bg-surface">
+                {(
+                  [
+                    ['age', player.age, other.age, false],
+                    ['value', player.value, other.value, true],
+                    ['apps', player.stats.apps, other.stats.apps, false],
+                    ['goals', player.stats.goals, other.stats.goals, false],
+                    ['assists', player.stats.assists, other.stats.assists, false],
+                    ['caps', player.caps, other.caps, false],
+                  ] as const
+                ).map(([key, mine, theirs, money]) => (
+                  <div key={key} className="flex min-h-9 items-center gap-2 border-b border-line px-3 last:border-b-0">
+                    <span className={`w-24 text-[13px] tabular-nums ${key !== 'age' && mine > theirs ? 'font-semibold text-tier-3' : ''}`}>{money ? formatMoney(t, mine) : mine}</span>
+                    <span className="min-w-0 flex-1 truncate text-center text-[12px] text-muted">{t(`player.cmp.${key}`)}</span>
+                    <span className={`w-24 text-right text-[13px] tabular-nums ${key !== 'age' && theirs > mine ? 'font-semibold text-tier-3' : ''}`}>{money ? formatMoney(t, theirs) : theirs}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+          <div className="flex gap-2">
+            {(compareId === null || !other) && (
+              <Button className="min-w-0 flex-1 px-1 text-[13px]" onClick={() => setPicking(true)} aria-label={t('player.compare')} data-testid="compare-open">
+                {t('player.compareShort')}
+              </Button>
+            )}
+            <Button className="min-w-0 flex-1 px-1 text-[13px]" onClick={() => navigate(`/game/compare/${player.id}`)} aria-label={t('compare.open')} data-testid="compare-role-open">
+              {t('player.compareRoleShort')}
+            </Button>
+          </div>
           <div className="rounded-xl border border-line bg-surface px-3 py-2" data-testid="player-rating">
             <div className="flex min-h-8 items-center justify-between gap-2">
               <span className="min-w-0 flex-1 truncate text-[13px]">
@@ -541,34 +700,18 @@ function PlayerScreen() {
             )}
             <p className="pt-1 text-[11px] leading-snug text-muted">{t('player.rating.hint')}</p>
           </div>
-          {groups.map((g) => (
-            <section key={g.group}>
-              <SectionTitle>{t(`attrGroup.${g.group}`)}</SectionTitle>
-              <div className={`grid gap-x-4 gap-y-1.5 ${compareId !== null && other ? 'grid-cols-1' : 'grid-cols-2'}`}>
-                {g.list.map((index) => (
-                  <div key={index} className="flex min-h-8 items-center justify-between gap-2">
-                    <span className="min-w-0 flex-1 truncate text-[13px]">
-                      {t(`attr.${catalog.attrs[index]!}`)}
-                      {measured.has(index) && (
-                        <span className="ml-1 text-accent" title={t('player.data.measuredMark')} data-testid="attr-measured">●</span>
-                      )}
-                      {!measured.has(index) && citedDir.has(index) && (
-                        <span className="ml-1 text-warn" title={t('player.data.citedMark')} data-testid="attr-cited" data-dir={citedDir.get(index)}>
-                          {citedDir.get(index)! > 0 ? '▲' : '▼'}
-                        </span>
-                      )}
-                    </span>
-                    <AttrBadge value={player.attrs[index]!} hi={player.attrsHi[index]!} invert={catalog.invertedAttrs.includes(index)} />
-                    {compareId !== null && other && (
-                      <span className="opacity-70">
-                        <AttrBadge value={other.attrs[index]!} invert={catalog.invertedAttrs.includes(index)} />
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </section>
-          ))}
+          {player.own && (
+            <div>
+              <p className="mb-1.5 text-[13px] text-muted">{t('training.ownFocus')}</p>
+              <Segment
+                label={t('training.ownFocus')}
+                value={player.focus}
+                onChange={(focus) => void cmd('setPlayerFocus', { playerId: player.id, focus })}
+                testId="player-focus"
+                options={[0, 1, 2, 3].map((value) => ({ value, label: t(`training.focus.${value}`) }))}
+              />
+            </div>
+          )}
           <section data-testid="player-habits">
             <SectionTitle>{t('player.habits')}</SectionTitle>
             {player.habits === null ? (
@@ -641,29 +784,6 @@ function PlayerScreen() {
             )}
             <p className="mt-1 text-[11px] leading-snug text-muted">{t('player.personalityHint')}</p>
           </section>
-          {compareId !== null && other && (
-            <section data-testid="compare-summary">
-              <SectionTitle>{t('player.compareSummary')}</SectionTitle>
-              <div className="overflow-hidden rounded-xl border border-line bg-surface">
-                {(
-                  [
-                    ['age', player.age, other.age, false],
-                    ['value', player.value, other.value, true],
-                    ['apps', player.stats.apps, other.stats.apps, false],
-                    ['goals', player.stats.goals, other.stats.goals, false],
-                    ['assists', player.stats.assists, other.stats.assists, false],
-                    ['caps', player.caps, other.caps, false],
-                  ] as const
-                ).map(([key, mine, theirs, money]) => (
-                  <div key={key} className="flex min-h-9 items-center gap-2 border-b border-line px-3 last:border-b-0">
-                    <span className={`w-24 text-[13px] tabular-nums ${key !== 'age' && mine > theirs ? 'font-semibold text-tier-3' : ''}`}>{money ? formatMoney(t, mine) : mine}</span>
-                    <span className="min-w-0 flex-1 truncate text-center text-[12px] text-muted">{t(`player.cmp.${key}`)}</span>
-                    <span className={`w-24 text-right text-[13px] tabular-nums ${key !== 'age' && theirs > mine ? 'font-semibold text-tier-3' : ''}`}>{money ? formatMoney(t, theirs) : theirs}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
           <section>
             <SectionTitle>{t('player.positions')}</SectionTitle>
             <div className="flex flex-col gap-1.5">
@@ -989,101 +1109,50 @@ function PlayerScreen() {
 
           <LabelsBlock labels={player.labels} keeper={isKeeper} />
 
-          {player.renewal && (
+          {rest.length > 0 && <Warnings list={rest} />}
+
+          {player.renewal && player.own && (
             <div className="flex flex-col gap-2">
-              {player.renewal.cooldown && <p className="text-sm text-warn">{t('player.cooldown')}</p>}
-              {player.pre && <p className="text-sm text-warn">{t('player.preLeaving', { club: player.pre.name })}</p>}
-              {player.own && (
+              {player.contract && player.contract.option > 0 && !player.loan && (
                 <>
-                  <Button variant="primary" block className="h-12" disabled={player.renewal.cooldown || player.pre !== null} onClick={() => setSheet('renew')} data-testid="renew">
-                    {t('player.renew')}
+                  <Button block className="h-12" onClick={() => void cmd('extendOption', { playerId: player.id })} data-testid="use-option">
+                    {t('contract.useOption', { count: player.contract.option })}
                   </Button>
-                  {player.contract && player.contract.option > 0 && !player.loan && (
-                    <>
-                      <Button block className="h-12" onClick={() => void cmd('extendOption', { playerId: player.id })} data-testid="use-option">
-                        {t('contract.useOption', { count: player.contract.option })}
-                      </Button>
-                      <p className="text-[12px] text-muted">{t('contract.optionHint', { count: player.contract.option })}</p>
-                    </>
-                  )}
-                  <Button
-                    block
-                    className="h-12"
-                    onClick={() => void cmd('setListed', { playerId: player.id, listed: !player.listed }, { quiet: true })}
-                    data-testid="toggle-listed"
-                  >
-                    {t(player.listed ? 'player.unlist' : 'player.list')}
-                  </Button>
-                  <Button
-                    block
-                    className="h-12"
-                    onClick={() => void cmd('setForLoan', { playerId: player.id, on: !player.forLoan }, { quiet: true })}
-                    data-testid="toggle-for-loan"
-                  >
-                    {t(player.forLoan ? 'player.unlistLoan' : 'player.listLoan')}
-                  </Button>
-                  {!player.loan && (
-                    <Button
-                      block
-                      className="h-12"
-                      onClick={() => void cmd('demoteToReserve', { playerId: player.id }).then((r) => { if (r !== undefined) navigate('/game/squad', { replace: true }); })}
-                      data-testid="demote-reserve"
-                    >
-                      {t('squad.reserveDemote')}
-                    </Button>
-                  )}
-                  <Button variant="danger" block className="h-12" onClick={() => setSheet('release')} data-testid="release">
-                    {t('player.release')}
-                  </Button>
+                  <p className="text-[12px] text-muted">{t('contract.optionHint', { count: player.contract.option })}</p>
                 </>
               )}
-            </div>
-          )}
-
-          {market && borrowed && player.loan && player.loan.option > 0 && (
-            <Button
-              variant="primary"
-              block
-              className="h-12"
-              onClick={() => (player.offerId > 0 ? navigate('/game/transfers?tab=offers') : void onOffer('transfer'))}
-              data-testid="buy-option"
-            >
-              {t(player.offerId > 0 ? 'player.viewOffer' : 'player.buyOption', { value: formatMoney(t, player.loan.option) })}
-            </Button>
-          )}
-
-          {market && !borrowed && (
-            <div className="flex flex-col gap-2">
-              {!market.interested && <p className="text-sm text-warn">{t('player.notInterested')}</p>}
-              {market.cooldown && <p className="text-sm text-warn">{t('player.cooldown')}</p>}
-              {market.foreignFull && <p className="text-sm text-warn" data-testid="foreign-full">{t('player.foreignFull')}</p>}
-              {market.euro > 0 && <p className="text-sm text-warn" data-testid="euro-registration">{t(`player.euroRegistration.${market.euro}`)}</p>}
-              {player.club && !market.windowOpen && <p className="text-sm text-warn">{t('player.windowClosed')}</p>}
-              {player.offerId > 0 ? (
-                <Button variant="primary" block className="h-12" onClick={() => navigate('/game/transfers?tab=offers')} data-testid="view-offer">
-                  {t('player.viewOffer')}
+              <Button
+                block
+                className="h-12"
+                onClick={() => void cmd('setListed', { playerId: player.id, listed: !player.listed }, { quiet: true })}
+                data-testid="toggle-listed"
+              >
+                {t(player.listed ? 'player.unlist' : 'player.list')}
+              </Button>
+              <Button
+                block
+                className="h-12"
+                onClick={() => void cmd('setForLoan', { playerId: player.id, on: !player.forLoan }, { quiet: true })}
+                data-testid="toggle-for-loan"
+              >
+                {t(player.forLoan ? 'player.unlistLoan' : 'player.listLoan')}
+              </Button>
+              {!player.loan && (
+                <Button
+                  block
+                  className="h-12"
+                  onClick={() => void cmd('demoteToReserve', { playerId: player.id }).then((r) => { if (r !== undefined) navigate('/game/squad', { replace: true }); })}
+                  data-testid="demote-reserve"
+                >
+                  {t('squad.reserveDemote')}
                 </Button>
-              ) : (
-                <>
-                  <Button
-                    variant="primary"
-                    block
-                    className="h-12"
-                    disabled={market.cooldown || market.foreignFull || (player.club !== null && (!market.windowOpen || player.loan !== null))}
-                    onClick={() => (player.club ? setSheet('offer') : void onOffer('transfer'))}
-                    data-testid="make-offer"
-                  >
-                    {t(player.club ? 'player.makeOffer' : 'player.offerContract')}
-                  </Button>
-                  {player.club && market.canPre && (
-                    <Button block className="h-12" disabled={market.cooldown || market.foreignFull} onClick={() => void onOffer('pre')} data-testid="make-pre">
-                      {t('player.preContract')}
-                    </Button>
-                  )}
-                </>
               )}
+              <Button variant="danger" block className="h-12" onClick={() => setSheet('release')} data-testid="release">
+                {t('player.release')}
+              </Button>
             </div>
           )}
+
         </div>
       )}
 
@@ -1114,25 +1183,14 @@ function PlayerScreen() {
         </ul>
       </Sheet>
 
-      <Sheet open={sheet === 'renew'} title={t('player.renew')} onClose={() => setSheet(null)}>
-        {player.renewal && (
-          <ContractForm
-            initial={player.renewal.ask}
-            demand={player.renewal.demand}
-            low={player.renewal.wageLow}
-            byRole={player.renewal.byRole}
-            value={player.value}
-            submitLabel={t('contract.propose')}
-            onSubmit={(terms) => cmd('renewContract', { playerId: player.id, terms }, { quiet: true })}
-            cost={{ player: player.id }}
-            onAccepted={() => {
-              setSheet(null);
-              setNotice(t('player.renewed'));
-            }}
-            onWalkedAway={() => setSheet(null)}
-          />
-        )}
-      </Sheet>
+      <RenewSheet
+        playerId={sheet === 'renew' ? player.id : null}
+        onClose={() => setSheet(null)}
+        onRenewed={() => {
+          setSheet(null);
+          setNotice(t('player.renewed'));
+        }}
+      />
 
       <Sheet open={sheet === 'offer'} title={t('player.makeOffer')} onClose={() => setSheet(null)}>
         {market && (

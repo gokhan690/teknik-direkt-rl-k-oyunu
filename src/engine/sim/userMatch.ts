@@ -339,9 +339,10 @@ export function savePreset(state: GameState, slot: number): void {
 }
 
 /**
- * Kayıtlı düzeni yükler; artık kadroda olmayan ya da oynayamayan oyuncuların yeri otomatik dolar. `once` ise düzen
- * yalnızca sıradaki maç için kurulur (kalıcı taktik değişmez; `setUserPlan(once)` ile aynı tek maçlık yuva). Kalıcı
- * yüklemede varsa tek maçlık plan silinir (kalıcı plan seçimiyle aynı kural).
+ * Kayıtlı düzeni yükler; artık kadroda olmayan oyuncuların yeri otomatik dolar. Sakat ya da cezalı oyuncu yerinde
+ * kalır: maç günü yalnız o maçın kopyasında değiştirilir (bkz. `matchday.ts` `fillForMatch`). `once` ise düzen yalnızca
+ * sıradaki maç için kurulur (kalıcı taktik değişmez; `setUserPlan(once)` ile aynı tek maçlık yuva). Kalıcı yüklemede
+ * varsa tek maçlık plan silinir (kalıcı plan seçimiyle aynı kural).
  */
 export function loadPreset(state: GameState, slot: number, once = false): void {
   if (state.live !== null) bad('matchInProgress');
@@ -358,7 +359,8 @@ export function loadPreset(state: GameState, slot: number, once = false): void {
   next.corners = check(next.corners);
   next.captain = check(next.captain);
   const disc = nextDisc(state, club.id);
-  pickLineup(next, squadOf(state, club), (p) => canPlay(state, club, p, disc), benchFor(state, club, disc), true);
+  const starters = new Set(next.slots.map((s) => s.player));
+  pickLineup(next, squadOf(state, club), (p) => starters.has(p.id) || canPlay(state, club, p, disc), benchFor(state, club, disc), true);
   if (once) {
     state.user.oneOff = next;
     return;

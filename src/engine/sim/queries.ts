@@ -21,6 +21,7 @@ import { homeView as homeView_i, inboxView as inboxView_i, shellView as shellVie
 import { matchView as matchView_i, reportView as reportView_i, type MatchView, type ReportView } from '../views/matchView';
 import { facilitiesView as facilitiesView_i, type FacilitiesView } from '../views/facilities';
 import { scoutingView as scoutingView_i, trainingView as trainingView_i, youthView as youthView_i, type ScoutingView, type TrainingView, type YouthView } from '../views/staff';
+import { expiringView as expiringView_i, type ExpiringView } from '../views/expiring';
 import { financeView as financeView_i, offersView as offersView_i, type FinanceView, type OffersView } from '../views/money';
 import { playerView as playerView_i, searchView as searchView_i, squadView as squadView_i, type PlayerView, type SearchArgs, type SearchView, type SquadView } from '../views/squad';
 import { catalogView as catalogView_i, planPreviewView as planPreviewView_i, tacticView as tacticView_i, type CatalogView, type TacticView } from '../views/tacticView';
@@ -64,6 +65,7 @@ const trainingView = trainingView_i;
 const youthView = youthView_i;
 const financeView = financeView_i;
 const offersView = offersView_i;
+const expiringView = expiringView_i;
 const playerView = playerView_i;
 const searchView = searchView_i;
 const squadView = squadView_i;
@@ -129,6 +131,8 @@ export interface Queries {
   records: { args: NoArgs; result: RecordsView };
   news: { args: NoArgs; result: NewsItemView[] };
   offers: { args: NoArgs; result: OffersView };
+  /** Sözleşmesi bu sezonun sonunda biten kendi oyuncularımız, yenileme talebiyle. */
+  expiring: { args: NoArgs; result: ExpiringView };
   finance: { args: NoArgs; result: FinanceView };
   facilities: { args: NoArgs; result: FacilitiesView };
   training: { args: NoArgs; result: TrainingView };
@@ -146,7 +150,7 @@ export type QueryResults = { [K in QueryType]: Queries[K]['result'] };
 
 export const QUERY_TYPES: readonly QueryType[] = [
   'shell', 'home', 'inbox', 'debug', 'dataInfo', 'catalog', 'squad', 'player', 'search', 'contractCost', 'wageInfo', 'compare', 'postMatch', 'desk', 'tactic', 'planPreview', 'table', 'fixtures', 'stats',
-  'cups', 'cup', 'club', 'career', 'press', 'media', 'brief', 'rivalAnalysis', 'dynamics', 'personnel', 'intl', 'records', 'news', 'offers', 'finance', 'facilities', 'training', 'youth', 'scouting', 'match', 'report', 'seasonSummary',
+  'cups', 'cup', 'club', 'career', 'press', 'media', 'brief', 'rivalAnalysis', 'dynamics', 'personnel', 'intl', 'records', 'news', 'offers', 'expiring', 'finance', 'facilities', 'training', 'youth', 'scouting', 'match', 'report', 'seasonSummary',
 ];
 
 export function hashGame(state: GameState): string {
@@ -231,6 +235,8 @@ export function runQuery(state: GameState, type: QueryType, rawArgs: unknown = {
       return newsView(state);
     case 'offers':
       return offersView(state);
+    case 'expiring':
+      return expiringView(state);
     case 'finance':
       return financeView(state);
     case 'facilities':

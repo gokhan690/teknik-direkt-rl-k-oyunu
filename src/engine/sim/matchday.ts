@@ -18,7 +18,7 @@ import { noteShown as noteShown_i } from '../career/observe';
 import { deriveRng as deriveRng_i } from '../core/rng';
 import { earn as earn_i, L as L_i, spend as spend_i } from '../finance/ledger';
 import { attendance as attendance_i, matchdayIncome as matchdayIncome_i } from '../finance/tickets';
-import { POS_LINE as POS_LINE_i } from '../model/attrs';
+import { P as P_i, POS_LINE as POS_LINE_i } from '../model/attrs';
 import type { Club, Fixture, GameState, Player, Tactic } from '../model/state';
 import { createMatch as createMatch_i, playToEnd as playToEnd_i } from '../match/engine';
 import { matchRatings as matchRatings_i, minutesPlayed as minutesPlayed_i, positionPlayed as positionPlayed_i } from '../match/rating';
@@ -69,6 +69,7 @@ const L = L_i;
 const spend = spend_i;
 const attendance = attendance_i;
 const matchdayIncome = matchdayIncome_i;
+const P = P_i;
 const POS_LINE = POS_LINE_i;
 const createMatch = createMatch_i;
 const playToEnd = playToEnd_i;
@@ -135,7 +136,6 @@ function congestedSquad(squad: readonly Player[]): Player[] {
   return squad.map((p) => (p.cond < R.tiredAt ? { ...p, cond: Math.max(1, Math.round(p.cond - R.aiCongestRest * (R.tiredAt - p.cond))) } : p));
 }
 
-/** Maçtan önce kadroyu hazırlar. YZ kulübü baştan seçer; kullanıcının kadrosunda yalnızca geçersiz yerler doldurulur. */
 /**
  * M1b: iki YZ hocasının maç önü yerleşim kararı, ikisi de maçtan önceki aynı durumdan (biri öbürünün yeni kadrosunu
  * görmeden). Tam motor (`setupMatch`) ve hızlı maç (`quick.ts`) bu tek fonksiyonu kullanır: iki model aynı kararı verir.
@@ -151,6 +151,11 @@ export function preMatchShapes(state: GameState, fixture: Fixture, disc: number)
   return [pick(fixture.home, fixture.away), pick(fixture.away, fixture.home)];
 }
 
+/**
+ * Maçtan önce kadroyu hazırlar. YZ kulübü baştan seçer. Kullanıcının kalıcı taktiğinde yalnızca kulüpten ayrılanların
+ * yeri onarılır; sakat, cezalı ya da kayıtsız oyuncu ilk 11'de kalır ve yalnız o maçın kopyasında değiştirilir
+ * (bkz. `fillForMatch`), böylece dönünce yerini kendiliğinden geri alır.
+ */
 export function prepareLineup(state: GameState, club: Club, disc = 0, fixture?: Fixture, pre?: ShapeChoice | null): ShapeChoice | null {
   const squad = squadOf(state, club);
   const bench = benchFor(state, club, disc);
@@ -172,30 +177,75 @@ export function prepareLineup(state: GameState, club: Club, disc = 0, fixture?: 
     pickLineup(club.tactic, youthLens(state, club, coachLens(state, club, loaded ? congestedSquad(squad) : squad), domesticCup), available, bench, false);
     return choice;
   }
-  const ids = new Set(club.squad);
-  const problems = tacticProblems(club.tactic, ids, (id) => {
-    const p = findPlayer(state, id);
-    return p !== undefined && available(p);
-  });
-  const benchInvalid = club.tactic.bench.some((id) => {
-    const p = findPlayer(state, id);
-    return !p || !ids.has(id) || !available(p);
-  });
-  if (problems.length > 0 || benchInvalid || club.tactic.bench.length === 0) {
-    pickLineup(club.tactic, squad, available, bench, true);
+  const tactic = club.tactic;
+  const ids = new Set(squad.map((p) => p.id));
+  const inXi = new Set<number>();
+  for (const slot of tactic.slots) if (slot.player !== null && ids.has(slot.player)) inXi.add(slot.player);
+  if (inXi.size < tactic.slots.length || tactic.bench.length === 0 || tactic.bench.some((id) => !ids.has(id))) {
+    refill(tactic, squad, (p) => inXi.has(p.id) || available(p), (id) => ids.has(id), bench);
   }
   // Kıta kupası için kurulan geniş kulübe lig maçına taşınmaz.
-  if (club.tactic.bench.length > bench) club.tactic.bench.length = bench;
+  if (tactic.bench.length > bench) tactic.bench.length = bench;
   return null;
 }
 
 /**
- * Kullanıcının bu maçta sahaya çıkacağı taktik: "yalnızca bu maç" için kurulmuş plan varsa o, yoksa kalıcı
- * taktik. Tek maçlık plan kalıcı taktikle aynı dizilişteyse ilk 11, yedekler, kaptan ve duran top oyuncuları
- * kalıcı taktikten alınır (plan kurulduktan sonra yapılan kadro değişiklikleri geçerli kalsın); diziliş farklıysa
- * ve tek maçlık planın kadrosu artık geçerli değilse plan yok sayılır.
+ * Taktiğin boş ve geçersiz yerlerini doldurur; `ok` oyuncuların yeri oynamaz. Kullanıcının seçtiği yedekler, kaptan ve
+ * duran top oyuncuları `stays` dediği sürece korunur; kulübede boşalan yerler otomatik seçimle tamamlanır.
  */
-function userTacticFor(state: GameState, club: Club, disc: number): Tactic {
+function refill(tactic: Tactic, squad: readonly Player[], ok: (p: Player) => boolean, stays: (id: number) => boolean, limit: number): void {
+  const chosen = tactic.bench;
+  const takers = [tactic.pens, tactic.freeKicks, tactic.corners, tactic.captain];
+  pickLineup(tactic, squad, ok, limit, true);
+  const taken = new Set<number>();
+  for (const slot of tactic.slots) if (slot.player !== null) taken.add(slot.player);
+  const bench: number[] = [];
+  const add = (id: number): void => {
+    if (bench.length >= limit || taken.has(id)) return;
+    taken.add(id);
+    bench.push(id);
+  };
+  const isKeeper = (id: number): boolean => squad.some((p) => p.id === id && p.pos[P.GK]! >= 15);
+  for (const id of chosen) if (stays(id)) add(id);
+  const keeper = bench.some(isKeeper);
+  for (const id of tactic.bench) if (!keeper || !isKeeper(id)) add(id);
+  tactic.bench = bench;
+  const [pens, freeKicks, corners, captain] = takers.map((id) => (id !== null && stays(id) ? id : null)) as [number | null, number | null, number | null, number | null];
+  Object.assign(tactic, { pens, freeKicks, corners, captain });
+}
+
+/**
+ * Taktiğin yalnız bu maçta kullanılacak kopyası: oynayamayanların (sakat, cezalı, izinli, kayıtsız, ayrılmış) yeri ve
+ * yedek kulübesi doldurulur, oynayabilenlerin yeri oynamaz. Verilen taktik değişmez.
+ */
+function fillForMatch(state: GameState, club: Club, base: Tactic, disc: number): Tactic {
+  const next = cloneTactic(base);
+  const squad = squadOf(state, club);
+  const limit = benchFor(state, club, disc);
+  const fit = new Set<number>();
+  for (const p of squad) if (canPlay(state, club, p, disc)) fit.add(p.id);
+  const valid = next.slots.every((s) => s.player !== null && fit.has(s.player)) && next.bench.length > 0 && next.bench.every((id) => fit.has(id));
+  if (!valid) {
+    refill(next, squad, (p) => fit.has(p.id), (id) => fit.has(id), limit);
+    // Oynayabilen 11 kişi yoksa eksik yerler oynayamayanlarla tamamlanır: onlar da kendi yerinde kalır.
+    base.slots.forEach((slot, i) => {
+      if (slot.player === null || fit.has(slot.player)) return;
+      const j = next.slots.findIndex((s) => s.player === slot.player);
+      if (j < 0 || j === i) return;
+      next.slots[j]!.player = next.slots[i]!.player;
+      next.slots[i]!.player = slot.player;
+    });
+  }
+  if (next.bench.length > limit) next.bench.length = limit;
+  return next;
+}
+
+/**
+ * Kullanıcının bu maç için seçtiği taktik (yeni nesne): "yalnızca bu maç" planı varsa o, yoksa kalıcı taktik. Tek maçlık
+ * plan kalıcı taktikle aynı dizilişteyse ilk 11, yedekler, kaptan ve duran top oyuncuları kalıcı taktikten alınır (plan
+ * kurulduktan sonra yapılan kadro değişiklikleri geçerli kalsın); yapısı bozuk tek maçlık plan yok sayılır.
+ */
+function chosenTactic(state: GameState, club: Club): Tactic {
   const once = state.user.oneOff;
   const base = club.tactic;
   if (!once) return cloneTactic(base);
@@ -209,12 +259,27 @@ function userTacticFor(state: GameState, club: Club, disc: number): Tactic {
     next.corners = base.corners;
     return next;
   }
-  const ids = new Set(club.squad);
-  const problems = tacticProblems(next, ids, (id) => {
+  const broken = tacticProblems(next).some((p) => p !== 'empty');
+  return broken ? cloneTactic(base) : next;
+}
+
+export type SwapReason = 'injury' | 'suspension' | 'left' | 'other';
+
+/** Kullanıcının seçtiği ilk 11'de bu maçta oynayamayacak oyuncular ve yalnız bu maçlık yerlerine girecekler. */
+export function lineupSwaps(state: GameState, club: Club, disc: number): { out: number; in: number; reason: SwapReason }[] {
+  const base = chosenTactic(state, club);
+  const next = fillForMatch(state, club, base, disc);
+  const playing = new Set(next.slots.map((s) => s.player));
+  const out: { out: number; in: number; reason: SwapReason }[] = [];
+  base.slots.forEach((slot, i) => {
+    const id = slot.player;
+    const sub = next.slots[i]!.player;
+    if (id === null || sub === null || playing.has(id)) return;
     const p = findPlayer(state, id);
-    return p !== undefined && canPlay(state, club, p, disc);
+    const reason = !p || p.clubId !== club.id ? 'left' : p.injury !== null && p.injury.until > state.today ? 'injury' : p.susp[disc]! > 0 ? 'suspension' : 'other';
+    out.push({ out: id, in: sub, reason });
   });
-  return problems.length > 0 ? cloneTactic(base) : next;
+  return out;
 }
 
 /** Hocanın bu rakibe karşı denemeyeceği tepkiler (kullanıcının kulübünde ve menajersiz kulüpte 0). */
@@ -226,20 +291,29 @@ export function setupMatch(state: GameState, fixture: Fixture, verbose: boolean,
   const home = state.clubs[fixture.home]!;
   const away = state.clubs[fixture.away]!;
   const disc = fixtureDisc(state, fixture);
+  // Kullanıcının tarafı: yardımcı hoca orada yalnızca zorunlu işleri yapar, oyun planına dokunmaz (bkz. aiTick).
+  const hands = home.id === state.user.clubId ? 0 : away.id === state.user.clubId ? 1 : -1;
+  const mine = hands < 0 ? null : hands === 0 ? home : away;
+  if (mine) prepareLineup(state, mine, disc, fixture);
+  const own = mine ? fillForMatch(state, mine, chosenTactic(state, mine), disc) : null;
+  // Rakip hoca kullanıcının sahaya çıkacak (sakatların yeri dolmuş) ilk 11'ini görür: kalıcı taktiğin yerine hazırlık
+  // boyunca maçlık kopya durur, sonra kalıcı taktik geri konur. Tek maçlık plan rakibe gösterilmez.
+  const kept = mine ? mine.tactic : null;
+  if (mine) mine.tactic = fillForMatch(state, mine, mine.tactic, disc);
   const pre = preMatchShapes(state, fixture, disc);
-  const shapes = [prepareLineup(state, home, disc, fixture, pre[0]), prepareLineup(state, away, disc, fixture, pre[1])];
+  const prep = (club: Club, choice: ShapeChoice | null) => (club === mine ? null : prepareLineup(state, club, disc, fixture, choice));
+  const shapes = [prep(home, pre[0]), prep(away, pre[1])];
   // YZ menajer o maça özel plan kurar; kullanıcının taktiğine dokunulmaz.
   const homePlan = planMatch(state, home, away, true, fixture, nearContinental(state, home, fixture));
   const awayPlan = planMatch(state, away, home, false, fixture, nearContinental(state, away, fixture));
+  if (mine && kept) mine.tactic = kept;
   // V4.1: yerleşimini bu maç için değiştiren hocanın karar kaydı (ana etken, bakılan yerleşim sayısı).
   [homePlan, awayPlan].forEach((plan, i) => {
     const c = shapes[i];
     if (c && c.why !== SHAPE_WHY.keep) plan.log.push(COACH.planShape, c.why, c.candidates);
   });
   const tieAgg = fixture.cup >= 0 ? tieContext(state, fixture) : null;
-  // Kullanıcının tarafı: yardımcı hoca orada yalnızca zorunlu işleri yapar, oyun planına dokunmaz (bkz. aiTick).
-  const hands = home.id === state.user.clubId ? 0 : away.id === state.user.clubId ? 1 : -1;
-  if (hands >= 0) (hands === 0 ? homePlan : awayPlan).tactic = userTacticFor(state, hands === 0 ? home : away, disc);
+  if (own) (hands === 0 ? homePlan : awayPlan).tactic = own;
   const ms = createMatch({
     fixture: fixture.id,
     seed: state.meta.seed,

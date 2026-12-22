@@ -14,6 +14,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { DEFAULT_PACK, fakeNamePack } from '../../src/engine';
 import { clubKey } from '../../src/engine/datapack/localCalibration';
 import { packKeys } from '../../src/engine/datapack/schema';
+import { closeDecision } from './karar';
 
 const MARK = 'Zq';
 const rev = (text: string): string => [...text].reverse().join('');
@@ -200,6 +201,7 @@ async function dayStep(page: Page): Promise<'match' | 'other'> {
   const before = await page.getByTestId('today').textContent();
   await page.getByTestId('continue').click();
   await expect(page.getByTestId('today')).not.toHaveText(before ?? '', { timeout: 30_000 });
+  await closeDecision(page);
   return 'other';
 }
 
@@ -305,6 +307,8 @@ async function body(page: Page): Promise<void> {
   record('Maç içi (canlı anlatım)', 'oyuncu adları, kulüp kısa adı, anlatım metni', 'e2e', [
     ...leaks(live, names).map((l) => `sızıntı ${l}`), ...(live.includes(MARK) ? [] : ['işaretli ad yok']),
   ]);
+  // Canlı maçta "Hızlı sonuç" ikinci dokunuşla onaylanır.
+  await page.getByTestId('quick-result').click();
   await page.getByTestId('quick-result').click();
   await expect(page.getByTestId('report')).toBeVisible({ timeout: 40_000 });
   const report = await settle(page);
@@ -338,6 +342,7 @@ async function body(page: Page): Promise<void> {
       await expect(page.getByTestId('pre-match')).toBeVisible({ timeout: 30_000 });
       await page.getByTestId('match-start').click();
       await expect(page.getByTestId('live-match')).toBeVisible({ timeout: 30_000 });
+      await page.getByTestId('quick-result').click();
       await page.getByTestId('quick-result').click();
       await expect(page.getByTestId('report')).toBeVisible({ timeout: 40_000 });
       matches++;

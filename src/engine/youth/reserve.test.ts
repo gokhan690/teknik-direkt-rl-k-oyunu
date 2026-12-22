@@ -5,7 +5,8 @@ import type { EngineError } from '../model/errors';
 import { stateProblems } from '../model/integrity';
 import { deserializeGame, serializeGame } from '../save/save';
 import { newGame, playUntilSeason } from '../testkit';
-import { findPlayer } from '../world/lookup';
+import { findPlayer, squadOf } from '../world/lookup';
+import { foreignCount, foreignLimit } from '../transfer/market';
 import { demoteUserToReserve, promoteUserReserve, releaseUserReserve, reserveWages } from './reserve';
 
 function reason(fn: () => unknown): unknown {
@@ -94,6 +95,24 @@ describe('rezerv (kadro dışı) listesi', () => {
     expect(mine.reserve).not.toContain(player);
     expect(stateProblems(g)).toEqual([]);
     expect(reason(() => demoteUserToReserve(g, 999_999))).toBe('noPlayer');
+  });
+
+  it('yabancı sınırı doluyken rezervdeki yabancı A takıma çıkamaz', () => {
+    const g = loaded();
+    const club = g.clubs.find((c) => c.reserve.length > 0 && foreignLimit(g, c) > 0)!;
+    g.user.clubId = club.id;
+    const other = club.nation === 0 ? 1 : 0;
+    club.squad = club.squad.slice(0, BALANCE.transfer.squadMax - 2);
+    squadOf(g, club).forEach((p, i) => (p.nation = i < foreignLimit(g, club) ? other : club.nation));
+    club.loanedOut = [];
+    expect(foreignCount(g, club)).toBe(foreignLimit(g, club));
+    const player = club.reserve[0]!;
+    player.nation = other;
+    expect(reason(() => promoteUserReserve(g, player.id))).toBe('foreignFull');
+    player.nation = club.nation;
+    expect(club.squad).not.toContain(player.id);
+    const id = promoteUserReserve(g, player.id);
+    expect(club.squad).toContain(id);
   });
 
   it('kullanıcı rezervi serbest bırakınca oyuncu havuzunda serbest oyuncu olur', () => {

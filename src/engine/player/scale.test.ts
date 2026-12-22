@@ -6,8 +6,10 @@ import { EngineError } from '../model/errors';
 import { A, ATTR_KEYS, P } from '../model/attrs';
 import type { GameState, Player } from '../model/state';
 import { createGame } from '../sim/newGame';
+import { clubRoleEstimate, idleEstimate } from '../world/packPlayer';
 import { worldRoster } from '../world/worldgen';
 import { runQuery } from '../sim/queries';
+import { ageOn } from '../core/gameDate';
 import { toAttr, toOverall } from '../views/common';
 import { bestPosition, computeCa, positionRating, ratingAt } from './rating';
 import { caToOvr, overallOfAttr, ovrToCa, shownOverall } from './scale';
@@ -38,6 +40,13 @@ const world = start({ nations: [0, 1, 2, 3, 4, 5] });
 const entries = new Map<string, PackSquadPlayer>();
 for (const [entry, key] of packKeys(DEFAULT_PACK)) entries.set(key, entry);
 
+/**
+ * Başlangıç gücü paket puanının ALTINDA kalabilecek tek küme (22 Aralık 2026): gücü kişisel kanıta dayanmayan tahmin olan genç (≤19, yılı
+ * bilinen) ya da kulüp yedeği düzeyini aşan tahmin (`packStartCa`). Gücü ölçülmüş ya da elle doğrulanmış hiçbir oyuncu bu kümeye girmez.
+ */
+const mayStartLower = (p: Player, entry: PackSquadPlayer): boolean =>
+  entry.est !== undefined && (clubRoleEstimate(entry) || idleEstimate(entry, world.season, ageOn(p.birth, world.meta.startDay)));
+
 describe('A3 — güç ölçeği', () => {
   it('dönüşüm doğrusal ve tersinirdir; görünen genel 1–99 aralığındadır', () => {
     expect(ovrToCa(88)).toBe(158);
@@ -55,16 +64,23 @@ describe('A3 — güç ölçeği', () => {
     expect(BALANCE.world.ovrSlope).toBe(2.5);
   });
 
-  it('kayıtlı 5.087 oyuncunun hepsinde görünen genel paket puanına eşittir', () => {
+  it('kayıtlı 5.087 oyuncunun hepsinde görünen genel paket puanına eşittir; yalnız kanıtsız tahminin başlangıcı altında olabilir', () => {
     let n = 0;
     let off = 0;
     let caOff = 0;
+    let lowered = 0;
     for (const p of world.players) {
       if (!p.data) continue;
       const entry = entries.get(p.data.key)!;
       n++;
-      if (shown(p) !== entry.ovr) off++;
-      if (p.ca !== Math.round(ovrToCa(entry.ovr!))) caOff++;
+      const pack = Math.round(ovrToCa(entry.ovr!));
+      if (p.ca < pack && mayStartLower(p, entry)) {
+        lowered++;
+        expect(shown(p), p.data.key).toBeLessThanOrEqual(entry.ovr!);
+      } else {
+        if (shown(p) !== entry.ovr) off++;
+        if (p.ca !== pack) caOff++;
+      }
       expect(p.ca).toBe(Math.round(computeCa(p.attrs, p.pos)));
     }
     // Kulübüne 1 Temmuz 2026'dan sonra gelen ve eski kulübü pakette olmayan oyuncular başlangıçta dünyada değildir (A2);
@@ -79,6 +95,9 @@ describe('A3 — güç ölçeği', () => {
     expect(n).toBeGreaterThan(4900);
     expect(off).toBe(0);
     expect(caOff).toBe(0);
+    // Kural dar kalır: dünyanın %3'ünden azı.
+    expect(lowered).toBeGreaterThan(0);
+    expect(lowered / n).toBeLessThan(0.03);
   });
 
   it('örnek: paket puanı 88 olan forvet kariyerde 88 görünür (eskiden 79)', () => {
@@ -101,7 +120,10 @@ describe('A3 — güç ölçeği', () => {
     const leagues = new Map<number, Set<number>>();
     for (const p of world.players) {
       if (!p.data || p.clubId === null) continue;
-      const ovr = entries.get(p.data.key)!.ovr!;
+      const entry = entries.get(p.data.key)!;
+      const ovr = entry.ovr!;
+      // Başlangıcı kanıtsızlık yüzünden inen oyuncu bu karşılaştırmaya girmez (üstteki test onları ayrıca sınar).
+      if (p.ca < Math.round(ovrToCa(ovr)) && mayStartLower(p, entry)) continue;
       if (!byOvr.has(ovr)) byOvr.set(ovr, new Set());
       byOvr.get(ovr)!.add(p.ca);
       if (!leagues.has(ovr)) leagues.set(ovr, new Set());

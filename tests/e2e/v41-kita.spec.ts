@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { KITA_KUPALARI } from './gomuluAdlar';
+import { closeDecision } from './karar';
 
 /**
  * V4.1 kıta kupası ve takvim ekranları (D11.5), 360×740, normal kullanıcı yolundan: kupa kural sayfası (satır başına
@@ -40,6 +41,7 @@ async function step(page: Page): Promise<'match' | 'season' | 'day'> {
   const before = await page.getByTestId('today').textContent();
   await page.getByTestId('continue').click();
   await expect(page.getByTestId('today')).not.toHaveText(before ?? '', { timeout: 30_000 });
+  await closeDecision(page);
   return 'day';
 }
 

@@ -4,13 +4,38 @@ import { formatShortDate } from '../i18n/format';
 import { cupShort } from '../i18n/cup';
 import { ClubBadge } from './badges';
 
+/** Kullanıcının oynanmış maçtaki sonucu: 3 galibiyet, 1 beraberlik, 0 mağlubiyet (kupada penaltılar belirler). */
+export function resultOf(fixture: FixtureView, userClub: number): 0 | 1 | 3 {
+  const pens = fixture.cup?.pens;
+  const [home, away] = pens && pens.length === 2 ? [pens[0]!, pens[1]!] : [fixture.hg, fixture.ag];
+  if (home === away) return 1;
+  return home > away === (fixture.home.id === userClub) ? 3 : 0;
+}
+
+const RESULT_TONE: Record<number, string> = { 0: 'border-danger text-danger', 1: 'border-muted text-muted', 3: 'border-accent text-accent' };
+
+/** Sonuç harfi (G / B / M): renk tek başına anlam taşımaz. */
+export function ResultMark({ result }: { result: 0 | 1 | 3 }) {
+  const { t } = useTranslation();
+  return (
+    <span
+      className={`inline-flex size-7 shrink-0 items-center justify-center rounded-md border text-[13px] font-bold ${RESULT_TONE[result]}`}
+      role="img"
+      aria-label={t(`form.${result}`)}
+      data-testid="result-mark"
+    >
+      {t(`form.short.${result}`)}
+    </span>
+  );
+}
+
 /** Maç satırı: ev sahibi – skor/tarih – deplasman. Kullanıcının kulübü kalın yazılır. */
 export function FixtureRow({ fixture, userClub, onClick }: { fixture: FixtureView; userClub: number; onClick?: () => void }) {
   const { t } = useTranslation();
   const side = (club: FixtureView['home'], right: boolean) => (
     <span className={`flex min-w-0 flex-1 items-center gap-1.5 ${right ? '' : 'flex-row-reverse'}`}>
       <ClubBadge club={club} size={20} />
-      <span className={`truncate text-[14px] ${club.id === userClub ? 'font-semibold text-accent' : ''}`}>{club.short}</span>
+      <span className={`line-clamp-2 min-w-0 text-[13px] leading-tight break-words ${right ? '' : 'text-right'} ${club.id === userClub ? 'font-semibold text-accent' : ''}`}>{club.short}</span>
     </span>
   );
   const body = (
@@ -45,7 +70,7 @@ export function FixtureRow({ fixture, userClub, onClick }: { fixture: FixtureVie
       {side(fixture.away, true)}
     </>
   );
-  const className = 'flex min-h-12 w-full items-center gap-2 px-3';
+  const className = 'flex min-h-12 w-full items-center gap-2 px-2';
   if (!onClick) {
     return (
       <div className={className} data-testid="fixture-row">
@@ -60,14 +85,14 @@ export function FixtureRow({ fixture, userClub, onClick }: { fixture: FixtureVie
   );
 }
 
-/** Son maçların sonucu: G/B/M noktaları. */
-export function FormDots({ form }: { form: readonly number[] }) {
+/** Son maçların sonucu: G/B/M noktaları (`small`: puan durumu satırına sığan boy). */
+export function FormDots({ form, small = false }: { form: readonly number[]; small?: boolean }) {
   const { t } = useTranslation();
   const tone: Record<number, string> = { 0: 'bg-danger', 1: 'bg-muted', 3: 'bg-accent' };
   return (
-    <span className="inline-flex gap-1">
+    <span className={`inline-flex ${small ? 'gap-0.5' : 'gap-1'}`}>
       {form.map((r, i) => (
-        <span key={i} className={`size-2.5 rounded-full ${tone[r] ?? 'bg-line'}`} role="img" aria-label={t(`form.${r}`)} />
+        <span key={i} className={`${small ? 'size-2' : 'size-2.5'} rounded-full ${tone[r] ?? 'bg-line'}`} role="img" aria-label={t(`form.${r}`)} />
       ))}
     </span>
   );

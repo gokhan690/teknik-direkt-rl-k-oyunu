@@ -73,10 +73,24 @@ export function inboxParams(t: TFunction, item: Pick<InboxItemView, 'params'>, c
   return out;
 }
 
+/** Biten sözleşme uyarısı kulübe değil, doğrudan yenileme listesine götürür. */
+function isExpiringNote(item: { key?: string }): boolean {
+  return item.key === 'inbox.contractsExpiring';
+}
+
+/** Bağlantısı olmayan ama götüreceği ekran belli olan iletiler: anahtar → [düğme metni, ekran]. */
+const PLAIN_TARGET: Record<string, readonly [string, string]> = { 'inbox.windowClosing': ['window', '/game/transfers'] };
+
+/** Gelen kutusu kaydındaki "git" düğmesinin metni. */
+export function inboxGoKey(item: Pick<InboxItemView, 'ref' | 'key'>): string {
+  return `inbox.go.${isExpiringNote(item) ? 'expiring' : (PLAIN_TARGET[item.key]?.[0] ?? item.ref?.t ?? 'club')}`;
+}
+
 /** Gelen kutusu kaydının götürdüğü ekran (yoksa null). */
-export function inboxTarget(item: Pick<InboxItemView, 'ref'>): string | null {
+export function inboxTarget(item: Pick<InboxItemView, 'ref'> & { key?: string }): string | null {
+  if (isExpiringNote(item)) return '/game/expiring';
   const ref = item.ref;
-  if (!ref) return null;
+  if (!ref) return (item.key && PLAIN_TARGET[item.key]?.[1]) || null;
   switch (ref.t) {
     case 'player':
       return `/game/player/${ref.id}`;

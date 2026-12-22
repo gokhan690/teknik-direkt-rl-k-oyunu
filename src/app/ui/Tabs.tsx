@@ -5,10 +5,10 @@ interface TabsProps<T extends string> {
   label: string;
 }
 
-/** Ekran içi sekmeler: sığacak kadar (en çok 4) seçenek, eşit genişlikte; yatay kaydırma yok. */
+/** Ekran içi sekmeler (en çok 5): genişlik ada göre paylaşılır, 4 ve üzerinde yazı 13 px; yatay kaydırma yok. */
 export function Tabs<T extends string>({ value, options, onChange, label }: TabsProps<T>) {
   return (
-    <div role="tablist" aria-label={label} className="flex shrink-0 gap-1 border-b border-line bg-surface px-2">
+    <div role="tablist" aria-label={label} className={`flex shrink-0 border-b border-line bg-surface ${options.length >= 4 ? 'px-1 text-[13px]' : 'gap-1 px-2 text-sm'}`}>
       {options.map((option) => {
         const active = option.value === value;
         return (
@@ -19,7 +19,7 @@ export function Tabs<T extends string>({ value, options, onChange, label }: Tabs
             aria-selected={active}
             onClick={() => onChange(option.value)}
             data-testid={`tab-${option.value}`}
-            className={`relative flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1 px-1 text-sm ${active ? 'font-semibold text-accent' : 'text-muted'}`}
+            className={`relative flex min-h-11 min-w-0 flex-auto items-center justify-center gap-1 px-1 ${active ? 'font-semibold text-accent' : 'text-muted'}`}
           >
             <span className="truncate">{option.label}</span>
             {option.badge !== undefined && option.badge > 0 && (

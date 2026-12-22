@@ -6,6 +6,7 @@ import { formatMoney } from '../i18n/format';
 import { useGame, useQuery } from '../store';
 import { Button } from '../ui/Button';
 import { CheckRow } from '../ui/CheckRow';
+import { ChevronIcon } from '../ui/icons';
 import { COLUMN_SETS, PlayerList, type ColumnSet } from '../ui/PlayerList';
 import { Sheet } from '../ui/Sheet';
 import { Loading } from '../ui/SubHeader';
@@ -53,6 +54,7 @@ export function Squad() {
   const tab: SquadTab = raw === 'tactic' || raw === 'dynamics' || raw === 'training' || raw === 'youth' ? raw : 'players';
   const squad = useQuery('squad', {});
   const catalog = useQuery('catalog');
+  const expiring = useQuery('expiring', {}, tab === 'players');
   const [columns, setColumns] = useState<ColumnSet>('general');
   const [sort, setSort] = useState<Sort>('lineup');
   const [line, setLine] = useState<number>(-1);
@@ -119,6 +121,22 @@ export function Squad() {
               options={COLUMN_SETS.map((value) => ({ value, label: t(`squad.columnSet.${value}`) }))}
             />
           </div>
+          {expiring && expiring.rows.length > 0 && (
+            <button
+              type="button"
+              onClick={() => navigate('/game/expiring')}
+              className="mx-3 mb-2 flex min-h-11 items-center gap-2 rounded-xl border border-warn/50 bg-warn/10 px-3 py-1 text-left active:bg-surface-2"
+              data-testid="squad-expiring"
+            >
+              <span className="min-w-0 flex-1 leading-tight">
+                <span className="block truncate text-[14px] font-semibold">{t('squad.expiring', { count: expiring.rows.length })}</span>
+                {expiring.after < expiring.squad && (
+                  <span className="block truncate text-[12px] text-muted">{t('squad.expiringSub', { squad: expiring.squad, after: expiring.after })}</span>
+                )}
+              </span>
+              <ChevronIcon className="size-5 shrink-0 text-muted" />
+            </button>
+          )}
           <PlayerList
             rows={rows}
             catalog={catalog}

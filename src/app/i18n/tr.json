@@ -194,7 +194,6 @@
     "injured": "{{count}} sakat oyuncu",
     "suspended": "{{count}} cezalı oyuncu",
     "lowCondition": "İlk 11'de {{count}} yorgun oyuncu",
-    "offersWaiting": "Yanıt bekleyen {{count}} teklif",
     "overWageBudget": "Maaşlar bütçeyi aşıyor",
     "tableTitle": "{{comp}} · {{pos}}. sıra",
     "fullTable": "Tümü",
@@ -206,7 +205,11 @@
     "allInbox": "Tümü",
     "unread": "{{count}} okunmamış",
     "markAllRead": "Tümünü okundu say",
-    "empty": "Gelen kutusu boş."
+    "empty": "Gelen kutusu boş.",
+    "decisions": "Kararını bekleyen {{count}} teklif",
+    "expiring": "Sezon sonunda {{count}} sözleşme bitiyor",
+    "windowDays": "Transfer dönemi {{count}} gün sonra kapanıyor",
+    "windowLast": "Transfer dönemi bugün kapanıyor"
   },
   "squad": {
     "players": "Oyuncular",
@@ -252,7 +255,9 @@
     "reservePromote": "A takıma çıkar",
     "reserveFull": "A takım kadrosu dolu",
     "reserveRelease": "Serbest bırak",
-    "reserveDemote": "Rezerve indir"
+    "reserveDemote": "Rezerve indir",
+    "expiring": "Sözleşmesi biten: {{count}} oyuncu",
+    "expiringSub": "Yenilemezsen kadro {{squad}} → {{after}}"
   },
   "cols": {
     "pos": "Mvk",
@@ -805,6 +810,13 @@
       "fit": "{{player}}: «{{habit}}» takım planına uyuyor",
       "misfit": "{{player}}: «{{habit}}» takım planıyla uyuşmuyor",
       "more": "+{{count}} not daha"
+    },
+    "missing": {
+      "injured": "Sakat",
+      "suspended": "Cezalı",
+      "away": "Milli izin",
+      "other": "Oynayamaz",
+      "note": "Şu an oynayamıyor: {{names}}. Maça yetişmezse yerine başkası oynar, ilk 11'deki yeri korunur."
     }
   },
   "problem": {
@@ -879,7 +891,7 @@
     },
     "notForSale": {
       "thin": "Satılık değil: kulübün kadrosu bu satışı kaldırmaz.",
-      "noCover": "Satılık değil: transfer dönemi kapanırken yerine oyuncu bulamaz.",
+      "noCover": "Satılık değil: kulüp bu dönemde bu oyuncuyu bırakmıyor.",
       "academy": "Satılık değil: kulüp kendi yetiştirdiği genç oyuncuyu bırakmıyor."
     },
     "releaseCost": "Fesih bedeli",
@@ -1164,7 +1176,16 @@
         "market": "Piyasa"
       }
     },
-    "fullNameLabel": "Tam adı: {{name}}"
+    "fullNameLabel": "Tam adı: {{name}}",
+    "askShort": "Kulübü istiyor",
+    "demandShort": "Maaş isteği",
+    "untilShort": "Sözleşme sonu",
+    "compareShort": "Kadromla karşılaştır",
+    "compareRoleShort": "Role göre karşılaştır",
+    "loanOut": "Oyuncu kirada; dönmeden teklif yapılamaz.",
+    "known": "Oyuncu bilgin",
+    "clubShort": "Kulübü",
+    "notForSaleShort": "Satılık değil"
   },
   "stat": {
     "apps": "Maç",
@@ -1263,7 +1284,6 @@
     "wageRoom": "Maaş payı",
     "window": "Transfer dönemi",
     "searchPlaceholder": "Oyuncu adı ara",
-    "found": "{{count}} oyuncu bulundu · ilk {{shown}} gösteriliyor",
     "windowClosedShort": "dönem kapalı",
     "noResults": "Bu aramaya uyan oyuncu yok.",
     "filterTitle": "Arama filtresi",
@@ -1368,7 +1388,24 @@
       }
     },
     "askLine": "Kulübün açılış talebi: {{fee}}",
-    "whyLabel": "Gerekçe:"
+    "whyLabel": "Gerekçe:",
+    "step": {
+      "fee": "Bonservis",
+      "contract": "Sözleşme",
+      "sign": "İmza",
+      "label": "Transferin adımı"
+    },
+    "next": {
+      "incoming": "Sıra sende: teklife yanıt ver.",
+      "pending": "Yarın yanıt verirler.",
+      "countered": "Sıra sende: karşı teklife karar ver.",
+      "agreed": "Sıra sende: oyuncuyla sözleşmede anlaş.",
+      "report": "Sıra sende: sağlık raporuna karar ver."
+    },
+    "affordableChip": "Bütçeme uygun",
+    "foundShort": "{{count}} oyuncu · ilk {{shown}}",
+    "potLine": "★{{pot}}",
+    "potLabel": "Potansiyel {{pot}} yıldız"
   },
   "offerStatus": {
     "in": {
@@ -1492,7 +1529,12 @@
   "form": {
     "0": "Mağlubiyet",
     "1": "Beraberlik",
-    "3": "Galibiyet"
+    "3": "Galibiyet",
+    "short": {
+      "0": "M",
+      "1": "B",
+      "3": "G"
+    }
   },
   "clubInfo": {
     "sections": "Kulüp bölümleri",
@@ -1752,7 +1794,7 @@
     "start": "Maçı başlat",
     "pause": "Duraklat",
     "resume": "Devam ettir",
-    "secondHalf": "İkinci yarıyı başlat",
+    "secondHalf": "2. yarıya geç",
     "finish": "Maçı bitir",
     "aboutToStart": "Başlamak üzere",
     "halfTime": "Devre arası",
@@ -1763,10 +1805,10 @@
     "tab": {
       "feed": "Anlatım",
       "stats": "İstatistik",
-      "lineup": "Kadro",
-      "diag": "Teşhis"
+      "lineup": "Değişiklik",
+      "diag": "Teşhis",
+      "break": "Özet"
     },
-    "onPitch": "Sahadakiler",
     "subsLeft": "{{count}} değişiklik hakkı",
     "subHint": "Oyuncu değiştirmek için sahadaki oyuncuya dokun.",
     "subFor": "{{name}} yerine",
@@ -1776,12 +1818,40 @@
     "injured": "Sakat",
     "pitchLabel": "Saha görünümü: {{home}} soldan sağa, {{away}} sağdan sola hücum ediyor",
     "rival": "Rakip hoca: {{name}}",
-    "extraStart": "Uzatmayı başlat",
-    "extraSecond": "Uzatmanın ikinci devresini başlat",
+    "extraStart": "Uzatmaya geç",
+    "extraSecond": "Uzatma 2. yarı",
     "normalEnd": "Normal süre bitti",
     "extraBreak": "Uzatma devre arası",
     "toPens": "Penaltılara gidiliyor",
-    "afterExtra": "Uzatma sonunda bitti"
+    "afterExtra": "Uzatma sonunda bitti",
+    "penMark": "(P)",
+    "ownMark": "(k.k.)",
+    "goalBanner": "GOL! {{minute}} {{name}}",
+    "quickConfirm": "Emin misin? Sona atla",
+    "paused": "Durdu",
+    "pausedHint": "Maç durdu. Sürdürmek için alttaki “Devam ettir”e dokun.",
+    "feedLabel": "Anlatım",
+    "feedMode": {
+      "key": "Önemli anlar",
+      "all": "Tümü"
+    },
+    "planFold": "Plan ve diziliş",
+    "coverPending": "Boş bölge için seçim bekliyor",
+    "tired": "Yorgun: {{list}}",
+    "booked": "Sarı kartlı: {{list}}",
+    "hurt": "Sakat: {{list}}",
+    "more": "{{list}} +{{count}}",
+    "toSubs": "Oyuncu değiştir",
+    "vacantTitle": "{{name}} sakatlanıp çıktı, yeri boş.",
+    "vacantFill": "Yerine oyuncu sok",
+    "swap": {
+      "injury": "{{out}} sakat, yerine {{in}} oynuyor.",
+      "suspension": "{{out}} cezalı, yerine {{in}} oynuyor.",
+      "left": "{{out}} ayrıldı, yerine {{in}} oynuyor.",
+      "other": "{{out}} oynayamıyor, yerine {{in}} oynuyor."
+    },
+    "swapFix": "Taktiği aç",
+    "vacantUnknown": "Sakatlanan oyuncunun yeri boş."
   },
   "matchStat": {
     "possession": "Topla oynama",
@@ -1827,7 +1897,8 @@
       "scored": "Gol",
       "missed": "Kaçtı",
       "note": "Atışları maçı bitiren oyuncular kullandı. Atış skoru maçın normal skoruna eklenmez."
-    }
+    },
+    "rotation": "Rotasyonun sonucu"
   },
   "season": {
     "title": "Sezon özeti",
@@ -2214,7 +2285,9 @@
       "cup": "Kupaya git",
       "board": "Yönetime git",
       "staff": "Personele git",
-      "intl": "Milli takımlara git"
+      "intl": "Milli takımlara git",
+      "expiring": "Sözleşme listesini aç",
+      "window": "Transferleri aç"
     },
     "welcome": {
       "title": "{{club}} kulübüne hoş geldin",
@@ -2233,11 +2306,11 @@
       "body": "{{club}}, {{player}} için toplam {{fee}} teklif etti. Teklifler ekranından kabul edebilir, karşı teklif verebilir ya da reddedebilirsin."
     },
     "offerAccepted": {
-      "title": "Teklif kabul edildi",
+      "title": "{{player}}: teklifin kabul edildi",
       "body": "{{club}}, {{player}} için yaptığın {{fee}} teklifi kabul etti. Şimdi oyuncuyla sözleşmede anlaşman gerekiyor."
     },
     "offerCountered": {
-      "title": "Karşı teklif geldi",
+      "title": "{{player}}: karşı teklif geldi",
       "body": "{{club}}, {{player}} için toplam {{fee}} istiyor. Karşı teklifi kabul edebilir, şartları değiştirebilir ya da teklifini geri çekebilirsin."
     },
     "offerRejected": {
@@ -2353,7 +2426,7 @@
       "body": "{{player}}, sözleşmesi bitince {{club}} kulübüne geçmek üzere ön anlaşma imzaladı. Sezon sonunda bedelsiz ayrılacak."
     },
     "loanCountered": {
-      "title": "Kiralama için karşı teklif",
+      "title": "{{player}}: kiralamaya karşı teklif",
       "body": "{{club}}, {{player}} için maaşın %{{share}} kadarını ödemeni istiyor. Teklifler ekranından yanıtlayabilirsin."
     },
     "loanOfferReceived": {
@@ -2569,7 +2642,7 @@
       "body": "{{club}}, {{player}} için yaptığın teklifi reddetti: yerine oynatacak oyuncusu yok ve dönemin bitmesine {{days}} gün kaldığı için yenisini alamaz."
     },
     "offerCounteredNoCover": {
-      "title": "Karşı teklif geldi",
+      "title": "{{player}}: karşı teklif geldi",
       "body": "{{club}}, {{player}} için toplam {{fee}} istiyor. Yedeği hazır olmadığı için bedeli yüksek tutuyor."
     },
     "pledgePostponed": {
@@ -2651,6 +2724,14 @@
     "relegationClause": {
       "title": "Düşme maddeleri işledi",
       "body": "Kulüp alt lige düştü: {{count}} sözleşmede küme düşme maddesi işledi, haftalık maaş yükü {{amount}} azaldı."
+    },
+    "windowClosing": {
+      "title": "Transfer dönemi kapanmak üzere",
+      "body": "{{window}} dönemi {{date}} günü kapanıyor. Alım, satış ve kiralama işlerini o güne kadar tamamla; sonra yalnız serbest oyuncu katılabilir."
+    },
+    "offerRejectedStar": {
+      "title": "Teklif reddedildi",
+      "body": "{{club}}, {{player}} için yaptığın teklifi reddetti: kış döneminde en iyi oyuncularını satmıyor."
     }
   },
   "error": {
@@ -2757,7 +2838,8 @@
       "adjustTooMany": "Kulüp ayarı dosyasında çok fazla oyuncu var.",
       "moves": "Kalibrasyon katmanındaki tarihli işlemler dizisi geçersiz.",
       "movesTooMany": "Kalibrasyon katmanında çok fazla tarihli işlem var.",
-      "sure": "Kalibrasyon katmanındaki oynama süresi kaydı geçersiz."
+      "sure": "Kalibrasyon katmanındaki oynama süresi kaydı geçersiz.",
+      "births": "Kalibrasyon katmanındaki doğum tarihleri geçersiz."
     },
     "pack": {
       "invalid": "Veri paketi geçersiz ({{path}})."
@@ -2815,7 +2897,11 @@
     "lineSellOn": "%{{share}} satış payı",
     "lineBonus": "{{value}} maç bonusu",
     "lineLoan": "{{fee}} bedel · maaşın %{{share}} kadarı",
-    "lineOption": "opsiyon {{value}}"
+    "lineOption": "opsiyon {{value}}",
+    "extras": "Ek şartlar (taksit, satış payı, bonus)",
+    "sumAsk": "Kulüp istiyor",
+    "sumGive": "Sen veriyorsun",
+    "sumLeft": "Kalan bütçe"
   },
   "offerKind": {
     "transfer": "Bonservis",
@@ -2904,7 +2990,8 @@
     "promote": "A takıma çıkar",
     "tooYoung": "A takım için çok genç",
     "squadFull": "A takım kadrosu dolu",
-    "release": "Altyapıdan gönder"
+    "release": "Altyapıdan gönder",
+    "foreignFull": "Yabancı sınırı dolu"
   },
   "scout": {
     "known": "Oyuncu hakkındaki bilgin",
@@ -3848,11 +3935,6 @@
     }
   },
   "teamTalk": {
-    "open": {
-      "pre": "Maç önü konuşması",
-      "half": "Devre arası konuşması",
-      "post": "Maç sonu konuşması"
-    },
     "title": {
       "pre": "Maç önü konuşması",
       "half": "Devre arası konuşması",
@@ -4402,6 +4484,15 @@
         }
       },
       "coachFull": "Tam adı: {{name}}"
+    },
+    "open": "Maç hazırlığı",
+    "summary": {
+      "rival": "Rakip {{formation}}",
+      "rivalUnknown": "Rakip analizi",
+      "leg": "Rövanş",
+      "travel": "Yolculuk",
+      "rotation": "Rotasyon kararı",
+      "payoff": "Rotasyonun sonucu"
     }
   },
   "cover": {
@@ -4901,5 +4992,57 @@
       "refused": "Satıcı yeni yapıyı kabul etmedi; {{name}} için anlaşılan şartlar geçerli.",
       "withdrawn": "{{name}} transferinden vazgeçtin; para el değiştirmedi."
     }
+  },
+  "expiring": {
+    "title": "Biten sözleşmeler",
+    "summary": "Hiçbirini yenilemezsen kadro {{squad}} → {{after}}",
+    "hint": "Yenilemediğin oyuncu sözleşmesi bitince bedelsiz ayrılır. Hiçbir sözleşme kendiliğinden yenilenmez.",
+    "empty": "Bu sezon biten sözleşme yok.",
+    "about": "{{age}} yaş · {{role}} · kadroda {{rank}}. sırada",
+    "wage": "Maaş → istediği",
+    "wageStep": "{{wage}} → {{demand}} / hafta",
+    "renew": "Yenile",
+    "option": "+{{count}} yıl uzat",
+    "release": "Bırak",
+    "chip": {
+      "leaving": "Ayrılıyor",
+      "cooldown": "Görüşme koptu",
+      "loaned": "Kirada"
+    },
+    "note": {
+      "leaving": "Başka kulüple ön anlaşma imzaladı; yenilenemez.",
+      "cooldown": "Bir süre yeni teklif dinlemez.",
+      "loaned": "Kiradayken görüşme yapılamaz; sözleşmesi bitince ayrılır."
+    },
+    "wait": "Yenilemezsen {{date}} tarihinde bedelsiz ayrılır. Bir şey yapman gerekmez.",
+    "waitButton": "Tamam",
+    "releaseHint": "Hemen göndermek istersen {{cost}} fesih bedeli ödersin. Geri alınamaz.",
+    "releaseNow": "Şimdi gönder ({{cost}})",
+    "renewed": "{{name}}: sözleşme yenilendi.",
+    "released": "{{name}} serbest bırakıldı.",
+    "optionUsed": "{{name}}: sözleşme {{count}} yıl uzadı.",
+    "aboutLoaned": "{{age}} yaş · {{role}}"
+  },
+  "decision": {
+    "offer": "Teklif",
+    "loanFee": "Kiralama bedeli",
+    "value": "Piyasa değeri",
+    "ratio": "Değerine oranı",
+    "percent": "%{{pct}}",
+    "wageShare": "Maaş payı",
+    "confirmTransfer": "{{club}}, {{name}} için toplam {{fee}} ödeyecek. Oyuncu kadrondan ayrılır.",
+    "confirmLoan": "{{name}}, {{club}} kulübüne kiralık gidecek.",
+    "confirmYes": "Evet, kabul et",
+    "back": "Vazgeç",
+    "later": "Sonra karar ver",
+    "more": "Sırada {{count}} teklif daha var.",
+    "accepted": "{{name}} için teklif kabul edildi.",
+    "fellThrough": "{{name}} için anlaşma olmadı: alıcı çekildi. Nedeni gelen kutusunda.",
+    "waiting": "Karar bekleyen",
+    "info": "Bilgi",
+    "none": "Kararını bekleyen iş yok.",
+    "theyGive": "Onlar veriyor",
+    "youAsk": "Sen istiyorsun",
+    "toOffer": "Teklife dön"
   }
 }

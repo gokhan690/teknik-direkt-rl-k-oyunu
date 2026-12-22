@@ -6,6 +6,7 @@ import type { LegBrief, PayoffGroup, RivalCoachView, RotationRowView, RotationVi
 import { formatDate, formatRating } from '../i18n/format';
 import { useGame, useQuery } from '../store';
 import { Button } from './Button';
+import { ChevronIcon } from './icons';
 import { planName } from './planText';
 import { RivalAnalysisButton } from './RivalAnalysis';
 import { SectionTitle } from './SubHeader';
@@ -370,17 +371,48 @@ function RivalCoachCard({ rival }: { rival: RivalCoachView }) {
   );
 }
 
-/** Ana sayfadaki maç öncesi karar kartları (koşulu yoksa hiçbir şey çizmez). */
+/**
+ * Ana sayfadaki maç hazırlığı: kapalıyken tek satır (içinde neler olduğu yazılı), dokununca karar kartları açılır.
+ * Koşulu yoksa hiçbir şey çizmez.
+ */
 export function MatchBrief() {
+  const { t } = useTranslation();
   const brief = useQuery('brief');
+  const catalog = useQuery('catalog');
+  const [open, setOpen] = useState(false);
   if (!brief || (!brief.leg && !brief.rotation && !brief.payoff && !brief.travel && !brief.rival)) return null;
+  const formation = brief.rival && brief.rival.formation >= 0 ? (catalog?.formations[brief.rival.formation]?.key ?? '') : '';
+  const parts = [
+    brief.rotation && t('brief.summary.rotation'),
+    brief.leg && t('brief.summary.leg'),
+    brief.rival && (formation ? t('brief.summary.rival', { formation }) : t('brief.summary.rivalUnknown')),
+    brief.travel && t('brief.summary.travel'),
+    brief.payoff && t('brief.summary.payoff'),
+  ].filter(Boolean);
   return (
-    <>
-      {brief.payoff && <PayoffCard />}
-      {brief.leg && <LegCard leg={brief.leg} />}
-      {brief.rival && <RivalCoachCard rival={brief.rival} />}
-      {brief.travel && <TravelCard travel={brief.travel} />}
-      {brief.rotation && <RotationCard rotation={brief.rotation} />}
-    </>
+    <section className="flex flex-col gap-4">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-line bg-surface px-3 py-1.5 text-left active:bg-surface-2"
+        data-testid="brief-open"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block text-[15px] font-medium">{t('brief.open')}</span>
+          <span className="block text-[12px] leading-snug text-muted">{parts.join(' · ')}</span>
+        </span>
+        <ChevronIcon className={`size-4 shrink-0 text-muted transition-transform ${open ? '-rotate-90' : 'rotate-90'}`} />
+      </button>
+      {open && (
+        <>
+          {brief.payoff && <PayoffCard />}
+          {brief.leg && <LegCard leg={brief.leg} />}
+          {brief.rival && <RivalCoachCard rival={brief.rival} />}
+          {brief.travel && <TravelCard travel={brief.travel} />}
+          {brief.rotation && <RotationCard rotation={brief.rotation} />}
+        </>
+      )}
+    </section>
   );
 }

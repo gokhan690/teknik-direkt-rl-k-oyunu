@@ -95,6 +95,7 @@ export type {
 } from './views/comp';
 export type { DataInfoView, DataSourceRef, PlayerBioView, PlayerDataView } from './views/data';
 export type { HomeView, InboxItemView, ShellView } from './views/home';
+export type { ExpiringRow, ExpiringView } from './views/expiring';
 export type { MatchPlayerView, MatchView, ReportView } from './views/matchView';
 export type {
   ChangeView, ClaimView, CoverMoveView, DiagnosisView, EntryView, FlankView, SetPieceView, SpanView,

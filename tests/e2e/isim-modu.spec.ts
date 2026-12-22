@@ -7,6 +7,7 @@
 
 import { expect, test, type Page } from '@playwright/test';
 import { DEFAULT_PACK, fakeNamePack } from '../../src/engine';
+import { closeDecision } from './karar';
 
 const MARK = 'Zz';
 
@@ -96,6 +97,7 @@ test('isim modu: uydurma paket yükle → gerçek kip her ekranda → kurgusala 
     if (label !== 'Devam et') { await button.click(); continue; }
     await page.getByTestId('continue').click();
     await expect(page.getByTestId('today')).not.toHaveText(before ?? '', { timeout: 30_000 });
+    await closeDecision(page);
   }
   await page.getByTestId('quick-result').click();
   await expect(page.getByTestId('report')).toBeVisible({ timeout: 30_000 });

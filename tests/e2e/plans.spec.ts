@@ -5,6 +5,7 @@
  */
 
 import { expect, test, type Page } from '@playwright/test';
+import { closeDecision } from './karar';
 
 const SHOTS = process.env.E2E_SCREENSHOT_DIR;
 
@@ -46,6 +47,7 @@ async function toFirstMatch(page: Page): Promise<void> {
     const before = await page.getByTestId('today').textContent();
     await page.getByTestId('continue').click();
     await expect(page.getByTestId('today')).not.toHaveText(before ?? '', { timeout: 30_000 });
+    await closeDecision(page);
   }
   throw new Error('maç gününe ulaşılamadı');
 }
@@ -185,6 +187,7 @@ test('canlı maç: tek maçlık plan, tek dokunuşla plan, diziliş değişikli�
 
   // Duraklatılmışken tek dokunuşla Atak: değişen görevler ve dakika görünür.
   await page.getByTestId('tab-lineup').click();
+  await page.getByTestId('plan-fold').click();
   await expect(page.getByTestId('live-plan-status')).toContainText('Rölanti');
   await page.getByTestId('live-plan-option').nth(1).click();
   await expect(page.getByTestId('live-plan-status')).toContainText('Atak');
@@ -217,6 +220,7 @@ test('canlı maç: tek maçlık plan, tek dokunuşla plan, diziliş değişikli�
 
   // Rapor: maça çıkılan plan ve değişikliklerin dakikası.
   await expect(page.getByTestId('report')).toBeVisible();
+  await page.getByTestId('fold-plans').click();
   const changes = page.getByTestId('report-plan-changes');
   await expect(changes).toContainText('Başlangıç');
   await expect(changes).toContainText('Rölanti');

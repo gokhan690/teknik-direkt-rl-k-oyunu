@@ -15,25 +15,23 @@ interface Column {
   cell: (row: PlayerRow) => ReactNode;
 }
 
-function usePlayerColumns(set: ColumnSet): Column[] {
+/** Potansiyel, yarım yıldızdan beşlik ölçekte; az tanınan oyuncuda aralık. */
+function potText(row: PlayerRow): string {
+  return row.potHi > row.pot ? `${formatNumber(row.pot / 2)}–${formatNumber(row.potHi / 2)}` : formatNumber(row.pot / 2, 1);
+}
+
+/** `market`: transfer listelerinde genel sütunlar yaş · değer · güç olur; potansiyel adın altına iner. */
+function usePlayerColumns(set: ColumnSet, market: boolean): Column[] {
   const { t } = useTranslation();
   const pct = (value: number) => <span className={`tabular-nums ${pctClass(value)}`}>{value}</span>;
   const num = (value: number) => <span className="tabular-nums">{value}</span>;
   switch (set) {
     case 'general':
       return [
-        { key: 'age', width: 'w-9', cell: (r) => num(r.age) },
-        {
-          key: 'pot',
-          width: 'w-11',
-          cell: (r) => (
-            <span className="text-warn tabular-nums">
-              {r.potHi > r.pot
-                ? `${formatNumber((r.pot / 2))}–${formatNumber((r.potHi / 2))}`
-                : formatNumber(r.pot / 2, 1)}
-            </span>
-          ),
-        },
+        { key: 'age', width: market ? 'w-7' : 'w-9', cell: (r) => num(r.age) },
+        market
+          ? { key: 'value', width: 'w-16', cell: (r) => <span className="whitespace-nowrap tabular-nums">{formatMoney(t, r.value)}</span> }
+          : { key: 'pot', width: 'w-11', cell: (r) => <span className="text-warn tabular-nums">{potText(r)}</span> },
         { key: 'ovr', width: 'w-12', cell: (r) => <OvrBadge value={r.ovr} hi={r.ovrHi} /> },
       ];
     case 'status':
@@ -72,7 +70,7 @@ interface PlayerListProps {
 /** Oyuncu listesi: mevki · ad · seçili sütun setinin üç sütunu. Satıra dokununca detay açılır. */
 export function PlayerList({ rows, catalog, columns, onSelect, showClub = false, showLineup = false, empty }: PlayerListProps) {
   const { t } = useTranslation();
-  const cols = usePlayerColumns(columns);
+  const cols = usePlayerColumns(columns, showClub);
   if (rows.length === 0) return <p className="px-4 py-8 text-center text-muted">{empty}</p>;
   return (
     <div data-testid="player-list">
@@ -101,7 +99,7 @@ export function PlayerList({ rows, catalog, columns, onSelect, showClub = false,
                   <span className="block truncate text-[15px]">
                     <ShortName first={row.first} last={row.last} />
                   </span>
-                  <span className="flex min-h-4 items-center gap-1 overflow-hidden text-[11px] text-muted">
+                  <span className={`flex min-h-4 items-center gap-x-1 overflow-hidden text-[11px] text-muted ${showClub ? 'flex-wrap' : ''}`}>
                     {showLineup && row.lineup === 0 && <Chip tone="accent">{t('squad.xi')}</Chip>}
                     {showLineup && row.lineup === 1 && <Chip>{t('squad.bench')}</Chip>}
                     {row.injury && <Chip tone="danger">{t('player.injuredDays', { count: row.injury.days })}</Chip>}
@@ -109,6 +107,12 @@ export function PlayerList({ rows, catalog, columns, onSelect, showClub = false,
                     {row.susp > 0 && <Chip tone="warn">{t('player.suspended', { count: row.susp })}</Chip>}
                     {row.listed && <Chip tone="warn">{t('player.listed')}</Chip>}
                     {showClub && <span className="truncate">{row.club ? row.club.short : t('player.freeAgent')}</span>}
+                    {showClub && columns === 'general' && (
+                      <span className="shrink-0 text-warn tabular-nums">
+                        <span aria-hidden="true">{t('transfers.potLine', { pot: potText(row) })}</span>
+                        <span className="sr-only">{t('transfers.potLabel', { pot: potText(row) })}</span>
+                      </span>
+                    )}
                   </span>
                 </span>
                 {cols.map((c) => (

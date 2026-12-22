@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { closeDecision } from './karar';
 
 /**
  * V4 kabul zinciri, tek kariyerde ve normal kullanıcı yolundan (360×740):
@@ -45,6 +46,7 @@ async function nextDay(page: Page): Promise<boolean> {
   const before = await page.getByTestId('today').textContent();
   await page.getByTestId('continue').click();
   await expect(page.getByTestId('today')).not.toHaveText(before ?? '', { timeout: 30_000 });
+  await closeDecision(page);
   return true;
 }
 
@@ -94,8 +96,8 @@ test('V4 zinciri: kariyer → gözlem → teklif → sözleşme → tescil → i
     await page.getByTestId('filter-origin').getByRole('radio', { name: 'Yerli' }).click();
     await page.getByTestId('only-affordable').check();
     await page.getByRole('button', { name: 'Uygula' }).click();
-    // Arama Worker'da yürür: satırlar sayılmadan önce sonuç satırı ("… oyuncu bulundu") beklenir.
-    await expect(page.getByText(/oyuncu bulundu/)).toBeVisible({ timeout: 30_000 });
+    // Arama Worker'da yürür: satırlar sayılmadan önce sonuç sayısı beklenir.
+    await expect(page.getByTestId('search-count')).toBeVisible({ timeout: 30_000 });
   };
   const negative = (text: string | null) => /[−-]\s*\d/.test(text ?? '');
   let playerUrl = '';
@@ -142,9 +144,19 @@ test('V4 zinciri: kariyer → gözlem → teklif → sözleşme → tescil → i
     await expect(desk.getByTestId('desk-ask')).toBeVisible();
     await expect(desk.getByTestId('desk-calendar-row').first()).toBeVisible();
     await expect(desk.getByTestId('desk-budget-left')).toBeVisible();
+    // Masa Worker'da hesaplanır: kalan bütçe ancak takvimdeki peşinat formdakine eşitlenince okunur.
+    const settled = async (): Promise<void> => {
+      const fee = ((await page.getByTestId('offer-fee').textContent()) ?? '').trim();
+      await expect(desk.getByTestId('desk-calendar-row').first()).toContainText(fee);
+    };
     for (let i = 0; i < raise; i++) await page.getByTestId('offer-fee-plus').click();
-    // Paket bütçeyi aşarsa (kalan bütçe eksi) peşinat geri alınır.
-    for (let i = 0; i < raise && negative(await desk.getByTestId('desk-budget-left').textContent()); i++) await page.getByTestId('offer-fee-minus').click();
+    await settled();
+    // Paket bütçeyi aşarsa (kalan bütçe eksi) peşinat geri alınır. Adımlar yuvarlak tutara oturur (6,7 → 7,0 → 7,2; geri 7,0 → 6,8 → 6,6):
+    // dönüş birkaç adım uzun sürebilir.
+    for (let i = 0; i < raise + 3 && negative(await desk.getByTestId('desk-budget-left').textContent()); i++) {
+      await page.getByTestId('offer-fee-minus').click();
+      await settled();
+    }
     await noOverflow(page, 'teklif · transfer masası');
     await page.getByTestId('offer-submit').click();
     await expect(page).toHaveURL(/tab=offers/);

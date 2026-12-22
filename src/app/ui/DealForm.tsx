@@ -1,12 +1,35 @@
-import { useState, type ReactNode } from 'react';
+import { createContext, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DealTerms } from '../../engine';
 import { formatMoney } from '../i18n/format';
 import { Button } from './Button';
+import { ChevronIcon } from './icons';
 import { MoneyInput, niceStep } from './MoneyInput';
 import { Segment } from './Tabs';
 
+/**
+ * Alt sayfanın altına yapışan düğme şeridi. Sayfanın alt iç boşluğunu da kaplar (negatif pay): kaydırılan içerik düğmenin
+ * altından görünmez. Şerit formun son öğesi olmalıdır.
+ */
+export const STICKY_FOOT =
+  'sticky -bottom-[calc(1rem+env(safe-area-inset-bottom))] -mb-[calc(1rem+env(safe-area-inset-bottom))] z-10 -mx-4 border-t border-line bg-surface px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))]';
+
 export type DealKind = 'transfer' | 'loan';
+
+/** Transfer masasının forma bildirdiği iki sayı: kulübün talebi ve bu paketten sonra kalan bütçe. */
+export interface DealSummary {
+  ask: number;
+  left: number;
+}
+export const DealSummaryContext = createContext<((summary: DealSummary) => void) | null>(null);
+
+/** Formun üstünde sabit duran sayılardan biri. */
+export interface DealFact {
+  key: string;
+  label: string;
+  value: string;
+  tone?: string;
+}
 
 interface DealFormProps {
   kind: DealKind;
@@ -14,6 +37,10 @@ interface DealFormProps {
   /** Oyuncunun piyasa değeri (adımlar ve ipucu için). */
   value: number;
   hint?: string;
+  /** Üstteki üç sayının yerine geçer (gelen teklife karşı teklifte: onların teklifi, isteğimiz, değer). */
+  facts?: (terms: DealTerms) => DealFact[];
+  /** Kulübün şimdi istediği toplam (karşı teklif geldiyse); verilmezse masadaki açılış talebi yazılır. */
+  ask?: number;
   submitLabel: string;
   onSubmit: (terms: DealTerms) => void;
   /**
@@ -46,21 +73,64 @@ export function DealLine({ terms, kind }: { terms: DealTerms; kind: string }) {
 }
 
 /** Bonservis ya da kiralama şartları: peşinat, taksit, sonraki satış payı, maç bonusu / maaş payı, opsiyon. */
-export function DealForm({ kind, initial, value, hint, submitLabel, onSubmit, footer }: DealFormProps) {
+export function DealForm({ kind, initial, value, hint, facts, ask, submitLabel, onSubmit, footer }: DealFormProps) {
   const { t } = useTranslation();
   const [terms, setTerms] = useState<DealTerms>(initial);
   const [blocked, setBlocked] = useState<string | null>(null);
+  const [summary, setSummary] = useState<DealSummary | null>(null);
+  const [extras, setExtras] = useState(initial.later > 0 || initial.sellOn > 0 || initial.bonus > 0);
   const step = niceStep(Math.max(value, initial.fee));
   const set = (patch: Partial<DealTerms>) => setTerms((current) => ({ ...current, ...patch }));
   // Taksit tutarı varsa süre de olmalı (ve tersi).
   const setLater = (later: number) => set({ later, months: later > 0 ? terms.months || 12 : 0 });
 
+  const money = (amount: number) => formatMoney(t, amount);
+  const top: DealFact[] | null = facts
+    ? facts(terms)
+    : kind === 'transfer' && footer
+      ? [
+        { key: 'ask', label: t('deal.sumAsk'), value: ask !== undefined ? money(ask) : summary ? money(summary.ask) : '…' },
+        { key: 'give', label: t('deal.sumGive'), value: money(terms.fee + terms.later) },
+        { key: 'left', label: t('deal.sumLeft'), value: summary ? money(summary.left) : '…', tone: summary && summary.left < 0 ? 'text-danger' : '' },
+      ]
+      : null;
+
   return (
-    <div className="flex flex-col gap-4 pb-2">
+    <div className="flex flex-col gap-4">
+      {top && (
+        // Alt sayfanın 52 px'lik başlığının altında sabit kalır: şartlar değişirken üç sayı hep görünür.
+        <div className="sticky top-[52px] z-10 -mx-4 grid grid-cols-3 gap-1.5 bg-surface px-4 py-1.5" data-testid="deal-summary">
+          {top.map((fact) => (
+            <div key={fact.key} className="min-w-0 rounded-lg bg-surface-2 px-1 py-1.5 text-center">
+              <p className={`truncate text-[15px] font-semibold tabular-nums ${fact.tone ?? ''}`} data-testid={`deal-${fact.key}`}>{fact.value}</p>
+              <p className="truncate text-[11px] text-muted">{fact.label}</p>
+            </div>
+          ))}
+        </div>
+      )}
       {hint !== undefined && <p className="text-sm text-muted">{hint}</p>}
       {kind === 'transfer' ? (
         <>
           <MoneyInput label={t('deal.fee')} value={terms.fee} onChange={(fee) => set({ fee })} step={step} testId="offer-fee" />
+          <div className="-my-1">
+            <button
+              type="button"
+              className="flex min-h-11 w-full items-center gap-2 text-left text-[14px] text-accent"
+              onClick={() => setExtras(!extras)}
+              aria-expanded={extras}
+              data-testid="offer-extras"
+            >
+              <span className="min-w-0 flex-1">{t('deal.extras')}</span>
+              <ChevronIcon className={`size-4 shrink-0 transition-transform ${extras ? '-rotate-90' : 'rotate-90'}`} />
+            </button>
+            {!extras && terms.later + terms.sellOn + terms.bonus > 0 && (
+              <p className="pb-1 text-[13px] text-muted">
+                <DealLine terms={terms} kind={kind} />
+              </p>
+            )}
+          </div>
+          {extras && (
+            <>
           <MoneyInput label={t('deal.later')} value={terms.later} onChange={setLater} step={step} testId="offer-later" />
           {terms.later > 0 && (
             <div>
@@ -83,7 +153,9 @@ export function DealForm({ kind, initial, value, hint, submitLabel, onSubmit, fo
             />
           </div>
           <MoneyInput label={t('deal.bonus')} value={terms.bonus} onChange={(bonus) => set({ bonus })} step={step} />
-          <p className="text-[13px] text-muted">{t('deal.total', { total: formatMoney(t, terms.fee + terms.later) })}</p>
+            </>
+          )}
+          {!top && <p className="text-[13px] text-muted">{t('deal.total', { total: formatMoney(t, terms.fee + terms.later) })}</p>}
         </>
       ) : (
         <>
@@ -100,15 +172,18 @@ export function DealForm({ kind, initial, value, hint, submitLabel, onSubmit, fo
           <MoneyInput label={t('deal.option')} value={terms.option} onChange={(option) => set({ option })} step={step} />
         </>
       )}
-      {footer?.(terms, setBlocked)}
-      <Button variant="primary" block className="h-12" onClick={() => onSubmit(terms)} disabled={blocked !== null} data-testid="offer-submit">
-        {submitLabel}
-      </Button>
-      {blocked !== null && (
-        <p className="text-[13px] text-warn" data-testid="offer-blocked">
-          {blocked}
-        </p>
-      )}
+      {footer && <DealSummaryContext.Provider value={setSummary}>{footer(terms, setBlocked)}</DealSummaryContext.Provider>}
+      {/* Gönder düğmesi alt sayfanın altına yapışık: form ne kadar uzun olursa olsun görünür. */}
+      <div className={`${STICKY_FOOT} flex flex-col gap-1.5`}>
+        {blocked !== null && (
+          <p className="text-[13px] leading-snug text-warn" data-testid="offer-blocked">
+            {blocked}
+          </p>
+        )}
+        <Button variant="primary" block className="h-12" onClick={() => onSubmit(terms)} disabled={blocked !== null} data-testid="offer-submit">
+          {submitLabel}
+        </Button>
+      </div>
     </div>
   );
 }

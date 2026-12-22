@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { closeDecision } from './karar';
 
 /** V4 D11 ekranları: futbolcu karşılaştırması ve maç sonu analizi, normal kullanıcı yolundan (360×740). */
 
@@ -44,6 +45,7 @@ async function toFirstMatch(page: Page): Promise<void> {
     const before = await page.getByTestId('today').textContent();
     await page.getByTestId('continue').click();
     await expect(page.getByTestId('today')).not.toHaveText(before ?? '', { timeout: 30_000 });
+    await closeDecision(page);
   }
   throw new Error('maç gününe ulaşılamadı');
 }
@@ -91,10 +93,15 @@ test('maç sonu analizi: ilk maç → maç içinde bir değişiklik → rapor �
   await expect(page.getByTestId('match-toggle')).toHaveText('Devam ettir');
   // Maç içi değişiklik: oyun anlayışı ofansif.
   await page.getByTestId('tab-lineup').click();
+  await page.getByTestId('plan-fold').click();
   await page.getByTestId('match-mentality').getByRole('radio', { name: 'Ofansif' }).click();
   await expect(page.getByTestId('match-mentality').getByRole('radio', { name: 'Ofansif' })).toBeChecked();
+  // Canlı maçta "Hızlı sonuç" ikinci dokunuşla onaylanır.
+  await page.getByTestId('quick-result').click();
+  await expect(page.getByTestId('live-match')).toBeVisible();
   await page.getByTestId('quick-result').click();
   await expect(page.getByTestId('report')).toBeVisible({ timeout: 60_000 });
+  await page.getByTestId('fold-post-match').click();
   const block = page.getByTestId('post-match');
   await expect(block).toBeVisible();
   await expect(block.getByTestId('post-match-finding')).toHaveCount(1);

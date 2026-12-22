@@ -6,7 +6,7 @@ import { usePrefs } from '../store/prefs';
 import { Button } from '../ui/Button';
 import { useGame, useQuery } from '../store';
 import { ClubBadge } from '../ui/badges';
-import { FixtureRow } from '../ui/FixtureRow';
+import { FixtureRow, FormDots, ResultMark, resultOf } from '../ui/FixtureRow';
 import { ChevronIcon } from '../ui/icons';
 import { InboxList } from '../ui/InboxList';
 import { MatchBrief } from '../ui/MatchBrief';
@@ -21,7 +21,13 @@ function LinkButton({ label, onClick, testId }: { label: string; onClick: () => 
   );
 }
 
-/** Ana sayfa: sıradaki maç, dikkat isteyen işler, puan durumu özeti, son maç ve gelen kutusu. */
+/** Son maç kartının sonuca göre çerçevesi. */
+const LAST_TONE: Record<number, string> = { 0: 'border-danger/60 bg-danger/10', 1: 'border-line bg-surface', 3: 'border-accent/60 bg-accent/10' };
+
+/** Dönemin kapanmasına bu kadar gün kala "Dikkat" satırı çıkar (gelen kutusundaki hatırlatmayla aynı gün: `transfer.closingNotice`). */
+const WINDOW_WARN = 7;
+
+/** Ana sayfa: sıradaki maç, dikkat isteyen işler, maç hazırlığı (kapalı satır), puan durumu özeti, son maç ve gelen kutusu. */
 export function Home() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -34,11 +40,17 @@ export function Home() {
   if (!home) return <Loading />;
 
   const matchDay = shell.pending === 'match';
+  const lastResult = home.last ? resultOf(home.last, shell.club.id) : 1;
   const alerts: { key: string; text: string; to: string; tone: string }[] = [];
   for (const problem of home.problems) {
-    alerts.push({ key: `p-${problem}`, text: t(`problem.${problem}`), to: '/game/squad?tab=tactic', tone: 'text-danger' });
+    // Oynayamayanın yerini maçta motor doldurur: bu yalnız hatırlatmadır.
+    alerts.push({ key: `p-${problem}`, text: t(`problem.${problem}`), to: '/game/squad?tab=tactic', tone: problem === 'unavailable' ? 'text-warn' : 'text-danger' });
   }
-  if (home.offers > 0) alerts.push({ key: 'offers', text: t('home.offersWaiting', { count: home.offers }), to: '/game/transfers?tab=offers', tone: 'text-warn' });
+  if (shell.decisions > 0) alerts.push({ key: 'offers', text: t('home.decisions', { count: shell.decisions }), to: '/game/transfers?tab=offers', tone: 'text-warn' });
+  if (home.expiring > 0) alerts.push({ key: 'expiring', text: t('home.expiring', { count: home.expiring }), to: '/game/expiring', tone: 'text-warn' });
+  if (home.windowDays >= 0 && home.windowDays <= WINDOW_WARN) {
+    alerts.push({ key: 'window', text: home.windowDays === 0 ? t('home.windowLast') : t('home.windowDays', { count: home.windowDays }), to: '/game/transfers', tone: 'text-warn' });
+  }
   if (home.injured > 0) alerts.push({ key: 'injured', text: t('home.injured', { count: home.injured }), to: '/game/squad', tone: 'text-muted' });
   if (home.suspended > 0) alerts.push({ key: 'suspended', text: t('home.suspended', { count: home.suspended }), to: '/game/squad', tone: 'text-muted' });
   if (home.lowCondition > 0) alerts.push({ key: 'tired', text: t('home.lowCondition', { count: home.lowCondition }), to: '/game/squad?tab=tactic', tone: 'text-muted' });
@@ -89,6 +101,20 @@ export function Home() {
         )}
       </section>
 
+      {alerts.length > 0 && (
+        <section>
+          <SectionTitle>{t('home.attention')}</SectionTitle>
+          <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface" data-testid="alerts">
+            {alerts.map((alert) => (
+              <button key={alert.key} type="button" onClick={() => navigate(alert.to)} className="flex min-h-11 w-full items-center gap-2 px-3 text-left active:bg-surface-2">
+                <span className={`min-w-0 flex-1 text-[14px] ${alert.tone}`}>{alert.text}</span>
+                <ChevronIcon className="size-4 shrink-0 text-muted" />
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       {!shell.live && <MatchBrief />}
 
       {press && press.topics.length > 0 && !shell.live && (
@@ -106,20 +132,6 @@ export function Home() {
         </button>
       )}
 
-      {alerts.length > 0 && (
-        <section>
-          <SectionTitle>{t('home.attention')}</SectionTitle>
-          <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface" data-testid="alerts">
-            {alerts.map((alert) => (
-              <button key={alert.key} type="button" onClick={() => navigate(alert.to)} className="flex min-h-11 w-full items-center gap-2 px-3 text-left active:bg-surface-2">
-                <span className={`min-w-0 flex-1 text-[14px] ${alert.tone}`}>{alert.text}</span>
-                <ChevronIcon className="size-4 shrink-0 text-muted" />
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
       <section>
         <SectionTitle trailing={<LinkButton label={t('home.fullTable')} onClick={() => navigate('/game/competition')} testId="to-table" />}>
           {t('home.tableTitle', { comp: home.comp, pos: home.pos })}
@@ -131,7 +143,8 @@ export function Home() {
               <div key={row.club.id} className={`flex min-h-10 items-center gap-2 px-3 ${own ? 'bg-accent/10' : ''}`}>
                 <span className="w-6 shrink-0 text-center text-[13px] text-muted tabular-nums">{home.tableFrom + i}</span>
                 <ClubBadge club={row.club} size={20} />
-                <span className={`min-w-0 flex-1 truncate text-[14px] ${own ? 'font-semibold' : ''}`}>{row.club.short}</span>
+                <span className={`line-clamp-2 min-w-0 flex-1 text-[14px] leading-tight ${own ? 'font-semibold' : ''}`}>{row.club.short}</span>
+                <FormDots form={row.form} small />
                 <span className="w-7 shrink-0 text-center text-[13px] text-muted tabular-nums">{row.p}</span>
                 <span className="w-8 shrink-0 text-center text-[14px] font-bold tabular-nums">{row.pts}</span>
               </div>
@@ -141,9 +154,9 @@ export function Home() {
       </section>
 
       {home.last && (
-        <section>
-          <SectionTitle>{t('home.lastMatch')}</SectionTitle>
-          <div className="overflow-hidden rounded-xl border border-line bg-surface">
+        <section data-testid="last-match">
+          <SectionTitle trailing={<ResultMark result={lastResult} />}>{t('home.lastMatch')}</SectionTitle>
+          <div className={`overflow-hidden rounded-xl border ${LAST_TONE[lastResult]}`}>
             <FixtureRow fixture={home.last} userClub={shell.club.id} onClick={() => navigate('/game/report')} />
           </div>
         </section>

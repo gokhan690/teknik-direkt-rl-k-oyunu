@@ -29,7 +29,7 @@ import { isPlanned as isPlanned_i } from './planned';
 import { clubPolicy as clubPolicy_i, yearsFor as yearsFor_i } from './policy';
 import { counterTerms as counterTerms_i, judgeDeal as judgeDeal_i, sellerStance as sellerStance_i, sellerThin as sellerThin_i, type SellerStance } from './pricing';
 import { replacementReadiness as replacementReadiness_i } from './readiness';
-import { aiTerms as aiTerms_i, canBid as canBid_i, canPay as canPay_i, spendable as spendable_i } from './rivals';
+import { aiTerms as aiTerms_i, canBid as canBid_i, groupCap as groupCap_i, canPay as canPay_i, spendable as spendable_i } from './rivals';
 
 // İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
 // bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
@@ -64,6 +64,7 @@ const sellerThin = sellerThin_i;
 const replacementReadiness = replacementReadiness_i;
 const aiTerms = aiTerms_i;
 const canBid = canBid_i;
+const groupCap = groupCap_i;
 const canPay = canPay_i;
 const spendable = spendable_i;
 
@@ -134,7 +135,7 @@ export function aiPeakSale(state: GameState, club: Club): boolean {
   if (!stance || stance.refuse !== null) return false;
   const u = deriveRng(state.meta.seed, 'aiAsk', target.id, state.today).float();
   // V4.1 / P1c: alıcı ödemeye razı olduğundan fazlasını açmaz ve karşı teklifte de aşmaz (`economy.ts willingToPay`).
-  const willing = willingToPay(state, buyer, target, { shortage: false, policy: clubPolicy(state, buyer), deadline: false });
+  const willing = Math.min(willingToPay(state, buyer, target, { shortage: false, policy: clubPolicy(state, buyer), deadline: false }), groupCap(state, buyer, groupOf(target)));
   const cap = Math.min(singleCeiling(state, buyer), willing);
   const deal = settleWithCounter(state, buyer, stance, Math.min(stance.opening, willing), target.value, u, cap);
   if (!deal || deal.fee + deal.later > cap) return false;

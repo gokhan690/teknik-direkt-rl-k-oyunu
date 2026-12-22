@@ -93,12 +93,16 @@ describe('milli takımlar', () => {
   it('milli maçlar ve yorgunluk işlenir; ilk sezon şampiyon çıkmaz, tablo ikinci sezona taşınır', () => {
     const state = newWorldGame('turnuva', 0, [0, 1, 2, 3, 4, 5], [0]);
     const first = state.intl.fixtures[0]!;
+    const goals0 = new Map(state.players.map((p) => [p.id, p.intGoals]));
     while (state.today < first.day - 1) resolveStop(state, advance(state, { maxDays: first.day - 1 - state.today }).stop);
     const squad = callUp(state, first.home);
     for (const p of squad) p.cond = 100;
+    // Milli maç sayısı pakette bilinen oyuncuda sıfırdan başlamaz: artış sayılır.
+    const caps = new Map(squad.map((p) => [p.id, p.caps]));
     play(state, 1);
     expect(state.intl.fixtures[0]!.played).toBe(true);
-    expect(squad.filter((p) => p.caps === 1)).toHaveLength(11);
+    expect(squad.filter((p) => p.caps === caps.get(p.id)! + 1)).toHaveLength(11);
+    expect(squad.filter((p) => p.caps === caps.get(p.id)!)).toHaveLength(squad.length - 11);
     expect(squad.filter((p) => p.cond < 100).length).toBeGreaterThanOrEqual(11);
     expect(state.intl.squads[first.home]).toHaveLength(I.squad);
     // Sezon içi milli arada izin yoktur: oyuncu kulübüne hemen döner.
@@ -114,7 +118,7 @@ describe('milli takımlar', () => {
     expect(state.intl.fixtures.filter((f) => f.stage === STAGE.semi)).toHaveLength(2);
     expect(state.intl.fixtures.filter((f) => f.stage === STAGE.final)).toHaveLength(1);
     expect(runQuery(state, 'intl', {}).cycle.finals).toBe(true);
-    const goals = state.players.reduce((n, p) => n + p.intGoals, 0);
+    const goals = state.players.reduce((n, p) => n + p.intGoals - (goals0.get(p.id) ?? 0), 0);
     expect(goals).toBeGreaterThan(20);
     const view = runQuery(state, 'intl', { nation: 2 });
     expect(view.nation).toBe(2);

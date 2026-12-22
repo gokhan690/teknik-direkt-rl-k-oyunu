@@ -1,11 +1,14 @@
 /** Kabuk (her ekranda görünen üst bilgi), ana sayfa ve gelen kutusu görünümleri. */
 
 import { matchesInHand } from '../comp/postpone';
+import { fromYmd } from '../core/gameDate';
 import { wageBill } from '../finance/finance';
 import type { GameState, InboxParams, InboxRef } from '../model/state';
 import { unreadCount } from '../sim/inbox';
 import { fixtureDisc } from '../player/stats';
 import { tacticProblems, type TacticProblem } from '../tactics/tactic';
+import { ownerOf } from '../transfer/owner';
+import { windowDaysLeft } from '../transfer/readiness';
 import { canPlay, findPlayer, squadOf } from '../world/lookup';
 import { clubRef, dateView, type ClubRef, type DateView } from './common';
 import { fixtureView, type FixtureView, type TableRowView } from './comp';
@@ -16,6 +19,8 @@ export interface ShellView {
   date: DateView;
   daysPlayed: number;
   unread: number;
+  /** Kullanıcının yanıtını bekleyen açık karar sayısı (`openDecisions`); okunmamış ileti sayısından bağımsızdır. */
+  decisions: number;
   club: ClubRef;
   season: number;
   /** Kullanıcıdan beklenen iş: 'match' | 'seasonEnd' | 'fired' | null. */
@@ -27,6 +32,20 @@ export interface ShellView {
   balance: number;
 }
 
+/**
+ * Kullanıcının yanıtını bekleyen teklifler: başka kulübün oyuncumuza yaptığı yanıtsız teklif, bizim teklifimize gelen karşı teklif ve
+ * bedelde anlaşılıp sözleşme / sağlık raporu kararını bekleyen teklif. Durumdan sayılır (iletiden değil): teklif düşünce kendiliğinden azalır.
+ */
+export function openDecisions(state: GameState): Set<number> {
+  const user = state.user.clubId;
+  const out = new Set<number>();
+  for (const o of state.transfers.offers) {
+    if (o.to === user && o.from !== user && o.status === 'pending') out.add(o.id);
+    else if (o.from === user && (o.status === 'countered' || o.status === 'agreed')) out.add(o.id);
+  }
+  return out;
+}
+
 export function shellView(state: GameState): ShellView {
   const club = state.clubs[state.user.clubId]!;
   return {
@@ -35,6 +54,7 @@ export function shellView(state: GameState): ShellView {
     date: dateView(state.today),
     daysPlayed: state.today - state.meta.startDay,
     unread: unreadCount(state),
+    decisions: openDecisions(state).size,
     club: clubRef(club),
     season: state.season,
     pending: state.pending?.kind ?? null,
@@ -51,15 +71,18 @@ export interface InboxItemView {
   params: InboxParams;
   read: boolean;
   ref: InboxRef | null;
+  /** İletinin konusu olan teklif hâlâ kullanıcının kararını bekliyor (teklif başına yalnız en yeni ileti işaretlenir). */
+  decision: boolean;
 }
 
 export function inboxView(state: GameState, limit = 200): InboxItemView[] {
   const items: InboxItemView[] = [];
+  const open = openDecisions(state);
   for (let i = state.inbox.length - 1; i >= 0 && items.length < limit; i--) {
     const item = state.inbox[i]!;
     items.push({
       id: item.id, date: dateView(item.day), key: item.key, params: { ...item.params }, read: item.read,
-      ref: item.ref ? { ...item.ref } : null,
+      ref: item.ref ? { ...item.ref } : null, decision: item.ref?.t === 'offer' && open.delete(item.ref.id),
     });
   }
   return items;
@@ -88,6 +111,10 @@ export interface HomeView {
   inbox: InboxItemView[];
   /** Bekleyen gelen teklif sayısı. */
   offers: number;
+  /** Transfer döneminin kapanmasına kalan gün (kapanış günü 0); dönem kapalıysa -1. */
+  windowDays: number;
+  /** Sözleşmesi bu sezonun sonunda biten, henüz ön anlaşma imzalamamış oyuncu sayısı (liste: `expiring` sorgusu). */
+  expiring: number;
 }
 
 export function homeView(state: GameState): HomeView {
@@ -142,5 +169,7 @@ export function homeView(state: GameState): HomeView {
     wageBill: wageBill(state, club),
     inbox: inboxView(state, 4),
     offers: state.transfers.offers.filter((o) => o.to === club.id && o.status === 'pending').length,
+    windowDays: windowDaysLeft(state),
+    expiring: state.players.filter((p) => ownerOf(p) === club.id && p.contract !== null && p.pre === null && p.contract.end <= fromYmd(state.season + 1, 6, 30)).length,
   };
 }

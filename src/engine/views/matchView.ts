@@ -6,7 +6,9 @@ import { periodBase } from '../match/clock';
 import { planLog } from '../match/planLog';
 import { GK_LINE, keeperLine } from '../match/keeper';
 import { defensiveLine, teamSpots } from '../match/spots';
+import { injuryGaps } from '../match/engine';
 import { ratingOf } from '../match/rating';
+import { fixtureDisc } from '../player/stats';
 import type { MatchEvent, MatchReport, MatchState, ReportPlayer, Shootout, TeamStats } from '../match/types';
 import { layoutOf } from '../tactics/formations';
 import { cloneTactic } from '../tactics/tactic';
@@ -14,7 +16,7 @@ import { findPlayer } from '../world/lookup';
 import { clubRef, dateView, joinName, type ClubRef, type DateView } from './common';
 import { cupTag, type CupTag } from './cup';
 import { diagnose, type DiagnosisView } from './diagnosis';
-import { planPanel, type PlanPanelView } from './tacticView';
+import { planPanel, swapViews, type LineupSwapView, type PlanPanelView } from './tacticView';
 import { P } from '../model/attrs';
 import { coachOf, managerOf } from '../career/managers';
 
@@ -104,6 +106,21 @@ export interface MatchView {
    * çek, 2 orta sahadan çek, 3 boş bırak); `pending`: kapatılmayı bekleyen boş bir mevki var (seçim sorulur).
    */
   cover: { men: number; mode: number; pending: boolean };
+  /**
+   * Kullanıcının takımında sakatlanıp çıkan oyuncudan boş kalan ve hâlâ oyuncu sokulabilecek yerler: `slot` 'sub'
+   * komutunun beklediği yer numarası, `player` çıkan oyuncu (bilinmiyorsa -1). Kırmızı kartla eksilen yer girmez; hak
+   * ya da yedek kalmadıysa boştur.
+   */
+  vacant: { slot: number; pos: number; player: number }[];
+  /** Yalnız başlama vuruşundan önce: ilk 11'de oynayamayacak oyuncular ve bu maçlık yerlerine girenler. */
+  swaps: LineupSwapView[];
+}
+
+/** Sakatlıktan boş kalan, doldurulabilir yerler (hak ve oyuna girmemiş yedek varsa). */
+function vacantView(ms: MatchState, side: number): MatchView['vacant'] {
+  const team = ms.teams[side]!;
+  if (team.subsLeft <= 0 || !ms.players.some((p) => p.side === side && p.slot === -1)) return [];
+  return injuryGaps(ms, side).map((g) => ({ slot: g.slot, pos: team.tactic.slots[g.slot]!.pos, player: ms.players[g.out]?.id ?? -1 }));
 }
 
 /** Plan / diziliş değişikliği: dakika, plan (PLAN; -1 "Özel"), diziliş ve varyant. */
@@ -218,6 +235,8 @@ export function matchView(state: GameState, from = 0): MatchView | null {
     // Rakibin plan değişiklikleri gösterilmez (gizli seçim); yalnızca kullanıcının kendi tarafı.
     changes: changeViews(planLog(ms)).filter((c) => c.side === userSide),
     cover: { men: mine.xi.filter((index) => index >= 0).length, mode: mine.cover, pending: mine.hole >= 0 },
+    vacant: vacantView(ms, userSide),
+    swaps: ms.period === 0 ? swapViews(state, fixtureDisc(state, fixture)).filter((s) => ms.players.some((p) => p.id === s.in && p.slot >= 0)) : [],
   };
 }
 

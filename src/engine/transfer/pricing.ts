@@ -89,11 +89,11 @@ export interface SellerStance {
   parts: PricePart[];
   /** Satıcının açılış talebi. */
   opening: number;
-  /** Çarpan taşımayan gerekçeler (nakit ihtiyacı, yedeği hazır). */
+  /** Çarpan taşımayan gerekçeler (nakit ihtiyacı, yedeği hazır, yıldızını kışın satmaz). */
   notes: PriceReason[];
   /**
-   * Satmaz: 'thin' kadro kaldırmaz, 'noCover' dönem kapanırken yerine adam bulamaz, 'academy' altyapı kulübü kendi
-   * yetiştirdiği as gencini satmaz (V4.1); satarsa null.
+   * Satmaz: 'thin' kadro kaldırmaz, 'noCover' bu dönem bırakmaz (dönem kapanırken yerine adam bulamaz ya da kışın yıldız, `keepsStar`:
+   * ikincisinde gerekçeler 'policyKeep' taşır), 'academy' altyapı kulübü kendi yetiştirdiği as gencini satmaz (V4.1); satarsa null.
    */
   refuse: 'thin' | 'noCover' | 'academy' | null;
   /** Bağlayan serbest kalma bedeli (peşin ödenirse satıcı reddedemez); yoksa 0. */
@@ -128,6 +128,33 @@ export function sellerThin(state: GameState, seller: Club, player: Player): bool
   const squad = squadOf(state, seller);
   const group = groupOf(player);
   return squad.length <= T.squadMin - 2 || groupCounts(squad)[group]! <= GROUP_MIN[group]! - 1;
+}
+
+/**
+ * Bugün anlaşılan bonservisin tamamlanacağı dönem kış mı: kış dönemi açıkken ya da dönem kapalıyken sıradaki dönem kışsa
+ * (Eylül–Aralık'ta anlaşılan oyuncu Ocak'ta katılır).
+ */
+export function winterDeal(state: GameState): boolean {
+  if (state.transfers.window !== 0) return state.transfers.window === 2;
+  let day = Infinity;
+  let arg = 0;
+  for (const e of state.queue) {
+    if (e.type === 'windowOpen' && e.day >= state.today && e.day < day) {
+      day = e.day;
+      arg = e.arg;
+    }
+  }
+  return arg === 2;
+}
+
+/**
+ * YZ kulübü yıldızını (kadronun en yetenekli `winterStars` oyuncusu) sezon ortasında satmaz. Kapıyı yalnız kulübün nakit
+ * sıkıntısı, oyuncunun ayrılma isteği ya da kulübün onu satış listesine koyması açar; serbest kalma bedeli ayrıca bağlar
+ * (`sellerStance`). Alıcı kullanıcı da olsa YZ de olsa kural aynıdır. Kullanıcının oyuncusunda karar kullanıcınındır.
+ */
+export function keepsStar(state: GameState, seller: Club, player: Player): boolean {
+  if (seller.id === state.user.clubId || player.listed || player.wantAway || cashNeed(seller) || !winterDeal(state)) return false;
+  return rankInSquad(squadOf(state, seller), player) < T.winterStars;
 }
 
 /** Satıcının nakit sıkıntısı: mali kriz ya da baskı, eksi kasa ya da kapanmamış zorunlu satış borcu. */
@@ -215,6 +242,8 @@ export function sellerStance(state: GameState, player: Player, buyer: Club | nul
   const ready = thin || seller.id === state.user.clubId ? null : (opts.ready ?? replacementReadiness(state, seller, player, true));
   const deadline = ready !== null && ready.daysLeft >= 0 && ready.daysLeft <= T.deadlineDays;
   if (ready && ready.level === 2 && deadline) refuse = 'noCover';
+  const star = keepsStar(state, seller, player);
+  if (star && refuse === null) refuse = 'noCover';
 
   if (player.listed) parts.push({ key: 'listed', factor: T.listedFactor });
   else {
@@ -278,6 +307,14 @@ export function sellerStance(state: GameState, player: Player, buyer: Club | nul
     parts.splice(0, parts.length, { key: 'clause', factor: clause / Math.max(1, value) });
     opening = clause;
     refuse = null;
+  }
+
+  // Kışın satılmayan yıldızın gerekçesi ekranda "yıldızını tutar" olarak görünür (dökümde zaten varsa yinelenmez); satmayan
+  // kulüpte "yedeği hazır" notu yanıltır, düşer.
+  if (star && refuse !== null) {
+    const ready = notes.indexOf('readyCover');
+    if (ready >= 0) notes.splice(ready, 1);
+    if (!parts.some((p) => p.key === 'policyKeep')) notes.push('policyKeep');
   }
 
   const need = cashNeed(seller);

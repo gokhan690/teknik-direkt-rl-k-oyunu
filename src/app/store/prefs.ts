@@ -3,7 +3,7 @@ import { createStore } from 'zustand/vanilla';
 import type { DataPack } from '../../engine';
 
 /**
- * Cihaza özgü tercihler (dil, yazı boyutu, renk paleti, ilk açılış rehberi) ve düzenlenmiş veri paketi.
+ * Cihaza özgü tercihler (dil, yazı boyutu, renk paleti, ilk açılış rehberi, maç hızı ve anlatım süzgeci) ve düzenlenmiş veri paketi.
  * Oyun durumundan bağımsızdır; `localStorage` içinde durur, kayıt dosyasına girmez.
  */
 
@@ -13,6 +13,11 @@ export const LANGUAGES: readonly Language[] = ['tr', 'en'];
 /** Yazı boyutu kademeleri (arayüz ölçeği, %). */
 export const ZOOMS = [100, 110, 120] as const;
 
+/** Canlı maçın hız kademeleri. */
+export const MATCH_SPEEDS = [1, 2, 4] as const;
+/** Canlı anlatım: önemli anlar ya da bütün olaylar. */
+export type MatchFeed = 'key' | 'all';
+
 export interface Prefs {
   language: Language;
   /** `ZOOMS` indeksi. */
@@ -21,6 +26,9 @@ export interface Prefs {
   guideSeen: boolean;
   /** Yeni oyunda düzenlenmiş paket kullanılsın mı. */
   usePack: boolean;
+  /** Canlı maçın son seçilen hızı (`MATCH_SPEEDS` değeri). */
+  matchSpeed: number;
+  matchFeed: MatchFeed;
 }
 
 interface PrefsState extends Prefs {
@@ -31,7 +39,7 @@ interface PrefsState extends Prefs {
 
 const PREFS_KEY = 'td.prefs.v1';
 const PACK_KEY = 'td.pack.v1';
-const DEFAULTS: Prefs = { language: 'tr', zoom: 0, palette: 'default', guideSeen: false, usePack: false };
+const DEFAULTS: Prefs = { language: 'tr', zoom: 0, palette: 'default', guideSeen: false, usePack: false, matchSpeed: 1, matchFeed: 'key' };
 
 function read<T>(key: string): T | null {
   try {
@@ -60,10 +68,14 @@ export function sanitizePrefs(raw: unknown): Prefs {
     palette: r.palette === 'cb' ? 'cb' : 'default',
     guideSeen: r.guideSeen === true,
     usePack: r.usePack === true,
+    matchSpeed: (MATCH_SPEEDS as readonly unknown[]).includes(r.matchSpeed) ? (r.matchSpeed as number) : 1,
+    matchFeed: r.matchFeed === 'all' ? 'all' : 'key',
   };
 }
 
-const prefsOf = (s: PrefsState): Prefs => ({ language: s.language, zoom: s.zoom, palette: s.palette, guideSeen: s.guideSeen, usePack: s.usePack });
+const prefsOf = (s: PrefsState): Prefs => ({
+  language: s.language, zoom: s.zoom, palette: s.palette, guideSeen: s.guideSeen, usePack: s.usePack, matchSpeed: s.matchSpeed, matchFeed: s.matchFeed,
+});
 
 export const prefsStore = createStore<PrefsState>()((set, get) => ({
   ...(read<unknown>(PREFS_KEY) === null ? DEFAULTS : sanitizePrefs(read<unknown>(PREFS_KEY))),

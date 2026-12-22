@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { KITA_KUPALARI } from './gomuluAdlar';
+import { closeDecision } from './karar';
 
 const SHOTS = process.env.E2E_SCREENSHOT_DIR;
 
@@ -36,6 +37,7 @@ async function advance(page: Page): Promise<void> {
   const before = await page.getByTestId('today').textContent();
   await page.getByTestId('continue').click();
   await expect(page.getByTestId('today')).not.toHaveText(before ?? '', { timeout: 30_000 });
+  await closeDecision(page);
   await expect(mainButton(page)).toBeEnabled();
 }
 
@@ -426,6 +428,7 @@ test('taktik ve transfer: diziliş değişir, serbest oyuncu kadroya katılır',
   await page.getByTestId('tab-deal').click();
   await page.getByTestId('make-offer').click();
   await expect(page.getByTestId('offer-fee')).toBeVisible();
+  await page.getByTestId('offer-extras').click();
   await page.getByTestId('offer-later-plus').click();
   await shot(page, '15-teklif-sartlari');
   await page.getByTestId('offer-kind').getByRole('radio', { name: 'Kiralama' }).click();
@@ -529,13 +532,11 @@ test('canlı maç: anlatım akar, oyuncu değişir, devre arası ve maç sonu ge
   await expect(page.getByTestId('pre-match')).toBeVisible();
   await shot(page, '15-mac-oncesi');
   // Maç önü takım konuşması: bir kez yapılır.
-  await page.getByTestId('team-talk-open').click();
   await expect(page.getByTestId('team-talk-tone')).toHaveCount(4);
   await shot(page, '72-takim-konusmasi');
   await page.getByTestId('team-talk-tone').nth(1).click();
   await expect(page.getByTestId('team-talk-outcome')).toBeVisible();
-  await page.getByTestId('team-talk-close').click();
-  await expect(page.getByTestId('team-talk-open')).toHaveCount(0);
+  await expect(page.getByTestId('team-talk-tone')).toHaveCount(0);
 
   await page.getByTestId('match-start').click();
   await expect(page.getByTestId('live-match')).toBeVisible();
@@ -567,6 +568,7 @@ test('canlı maç: anlatım akar, oyuncu değişir, devre arası ve maç sonu ge
 
   // Oyuncu değişikliği ve oyun anlayışı.
   await page.getByTestId('tab-lineup').click();
+  await page.getByTestId('plan-fold').click();
   await page.getByTestId('match-mentality').getByRole('radio', { name: 'Ofansif' }).click();
   await expect(page.getByTestId('match-mentality').getByRole('radio', { name: 'Ofansif' })).toBeChecked();
   const outName = ((await page.getByTestId('pitch-player').nth(9).locator('span').nth(1).textContent()) ?? '').trim();
@@ -582,12 +584,10 @@ test('canlı maç: anlatım akar, oyuncu değişir, devre arası ve maç sonu ge
   await page.getByTestId('match-toggle').click();
   await expect(page.getByTestId('match-second-half')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId('match-status')).toHaveText('Devre arası');
-  await page.getByTestId('team-talk-open').click();
   await expect(page.getByTestId('team-talk-tone')).toHaveCount(4);
   await page.getByTestId('team-talk-tone').nth(1).click();
   await expect(page.getByTestId('team-talk-outcome')).toBeVisible();
-  await page.getByTestId('team-talk-close').click();
-  await expect(page.getByTestId('team-talk-open')).toHaveCount(0);
+  await expect(page.getByTestId('team-talk-tone')).toHaveCount(0);
   await page.getByTestId('match-second-half').click();
   await expect(page.getByTestId('match-finish')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId('match-status')).toHaveText('Maç bitti');
@@ -597,12 +597,10 @@ test('canlı maç: anlatım akar, oyuncu değişir, devre arası ve maç sonu ge
   await expect(page.getByTestId('report')).toBeVisible();
   await expect(page.getByTestId('score')).toHaveText(score ?? '');
   await shot(page, '18-mac-raporu');
-  await page.getByTestId('team-talk-open').click();
   await expect(page.getByTestId('team-talk-tone')).toHaveCount(4);
   await page.getByTestId('team-talk-tone').nth(1).click();
   await expect(page.getByTestId('team-talk-outcome')).toBeVisible();
-  await page.getByTestId('team-talk-close').click();
-  await expect(page.getByTestId('team-talk-open')).toHaveCount(0);
+  await expect(page.getByTestId('team-talk-tone')).toHaveCount(0);
   await page.getByTestId('tab-ratings').click();
   await expect(page.getByTestId('report-ratings').locator('li')).not.toHaveCount(0);
   // C11: maç tanısı telefonda okunur (yatay kaydırma yok, kanat tablosu ve uyarı görünür).

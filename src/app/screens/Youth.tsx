@@ -135,11 +135,11 @@ export function Youth() {
               variant="primary"
               block
               className="h-12"
-              disabled={!player.canPromote || view.squadFull}
+              disabled={!player.canPromote || view.squadFull || player.foreignFull}
               onClick={() => void onPromote(player.id)}
               data-testid="youth-promote"
             >
-              {t(!player.canPromote ? 'youth.tooYoung' : view.squadFull ? 'youth.squadFull' : 'youth.promote')}
+              {t(!player.canPromote ? 'youth.tooYoung' : view.squadFull ? 'youth.squadFull' : player.foreignFull ? 'youth.foreignFull' : 'youth.promote')}
             </Button>
             <Button block className="h-12 text-danger" onClick={() => void onRelease(player.id)} data-testid="youth-release">
               {t('youth.release')}

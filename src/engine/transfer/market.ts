@@ -414,7 +414,15 @@ export function foreignCount(state: GameState, club: Club): number {
 
 /** Oyuncu bu kulübe yabancı sınırına takılmadan katılabilir mi. */
 export function hasForeignRoom(state: GameState, club: Club, player: Player): boolean {
-  if (player.nation === club.nation || player.clubId === club.id) return true;
+  return player.clubId === club.id || hasSquadPlace(state, club, player);
+}
+
+/**
+ * A takıma çıkış (altyapı, rezerv): oyuncu zaten kulübündür ama kadroda yer tutmuyordur; yabancıysa boş yabancı yeri gerekir.
+ * Kural YZ kulübünde de kullanıcıda da aynıdır.
+ */
+export function hasSquadPlace(state: GameState, club: Club, player: Player): boolean {
+  if (player.nation === club.nation) return true;
   const limit = foreignLimit(state, club);
   if (limit === 0) return true;
   // Kiradaki kendi yabancıları da yer tutar: döndüklerinde sınır aşılmasın.

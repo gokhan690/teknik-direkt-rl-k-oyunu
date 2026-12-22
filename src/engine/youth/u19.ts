@@ -21,6 +21,7 @@ import { valueOf as valueOf_i } from '../player/value';
 import { makeContract as makeContract_i } from '../transfer/contract';
 import { promoteCount as promoteCount_i, youthPositions as youthPositions_i } from '../transfer/identity';
 import { aiPotential as aiPotential_i } from '../transfer/insight';
+import { hasSquadPlace as hasSquadPlace_i } from '../transfer/market';
 import { wageAtClub as wageAtClub_i } from '../transfer/wages';
 import { addPlayer as addPlayer_i, squadOf as squadOf_i } from '../world/lookup';
 import { groupOf as groupOf_i } from '../player/groups';
@@ -48,6 +49,7 @@ const createPlayer = createPlayer_i;
 const emptyStats = emptyStats_i;
 const pushDeal = pushDeal_i;
 const valueOf = valueOf_i;
+const hasSquadPlace = hasSquadPlace_i;
 const wageAtClub = wageAtClub_i;
 const makeContract = makeContract_i;
 const promoteCount = promoteCount_i;
@@ -164,6 +166,7 @@ export function promoteUserYouth(state: GameState, playerId: number): number {
   const { club, youth } = userYouth(state, playerId);
   if (ageOn(youth.birth, state.today) < Y.promoteAge) bad('tooYoung');
   if (club.squad.length >= T.squadMax) bad('squadFull');
+  if (!hasSquadPlace(state, club, youth)) bad('foreignFull');
   return promote(state, club, youth).id;
 }
 
@@ -196,7 +199,8 @@ export function u19NewSeason(state: GameState, rng: Rng): YouthSeasonNotes {
     if (isLight(state, club.nation)) {
       // Hafif kıta kulübü: sezonun gençleri U19 kadrosunda beklemeden A takıma çıkar.
       intake(state, rng, club, rng.int(Y.intake[0]!, Y.intake[1]!), [17, 18]);
-      for (const youth of [...club.u19]) promote(state, club, youth);
+      for (const youth of [...club.u19]) if (hasSquadPlace(state, club, youth)) promote(state, club, youth);
+      club.u19 = [];
       continue;
     }
     if (!user) {
@@ -204,7 +208,14 @@ export function u19NewSeason(state: GameState, rng: Rng): YouthSeasonNotes {
       const count = promoteCount(club, rng.int(Y.intake[0]!, Y.intake[1]!));
       // V4.1 / T2 (C8.3): kadro planında eksik olan mevkideki genç öne alınır (kulübün tahminiyle; rastgele çekiliş aynı).
       const ready = byTalent(state, club, club.u19.filter((p) => ageOn(p.birth, state.today) >= Y.aiPromoteAge), promotionNeeds(state, club));
-      for (const youth of ready.slice(0, count)) promote(state, club, youth);
+      // Yabancı sınırı dolu kulüpte yabancı genç sırasını yerliye bırakır; yaşı dolana kadar altyapıda bekler.
+      let up = 0;
+      for (const youth of ready) {
+        if (up >= count) break;
+        if (!hasSquadPlace(state, club, youth)) continue;
+        promote(state, club, youth);
+        up++;
+      }
     }
     // Boş altyapı (eski kayıttan taşınan ya da tamamen boşaltılan) baştan kurulur.
     if (club.u19.length === 0) intake(state, rng, club, Y.u19Start - Y.u19Intake[0]!, [16, 18]);

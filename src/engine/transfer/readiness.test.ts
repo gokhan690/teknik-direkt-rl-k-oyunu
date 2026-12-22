@@ -95,6 +95,8 @@ describe('yedek hazırlığı', () => {
 });
 
 describe('kayıtlı transfer: son gün as stopere gelen teklif', () => {
+  const interestedIn = (g: GameState, p: Player): Club[] => g.clubs.filter((c) => c.id !== USER && isInterested(g, p, c) && squadOf(g, c).length > T.squadMin);
+
   /** Stoper eksiği olan, kullanıcının stoperini isteyebilecek ve parası yeten bir YZ kulübü hazırlar. */
   function scene(): { g: GameState; cb: Player; buyer: Club } {
     const g = deadlineGame();
@@ -108,15 +110,24 @@ describe('kayıtlı transfer: son gün as stopere gelen teklif', () => {
     // Sahne o günkü teklif kutusuna da bağlı kalmasın: kullanıcı bekleyen gelen teklifleri reddetmiş. (YZ, bekleyen iki
     // teklif varken son gün teklifi yapmaz; birleşik dünyada 60. günde iki teklif bekliyordu.)
     for (const o of g.transfers.offers) if (o.to === USER && o.from !== USER && o.status === 'pending') respondOffer(g, o.id, false);
+    // Yakında reddedilen oyuncuya 45 gün yeni teklif gelmez (`transfer.offerCooldown`): sahne o günkü retlere de bağlı kalmasın.
+    g.transfers.offers = g.transfers.offers.filter((o) => o.to !== USER || o.from === USER);
     autoPickUserLineup(g);
     const cb = topCentreBack(g, club);
+    // Sahne paketin o günkü güçlerine bağlı kalmasın: oyuncu, kendisini isteyebilecek kulüplerin düzeyindedir (aşağıdaki koşul). Düzeyi
+    // yetmiyorsa dünyadaki en yakın üst stoperin özelliklerini alır.
+    const level = Math.min(...interestedIn(g, cb).map((c) => squadAverage(squadOf(g, c)))) - 2;
+    if (cb.ca < level) {
+      const model = g.players.filter((p) => groupOf(p) === CB && p.ca >= level).sort((a, b) => a.ca - b.ca || a.id - b.id)[0]!;
+      Object.assign(cb, { attrs: [...model.attrs], pos: [...model.pos], ca: model.ca, pa: Math.max(cb.pa, model.ca) });
+      autoPickUserLineup(g);
+    }
     // Alıcı seçimi deterministik ve açık kurallıdır: oyuncu oraya gitmeye razı, kadro yeterince büyük ve kadro ortalaması
     // oyuncunun düzeyinden en fazla `aiDeadlineBid`in kendi payı (2) kadar yüksek. Aday sıralı (ortalama, kimlik) seçilir:
     // V4.1 dünyasında kullanıcı kulübü ligin en güçlüsü ve oyuncuya ilgi duyan kulüplerin hepsinin ortalaması
     // (97–138) stoperin düzeyine (97) denk ya da üstünde; eski "ortalaması stoperi aşmayan" koşulu hiç kulüp bulamıyordu.
     // Kulüp yoksa sahne anlamlı bir hata verir (sessizce başka kulübe kaymaz).
-    const candidates = g.clubs
-      .filter((c) => c.id !== USER && isInterested(g, cb, c) && squadOf(g, c).length > T.squadMin)
+    const candidates = interestedIn(g, cb)
       .sort((a, b) => squadAverage(squadOf(g, a)) - squadAverage(squadOf(g, b)) || a.id - b.id);
     const buyer = candidates[0]!;
     expect(buyer, 'oyuncuya ilgi duyan ve kadrosu yeterli kulüp').toBeDefined();

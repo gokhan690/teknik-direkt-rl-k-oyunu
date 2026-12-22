@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { matchMeta } from '../i18n/cup';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { eventMinute } from '../i18n/commentary';
+import { eventMinute, goalSide } from '../i18n/commentary';
 import { formatDate, formatNumber, formatRating } from '../i18n/format';
 import { useQuery } from '../store';
 import { Chip, PosTag } from '../ui/badges';
 import { Diagnosis } from '../ui/Diagnosis';
-import { KeeperCompare, Scoreboard, StatCompare } from '../ui/MatchParts';
+import { Fold, KeeperCompare, Scoreboard, StatCompare } from '../ui/MatchParts';
 import { Loading, SubHeader } from '../ui/SubHeader';
 import { Segment, Tabs } from '../ui/Tabs';
 import { TeamTalk } from '../ui/TeamTalk';
@@ -25,6 +25,11 @@ export function Report() {
   const catalog = useQuery('catalog');
   const [tab, setTab] = useState<'summary' | 'stats' | 'diag' | 'ratings'>('summary');
   const [side, setSide] = useState<number | null>(null);
+  // Uzun analizler kapalı satırlarda durur; içeriği olmayan satır hiç gösterilmez.
+  const [open, setOpen] = useState<'plans' | 'analysis' | 'rotation' | null>(null);
+  const toggle = (id: 'plans' | 'analysis' | 'rotation') => setOpen(open === id ? null : id);
+  const postMatch = useQuery('postMatch');
+  const brief = useQuery('brief');
 
   if (report === null) return <Navigate to="/game/home" replace />;
   if (!report || !catalog) {
@@ -43,13 +48,16 @@ export function Report() {
   const keyEvents = report.events.filter((e) => keyKinds.has(catalog.events[e.t] ?? ''));
   const players = report.players.filter((p) => p.side === shownSide && p.mins > 0).sort((a, b) => Number(b.started) - Number(a.started) || a.pos - b.pos);
   const motm = names.get(report.motm);
+  const analysis = postMatch != null && postMatch.available && postMatch.findings.length > 0;
+  const payoff = brief?.payoff != null && brief.payoff.following.id === report.fixture;
 
   return (
     <div data-testid="report">
-      <SubHeader title={t('report.title')} subtitle={`${matchMeta(t, report)} · ${formatDate(t, report.date)}`} backTo="/game/home" />
+      <SubHeader title={t('report.title')} subtitle={formatDate(t, report.date)} backTo="/game/home" />
       <Scoreboard
         clubs={report.clubs}
         score={report.score}
+        meta={matchMeta(t, report)}
         status={`${t(report.reg.length === 2 ? 'match.afterExtra' : 'match.fullTime')}${report.cup && report.cup.pens.length === 2 ? ` · ${t('cup.pens', { home: report.cup.pens[0], away: report.cup.pens[1] })}` : ''}`}
       />
       <TieNote cup={report.cup} clubs={report.clubs} />
@@ -66,21 +74,6 @@ export function Report() {
       />
       {tab === 'summary' && (
         <div className="flex flex-col gap-3 p-3">
-          <TeamTalk />
-          <PayoffCard fixture={report.fixture} />
-          {(report.plans.length > 0 || report.rivalPlans.length > 0) && (
-            <section className="rounded-xl border border-line bg-surface px-3 py-2" data-testid="report-plans">
-              <p className="mb-1 text-[13px] font-semibold">{t('tactic.plan.change.title')}</p>
-              <ChangeList lines={changeLines(t, catalog, report.plans)} testId="report-plan-changes" />
-              {report.rivalPlans.length > 0 && (
-                <>
-                  <p className="mt-2 mb-1 text-[13px] font-semibold">{t('tactic.plan.change.rival')}</p>
-                  <ChangeList lines={changeLines(t, catalog, report.rivalPlans)} testId="report-rival-plans" />
-                </>
-              )}
-            </section>
-          )}
-          <PostMatch />
           {keyEvents.length === 0 ? (
             <p className="py-4 text-center text-muted">{t('report.noGoals')}</p>
           ) : (
@@ -92,11 +85,14 @@ export function Report() {
                 return (
                   <li key={i} className={`flex min-h-10 items-center gap-2 px-3 text-[14px] ${home ? '' : 'flex-row-reverse text-right'}`}>
                     <span className="w-11 shrink-0 text-[13px] text-muted tabular-nums">{eventMinute(e)}</span>
-                    <span className="min-w-0 flex-1 truncate">
+                    <span className="min-w-0 flex-1 py-1 leading-snug">
                       {names.get(e.p) ?? ''}
                       {goalKinds.has(kind) && e.q >= 0 && names.has(e.q) && <span className="text-muted"> ({names.get(e.q)})</span>}
                     </span>
-                    <Chip tone={goalKinds.has(kind) ? 'accent' : 'danger'}>{t(`report.event.${kind}`)}</Chip>
+                    <Chip tone={!goalKinds.has(kind) ? 'danger' : goalSide(kind, e.s) === report.userSide ? 'accent' : 'warn'}>
+                      {t(`report.event.${kind}`)}
+                      {kind === 'goal' && catalog.shots[e.x] === 'penalty' ? ` ${t('match.penMark')}` : ''}
+                    </Chip>
                   </li>
                 );
               })}
@@ -136,11 +132,33 @@ export function Report() {
               <span className="text-[14px] tabular-nums">{formatNumber(report.att)}</span>
             </div>
           </div>
+          <TeamTalk />
+          {(report.plans.length > 0 || report.rivalPlans.length > 0) && (
+            <Fold title={t('tactic.plan.change.title')} open={open === 'plans'} onToggle={() => toggle('plans')} testId="fold-plans">
+              <ChangeList lines={changeLines(t, catalog, report.plans)} testId="report-plan-changes" />
+              {report.rivalPlans.length > 0 && (
+                <>
+                  <p className="mt-2 mb-1 text-[13px] font-semibold">{t('tactic.plan.change.rival')}</p>
+                  <ChangeList lines={changeLines(t, catalog, report.rivalPlans)} testId="report-rival-plans" />
+                </>
+              )}
+            </Fold>
+          )}
+          {analysis && (
+            <Fold title={t('postMatch.title')} open={open === 'analysis'} onToggle={() => toggle('analysis')} testId="fold-post-match">
+              <PostMatch />
+            </Fold>
+          )}
+          {payoff && (
+            <Fold title={t('report.rotation')} open={open === 'rotation'} onToggle={() => toggle('rotation')} testId="fold-payoff">
+              <PayoffCard fixture={report.fixture} />
+            </Fold>
+          )}
         </div>
       )}
       {tab === 'stats' && (
         <>
-          <StatCompare stats={report.stats} />
+          <StatCompare stats={report.stats} clubs={report.clubs} />
           {report.keeper && <KeeperCompare keeper={report.keeper} />}
         </>
       )}

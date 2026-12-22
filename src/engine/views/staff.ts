@@ -7,6 +7,7 @@ import type { GameState, Player } from '../model/state';
 import { bestPosition, naturalPositions, ratingAt } from '../player/rating';
 import { learnableHabits, retrainable } from '../player/training';
 import { scoutCount } from '../scout/scouting';
+import { hasSquadPlace } from '../transfer/market';
 import { estimatePa } from '../transfer/insight';
 import { findPlayer, squadOf } from '../world/lookup';
 import { clubRef, dateView, playerRow, shownAttrs, toOverall, toStars, type ClubRef, type DateView, type PlayerRow } from './common';
@@ -97,8 +98,9 @@ export interface YouthRow {
   goals: number;
   /** ATTR sırasıyla özellikler 1..20. */
   attrs: number[];
-  /** A takıma çıkarılabilir yaşta mı; bu sezonun sonunda yaşı doluyor mu. */
+  /** A takıma çıkarılabilir yaşta mı; yabancı sınırı doluyken çıkamayan yabancı mı; bu sezonun sonunda yaşı doluyor mu. */
   canPromote: boolean;
+  foreignFull: boolean;
   leaving: boolean;
 }
 
@@ -128,6 +130,7 @@ function youthRow(state: GameState, p: Player, nextSeason: number): YouthRow {
     goals: p.stats.goals,
     attrs: shownAttrs(p),
     canPromote: age >= Y.promoteAge,
+    foreignFull: !hasSquadPlace(state, state.clubs[state.user.clubId]!, p),
     leaving: ageOn(p.birth, nextSeason) >= Y.u19MaxAge,
   };
 }

@@ -194,7 +194,6 @@
     "injured": "Injured players: {{count}}",
     "suspended": "Suspended players: {{count}}",
     "lowCondition": "Tired players in the XI: {{count}}",
-    "offersWaiting": "Offers awaiting a reply: {{count}}",
     "overWageBudget": "Wages exceed the budget",
     "tableTitle": "{{comp}} · Pos. {{pos}}",
     "fullTable": "All",
@@ -206,7 +205,11 @@
     "allInbox": "All",
     "unread": "{{count}} unread",
     "markAllRead": "Mark all as read",
-    "empty": "Your inbox is empty."
+    "empty": "Your inbox is empty.",
+    "decisions": "Offers waiting for your decision: {{count}}",
+    "expiring": "Contracts ending this season: {{count}}",
+    "windowDays": "Transfer window closes in {{count}} days",
+    "windowLast": "Transfer window closes today"
   },
   "squad": {
     "players": "Players",
@@ -252,7 +255,9 @@
     "reservePromote": "Promote to first team",
     "reserveFull": "First-team squad is full",
     "reserveRelease": "Release",
-    "reserveDemote": "Move to reserve"
+    "reserveDemote": "Move to reserve",
+    "expiring": "Contracts ending: {{count}} players",
+    "expiringSub": "If not renewed, squad {{squad}} → {{after}}"
   },
   "cols": {
     "pos": "Pos",
@@ -494,11 +499,11 @@
     "corners": "Corners",
     "mentality": {
       "label": "Mentality",
-      "1": "Defensive",
+      "1": "Defend",
       "2": "Cautious",
-      "3": "Balanced",
+      "3": "Normal",
       "4": "Positive",
-      "5": "Attacking"
+      "5": "Attack"
     },
     "tempo": {
       "label": "Tempo",
@@ -662,8 +667,8 @@
       "phase": {
         "base": "Shape",
         "label": "Phase",
-        "own": "In possession",
-        "opp": "Out of possession",
+        "own": "Our ball",
+        "opp": "Their ball",
         "trans": "Transition"
       },
       "phaseHint": {
@@ -805,6 +810,13 @@
       "fit": "{{player}}: “{{habit}}” suits the team plan",
       "misfit": "{{player}}: “{{habit}}” clashes with the team plan",
       "more": "+{{count}} more notes"
+    },
+    "missing": {
+      "injured": "Injured",
+      "suspended": "Banned",
+      "away": "Intl duty",
+      "other": "Ineligible",
+      "note": "Unavailable now: {{names}}. If not back for the match, someone else plays; the place in the eleven is kept."
     }
   },
   "problem": {
@@ -879,7 +891,7 @@
     },
     "notForSale": {
       "thin": "Not for sale: the club's squad can't spare this player.",
-      "noCover": "Not for sale: no time left in the window to find a replacement.",
+      "noCover": "Not for sale: the club won't let this player go in this window.",
       "academy": "Not for sale: the club will not let go of a young player it developed."
     },
     "releaseCost": "Release cost",
@@ -1164,7 +1176,16 @@
         "market": "Market"
       }
     },
-    "fullNameLabel": "Full name: {{name}}"
+    "fullNameLabel": "Full name: {{name}}",
+    "askShort": "Club wants",
+    "demandShort": "Wage demand",
+    "untilShort": "Contract ends",
+    "compareShort": "Compare with squad",
+    "compareRoleShort": "Compare by role",
+    "loanOut": "The player is on loan; no offers until the loan ends.",
+    "known": "Your knowledge",
+    "clubShort": "Club",
+    "notForSaleShort": "Not for sale"
   },
   "stat": {
     "apps": "Apps",
@@ -1263,7 +1284,6 @@
     "wageRoom": "Wage room",
     "window": "Transfer window",
     "searchPlaceholder": "Search by player name",
-    "found": "Players found: {{count}} · showing first {{shown}}",
     "windowClosedShort": "window closed",
     "noResults": "No players match this search.",
     "filterTitle": "Search filter",
@@ -1368,7 +1388,24 @@
       }
     },
     "askLine": "Club's opening ask: {{fee}}",
-    "whyLabel": "Why:"
+    "whyLabel": "Why:",
+    "step": {
+      "fee": "Fee",
+      "contract": "Contract",
+      "sign": "Signing",
+      "label": "Transfer step"
+    },
+    "next": {
+      "incoming": "Your move: answer the offer.",
+      "pending": "They will answer tomorrow.",
+      "countered": "Your move: decide on the counter-offer.",
+      "agreed": "Your move: agree a contract with the player.",
+      "report": "Your move: decide on the medical report."
+    },
+    "affordableChip": "Within budget",
+    "foundShort": "{{count}} players · first {{shown}}",
+    "potLine": "★{{pot}}",
+    "potLabel": "Potential {{pot}} stars"
   },
   "offerStatus": {
     "in": {
@@ -1492,7 +1529,12 @@
   "form": {
     "0": "Defeat",
     "1": "Draw",
-    "3": "Win"
+    "3": "Win",
+    "short": {
+      "0": "L",
+      "1": "D",
+      "3": "W"
+    }
   },
   "clubInfo": {
     "sections": "Club sections",
@@ -1752,7 +1794,7 @@
     "start": "Kick off",
     "pause": "Pause",
     "resume": "Resume",
-    "secondHalf": "Start second half",
+    "secondHalf": "Start 2nd half",
     "finish": "Finish match",
     "aboutToStart": "About to kick off",
     "halfTime": "Half-time",
@@ -1763,10 +1805,10 @@
     "tab": {
       "feed": "Commentary",
       "stats": "Stats",
-      "lineup": "Line-up",
-      "diag": "Diagnosis"
+      "lineup": "Subs",
+      "diag": "Diagnosis",
+      "break": "Summary"
     },
-    "onPitch": "On the pitch",
     "subsLeft": "Substitutions left: {{count}}",
     "subHint": "Tap a player on the pitch to substitute him.",
     "subFor": "On for {{name}}",
@@ -1777,11 +1819,39 @@
     "pitchLabel": "Pitch view: {{home}} attack from left to right, {{away}} from right to left",
     "rival": "Opposing manager: {{name}}",
     "extraStart": "Start extra time",
-    "extraSecond": "Start second period of extra time",
+    "extraSecond": "Extra time 2",
     "normalEnd": "End of normal time",
     "extraBreak": "Extra-time break",
     "toPens": "Going to penalties",
-    "afterExtra": "Finished after extra time"
+    "afterExtra": "Finished after extra time",
+    "penMark": "(P)",
+    "ownMark": "(OG)",
+    "goalBanner": "GOAL! {{minute}} {{name}}",
+    "quickConfirm": "Sure? Skip to end",
+    "paused": "Paused",
+    "pausedHint": "Match paused. Tap “Resume” below to go on.",
+    "feedLabel": "Feed",
+    "feedMode": {
+      "key": "Key moments",
+      "all": "All"
+    },
+    "planFold": "Plan and shape",
+    "coverPending": "An empty zone needs a choice",
+    "tired": "Tired: {{list}}",
+    "booked": "Booked: {{list}}",
+    "hurt": "Injured: {{list}}",
+    "more": "{{list}} +{{count}}",
+    "toSubs": "Make a change",
+    "vacantTitle": "{{name}} went off injured, the spot is empty.",
+    "vacantFill": "Send on a sub",
+    "swap": {
+      "injury": "{{out}} is injured, {{in}} starts instead.",
+      "suspension": "{{out}} is suspended, {{in}} starts instead.",
+      "left": "{{out}} has left, {{in}} starts instead.",
+      "other": "{{out}} is unavailable, {{in}} starts instead."
+    },
+    "swapFix": "Open tactics",
+    "vacantUnknown": "The injured player's spot is empty."
   },
   "matchStat": {
     "possession": "Possession",
@@ -1827,7 +1897,8 @@
       "scored": "Scored",
       "missed": "Missed",
       "note": "The players who finished the match took the kicks. The shootout score is not added to the match score."
-    }
+    },
+    "rotation": "Rotation outcome"
   },
   "season": {
     "title": "Season review",
@@ -2214,7 +2285,9 @@
       "cup": "Go to cup",
       "board": "Go to board",
       "staff": "Go to staff",
-      "intl": "Go to national teams"
+      "intl": "Go to national teams",
+      "expiring": "Open the contract list",
+      "window": "Open transfers"
     },
     "welcome": {
       "title": "Welcome to {{club}}",
@@ -2233,11 +2306,11 @@
       "body": "{{club}} have offered a total of {{fee}} for {{player}}. You can accept, make a counter-offer or reject it on the offers screen."
     },
     "offerAccepted": {
-      "title": "Offer accepted",
+      "title": "{{player}}: offer accepted",
       "body": "{{club}} have accepted your {{fee}} offer for {{player}}. You now need to agree a contract with the player."
     },
     "offerCountered": {
-      "title": "Counter-offer received",
+      "title": "{{player}}: counter-offer received",
       "body": "{{club}} want a total of {{fee}} for {{player}}. You can accept the counter-offer, change the terms or withdraw your offer."
     },
     "offerRejected": {
@@ -2353,7 +2426,7 @@
       "body": "{{player}} has signed a pre-contract to join {{club}} when his contract expires. He will leave on a free at the end of the season."
     },
     "loanCountered": {
-      "title": "Counter-offer for loan",
+      "title": "{{player}}: counter-offer for the loan",
       "body": "{{club}} want you to pay {{share}}% of {{player}}'s wage. You can reply on the offers screen."
     },
     "loanOfferReceived": {
@@ -2569,7 +2642,7 @@
       "body": "{{club}} rejected your offer for {{player}}: they have no one to play instead and cannot sign a replacement with {{days}} days left in the window."
     },
     "offerCounteredNoCover": {
-      "title": "Counter offer received",
+      "title": "{{player}}: counter-offer received",
       "body": "{{club}} want {{fee}} in total for {{player}}. They are holding out for more because their cover is not ready."
     },
     "pledgePostponed": {
@@ -2651,6 +2724,14 @@
     "relegationClause": {
       "title": "Relegation clauses applied",
       "body": "The club was relegated: the relegation clause applied to {{count}} contracts, cutting the weekly wage bill by {{amount}}."
+    },
+    "windowClosing": {
+      "title": "Transfer window closing soon",
+      "body": "The {{window}} window closes on {{date}}. Finish your signings, sales and loans before then; after that, only free agents can join."
+    },
+    "offerRejectedStar": {
+      "title": "Offer rejected",
+      "body": "{{club}} rejected your offer for {{player}}: they won't sell their best players in the winter window."
     }
   },
   "error": {
@@ -2757,7 +2838,8 @@
       "adjustTooMany": "The club adjustment file contains too many players.",
       "moves": "The dated-moves list in the calibration layer is invalid.",
       "movesTooMany": "The calibration layer has too many dated moves.",
-      "sure": "The playing-time record in the calibration layer is invalid."
+      "sure": "The playing-time record in the calibration layer is invalid.",
+      "births": "The birth dates in the calibration layer are invalid."
     },
     "pack": {
       "invalid": "Invalid data pack ({{path}})."
@@ -2815,7 +2897,11 @@
     "lineSellOn": "{{share}}% sell-on",
     "lineBonus": "{{value}} apps bonus",
     "lineLoan": "{{fee}} fee · {{share}}% of wage",
-    "lineOption": "option {{value}}"
+    "lineOption": "option {{value}}",
+    "extras": "Extra terms (instalments, sell-on, bonus)",
+    "sumAsk": "Club asks",
+    "sumGive": "You offer",
+    "sumLeft": "Budget left"
   },
   "offerKind": {
     "transfer": "Transfer",
@@ -2904,7 +2990,8 @@
     "promote": "Promote to first team",
     "tooYoung": "Too young for first team",
     "squadFull": "First-team squad is full",
-    "release": "Release from youth team"
+    "release": "Release from youth team",
+    "foreignFull": "Foreign player limit is full"
   },
   "scout": {
     "known": "Your knowledge of the player",
@@ -3848,11 +3935,6 @@
     }
   },
   "teamTalk": {
-    "open": {
-      "pre": "Pre-match team talk",
-      "half": "Half-time team talk",
-      "post": "Post-match team talk"
-    },
     "title": {
       "pre": "Pre-match team talk",
       "half": "Half-time team talk",
@@ -4402,6 +4484,15 @@
         }
       },
       "coachFull": "Full name: {{name}}"
+    },
+    "open": "Match preparation",
+    "summary": {
+      "rival": "Opponent {{formation}}",
+      "rivalUnknown": "Opponent analysis",
+      "leg": "Second leg",
+      "travel": "Travel",
+      "rotation": "Rotation decision",
+      "payoff": "Rotation result"
     }
   },
   "cover": {
@@ -4901,5 +4992,57 @@
       "refused": "The seller rejected the restructure; the agreed terms for {{name}} still stand.",
       "withdrawn": "You walked away from the deal for {{name}}; no money changed hands."
     }
+  },
+  "expiring": {
+    "title": "Expiring contracts",
+    "summary": "If you renew none: squad {{squad}} → {{after}}",
+    "hint": "A player you do not renew leaves for free when the contract ends. No contract renews by itself.",
+    "empty": "No contracts end this season.",
+    "about": "{{age}} yrs · {{role}} · no. {{rank}} in squad",
+    "wage": "Wage → wants",
+    "wageStep": "{{wage}} → {{demand}} / week",
+    "renew": "Renew",
+    "option": "Use +{{count}} yr",
+    "release": "Let go",
+    "chip": {
+      "leaving": "Leaving",
+      "cooldown": "Talks failed",
+      "loaned": "On loan"
+    },
+    "note": {
+      "leaving": "Signed a pre-contract with another club; cannot renew.",
+      "cooldown": "Will not hear a new offer for a while.",
+      "loaned": "No talks while on loan; he leaves when the contract ends."
+    },
+    "wait": "If you do not renew, the player leaves for free on {{date}}. You do not need to do anything.",
+    "waitButton": "OK",
+    "releaseHint": "To release now you pay {{cost}} in compensation. This cannot be undone.",
+    "releaseNow": "Release now ({{cost}})",
+    "renewed": "{{name}}: contract renewed.",
+    "released": "{{name}} was released.",
+    "optionUsed": "{{name}}: contract extended by {{count}} yr.",
+    "aboutLoaned": "{{age}} yrs · {{role}}"
+  },
+  "decision": {
+    "offer": "Offer",
+    "loanFee": "Loan fee",
+    "value": "Market value",
+    "ratio": "Share of value",
+    "percent": "{{pct}}%",
+    "wageShare": "Wage share",
+    "confirmTransfer": "{{club}} will pay {{fee}} in total for {{name}}. He leaves your squad.",
+    "confirmLoan": "{{name}} will go to {{club}} on loan.",
+    "confirmYes": "Yes, accept",
+    "back": "Go back",
+    "later": "Decide later",
+    "more": "Offers still to come: {{count}}",
+    "accepted": "The offer for {{name}} was accepted.",
+    "fellThrough": "The deal for {{name}} fell through: the buyer pulled out. The reason is in your inbox.",
+    "waiting": "Waiting for you",
+    "info": "For information",
+    "none": "Nothing is waiting for your decision.",
+    "theyGive": "They offer",
+    "youAsk": "You ask",
+    "toOffer": "Back to the offer"
   }
 }

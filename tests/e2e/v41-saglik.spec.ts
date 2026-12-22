@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { closeDecision } from './karar';
 
 /**
  * V4.1 / D10.2: kullanıcının alımında sağlık kontrolü (360×740). Teklif kabul edilir, oyuncuyla şartlar uzlaşır; muayenede
@@ -22,6 +23,7 @@ async function nextDay(page: Page): Promise<boolean> {
   const before = await page.getByTestId('today').textContent();
   await page.getByTestId('continue').click();
   await expect(page.getByTestId('today')).not.toHaveText(before ?? '', { timeout: 30_000 });
+  await closeDecision(page);
   return true;
 }
 
@@ -44,8 +46,8 @@ test('V4.1 sağlık kontrolü: şartlar uzlaşınca muayene, rapor kartta, vazge
     await page.getByTestId('filter-origin').getByRole('radio', { name: 'Yerli' }).click();
     await page.getByTestId('only-affordable').check();
     await page.getByRole('button', { name: 'Uygula' }).click();
-    // Arama Worker'da yürür: satırlar sayılmadan önce sonuç satırı ("… oyuncu bulundu") beklenir.
-    await expect(page.getByText(/oyuncu bulundu/)).toBeVisible({ timeout: 30_000 });
+    // Arama Worker'da yürür: satırlar sayılmadan önce sonuç sayısı beklenir.
+    await expect(page.getByTestId('search-count')).toBeVisible({ timeout: 30_000 });
   };
   let playerUrl = '';
   // Listenin başı serbest oyunculardan oluşabilir (masa yok): satır metninden atlanır, en çok 15 masa denenir.

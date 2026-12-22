@@ -26,7 +26,7 @@ interface Before {
 }
 
 /** Devre arasında ya da maç sırasında tek satırlık plan seçimi (kısa hâl: yalnızca durum ve altı plan). */
-export function LivePlan({ match, catalog, compact = false }: { match: MatchView; catalog: CatalogView; compact?: boolean }) {
+export function LivePlan({ match, catalog, compact = false, onSheet }: { match: MatchView; catalog: CatalogView; compact?: boolean; onSheet?: (open: boolean) => void }) {
   const { t } = useTranslation();
   const cmd = useGame((s) => s.cmd);
   const busy = useGame((s) => s.busy);
@@ -34,7 +34,12 @@ export function LivePlan({ match, catalog, compact = false }: { match: MatchView
   const [phase, setPhase] = useState<Phase>('own');
   const [selected, setSelected] = useState<number | null>(null);
   const [before, setBefore] = useState<Before | null>(null);
-  const [shapeOpen, setShapeOpen] = useState(false);
+  const [shapeOpen, setShapeSheet] = useState(false);
+  // Pencere açıkken maç saati de durur (çağıran ekran bilsin).
+  const setShapeOpen = (open: boolean) => {
+    setShapeSheet(open);
+    onSheet?.(open);
+  };
   const [formation, setFormation] = useState(match.tactic.formation);
   const [variant, setVariant] = useState(match.tactic.variant);
 
@@ -62,7 +67,7 @@ export function LivePlan({ match, catalog, compact = false }: { match: MatchView
 
   if (compact) {
     return (
-      <section className="flex flex-col gap-2" data-testid="live-plan-quick">
+      <section data-testid="live-plan-quick">
         <SectionTitle trailing={<span className="truncate text-[12px] text-muted">{status}</span>}>{t('tactic.plan.live.title')}</SectionTitle>
         {grid}
       </section>

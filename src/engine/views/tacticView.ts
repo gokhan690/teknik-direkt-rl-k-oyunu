@@ -17,9 +17,10 @@ import {
 import { slotShape } from '../tactics/shape';
 import { ROLES, ROLES_BY_POS } from '../tactics/roles';
 import { cloneTactic, tacticProblems, type TacticProblem } from '../tactics/tactic';
+import { lineupSwaps, type SwapReason } from '../sim/matchday';
 import { benchFor, canPlay, findPlayer, squadOf } from '../world/lookup';
 import { habitFit, habitStance, obeyShare } from '../match/habits';
-import { awayDays, injuryView, toOverall, type InjuryView } from './common';
+import { awayDays, injuryView, joinName, toOverall, type InjuryView } from './common';
 import { PERSONALITY_KEYS } from '../player/personality';
 import { blockReasons, type BlockReason } from './eligibility';
 
@@ -283,6 +284,28 @@ export interface TacticView {
    * değişikliğe açık mı ve kupanın kimliği (liste ekranına gitmek için); aksi halde null.
    */
   euro: { count: number; max: number; open: boolean; cup: number } | null;
+  /**
+   * Maç günü (maç bekliyor, henüz başlamadı): seçili ilk 11'de oynayamayacak oyuncular ve yalnız bu maçlık yerlerine
+   * girecekler. Kalıcı ilk 11 değişmez. Başka günlerde boş.
+   */
+  swaps: LineupSwapView[];
+}
+
+/** İlk 11'de bu maçlık değişiklik: oynayamayacak oyuncu, yerine giren ve nedeni. */
+export interface LineupSwapView {
+  out: number;
+  outName: string;
+  in: number;
+  inName: string;
+  reason: SwapReason;
+}
+
+export function swapViews(state: GameState, disc: number): LineupSwapView[] {
+  const name = (id: number): string => {
+    const p = findPlayer(state, id);
+    return p ? joinName(p.first, p.last) : '';
+  };
+  return lineupSwaps(state, state.clubs[state.user.clubId]!, disc).map((s) => ({ out: s.out, outName: name(s.out), in: s.in, inName: name(s.in), reason: s.reason }));
 }
 
 export function tacticPlayers(state: GameState, clubId: number): TacticPlayerView[] {
@@ -340,5 +363,6 @@ export function tacticView(state: GameState): TacticView {
     euro: euroCup && club.euro.length > 0 && disc === 2
       ? { count: club.euro.filter((id) => club.squad.includes(id)).length, max: BALANCE.cup.listSize, open: euroListOpen(state, club), cup: euroCup.id }
       : null,
+    swaps: state.pending?.kind === 'match' && state.live === null ? swapViews(state, disc) : [],
   };
 }

@@ -161,7 +161,9 @@ describe('penaltı atışları', () => {
       }
       const bench = ms.players[benchIndex]!;
       // Yedek kaleciyi belirgin biçimde iyi bir penaltı kalecisi yap: değişikliğin etkisi ölçülebilsin.
+      bench.attrs[A.penaltySaving] = 190;
       bench.attrs[A.reflexes] = 190;
+      bench.attrs[A.anticipation] = 190;
       bench.attrs[A.oneOnOnes] = 190;
       bench.attrs[A.agility] = 190;
       const before = penSideOfMatch(ms, 1).keeper!;

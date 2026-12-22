@@ -4,6 +4,7 @@ import { ClubInfo } from './screens/ClubInfo';
 import { Compare } from './screens/Compare';
 import { Competition } from './screens/Competition';
 import { Editor } from './screens/Editor';
+import { Expiring } from './screens/Expiring';
 import { GameLayout } from './screens/GameLayout';
 import { Home } from './screens/Home';
 import { Inbox } from './screens/Inbox';
@@ -52,6 +53,7 @@ export const router = createHashRouter([
           { path: 'staff', element: <Staff /> },
           { path: 'records', element: <Records /> },
           { path: 'squad', element: <Squad /> },
+          { path: 'expiring', element: <Expiring /> },
           { path: 'player/:id', element: <Player /> },
           { path: 'compare/:id', element: <Compare /> },
           { path: 'competition', element: <Competition /> },

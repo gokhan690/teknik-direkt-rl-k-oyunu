@@ -328,10 +328,11 @@ describe('kontrollü senaryolar (V4.1 / M2)', () => {
   }, 1_800_000);
 
   it.skipIf(OUT)('Atak planı ceza sahası girişi, şut ve xG üretimini artırır; rakibe kontrada ve arkada açık verir', () => {
-    // 600 eşli maç (tohum başına 200): hücum ölçüleri ve Rölanti'ye karşı savunma bedeli (arka top alma, kutu girişi, şut, xG).
+    // Üç tohumun bütün maçları (1.836 eşli maç): arka top alma bedeli +0,14..0,19 ve 600 maçta güven aralığı ±0,13 olduğundan sonuç
+    // şansa kalıyordu; ölçüt aynı, örnek büyük (±0,08). Hücum ölçüleri ve Rölanti'ye karşı savunma bedeli (arka top alma, kutu girişi, şut, xG).
     // M3b-2: bedel yalnız geçişte (`match.trans.hole`). Atak − Dengeli'de 600 çiftte savunma bedeli (arka top alma dışında) ölçülemiyor
     // (kutu girişi +0,00 ± 0,18, rakip şut +0,65 ± 0,39, rakip xG +0,05 ± 0,05): yalnız ters yön denenir; arka top alma +0,20 ± 0,14 çalışıyor.
-    for (const r of planRows().map((row) => run({ ...row, perSeed: 200 }))) {
+    for (const r of planRows().map((row) => run({ ...row, perSeed: 612 }))) {
       r.row.checks.forEach((c, i) => {
         const text = `${r.row.name}: ${c[0]} ${fmt(r.stats[i]!.diff)} ± ${fmt(r.stats[i]!.ci)}`;
         const cost = ['oppBreakBox', 'oppBehind', 'oppShots', 'oppXg'].includes(c[0]);
