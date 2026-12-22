@@ -15,7 +15,7 @@
 
 import { BALANCE } from '../balance';
 import { ageOn } from '../core/gameDate';
-import { exp } from '../core/detMath';
+import { clamp, exp } from '../core/detMath';
 import { annualIncome, payFactor } from '../finance/income';
 import type { Club, GameState, Player } from '../model/state';
 import { rankInSquad } from '../player/groups';
@@ -122,11 +122,21 @@ export function anchorToStructure(state: GameState, club: Club, player: Player, 
   return Math.min(anchored, (clubIncome(state, club) * BALANCE.wageModel.maxShare) / 52);
 }
 
-/** Tutarı (`base`) yapıdaki yerine (`slot`) `slotWeight` kadar çeker; sonuç `base × slotClamp` aralığında kalır. */
-export function anchorWage(base: number, slot: number): number {
+/**
+ * Dünya kurulurken (yalnız başlangıç sözleşmesi) kadrodaki `rank` sırasının alt sınırı: ilk `startFloorRanks[0]` sıra oyuncu düzeyinin
+ * en az `startFloor` katını alır, sınır `startFloorRanks[1]`. sıraya kadar doğrusal olarak `slotClamp[0]`a iner. Oyun içi talepler değişmez.
+ */
+export function startFloor(rank: number): number {
+  const [full, end] = W.startFloorRanks as [number, number];
+  const low = W.slotClamp[0]!;
+  return low + (W.startFloor - low) * clamp((end - rank) / (end - full), 0, 1);
+}
+
+/** Tutarı (`base`) yapıdaki yerine (`slot`) `slotWeight` kadar çeker; sonuç `base × [floor, slotClamp[1]]` aralığında kalır (`floor` verilmezse `slotClamp[0]`). */
+export function anchorWage(base: number, slot: number, floor: number = W.slotClamp[0]!): number {
   if (W.slotWeight <= 0 || base <= 0) return base;
   const anchored = base + W.slotWeight * (slot - base);
-  return Math.min(base * W.slotClamp[1]!, Math.max(base * W.slotClamp[0]!, anchored));
+  return Math.min(base * W.slotClamp[1]!, Math.max(base * floor, anchored));
 }
 
 /** Yıllık gelirden (kıta kupası yok) `rank` sırasının haftalık yapı payı (kulüp kaydı gerekmez; dünya kurulurken). */

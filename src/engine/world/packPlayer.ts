@@ -14,6 +14,7 @@ import { clamp } from '../core/detMath';
 import { ageOn, daysInMonth, fromYmd, type Day } from '../core/gameDate';
 import { deriveRng, type Rng } from '../core/rng';
 import { PACK_POSITIONS, type PackLine, type PackSquadPlayer } from '../datapack/schema';
+import type { LayerBirth } from '../datapack/localCalibration';
 import { A, ATTR_COUNT, ATTR_KEYS, ATTR_MAX, ATTR_MIN, P, POS_NATURAL } from '../model/attrs';
 import type { Player } from '../model/state';
 import { assemblePlayer, fitToTarget, generateAttrs, generateHidden, generatePositions, heightRange, leftFootChance, rollWeight } from '../player/generate';
@@ -97,17 +98,20 @@ export function namedPosition(entry: PackSquadPlayer, key: string): number {
 /**
  * Adlı oyuncunun doğum günü. Yıl paketten gelir (yoksa başlangıç yılına göre bir kez üretilir); ay ve gün pakette
  * yoksa yıl içinde kalıcı bir gün seçilir (tahmin). Yaş her zaman bu tarihten ve bugünden hesaplanır.
+ * `layer`: yerel katmandaki doğum tarihi; yalnız pakette doğum yılı olmayan oyuncuda kullanılır.
  */
-export function namedBirth(entry: PackSquadPlayer, key: string, startYear: number): Day {
+export function namedBirth(entry: PackSquadPlayer, key: string, startYear: number, layer?: LayerBirth): Day {
   const rng = stream(key, 'dogum');
   const month = rng.int(1, 12);
   const dom = rng.int(1, 28);
   const guessAge = clamp(Math.round(rng.normal(26, 4)), 17, 36);
-  const year = clamp(entry.born ?? startYear - guessAge, startYear - 45, startYear - 15);
-  if (entry.bd !== undefined) {
-    const m = Number(entry.bd.slice(0, 2));
+  const known = entry.born === undefined ? layer : undefined;
+  const year = clamp(entry.born ?? known?.born ?? startYear - guessAge, startYear - 45, startYear - 15);
+  const bd = known?.bd ?? entry.bd;
+  if (bd !== undefined) {
+    const m = Number(bd.slice(0, 2));
     // 29 Şubat: yıl sınıra çekildiyse ve artık değilse 28 Şubat.
-    return fromYmd(year, m, Math.min(Number(entry.bd.slice(3, 5)), daysInMonth(year, m)));
+    return fromYmd(year, m, Math.min(Number(bd.slice(3, 5)), daysInMonth(year, m)));
   }
   return fromYmd(year, month, dom);
 }
@@ -123,6 +127,42 @@ export interface NamedSpec {
    * Güç verilmişse kullanılmaz.
    */
   levelCa: number;
+  /** Yerel katmandaki doğum tarihi (varsa; `namedBirth`). */
+  birth?: LayerBirth | undefined;
+  /** Gücü kişisel kanıta dayanmayan oyuncunun (`clubRoleEstimate` ya da `idleEstimate`) başlangıç yeteneğinin tavanı; verilmezse tavan yok. */
+  capCa?: number | undefined;
+}
+
+/** Yalnız kulüp ve rol dayanaklı güç tahmini: oyuncunun kendisine ait hiçbir kanıt (yaş, maç, milli takım) yoktur. */
+export function clubRoleEstimate(entry: PackSquadPlayer): boolean {
+  return entry.est !== undefined && entry.est.by.length > 0 && entry.est.by.every((b) => b === 'club' || b === 'role');
+}
+
+/** `season` sezonunun lig maçı toplamı; satırı ya da maç sayısı olmayan sezon null'dır (bilinmiyor, "oynamadı" değil). */
+function leagueApps(entry: PackSquadPlayer, season: number): number | null {
+  let sum: number | null = null;
+  for (const row of packSeasons(entry)) {
+    if (row.season !== season || !/^lig\d*$/.test(row.comp)) continue;
+    if (row.m.apps === undefined) return null;
+    sum = (sum ?? 0) + row.m.apps;
+  }
+  return sum;
+}
+
+/**
+ * Paket gücü TAHMİN olan ve kayıtlarına göre uzun süredir oynamayan oyuncu: ya son üç sezonunun üçü de biliniyor ve son iki sezonla sürmekte
+ * olan sezonda toplam en çok `idleApps` maçı var, ya da son sezonla sürmekte olan sezonun ikisi de biliniyor ve toplam en çok `idleRecent` maçı var.
+ * Satırı eksik oyuncu bu kurala GİRMEZ; genç oyuncu (`idleMinAge` altı) ve gücü tahmin olmayan kayıt da girmez.
+ */
+export function idleEstimate(entry: PackSquadPlayer, startYear: number, age: number): boolean {
+  const W = BALANCE.world;
+  if (entry.est === undefined || age < W.idleMinAge) return false;
+  const last = leagueApps(entry, startYear - 1);
+  if (last === null) return false;
+  const now = leagueApps(entry, startYear);
+  if (now !== null && last + now <= W.idleRecent) return true;
+  const before = leagueApps(entry, startYear - 2);
+  return before !== null && leagueApps(entry, startYear - 3) !== null && before + last + (now ?? 0) <= W.idleApps;
 }
 
 export interface NamedPlayer {
@@ -136,7 +176,7 @@ export interface NamedPlayer {
 export function createNamedPlayer(entry: PackSquadPlayer, key: string, spec: NamedSpec): NamedPlayer {
   const W = BALANCE.world;
   const pos = namedPosition(entry, key);
-  const birth = namedBirth(entry, key, spec.startYear);
+  const birth = namedBirth(entry, key, spec.startYear, spec.birth);
   const age = ageOn(birth, spec.today);
 
   const level = stream(key, 'duzey');
@@ -149,6 +189,9 @@ export function createNamedPlayer(entry: PackSquadPlayer, key: string, spec: Nam
   if (entry.ovr !== undefined) {
     // Paket gücü ortak ölçekle doğrudan yeteneğe çevrilir: lig ve kulüp dönüşüme girmez.
     target = Math.round(ovrToCa(entry.ovr));
+    // Kulüp + rol tahmini yaşı görmez (kulübün yedeği düzeyi, kabaca 20 yaş): yaşı bilinen daha genç oyuncu, yılı bilinen yaşıtlarının
+    // kulüp düzeyine göre ortanca farkına iner (`youngEstimateCut`: ≤16, 17, 18, 19 yaş). Kimse yükselmez.
+    if (age <= 19 && (entry.born !== undefined || spec.birth !== undefined) && clubRoleEstimate(entry)) target -= W.youngEstimateCut[Math.max(0, age - 16)]!;
     growth = entry.pot !== undefined ? Math.max(0, Math.round(ovrToCa(entry.pot)) - target) : age <= 23 ? (24 - age) * youngGrowth + extraGrowth : age <= 26 ? lateGrowth : 0;
   } else {
     const peak = spec.levelCa + levelNoise;
@@ -156,6 +199,9 @@ export function createNamedPlayer(entry: PackSquadPlayer, key: string, spec: Nam
     growth = age <= 23 ? (24 - age) * youngGrowth + extraGrowth : age <= 26 ? lateGrowth : 0;
   }
   target = clamp(target, 15, 195);
+  // Potansiyel tavandan ÖNCEKİ düzeyden gelir: tavan yalnız başlangıç gücünü indirir, PA'ya dokunmaz.
+  const pa = target + growth;
+  if (spec.capCa !== undefined && target > spec.capCa && (clubRoleEstimate(entry) || idleEstimate(entry, spec.startYear, age))) target = Math.max(15, Math.round(spec.capCa));
 
   const hidden = generateHidden(stream(key, 'gizli'));
 
@@ -208,8 +254,14 @@ export function createNamedPlayer(entry: PackSquadPlayer, key: string, spec: Nam
 
   const player = assemblePlayer({
     id: spec.id, first: entry.first, last: entry.last, nation: spec.nation, birth, foot, height: entry.h ?? rolledHeight, weight: 0,
-    attrs, pos: posFam, hidden, pa: target + growth, today: spec.today,
+    attrs, pos: posFam, hidden, pa, today: spec.today,
   });
+
+  // Milli takım geçmişi (A milli maç ve gol) paketten gelir; yoksa 0'dan başlar.
+  if (entry.intl) {
+    player.caps = entry.intl.a;
+    player.intGoals = entry.intl.g;
+  }
 
   player.weight = entry.w ?? rollWeight(stream(key, 'kilo'), player.height, pos);
   // V8: paketteki geçmiş sezon satırları (son üç sezon) piyasa değerinin süre güveni için oyuncuya yazılır; satırı olmayan sezon bilinmiyor sayılır.

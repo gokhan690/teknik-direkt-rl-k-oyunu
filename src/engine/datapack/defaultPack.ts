@@ -19,7 +19,7 @@ export const DEFAULT_PACK: DataPack = {
  "version": 2,
  "id": "default",
  "name": "Varsayılan paket",
- "dataVersion": "2026.12.5",
+ "dataVersion": "2026.12.6",
  "dataDate": "2026-12-13",
  "sources": [
   {
@@ -5452,6 +5452,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2008,
+         "bd": "02-13",
+         "id": "tur:arda-yilmez:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -5480,6 +5489,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "05-08",
+         "id": "tur:enes-buyok:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],
@@ -9099,6 +9117,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "12-30",
+         "id": "gha:daniel-amah:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],
@@ -12065,6 +12092,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2008,
+         "bd": "03-01",
+         "id": "tur:azem-yortec:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -12093,6 +12129,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "01-16",
+         "id": "tur:emir-yaser:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -12121,6 +12166,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "01-24",
+         "id": "tur:ozan-savim:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -12149,6 +12203,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "01-24",
+         "id": "tur:sami-birkan:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],
@@ -15438,6 +15501,15 @@ export const DEFAULT_PACK: DataPack = {
           "option": 1,
           "src": "kap-1659252",
           "date": "2026-09-04"
+         },
+         "born": 2004,
+         "bd": "07-29",
+         "id": "tur:ali-habesoglo:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -15466,6 +15538,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "01-02",
+         "id": "tur:erol-can-colek:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],
@@ -18154,6 +18235,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2005,
+         "bd": "01-12",
+         "id": "tur:batuhan-celek:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -18210,6 +18300,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "01-20",
+         "id": "tur:luca-stancec:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],
@@ -20093,6 +20192,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "09-08",
+         "id": "tur:efe-berat-toroz:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -20121,6 +20229,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2008,
+         "bd": "05-07",
+         "id": "tur:efe-yigit-uztun:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -20149,6 +20266,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2005,
+         "bd": "05-16",
+         "id": "tur:enes-albac:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -20177,6 +20303,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2004,
+         "bd": "05-31",
+         "id": "pol:igor-drapenski:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -22281,6 +22416,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 1999,
+         "bd": "06-21",
+         "id": "tur:bekir-turac-boka:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -22309,6 +22453,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "04-18",
+         "id": "tur:ege-yildiram:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -22337,6 +22490,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2005,
+         "bd": "05-09",
+         "id": "tur:mehmet-samil-ozturk:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -22365,6 +22527,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "03-07",
+         "id": "tur:nevzat-uzal:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],
@@ -24737,6 +24908,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 1998,
+         "bd": "12-11",
+         "id": "tur:arda-sangul:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -24765,6 +24945,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2005,
+         "bd": "05-31",
+         "id": "tur:arif-simser:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -24793,6 +24982,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2009,
+         "bd": "03-03",
+         "id": "tur:furkan-cetinkaye:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -24821,6 +25019,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2008,
+         "bd": "03-08",
+         "id": "tur:hasanege-acdogan:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -24849,6 +25056,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 1999,
+         "bd": "03-29",
+         "id": "tur:huseyin-bulud:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],
@@ -26875,6 +27091,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "04-16",
+         "id": "tur:arda-ozyer:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -26903,6 +27128,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2005,
+         "bd": "01-30",
+         "id": "tur:bedirhan-yaldiz:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -26931,6 +27165,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "04-14",
+         "id": "tur:ege-belim:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -26959,6 +27202,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2008,
+         "bd": "08-06",
+         "id": "tur:hulusi-desteci:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -26987,6 +27239,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 1998,
+         "bd": "05-13",
+         "id": "tur:muharrem-cinen:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -27015,6 +27276,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2000,
+         "bd": "01-06",
+         "id": "tur:onur-oztonge:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -29024,6 +29294,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2003,
+         "bd": "06-28",
+         "id": "tur:dilhan-damir:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -29052,6 +29331,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 1996,
+         "bd": "08-03",
+         "id": "tur:mirac-acar:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -29080,6 +29368,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2005,
+         "bd": "10-10",
+         "id": "tur:muhammed-yiltirim:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -31198,6 +31495,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2009,
+         "bd": "05-15",
+         "id": "tur:ata-yanic:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -31226,6 +31532,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "03-13",
+         "id": "bra:da-mate:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -31254,6 +31569,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "05-12",
+         "id": "tur:egemen-aidin:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -31282,6 +31606,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2009,
+         "bd": "10-16",
+         "id": "tur:emir-gundagdu:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -31310,6 +31643,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2005,
+         "bd": "03-09",
+         "id": "aut:mucahit-ibrahimogluh:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -31338,6 +31680,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "07-04",
+         "id": "tur:omer-cobanaglu:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],
@@ -33590,6 +33941,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2008,
+         "bd": "03-23",
+         "id": "tur:ali-osman-kelin:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -33618,6 +33978,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2008,
+         "bd": "05-07",
+         "id": "tur:cemilhan-aslen:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -33646,6 +34015,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2000,
+         "bd": "08-11",
+         "id": "tur:fuat-bavok:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -33674,6 +34052,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2000,
+         "bd": "06-05",
+         "id": "tur:sabahattin-desdici:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -33702,6 +34089,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "01-01",
+         "id": "tur:ibrahim-kagan-alcis:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],
@@ -35768,6 +36164,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2004,
+         "bd": "08-20",
+         "id": "tur:efe-dogen:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -35796,6 +36201,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2004,
+         "bd": "04-22",
+         "id": "tur:emirhan-yilmas:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -35852,6 +36266,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2009,
+         "bd": "01-06",
+         "id": "tur:mustafa-coskun-tasun:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -35880,6 +36303,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2004,
+         "bd": "02-05",
+         "id": "tur:umut-ertem:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -35908,6 +36340,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2008,
+         "bd": "04-23",
+         "id": "tur:yakup-aian:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -35936,6 +36377,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2004,
+         "bd": "06-17",
+         "id": "mar:zakaria-aris:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],
@@ -37764,6 +38214,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "10-12",
+         "id": "tur:arda-uzluoglu:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -37820,6 +38279,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2003,
+         "bd": "03-25",
+         "id": "tur:bedirhan-ozyort:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -37876,6 +38344,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "01-01",
+         "id": "tur:mahmut-can-kare:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -40156,6 +40633,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2005,
+         "bd": "04-01",
+         "id": "tur:ahmet-taha-dagbasa:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -40184,6 +40670,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "08-20",
+         "id": "tur:ege-albairak:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -40235,6 +40730,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "04-30",
+         "id": "tur:emirhan-yiget:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -40347,6 +40851,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "11-07",
+         "id": "tur:sinan-alcas:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],
@@ -42286,6 +42799,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "01-14",
+         "id": "tur:berhan-satla:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -42342,6 +42864,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "04-11",
+         "id": "civ:christ-satia:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -42365,6 +42896,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "08-27",
+         "id": "sen:diabel-ndoie:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -42393,6 +42933,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2004,
+         "bd": "07-17",
+         "id": "tur:musa-eren-karakes:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -42421,6 +42970,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2004,
+         "bd": "02-05",
+         "id": "tur:umut-kesece:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -42449,6 +43007,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2003,
+         "bd": "02-20",
+         "id": "tur:yigit-damir:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -42477,6 +43044,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "08-22",
+         "id": "tur:omer-ceyhen:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],
@@ -44644,6 +45220,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2005,
+         "bd": "03-29",
+         "id": "tur:arda-cagan-celek:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -44672,6 +45257,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2009,
+         "bd": "10-01",
+         "id": "tur:ayaz-oscan:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -44700,6 +45294,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2008,
+         "bd": "01-02",
+         "id": "tur:berk-deniz-cukurku:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -44728,6 +45331,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2002,
+         "bd": "01-01",
+         "id": "tur:ensar-cavusaglu:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -44784,6 +45396,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2003,
+         "bd": "08-30",
+         "id": "tur:goktug-erdam:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -44812,6 +45433,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2008,
+         "bd": "09-20",
+         "id": "tur:hamza-ayder:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],
@@ -46555,6 +47185,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 1999,
+         "bd": "11-15",
+         "id": "tur:cengizhan-bayrek:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -46583,6 +47222,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2005,
+         "bd": "07-25",
+         "id": "tur:emirhan-akar:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -46606,6 +47254,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2002,
+         "bd": "06-21",
+         "id": "tur:emre-erdam:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -46634,6 +47291,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 1998,
+         "bd": "01-27",
+         "id": "tur:erkan-anape:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -46657,6 +47323,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2008,
+         "bd": "03-07",
+         "id": "tur:taha-rencbar:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -46685,6 +47360,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "10-31",
+         "id": "tur:omer-arda-kare:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -46708,6 +47392,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2005,
+         "bd": "01-08",
+         "id": "tur:serefhan-seglik:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],
@@ -48423,6 +49116,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2003,
+         "bd": "02-17",
+         "id": "tur:baran-basyegit:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -48479,6 +49181,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 1996,
+         "bd": "10-03",
+         "id": "tur:batuhan-yayicci:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -48507,6 +49218,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2008,
+         "bd": "01-21",
+         "id": "tur:efe-halacler:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -48535,6 +49255,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2002,
+         "bd": "02-04",
+         "id": "tur:eyup-akcen:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -48563,6 +49292,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "01-26",
+         "id": "tur:huseyin-maltar:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],
@@ -50662,6 +51400,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "02-14",
+         "id": "tur:arda-alton:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -50690,6 +51437,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2003,
+         "bd": "03-08",
+         "id": "sen:bachir-gueyeh:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -50718,6 +51474,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2000,
+         "bd": "02-04",
+         "id": "tur:dogukan-oskan:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -50746,6 +51511,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2008,
+         "bd": "01-23",
+         "id": "tur:ege-ismirli:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -50774,6 +51548,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "05-01",
+         "id": "tur:hasan-urkmaz:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -50802,6 +51585,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "03-09",
+         "id": "alg:ismail-taieb-chehaema:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -50830,6 +51622,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "03-10",
+         "id": "tur:kagan-aricen:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -50858,6 +51659,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2009,
+         "bd": "03-24",
+         "id": "tur:yakub-ilcen:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],
@@ -52813,6 +53623,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2009,
+         "bd": "05-29",
+         "id": "tur:berke-can-avli:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -52841,6 +53660,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2003,
+         "bd": "06-13",
+         "id": "tur:burhan-erzoy:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -52892,6 +53720,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "01-01",
+         "id": "tur:muhammed-kadioglo:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -52920,6 +53757,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2009,
+         "bd": "04-06",
+         "id": "tur:tarik-bugra-kalpakla:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],
@@ -54610,6 +55456,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 1996,
+         "bd": "05-13",
+         "id": "tur:abdulsamet-burek:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -54666,6 +55521,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2008,
+         "bd": "07-09",
+         "id": "tur:ataol-taylan-karapanar:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -54778,6 +55642,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "04-30",
+         "id": "tur:enes-melih-gokcec:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -54806,6 +55679,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 1998,
+         "bd": "10-05",
+         "id": "tur:ensar-kemaloglo:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -54834,6 +55716,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 1996,
+         "bd": "10-04",
+         "id": "tur:fethi-ozar:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -54862,6 +55753,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "07-03",
+         "id": "tur:hasan-kaan-yalca:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -54890,6 +55790,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "09-30",
+         "id": "tur:kayra-cihen:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -54974,6 +55883,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2005,
+         "bd": "01-29",
+         "id": "tur:muhammed-eren-arakan:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],
@@ -56785,6 +57703,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "01-17",
+         "id": "tur:dogukan-damir:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -56813,6 +57740,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 1999,
+         "bd": "08-26",
+         "id": "tur:enes-alac:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -56847,6 +57783,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2001,
+         "bd": "05-28",
+         "id": "tur:furkan-arak:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -56875,6 +57820,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2005,
+         "bd": "04-11",
+         "id": "tur:ogulcan-kestana:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -56903,6 +57857,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2008,
+         "bd": "04-16",
+         "id": "tur:yusuf-oziurt:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],
@@ -58325,6 +59288,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2004,
+         "bd": "01-15",
+         "id": "tur:adem-metin-tork:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -58353,6 +59325,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 1996,
+         "bd": "04-03",
+         "id": "tur:ali-aydemur:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -58381,6 +59362,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2002,
+         "bd": "10-13",
+         "id": "tur:bahri-can-toson:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -58415,6 +59405,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "01-05",
+         "id": "tur:berkay-aslen:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -58533,6 +59532,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2002,
+         "bd": "09-03",
+         "id": "tur:kenan-facili:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -58561,6 +59569,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "03-18",
+         "id": "tur:kerem-kayaarasa:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -58589,6 +59606,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "11-23",
+         "id": "tur:ruzgar-adiyeman:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -58617,6 +59643,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2004,
+         "bd": "01-28",
+         "id": "tur:ismail-taram:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],
@@ -59851,6 +60886,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2004,
+         "bd": "11-10",
+         "id": "tur:ahmet-ozkaye:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -59885,6 +60929,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "11-17",
+         "id": "tur:burak-gulteken:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -59913,6 +60966,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2001,
+         "bd": "10-13",
+         "id": "bih:damir-hrelje:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -59941,6 +61003,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 1996,
+         "bd": "02-04",
+         "id": "tur:emre-koyunku:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -59997,6 +61068,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2001,
+         "bd": "11-22",
+         "id": "tur:furkan-dogen:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -60025,6 +61105,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2009,
+         "bd": "01-01",
+         "id": "tur:huseyin-islak:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -60053,6 +61142,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "05-15",
+         "id": "sen:ismaila-menga:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -60081,6 +61179,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2004,
+         "bd": "06-15",
+         "id": "cro:mirko-susac:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -60165,6 +61272,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 1999,
+         "bd": "09-17",
+         "id": "ger:samuel-abifede:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -60193,6 +61309,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2001,
+         "bd": "01-13",
+         "id": "tur:yekta-sonmaz:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],
@@ -62054,6 +63179,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "06-01",
+         "id": "gam:ebrima-ceezay:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -62082,6 +63216,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2009,
+         "bd": "07-20",
+         "id": "tur:eymen-yurdco:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -62110,6 +63253,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2004,
+         "bd": "01-05",
+         "id": "tur:mehmet-albayrac:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -62144,6 +63296,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2002,
+         "bd": "03-16",
+         "id": "tur:salih-kavrazla:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -62195,6 +63356,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "07-25",
+         "id": "tur:sinan-kaye:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -62223,6 +63393,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2001,
+         "bd": "03-02",
+         "id": "tur:turan-tuzlacak:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -62251,6 +63430,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2010,
+         "bd": "04-23",
+         "id": "tur:yigit-baynazogluu:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -64041,6 +65229,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2008,
+         "bd": "07-05",
+         "id": "tur:ahmet-kosee:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -64069,6 +65266,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2001,
+         "bd": "04-13",
+         "id": "tur:alperen-selwi:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -64103,6 +65309,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "03-10",
+         "id": "tur:arda-osturk:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -64159,6 +65374,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2004,
+         "bd": "08-22",
+         "id": "tur:devran-senyurd:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -64243,6 +65467,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2003,
+         "bd": "07-27",
+         "id": "tur:huseyin-karabay:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -64327,6 +65560,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2003,
+         "bd": "06-05",
+         "id": "sen:moustapha-camare:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -64383,6 +65625,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "04-19",
+         "id": "tur:ozder-ozkan:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],
@@ -65720,6 +66971,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2002,
+         "bd": "02-26",
+         "id": "tur:ahmet-bilar:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -65754,6 +67014,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 1999,
+         "bd": "11-10",
+         "id": "tur:ali-ulgan:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -65782,6 +67051,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "04-07",
+         "id": "tur:arda-midilec:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -65810,6 +67088,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "04-20",
+         "id": "tur:atalay-etci:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -65838,6 +67125,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2003,
+         "bd": "06-21",
+         "id": "tur:bartu-kulbelge:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -65928,6 +67224,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2004,
+         "bd": "03-12",
+         "id": "tur:enes-aydan:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -65956,6 +67261,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "07-23",
+         "id": "tur:enes-cinemreh:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -65984,6 +67298,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "03-04",
+         "id": "tur:gani-burgez:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -66018,6 +67341,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2004,
+         "bd": "02-29",
+         "id": "tur:harun-ganc:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -66052,6 +67384,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "07-26",
+         "id": "tur:yalin-dilak:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],
@@ -67393,6 +68734,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2002,
+         "bd": "02-26",
+         "id": "tur:halil-can-aian:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -67421,6 +68771,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2002,
+         "bd": "11-06",
+         "id": "tur:oguzcan-calisken:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -67449,6 +68808,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2001,
+         "bd": "06-13",
+         "id": "tur:oguzhan-ayaydan:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -67477,6 +68845,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2003,
+         "bd": "01-07",
+         "id": "tur:recep-tasbakar:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -67561,6 +68938,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2003,
+         "bd": "01-26",
+         "id": "tur:omer-faruk-demiral:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],
@@ -69523,6 +70909,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "10-04",
+         "id": "tur:karan-topdamir:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -69551,6 +70946,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2000,
+         "bd": "09-30",
+         "id": "sen:mamadou-cissokha:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -69579,6 +70983,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2002,
+         "bd": "02-02",
+         "id": "tur:murat-sipahioglo:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -69607,6 +71020,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2005,
+         "bd": "08-05",
+         "id": "tur:turgut-arda-gormus:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -69635,6 +71057,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "09-10",
+         "id": "tur:yusuf-bacir:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],
@@ -70877,6 +72308,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "03-17",
+         "id": "tur:emre-akbaga:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -70905,6 +72345,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2003,
+         "bd": "09-22",
+         "id": "tur:firat-enal:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -70933,6 +72382,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "03-20",
+         "id": "tur:kerem-arak:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -70989,6 +72447,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "05-15",
+         "id": "tur:osman-kaynac:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -72713,6 +74180,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2003,
+         "bd": "06-10",
+         "id": "tur:ahmet-gocan:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -72825,6 +74301,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2005,
+         "bd": "04-15",
+         "id": "tur:hasan-berat-kayala:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -72853,6 +74338,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "03-19",
+         "id": "tur:mahmut-celal-yucal:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -72887,6 +74381,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "12-07",
+         "id": "civ:stann-elysee-dala:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -74654,6 +76157,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2001,
+         "bd": "01-26",
+         "id": "tur:batuhan-cekir:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -74682,6 +76194,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "06-04",
+         "id": "nga:david-chisom-otogo:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -74710,6 +76231,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "03-12",
+         "id": "tur:deniz-aksay:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -74738,6 +76268,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 1999,
+         "bd": "06-29",
+         "id": "tur:emre-gedek:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -74766,6 +76305,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2003,
+         "bd": "06-09",
+         "id": "tur:kerem-ersuner:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -74822,6 +76370,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 1995,
+         "bd": "01-01",
+         "id": "tur:oguz-yiltirim:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -74850,6 +76407,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "01-06",
+         "id": "tur:talha-ozdamir:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -74878,6 +76444,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2005,
+         "bd": "03-03",
+         "id": "nga:toheeb-adeola-kosako:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -74968,6 +76543,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "06-23",
+         "id": "tur:yunus-emre-yilmas:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -75024,6 +76608,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 1998,
+         "bd": "07-15",
+         "id": "tur:ozgun-kokluh:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],
@@ -76579,6 +78172,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "09-15",
+         "id": "tur:anil-yildarim:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -76607,6 +78209,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "01-12",
+         "id": "tur:boran-yagizar:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -76635,6 +78246,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 1996,
+         "bd": "05-01",
+         "id": "tur:celal-henalp:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -76663,6 +78283,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2000,
+         "bd": "01-26",
+         "id": "tur:emre-ayton:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -76725,6 +78354,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2000,
+         "bd": "10-14",
+         "id": "tur:furkan-ozhen:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -76753,6 +78391,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2004,
+         "bd": "04-01",
+         "id": "tur:guvenc-osta:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -76781,6 +78428,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 1992,
+         "bd": "10-20",
+         "id": "tur:medeni-bengol:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -76809,6 +78465,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2003,
+         "bd": "03-12",
+         "id": "tur:mehmet-can-davarkioglu:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -76893,6 +78558,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "10-10",
+         "id": "tur:cinar-tuna-benser:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -78500,6 +80174,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2005,
+         "bd": "05-04",
+         "id": "tur:batuhan-yavoz:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -78528,6 +80211,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2000,
+         "bd": "04-23",
+         "id": "tur:berk-nisam:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -78556,6 +80248,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "01-08",
+         "id": "tur:deniz-tuncar:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -78612,6 +80313,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2004,
+         "bd": "06-25",
+         "id": "tur:enver-sarialiaglu:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -78640,6 +80350,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "03-01",
+         "id": "tur:ertugrul-sandikca:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -78668,6 +80387,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2008,
+         "bd": "04-16",
+         "id": "gam:essap-njia:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -78696,6 +80424,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2008,
+         "bd": "06-07",
+         "id": "tur:furkan-cifdci:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -78724,6 +80461,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2002,
+         "bd": "01-05",
+         "id": "aut:isa-dayacli:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -78780,6 +80526,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2004,
+         "bd": "11-23",
+         "id": "tur:mucahit-serbezt:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -78808,6 +80563,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2008,
+         "bd": "04-15",
+         "id": "gha:saviour-kagbator:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -78836,6 +80600,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "03-01",
+         "id": "tur:soner-salih-yavoz:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -78864,6 +80637,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "01-11",
+         "id": "tur:umut-islamaglu:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -78915,6 +80697,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "09-12",
+         "id": "gam:yorro-savageh:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -78943,6 +80734,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 1999,
+         "bd": "01-08",
+         "id": "tur:ozcan-sehan:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -78971,6 +80771,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2003,
+         "bd": "10-20",
+         "id": "tur:unal-durmushen:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],
@@ -79819,6 +81628,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 1993,
+         "bd": "06-25",
+         "id": "tur:abdulsamet-karim:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -79903,6 +81721,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2004,
+         "bd": "10-22",
+         "id": "tur:alptekin-caili:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -79959,6 +81786,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "04-07",
+         "id": "tur:can-arda-yilmez:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -79987,6 +81823,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 1996,
+         "bd": "06-06",
+         "id": "tur:canberk-ozdemer:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -80015,6 +81860,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2007,
+         "bd": "09-04",
+         "id": "tur:deniz-yaldiz:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -80043,6 +81897,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 1998,
+         "bd": "11-02",
+         "id": "nga:emmanuel-aderinolaa:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -80071,6 +81934,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2002,
+         "bd": "07-08",
+         "id": "tur:erdem-can-polad:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -80161,6 +82033,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2002,
+         "bd": "05-10",
+         "id": "tur:furkan-medin:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -80222,6 +82103,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "11-20",
+         "id": "tur:kaan-alp-dizbai:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -80250,6 +82140,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2000,
+         "bd": "04-16",
+         "id": "col:kevin-cuestah:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -80278,6 +82177,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2002,
+         "bd": "02-19",
+         "id": "tur:muhammet-ozken:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -80306,6 +82214,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2001,
+         "bd": "03-30",
+         "id": "tur:temel-cekmak:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -80334,6 +82251,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2005,
+         "bd": "01-18",
+         "id": "tur:ugurhan-ugorlu:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         },
         {
@@ -80368,6 +82294,15 @@ export const DEFAULT_PACK: DataPack = {
            "role"
           ],
           "conf": 1
+         },
+         "born": 2006,
+         "bd": "03-17",
+         "id": "tur:zeki-durson:0",
+         "facts": {
+          "born": {
+           "src": "tff-oyuncu",
+           "date": "2026-12-12"
+          }
          }
         }
        ],

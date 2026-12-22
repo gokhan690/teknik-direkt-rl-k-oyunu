@@ -10,7 +10,7 @@ import { clamp } from '../core/detMath';
 import { ageOn, fromYmd, toYmd, type Day } from '../core/gameDate';
 import { deriveRng, type Rng } from '../core/rng';
 import { isVerifiedSource, packBase, packKeys, type DataPack, type PackLeague, type PackLine, type PackNation, type PackSquadPlayer } from '../datapack/schema';
-import { calibratePlayer, type LocalCalibration } from '../datapack/localCalibration';
+import { calibratePlayer, playerKey, type LayerBirth, type LocalCalibration } from '../datapack/localCalibration';
 import { annualIncome, payFactor } from '../finance/income';
 import { emptyLedger } from '../finance/ledger';
 import { ownerKind } from '../finance/owner';
@@ -20,7 +20,7 @@ import { createPlayer, type PlayerSpec } from '../player/generate';
 import { ovrToCa } from '../player/scale';
 import { groupOf } from '../player/groups';
 import { marketValue, roundMoney, splitDemand, wageAge, wageDemand } from '../player/value';
-import { anchorWage, slotOfIncome, softBeat } from '../transfer/wages';
+import { anchorWage, slotOfIncome, softBeat, startFloor } from '../transfer/wages';
 import { pickFormation } from '../tactics/formations';
 import { pickLineup } from '../tactics/select';
 import { createTactic } from '../tactics/tactic';
@@ -284,6 +284,16 @@ function nominalWage(levelCa: number, pay: number, role: SquadRole, today: Day, 
   return splitDemand(wageDemand(stand, today) * pay, role, 2).wage;
 }
 
+/** Yerel katmandaki doğum tarihi (`dogum`); yoksa undefined. */
+function layerBirth(roster: StartRoster | undefined, key: string): LayerBirth | undefined {
+  return roster?.calibration?.births?.get(playerKey(key));
+}
+
+/** Kanıtsız güç tahmininin tavanı (`createNamedPlayer` `capCa`): kulübün paket gücü bilinen `estimateCapRank`. oyuncusu; kadro o kadar kalabalık değilse yok. */
+function estimateCap(cas: readonly number[]): number | undefined {
+  return [...cas].sort((a, b) => b - a)[BALANCE.world.estimateCapRank - 1];
+}
+
 function generateSquad(
   rng: Rng, club: Club, nation: PackNation, nationId: number, today: Day, year: number, nextId: () => number,
   pack: DataPack, foreignRng: Rng, listed: readonly PackSquadPlayer[], roster?: StartRoster, late: readonly PackSquadPlayer[] = [],
@@ -330,6 +340,7 @@ function generateSquad(
     for (let i = 0; i < 11; i++) sum += rated[i]!;
     base = sum / 11 - W.tierOffset[0]!;
   }
+  const capCa = estimateCap(rated);
   const players: Player[] = [];
   const isNamed = new Set<number>();
   const disclosed = new Set<number>();
@@ -372,7 +383,7 @@ function generateSquad(
       if (natIndex >= 0) origin = natIndex;
       if (origin !== nationId) foreigners++;
       const made = createNamedPlayer(entry, keys!.get(entry)!, {
-        id: nextId(), nation: origin, today, startYear: year, levelCa: base + W.tierOffset[tier]!,
+        id: nextId(), nation: origin, today, startYear: year, levelCa: base + W.tierOffset[tier]!, birth: layerBirth(roster, keys!.get(entry)!), capCa,
       });
       const player = made.player;
       player.clubId = club.id;
@@ -445,7 +456,7 @@ function generateSquad(
     for (const q of players) if (q.id !== player.id && (!named || isNamed.has(q.id))) rank += softBeat(q.ca - player.ca);
     const base = wageDemand(player, today) * pay;
     const slot = slotOfIncome(income, rank) * wageAge(ageOn(player.birth, today));
-    const factor = anchorWage(base, slot) / Math.max(1, base);
+    const factor = anchorWage(base, slot, startFloor(rank)) / Math.max(1, base);
     const c = player.contract!;
     c.wage = Math.max(BALANCE.player.minWage, roundMoney(c.wage * factor));
     c.appFee = roundMoney(c.appFee * factor);
@@ -710,7 +721,7 @@ function generateNation(
     const natIndex = entry.nat === undefined ? nationIndex : pack.nations.findIndex((n) => n.code === entry.nat);
     const made = createNamedPlayer(entry, keys!.get(entry)!, {
       id: world.nextPlayerId++, nation: natIndex >= 0 ? natIndex : nationIndex, today: startDay, startYear: year,
-      levelCa: W.caBase + top.repTop * W.caPerRep + W.tierOffset[1]!,
+      levelCa: W.caBase + top.repTop * W.caPerRep + W.tierOffset[1]!, birth: layerBirth(roster, keys!.get(entry)!),
     });
     if (roster!.calibration) calibratePlayer(made.player, keys!.get(entry)!, roster!.calibration, startDay);
     made.player.data = withProvenance(pack, entry, playerDataOf(pack, entry, roster!.asOf, year));
@@ -779,8 +790,9 @@ export function worldRoster(pack: DataPack, startDay: Day, calibration?: LocalCa
   //    (hafif kıta kulübünün U19'u yoktur). Kulüp başına en çok `u19Max`, güçlüleri önce.
   const young = new Map<string, PackSquadPlayer[]>();
   for (const [entry, club] of roster.cut) {
-    if (info.get(club)?.light === true || entry.born === undefined) continue;
-    if (ageOn(namedBirth(entry, key(entry), year), startDay) >= BALANCE.youth.u19MaxAge) continue;
+    const birth = layerBirth(roster, key(entry));
+    if (info.get(club)?.light === true || (entry.born === undefined && birth === undefined)) continue;
+    if (ageOn(namedBirth(entry, key(entry), year, birth), startDay) >= BALANCE.youth.u19MaxAge) continue;
     const list = young.get(club) ?? [];
     list.push(entry);
     young.set(club, list);
@@ -834,11 +846,12 @@ function placeReserve(pack: DataPack, world: World, roster: StartRoster, startDa
     const fixed = new Set<Player>();
     const pay = payFactor(annualIncome(club.rep, nation.wealth));
     const top = (annualIncome(club.rep, nation.wealth) * BALANCE.wageModel.startTopShare) / 52;
+    const capCa = estimateCap((roster.squads.get(`${nation.code}|${club.name}`) ?? []).filter((e) => e.ovr !== undefined).map((e) => Math.round(ovrToCa(e.ovr!))));
     for (const entry of [...list].sort((a, b) => (b.ovr ?? 50) - (a.ovr ?? 50) || (keys.get(a)! < keys.get(b)! ? -1 : 1))) {
       const natIndex = entry.nat === undefined ? club.nation : pack.nations.findIndex((n) => n.code === entry.nat);
       const made = createNamedPlayer(entry, keys.get(entry)!, {
         id: world.nextPlayerId++, nation: natIndex >= 0 ? natIndex : club.nation, today: startDay, startYear: year,
-        levelCa: W.caBase + club.rep * W.caPerRep + W.tierOffset[1]!,
+        levelCa: W.caBase + club.rep * W.caPerRep + W.tierOffset[1]!, birth: layerBirth(roster, keys.get(entry)!), capCa,
       });
       const player = made.player;
       if (roster.calibration) calibratePlayer(player, keys.get(entry)!, roster.calibration, startDay);
@@ -920,7 +933,7 @@ function placeYouth(pack: DataPack, world: World, roster: StartRoster, startDay:
       const natIndex = entry.nat === undefined ? club.nation : pack.nations.findIndex((n) => n.code === entry.nat);
       const made = createNamedPlayer(entry, keys.get(entry)!, {
         id: world.nextPlayerId++, nation: natIndex >= 0 ? natIndex : club.nation, today: startDay, startYear: year,
-        levelCa: W.caBase + club.rep * W.caPerRep + W.tierOffset[2]!,
+        levelCa: W.caBase + club.rep * W.caPerRep + W.tierOffset[2]!, birth: layerBirth(roster, keys.get(entry)!),
       });
       const player = made.player;
       if (roster.calibration) calibratePlayer(player, keys.get(entry)!, roster.calibration, startDay);

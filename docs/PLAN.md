@@ -1963,6 +1963,21 @@ PA'sının gerçek yaşına göre yeniden hesaplanması onaylandı; başka PA de
   kopyalardan taşınan satırlar elle eklendi: dosya yeniden üretilirse testler eksikliği yakalar.
 - Açık: 298 oyuncunun gerçek adı için güvenilir kaynak bulunamadı; benzetilmiş adla görünürler. Ajax'ın kadro tablosu eşleşmesi yok, kadrosu yalnız paket kaydındandır.
 
+#### Paket 2
+- [x] **Doğum yılları** (veri 2026.12.6): yılı bilinmeyen 1.183 oyuncuya oyun tohumdan yaş veriyordu (medyan sapma 5 yıl). TFF'de resmî kaydı bulunan 215'i pakete `born` + `bd` + eski
+  kimliği taşıyan `id` ile girdi (bütün kimlikler aynı); indirilmiş veri kaydındaki 370'i `guncel-kadro.json` `dogum` bölümündedir ve yalnız paketin yılı yokken kullanılır.
+  Çelişkili bir kayıt ile eşleşmesi kuşkulu bir kayıt alınmadı; kalanlar olduğu gibi tohumdan yaş alır. v14 kayıtlarının oyuncu eşlemesi eski (yılsız) kimliği de tanır.
+- [x] **Potansiyel**: yalnız yaşı düzelen oyuncuda gerçek yaşına göre yeniden hesaplanır; elle yazılan potansiyel yoktur.
+- [x] **Kanıtsız genç** (`world.youngEstimateCut`): gücü yalnız kulüp ve rolden kestirilen, yaşı bilinen ≤19 oyuncunun başlangıç gücü iner (≤16: 18, 17: 16, 18: 8, 19: 3).
+- [x] **Oynamayan oyuncuya ilk 11 gücü** (`estimateCap*`, `idle*`): gücü tahmin olan ve son sezonlarının maç satırları tam olduğu hâlde az oynamış oyuncu kulübünün 18. oyuncusunu
+  aşamaz. Eksik satır "oynamadı" sayılmaz; potansiyel düşmez, kimse yükseltilmez.
+- [x] **Başlangıç maaşı** (`world.startWageShare` 0,55; `wage.startFloor` 0,9): tutarı açıklanmamış yıldızların maaşı kuruluşta en çok %10 iner; taban kulübün ilk 3 oyuncusunda tam,
+  11. sıraya kadar azalarak uygulanır (herkese uygulanınca toplam maaş +%4,6 artıyordu; bu biçimde +%3,1). 33+ yaş eğrisi yumuşadı (0,97 / 0,84 / 0,70). Kaynaklı tutarlar aynen kalır.
+- [x] **Milli maçlar**: paketteki `intl` kaydı başlangıçta oyuncunun milli maç ve gol sayısına yazılır.
+- basitleştirildi: 33+ yaş maaş eğrisinin kanıtı zayıftır (açıklanmış yalnız 5 sözleşme).
+- İncelendi, değiştirilmedi: gücü kaynaklı değerlendirmeye dayanan az oynamış oyuncular (Ramsay, Tousart gibi) ve maç satırı olmayanlar; büyük liglerin yıldız sıralaması; yaş–değer eğrisi.
+- Not: gerçek yaşı küçük çıkan gençlerin potansiyeli yükseldiğinden toplam değerleri artar (≤19 yaştaki 177 oyuncuda 265 → 392 mn €; dünya toplamı +%2,3).
+
 ## 7. Riskler ve açık sorular
 
 ### Riskler

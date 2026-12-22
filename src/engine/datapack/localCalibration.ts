@@ -19,7 +19,7 @@
 
 import { BALANCE } from '../balance';
 import { clamp } from '../core/detMath';
-import { ageOn, type Day } from '../core/gameDate';
+import { ageOn, daysInMonth, type Day } from '../core/gameDate';
 import { groupOf } from '../player/groups';
 import { EngineError } from '../model/errors';
 import { ATTR_KEYS, ATTR_MAX, ATTR_MIN } from '../model/attrs';
@@ -49,6 +49,12 @@ export function clubKey(nationCode: string, clubName: string): string {
   return `k${sha256Hex(`${nationCode}|${clubName}`).slice(0, 16)}`;
 }
 
+/** Katmandaki doğum tarihi: yıl ve "AA-GG". */
+export interface LayerBirth {
+  readonly born: number;
+  readonly bd: string;
+}
+
 export interface LocalCalibration {
   kip: CalibrationKip;
   /** Uygulanan içeriğin kısa özeti (16 onaltılık hane): aynı içerik = aynı özet; yeni oyun girdisinin parçasıdır. */
@@ -60,6 +66,11 @@ export interface LocalCalibration {
    * [sezon, dakika, maç, reyting×1000] (en yeni sezon önce, en çok `MAX_SURE_SEASONS`; −1 = bilinmiyor, sıfır DEĞİL). Yalnız özellik adayı olan oyuncuda tutulur.
    */
   sure: ReadonlyMap<string, readonly number[]> | null;
+  /**
+   * İsteğe bağlı doğum tarihleri (`dogum`; alan yoksa null): oyuncu anahtarı → yıl ve "AA-GG". Yalnız paketinde doğum yılı OLMAYAN oyuncuda
+   * kullanılır (`world/packPlayer.ts namedBirth`); paketteki tarihin yerine geçmez. Doğrulanmış sayılmaz: künyede tahmin olarak kalır.
+   */
+  births: ReadonlyMap<string, LayerBirth> | null;
   /** Yalnız güncel kipte: oyuncu anahtarı → kulüp anahtarı (`k…` ya da `ülke|ad`) ya da null (oyun dünyasının dışına gitti). */
   squad: ReadonlyMap<string, string | null> | null;
   /**
@@ -238,6 +249,17 @@ function parseAdjust(raw: unknown, startYear: number): { map: Map<string, { flat
   return { map: out.size > 0 ? out : null, paIgnored };
 }
 
+/** "YYYY-AA-GG" → doğum kaydı; biçimi bozuk, takvimde olmayan ya da futbolcu yaşına (15–45) uymayan tarih null döner. */
+function parseBirth(v: unknown, startYear: number): LayerBirth | null {
+  const m = typeof v === 'string' ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(v) : null;
+  if (m === null) return null;
+  const born = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (born < startYear - 45 || born > startYear - 15 || month < 1 || month > 12 || day < 1 || day > daysInMonth(born, month)) return null;
+  return { born, bd: `${m[2]}-${m[3]}` };
+}
+
 export function parseLocalLayer(raw: unknown, startYear: number): LocalCalibration {
   if (!isRecord(raw)) return bad('notObject');
   if (raw.surum !== LAYER_VERSION) return bad('version');
@@ -278,6 +300,18 @@ export function parseLocalLayer(raw: unknown, startYear: number): LocalCalibrati
     players.set(key, flat);
     if (evidence) sure.set(key, evidence);
     attrs += flat.length / 2;
+  }
+
+  let births: Map<string, LayerBirth> | null = null;
+  if (raw.dogum !== undefined) {
+    if (!isRecord(raw.dogum)) return bad('births');
+    births = new Map();
+    for (const key of Object.keys(raw.dogum).sort()) {
+      const birth = parseBirth(raw.dogum[key], startYear);
+      if (!PLAYER_KEY.test(key) || birth === null) skipped++;
+      else births.set(key, birth);
+    }
+    if (births.size === 0) births = null;
   }
 
   let squad: Map<string, string | null> | null = null;
@@ -324,6 +358,11 @@ export function parseLocalLayer(raw: unknown, startYear: number): LocalCalibrati
     parts.push('S');
     for (const [key, ev] of sure) parts.push(`${key}~${ev.join(',')}`);
   }
+  // Doğum tarihleri yalnız varsa özete girer: alan yokken özet (ve durum özeti) eskisiyle bit bit aynıdır.
+  if (births) {
+    parts.push('D');
+    for (const [key, b] of births) parts.push(`${key}=${b.born}-${b.bd}`);
+  }
   // Tarihli işlemler yalnız varsa özete girer: alan yokken özet (ve durum özeti) eskisiyle bit bit aynıdır.
   if (moves) {
     parts.push('M');
@@ -331,7 +370,7 @@ export function parseLocalLayer(raw: unknown, startYear: number): LocalCalibrati
   }
   const digest = sha256Hex(parts.join(';')).slice(0, 16);
   return {
-    kip, digest, players, sure: sure.size > 0 ? sure : null, squad, adjust, moves,
+    kip, digest, players, sure: sure.size > 0 ? sure : null, births, squad, adjust, moves,
     counts: { players: players.size, attrs, sure: sure.size, squad: squad?.size ?? 0, skipped, adjustPaIgnored: parsedAdjust.paIgnored, moves: moves?.length ?? 0, movesSkipped, movesIgnoredCurrent },
   };
 }

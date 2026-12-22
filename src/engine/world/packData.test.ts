@@ -59,14 +59,15 @@ function sourced(): { pack: Raw; a: PackSquadPlayer; b: PackSquadPlayer } {
 
 describe('veri paketi: sürüm, kaynak ve kimlik', () => {
   it('yerleşik paket sürümlü ve tarihlidir; doğrulanmış alanlar yalnız kaynağa bağlanan Süper Lig oyuncularındadır', () => {
-    expect(packDataInfo(DEFAULT_PACK)).toEqual({ version: '2026.12.5', date: '2026-12-13' });
+    expect(packDataInfo(DEFAULT_PACK)).toEqual({ version: '2026.12.6', date: '2026-12-13' });
     const cover = packCoverage(DEFAULT_PACK);
     expect(cover.players).toBeGreaterThan(5000);
     // 2026.12: 74 oyuncu kulüp sitesine bağlı, 61 kulübü doğrulanmış, 31 KAP sözleşmesi. 2026.12.1: federasyon kişi
     // kayıtlarından doğum tarihi, kulüp ve sözleşme süresi işlendi (ücret federasyonda yayımlanmaz; sözleşme kaydı
     // ücretsizdir). 2026.12.3: federasyon kişi kaydıyla 314 eşleşme daha (kulüp + ad + doğum), Vikiveri boy/kilo/doğum günü,
     // KAP'tan 20 sözleşme. 2026.12.4: yalnız kulüp + rol dayanaklı 1189 güç tahmini kulübün paket düzeyine bağlandı
-    // (doğrulanmış alan değişmedi). 2026.12.5: kaynaklı oyuncunun kaynaksız ikizi olan 54 kayıt çıkarıldı. Sayılar veri girişiyle artar, azalmaz.
+    // (doğrulanmış alan değişmedi). 2026.12.5: kaynaklı oyuncunun kaynaksız ikizi olan 54 kayıt çıkarıldı.
+    // 2026.12.6: federasyon kaydından 215 doğum tarihi eklendi (kimlikler aynı). Sayılar veri girişiyle artar, azalmaz.
     const at = (field: string) => ['name', 'born', 'nat', 'pos', 'height', 'weight', 'foot', 'club'].indexOf(field);
     expect(cover.verified[at('pos')]).toBe(74);
     expect(cover.verified[at('club')]).toBeGreaterThanOrEqual(520);
@@ -153,7 +154,7 @@ describe('veri paketi: kariyere uygulanışı', () => {
     expect(g.players.some((x) => x.data === null)).toBe(true);
     expect(stateProblems(g)).toEqual([]);
     const info = runQuery(g, 'dataInfo', {});
-    expect(info.version).toBe('2026.12.5');
+    expect(info.version).toBe('2026.12.6');
     expect(info.packPlayers + info.generated).toBe(g.players.length + g.clubs.reduce((n, c) => n + c.reserve.length, 0));
     expect(info.verifiedPct).toBeGreaterThan(0);
   });

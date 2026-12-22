@@ -10,6 +10,8 @@ import { wageDemand } from '../player/value';
 import {
   anchorToStructure, baseDemand, clubIncome, estimateCurrentWage, freeAgentFactor, qualityWage, reputationFactor, softBeat, squadRankAt, squadRankSoft,
   squadWages, wageAtClub, wageRankOf, wageSlot,
+  anchorWage,
+  startFloor,
 } from './wages';
 
 const W = BALANCE.wage as unknown as { slotWeight: number };
@@ -63,6 +65,17 @@ describe('kulübün ücret yapısı', () => {
       expect(anchored).toBeLessThanOrEqual(base * BALANCE.wage.slotClamp[1]! + 1e-6);
       expect(withWeight(0, () => anchorToStructure(g, rich, p, base))).toBe(base);
     }
+  });
+
+  it('kuruluş alt sınırı yalnız kadronun yıldızlarına yüksektir ve sırayla iner; oyun içi sınır aynıdır', () => {
+    const low = BALANCE.wage.slotClamp[0]!;
+    expect(startFloor(0)).toBe(BALANCE.wage.startFloor);
+    expect(startFloor(3)).toBe(BALANCE.wage.startFloor);
+    expect(startFloor(7)).toBeCloseTo((BALANCE.wage.startFloor + low) / 2, 9);
+    for (const rank of [11, 18, 30]) expect(startFloor(rank)).toBe(low);
+    expect(anchorWage(100_000, 10_000, startFloor(0))).toBeCloseTo(BALANCE.wage.startFloor * 100_000, 6);
+    expect(anchorWage(100_000, 10_000)).toBeCloseTo(low * 100_000, 6);
+    expect(anchorWage(100_000, 900_000, startFloor(0))).toBe(100_000 * BALANCE.wage.slotClamp[1]!);
   });
 
   it('seçkin düzey düşünce talep oyuncu düzeyinden daha az düşer (gelir aynı kaldıkça)', () => {

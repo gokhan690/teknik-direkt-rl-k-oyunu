@@ -113,6 +113,20 @@ export const BALANCE = {
     /** Güncel kadro kipinde üretilen dolgu oyuncusunun yetenek tavanı: kulübün bu sıradaki (güce göre) gerçek oyuncusu. */
     fillRankCurrent: 18,
     /**
+     * Yalnız kulüp + rol dayanaklı güç tahmininin, yaşı bilinen genç oyuncuda indiği CA (≤16, 17, 18, 19 yaş). Ölçü: pakette yılı bilinen
+     * 8.304 oyuncunun kulüp ilk 11 düzeyine ortanca uzaklığı (−36, −34, −26, −21) ile tahminin sabit uzaklığının (−18) farkı.
+     */
+    youngEstimateCut: [18, 16, 8, 3],
+    /**
+     * Kişisel kanıtı olmayan (yalnız kulüp + rol) ya da kayıtlarına göre uzun süredir oynamayan tahmini oyuncu (`packPlayer.ts idleEstimate`)
+     * kulübün paketteki bu sıradaki oyuncusundan güçlü başlayamaz; PA değişmez. `idleApps`: son iki sezon + sürmekte olan sezonun lig maçı
+     * sınırı (üç sezon da biliniyorsa); `idleRecent`: son sezon + sürmekte olan sezon; `idleMinAge`: daha gencine uygulanmaz.
+     */
+    estimateCapRank: 18,
+    idleApps: 20,
+    idleRecent: 5,
+    idleMinAge: 22,
+    /**
      * V4.1 (başlangıç kadrosu): 1 = kadro planına (`squadSize`) sığmayan, U19'a gitmeyen gerçek oyuncu başlangıç dünyasından
      * düşmez; kulübünün rezerv (kadro dışı) listesinde başlar (`club.reserve`, `youth/reserve.ts`). Rezervler kadro sınırına,
      * maça ve kayda sayılmaz ama sözleşmeli ve maaşlıdır. 0 = eski davranış (düşer).
@@ -146,7 +160,7 @@ export const BALANCE = {
     freeAgents: 70,
     /** Dış pazar (yüklenmemiş ligler varsa): sezon başına serbest yabancı, örnek alınan büyük kulüp sayısı, düzey kayması/yayılımı. */
     /** Dünya kurulurken bir kulübün maaş yükü beklenen gelirinin en çok bu payı olur (fazlası orantılı kırpılır). */
-    startWageShare: 0.5,
+    startWageShare: 0.55,
     importsPerSeason: 8,
     /**
      * Paketteki bütün ligli ülkeler yüklüyken (altı ülkeli / havuzlu dünya) dünyanın geri kalanından sezonda gelen
@@ -2264,6 +2278,13 @@ export const BALANCE = {
      * düzeyinin altında kalan kulüpler (ör. Türkiye'nin büyükleri) değişmez.
      */
     slotClamp: [0.75, 1],
+    /**
+     * Yalnız dünya kurulurken: kadronun ilk `startFloorRanks[0]` sırasındaki oyuncunun (tutarı açıklanmamış) maaşı kendi düzeyinin bu
+     * katının altına çekilmez; sınır `startFloorRanks[1]`. sıraya kadar `slotClamp[0]`a iner. Dayanak: tutarı açıklanmış 33 sözleşmede
+     * CA 135+ oyuncunun ortancası kendi düzeyinin 1,04 katı, bütününki 0,58 katı: yıldızın kırpılması veriye aykırı, genel zam da.
+     */
+    startFloor: 0.9,
+    startFloorRanks: [3, 11],
     /** Serbest oyuncu: bu kadar gün kulüpsüz kaldıktan sonra her 30 günde talebin düştüğü pay; en çok. */
     freeGraceDays: 45,
     freeMonthly: 0.03,
@@ -2895,6 +2916,7 @@ export const BALANCE = {
   /**
    * V4.1 (W1) ücret beklentisi (`player/value.ts wageDemand`, `wageRecord`; `transfer/contract.ts wageDemandFor`):
    * - `ageCurve`: [yaş, çarpan] düğümleri arasında doğrusal; uçlarda sabit (V4'teki basamaklar: ≤19 0,6, ≤21 0,8, ≥34 0,75).
+   *   33+ düğümleri 0,88 / 0,72 / 0,62 idi; açıklanmış 33+ sözleşmelerin (yalnız 5 tane, ortanca 1,14 kat) yönünde yumuşatıldı: kanıt zayıf.
    * - Geçmiş performans (geçen sezon; sezon içinde güncel sezonla harmanlanmış değil, yalnız biten sezon): ortalama puan
    *   (`trackRecord.perf` × `formWeight`), süre payı (`minutesWeight` × (pay − economy.minutesMid)), hücum oyuncusunda
    *   gol (90 dakikada gol / mevki beklentisi − 1, ±1'le sınırlı × `goalWeight`); toplam `recordRange` içinde.
@@ -2903,7 +2925,7 @@ export const BALANCE = {
    *   `staleFloor` katına iner (oyuncunun düzeyi o günden beri düştüyse eski maaş talebi taşımaz).
    */
   wageModel: {
-    ageCurve: [[17, 0.55], [19, 0.6], [21, 0.8], [23, 0.95], [24, 1], [31, 1], [33, 0.88], [35, 0.72], [37, 0.62]],
+    ageCurve: [[17, 0.55], [19, 0.6], [21, 0.8], [23, 0.95], [24, 1], [31, 1], [33, 0.97], [35, 0.84], [37, 0.7]],
     formWeight: 0.5,
     minutesWeight: 0.25,
     goalWeight: 0.1,

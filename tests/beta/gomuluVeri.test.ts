@@ -49,8 +49,11 @@ describe('gömülü veri üreticisi (uydurma girdi)', () => {
       oyuncular: { [h(1)]: { ozellikler: oz, sure: [2025, 800, 11, 6900] }, [h(2)]: { ozellikler: oz } },
       kulupAyari: { surum: 1, tur: 'kulup-ayari', baslangicYili: 2026, oyuncular: { [h(2)]: { artis: { passing: 2, vision: 3 } } } },
     });
+    expect(uretici.katmaniSec({ surum: 1, tur: 'kalibrasyon-katmani', kimlikKipi: 'sha256-16', baslangicYili: 2026, kip: 'guncel-2026-27', dogum: { [h(2)]: '2007-01-02', [h(1)]: '2006-03-04', [h(3)]: 2005 } }, () => true).dogum)
+      .toEqual({ [h(1)]: '2006-03-04', [h(2)]: '2007-01-02' });
     const temel = { surum: 1, tur: 'kalibrasyon-katmani', kimlikKipi: 'sha256-16', baslangicYili: 2026, kip: 'guncel-2026-27' };
     expect(uretici.katmaniSec(temel, () => true).kulupAyari).toBeUndefined();
+    expect(uretici.katmaniSec(temel, () => true).dogum).toBeUndefined();
     expect(() => uretici.katmaniSec({ ...temel, kulupAyari: { surum: 1, tur: 'baska' } }, () => true)).toThrow();
   });
 
@@ -95,7 +98,13 @@ describe('depodaki gömülü veri', () => {
     expect(yabanci(kat.players.keys(), oyuncu)).toBe(0);
     expect(yabanci(kat.squad!.keys(), oyuncu)).toBe(0);
     expect(yabanci([...kat.squad!.values()].filter((c): c is string => c !== null), kulup)).toBe(0);
-    // Pakette bilerek bırakılan iki kopya kayıt (`audit.test.ts` nearCopy) güncel dünyaya girmez: aynı oyuncu iki kez görünmez.
-    for (const kopya of ['sui:giacomo-kolato:0', 'wal:josh-ezen:0']) expect(kat.squad!.get(playerKey(kopya))).toBeNull();
+    // Doğum tarihi yalnız pakette yılı olmayan oyuncuda bulunur; iki kaynağın çeliştiği oyuncular yazılmaz.
+    const yilsiz = new Set([...packKeys(DEFAULT_PACK)].filter(([p]) => p.born === undefined).map(([, key]) => playerKey(key)));
+    expect(kat.births?.size ?? 0).toBe(370);
+    expect(yabanci(kat.births!.keys(), yilsiz)).toBe(0);
+    for (const celisen of ['tur:yunus-kosa:0', 'tun:omar-ben-ale:0']) expect(kat.births!.has(playerKey(celisen))).toBe(false);
+    // Pakette bilerek bırakılan iki kopya kayıt (`audit.test.ts` nearCopy) ve kulübünün yayımladığı kadroda bulunmayan, hiçbir kaynağı olmayan
+    // bir kayıt (Kızılyıldız) güncel dünyaya girmez.
+    for (const kopya of ['sui:giacomo-kolato:0', 'wal:josh-ezen:0', 'rou:miodrag-belodedeci:0']) expect(kat.squad!.get(playerKey(kopya))).toBeNull();
   });
 });

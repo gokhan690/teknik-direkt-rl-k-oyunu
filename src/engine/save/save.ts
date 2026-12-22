@@ -334,7 +334,8 @@ function v14to15(chunks: SaveChunks): SaveChunks {
   // hangi oyuncunun paketten geldiğini tutmuyordu); eşleşmeyen oyuncu üretilmiş sayılır.
   const pack = (chunks.pack as DataPack | null) ?? DEFAULT_PACK;
   // V3: hafif kıta kulüplerinin oyuncuları da aranır (başlangıçta eski kulübünde, yani yüklü bir ligde olabilirler);
-  // doğum yılı tutan kayıt, yılı bilinmeyen kayıttan önce gelir.
+  // doğum yılı tutan kayıt, yılı bilinmeyen kayıttan önce gelir. Yılı sonradan eklenen kaydın kimliği ":0" ile biter: eski kayıtta
+  // o oyuncunun yaşı uydurmaydı, bu yüzden yılı tutmasa da eşleşir.
   const named = new Map<string, PackSquadPlayer[]>();
   for (const team of packSquadTeams(pack.nations)) {
     const home = pack.nations.indexOf(team.nation);
@@ -352,7 +353,7 @@ function v14to15(chunks: SaveChunks): SaveChunks {
     if (!list) return null;
     const born = toYmd(p.birth as number).year;
     const free = list.filter((e) => !taken.has(e));
-    const entry = free.find((e) => e.born !== undefined && Math.abs(e.born - born) <= 1) ?? free.find((e) => e.born === undefined);
+    const entry = free.find((e) => e.born !== undefined && Math.abs(e.born - born) <= 1) ?? free.find((e) => e.born === undefined || e.id?.endsWith(':0') === true);
     if (!entry) return null;
     taken.add(entry);
     return playerDataOf(pack, entry);

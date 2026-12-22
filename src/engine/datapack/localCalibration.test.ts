@@ -102,6 +102,26 @@ describe('parseLocalLayer: doğrulama', () => {
   });
 });
 
+describe('parseLocalLayer: doğum tarihleri (`dogum`)', () => {
+  const [a, b, c, d, e] = ['x:a-b:0', 'x:c-d:0', 'x:e-f:0', 'x:g-h:0', 'x:i-j:0'].map(playerKey) as [string, string, string, string, string];
+
+  it('yalnız geçerli tarih okunur: takvimde olmayan gün, futbolcu yaşına uymayan yıl ve bozuk anahtar atlanır', () => {
+    const cal = parseLocalLayer({ ...layer('guncel-2026-27', {}, {}), dogum: { [b]: '2008-02-29', [a]: '2007-11-05', [c]: '2007-02-29', [d]: '2015-01-01', [e]: '5 Mayıs', bozuk: '2000-01-01' } }, START_YEAR);
+    expect([...cal.births!].sort()).toEqual([[a, { born: 2007, bd: '11-05' }], [b, { born: 2008, bd: '02-29' }]].sort());
+    expect(cal.counts.skipped).toBe(4);
+    expect(codeOf(() => parseLocalLayer({ ...layer('guncel-2026-27', {}, {}), dogum: [] }, START_YEAR))).toBe('game.invalidOptions:births');
+  });
+
+  it('alan yokken ya da boşken özet değişmez; tarih değişince özet değişir', () => {
+    const base = layer('guncel-2026-27', { [a]: { finishing: 100 } }, {});
+    const digest = (dogum?: Record<string, string>) => parseLocalLayer(dogum ? { ...base, dogum } : base, START_YEAR).digest;
+    expect(parseLocalLayer(base, START_YEAR).births).toBeNull();
+    expect(digest({})).toBe(digest());
+    expect(digest({ [a]: '2007-11-05' })).not.toBe(digest());
+    expect(digest({ [a]: '2007-11-05' })).not.toBe(digest({ [a]: '2007-11-06' }));
+  });
+});
+
 describe('calibratePlayer: özellikler ve PA kuralı', () => {
   const base = make('kalibrasyon-birim');
   const p0 = named(base).find((p) => p.ca >= p.pa - 1 && p.ca > 60)!;
