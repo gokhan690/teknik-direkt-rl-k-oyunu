@@ -83,14 +83,14 @@ export function PhaseOverlay({ panel, slot }: { panel: PlanPanelView; slot: numb
           x2={pitchLeft(a.x)}
           y2={pitchTop(a.row)}
           stroke="currentColor"
-          className="text-accent"
+          className="text-good"
           strokeWidth={2}
           strokeDasharray="4 3"
           vectorEffect="non-scaling-stroke"
         />
       </svg>
       <span
-        className="absolute size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-accent bg-accent/25"
+        className="absolute size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-good bg-good/25"
         style={{ left: `${pitchLeft(a.x)}%`, top: `${pitchTop(a.row)}%` }}
         title={t('tactic.plan.attackTarget')}
       />
@@ -114,7 +114,7 @@ export function SlotPlanInfo({ panel, slot }: { panel: PlanPanelView; slot: numb
       {slot > 0 && (
         <>
           <p>
-            <span className="mr-1 inline-block size-2.5 rounded-full border-2 border-accent align-middle" aria-hidden="true" />
+            <span className="mr-1 inline-block size-2.5 rounded-full border-2 border-good align-middle" aria-hidden="true" />
             <span className="text-muted">{t('tactic.plan.attackTarget')}: </span>
             <span data-testid="slot-attack">{zoneText(t, info.attack)}</span>
           </p>
@@ -169,7 +169,7 @@ export function ActorList({ actors, label }: { actors: PlanActors; label: SlotLa
 const NOTE_TONE: Record<HabitNote['kind'], string> = {
   clash: 'border-warn/50 bg-warn/10',
   misfit: 'border-warn/30 bg-warn/5',
-  fit: 'border-accent/40 bg-accent/10',
+  fit: 'border-good/40 bg-good/10',
   agree: 'border-white/10 bg-white/5',
 };
 

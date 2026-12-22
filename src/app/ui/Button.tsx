@@ -8,7 +8,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-accent text-on-accent active:bg-accent-strong font-semibold',
+  primary: 'border border-white/30 bg-cta text-on-cta active:bg-cta-strong font-semibold',
   secondary: 'bg-surface-2 text-ink border border-line active:bg-line',
   ghost: 'text-ink active:bg-surface-2',
   danger: 'bg-surface-2 text-danger border border-line active:bg-line',

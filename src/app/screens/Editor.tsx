@@ -147,7 +147,7 @@ export function Editor() {
     return (
       <Screen title={nation.name} footer={footer}>
         <div className="flex flex-col gap-4" data-testid="editor-nation">
-          {notice && <p role="status" className="rounded-xl bg-accent/15 px-3 py-2 text-[13px] text-accent" data-testid="editor-notice">{notice}</p>}
+          {notice && <p role="status" className="rounded-xl bg-good/15 px-3 py-2 text-[13px] text-good" data-testid="editor-notice">{notice}</p>}
           <div className="flex gap-2">
             <Field label={t('editor.nationName')}>
               <input className={inputClass} value={nation.name} maxLength={60} onChange={(e) => changeNation(open, { name: e.target.value })} data-testid="editor-nation-name" />
@@ -211,7 +211,7 @@ export function Editor() {
     <Screen title={t('editor.title')} backTo="/" footer={footer}>
       <div className="flex flex-col gap-4" data-testid="editor">
         <p className="text-[13px] leading-snug text-muted">{t('editor.intro')}</p>
-        {notice && <p role="status" className="rounded-xl bg-accent/15 px-3 py-2 text-[13px] text-accent" data-testid="editor-notice">{notice}</p>}
+        {notice && <p role="status" className="rounded-xl bg-good/15 px-3 py-2 text-[13px] text-good" data-testid="editor-notice">{notice}</p>}
         <Field label={t('editor.packName')}>
           <input className={inputClass} value={pack.name} maxLength={60} onChange={(e) => change({ ...pack, name: e.target.value })} data-testid="editor-pack-name" />
         </Field>

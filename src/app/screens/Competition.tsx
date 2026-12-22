@@ -56,7 +56,7 @@ function CompPicker({ comps, value, onChange, cup }: { comps: CompRef[]; value: 
       type="button"
       data-testid={testId}
       aria-pressed={active}
-      className={`flex min-h-11 items-center justify-between rounded-lg px-3 text-left text-[15px] ${active ? 'bg-accent text-bg font-semibold' : 'bg-surface-2'}`}
+      className={`flex min-h-11 items-center justify-between rounded-lg px-3 text-left text-[15px] ${active ? 'bg-accent text-on-accent font-semibold' : 'bg-surface-2'}`}
       onClick={() => {
         setOpen(false);
         pick();
@@ -345,7 +345,7 @@ function CupScreen({ id, onComp }: { id: number; onComp: (id: number) => void })
     <div data-testid="cup-view">
       <CompPicker comps={table.comps} value={table.comp.id} onChange={onComp} cup={view.cup} />
       {view.winner && (
-        <p className="mx-3 mt-3 rounded-xl bg-accent/15 px-3 py-2 text-[15px] font-semibold text-accent" data-testid="cup-winner">
+        <p className={`mx-3 mt-3 rounded-xl px-3 py-2 text-[15px] font-semibold ${view.winner.id === view.userClub ? 'bg-accent/15 text-accent' : 'bg-surface-2'}`} data-testid="cup-winner">
           {t('cup.winner', { club: view.winner.name })}
         </p>
       )}
@@ -376,7 +376,7 @@ function CupScreen({ id, onComp }: { id: number; onComp: (id: number) => void })
             {group.rows.map((row, i) => (
               <li
                 key={row.club.id}
-                className={`flex min-h-11 items-center gap-2 border-l-4 py-1 pr-3 pl-2 ${i < view.advance ? 'border-l-accent' : i < view.advance + view.playoff ? 'border-l-accent/40' : 'border-l-transparent'} ${row.club.id === view.userClub ? 'bg-accent/10' : ''}`}
+                className={`flex min-h-11 items-center gap-2 border-l-4 py-1 pr-3 pl-2 ${i < view.advance ? 'border-l-good' : i < view.advance + view.playoff ? 'border-l-good/40' : 'border-l-transparent'} ${row.club.id === view.userClub ? 'bg-accent/10' : ''}`}
               >
                 <ClubBadge club={row.club} size={22} />
                 <span className={`min-w-0 flex-1 truncate text-[15px] ${row.club.id === view.userClub ? 'font-semibold' : ''}`}>{row.club.short}</span>
@@ -424,7 +424,7 @@ function CupScreen({ id, onComp }: { id: number; onComp: (id: number) => void })
 }
 
 const RULE_STATUS = ['sourced', 'guess', 'unreached'] as const;
-const RULE_STATUS_CLASS = ['text-accent', 'text-warn', 'text-danger'] as const;
+const RULE_STATUS_CLASS = ['text-good', 'text-warn', 'text-danger'] as const;
 
 /** Ligin o sezonki kuralları: her başlığın oyundaki değeri ve kaynaktan doğrulanıp doğrulanmadığı. */
 function RulesSheet({ view, open, onClose }: { view: TableView; open: boolean; onClose: () => void }) {
@@ -505,7 +505,7 @@ function Table({ comp, onComp }: { comp: number | undefined; onComp: (id: number
       <ul className="divide-y divide-line" data-testid="league-table">
         {view.rows.map((row, i) => {
           const pos = i + 1;
-          const zone = pos <= view.promoted ? 'border-l-accent' : pos <= view.promoted + view.playoff ? 'border-l-sky' : pos > view.rows.length - view.relegated ? 'border-l-danger' : pos > view.rows.length - view.relegated - view.relPlayoff ? 'border-l-warn' : 'border-l-transparent';
+          const zone = pos <= view.promoted ? 'border-l-good' : pos <= view.promoted + view.playoff ? 'border-l-sky' : pos > view.rows.length - view.relegated ? 'border-l-danger' : pos > view.rows.length - view.relegated - view.relPlayoff ? 'border-l-warn' : 'border-l-transparent';
           const own = row.club.id === view.userClub;
           return (
             <li key={row.club.id}>
@@ -537,7 +537,7 @@ function Table({ comp, onComp }: { comp: number | undefined; onComp: (id: number
       <p className="flex flex-wrap gap-x-4 gap-y-1 px-3 py-3 text-[11px] text-muted">
         {view.promoted > 0 && (
           <span className="flex items-center gap-1.5">
-            <span className="h-3 w-1 rounded bg-accent" />
+            <span className="h-3 w-1 rounded bg-good" />
             {t('competition.zoneUp')}
           </span>
         )}

@@ -39,7 +39,7 @@ export function Intl() {
             type="button"
             aria-pressed={part === p}
             onClick={() => setPart(p)}
-            className={`min-h-11 rounded-lg text-[14px] ${part === p ? 'bg-accent font-semibold text-bg' : 'text-muted'}`}
+            className={`min-h-11 rounded-lg text-[14px] ${part === p ? 'bg-accent font-semibold text-on-accent' : 'text-muted'}`}
             data-testid={`intl-part-${p}`}
           >
             {t(`intl.part.${p}`)}
@@ -74,7 +74,7 @@ export function Intl() {
                   className={`flex min-h-11 w-full items-center gap-2 border-b border-line px-3 text-left last:border-b-0 ${row.nation.id === view.nation ? 'bg-surface-2' : ''}`}
                   data-testid="intl-row"
                 >
-                  <span className={`w-5 text-[13px] tabular-nums ${i < 4 ? 'text-accent' : 'text-muted'}`}>{i + 1}</span>
+                  <span className={`w-5 text-[13px] tabular-nums ${i < 4 ? 'text-good' : 'text-muted'}`}>{i + 1}</span>
                   <span className="min-w-0 flex-1 truncate text-[14px]">{row.nation.name}</span>
                   <span className="w-7 text-right text-[13px] tabular-nums text-muted">{row.p}</span>
                   <span className="w-9 text-right text-[13px] tabular-nums text-muted">{row.gf - row.ga > 0 ? `+${row.gf - row.ga}` : row.gf - row.ga}</span>

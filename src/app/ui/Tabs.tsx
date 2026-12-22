@@ -19,11 +19,11 @@ export function Tabs<T extends string>({ value, options, onChange, label }: Tabs
             aria-selected={active}
             onClick={() => onChange(option.value)}
             data-testid={`tab-${option.value}`}
-            className={`relative flex min-h-11 min-w-0 flex-auto items-center justify-center gap-1 px-1 ${active ? 'font-semibold text-accent' : 'text-muted'}`}
+            className={`relative flex min-h-11 min-w-0 flex-auto items-center justify-center gap-1 px-0.5 ${active ? 'font-semibold text-accent' : 'text-muted'}`}
           >
             <span className="truncate">{option.label}</span>
             {option.badge !== undefined && option.badge > 0 && (
-              <span className="min-w-4 rounded-full bg-danger px-1 text-center text-[10px] leading-4 font-bold text-white">{option.badge}</span>
+              <span className="min-w-4 rounded-full bg-danger px-1 text-center text-[10px] leading-4 font-bold text-bg">{option.badge}</span>
             )}
             {active && <span className="absolute inset-x-2 bottom-0 h-0.5 rounded bg-accent" aria-hidden="true" />}
           </button>
@@ -54,7 +54,7 @@ export function Segment<T extends string | number>({ value, options, onChange, l
             role="radio"
             aria-checked={active}
             onClick={() => onChange(option.value)}
-            className={`min-h-11 min-w-0 flex-1 rounded-lg px-1 text-[13px] ${active ? 'bg-accent font-semibold text-on-accent' : 'text-ink active:bg-line'}`}
+            className={`min-h-11 min-w-11 flex-auto rounded-lg px-0.5 text-[13px] ${active ? 'bg-accent font-semibold text-on-accent' : 'text-ink active:bg-line'}`}
           >
             <span className="block truncate">{option.label}</span>
           </button>

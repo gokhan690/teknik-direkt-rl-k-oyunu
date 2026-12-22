@@ -29,7 +29,7 @@ describe('maç renkleri', () => {
       for (const b of clubs) {
         const [home, away] = matchColors([a, b]);
         worst = Math.min(worst, colorGap(home, away));
-        dim = Math.min(dim, contrast(home, '#1c2632'), contrast(away, '#1c2632'));
+        dim = Math.min(dim, contrast(home, '#1e293a'), contrast(away, '#1e293a'));
       }
     }
     expect(clubs.length).toBeGreaterThan(100);

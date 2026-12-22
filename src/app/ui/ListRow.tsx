@@ -19,7 +19,7 @@ export function ListRow({ title, subtitle, leading, trailing, onClick, chevron =
       {leading !== undefined && <span className="shrink-0">{leading}</span>}
       <span className="min-w-0 flex-1 text-left">
         <span className="line-clamp-2 text-[15px] leading-snug">{title}</span>
-        {subtitle !== undefined && <span className="block truncate text-[13px] text-muted">{subtitle}</span>}
+        {subtitle !== undefined && <span className="block text-[13px] leading-snug text-muted">{subtitle}</span>}
       </span>
       {trailing !== undefined && <span className="shrink-0 text-[13px] text-muted">{trailing}</span>}
       {chevron && <ChevronIcon className="size-5 shrink-0 text-muted" />}

@@ -409,7 +409,7 @@ export function NewGame() {
     >
       <form id={formId} onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-5" noValidate>
         {customPack && (
-          <p className="rounded-xl bg-accent/15 px-3 py-2 text-[13px] text-accent" data-testid="new-pack">
+          <p className="rounded-xl bg-good/15 px-3 py-2 text-[13px] text-good" data-testid="new-pack">
             {t('newGame.pack', { name: customPack.name })}
           </p>
         )}

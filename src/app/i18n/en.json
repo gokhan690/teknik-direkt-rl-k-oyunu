@@ -257,7 +257,12 @@
     "reserveRelease": "Release",
     "reserveDemote": "Move to reserve",
     "expiring": "Contracts ending: {{count}} players",
-    "expiringSub": "If not renewed, squad {{squad}} → {{after}}"
+    "expiringSub": "If not renewed, squad {{squad}} → {{after}}",
+    "group": {
+      "0": "First eleven",
+      "1": "Substitutes",
+      "2": "Not in the matchday squad"
+    }
   },
   "cols": {
     "pos": "Pos",
@@ -1913,7 +1918,9 @@
       "bestPlayer": "Player of the year",
       "bestManager": "Manager of the year"
     },
-    "next": "Start new season"
+    "next": "Start new season",
+    "champion": "CHAMPIONS!",
+    "cupWon": "Cup winners!"
   },
   "window": {
     "0": "Window closed",
@@ -4075,7 +4082,7 @@
   "guide": {
     "title": "Welcome, boss",
     "steps": [
-      "The green button at the bottom right moves the game on; on matchday it takes you to the match.",
+      "The \"Continue\" button at the bottom right moves the game on; on matchday it takes you to the match.",
       "Pick your starting eleven, tactics and training in the Squad tab.",
       "Search for players, make offers and send scouts in the Transfers tab.",
       "The Club tab has the board's expectations, your finances and your saves."

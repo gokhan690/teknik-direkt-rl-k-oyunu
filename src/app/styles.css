@@ -3,16 +3,25 @@
 /* Koyu tema varsayılandır; renkler anlam adlarıyla tanımlanır. */
 @theme {
   --color-bg: #0b1016;
-  --color-surface: #141b24;
-  --color-surface-2: #1c2632;
-  --color-line: #2a3646;
+  --color-surface: #141c28;
+  --color-surface-2: #1e293a;
+  --color-line: #31405a;
   --color-ink: #e6edf3;
   --color-muted: #93a1b5;
+  /* Vurgu, üst şerit ve ana düğme: oyunda kulübün renklerinden türetilir (`ui/clubTheme.ts`, `GameLayout`); buradakiler menünün
+     ve yeni oyun ekranının varsayılanıdır. */
   --color-accent: #2fbf71;
   --color-accent-strong: #25a05d;
   --color-on-accent: #04130a;
-  --color-danger: #f0635f;
-  --color-warn: #f5b041;
+  --color-band: #141c28;
+  --color-on-band: #e6edf3;
+  --color-cta: var(--color-accent);
+  --color-cta-strong: var(--color-accent-strong);
+  --color-on-cta: var(--color-on-accent);
+  /* Durum renkleri kulüpten bağımsızdır: olumlu, tehlike, uyarı. */
+  --color-good: #2fbf71;
+  --color-danger: #ff8a85;
+  --color-warn: #f7b84b;
   --color-sky: #5aa9f0;
   /* Özellik kademeleri (1..20 → 5 kademe): sayı ile birlikte kullanılır. */
   --color-tier-0: #e0625d;
@@ -60,6 +69,7 @@ html[data-palette='cb'] {
   --color-accent: #56b4e9;
   --color-accent-strong: #3d9bd1;
   --color-on-accent: #04121c;
+  --color-good: #56b4e9;
   --color-danger: #e8743b;
   --color-warn: #f0e442;
   --color-sky: #cc79a7;

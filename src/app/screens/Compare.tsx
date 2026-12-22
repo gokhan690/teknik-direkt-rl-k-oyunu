@@ -86,7 +86,7 @@ function Result({ view }: { view: CompareView & { b: ComparePlayerView } }) {
     <div className="flex flex-col gap-3" data-testid="compare-result">
       <div className="grid grid-cols-[1fr_1fr] gap-2" data-testid="compare-head">
         {[a, b].map((p, i) => (
-          <div key={p.id} className={`min-w-0 rounded-xl border bg-surface px-2 py-1.5 ${view.fitter === i ? 'border-accent' : 'border-line'}`}>
+          <div key={p.id} className={`min-w-0 rounded-xl border bg-surface px-2 py-1.5 ${view.fitter === i ? 'border-good' : 'border-line'}`}>
             <p className="truncate text-[14px] font-semibold">{joinName(p.first, p.last)}</p>
             <p className="truncate text-[11px] text-muted">
               {t(`pos.${p.bestPos}`)} · {p.own ? t('compare.own') : (p.club ?? '–')}
@@ -144,7 +144,7 @@ function Result({ view }: { view: CompareView & { b: ComparePlayerView } }) {
               {view.why.map((r) => (
                 <li key={r.key} className="flex items-start gap-2 rounded-lg border border-line bg-surface px-2 py-1.5 text-[13px] leading-snug" data-testid="compare-reason">
                   <span className="min-w-0 flex-1">{reasonText(t, r, name(w), name(l))}</span>
-                  <span className="shrink-0 font-semibold text-accent tabular-nums">{t('compare.why.pts', { pts: r.pts })}</span>
+                  <span className="shrink-0 font-semibold text-good tabular-nums">{t('compare.why.pts', { pts: r.pts })}</span>
                 </li>
               ))}
             </ul>

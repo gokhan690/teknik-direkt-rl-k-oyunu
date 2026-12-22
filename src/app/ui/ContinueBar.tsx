@@ -103,7 +103,7 @@ export function ContinueBar() {
         <p className="truncate text-[15px] font-medium" data-testid="today">
           {formatDate(t, shell.date, 'medium')}
         </p>
-        <p className="truncate text-[13px] text-muted" data-testid="today-detail">
+        <p className="truncate text-[12px] text-muted" data-testid="today-detail">
           {progress
             ? t('continueBar.progress', progress)
             : showSaved
@@ -116,10 +116,10 @@ export function ContinueBar() {
         onClick={onClick}
         disabled={disabled}
         data-testid={testId}
-        className="inline-flex h-12 max-w-[55%] min-w-36 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-3 text-base font-semibold text-on-accent transition-colors active:bg-accent-strong disabled:opacity-60"
+        className="inline-flex h-12 max-w-[55%] min-w-36 shrink-0 items-center justify-center gap-2 rounded-xl border border-white/30 bg-cta px-3 text-base font-semibold text-on-cta transition-colors active:bg-cta-strong disabled:opacity-60"
       >
         <PlayIcon className="size-5 shrink-0" />
-        <span className="truncate">{busy ? t('common.working') : label}</span>
+        <span className="line-clamp-2 min-w-0 text-left leading-tight">{busy ? t('common.working') : label}</span>
       </button>
       {deciding !== null && <DecisionSheet first={deciding} onClose={closeDecision} />}
     </div>

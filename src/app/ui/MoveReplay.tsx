@@ -85,7 +85,7 @@ export function MoveReplay({ scene, label }: { scene: MoveScene; label: string }
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="w-full rounded-lg bg-surface-2" data-testid="move-replay">
       <defs>
         <marker id={`${id}-a`} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M0 0 L8 4 L0 8 z" fill="var(--color-accent)" />
+          <path d="M0 0 L8 4 L0 8 z" fill="var(--color-good)" />
         </marker>
         <marker id={`${id}-s`} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
           <path d="M0 0 L8 4 L0 8 z" fill="var(--color-warn)" />
@@ -102,7 +102,7 @@ export function MoveReplay({ scene, label }: { scene: MoveScene; label: string }
         <line x1={px({ x: line, y: 0 })} y1={PAD} x2={px({ x: line, y: 0 })} y2={H - PAD} stroke="var(--color-warn)" strokeWidth="1.2" strokeDasharray="5 4" data-testid="move-replay-line" />
       )}
       {ballStart && end && (
-        <line x1={px(ballStart)} y1={py(ballStart)} x2={px(end)} y2={py(end)} stroke="var(--color-accent)" strokeWidth="2" markerEnd={`url(#${id}-a)`} data-testid="move-replay-ball" />
+        <line x1={px(ballStart)} y1={py(ballStart)} x2={px(end)} y2={py(end)} stroke="var(--color-good)" strokeWidth="2" markerEnd={`url(#${id}-a)`} data-testid="move-replay-ball" />
       )}
       {end && goal && (
         <line x1={px(end)} y1={py(end)} x2={px(goal)} y2={py(goal)} stroke="var(--color-warn)" strokeWidth="2" strokeDasharray="5 4" markerEnd={`url(#${id}-s)`} data-testid="move-replay-shot" />
@@ -113,8 +113,8 @@ export function MoveReplay({ scene, label }: { scene: MoveScene; label: string }
       {defAt && (runFrom || shape.to) && (
         <line x1={px(defAt)} y1={py(defAt)} x2={px(runFrom ?? shape.to!)} y2={py(runFrom ?? shape.to!)} stroke="var(--color-danger)" strokeOpacity="0.7" strokeWidth="1.2" strokeDasharray="3 3" data-testid="move-replay-mark" />
       )}
-      {shape.from && <circle cx={px(shape.from)} cy={py(shape.from)} r="5" fill="var(--color-surface-2)" stroke="var(--color-accent)" strokeWidth="2" />}
-      {runFrom && shape.to && <Mover from={runFrom} to={shape.to} r={5} fill="var(--color-accent)" stroke="var(--color-bg)" still={still} testId="move-replay-runner" />}
+      {shape.from && <circle cx={px(shape.from)} cy={py(shape.from)} r="5" fill="var(--color-surface-2)" stroke="var(--color-good)" strokeWidth="2" />}
+      {runFrom && shape.to && <Mover from={runFrom} to={shape.to} r={5} fill="var(--color-good)" stroke="var(--color-bg)" still={still} testId="move-replay-runner" />}
       {defAt && <circle cx={px(defAt)} cy={py(defAt)} r="5" fill="var(--color-danger)" stroke="var(--color-bg)" strokeWidth="1.5" data-testid="move-replay-defender" />}
       {keeperFrom && shape.to && <Mover from={keeperFrom} to={shape.to} r={5} fill="#d4d4d8" stroke="var(--color-bg)" still={still} testId="move-replay-keeper" />}
       {ballStart && end && <Mover from={ballStart} to={end} r={3.2} fill="#ffffff" stroke="#111827" still={still} testId="move-replay-ballDot" />}

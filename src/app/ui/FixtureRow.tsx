@@ -12,7 +12,7 @@ export function resultOf(fixture: FixtureView, userClub: number): 0 | 1 | 3 {
   return home > away === (fixture.home.id === userClub) ? 3 : 0;
 }
 
-const RESULT_TONE: Record<number, string> = { 0: 'border-danger text-danger', 1: 'border-muted text-muted', 3: 'border-accent text-accent' };
+const RESULT_TONE: Record<number, string> = { 0: 'border-danger text-danger', 1: 'border-muted text-muted', 3: 'border-good text-good' };
 
 /** Sonuç harfi (G / B / M): renk tek başına anlam taşımaz. */
 export function ResultMark({ result }: { result: 0 | 1 | 3 }) {
@@ -35,13 +35,13 @@ export function FixtureRow({ fixture, userClub, onClick }: { fixture: FixtureVie
   const side = (club: FixtureView['home'], right: boolean) => (
     <span className={`flex min-w-0 flex-1 items-center gap-1.5 ${right ? '' : 'flex-row-reverse'}`}>
       <ClubBadge club={club} size={20} />
-      <span className={`line-clamp-2 min-w-0 text-[13px] leading-tight break-words ${right ? '' : 'text-right'} ${club.id === userClub ? 'font-semibold text-accent' : ''}`}>{club.short}</span>
+      <span className={`line-clamp-2 min-w-0 text-[13px] leading-tight tracking-tight break-words ${right ? '' : 'text-right'} ${club.id === userClub ? 'font-semibold text-accent' : ''}`}>{club.short}</span>
     </span>
   );
   const body = (
     <>
       {side(fixture.home, false)}
-      <span className="flex w-16 shrink-0 flex-col items-center text-center">
+      <span className="flex w-13 shrink-0 flex-col items-center text-center">
         {fixture.played ? (
           <span className="text-[15px] font-bold tabular-nums">
             {fixture.hg} – {fixture.ag}
@@ -88,7 +88,7 @@ export function FixtureRow({ fixture, userClub, onClick }: { fixture: FixtureVie
 /** Son maçların sonucu: G/B/M noktaları (`small`: puan durumu satırına sığan boy). */
 export function FormDots({ form, small = false }: { form: readonly number[]; small?: boolean }) {
   const { t } = useTranslation();
-  const tone: Record<number, string> = { 0: 'bg-danger', 1: 'bg-muted', 3: 'bg-accent' };
+  const tone: Record<number, string> = { 0: 'bg-danger', 1: 'bg-muted', 3: 'bg-good' };
   return (
     <span className={`inline-flex ${small ? 'gap-0.5' : 'gap-1'}`}>
       {form.map((r, i) => (

@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate } from 'react-router-dom';
+import { cupName } from '../i18n/cup';
 import { formatRating } from '../i18n/format';
 import { useGame, useQuery } from '../store';
 import { usePrimaryAction } from '../store/ui';
 import { ClubBadge } from '../ui/badges';
+import { TrophyIcon } from '../ui/icons';
 import { Loading, SectionTitle, SubHeader } from '../ui/SubHeader';
 
 /** Sezon özeti: şampiyonlar, yükselen ve düşenler, ödüller. Sezon sonunda yeni sezona buradan geçilir. */
@@ -35,6 +37,10 @@ export function Season() {
       </>
     );
   }
+  const titles = [
+    ...(view.userTitles.league ? [{ key: 'league', title: t('season.champion'), name: view.userComp.name }] : []),
+    ...view.userTitles.cups.map((c, i) => ({ key: `cup${i}`, title: t('season.cupWon'), name: cupName(t, c) })),
+  ];
   const label = (year: number) => t('common.seasonLong', { from: year, to: (year + 1) % 100 });
 
   return (
@@ -57,6 +63,21 @@ export function Season() {
             </select>
           </label>
         )}
+        {view.userClub && titles.length > 0 && (
+          <section className="overflow-hidden rounded-xl border border-white/20 bg-band text-on-band" data-testid="season-titles">
+            {titles.map((x) => (
+              <div key={x.key} className="flex items-center gap-3 border-t border-white/15 px-4 py-3 first:border-t-0">
+                <span className="flex w-11 shrink-0 justify-center">
+                  <TrophyIcon className={x.key === 'league' ? 'size-11' : 'size-8'} />
+                </span>
+                <p className="min-w-0 flex-1 leading-tight">
+                  <span className={`block font-extrabold ${x.key === 'league' ? 'text-[24px]' : 'text-[17px]'}`}>{x.title}</span>
+                  <span className="block text-[14px] text-on-band/80">{x.name}</span>
+                </p>
+              </div>
+            ))}
+          </section>
+        )}
         {view.userClub && (
           <div className="flex items-center gap-3 rounded-xl border border-accent/60 bg-accent/10 p-3" data-testid="season-user">
             <ClubBadge club={view.userClub} size={40} />
@@ -71,13 +92,13 @@ export function Season() {
                 <div key={row.club.id} className="flex min-h-10 items-center gap-2 px-3">
                   <span className="w-6 shrink-0 text-center text-[13px] text-muted tabular-nums">{i + 1}</span>
                   <ClubBadge club={row.club} size={20} />
-                  <span className={`min-w-0 flex-1 truncate text-[14px] ${i === 0 ? 'font-semibold text-accent' : ''}`}>{row.club.name}</span>
+                  <span className={`min-w-0 flex-1 truncate text-[14px] ${i === 0 ? 'font-semibold text-good' : ''}`}>{row.club.name}</span>
                   <span className="shrink-0 text-[14px] font-bold tabular-nums">{row.pts}</span>
                 </div>
               ))}
               {c.promoted.length > 0 && (
                 <p className="px-3 py-2 text-[13px]">
-                  <span className="text-accent">{t('season.promoted')}</span> {c.promoted.map((club) => club.short).join(', ')}
+                  <span className="text-good">{t('season.promoted')}</span> {c.promoted.map((club) => club.short).join(', ')}
                 </p>
               )}
               {c.relegated.length > 0 && (

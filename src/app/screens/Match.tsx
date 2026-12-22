@@ -352,7 +352,7 @@ function LiveMatch() {
         <div className="border-b border-line bg-surface px-3 py-1.5 text-center text-[12px] leading-snug text-muted tabular-nums" data-testid="tie-live">
           {first && <p>{t('tie.live.first', { home: first[0], away: first[1], aggHome: agg[0], aggAway: agg[1] })}</p>}
           {first && period !== 4 && (
-            <p className={match.through < 0 ? '' : match.lead > 0 ? 'font-semibold text-accent' : 'font-semibold text-warn'} data-testid="tie-through">
+            <p className={match.through < 0 ? '' : match.lead > 0 ? 'font-semibold text-good' : 'font-semibold text-warn'} data-testid="tie-through">
               {match.through < 0 ? t('tie.live.level') : t('tie.live.through', { club: match.clubs[match.through]!.name })}
             </p>
           )}

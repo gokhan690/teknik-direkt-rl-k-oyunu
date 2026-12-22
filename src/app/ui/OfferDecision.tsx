@@ -131,7 +131,7 @@ export function OfferDecision({ offer, onCounter, onResult, onSending, onLeave, 
       )}
       {offer.cover && (
         <div className="rounded-lg bg-surface-2 p-2 text-[12px] leading-snug" data-testid="offer-cover">
-          <p className={`text-[13px] font-semibold ${['text-accent', 'text-warn', 'text-danger'][offer.cover.level] ?? ''}`}>
+          <p className={`text-[13px] font-semibold ${['text-good', 'text-warn', 'text-danger'][offer.cover.level] ?? ''}`}>
             {t('cover.title')} {t(`cover.level.${offer.cover.level}`)}
           </p>
           <p>{coverLine}</p>

@@ -13,7 +13,7 @@ import { ListCard, ListRow } from '../ui/ListRow';
 import { Sheet } from '../ui/Sheet';
 import { Loading, SectionTitle } from '../ui/SubHeader';
 
-const MOOD_TONE = ['bg-danger', 'bg-warn', 'bg-accent', 'bg-accent'] as const;
+const MOOD_TONE = ['bg-danger', 'bg-warn', 'bg-good', 'bg-good'] as const;
 
 /** Yönetim: sezon beklentisi, yönetimin güveni, menajer itibarı ve açık işler (kulüp değiştirme). */
 export function Career() {
@@ -64,7 +64,7 @@ export function Career() {
               </span>
             </div>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-line" aria-hidden="true">
-              <div className={`h-full ${MOOD_TONE[board.mood] ?? 'bg-accent'}`} style={{ width: `${board.confidence}%` }} />
+              <div className={`h-full ${MOOD_TONE[board.mood] ?? 'bg-good'}`} style={{ width: `${board.confidence}%` }} />
             </div>
             {board.warned && <p className="mt-2 text-[13px] text-warn">{t('career.warned')}</p>}
           </div>

@@ -21,8 +21,8 @@ type Tab = 'attrs' | 'stats' | 'deal';
 function Meter({ label, value }: { label: string; value: number }) {
   return (
     <div className="min-w-0 flex-1">
-      <div className="flex items-baseline justify-between gap-1">
-        <span className="truncate text-[12px] text-muted">{label}</span>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-1">
+        <span className="text-[12px] text-muted">{label}</span>
         <span className={`text-[13px] font-semibold tabular-nums ${pctClass(value)}`}>{value}</span>
       </div>
       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-line">
@@ -35,13 +35,13 @@ function Meter({ label, value }: { label: string; value: number }) {
 function Fact({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex min-h-9 items-center justify-between gap-3 border-b border-line py-1.5 last:border-b-0">
-      <span className="text-[13px] text-muted">{label}</span>
-      <span className="truncate text-[14px]">{value}</span>
+      <span className="max-w-[60%] shrink-0 text-[13px] text-muted">{label}</span>
+      <span className="min-w-0 text-right text-[14px]">{value}</span>
     </div>
   );
 }
 
-const LABEL_TONE: Record<string, string> = { disclosed: 'text-accent', computed: 'text-accent', editor: 'text-warn', cited: 'text-warn', model: 'text-muted', unknown: 'text-muted', derived: 'text-warn' };
+const LABEL_TONE: Record<string, string> = { disclosed: 'text-good', computed: 'text-good', editor: 'text-warn', cited: 'text-warn', model: 'text-muted', unknown: 'text-muted', derived: 'text-warn' };
 
 /** Alan bazında veri etiketleri (V4 A2): her satır bir alan ve onun beş etiketten biri; değer göstermez. */
 function LabelsBlock({ labels, keeper }: { labels: PlayerView['labels']; keeper: boolean }) {
@@ -101,7 +101,7 @@ function ValueWhyBlock({ why }: { why: PlayerView['valueWhy'] }) {
               {why.reasons.map((r) => (
                 <li key={r.key} className="flex min-h-7 items-center justify-between gap-3" data-testid={`player-value-why-${r.key}`}>
                   <span>{t(`player.valueWhy.reason.${r.key}`)}</span>
-                  <span className={`tabular-nums ${r.amount > 0 ? 'text-accent' : 'text-danger'}`}>{r.amount > 0 ? '+' : ''}{formatMoney(t, r.amount)}</span>
+                  <span className={`tabular-nums ${r.amount > 0 ? 'text-good' : 'text-danger'}`}>{r.amount > 0 ? '+' : ''}{formatMoney(t, r.amount)}</span>
                 </li>
               ))}
               {why.other !== 0 && (
@@ -168,7 +168,7 @@ function DisclosedDealBlock({ deal, cost }: {
     <div className="border-t border-line pt-1" data-testid="player-data-deal">
       <div className="flex items-baseline justify-between gap-2 py-1 text-sm">
         <span className={deal.verified ? '' : 'text-warn'}>{t(deal.verified ? 'player.data.dealVerified' : 'player.data.dealEstimate')}</span>
-        <span className="shrink-0 text-[12px] text-muted">
+        <span className="min-w-0 text-right text-[12px] text-muted">
           <SourceNote source={deal.source} date={deal.date} url={deal.url} rec={deal.rec} fp={deal.fp} kind={deal.kind} link="inline-flex min-h-11 items-center underline" />
         </span>
       </div>
@@ -255,7 +255,7 @@ function BioBlock({ bio }: { bio: NonNullable<NonNullable<PlayerView['data']>['b
           ))}
         </div>
       )}
-      <div className="truncate text-[12px] text-muted">
+      <div className="text-[12px] text-muted">
         <SourceNote source={bio.source} date={bio.date} url={bio.url} rec={bio.rec} fp={bio.fp} link="block min-h-11 truncate leading-[44px] underline" />
       </div>
     </div>
@@ -377,7 +377,7 @@ function DealBar({ player, borrowed, warning, onRenew, onOffer, onPre, onView }:
         {value !== '' && (
           <p className="min-w-0 max-w-[45%] shrink-0 leading-tight">
             <span className="block truncate text-[11px] text-muted">{label}</span>
-            <span className="block truncate text-[14px] font-semibold tabular-nums">{value}</span>
+            <span className="block text-[14px] leading-tight font-semibold tabular-nums">{value}</span>
           </p>
         )}
         {buttons}
@@ -575,7 +575,7 @@ function PlayerScreen() {
               <div className="flex items-center gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="flex justify-between gap-2 text-[13px]">
-                    <span className="truncate">{t('player.known')}</span>
+                    <span className="min-w-0 leading-tight">{t('player.known')}</span>
                     <span className="tabular-nums">%{player.known}</span>
                   </p>
                   <div className="mt-1 h-1.5 rounded-full bg-line" aria-hidden>
@@ -593,7 +593,7 @@ function PlayerScreen() {
           )}
           {compareId !== null && other && (
             <div className="flex items-center gap-2 rounded-xl border border-line bg-surface py-1 pr-1 pl-3" data-testid="compare-bar">
-              <span className="min-w-0 flex-1 truncate text-[13px]">
+              <span className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-tight">
                 {t('player.comparedWith', { name: joinName(other.first, other.last) })}
               </span>
               <OvrBadge value={other.ovr} />
@@ -608,10 +608,10 @@ function PlayerScreen() {
               <div className={`grid gap-x-4 gap-y-0.5 ${compareId !== null && other ? 'grid-cols-1' : 'grid-cols-2'}`}>
                 {g.list.map((index) => (
                   <div key={index} className="flex min-h-8 items-center justify-between gap-2">
-                    <span className="min-w-0 flex-1 truncate text-[13px]">
+                    <span className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-tight">
                       {t(`attr.${catalog.attrs[index]!}`)}
                       {measured.has(index) && (
-                        <span className="ml-1 text-accent" title={t('player.data.measuredMark')} data-testid="attr-measured">●</span>
+                        <span className="ml-1 text-good" title={t('player.data.measuredMark')} data-testid="attr-measured">●</span>
                       )}
                       {!measured.has(index) && citedDir.has(index) && (
                         <span className="ml-1 text-warn" title={t('player.data.citedMark')} data-testid="attr-cited" data-dir={citedDir.get(index)}>
@@ -666,7 +666,7 @@ function PlayerScreen() {
           </div>
           <div className="rounded-xl border border-line bg-surface px-3 py-2" data-testid="player-rating">
             <div className="flex min-h-8 items-center justify-between gap-2">
-              <span className="min-w-0 flex-1 truncate text-[13px]">
+              <span className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-tight">
                 {t('player.rating.overall', { pos: t(`posName.${catalog.positions[player.bestPos]!}`) })}
               </span>
               <OvrBadge value={player.ovr} hi={player.ovrHi} />
@@ -691,7 +691,7 @@ function PlayerScreen() {
                 <div className="mt-1 flex flex-col gap-1">
                   {player.roleFits.slice(0, 3).map((r) => (
                     <div key={r.role} className="flex min-h-7 items-center justify-between gap-2">
-                      <span className="min-w-0 flex-1 truncate text-[13px]">{t(`role.${r.role}`)}</span>
+                      <span className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-tight">{t(`role.${r.role}`)}</span>
                       <OvrBadge value={r.fit} />
                     </div>
                   ))}
@@ -775,7 +775,7 @@ function PlayerScreen() {
                   const tone = neutral ? 'text-ink' : level === 2 ? 'text-tier-3' : level === 0 ? 'text-warn' : 'text-ink';
                   return (
                     <div key={key} className="flex min-h-9 items-center gap-2 border-b border-line px-3 last:border-b-0" data-testid="player-trait">
-                      <span className="min-w-0 flex-1 truncate text-[13px]">{t(`personality.${key}`)}</span>
+                      <span className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-tight">{t(`personality.${key}`)}</span>
                       <span className={`text-[13px] font-semibold ${tone}`}>{t(`personality.band.${level}`)}</span>
                     </div>
                   );
@@ -790,7 +790,7 @@ function PlayerScreen() {
               {naturals.map((p) => (
                 <div key={p.pos} className="flex min-h-8 items-center gap-2">
                   <PosTag pos={catalog.positions[p.pos]!} line={catalog.posLine[p.pos]!} />
-                  <span className="min-w-0 flex-1 truncate text-[13px]">{t(`posName.${catalog.positions[p.pos]!}`)}</span>
+                  <span className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-tight">{t(`posName.${catalog.positions[p.pos]!}`)}</span>
                   <span className="text-[12px] text-muted">{t(p.fam >= 18 ? 'player.natural' : p.fam >= 14 ? 'player.competent' : 'player.awkward')}</span>
                   <OvrBadge value={player.posOvr[p.pos]!} />
                 </div>
@@ -819,7 +819,7 @@ function PlayerScreen() {
               ).map(([key, value]) => (
                 <div key={key} className="rounded-xl border border-line bg-surface px-1 py-2">
                   <p className="text-base font-semibold tabular-nums">{value}</p>
-                  <p className="truncate text-[11px] text-muted">{t(`stat.${key}`)}</p>
+                  <p className="text-[11px] leading-tight text-muted">{t(`stat.${key}`)}</p>
                 </div>
               ))}
             </div>
@@ -1022,9 +1022,9 @@ function PlayerScreen() {
                 <div key={f.field} className="py-1 text-sm" data-testid={`player-data-${f.field}`}>
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="min-w-0 truncate">{t(`player.data.field.${f.field}`)} · {t('player.data.verified')}</span>
-                    {f.kind && <span className="shrink-0 text-[12px] text-accent">{t(`player.data.kind.${f.kind}`)}</span>}
+                    {f.kind && <span className="shrink-0 text-[12px] text-good">{t(`player.data.kind.${f.kind}`)}</span>}
                   </div>
-                  <div className="truncate text-[12px] text-muted">
+                  <div className="text-[12px] text-muted">
                     <SourceNote source={f.source} date={f.date} url={f.url} rec={f.rec} fp={f.fp} kind={f.kind} link="block min-h-11 truncate leading-[44px] underline" />
                   </div>
                 </div>
@@ -1033,9 +1033,9 @@ function PlayerScreen() {
                 <div className="py-1 text-sm" data-testid="player-data-press">
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="min-w-0 truncate">{player.data.press.fields.map((f) => t(`player.data.field.${f}`)).join(', ')}</span>
-                    <span className="shrink-0 text-[12px] text-accent">{t('player.data.press')}</span>
+                    <span className="shrink-0 text-[12px] text-good">{t('player.data.press')}</span>
                   </div>
-                  <div className="truncate text-[12px] text-muted">
+                  <div className="text-[12px] text-muted">
                     <SourceNote
                       source={player.data.press.source}
                       date={player.data.press.date}
@@ -1077,7 +1077,7 @@ function PlayerScreen() {
               <p className="py-1 text-sm" data-testid="player-data-attrs">
                 {player.data.measured.length > 0 ? (
                   <>
-                    <span className="text-accent">●</span>{' '}
+                    <span className="text-good">●</span>{' '}
                     <span className="text-muted">
                       {t('player.data.measured', { list: player.data.measured.map((i) => t(`attr.${catalog.attrs[i]!}`)).join(', ') })}
                     </span>

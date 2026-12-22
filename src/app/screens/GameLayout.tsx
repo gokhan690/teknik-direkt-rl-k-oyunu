@@ -1,12 +1,39 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { formatMoney } from '../i18n/format';
 import { useGame } from '../store';
+import { usePrefs } from '../store/prefs';
 import { ClubBadge } from '../ui/badges';
+import { clubTheme } from '../ui/clubTheme';
 import { ContinueBar } from '../ui/ContinueBar';
 import { ClubIcon, HomeIcon, SquadIcon, TransferIcon, TrophyIcon } from '../ui/icons';
 import { TabBar, type TabItem } from '../ui/TabBar';
+
+/**
+ * Kulübün renkleri oyun açıkken `#root`a yazılır (alt sayfalar da oradadır); oyundan çıkınca ya da kulüp değişince geri alınır.
+ * Renk körü paletinde vurgu ve düğme paletin kendi rengidir, yalnız üst şerit kulübün rengini taşır.
+ */
+function useClubTheme(colors: readonly [string, string] | undefined): void {
+  const palette = usePrefs((s) => s.palette);
+  const [first, second] = colors ?? [];
+  useLayoutEffect(() => {
+    const root = document.getElementById('root');
+    if (!root || !first || !second) return;
+    const theme = clubTheme([first, second]);
+    const vars: Record<string, string> = { '--color-band': theme.band, '--color-on-band': theme.onBand };
+    if (palette !== 'cb') {
+      Object.assign(vars, {
+        '--color-accent': theme.accent, '--color-accent-strong': theme.accentStrong, '--color-on-accent': theme.onAccent,
+        '--color-cta': theme.cta, '--color-cta-strong': theme.ctaStrong, '--color-on-cta': theme.onCta,
+      });
+    }
+    for (const [key, value] of Object.entries(vars)) root.style.setProperty(key, value);
+    return () => {
+      for (const key of Object.keys(vars)) root.style.removeProperty(key);
+    };
+  }, [first, second, palette]);
+}
 
 /**
  * Oyun içi kabuk: başlık · içerik · sabit "Devam et" şeridi · alt sekme çubuğu.
@@ -16,6 +43,7 @@ export function GameLayout() {
   const { t } = useTranslation();
   const shell = useGame((s) => s.shell);
   const autosave = useGame((s) => s.autosave);
+  useClubTheme(shell?.club.colors);
 
   // Telefon uygulamayı arka planda sessizce kapatabilir: gizlenirken otomatik kayıt al.
   useEffect(() => {
@@ -48,23 +76,23 @@ export function GameLayout() {
   return (
     <div className="flex h-full flex-col">
       {inMatch ? (
-        <div className="shrink-0 bg-surface pt-[env(safe-area-inset-top)]" />
+        <div className="shrink-0 bg-band pt-[env(safe-area-inset-top)]" />
       ) : (
-        <header className="flex min-h-12 shrink-0 items-center gap-2 border-b border-line bg-surface px-3 pt-[env(safe-area-inset-top)]">
-          <ClubBadge club={shell.club} size={30} />
+        <header className="flex min-h-12 shrink-0 items-center gap-2 border-b border-line bg-band px-3 text-on-band pt-[env(safe-area-inset-top)]">
+          <ClubBadge club={shell.club} size={30} ring />
           <div className="min-w-0 flex-1">
             <p className="truncate text-[15px] leading-tight font-semibold" data-testid="club-name">
               {shell.club.name}
             </p>
-            <p className="truncate text-[12px] leading-tight text-muted" data-testid="manager">
+            <p className="truncate text-[12px] leading-tight text-on-band/80" data-testid="manager">
               {shell.managerName}
             </p>
           </div>
           <div className="shrink-0 text-right">
-            <p className={`text-[13px] leading-tight font-semibold tabular-nums ${shell.balance < 0 ? 'text-danger' : ''}`} data-testid="balance">
+            <p className={`text-[13px] leading-tight font-semibold tabular-nums ${shell.balance < 0 ? 'rounded bg-bg px-1.5 text-danger' : ''}`} data-testid="balance">
               {formatMoney(t, shell.balance)}
             </p>
-            <p className={`text-[11px] leading-tight ${shell.window > 0 ? 'text-accent' : 'text-muted'}`}>{t(`window.${shell.window}`)}</p>
+            <p className={`text-[11px] leading-tight ${shell.window > 0 ? 'font-semibold' : 'text-on-band/80'}`}>{t(`window.${shell.window}`)}</p>
           </div>
         </header>
       )}

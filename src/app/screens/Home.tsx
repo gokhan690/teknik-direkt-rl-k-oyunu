@@ -22,7 +22,7 @@ function LinkButton({ label, onClick, testId }: { label: string; onClick: () => 
 }
 
 /** Son maç kartının sonuca göre çerçevesi. */
-const LAST_TONE: Record<number, string> = { 0: 'border-danger/60 bg-danger/10', 1: 'border-line bg-surface', 3: 'border-accent/60 bg-accent/10' };
+const LAST_TONE: Record<number, string> = { 0: 'border-danger/60 bg-danger/10', 1: 'border-line bg-surface', 3: 'border-good/60 bg-good/10' };
 
 /** Dönemin kapanmasına bu kadar gün kala "Dikkat" satırı çıkar (gelen kutusundaki hatırlatmayla aynı gün: `transfer.closingNotice`). */
 const WINDOW_WARN = 7;
@@ -174,7 +174,7 @@ export function Home() {
           ).map(([key, value]) => (
             <div key={key} className="rounded-xl border border-line bg-surface px-1 py-2">
               <p className="truncate text-[14px] font-semibold tabular-nums">{value}</p>
-              <p className="truncate text-[11px] text-muted">{t(`home.${key}`)}</p>
+              <p className="text-[11px] leading-tight text-balance text-muted">{t(`home.${key}`)}</p>
             </div>
           ))}
         </div>

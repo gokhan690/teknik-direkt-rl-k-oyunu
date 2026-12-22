@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { advance } from '../sim/advance';
 import { QUERY_TYPES, runQuery } from '../sim/queries';
 import { finishUserMatch, startUserMatch, stepUserMatch } from '../sim/userMatch';
+import { CUP } from '../comp/cup';
 import { newGame, play, playToFirstMatch, playUntilSeason } from '../testkit';
 import { wageBill } from '../finance/finance';
 import type { Player } from '../model/state';
 import { userAcquisition } from '../transfer/acquisition';
 import { askedYears } from '../transfer/contract';
 import { makeOffer, toggleShortlist } from '../transfer/offers';
+import { seasonSummaryView } from './comp';
 import { repStars, toAttr, toOverall, toStars } from './common';
 
 const game = (() => {
@@ -313,6 +315,20 @@ describe('sorgular', () => {
     expect(summary.comps[1]!.promoted).toHaveLength(3);
     expect(summary.awards.filter((a) => a.kind === 'topScorer')).toHaveLength(2);
     expect(summary.userPos).toBeGreaterThanOrEqual(1);
+    // Şampiyonluk kartı arşivden okunur: lig birincisi ve kupa galibi olan kulüpte dolu, ötekilerde boş; yükselme maçı kupa değildir.
+    const line = g.archive.at(-1)!;
+    const titles = (club: number, comp: number) => {
+      const copy = { ...g, archive: [{ ...line, userClub: club, userComp: comp }] };
+      return seasonSummaryView(copy)!.userTitles;
+    };
+    const top = line.comps[0]!;
+    expect(titles(top.order[0]!, top.comp).league).toBe(true);
+    expect(titles(top.order[1]!, top.comp).league).toBe(false);
+    for (const cup of line.cups) {
+      const won = titles(cup.winner, g.clubs[cup.winner]!.comp).cups.filter((c) => c.kind === cup.kind);
+      expect(won).toHaveLength(cup.kind === CUP.playoff ? 0 : 1);
+    }
+    expect(line.cups.some((c) => c.kind === CUP.national)).toBe(true);
     expect(runQuery(g, 'shell').pending).toBe('seasonEnd');
     playUntilSeason(g, 2027);
     expect(runQuery(g, 'seasonSummary', { season: 2026 })!.season).toBe(2026);

@@ -5,7 +5,7 @@ import type { ClubRef, CupTag } from '../../engine';
  * Turu belirleyen eleme maçının ayrıştırılmış sonucu: normal süre, uzatma, ilk maç ve toplam skor, penaltılar ve
  * turu geçen takım ayrı satırlarda. İlk maçta, grup maçında ve sıradan lig maçında hiçbir şey çizmez.
  */
-export function TieNote({ cup, clubs }: { cup: CupTag | null; clubs: readonly [ClubRef, ClubRef] }) {
+export function TieNote({ cup, clubs, userSide }: { cup: CupTag | null; clubs: readonly [ClubRef, ClubRef]; userSide: number }) {
   const { t } = useTranslation();
   const tie = cup?.tie;
   if (!cup || !tie) return null;
@@ -25,7 +25,7 @@ export function TieNote({ cup, clubs }: { cup: CupTag | null; clubs: readonly [C
           {line}
         </p>
       ))}
-      <p className="font-semibold text-accent" data-testid="tie-winner">
+      <p className={`font-semibold ${tie.winner === userSide ? 'text-accent' : ''}`} data-testid="tie-winner">
         {t(cup.left === 1 ? 'tie.champion' : 'tie.through', { club: winner.short })} · {t(`tie.by.${tie.by}`)}
       </p>
     </div>

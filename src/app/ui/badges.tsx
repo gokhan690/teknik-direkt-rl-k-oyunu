@@ -108,10 +108,10 @@ export function Stars({ half }: { half: number }) {
 }
 
 /** Kulüp renkleriyle küçük arma yerine geçen rozet (gerçek arma kullanılmaz). */
-export function ClubBadge({ club, size = 28 }: { club: Pick<ClubRef, 'colors' | 'code'>; size?: number }) {
+export function ClubBadge({ club, size = 28, ring = false }: { club: Pick<ClubRef, 'colors' | 'code'>; size?: number; ring?: boolean }) {
   return (
     <span
-      className="inline-flex shrink-0 items-center justify-center rounded-full border border-line font-bold"
+      className={`inline-flex shrink-0 items-center justify-center rounded-full border font-bold ${ring ? 'border-white/70' : 'border-line'}`}
       style={{
         width: size,
         height: size,
@@ -130,7 +130,7 @@ export function ClubBadge({ club, size = 28 }: { club: Pick<ClubRef, 'colors' | 
 /** Mevki etiketi: kısa ad (KL, STP…), hattına göre renkli. */
 export function PosTag({ pos, line }: { pos: string; line: number }) {
   const { t } = useTranslation();
-  const color = ['text-warn border-warn/50', 'text-sky border-sky/50', 'text-accent border-accent/50', 'text-danger border-danger/50'][line] ?? '';
+  const color = ['text-warn border-warn/50', 'text-sky border-sky/50', 'text-good border-good/50', 'text-danger border-danger/50'][line] ?? '';
   return (
     <span className={`inline-flex h-6 w-10 shrink-0 items-center justify-center rounded border text-[11px] font-semibold ${color}`}>
       {t(`pos.${pos}`)}
@@ -139,11 +139,12 @@ export function PosTag({ pos, line }: { pos: string; line: number }) {
 }
 
 /** Küçük durum etiketi (sakat, cezalı, satılık…). */
-export function Chip({ tone = 'muted', children }: { tone?: 'muted' | 'danger' | 'warn' | 'accent'; children: ReactNode }) {
+export function Chip({ tone = 'muted', children }: { tone?: 'muted' | 'danger' | 'warn' | 'good' | 'accent'; children: ReactNode }) {
   const tones = {
     muted: 'bg-surface-2 text-muted',
     danger: 'bg-danger/20 text-danger',
     warn: 'bg-warn/20 text-warn',
+    good: 'bg-good/15 text-good',
     accent: 'bg-accent/20 text-accent',
   };
   return <span className={`inline-flex h-5 items-center rounded px-1.5 text-[11px] font-semibold whitespace-nowrap ${tones[tone]}`}>{children}</span>;

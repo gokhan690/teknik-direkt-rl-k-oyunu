@@ -60,7 +60,7 @@ export function Report() {
         meta={matchMeta(t, report)}
         status={`${t(report.reg.length === 2 ? 'match.afterExtra' : 'match.fullTime')}${report.cup && report.cup.pens.length === 2 ? ` · ${t('cup.pens', { home: report.cup.pens[0], away: report.cup.pens[1] })}` : ''}`}
       />
-      <TieNote cup={report.cup} clubs={report.clubs} />
+      <TieNote cup={report.cup} clubs={report.clubs} userSide={report.userSide} />
       <Tabs
         label={t('report.title')}
         value={tab}
@@ -111,7 +111,7 @@ export function Report() {
                   <li key={i} className={`flex min-h-10 items-center gap-2 px-3 text-[14px] ${k.s === 0 ? '' : 'flex-row-reverse text-right'}`}>
                     <span className="w-6 shrink-0 text-[13px] text-muted tabular-nums">{Math.floor(i / 2) + 1}</span>
                     <span className="min-w-0 flex-1 truncate">{names.get(k.p) ?? ''}</span>
-                    <Chip tone={k.ok ? 'accent' : 'danger'}>{t(k.ok ? 'report.shootout.scored' : 'report.shootout.missed')}</Chip>
+                    <Chip tone={k.ok ? 'good' : 'danger'}>{t(k.ok ? 'report.shootout.scored' : 'report.shootout.missed')}</Chip>
                   </li>
                 ))}
               </ul>

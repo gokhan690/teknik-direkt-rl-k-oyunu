@@ -101,7 +101,7 @@ function Row({ row, catalog, loaned, onRenew, onOption, onRelease }: {
         <PosTag pos={catalog.positions[pos]!} line={catalog.posLine[pos]!} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15px] font-semibold">{joinName(p.first, p.last)}</span>
-          <span className="block truncate text-[12px] text-muted">{t(loaned ? 'expiring.aboutLoaned' : 'expiring.about', { age: p.age, role: t(`squadRole.${row.role}`), rank: row.rank })}</span>
+          <span className="line-clamp-2 text-[12px] leading-tight text-muted">{t(loaned ? 'expiring.aboutLoaned' : 'expiring.about', { age: p.age, role: t(`squadRole.${row.role}`), rank: row.rank })}</span>
         </span>
         <OvrBadge value={p.ovr} hi={p.ovrHi} />
       </button>

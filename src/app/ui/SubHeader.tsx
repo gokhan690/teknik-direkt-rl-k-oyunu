@@ -19,7 +19,7 @@ export function SubHeader({ title, subtitle, trailing, backTo }: { title: ReactN
         <BackIcon />
       </button>
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-base font-semibold">{title}</h1>
+        <h1 className="line-clamp-2 text-base leading-tight font-semibold">{title}</h1>
         {subtitle !== undefined && <p className="truncate text-[12px] text-muted">{subtitle}</p>}
       </div>
       {trailing}

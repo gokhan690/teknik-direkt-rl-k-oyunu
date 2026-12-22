@@ -3,7 +3,7 @@
 import { whyFor } from '../transfer/squadPlan';
 import { identOf } from '../transfer/identity';
 import { arrivalOf } from '../transfer/economy';
-import { hasRelPlayoff } from '../comp/cup';
+import { CUP, hasRelPlayoff } from '../comp/cup';
 import { matchesInHand } from '../comp/postpone';
 import { leagueListRule } from '../comp/ruleBook';
 import { leagueRegView, type RegListView } from './regList';
@@ -427,6 +427,8 @@ export interface SeasonSummaryView {
   userClub: ClubRef | null;
   userPos: number;
   userComp: CompRef;
+  /** Kullanıcının o sezon kazandıkları: lig şampiyonluğu ve kupalar (yükselme maçı kupa sayılmaz). */
+  userTitles: { league: boolean; cups: { kind: number; nationName: string }[] };
   comps: {
     comp: CompRef;
     champion: ClubRef;
@@ -452,6 +454,12 @@ export function seasonSummaryView(state: GameState, season?: number): SeasonSumm
     userClub: clubRefById(state, archive.userClub),
     userPos: archive.userPos,
     userComp: compRef(state, archive.userComp),
+    userTitles: {
+      league: archive.userClub !== null && archive.comps.find((c) => c.comp === archive.userComp)?.order[0] === archive.userClub,
+      cups: archive.cups
+        .filter((c) => c.winner === archive.userClub && c.kind !== CUP.playoff)
+        .map((c) => ({ kind: c.kind, nationName: state.nations[c.nation]?.name ?? '' })),
+    },
     comps: archive.comps.map((c) => ({
       comp: compRef(state, c.comp),
       champion: clubRef(state.clubs[c.order[0]!]!),

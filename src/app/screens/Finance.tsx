@@ -14,8 +14,8 @@ const PARTS: readonly Part[] = ['summary', 'ledger', 'decisions'];
 function Row({ label, value, tone }: { label: string; value: React.ReactNode; tone?: string }) {
   return (
     <div className="flex min-h-9 items-center justify-between gap-3 border-b border-line px-3 py-1.5 text-[13px] last:border-b-0">
-      <span className="min-w-0 flex-1 truncate text-muted">{label}</span>
-      <span className={`shrink-0 tabular-nums ${tone ?? ''}`}>{value}</span>
+      <span className="max-w-[60%] shrink-0 text-muted">{label}</span>
+      <span className={`min-w-0 text-right tabular-nums ${tone ?? ''}`}>{value}</span>
     </div>
   );
 }
@@ -34,8 +34,8 @@ function Summary({ view }: { view: FinanceView }) {
       <div className="grid grid-cols-2 gap-2">
         {cards.map(([key, value, bad]) => (
           <div key={key} className="rounded-xl border border-line bg-surface px-3 py-2">
-            <p className="truncate text-[12px] text-muted">{t(`finance.${key}`)}</p>
-            <p className={`truncate text-base font-semibold tabular-nums ${bad ? 'text-danger' : ''}`}>{value}</p>
+            <p className="text-[12px] leading-tight text-muted">{t(`finance.${key}`)}</p>
+            <p className={`text-base leading-tight font-semibold tabular-nums ${bad ? 'text-danger' : ''}`}>{value}</p>
           </div>
         ))}
       </div>
@@ -74,7 +74,7 @@ function Summary({ view }: { view: FinanceView }) {
               return (
                 <div key={i} className="flex min-h-9 items-center gap-2 border-t border-line px-3 text-[13px]">
                   <span className="min-w-0 flex-1 truncate">{t('finance.monthLabel', { month: t(`date.months.${m.date.month - 1}`), year: m.date.year })}</span>
-                  <span className={`w-[72px] shrink-0 text-right tabular-nums ${net < 0 ? 'text-danger' : 'text-accent'}`}>{formatMoney(t, net)}</span>
+                  <span className={`w-[72px] shrink-0 text-right tabular-nums ${net < 0 ? 'text-danger' : 'text-good'}`}>{formatMoney(t, net)}</span>
                   <span className={`w-[72px] shrink-0 text-right tabular-nums ${m.balance < 0 ? 'text-danger' : ''}`}>{formatMoney(t, m.balance)}</span>
                 </div>
               );
@@ -99,7 +99,7 @@ function Owner({ view }: { view: FinanceView }) {
         <Row label={t('finance.owner.kind')} value={t(`finance.owner.kinds.${view.owner}`)} />
         <Row label={t('finance.owner.stress')} value={t(`finance.owner.stresses.${view.stress}`)} tone={stressTone} />
         {view.mustSell > 0 && <Row label={t('finance.owner.mustSell')} value={`${money(view.sellLeft)} / ${money(view.mustSell)}`} tone="text-danger" />}
-        {view.reinvest > 0 && <Row label={t('finance.owner.reinvest')} value={money(view.reinvest)} tone="text-accent" />}
+        {view.reinvest > 0 && <Row label={t('finance.owner.reinvest')} value={money(view.reinvest)} tone="text-good" />}
         {view.prevEuro > 0 && <Row label={t('finance.owner.prevEuro')} value={money(view.prevEuro)} />}
         {view.euro > 0 && <Row label={t('finance.owner.euro')} value={money(view.euro)} />}
       </div>
@@ -111,8 +111,8 @@ function Owner({ view }: { view: FinanceView }) {
           <Row label={t('finance.owner.before')} value={money(note.before)} />
           <Row label={t('finance.owner.limits')} value={`${money(note.cap)} / ${money(note.floor)}`} />
           {note.take > 0 && <Row label={t('finance.owner.take')} value={money(-note.take)} tone="text-danger" />}
-          {note.kept > 0 && <Row label={t('finance.owner.kept')} value={money(note.kept)} tone="text-accent" />}
-          {note.give > 0 && <Row label={t('finance.owner.give')} value={money(note.give)} tone="text-accent" />}
+          {note.kept > 0 && <Row label={t('finance.owner.kept')} value={money(note.kept)} tone="text-good" />}
+          {note.give > 0 && <Row label={t('finance.owner.give')} value={money(note.give)} tone="text-good" />}
           {note.loan > 0 && <Row label={t('finance.owner.loan')} value={money(note.loan)} tone="text-warn" />}
           {note.owed > 0 && <Row label={t('finance.owner.owed')} value={money(note.owed)} />}
           {note.due > 0 && <Row label={t('finance.owner.due')} value={money(note.due)} />}
@@ -135,7 +135,7 @@ function Ledger({ view }: { view: FinanceView }) {
   const rows = (from: number, to: number) =>
     catalog.ledger.slice(from, to).map((key, i) => (
       <div key={key} className="flex min-h-9 items-center gap-2 border-t border-line px-3 text-[13px]">
-        <span className="min-w-0 flex-1 truncate">{t(`ledger.${key}`)}</span>
+        <span className="min-w-0 flex-1 leading-tight">{t(`ledger.${key}`)}</span>
         <span className="w-20 shrink-0 text-right tabular-nums">{formatMoney(t, view.ledger[from + i] ?? 0)}</span>
         <span className="w-20 shrink-0 text-right text-muted tabular-nums">{formatMoney(t, view.prev[from + i] ?? 0)}</span>
       </div>

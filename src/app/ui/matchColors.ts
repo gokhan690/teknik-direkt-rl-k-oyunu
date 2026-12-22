@@ -30,7 +30,7 @@ export function colorGap(a: string, b: string): number {
 }
 
 /** Çubuk ve noktaların durduğu en açık zemin (`--color-surface-2`): ondan ayrılan renk ötekilerden de ayrılır. */
-const GROUND = '#1c2632';
+const GROUND = '#1e293a';
 const MIN_CONTRAST = 2.2;
 const MIN_GAP = 170;
 /** Hiçbir kulüp rengi uymazsa kullanılan tarafsız renkler. */

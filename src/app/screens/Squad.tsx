@@ -142,6 +142,7 @@ export function Squad() {
             catalog={catalog}
             columns={columns}
             showLineup
+            grouped={sort === 'lineup'}
             empty={t('squad.empty')}
             onSelect={(row) => navigate(`/game/player/${row.id}`)}
           />

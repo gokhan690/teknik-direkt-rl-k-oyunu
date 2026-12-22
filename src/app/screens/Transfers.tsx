@@ -31,7 +31,7 @@ const OVRS = [0, 60, 70, 80, 85] as const;
 const inputClass =
   'h-11 w-full rounded-xl border border-line bg-surface px-3 text-base text-ink placeholder:text-muted focus:border-accent focus:outline-none';
 
-const STATUS_TONE = { pending: 'muted', countered: 'warn', agreed: 'accent', rejected: 'danger', done: 'accent', withdrawn: 'muted' } as const;
+const STATUS_TONE = { pending: 'muted', countered: 'warn', agreed: 'good', rejected: 'danger', done: 'good', withdrawn: 'muted' } as const;
 
 function Search() {
   const { t } = useTranslation();
@@ -430,7 +430,7 @@ function Offers() {
         ).map(([key, value]) => (
           <div key={key} className="rounded-xl border border-line bg-surface px-1 py-2">
             <p className="truncate text-[13px] font-semibold tabular-nums">{value}</p>
-            <p className="truncate text-[11px] text-muted">{t(`transfers.${key}`)}</p>
+            <p className="text-[11px] leading-tight text-balance text-muted">{t(`transfers.${key}`)}</p>
           </div>
         ))}
       </div>

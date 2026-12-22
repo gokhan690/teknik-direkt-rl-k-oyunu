@@ -1942,10 +1942,10 @@ PA'sının gerçek yaşına göre yeniden hesaplanması onaylandı; başka PA de
 
 | Paket | Kapsam | Durum |
 |---|---|---|
-| 1 | Doğru kadrolar, gerçek adlar, Fenerbahçe güç ayarı | sürüyor |
-| 2 | Yaş, güç, değer, maaş | bekliyor |
-| 3 | Oynanış | bekliyor |
-| 4 | Kulüp rengiyle görünüm | bekliyor |
+| 1 | Doğru kadrolar, gerçek adlar, Fenerbahçe güç ayarı | kod hazır, yayınlanmadı |
+| 2 | Yaş, güç, değer, maaş | kod hazır, yayınlanmadı |
+| 3 | Oynanış | kod hazır, yayınlanmadı |
+| 4 | Kulüp rengiyle görünüm | kod hazır, yayınlanmadı |
 
 #### Paket 1
 - [x] **Ayrılan ve gelen oyuncular** (`world/localRoster.ts`): güncel kadro kipinde kadro tablosunda satırı olmayan oyuncuya paketin kendi `left` / `move` / tarihli `since`
@@ -1977,6 +1977,65 @@ PA'sının gerçek yaşına göre yeniden hesaplanması onaylandı; başka PA de
 - basitleştirildi: 33+ yaş maaş eğrisinin kanıtı zayıftır (açıklanmış yalnız 5 sözleşme).
 - İncelendi, değiştirilmedi: gücü kaynaklı değerlendirmeye dayanan az oynamış oyuncular (Ramsay, Tousart gibi) ve maç satırı olmayanlar; büyük liglerin yıldız sıralaması; yaş–değer eğrisi.
 - Not: gerçek yaşı küçük çıkan gençlerin potansiyeli yükseldiğinden toplam değerleri artar (≤19 yaştaki 177 oyuncuda 265 → 392 mn €; dünya toplamı +%2,3).
+
+#### Paket 3
+**Hatalar**
+- [x] **İlk 11 kaymıyor** (`sim/matchday.ts`): sakat, cezalı ya da izinli oyuncunun yerine giren yalnız o maçta oynar; asıl oyuncu dönünce yerini alır. Kalıcı 11'de yalnız kulüpten
+  ayrılanın yeri onarılır. 40. maçta sahaya çıkan 11'in toplam gücü iki tohumda 1.367 → 1.484 ve 1.392 → 1.459.
+- [x] **Sakatın yerine oyuncu sokma** (`match/engine.ts injuryGaps`, `views/matchView.ts vacant`): boş yer ekranda uyarıyla görünür ve doldurulur; kırmızı kartın yerine girilemez.
+- [x] **Kaleci sakatlığı** (`coverHurtKeeper`): yedek kaleci ve değişiklik hakkı varsa doğrudan girer; bir saha oyuncusu daha feda edilmez. Kural iki takımda aynıdır (kullanıcıya üstünlük yok).
+- [x] **Yabancı sınırı** (`transfer/market.ts hasSquadPlace`): U19'dan ve rezervden A takıma çıkış da kulübün yabancı hakkına uyar; önceden yapay zekâ kulüpleri sınırı böyle aşabiliyordu.
+- [x] Değişiklik sekmesi ya da oyuncu penceresi açılınca saat durur. İstatistik çubukları iki takımın payını iki kulübün rengiyle gösterir (`ui/matchColors.ts`).
+
+**Canlı maç**
+- [x] Golde bant ve bekleme (rakip golü uyarı renginde), skorun altında golcüler, "Önemli anlar" süzgeci, hatırlanan hız ve süzgeç, topu taşıyanın adı, hücum yönü, devre arası özeti.
+  Hızlı sonuç canlı maçta ikinci dokunuşla onaylanır; raporda goller en üsttedir. Maç motorunun kararları bunlardan etkilenmez.
+
+**Az tık ve bildirim** (üç tohumda ölçüm)
+- [x] Rozet yalnız karar bekleyenleri sayar (`shell.decisions`); kutu "Karar bekleyen" / "Bilgi" diye ayrılır; teklif durağında karar sayfası kendiliğinden açılır (`ui/OfferDecision.tsx`).
+  Sezonda gelen kutusu durağı 22–33 → 18–28.
+- [x] **Biten sözleşmeler** (`/game/expiring`): güç, istenen maaş, Yenile / Uzat / Bırak tek listede; otomatik imza yok.
+- [x] Taktikte saha en üstte; oyuncu sayfasında ana işlem sekmelerin üstünde, özellikler ilk ekranda; ana sayfada sıradaki maç → Dikkat → hazırlık → puan durumu.
+
+**Transferler**
+- [x] Reddedilen ya da süresi dolan tekliften sonra aynı oyuncuya 45 gün teklif gelmez (`transfer.offerCooldown`); satış listesindeki oyuncu beklemez. Sezonda gelen teklif ~29–45 → ~22–35.
+- [x] Teklif formunda üç sayı ve yapışık gönder düğmesi, giden teklifte adım şeridi, aramada değer sütunu ve "Bütçeme uygun", kapanıştan 7 gün önce tarihli hatırlatma.
+- [x] **İlk kış** (`transfer.firstWinterDeals` 0,4): ilk Ocak'ta bonservisli alım 224/232/222 → 97/94/105 (olağan kış 88). İlk yaz sakin kalır: güncel kadro o yazın transferlerini içerir.
+- [x] **Yıldız satışı** (`transfer.winterStars` 2, `pricing.ts keepsStar`): kulüp en iyi iki oyuncusunu 1 Eylül'den kış dönemi bitene kadar yalnız nakit sıkıntısı, serbest kalma bedeli, ayrılma isteği
+  ya da kendi satış listesi varsa satar. Kural alırken de satarken de aynıdır; kullanıcı da rakibin ilk iki yıldızına bu sürede teklif veremez, nedeni ekranda yazar. Yaz satışları sürer.
+
+**Notlar**
+- Zorluk katsayısı değişmedi: lig tablosu, puan ve gol ortalaması makuldü; kullanıcıyı gizlice zorlayan şey yukarıdaki ilk 11 hatasıydı.
+- Test: `senaryo.test.ts` hücum planı satırı 600 yerine üç tohumun bütün maçlarıyla (1.836 çift) ölçülür. Etki değişmedi (eski kod +0,139 ± 0,077, yeni kod +0,185 ± 0,077), 600 çift onu göstermeye
+  yetmiyordu; ölçüt aynı. Öteki test değişiklikleri yeni ekran adımları ve sahne kurulumudur, eşik gevşetilmedi.
+- basitleştirildi: topu taşıyanın adı son olaydan çıkarılır (motor topun sahibini vermez), 1× hızda sürenin yaklaşık yarısında görünür.
+- basitleştirildi: ana sayfanın "Dikkat" bölümünde transfer döneminin bitişi yoktur; hatırlatma gelen kutusundadır.
+- Açık: kiradaki kendi oyuncumuzun sözleşmesi o sezon bitiyorsa yenilenemez (dönüş ve bitiş aynı sezon devrinde). Motorun sözleşme rolü bazen yaşla uyuşmaz (28 yaşında "Genç").
+- Açık: tek ülkeli kurulumda bir denemede kullanıcıya hiç teklif gelmedi; nedeni ayrıştırılmadı. Yaz döneminde büyük kulüplerin yıldız satışı incelenmedi.
+- Açık: **Şampiyonlar Ligi sürprizi fazla** (20 tohum, telefondaki varsayılan dünya, ilk sezon): çeyrek finaldeki 160 yerin 45'i (%28) beş büyük lig dışından; çoğu Hollanda ve Portekiz'den (ilk 11
+  gücü 140–144). Kupayı 20'de 7 kez böyle bir kulüp aldı; bu gerçeğe göre fazladır. Planda yalnız ölçüm vardı, maç motoru bu turda değiştirilmedi.
+
+#### Paket 4
+- [x] **Kulüp rengi** (`ui/clubTheme.ts`, saf ve testli): kulübün iki renginden vurgu, üst şerit ve ana düğme renkleri türetilir; `GameLayout` bunları `#root`'a yazar (alt sayfalar da alır),
+  oyundan çıkınca geri alır. Menü ve yeni oyun ekranı yeşil kalır. Paketteki bütün kulüplerde yazı karşıtlığı ≥ 4,5; vurgu, tehlike ve uyarı renklerinden ayırt edilir.
+- [x] Kırmızı-beyaz gibi vurgusu beyaz çıkan kulüplerde ana düğme şerit rengindedir (`--color-cta`). Renk körü paletinde yalnız üst şerit kulüp rengindedir.
+- [x] **Olumlu anlam ayrı renk** (`--color-good`): artı para, galibiyet, yükselme, resmî veri; mevki ve oynatım renkleri de kulüpten bağımsızdır.
+- [x] Tehlike ve uyarı renkleri açıldı, kart ile zemin ayrıldı (`tests/theme/tokens.test.ts` iki palette karşıtlığı sınar). Eksi bakiye şeritte koyu etiket içindedir; seçili sekme çizgiyle de bellidir.
+- [x] **Kadro listesi**: "İlk 11 / Yedekler / Maç kadrosu dışında" başlıkları, kondisyon sütunu, daha alçak satır. Büyük yazıda ikinci derece sütun gizlenir, ad okunur kalır.
+- [x] **Sezon sonu**: lig şampiyonluğu ve kazanılan kupalar kartı (`SeasonSummaryView.userTitles`, arşivden okunur; şema değişmez).
+- [x] Kesilen yazılar: ekranlar tarayıcıda tarandı (%100 ve %120 yazı); bulunan etiket, değer, başlık ve ana düğme yazıları alt satıra iner. Oyuncu sayfasındaki yatay taşma giderildi.
+- basitleştirildi: çok uzun soyadları sahada ve dar listelerde yine kısalır (%120 yazıda daha çok).
+- Bağımsız denetimde bulunup düzeltildi: büyük yazıda kaybolan ve kendi kadromuzda bölünen potansiyel, 42 px'e inen hız düğmesi, rakip kazanınca kulüp rengiyle yazılan kupa sonucu.
+
+#### Doğrulama (22 Aralık)
+- Ekran testleri: 36/36 geçti; `v41-kita` ve `v41-saglik` toplu koşuda 5 saniyelik açılış süresine takıldı (aynı anda başka ölçüm koşuyordu), tek başına geçti. Yeni kariyer
+  kurulumunun süresi eski sürümle aynıdır (ortanca ~1,1–1,2 sn).
+- Gömülü gerçek kadroyla 3 sezon, 2 tohum: iflas yok, kadro ve fikstür sorunu yok, maaş/gelir %46–49, kayıt 14,0 MB, en yavaş hafta 1,4 sn.
+- Denge testi (boş makine): 99 ölçüt geçti, 10'u kırıldı; gerçekçilik ve ekonomi ölçütlerinin hepsi geçti, kırılanların tamamı çok ülkeli dünyanın hafta süresidir. Aynı makinede
+  yan yana ölçüm (3 sezon, ikişer koşu): yayındaki sürüm ortalama 263 ve 269 ms/hafta, yeni sürüm 260 ve 240 ms. Yavaşlama yok; sınırı yayındaki sürüm de bu makinede aşıyor.
+  Sınırlar değiştirilmedi.
+- **Onay bekleyen test düzeltmeleri** (uygulanmadı; ilk ikisi CI'da kırmızı): `career/kovulma.test.ts` (güven düşüşü iddiası), `transfer/fit.test.ts` (ilgisiz aile ölçümü),
+  `tests/veri/tahmin.test.ts` (iki çift kayıt için 1189 → 1187), `tests/long/gercekKatman.test.ts` (doğum kaydıyla değişen 68 oyuncu; CI'da koşmaz).
 
 ## 7. Riskler ve açık sorular
 

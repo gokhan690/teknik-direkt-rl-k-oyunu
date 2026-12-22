@@ -257,7 +257,12 @@
     "reserveRelease": "Serbest bırak",
     "reserveDemote": "Rezerve indir",
     "expiring": "Sözleşmesi biten: {{count}} oyuncu",
-    "expiringSub": "Yenilemezsen kadro {{squad}} → {{after}}"
+    "expiringSub": "Yenilemezsen kadro {{squad}} → {{after}}",
+    "group": {
+      "0": "İlk 11",
+      "1": "Yedekler",
+      "2": "Maç kadrosu dışında"
+    }
   },
   "cols": {
     "pos": "Mvk",
@@ -1913,7 +1918,9 @@
       "bestPlayer": "Yılın oyuncusu",
       "bestManager": "Yılın menajeri"
     },
-    "next": "Yeni sezona geç"
+    "next": "Yeni sezona geç",
+    "champion": "ŞAMPİYON!",
+    "cupWon": "Kupa senin!"
   },
   "window": {
     "0": "Dönem kapalı",
@@ -4075,7 +4082,7 @@
   "guide": {
     "title": "Hoş geldin, hocam",
     "steps": [
-      "Sağ alttaki yeşil düğme oyunu ilerletir; maç günü seni maça götürür.",
+      "Sağ alttaki \"Devam et\" düğmesi oyunu ilerletir; maç günü seni maça götürür.",
       "Kadro sekmesinden ilk 11'i, taktiği ve antrenmanı ayarla.",
       "Transfer sekmesinde oyuncu ara, teklif ver, gözlemci gönder.",
       "Kulüp sekmesinde yönetimin beklentisini, mali durumu ve kayıtları bul."
