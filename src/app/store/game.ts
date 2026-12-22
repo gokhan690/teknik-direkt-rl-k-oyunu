@@ -132,10 +132,10 @@ export function createGameStore(engine: () => EngineClient): StoreApi<GameStoreS
       }
     };
 
-    /** İsim durumunu yazar; kupa adı tablosu çeviri öncesi kullanıldığından görünümler yeniden istenir. */
+    /** İsim durumunu yazar; kupa adı tablosu çeviri öncesi kullanıldığından görünümler yeniden istenir. Önbellek boşaltılır: öteki kipin adları bir an bile görünmez. */
     const applyNames = (info: NamesInfo): void => {
       setRealCupNames(info.cupNames);
-      set({ names: info, version: get().version + 1 });
+      set({ names: info, cache: {}, version: get().version + 1 });
       // Üst şerit (kulüp adı) önbellek dışında tutulur: isim kipi değişince yeniden istenir.
       if (get().shell) void refreshShell().catch((error: unknown) => set({ error: toUiError(error) }));
       void get().refreshSlots();
@@ -168,7 +168,7 @@ export function createGameStore(engine: () => EngineClient): StoreApi<GameStoreS
 
       async fetch(type, args) {
         const key = queryKey(type, args);
-        const version = get().version;
+        const { version, names } = get();
         const cached = get().cache[key];
         if (cached && cached.version === version) return cached.data as QueryResult<typeof type>;
         const flightKey = `${version}|${key}`;
@@ -180,6 +180,8 @@ export function createGameStore(engine: () => EngineClient): StoreApi<GameStoreS
               // Yanıt beklerken oyun kapandıysa ya da durum yeniden değiştiyse veri yine yazılır; sürüm
               // eski kaldığı için ekran yenisini ister.
               if (get().shell === null && type !== 'shell') return data;
+              // Yanıt beklerken isim kipi değiştiyse öteki kipin adlarını taşır: yazılmaz, ekran yeni sürümle yeniden ister.
+              if (get().names !== names) return data;
               let cache = get().cache;
               const keys = Object.keys(cache);
               if (keys.length >= CACHE_LIMIT) {

@@ -2,7 +2,7 @@
  * İsim modu (kurgusal / gerçek) uçtan uca (360×740). UYDURMA bir isim paketi (adların önünde "Zz" işareti, `fakeNamePack`)
  * Ayarlar'dan yüklenir; gerçek ad hiçbir yerde yoktur. Gerçek isim kipinde squad, oyuncu sayfası, lig, transfer,
  * gelen kutusu ve maç raporunda işaretli adlar görünür; kurgusal kipe dönünce işaret hiçbir ekranda kalmaz.
- * Kip ve paket sayfa yenilenince korunur; paket kaldırılınca kip kurgusala döner.
+ * Kip ve paket sayfa yenilenince korunur; paket kaldırılınca oyunla gelen isimlere dönülür (oyunla gelen veri: `gomulu-veri.spec.ts`).
  */
 
 import { expect, test, type Page } from '@playwright/test';
@@ -42,14 +42,17 @@ test('isim modu: uydurma paket yükle → gerçek kip her ekranda → kurgusala 
 
   await startGame(page, 'Isim', 'ISIM-MODU');
 
-  // Başlangıçta paket yok: kip seçilemez, açıklama görünür.
+  // Başlangıçta oyunla gelen paket etkindir: gerçek kip seçili, kaldırma düğmesi yok.
   await openSettings(page);
-  await expect(page.getByTestId('names-need-pack')).toBeVisible();
+  await expect(page.getByTestId('names-builtin')).toBeVisible();
+  await expect(page.getByTestId('names-mode').getByRole('radio').nth(1)).toBeChecked();
+  await expect(page.getByTestId('names-remove')).toHaveCount(0);
   expect(await bodyText(page)).not.toContain(MARK);
 
   // Paketi yükle.
   await page.getByTestId('names-input').setInputFiles({ name: 'uydurma.json', mimeType: 'application/json', buffer: Buffer.from(pack) });
-  await expect(page.getByTestId('names-counts')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId('names-own')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId('names-counts')).toBeVisible();
   await expect(page.getByTestId('names-world')).toBeVisible();
 
   // Dokunma hedefleri (gizli dosya girdisi hariç) en az 44 px.
@@ -61,7 +64,7 @@ test('isim modu: uydurma paket yükle → gerçek kip her ekranda → kurgusala 
   expect(small).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 
-  // Gerçek kipe geç.
+  // Gerçek kipe geç (yüklenen dosya o anki kipi değiştirmez: zaten gerçek).
   await page.getByTestId('names-mode').getByRole('radio').nth(1).click();
   await expect(page.getByTestId('names-mode').getByRole('radio').nth(1)).toBeChecked();
 
@@ -116,9 +119,10 @@ test('isim modu: uydurma paket yükle → gerçek kip her ekranda → kurgusala 
   await expect(page.getByTestId('names-mode').getByRole('radio').nth(1)).toBeChecked({ timeout: 30_000 });
   await expect(page.getByTestId('names-counts')).toBeVisible();
 
-  // Paketi kaldır (onaylı): kip kurgusala döner.
+  // Dosyayı kaldır (onaylı): oyunla gelen isimlere dönülür.
   await page.getByTestId('names-remove').click();
   await page.getByTestId('names-remove-yes').click();
-  await expect(page.getByTestId('names-need-pack')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('names-builtin')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('names-mode').getByRole('radio').nth(1)).toBeChecked();
   expect(await bodyText(page)).not.toContain(MARK);
 });

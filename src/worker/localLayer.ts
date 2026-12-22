@@ -1,6 +1,9 @@
 /// <reference types="vite/client" />
 /**
- * Yerel kalibrasyon katmanını geliştirme sunucusundan getirir (YALNIZ geliştirme derlemesi + açık bayrak).
+ * Başlangıç katmanını getirir. Normal derlemede oyunla gelen 2026/27 güncel kadrodur (`embedded.ts`; 1 Temmuz kipinde katman yok). Aşağıdaki iki yerel
+ * kaynak (geliştirme sunucusu, beta yapısı) kendi derlemelerinde onun YERİNE geçer.
+ *
+ * Yerel kalibrasyon katmanı geliştirme sunucusundan gelir (YALNIZ geliştirme derlemesi + açık bayrak).
  *
  * Etkin olmak için `npm run dev` iki koşulu birlikte ister: Vite'ın geliştirme kipi (`import.meta.env.DEV`) ve
  * `VITE_YEREL_KATMAN=1`. Üretim derlemesinde `import.meta.env.DEV` sabit `false` olur ve aşağıdaki dal (yol dizgileri dahil)
@@ -8,7 +11,11 @@
  * `veri-yerel/kalibrasyon/` klasöründedir (`vite.config.ts` içindeki yalnız-geliştirme eklentisi sunar). Dosya yoksa sessizce null.
  */
 
+import { embeddedNames, embeddedSquads } from './embedded';
 import type { StartVariant } from './protocol';
+
+/** Beta derleme bayrağı (`vite build --mode beta`); Vite `define` ile yerleştirilir. Testlerde tanımsız olabilir. */
+declare const __BETA_YEREL__: boolean | undefined;
 
 type Fetcher = (url: string, init?: { cache?: 'no-store' }) => Promise<{ ok: boolean; json(): Promise<unknown> }>;
 
@@ -42,7 +49,13 @@ export async function loadLayerFrom(prefix: string, variant: StartVariant, fetch
 export async function fetchLocalLayer(variant: StartVariant): Promise<unknown> {
   if (import.meta.env.DEV && import.meta.env.VITE_YEREL_KATMAN === '1') return loadLayerFrom('/__yerel-katman/', variant, fetch);
   if (typeof __BETA_YEREL__ !== 'undefined' && __BETA_YEREL__) return loadLayerFrom('/yerel-veri/', variant, fetch);
-  return null;
+  return variant === 'guncel' ? embeddedSquads() : null;
+}
+
+/** Oyunla gelen isim paketi; beta yapısında yok (orada isimler kullanıcının kendi veri klasöründen gelir). */
+export async function fetchEmbeddedNames(): Promise<unknown> {
+  if (typeof __BETA_YEREL__ !== 'undefined' && __BETA_YEREL__) return null;
+  return embeddedNames();
 }
 
 /** Beta yapısında yerel sunucudan isim paketini (ham JSON) getirir; yok/bozuk/beta değil → null. Doğrulama çağıranındır. */

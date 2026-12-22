@@ -244,7 +244,9 @@ async function body(page: Page): Promise<void> {
   await page.goto('./#/settings');
   await expect(page.getByTestId('namepack')).toBeVisible();
   await page.getByTestId('names-input').setInputFiles({ name: 'sentetik.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(pack)) });
-  await expect(page.getByTestId('names-counts')).toBeVisible({ timeout: 90_000 });
+  // Oyunla gelen paketin yerine kullanıcının dosyası geçer; senaryo kurgusal kipte başlar.
+  await expect(page.getByTestId('names-own')).toBeVisible({ timeout: 90_000 });
+  await setMode(page, 'fiction');
 
   log('paket yüklendi');
   // --- Yeni oyun: kulüp seçimi (iki kipte) ---
@@ -397,7 +399,7 @@ async function body(page: Page): Promise<void> {
     { id: 'Kulüp: kariyer geçmişi', fields: 'kariyer satırları (kulüp/lig adı), yönetim', hash: '#/game/club?tab=career', needsReal: false },
     { id: 'Kulüp: finans', fields: 'oyuncu/kulüp adları (transfer, sponsor)', hash: '#/game/club?tab=finance', needsReal: false },
     { id: 'Kulüp: tesisler', fields: 'tesis/personel', hash: '#/game/club?tab=facilities', needsReal: false },
-    { id: 'Kulüp: oyun/kayıt', fields: 'kayıt yuvası kulüp etiketi', hash: '#/game/club?tab=game', needsReal: false },
+    { id: 'Kulüp: oyun/kayıt', fields: 'kayıt yuvası kulüp etiketi', hash: '#/game/club?tab=game', needsReal: false, before: async (p) => { await expect(p.getByTestId('data-version')).not.toHaveText('…', { timeout: 30_000 }); } },
     { id: 'Gelen kutusu', fields: 'pişmiş oyuncu/kulüp adları (parametre)', hash: '#/game/inbox', needsReal: false },
     { id: 'Haberler', fields: 'haber parametreleri (kulüp/oyuncu/hoca)', hash: '#/game/inbox', needsReal: false, before: async (p) => { await p.getByTestId('tab-news').click(); await p.waitForTimeout(300); } },
     { id: 'Basın ve yönetim', fields: 'gazeteci, yönetim mesajları', hash: '#/game/press', needsReal: false },
@@ -511,6 +513,8 @@ async function body(page: Page): Promise<void> {
   await expect(page.getByTestId('player-row').first()).toBeVisible({ timeout: 20_000 });
   await page.getByTestId('player-row').first().click();
   await expect(page).toHaveURL(/\/game\/player\/\d+/);
+  // Oyuncu verisi gelene kadar başlık boştur; boş başlık aramayı anlamsız kılar.
+  await expect(page.locator('h1, h2').first()).not.toHaveText(/^\s*$/, { timeout: 20_000 });
   const title = (await page.locator('h1, h2').first().innerText()).trim();
   const full = await page.getByTestId('player-fullname').first().innerText().catch(() => '');
   // Başlık: "ZqXXX ZqYYY" ya da tek sözcük.
@@ -556,7 +560,7 @@ test('isim81: kıta kupaları gerçek kipte (çok ülkeli dünya)', async ({ pag
   await page.goto('./#/settings');
   await expect(page.getByTestId('namepack')).toBeVisible();
   await page.getByTestId('names-input').setInputFiles({ name: 'sentetik.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(pack)) });
-  await expect(page.getByTestId('names-counts')).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByTestId('names-own')).toBeVisible({ timeout: 90_000 });
   await setMode(page, 'real');
   await page.goto('./');
   await page.getByTestId('menu-new').click();

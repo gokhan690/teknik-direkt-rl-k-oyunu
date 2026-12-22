@@ -41,8 +41,8 @@ export interface HostDeps {
   /** Kabuk saati (ms). Yalnızca kayıt zaman damgası ve yuva kimliği için; oyun mantığına girmez. */
   now: () => number;
   /**
-   * Yerel kalibrasyon katmanını getirir (kipe göre; yoksa null). Yalnız geliştirme derlemesinde bağlanır
-   * (`worker/localLayer.ts`); verilmezse katman yoktur ve yeni oyun bugünküyle aynıdır.
+   * Başlangıç katmanını getirir (kipe göre; yoksa null): normal derlemede oyunla gelen güncel kadro (`worker/localLayer.ts`).
+   * Verilmezse katman yoktur ve yeni oyun 1 Temmuz paket kadrosuyla kurulur.
    */
   layer?: (variant: StartVariant) => Promise<unknown>;
   /**
@@ -55,6 +55,11 @@ export interface HostDeps {
    * geçerli ve cihazdakinden farklıysa kaydedilir. Cihazda paket yokken gelen ilk paket gerçek modu açar; sonra kullanıcının seçimi korunur.
    */
   localNames?: () => Promise<unknown>;
+  /**
+   * Oyunla gelen isim paketi (ham). Cihazda kullanıcının kendi paketi yoksa kullanılır, DEPOYA YAZILMAZ (yeni sürümle kendiliğinden güncellenir).
+   * Kullanıcı kip seçmediyse gerçek adlarla açılır.
+   */
+  embeddedNames?: () => Promise<unknown>;
 }
 
 /** Sorgular içinde gerçek ad gösterimine girmeyenler: ad taşımazlar ya da durum özetini hesaplarlar (özet gösterimden etkilenmemeli). */
@@ -117,6 +122,8 @@ export class EngineHost {
   /** Yerel isim paketi durumu: ilk kullanımda depodan okunur (`ensureNames`). */
   private namesReady: Promise<void> | null = null;
   private namePack: NamePack | null = null;
+  /** Etkin paket oyunla gelen paket mi (kullanıcının dosyası değil). */
+  private nameBuiltIn = false;
   private nameCounts: NamePackCounts | null = null;
   private nameBook: NameBook | null = null;
   private nameMode: NameMode = 'fiction';
@@ -176,8 +183,15 @@ export class EngineHost {
     }
   }
 
-  private async loadLayer(variant: StartVariant): Promise<unknown> {
-    return (await this.loadLayerChecked(variant)).raw;
+  /**
+   * Seçilen başlangıcın katmanı (yeni oyun ve sayım ön izlemesi aynı katmanı kullanır). 1 Temmuz için katman yoksa (normal derleme) null: paket
+   * kadrosuyla kurulur. Güncel kadro istenip katman yüklenemiyorsa sessizce başka bir şey kurulmaz, hata verilir.
+   */
+  private async startLayer(start: StartVariant | undefined): Promise<unknown> {
+    const variant: StartVariant = start === 'guncel' ? 'guncel' : 'temmuz';
+    const layer = (await this.loadLayerChecked(variant)).raw;
+    if (variant === 'guncel' && layer === null) throw new EngineError('game.invalidOptions', { field: 'start' });
+    return layer;
   }
 
   private async localLayers(): Promise<LocalLayerInfo> {
@@ -199,8 +213,10 @@ export class EngineHost {
   private async loadNames(): Promise<void> {
     const store = this.deps.names;
     if (!store) return;
+    let chosen: NameMode | null = null;
     try {
       const saved = await store.load();
+      chosen = saved.mode;
       if (saved.pack !== null) {
         // Depodaki içerik de güvenilmez sayılır: yeniden doğrulanır; bozuksa yok sayılır.
         try {
@@ -215,6 +231,7 @@ export class EngineHost {
       this.clearNamePack();
     }
     await this.adoptLocalNames();
+    if (this.namePack === null) await this.useEmbeddedNames(chosen);
   }
 
   /** Yerel (beta) isim paketi: geçerliyse ve cihazdakinden farklıysa kaydedilir; hiçbir hata açılışı bozmaz. İlk pakette mod gerçek olur, sonra değişmez. */
@@ -240,14 +257,29 @@ export class EngineHost {
     }
   }
 
-  private setNamePack(valid: { pack: NamePack; counts: NamePackCounts }): void {
+  /** Oyunla gelen paketi etkinleştirir (yalnız bellekte); geçersiz ya da okunamazsa oyun kurgusal adlarla sürer. */
+  private async useEmbeddedNames(mode: NameMode | null): Promise<void> {
+    if (!this.deps.embeddedNames) return;
+    try {
+      const raw = await this.deps.embeddedNames();
+      if (raw === null || raw === undefined) return;
+      this.setNamePack(validateNamePack(raw), true);
+      this.nameMode = mode ?? 'real';
+    } catch {
+      this.clearNamePack();
+    }
+  }
+
+  private setNamePack(valid: { pack: NamePack; counts: NamePackCounts }, builtIn = false): void {
     this.namePack = valid.pack;
+    this.nameBuiltIn = builtIn;
     this.nameCounts = valid.counts;
     this.nameBook = new NameBook(valid.pack, DEFAULT_PACK);
   }
 
   private clearNamePack(): void {
     this.namePack = null;
+    this.nameBuiltIn = false;
     this.nameCounts = null;
     this.nameBook = null;
     this.nameMode = 'fiction';
@@ -263,6 +295,7 @@ export class EngineHost {
     const active = this.activeBook();
     return {
       present: book !== null,
+      builtIn: this.nameBuiltIn,
       mode: this.nameMode,
       counts: this.nameCounts === null ? null : { ...this.nameCounts },
       stamp: this.namePack?.uretim ?? '',
@@ -298,8 +331,11 @@ export class EngineHost {
       }
       case 'previewWorld':
         return previewWorld(request.args.pack, request.args.nations, request.args.background, request.args.light);
-      case 'previewCensus':
-        return censusPreview(request.args);
+      case 'previewCensus': {
+        const { start, ...options } = request.args;
+        const layer = await this.startLayer(start);
+        return censusPreview(layer === null ? options : { ...options, calibration: layer });
+      }
       case 'defaultPack':
         return DEFAULT_PACK;
       case 'checkPack':
@@ -320,6 +356,8 @@ export class EngineHost {
           throw error;
         }
         await this.deps.names?.savePack(namePackForStorage(valid.pack));
+        // O anki kip de yazılır: oyunla gelen paket gerçek adlarla açıkken yüklenen dosya sonraki açılışta kurgusala dönmesin.
+        await this.deps.names?.saveMode(this.nameMode);
         this.setNamePack(valid);
         this.invalidate();
         this.deps.emit({ kind: 'slotsChanged', autosaved: false });
@@ -327,8 +365,11 @@ export class EngineHost {
       }
       case 'namesRemove': {
         await this.ensureNames();
+        // Oyunla gelen paket kaldırılmaz; kullanıcının dosyası kalkınca oyunla gelen pakete dönülür.
+        if (this.nameBuiltIn) return this.namesInfo();
         await this.deps.names?.removePack();
         this.clearNamePack();
+        await this.useEmbeddedNames(null);
         this.invalidate();
         this.deps.emit({ kind: 'slotsChanged', autosaved: false });
         return this.namesInfo();
@@ -345,11 +386,7 @@ export class EngineHost {
       }
       case 'newGame': {
         const { start, ...options } = request.args;
-        // Başlangıç seçeneği: katman yoksa (üretim, bayraksız geliştirme, dosya yok) 1 Temmuz bugünkü gibi katmansız kurulur;
-        // güncel kadro istenip katman yüklenemiyorsa sessizce başka bir şey kurulmaz, hata verilir.
-        const variant: StartVariant = start === 'guncel' ? 'guncel' : 'temmuz';
-        const layer = await this.loadLayer(variant);
-        if (variant === 'guncel' && layer === null) throw new EngineError('game.invalidOptions', { field: 'start' });
+        const layer = await this.startLayer(start);
         this.game = createGame(layer === null ? options : { ...options, calibration: layer });
         this.autosavedOn = this.game.today;
         this.invalidate();

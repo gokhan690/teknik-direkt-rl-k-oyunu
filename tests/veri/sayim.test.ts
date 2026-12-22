@@ -10,6 +10,7 @@ import { CENSUS_MISSING } from '../../src/engine/views/census';
 import { START_REASONS, startStatus } from '../../src/engine/world/startStatus';
 import { DEFAULT_PACK } from '../../src/engine/datapack/defaultPack';
 import { EngineHost } from '../../src/worker/host';
+import { fetchLocalLayer } from '../../src/worker/localLayer';
 import type { SaveStore } from '../../src/worker/persistence';
 import type { Commands } from '../../src/worker/protocol';
 import { CENSUS_WORLDS, censusGame, censusOptions, censusSection, v3Census } from './sayim';
@@ -19,7 +20,7 @@ import { fromYmd } from '../../src/engine/core/gameDate';
 function host() {
   let id = 0;
   // Yeni oyun ve sayım kayıt deposuna dokunmaz.
-  const h = new EngineHost({ store: {} as SaveStore, emit: () => undefined, now: () => 0 });
+  const h = new EngineHost({ store: {} as SaveStore, emit: () => undefined, now: () => 0, layer: fetchLocalLayer });
   const cmd = async <K extends 'previewCensus' | 'newGame'>(name: K, args: Commands[K]['args']): Promise<Commands[K]['result']> => {
     const res = await h.handle({ id: ++id, kind: 'cmd', name, args } as Parameters<EngineHost['handle']>[0]);
     if (!res.ok) throw new Error(`komut başarısız: ${res.error.code}`);
@@ -58,12 +59,21 @@ describe('dünya sayımı: rapor, yeni oyun ekranı ve Kulüp ekranı aynı fonk
     });
   }
 
+  it('güncel kadro başlangıcı: ön izleme de o kadroyu sayar (oyundakiyle aynı, 1 Temmuz sayımından farklı)', async () => {
+    const { cmd, dataInfo } = host();
+    const options = censusOptions('tek');
+    const preview: CensusView = await cmd('previewCensus', { ...options, start: 'guncel' });
+    await cmd('newGame', { ...options, managerName: 'Sayım', start: 'guncel' });
+    expect((await dataInfo()).census).toEqual(preview);
+    expect(preview).not.toEqual(await cmd('previewCensus', options));
+  });
+
   it('kaynak taraması: rapor, ekran sorgusu ve yeni oyun komutu worldCensus dışında sayım yapmaz', () => {
     const src = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
     expect(src('./sayim.ts')).toMatch(/worldCensus\(censusGame\(id\)\)/);
     expect(src('../../src/engine/views/data.ts')).toMatch(/census: worldCensus\(state\)/);
     expect(src('../../src/engine/views/census.ts')).toMatch(/return worldCensus\(createGame\(/);
-    expect(src('../../src/worker/host.ts')).toMatch(/case 'previewCensus':\s*return censusPreview\(request\.args\);/);
+    expect(src('../../src/worker/host.ts')).toMatch(/case 'previewCensus': \{[\s\S]{0,250}?return censusPreview\(/);
     // İki ekran aynı kutuyu gösterir.
     expect(src('../../src/app/screens/Club.tsx')).toMatch(/<CensusBox census=\{data\.census\} \/>/);
     expect(src('../../src/app/screens/NewGame.tsx')).toMatch(/cmd\('previewCensus'/);

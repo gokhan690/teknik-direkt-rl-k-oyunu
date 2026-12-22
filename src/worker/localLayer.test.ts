@@ -33,10 +33,10 @@ function setup(layers: Partial<Record<StartVariant, unknown>> | null) {
 const start = { seed: 'katman-host', managerName: 'Test', clubId: 2 };
 
 describe('yerel katman: worker bağlantısı', () => {
-  it('geliştirme bayrağı yokken ağa hiç çıkmaz ve null döner (üretim davranışı)', async () => {
+  it('normal derleme: yerel kaynağa (ağ) hiç çıkmaz; 1 Temmuz katmansız, güncel kadro oyunla gelen katmandır', async () => {
     const spy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('ağ kullanılmamalı'));
     expect(await fetchLocalLayer('temmuz')).toBeNull();
-    expect(await fetchLocalLayer('guncel')).toBeNull();
+    expect(await fetchLocalLayer('guncel')).toMatchObject({ tur: 'kalibrasyon-katmani', kip: 'guncel-2026-27' });
     expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
   });

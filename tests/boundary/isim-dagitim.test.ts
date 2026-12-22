@@ -1,12 +1,15 @@
 /**
- * Dağıtım ayrımı (V4.1 / MOTOR-İSİM): yerel "gerçek isimler" paketi yalnızca kullanıcının kendi cihazındadır; depoda, web
+ * Dağıtım ayrımı (V4.1 / MOTOR-İSİM): kullanıcının kendi "gerçek isimler" dosyası yalnızca onun cihazındadır; depoda, web
  * derlemesinde (`dist/`), Android paketinde ya da herhangi bir kaynak dosyada bulunmaz. Yükleyici geneldir, veri taşımaz.
+ * Tek istisna oyunla gelen iki veri dosyasıdır (kullanıcı kararı, 22 Aralık 2026): `src/worker/veri/` ve derlenmiş parçaları.
+ * İçerikleri `tests/beta/gomuluVeri.test.ts` ve `tests/veri/dist-katman.test.ts` tarafından denetlenir.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { NAME_PACK_MAX_BYTES } from '../../src/engine/names/namePack';
+import { GOMULU_VERI, gomuluParca } from '../veri/distTarama';
 
 const root = join(__dirname, '../..');
 const PACK_FILE = 'gercek-isimler';
@@ -25,6 +28,8 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
+const GOMULU_KAYNAK = new Set(GOMULU_VERI.map((ad) => `src/worker/veri/${ad}.json`));
+
 const SCANNED = ['src', 'public', 'index.html', 'capacitor.config.ts', 'android/app/src', 'dist'];
 
 function files(): string[] {
@@ -42,7 +47,8 @@ describe('isim paketi dağıtım ayrımı', () => {
   it('kaynak, public, Android kaynakları ve (varsa) dist içinde paket dosyası ya da gömülü paket yok', () => {
     const offenders: string[] = [];
     for (const file of files()) {
-      const rel = relative(root, file);
+      const rel = relative(root, file).split(sep).join('/');
+      if (GOMULU_KAYNAK.has(rel) || gomuluParca(rel) !== null) continue;
       if (rel.includes(PACK_FILE)) offenders.push(`${rel}: dosya adı`);
       if (/\.(png|jpg|jpeg|webp|ico|woff2?|ttf|apk|so|jar)$/i.test(file)) continue;
       const text = readFileSync(file, 'utf8');
@@ -51,6 +57,10 @@ describe('isim paketi dağıtım ayrımı', () => {
       if (hits && hits.length >= 5) offenders.push(`${rel}: ${hits.length} paket anahtarı`);
     }
     expect(offenders).toEqual([]);
+  });
+
+  it('oyunla gelen veri klasöründe yalnız iki dosya var', () => {
+    expect(readdirSync(join(root, 'src/worker/veri')).sort()).toEqual(GOMULU_VERI.map((ad) => `${ad}.json`).sort());
   });
 
   it('yerel veri klasörü Git dışıdır ve izlenen dosya içermez', () => {

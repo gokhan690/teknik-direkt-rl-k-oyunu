@@ -4,7 +4,7 @@
  */
 
 import { EngineHost } from './host';
-import { fetchLocalLayer, fetchLocalNames } from './localLayer';
+import { fetchEmbeddedNames, fetchLocalLayer, fetchLocalNames } from './localLayer';
 import { DexieNameStore } from './nameStore';
 import { DexieSaveStore } from './persistence';
 import type { Request, WorkerMessage } from './protocol';
@@ -22,6 +22,7 @@ const host = new EngineHost({
   layer: fetchLocalLayer,
   names: new DexieNameStore(),
   localNames: fetchLocalNames,
+  embeddedNames: fetchEmbeddedNames,
 });
 
 scope.addEventListener('message', (event: MessageEvent<Request>) => {

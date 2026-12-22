@@ -1,7 +1,8 @@
 # Teknik Direktör
 
 Telefon için (dikey ekran) çevrimdışı çalışan, tek oyunculu futbol menajerlik simülasyonu.
-Bütün kulüpler, oyuncular ve ligler kurgudur ve bir tohumdan üretilir.
+Gerçek isimler ve 2026/27 kadrosu oyunla gelir; Ayarlar'dan kurgusal isimlere geçilebilir. Dünyanın geri kalanı bir tohumdan üretilir.
+Resmî ya da lisanslı bir ürün değildir.
 
 - Plan ve faz görevleri: [docs/PLAN.md](docs/PLAN.md)
 - Kalıcı geliştirme kuralları: [CLAUDE.md](CLAUDE.md)

@@ -20,6 +20,20 @@ export interface TaramaSecenek {
   yerelKok?: string | null;
   /** Yerel dosyadan alınacak en çok örnek (anahtar ve ad başına). */
   ornekSayisi?: number;
+  /** Taranmayacak dosya (dist köküne göre yol): yalnız içeriği ayrıca BİREBİR doğrulanan gömülü veri parçaları (`gomuluParca`). */
+  haric?: (rel: string) => boolean;
+}
+
+/**
+ * Oyunla gelen gerçek veri (kullanıcı kararı, 22 Aralık 2026): `src/worker/veri/<ad>.json` → `assets/<ad>-<özet>.js`. Yalnız bu iki dosya izinlidir;
+ * çağıran, parçanın kaynak dosyayla birebir aynı olduğunu ayrıca denetler.
+ */
+export const GOMULU_VERI = ['isimler', 'guncel-kadro'] as const;
+const GOMULU_PARCA = new RegExp(`(?:^|/)assets/(${GOMULU_VERI.join('|')})-[A-Za-z0-9_-]{8}\\.js$`);
+
+/** Yol gömülü veri parçasıysa kaynak adını (`isimler` / `guncel-kadro`), değilse null döner. */
+export function gomuluParca(rel: string): string | null {
+  return GOMULU_PARCA.exec(rel)?.[1] ?? null;
 }
 
 export interface TaramaSonucu {
@@ -212,7 +226,7 @@ export function tara(dist: string, secenek: TaramaSecenek = {}): TaramaSonucu {
   const n = secenek.ornekSayisi ?? 200;
   const bulgular: Bulgu[] = [];
   const atlanan: string[] = [];
-  const liste = dosyalar(dist);
+  const liste = dosyalar(dist).filter((f) => !secenek.haric?.(relative(dist, f).split(sep).join('/')));
   const yerel = secenek.yerelKok ? yerelOrnekleri(secenek.yerelKok, n) : null;
   if (!yerel) atlanan.push('yerel değer araması: yerel klasör verilmedi');
   else if (yerel.anahtar.length + yerel.kulup.length + yerel.ad.length === 0) {

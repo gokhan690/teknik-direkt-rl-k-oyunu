@@ -27,6 +27,7 @@ Faz 0 sonrası); her faz "kapanış kapısı"ndan geçer ve kısa bir durum notu
 | V8.2 — tam veri tanısı ve düzeltmeler (şema değişmedi) | aşama 1, 2 ve 3 (ikinci gerçek tanıya göre düzeltmeler; araç 8.2.1) bitti; gerçek veride doğrulama kullanıcının bir sonraki GUNCELLE + menü 23 + TANI koşusunda; API sorgusu yok; commit / push / yayın yok |
 | Beta — oynanabilir beta (BASLAT.cmd, araç 8.3; şema değişmedi) | beta paketi, yerel sunucu, otomatik hazırlık ve arayüz düzeltmeleri bitti; Windows üzerinde gerçek veriyle ilk açılış kullanıcıda; API sorgusu yok; kullanıcı onayıyla gönderildi (`075d0f8`) |
 | Beta ekonomi düzeltmesi (değer yaş eğrisi, tahmini yıldız maaşı, hatalı paket verisi; şema değişmedi) | düzeltmeler ve testler bitti; e2e yeşil, denge ekonomi ölçütleri aralıkta (süre ölçütleri dışarıda, aşağıda); kullanıcı onayıyla gönderildi (`bf558b8`); CI iş süresi sınırı kullanıcı kararıyla 25 → 90 dk |
+| Telefonda gerçek isim ve güncel kadro (şema değişmedi) | kod ve testler bitti; kullanıcı onayıyla gönderildi; tam birim testi ve denge CI'da (bkz. "Telefonda gerçek isim") |
 
 ### Verilen kararlar (Faz 0 sonrası)
 
@@ -1909,6 +1910,29 @@ tohum `LISTE`) çıkarıldı. Gerçek adlı liste yalnız yerelde; depoya girmed
 | `npm run balance` (ilk konteyner) | 106 geçti / 3 dışarıda: `perf.slowestWeek` 420 ms (≤ 330), `perf.avgWeek` 183 ms (≤ 165), `pool.slowestWeek` 490 ms (≤ 450) — V8 kapanışından beri bilinen süre sorunu (o zaman 434 / 189 / 466); ekonomi ölçütleri aralıkta (maaş / gelir %46,5, hedef 45–70) |
 | `npm run balance` (konteyner yeniden başladıktan sonra, son kod) | süre dışı bütün ölçütler aralıkta (maaş / gelir yine %46,5); 11 süre ölçütü dışarıda; koşu 14 → 21,8 dk (makine ~%55 yavaş). Aynı makinede tek ülke testi eski kod / yeni kod sırayla iki kez: ortalama hafta 66,9 / 83,3 ms, sonra 73,4 / 73,7 ms; en yavaş hafta 384 / 397, sonra 316 / 346 ms (eski kod da sınırı aşıyor). Kod kaynaklı yavaşlama yok; süre sınırları değiştirilmedi |
 | CI (`075d0f8`) | iptal: birim testleri işin 25 dakikalık süre sınırını aştı (lint ve tip denetimi geçti; Pages ve Android başarılı). İş süresi sınırı kullanıcı kararıyla 25 → 90 dk (test eşikleri aynı) |
+
+### Telefonda gerçek isim ve güncel kadro (kullanıcı isteği) — şema v19 (değişmedi)
+
+Kullanıcı oyunu telefondan (Pages) açtı; gerçek isimler ve güncel kadro yalnız bilgisayardaki beta paketinde olduğu için telefonda görünmüyordu.
+Önce güncellemenin bozup bozmadığı üç bağımsız yoldan ölçüldü (eski → yeni beta paketi, web sürümü, motor kadro farkı): isim kipi, kayıt ve
+Türkiye kadroları birebir aynı; sebep sürümün kendisi. **Kullanıcı kararı (22 Aralık 2026):** gerçek isimler ve güncel kadro depoya ve yayına girer;
+"gerçek ad ve API kaynaklı veri depoya girmez" kuralı bu iki dosya için kalktı. API anahtarı ve ham yanıt yasağı sürer.
+
+- [x] **Veri** (`src/worker/veri/isimler.json` 0,44 MB, `guncel-kadro.json` 2,67 MB; üretici `scripts/beta/gomulu-veri.mjs`, sorgu göndermez): 8.129 oyuncu,
+  305 kulüp, 291 hoca, 37 lig, 12 kupa adı ("Cup", "Super Cup" gibi ad olmayan 29 kayıt alınmaz; oyunun "Türkiye Süper Kupası" adı kalır); 7.667 kadro üyeliği, 7.194 oyuncunun uygulanan özellikleri. Güven, aralık, köken, dakika özeti ve kulüp ayarı alınmaz;
+  sezon süreleri yalnız motorun okuduğu gençlerde kalır. Tam katmanla kurulan 6 dünya, küçültülmüş katmanla kurulanla birebir aynı (katman özeti hariç).
+- [x] **Yükleme** (`embedded.ts`, `localLayer.ts`, `host.ts`): iki ayrı derleme parçası, gerektiğinde ayrıştırılır, çevrimdışı önbelleğe girer. İsim paketi
+  cihaza yazılmaz, her sürümle güncellenir; kullanıcı kip seçmediyse gerçek adlarla açılır. Kendi dosyasını yüklerse o geçerli olur, kaldırınca oyunla gelene dönülür.
+  Beta yapısı bu iki parçayı içermez (kullanıcının kendi veri klasörünü okur).
+- [x] **Yeni oyun**: güncel kadro varsayılan başlangıç; 1 Temmuz seçilebilir. Dünya sayımı ön izlemesi seçilen başlangıcı sayar (önceden hep 1 Temmuz sayılıyordu;
+  e2e yakaladı).
+- [x] **İsim kipi değişimi**: ekran önbelleği boşaltılır ve eski kipten geç gelen yanıt yazılmaz; önceden yavaş ekranda (veri paketi) öteki kipin adları kısa süre görünüyordu
+  (yük altındaki e2e yakaladı). Kendi düzenlenen veri paketiyle varsayılan başlangıç 1 Temmuz'dur, güncel kadro yine seçilebilir.
+- [x] **Testler**: `gomuluVeri.test.ts` (alan listesi, kimlikler), `dist-katman.test.ts` (derlemede tam iki parça, kaynakla birebir; geri kalan her dosya eskisi gibi
+  taranır), `names.test.ts`, `sayim.test.ts`, `gomulu-veri.spec.ts` (dosya yüklemeden gerçek ad, güncel kadro, çevrimdışı).
+- basitleştirildi: 1 Temmuz başlangıcının özellik katmanı ve tarihli işlemleri telefona konmadı (paket kadrosu kullanılır). Editör kulüp ayarı da konmadı.
+- Açık: isim paketinde karşılığı olmayan oyuncular benzetilmiş adla görünür (dört büyük kulübün kadrosunda 7 oyuncu). Uydurma ad eşlemesi yapılmadı.
+- Risk: API kaynaklı verinin dağıtım izni doğrulanmadı; depo herkese açık. Kullanıcı bilerek karar verdi, depoyu özel yapmayı planlıyor.
 
 ## 7. Riskler ve açık sorular
 

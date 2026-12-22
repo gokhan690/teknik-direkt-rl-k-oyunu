@@ -114,8 +114,10 @@ test('rakip analizi: bulgular gözlem sayısıyla gelir, önlem yalnızca "uygul
     await expect(row.getByTestId('rival-finding-obs')).toHaveText(/\d+ maç/);
     await expect(row.getByTestId('rival-measure')).toBeVisible();
     await expect(row.getByTestId('rival-risk')).toBeVisible();
-    await expect(row.getByTestId('rival-apply')).toBeVisible();
+    // Tek ayarla uygulanabilen önlemde "uygula" düğmesi, uygulanamayanda elle yapılacağını söyleyen not vardır; ikisi birden ya da hiçbiri olmaz.
+    await expect(row.getByTestId('rival-apply').or(row.getByTestId('rival-manual'))).toHaveCount(1);
   }
+  expect(await findings.getByTestId('rival-apply').count()).toBeGreaterThan(0);
   await expectNoHorizontalScroll(page);
   await expectSheetTouchTargets(page);
 

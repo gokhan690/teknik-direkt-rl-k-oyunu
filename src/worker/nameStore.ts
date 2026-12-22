@@ -11,7 +11,8 @@ import type { NameMode } from './protocol';
 export interface SavedNames {
   /** Doğrulanmış (temizlenmiş) paket; yok ise null. */
   pack: NamePack | null;
-  mode: NameMode;
+  /** Kullanıcının seçtiği kip; hiç seçmediyse (ya da paketini kaldırdıysa) null. */
+  mode: NameMode | null;
 }
 
 export interface NameStore {
@@ -47,7 +48,7 @@ export class DexieNameStore implements NameStore {
 
   async load(): Promise<SavedNames> {
     const [pack, mode] = await Promise.all([this.db.kv.get(PACK_KEY), this.db.kv.get(MODE_KEY)]);
-    return { pack: (pack?.value as NamePack | undefined) ?? null, mode: mode?.value === 'real' ? 'real' : 'fiction' };
+    return { pack: (pack?.value as NamePack | undefined) ?? null, mode: mode?.value === 'real' || mode?.value === 'fiction' ? mode.value : null };
   }
 
   async savePack(pack: NamePack): Promise<void> {
@@ -57,7 +58,7 @@ export class DexieNameStore implements NameStore {
   async removePack(): Promise<void> {
     await this.db.transaction('rw', this.db.kv, async () => {
       await this.db.kv.delete(PACK_KEY);
-      await this.db.kv.put({ key: MODE_KEY, value: 'fiction' });
+      await this.db.kv.delete(MODE_KEY);
     });
   }
 
@@ -73,7 +74,7 @@ export class DexieNameStore implements NameStore {
 /** Bellek içi uygulama (testler). */
 export class MemoryNameStore implements NameStore {
   private pack: NamePack | null = null;
-  private mode: NameMode = 'fiction';
+  private mode: NameMode | null = null;
 
   async load(): Promise<SavedNames> {
     return { pack: this.pack === null ? null : structuredClone(this.pack), mode: this.mode };
@@ -85,7 +86,7 @@ export class MemoryNameStore implements NameStore {
 
   async removePack(): Promise<void> {
     this.pack = null;
-    this.mode = 'fiction';
+    this.mode = null;
   }
 
   async saveMode(mode: NameMode): Promise<void> {

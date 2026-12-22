@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
+import { KITA_KUPALARI } from './gomuluAdlar';
 
 const SHOTS = process.env.E2E_SCREENSHOT_DIR;
 
@@ -722,7 +723,7 @@ test('kupalar: müsabaka seçici ligleri ve kupaları listeler; kıta kupasını
   // Kıta kupası (2026/27 düzeni, V4.1 / D9.2): üst kupada play-off'tan önce iki numaralı ön tur (temmuz; ilkinin kurası
   // çekilmiştir, 8 eşleşme), ardından ağustos ön elemesi; 36 takımlı lig aşaması ön elemeden sonra kurulur; play-off,
   // son 16, çeyrek, yarı final ve final kurayı bekler. Toplam sekiz tur.
-  await page.getByTestId('cup-option').filter({ hasText: /^Kıta Yıldızlar Kupası$/ }).click();
+  await page.getByTestId('cup-option').filter({ hasText: KITA_KUPALARI[0]! }).click();
   await expect(page.getByTestId('cup-view')).toBeVisible();
   await expect(page.getByTestId('cup-round')).toHaveCount(8);
   await expect(page.getByTestId('cup-round').first()).toContainText('1. ön tur');
@@ -760,7 +761,7 @@ test('kupalar: müsabaka seçici ligleri ve kupaları listeler; kıta kupasını
   for (let i = 0; i < 80 && !(await page.getByTestId('today').textContent())?.includes('Eylül'); i++) await step(page);
   await page.getByRole('link', { name: 'Müsabaka' }).click();
   await page.getByTestId('comp-picker').click();
-  await page.getByTestId('cup-option').filter({ hasText: /^Kıta Yıldızlar Kupası$/ }).click();
+  await page.getByTestId('cup-option').filter({ hasText: KITA_KUPALARI[0]! }).click();
   await expect(page.getByTestId('cup-group')).toHaveCount(1);
   await expect(page.getByTestId('euro-list')).toBeVisible();
   await page.getByTestId('euro-list').getByRole('button').first().click();
@@ -997,8 +998,8 @@ test('yalnız kendi ülkem + kıta kupası rakipleri: kıta kupaları kurulur; l
   // Türkiye'nin kupaları ve üç kıta kupası.
   await page.getByTestId('comp-picker').click();
   await expect(page.getByTestId('comp-option')).toHaveCount(34);
-  await expect(page.getByTestId('cup-option').filter({ hasText: /^Kıta / })).toHaveCount(3);
-  await page.getByTestId('cup-option').filter({ hasText: /^Kıta Yıldızlar Kupası$/ }).click();
+  for (const ad of KITA_KUPALARI) await expect(page.getByTestId('cup-option').filter({ hasText: ad })).toHaveCount(1);
+  await page.getByTestId('cup-option').filter({ hasText: KITA_KUPALARI[0]! }).click();
   await expect(page.getByTestId('cup-view')).toBeVisible();
   // V4.1 / D9.2: üst kupanın ilk ön turu (8 eşleşme, preRounds.test.ts) ilk sırada durur; "Ön eleme turu" üçüncüdür.
   await expect(page.getByTestId('cup-round').first()).toContainText('1. ön tur');

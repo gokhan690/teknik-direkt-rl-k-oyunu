@@ -1,6 +1,8 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_PACK, fakeNamePack } from '../../engine';
 import { EngineHost } from '../../worker/host';
+import { MemoryNameStore } from '../../worker/nameStore';
 import { DexieSaveStore } from '../../worker/persistence';
 import type { Request, WorkerMessage } from '../../worker/protocol';
 import { EngineClient, type WorkerPort } from '../bridge/engineClient';
@@ -9,13 +11,14 @@ import { createGameStore, queryKey } from './game';
 let dbCounter = 0;
 
 /** Gerçek EngineHost'a bağlı, mesajları structured clone ile taşıyan bellek içi "Worker". */
-function inProcessWorker(): WorkerPort {
+function inProcessWorker(embedded?: unknown): WorkerPort {
   let onMessage: ((event: { data: WorkerMessage }) => void) | null = null;
   const deliver = (message: WorkerMessage) => queueMicrotask(() => onMessage?.({ data: structuredClone(message) }));
   const host = new EngineHost({
     store: new DexieSaveStore(`store-db-${dbCounter++}`),
     emit: (push) => deliver({ t: 'push', push }),
     now: () => 5_000 + dbCounter++,
+    ...(embedded === undefined ? {} : { names: new MemoryNameStore(), embeddedNames: () => Promise.resolve(embedded) }),
   });
   return {
     postMessage(message: Request) {
@@ -27,8 +30,8 @@ function inProcessWorker(): WorkerPort {
   };
 }
 
-function setup() {
-  const client = new EngineClient(inProcessWorker());
+function setup(embedded?: unknown) {
+  const client = new EngineClient(inProcessWorker(embedded));
   return createGameStore(() => client);
 }
 
@@ -113,6 +116,23 @@ describe('oyun deposu (arayüz ↔ köprü ↔ motor sunucusu uçtan uca)', () =
 
     expect(await store.getState().loadGame(slot!.id)).toBe(true);
     expect((await store.getState().fetch('debug'))?.stateHash).toBe(hash);
+  });
+
+  it('isim kipi değişince önbellek boşalır; eski kipten geç gelen yanıt yazılmaz', async () => {
+    const store = setup(fakeNamePack(DEFAULT_PACK, { mark: 'Zq' }));
+    await store.getState().refreshNames();
+    await store.getState().newGame('depo', 'Ece', 0);
+    const key = queryKey('squad');
+    await store.getState().fetch('squad');
+    expect(JSON.stringify(store.getState().cache[key]!.data)).toContain('Zq');
+    await store.getState().setNameMode('fiction');
+    expect(store.getState().cache[key]).toBeUndefined();
+    // Yanıt yoldayken kip değişir: gerçek adlı yanıt kurgusal kipin önbelleğine girmez.
+    await store.getState().setNameMode('real');
+    const late = store.getState().fetch('squad');
+    store.setState({ names: { ...store.getState().names!, mode: 'fiction' }, cache: {}, version: store.getState().version + 1 });
+    await late;
+    expect(store.getState().cache[key]).toBeUndefined();
   });
 
   it('menüye dönerken otomatik kayıt alınır', async () => {

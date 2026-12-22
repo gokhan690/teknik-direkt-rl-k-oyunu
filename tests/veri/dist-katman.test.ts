@@ -1,6 +1,10 @@
 /**
- * Üretim derlemesi yerel kalibrasyon katmanını, kulüp editör ayarını, gerçek isim paketini ve yükleyicilerini İÇERMEZ
+ * Üretim derlemesi yerel dosyaları (katmanlar, kulüp editör ayarı, kullanıcının isim paketi, ham veri) ve yükleyicilerini İÇERMEZ
  * (V4.1 / Pro-2; V4.1 son düzeltmeler madde 4).
+ *
+ * TEK İSTİSNA (kullanıcı kararı, 22 Aralık 2026): oyunla gelen iki veri parçası, `src/worker/veri/isimler.json` ve `guncel-kadro.json`
+ * (`distTarama.ts` `GOMULU_VERI`). Parça, depodaki kaynak dosyayla BİREBİR aynı olmalıdır; kaynakların alan listesini
+ * `tests/beta/gomuluVeri.test.ts` denetler. Bu iki parça dışındaki her dosya eskisi gibi taranır.
  *
  * Katman (`veri-yerel/kalibrasyon/`) Git dışıdır ve yalnız `npm run dev` + `VITE_YEREL_KATMAN=1` ile yerel olarak okunur
  * (`src/worker/localLayer.ts`). Bu test derlemeyi KENDİSİ ÇALIŞTIRMAZ: var olan `dist/` klasörünü tarar. `dist/` yoksa atlanır
@@ -39,20 +43,31 @@
  * yoğunluğu ölçütleri dışında kalırsa görülmez; (4) başka makinedeki yerel dosyalar. Bunlar bu testin kanıtı olarak sayılmaz.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { tara } from './distTarama';
+import { GOMULU_VERI, gomuluParca, tara } from './distTarama';
 
 const dist = resolve(process.env.DIST_DIR ?? 'dist');
 const yerel = resolve(process.env.YEREL_DIR ?? 'veri-yerel');
 
 describe.skipIf(!existsSync(dist))('dist: yerel kalibrasyon katmanı, kulüp ayarı, isim paketi ve ham veri yok', () => {
   it('hiçbir dosya yükleyici izi, katman/ayar/isim içeriği, ham veri ya da yerel dosyalardaki gerçek değerleri içermez', () => {
-    const sonuc = tara(dist, { yerelKok: yerel });
+    const sonuc = tara(dist, { yerelKok: yerel, haric: (rel) => gomuluParca(rel) !== null });
     expect(sonuc.taranan).toBeGreaterThan(0);
     for (const a of sonuc.atlanan) console.warn(`[dist-katman] ATLANDI: ${a}`);
     console.info(`[dist-katman] taranan dosya ${sonuc.taranan}; yerel örnek: oyuncu anahtarı ${sonuc.yerelOrnek.anahtar}, kulüp anahtarı ${sonuc.yerelOrnek.kulup}, ad ${sonuc.yerelOrnek.ad}`);
     expect(sonuc.bulgular).toEqual([]);
+  });
+
+  it('oyunla gelen veri: tam iki parça var ve kaynak dosyayla birebir aynı', async () => {
+    const parcalar = dosyalar(dist).map((f) => ({ f, ad: gomuluParca(relative(dist, f).split(sep).join('/')) })).filter((x) => x.ad !== null);
+    expect(parcalar.map((x) => x.ad).sort()).toEqual([...GOMULU_VERI].sort());
+    for (const { f, ad } of parcalar) {
+      const modul = (await import(/* @vite-ignore */ pathToFileURL(f).href)) as { default: string };
+      expect(modul.default === readFileSync(join(__dirname, '../../src/worker/veri', `${ad}.json`), 'utf8')).toBe(true);
+      expect(Object.keys(modul)).toEqual(['default']);
+    }
   });
 });
 

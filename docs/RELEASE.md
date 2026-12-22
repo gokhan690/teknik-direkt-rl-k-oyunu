@@ -150,4 +150,4 @@ toplanmıyor"), ekran görüntüleri (6,7" ve 6,5") ve TestFlight ile deneme.
 - [ ] `package.json` sürümü ve Android `versionCode`/`versionName` artırıldı
 - [ ] Gerçek cihazda: yeni oyun, bir hafta ilerleme (< 2 sn), kaydet/yükle, kayıt dışa aktarma (paylaşım sayfası),
       geri tuşu, uygulamayı arka plana alıp dönme
-- [ ] Gerçek kulüp/oyuncu/lig adı, arma veya forma içermediği doğrulandı (veri paketi engel listeleri)
+- [ ] Mağazaya çıkmadan önce gerçek isim ve güncel kadro dosyaları (`src/worker/veri/`) çıkarıldı ya da dağıtım izni alındı; arma ve forma içermediği doğrulandı

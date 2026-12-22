@@ -37,7 +37,7 @@ function setup(names: NameStore | undefined = new MemoryNameStore(), store = new
 describe('EngineHost — yerel isim paketi', () => {
   it('paket yokken kurgusal mod; gerçek mod seçilemez', async () => {
     const { cmd, errorOf } = setup();
-    expect(await cmd('namesInfo', {})).toEqual({ present: false, mode: 'fiction', counts: null, stamp: '', world: null, cupNames: {} });
+    expect(await cmd('namesInfo', {})).toEqual({ present: false, builtIn: false, mode: 'fiction', counts: null, stamp: '', world: null, cupNames: {} });
     expect((await errorOf('namesMode', { mode: 'real' }))?.code).toBe('host.namePack');
   });
 
@@ -210,4 +210,45 @@ describe('EngineHost — yerel isim paketi', () => {
     expect(real.outcome.reactions.some((r) => r.name.includes(MARK))).toBe(true);
     expect(fict.outcome.reactions.some((r) => r.name.includes(MARK))).toBe(false);
   }, 120_000);
+});
+
+describe('EngineHost — oyunla gelen isim paketi', () => {
+  const kur = (names: MemoryNameStore, gomulu: () => Promise<unknown>) => {
+    const host = new EngineHost({ store: new DexieSaveStore(`gomulu-db-${dbCounter++}`), emit: () => undefined, now: () => 1_000_000, names, embeddedNames: gomulu });
+    let id = 0;
+    return async <K extends CommandName>(name: K, args: Commands[K]['args']): Promise<Commands[K]['result']> => {
+      const res = await host.handle({ id: ++id, kind: 'cmd', name, args } as Parameters<EngineHost['handle']>[0]);
+      if (!res.ok) throw new Error(res.error.code);
+      return res.data as Commands[K]['result'];
+    };
+  };
+  const OWN = fakeNamePack(DEFAULT_PACK, { mark: 'Qq' });
+
+  it('cihazda paket yokken gerçek adlarla açılır, depoya yazılmaz; kaldırılamaz, seçilen kip sonraki açılışta korunur', async () => {
+    const names = new MemoryNameStore();
+    const cmd = kur(names, async () => RAW_PACK);
+    expect(await cmd('namesInfo', {})).toMatchObject({ present: true, builtIn: true, mode: 'real', counts: { clubs: 306 } });
+    expect((await names.load()).pack).toBeNull();
+    expect(JSON.stringify(await cmd('previewClubs', { seed: 'gomulu' }))).toContain(MARK);
+    expect(await cmd('namesRemove', {})).toMatchObject({ present: true, builtIn: true, mode: 'real' });
+    await cmd('namesMode', { mode: 'fiction' });
+    expect(await kur(names, async () => RAW_PACK)('namesInfo', {})).toMatchObject({ builtIn: true, mode: 'fiction' });
+  });
+
+  it('kullanıcının dosyası onun yerine geçer ve yeniden açılışta gerçek kalır; kaldırılınca oyunla gelen pakete dönülür', async () => {
+    const names = new MemoryNameStore();
+    const cmd = kur(names, async () => RAW_PACK);
+    expect(await cmd('namesLoad', { pack: OWN })).toMatchObject({ present: true, builtIn: false, mode: 'real' });
+    const sonra = kur(names, async () => RAW_PACK);
+    expect(await sonra('namesInfo', {})).toMatchObject({ builtIn: false, mode: 'real' });
+    expect(JSON.stringify(await sonra('previewClubs', { seed: 'gomulu' }))).toContain('Qq');
+    expect(await sonra('namesRemove', {})).toMatchObject({ present: true, builtIn: true, mode: 'real' });
+    expect((await names.load()).pack).toBeNull();
+  });
+
+  it('okunamayan ya da geçersiz gömülü paket oyunu bozmaz: kurgusal adlarla açılır', async () => {
+    for (const bozuk of [async () => null, async () => ({ surum: 9 }), async () => { throw new Error('yok'); }]) {
+      expect(await kur(new MemoryNameStore(), bozuk)('namesInfo', {})).toMatchObject({ present: false, builtIn: false, mode: 'fiction' });
+    }
+  });
 });

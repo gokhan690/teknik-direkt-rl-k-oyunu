@@ -10,7 +10,7 @@ import { Segment } from './Tabs';
 export const NAME_PACK_MAX_MB = 24;
 
 /**
- * Ayarlar: yerel isim paketi (gerçek isimler). Dosya cihazda saklanır, kayıtlara girmez; içerik güvenilmez veridir ve yalnız
+ * Ayarlar: gerçek isimler. Oyunla gelen paket hazırdır; kullanıcı isterse onun yerine kendi dosyasını yükler. Dosya cihazda saklanır, kayıtlara girmez; içerik güvenilmez veridir ve yalnız
  * metin düğümü olarak çizilir (burada hiç görüntülenmez, yalnız sayılar gösterilir). Mod cihaza özgüdür.
  */
 export function NamePackBox() {
@@ -50,6 +50,7 @@ export function NamePackBox() {
   };
 
   const present = names?.present === true;
+  const builtIn = names?.builtIn === true;
   const mode: NameMode = names?.mode ?? 'fiction';
   const counts = names?.counts ?? null;
   const world = names?.world ?? null;
@@ -76,13 +77,13 @@ export function NamePackBox() {
             ]}
             testId="names-mode"
           />
-          {!present && <p className="mt-1 text-xs text-muted" data-testid="names-need-pack">{t('settings.names.modeNeedsPack')}</p>}
+          {names !== null && !present && <p className="mt-1 text-xs text-muted" data-testid="names-need-pack">{t('settings.names.modeNeedsPack')}</p>}
         </div>
 
         <div className="text-sm" data-testid="names-status">
           {present ? (
             <>
-              <p>{names!.stamp ? t('settings.names.present', { stamp: names!.stamp }) : t('settings.names.presentNoStamp')}</p>
+              <p data-testid={builtIn ? 'names-builtin' : 'names-own'}>{builtIn ? t('settings.names.builtIn') : names!.stamp ? t('settings.names.present', { stamp: names!.stamp }) : t('settings.names.presentNoStamp')}</p>
               {counts && (
                 <p className="mt-1 text-muted" data-testid="names-counts">
                   {t('settings.names.counts', {
@@ -104,7 +105,7 @@ export function NamePackBox() {
               <p className="mt-1 text-muted">{t('settings.names.coachNote')}</p>
             </>
           ) : (
-            <p>{t('settings.names.none')}</p>
+            <p>{t(names === null ? 'common.loading' : 'settings.names.none')}</p>
           )}
         </div>
 
@@ -125,7 +126,7 @@ export function NamePackBox() {
         <Button block className="h-12" disabled={busy || reading} onClick={() => input.current?.click()} data-testid="names-pick">
           {reading ? t('settings.names.reading') : t('settings.names.pick')}
         </Button>
-        {present &&
+        {present && !builtIn &&
           (confirm ? (
             <div className="flex flex-col gap-2" data-testid="names-confirm">
               <p className="text-sm">{t('settings.names.removeAsk')}</p>

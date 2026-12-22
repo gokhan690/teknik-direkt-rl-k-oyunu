@@ -16,6 +16,8 @@ export type NameMode = 'fiction' | 'real';
 /** Yerel isim paketinin durumu. Paketin içeriği arayüze gelmez; yalnız sayılar ve kupa adı tablosu gelir. */
 export interface NamesInfo {
   present: boolean;
+  /** Etkin paket oyunla gelen pakettir (kullanıcının yüklediği dosya değil): kaldırılamaz, yalnız kip değişir. */
+  builtIn: boolean;
   mode: NameMode;
   /** Pakette bulunan kayıt sayıları (paket yoksa null). */
   counts: NamePackCounts | null;
@@ -27,10 +29,10 @@ export interface NamesInfo {
   cupNames: Record<string, string>;
 }
 
-/** Yeni oyun başlangıç seçeneği: 1 Temmuz 2026 (varsayılan) ya da 2026/27 güncel kadro (yalnız yerel katman yüklüyse). */
+/** Yeni oyun başlangıç seçeneği: 1 Temmuz 2026 ya da 2026/27 güncel kadro (oyunla gelir; ekranda varsayılan). Komutta verilmezse 1 Temmuz. */
 export type StartVariant = 'temmuz' | 'guncel';
 
-/** Geliştirme derlemesinde yerel kalibrasyon katmanının yüklenip yüklenmediği (üretim derlemesinde ikisi de false). */
+/** Hangi başlangıçların katmanı var: normal derlemede yalnız güncel kadro; yerel (geliştirme / beta) kaynakta dosyalara göre. */
 export interface LocalLayerInfo {
   temmuz: boolean;
   guncel: boolean;
@@ -97,7 +99,7 @@ export interface Commands {
    * Yeni oyun ekranının dünya sayımı (V4 A1): `newGame` ile aynı seçeneklerle dünya kurulur ve oyundaki veri ekranının
    * sayımıyla (`worldCensus`) sayılır; oyun açılmaz, açık oyun değişmez.
    */
-  previewCensus: { args: { seed: string; clubId: number; nations?: number[]; active?: number[]; pack?: unknown; background?: number[]; light?: boolean; realCalendar?: boolean }; result: CensusView };
+  previewCensus: { args: { seed: string; clubId: number; nations?: number[]; active?: number[]; pack?: unknown; background?: number[]; light?: boolean; realCalendar?: boolean; start?: StartVariant }; result: CensusView };
   closeGame: { args: NoArgs; result: null };
   advance: { args: { maxDays?: number }; result: AdvanceResult };
   markInboxRead: { args: { id: number | 'all' }; result: null };

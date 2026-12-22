@@ -80,7 +80,8 @@ export function NewGame() {
   const [outcome, setOutcome] = useState<WorldOutcome | null>(null);
   /** Seçilen dünyanın sayımı (motorun `worldCensus`'u, Worker'da kurulan dünyadan); hesaplanırken 'loading'. */
   const [census, setCensus] = useState<CensusView | 'loading' | null>(null);
-  // Yerel kalibrasyon katmanı (yalnız geliştirme derlemesi, açık bayrakla): üretimde ikisi de false, seçici görünmez.
+  // Güncel kadro oyunla gelir ve varsa varsayılan başlangıçtır; yüklenemezse seçici görünmez, 1 Temmuz kurulur. Kullanıcının kendi düzenlediği
+  // paketle varsayılan 1 Temmuz'dur: güncel kadro onun yaptığı kulüp değişikliklerini ezmesin (isterse yine seçer).
   const [layers, setLayers] = useState<LocalLayerInfo>({ temmuz: false, guncel: false });
   const [start, setStart] = useState<StartVariant>('temmuz');
   const [censusOpen, setCensusOpen] = useState(false);
@@ -108,12 +109,12 @@ export function NewGame() {
     void cmd('localLayers', {}, { quiet: true }).then((info) => {
       if (stale || !info) return;
       setLayers(info);
-      if (!info.guncel) setStart('temmuz');
+      setStart(info.guncel && pack === undefined ? 'guncel' : 'temmuz');
     });
     return () => {
       stale = true;
     };
-  }, [cmd]);
+  }, [cmd, pack]);
 
   // Dünya seçiminin sonucu her değişiklikte motordan yeniden hesaplanır (kulüp sayısı, kıta kupalarının biçimi).
   useEffect(() => {
@@ -153,6 +154,7 @@ export function NewGame() {
       nations: all.filter((n) => modeOf(n) === 'quick' || modeOf(n) === 'full'),
       active: all.filter((n) => modeOf(n) === 'full'),
       background: all.filter((n) => modeOf(n) === 'cups'),
+      start: layers.guncel ? start : undefined,
     };
     const timer = setTimeout(() => {
       void cmd('previewCensus', args, { quiet: true }).then((view) => {
@@ -163,7 +165,7 @@ export function NewGame() {
       stale = true;
       clearTimeout(timer);
     };
-  }, [clubs, clubId, modes, pool, realCalendar, seed, pack, cmd]);
+  }, [clubs, clubId, modes, pool, realCalendar, seed, pack, layers.guncel, start, cmd]);
 
   const onStart = async () => {
     if (clubId === null || clubs === null) return;

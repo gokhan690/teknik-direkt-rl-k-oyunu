@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { KITA_KUPALARI } from './gomuluAdlar';
 
 /**
  * V4.1 kıta kupası ve takvim ekranları (D11.5), 360×740, normal kullanıcı yolundan: kupa kural sayfası (satır başına
@@ -46,7 +47,7 @@ async function noOverflow(page: Page, where: string): Promise<void> {
   expect(await page.evaluate(() => document.documentElement.scrollWidth), where).toBeLessThanOrEqual(360);
 }
 
-async function openCup(page: Page, name: RegExp): Promise<void> {
+async function openCup(page: Page, name: string): Promise<void> {
   await page.getByRole('link', { name: 'Müsabaka' }).click();
   await page.getByTestId('comp-picker').click();
   await page.getByTestId('cup-option').filter({ hasText: name }).click();
@@ -59,7 +60,7 @@ test('kıta kupası: kural sayfası ve kapsam, kıta listesi, Taktik notu, ertel
 
   // Kupa kural sayfası: her satırın durumu (Kaynaklı / Tahmin / Ulaşılamadı), kaynaklı satırda kaynak ve okuma günü,
   // ön eleme kapsamı.
-  await openCup(page, /^Kıta Yıldızlar Kupası$/);
+  await openCup(page, KITA_KUPALARI[0]!);
   await page.getByTestId('cup-rules-open').click();
   const sheet = page.getByTestId('cup-rules-sheet');
   await expect(sheet).toBeVisible();
@@ -75,7 +76,7 @@ test('kıta kupası: kural sayfası ve kapsam, kıta listesi, Taktik notu, ertel
 
   // Lig aşamasının kurası ve kıta listesi eylülde; oraya kadar oyna.
   for (let i = 0; i < 90 && !(await page.getByTestId('today').textContent())?.includes('Eylül'); i++) await step(page);
-  await openCup(page, /^Kıta Yıldızlar Kupası$/);
+  await openCup(page, KITA_KUPALARI[0]!);
   const euro = page.getByTestId('euro-list');
   await expect(euro).toBeVisible();
   await euro.getByRole('button').first().click();
