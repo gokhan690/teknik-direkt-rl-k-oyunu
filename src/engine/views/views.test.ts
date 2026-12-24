@@ -225,7 +225,7 @@ describe('sorgular', () => {
     expect(catalog.formations.length).toBeGreaterThanOrEqual(9);
     expect(catalog.roles.length).toBe(21);
     expect(catalog.rolesByPos).toHaveLength(14);
-    expect(catalog.ledger.slice(0, catalog.ledgerIncomeCount)).toContain('tv');
+    expect(catalog.ledgerIn.map((i) => catalog.ledger[i])).toContain('tv');
   });
 
   it('puan durumu, fikstür, istatistik, kulüp', () => {
@@ -291,7 +291,7 @@ describe('sorgular', () => {
     expect(mine.renewal!.ask.years).toBe(askedYears(g.players.find((p) => p.id === g.clubs[8]!.squad[0]!)!, g.today));
 
     const finance = runQuery(game, 'finance');
-    expect(finance.ledger).toHaveLength(14);
+    expect(finance.ledger).toHaveLength(16);
     expect(finance.ticketPrices).toHaveLength(5);
     expect(finance.ticketPrices[4]!).toBeGreaterThan(finance.ticketPrices[0]!);
     expect(finance.seasonTickets).toBeGreaterThan(0);

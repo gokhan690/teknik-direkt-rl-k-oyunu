@@ -8,6 +8,7 @@ import { BALANCE as BALANCE_i } from '../balance';
 import { ageOn as ageOn_i } from '../core/gameDate';
 import { deriveRng as deriveRng_i } from '../core/rng';
 import { expectedIncome as expectedIncome_i, wageBill as wageBill_i } from '../finance/finance';
+import { longDebtLoad } from '../finance/longDebt';
 import type { Club, ContractTerms, DealTerms, GameState, Offer, Player, RivalBid } from '../model/state';
 import { groupCounts as groupCounts_i, groupOf as groupOf_i, GROUP_TARGET as GROUP_TARGET_i } from '../player/groups';
 import { roundMoney as roundMoney_i } from '../player/value';
@@ -80,11 +81,13 @@ export function spendable(club: Club): number {
 
 /**
  * Kulübün taksitle üstlenebileceği tutar: gelecek sezonun beklenen transfer payı (beklenen gelirin
- * `transferBudgetIncome` payı, mali baskıyla kısılır; krizde sıfır), süren taksit borcu düşülmüş. Taksitler gelecek
+ * `transferBudgetIncome` payı, uzun vadeli borcun yıllık ödemesi düşülmüş; mali baskıyla kısılır, krizde sıfır), süren
+ * taksit borcu düşülmüş. Taksitler gelecek
  * bütçelerden düşüldüğü için (bkz. finance.ts setBudgets) bu odayı aşan vade, kulübün ödeyemeyeceği paradır.
  */
 export function deferRoom(state: GameState, club: Club): number {
-  const next = expectedIncome(state, club) * F.transferBudgetIncome * F.stressBudget[club.fin.stress]!;
+  const e = expectedIncome(state, club);
+  const next = (e * F.transferBudgetIncome - longDebtLoad(club.fin.longDebt, e)) * F.stressBudget[club.fin.stress]!;
   return Math.max(0, Math.round(next - installmentTotals(state, club.id).owed));
 }
 

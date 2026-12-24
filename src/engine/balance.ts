@@ -928,6 +928,20 @@ export const BALANCE = {
     debtRate: 0.07,
     debtRepay: 0.03,
     overdraftRate: 0.12,
+    /**
+     * Uzun vadeli (yapılandırılmış) borç: yıllık faiz ve yıllık anapara (borcun payı), yıllık ödemenin gelire bağlı üst sınırı
+     * ve en az anapara (beklenen gelirin payı). Bkz. `finance/longDebt.ts`. Paketteki tutar bilançodaki toplam yükümlülüktür:
+     * bileşenleri okunabilen beş bilançoda faizli kısım (banka kredisi, kiralama, ortak cari hesabı) toplamın ortalama %15'idir,
+     * kalanı faizsiz ve dönen borçtur; faiz bu yüzden kredi faizinin (%7) o kadarıdır: %1. Üst sınır / faiz = 7: borç ancak
+     * gelirin 7 katını aşarsa kendiliğinden büyür (paketteki en ağır oran 3,1). Yük en çok gelirin %7'si: bütçe daralır.
+     * Ölçüm (kriz sezonu, bütün kulüpler): altı ülkeli dünyada sekiz borçlu kulüpte 5 sezonda 0. Avrupa geliri olmayan yalnız
+     * Türkiye dünyasında 8-10 sezonluk sekiz tohumda borçlu 6, borçsuz 5: sayı yakındır ama borçlu büyük kulüplerin kasası
+     * yıllar içinde belirgin erir, orada kriz olasılığı vardır.
+     */
+    longDebtRate: 0.01,
+    longDebtRepay: 0.02,
+    longDebtCap: 0.07,
+    longDebtFloor: 0.005,
     /** Finansal kural: sezonluk maaş / işletme geliri bu oranı aşarsa gelecek sezonun transfer bütçesi kısılır. */
     wageRule: 0.8,
     wageRulePenalty: 0.5,

@@ -1,7 +1,7 @@
 import { staffWages } from '../staff/staff';
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../balance';
-import { newGame } from '../testkit';
+import { newDebtFreeGame as newGame } from '../testkit';
 import { chooseSponsor, repayLoan, setTicketPrice, startUserProject, takeLoan } from './commands';
 import { aiInvest, completeProjects, PROJECT, stadiumGain, upgradeCost, upgradeDays, upkeep } from './facilities';
 import {

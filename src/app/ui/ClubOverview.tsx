@@ -23,6 +23,7 @@ export function ClubOverview({ view, catalog, userClub }: { view: ClubView; cata
     ['formation', view.formation],
     ['squad', t('clubInfo.squadLine', { count: view.squadSize, age: formatNumber(view.avgAge) })],
     ['squadValue', formatMoney(t, view.squadValue)],
+    ...(view.longDebt > 0 ? ([['longDebt', formatMoney(t, view.longDebt)]] as [string, React.ReactNode][]) : []),
     // Kulübün kalıcı kimliği (hoca değişse de kalır).
     ['transferIdent', t(`clubInfo.ident.transfer.${view.ident.transfer}`)],
     ['youthIdent', t('clubInfo.ident.youthLine', { trust: t(`clubInfo.ident.trust.${view.ident.youth}`), profile: t(`clubInfo.ident.profile.${view.ident.profile}`) })],

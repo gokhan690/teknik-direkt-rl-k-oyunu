@@ -13,6 +13,7 @@ import { isVerifiedSource, packBase, packKeys, type DataPack, type PackLeague, t
 import { calibratePlayer, playerKey, type LayerBirth, type LocalCalibration } from '../datapack/localCalibration';
 import { annualIncome, payFactor } from '../finance/income';
 import { emptyLedger } from '../finance/ledger';
+import { longDebtLoad } from '../finance/longDebt';
 import { ownerKind } from '../finance/owner';
 import { P } from '../model/attrs';
 import type { Club, Competition, Nation, Player, SquadRole } from '../model/state';
@@ -609,6 +610,8 @@ function generateNation(
       // Paket kulübünün tesis düzeyi de tohumdan değil, kulübün kalıcı akışından gelir.
       const facility = team && fixedRep !== undefined ? deriveRng(packSeed(), 'kulup', nation.code, team.name) : rng;
       const income = annualIncome(rep, nation.wealth);
+      // Paketteki gerçek borç kariyerin ilk gününde yüklenir; ilk yılın ödemesi ilk transfer bütçesinden düşülür.
+      const longDebt = team?.debt?.amount ?? 0;
       const id = world.clubs.length;
       const shared = (cityCount.get(seat.city) ?? 1) > 1;
       const club: Club = {
@@ -623,7 +626,7 @@ function generateNation(
         rep,
         fin: {
           balance: roundMoney(income * F.startBalanceShare),
-          transferBudget: roundMoney(income * F.transferBudgetShare),
+          transferBudget: roundMoney(Math.max(0, income * F.transferBudgetShare - longDebtLoad(longDebt, income))),
           wageBudget: 0,
           ledger: emptyLedger(),
           prev: emptyLedger(),
@@ -633,6 +636,7 @@ function generateNation(
           sponsor: { amount: roundMoney(income * F.sponsorShare), until: 0, bonus: 0 },
           sponsorOffers: [],
           debt: 0,
+          longDebt,
           months: [],
           warned: false,
           owner: ownerKind(seed, nationIndex, id),

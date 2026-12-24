@@ -1,6 +1,6 @@
 /**
  * Kulüp sahibi ve mali durum. Sezon sonunda sahip kasaya müdahale eder: tavanı aşan parayı (satış kazancı hariç)
- * tutumuna göre çeker, tabanın altındaki açığı tutumuna göre kapatır; kapatmadığı kısım banka kredisine, kredi
+ * tutumuna göre çeker (uzun vadeli borç varken cebine koymaz, borca yatırır), tabanın altındaki açığı tutumuna göre kapatır; kapatmadığı kısım banka kredisine, kredi
  * sınırı da yetmezse eksi kasaya kalır. Müdahaleden sonra kulübün mali durumu (sağlam / baskı / kriz) belirlenir:
  * baskıda maaş bütçesi bugünkü yükte donar ve transfer bütçesi kısılır, krizde kulüp satış yapmak zorundadır.
  * Her karar gerekçe kodlarıyla `club.fin.ownerNote`'a yazılır (finans ekranı bunları gösterir).
@@ -12,6 +12,7 @@ import type { Club, GameState, OwnerNote } from '../model/state';
 import { roundMoney } from '../player/value';
 import { annualIncome } from './income';
 import { earn, L, spend } from './ledger';
+import { longDebtYear } from './longDebt';
 import { packNation } from '../world/pack';
 import { installmentTotals } from '../transfer/deal';
 import { addInboxItem } from '../sim/inbox';
@@ -47,6 +48,8 @@ export const OWNER_REASON = {
   obligations: 10,
   /** Düzenli gelir, maaş + işletme + tesis + faiz giderini karşılamıyor ve kasa bir sezonluk açığı taşımıyor (V4.1 / EKONOMI). */
   deficit: 11,
+  /** Fazla çekilmedi, kulübün uzun vadeli borcuna yatırıldı. */
+  longDebt: 12,
 } as const;
 
 /**
@@ -107,7 +110,7 @@ export function settleOwner(state: GameState, club: Club, debtLimit: number, rat
   const { owed, due } = installmentTotals(state, club.id);
   const note: OwnerNote = {
     season: state.season, before: Math.round(fin.balance), cap: Math.round(cap), floor: Math.round(floor),
-    take: 0, kept: 0, give: 0, loan: 0, sales, purchases, euro: fin.euro, wageRatio: Math.round(ratio * 100), reasons: [],
+    take: 0, kept: 0, repaid: 0, give: 0, loan: 0, sales, purchases, euro: fin.euro, wageRatio: Math.round(ratio * 100), reasons: [],
     owed, due,
   };
   const kind = Math.max(0, Math.min(2, fin.owner));
@@ -119,7 +122,16 @@ export function settleOwner(state: GameState, club: Club, debtLimit: number, rat
     const excess = free - cap;
     // Başarılı satışın kazancı kasada kalır: sahip yalnızca satış dışı birikimden pay çeker.
     const kept = Math.min(excess, Math.max(0, sales - purchases) * F.ownerKeepSales);
-    const take = Math.round((excess - kept) * F.ownerTake[kind]!);
+    const surplus = Math.round((excess - kept) * F.ownerTake[kind]!);
+    // Kulübün uzun vadeli borcu varken sahip fazlayı cebine koymaz, önce borcu kapatır: kasadan çıkan tutar aynıdır.
+    const repaid = Math.min(surplus, fin.longDebt);
+    if (repaid > 0) {
+      fin.longDebt -= repaid;
+      spend(club, L.principal, repaid);
+      note.repaid = repaid;
+      note.reasons.push(OWNER_REASON.longDebt);
+    }
+    const take = surplus - repaid;
     if (take > 0) {
       spend(club, L.otherOut, take);
       note.take = take;
@@ -143,7 +155,7 @@ export function settleOwner(state: GameState, club: Club, debtLimit: number, rat
     const loan = Math.round(Math.min(rest, room));
     if (loan > 0) {
       fin.debt += loan;
-      fin.balance += loan;
+      earn(club, L.loan, loan);
       note.loan = loan;
       note.reasons.push(OWNER_REASON.loan);
     }
@@ -162,7 +174,10 @@ export function settleOwner(state: GameState, club: Club, debtLimit: number, rat
   // finanse ederek eksi kasaya yıllarca inebilirdi). Para eklenmez; yalnız bütçe kısıtı ve zorunlu satış erken devreye girer.
   const l = fin.ledger;
   const operating = (l[L.tickets] ?? 0) + (l[L.tv] ?? 0) + (l[L.sponsor] ?? 0) + (l[L.prize] ?? 0)
-    - (l[L.wages] ?? 0) - (l[L.operations] ?? 0) - (l[L.facilities] ?? 0) - (l[L.interest] ?? 0) - (l[L.agent] ?? 0);
+    - (l[L.wages] ?? 0) - (l[L.operations] ?? 0) - (l[L.facilities] ?? 0) - (l[L.interest] ?? 0) - (l[L.agent] ?? 0)
+    // Uzun vadeli borcun anaparası gelecek yılın planından alınır (faizi yukarıdaki kalemdedir). Defterdeki anapara kalemi
+    // toplanmaz: erken ödemeyi ve sahibin yatırdığını da içerir, bunlar gelecek sezon yinelenmez.
+    - longDebtYear(fin.longDebt, e).principal;
   let deficitFlag = false;
   if (operating < 0) {
     const projected = fin.balance - owed + due + operating;
@@ -191,7 +206,11 @@ export function ownerInbox(state: GameState): void {
   const note = fin.ownerNote;
   if (!note || note.season !== state.season) return;
   const link = { t: 'finance', id: 0 } as const;
-  if (note.take > 0 || note.kept > 0) addInboxItem(state, 'inbox.ownerTook', { take: note.take, kept: note.kept }, link);
+  // Her ileti yalnız olan şeyi söyler: çekilen ya da kasada kalan tutar 0 ise o cümle kurulmaz.
+  if (note.take > 0 && note.kept > 0) addInboxItem(state, 'inbox.ownerTook', { take: note.take, kept: note.kept }, link);
+  else if (note.take > 0) addInboxItem(state, 'inbox.ownerDrew', { take: note.take }, link);
+  else if (note.kept > 0) addInboxItem(state, 'inbox.ownerKept', { kept: note.kept }, link);
+  if (note.repaid > 0) addInboxItem(state, 'inbox.ownerRepaid', { amount: note.repaid }, link);
   if (note.give > 0 || note.loan > 0) addInboxItem(state, 'inbox.ownerCovered', { give: note.give, loan: note.loan }, link);
   if (fin.stress === 2) addInboxItem(state, 'inbox.finCrisis', { amount: fin.mustSell }, link);
   else if (fin.stress === 1) addInboxItem(state, 'inbox.finPressure', {}, link);

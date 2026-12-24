@@ -15,6 +15,7 @@ import {
   EngineError, finishUserMatch, hashGame, makeOffer, markInboxRead, MED_CHOICE, medicalDecision, MIN_SUPPORTED_VERSION, proposeContract, runQuery,
   SCHEMA_VERSION, serializeGame, setPlayerFocus, setTraining, startScouting, stateProblems, toggleShortlist, type DataPack, type GameState,
 } from '../../src/engine';
+import { L } from '../../src/engine/finance/ledger';
 
 const dir = path.resolve(__dirname, 'saves');
 const fileFor = (version: number) => path.join(dir, `v${version}.json`);
@@ -185,6 +186,16 @@ function buildSample(): GameState {
     id: game.media.nextDeskId++, kind: 0, journalist: reporter.id, player: mine[1]!.id, made: game.today, due: game.today + 60, target: 3,
     base: mine[1]!.stats.mins, left: 5, state: 0, excuse: -1, asked: 0, dodged: 0, reply: -1, settled: -1, done: false,
   });
+  // Şema v20: uzun vadeli borç, sahibin borca yatırdığı tutar, defterin borç anaparası ve çekilen kredi kalemleri.
+  const owing = game.clubs[2]!.fin;
+  owing.longDebt = 1_234_567;
+  owing.ledger[L.principal] = 4_321;
+  owing.ledger[L.loan] = 60_000;
+  owing.prev[L.principal] = 76_543;
+  owing.ownerNote = {
+    season: game.season, before: 900_000, cap: 823_457, floor: 10, take: 0, kept: 0, repaid: 76_543, give: 0, loan: 0, sales: 0, purchases: 0,
+    euro: 0, wageRatio: 50, reasons: [12], owed: 0, due: 0,
+  };
   return game;
 }
 

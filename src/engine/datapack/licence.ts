@@ -12,10 +12,11 @@
  * Tablo bir olgu kaydıdır, hukuki değerlendirme değildir.
  */
 
-import { PACK_FACTS, packBase, validatePack, type DataPack, type PackFactField, type PackLicence, type PackSource, type PackSquadPlayer, type PackSquadSource } from './schema';
+import { PACK_FACTS, packBase, validatePack, type DataPack, type PackClubDebt, type PackFactField, type PackLicence, type PackSource, type PackSquadPlayer, type PackSquadSource } from './schema';
 
 interface TeamRef {
   squad?: PackSquadSource;
+  debt?: PackClubDebt;
   players?: PackSquadPlayer[];
 }
 
@@ -100,6 +101,7 @@ export interface DistributionReport {
     cited: number;
     squadSources: number;
     bios: number;
+    clubDebts: number;
   };
   /** Korunan ama kısıtlı kaynağa dayanan yapısal kayıtlar (karar gerekir): geliş, kiralık, ayrılış, kaynak kimliği. */
   kept: { moves: number; loans: number; lefts: number; sids: number };
@@ -181,7 +183,7 @@ export function distributionPack(input: DataPack): { pack: DataPack; report: Dis
     sources[l]++;
   }
   const restricted = (src: string | undefined): boolean => src !== undefined && !licenceDistributable(lic.get(src) ?? 'unknown');
-  const removed: DistributionReport['removed'] = { factMarks: 0, factValues: {}, deals: 0, links: 0, profiles: 0, importMarks: 0, seasons: 0, cited: 0, squadSources: 0, bios: 0 };
+  const removed: DistributionReport['removed'] = { factMarks: 0, factValues: {}, deals: 0, links: 0, profiles: 0, importMarks: 0, seasons: 0, cited: 0, squadSources: 0, bios: 0, clubDebts: 0 };
   const kept = { moves: 0, loans: 0, lefts: 0, sids: 0 };
   const sidPrefixes = new Set<string>();
   for (const s of pack.sources ?? []) if (s.item !== undefined && s.key === undefined && restricted(s.id)) sidPrefixes.add(s.id);
@@ -190,6 +192,10 @@ export function distributionPack(input: DataPack): { pack: DataPack; report: Dis
     if (team.squad && restricted(team.squad.src)) {
       delete team.squad;
       removed.squadSources++;
+    }
+    if (team.debt && restricted(team.debt.src)) {
+      delete team.debt;
+      removed.clubDebts++;
     }
     for (const p of team.players ?? []) {
       let lost = false;

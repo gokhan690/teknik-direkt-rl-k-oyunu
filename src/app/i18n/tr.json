@@ -47,6 +47,7 @@
     "pickClub": "Kulübünü seç",
     "pickHint": "Yıldızlar kulübün itibarını gösterir. Güçlü kulüpte beklenti, zayıf kulüpte iş daha fazladır.",
     "clubMeta": "{{stadium}} kişilik · {{balance}}",
+    "clubDebt": "Uzun vadeli borç {{amount}}",
     "start": "Oyuna başla",
     "nameRequired": "Menajer adını yaz.",
     "seedRequired": "Bir tohum yaz ya da rastgele üret.",
@@ -1462,6 +1463,7 @@
     "noManager": "Koltuk boş",
     "ground": "Stadyum",
     "president": "Başkan",
+    "longDebt": "Uzun vadeli borç",
     "transferIdent": "Transfer yaklaşımı",
     "youthIdent": "Altyapı",
     "ident": {
@@ -1615,6 +1617,7 @@
       "limits": "Sahibin tavanı / tabanı",
       "take": "Sahibin çektiği",
       "kept": "Kasada bırakılan satış kazancı",
+      "repaid": "Uzun vadeli borca yatırılan",
       "give": "Sahibin koyduğu",
       "loan": "Krediye çevrilen",
       "owed": "Karar günü ödenecek taksitler",
@@ -1632,7 +1635,8 @@
         "8": "Kriz: bu sezon satıştan para toplamak zorunlu.",
         "9": "Kasa sahibin sınırları içinde; müdahale yok.",
         "10": "Karar yalnızca kasaya bakılarak verilmedi: ödenecek taksitler çekilebilir fazladan düşüldü, açık ve mali durum alınacak taksitler de sayılarak değerlendirildi.",
-        "11": "Düzenli gelir maaş, işletme, tesis bakımı ve faizi karşılamıyor; açık sürerse kasa eksiye iniyor: bütçeler önceden kısıldı."
+        "11": "Düzenli gelir maaş, işletme, tesis bakımı ve faizi karşılamıyor; açık sürerse kasa eksiye iniyor: bütçeler önceden kısıldı.",
+        "12": "Kasa sahibin tavanını aştı; fazla önce uzun vadeli borca yatırıldı."
       }
     },
     "warned": "Geçen sezon maaş/gelir sınırı aşıldı: bu sezonun transfer bütçesi yarıya indirildi.",
@@ -1655,7 +1659,17 @@
     "loanHint": "Yıllık faiz %{{rate}}; anapara her ay kendiliğinden ödenir. Kasa eksiye düşerse %{{overdraft}} faiz işler.",
     "amount": "Tutar",
     "takeLoan": "Kredi çek",
-    "repayLoan": "Borç öde"
+    "repayLoan": "Borç öde",
+    "longDebt": "Uzun vadeli borç",
+    "longMonthly": "Bu ayın borç ödemesi (faiz + anapara)",
+    "longYear": "Önümüzdeki 12 ayın borç ödemesi",
+    "longYearInterest": "12 ayda ödenecek faiz",
+    "longYearPrincipal": "12 ayda ödenecek anapara",
+    "longInterest": "Bu ayın faizi",
+    "longPrincipal": "Bu ayın anaparası",
+    "longAdded": "Borca eklenen faiz",
+    "longHint": "Yıllık faiz %{{rate}}; ödeme her ay kasadan kendiliğinden yapılır ve bütçeleri daraltır. Yıllık ödeme beklenen gelirin %{{cap}} payını aşamaz. “Borç öde” önce krediyi, kalanıyla bu borcu azaltır.",
+    "longCapped": "Ödeme üst sınırda: borç {{amount}} tutarının altına inene kadar aylık ödeme azalmaz. Erken ödeme borcu küçültür ama o zamana kadar bütçeleri açmaz; bunun için {{left}} daha ödenmeli."
   },
   "ledger": {
     "tickets": "Bilet",
@@ -1671,7 +1685,9 @@
     "signing": "İmza ve fesih",
     "otherOut": "Diğer gider",
     "interest": "Faiz",
-    "agent": "Menajer ücretleri"
+    "agent": "Menajer ücretleri",
+    "principal": "Borç anaparası",
+    "loan": "Çekilen kredi"
   },
   "match": {
     "preHint": "Maça çıkmadan önce ilk 11'i ve taktiği gözden geçirebilirsin. Hızlı sonuç maçı anlatımsız oynatır.",
@@ -2345,6 +2361,18 @@
       "title": "Kulüp sahibi kasaya müdahale etti",
       "body": "Sezon sonunda sahip kasadaki fazladan {{take}} çekti. Geçen sezonun net satış kazancı olan {{kept}} kasada kaldı; bu sezonun transfer bütçesine katıldı."
     },
+    "ownerDrew": {
+      "title": "Kulüp sahibi kasaya müdahale etti",
+      "body": "Sezon sonunda sahip kasadaki fazladan {{take}} çekti."
+    },
+    "ownerKept": {
+      "title": "Satış kazancı kasada kaldı",
+      "body": "Geçen sezonun net satış kazancı olan {{kept}} kasada kaldı; bu sezonun transfer bütçesine katıldı."
+    },
+    "ownerRepaid": {
+      "title": "Sahip borca ödeme yaptı",
+      "body": "Kulüp sahibi kasadaki fazlanın {{amount}} kadarını uzun vadeli borca yatırdı. Borç bu kadar küçüldü."
+    },
     "ownerCovered": {
       "title": "Kulüp sahibi açığı kapattı",
       "body": "Kasa eksiye düştü. Sahip {{give}} koydu, {{loan}} krediye çevrildi. Ayrıntılar Kulüp › Mali durum ekranında."
@@ -2674,7 +2702,7 @@
       "noSponsorOffer": "Seçilebilecek bir sponsor teklifi yok.",
       "amount": "Tutar geçersiz.",
       "debtLimit": "Kredi sınırı aşılıyor.",
-      "noDebt": "Ödenecek kredi borcu yok.",
+      "noDebt": "Ödenecek borç yok.",
       "cash": "Kasadaki para buna yetmiyor.",
       "projectKind": "Tesis türü geçersiz.",
       "projectRunning": "Bu tesiste zaten süren bir yatırım var.",

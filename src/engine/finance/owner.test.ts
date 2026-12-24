@@ -3,7 +3,7 @@ import { BALANCE } from '../balance';
 import { ageOn } from '../core/gameDate';
 import type { Club, GameState, Player } from '../model/state';
 import { groupOf } from '../player/groups';
-import { newGame, play, playUntilSeason } from '../testkit';
+import { newDebtFreeGame as newGame, play, playUntilSeason } from '../testkit';
 import { aiSaleNeed, candidateScore, sellerKeeps } from '../transfer/ai';
 import { startSeason } from '../comp/season';
 import { cashDeal } from '../transfer/deal';
@@ -74,7 +74,7 @@ describe('A6: başarılı satış yapan kulüp kazancı ertesi sezon hisseder', 
     const view = financeView(g);
     expect(view.ownerNote).toMatchObject({ kept: note.kept, take: note.take });
     expect(view.reinvest).toBe(note.kept);
-    expect(g.inbox.some((m) => m.key === 'inbox.ownerTook')).toBe(true);
+    expect(g.inbox.some((m) => m.key === (note.take > 0 ? 'inbox.ownerTook' : 'inbox.ownerKept'))).toBe(true);
   });
 });
 

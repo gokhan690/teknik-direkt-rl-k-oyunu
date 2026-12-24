@@ -104,7 +104,18 @@ describe('V4 kayıt göçü: eski kariyer taşınır, kazanılmış veri yeniden
       const { ident, reserve, ...rest } = now;
       expect(reserve, `rezerv listesi ${String(c.id)}`).toEqual([]);
       expect(c.reserve, `eski kayıtta rezerv alanı yok (${String(c.id)})`).toBeUndefined();
-      expect(rest).toEqual(c);
+      // v20 varsayılanı: uzun vadeli borç 0 gelir (sahibin kararı varsa borca yatırılan tutar da 0'dır); eski kayıtta ikisi de yoktur.
+      // Defterler sona eklenen iki kalemle (borç anaparası, çekilen kredi) uzar: 0.
+      const { longDebt, ...fin } = rest.fin as Raw;
+      for (const key of ['ledger', 'prev']) {
+        const list = fin[key] as number[];
+        expect(list.slice(-2), `yeni defter kalemleri ${String(c.id)}`).toEqual([0, 0]);
+        fin[key] = list.slice(0, -2);
+      }
+      expect(longDebt, `uzun vadeli borç ${String(c.id)}`).toBe(0);
+      expect((c.fin as Raw).longDebt, `eski kayıtta uzun vadeli borç alanı yok (${String(c.id)})`).toBeUndefined();
+      const note = (c.fin as Raw).ownerNote as Raw | null;
+      expect({ ...rest, fin }).toEqual(note ? { ...c, fin: { ...(c.fin as Raw), ownerNote: { ...note, repaid: 0 } } } : c);
       expect(ident).toMatchObject({ transfer: expect.any(Number), youth: expect.any(Number), profile: expect.any(Number) });
     }
     // Açık sözlü denetim (yukarıdaki eşitliğin özeti; hata iletisi hangi alanın bozulduğunu söylesin diye).

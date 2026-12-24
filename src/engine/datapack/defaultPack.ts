@@ -862,6 +862,66 @@ export const DEFAULT_PACK: DataPack = {
    "name": "Ansiklopedi kariyer tablosu (en; CC BY-SA 4.0)",
    "kind": "press",
    "url": "https://en.wikipedia.org"
+  },
+  {
+   "id": "borc-1647490",
+   "name": "KAP yıllık finansal rapor",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1647490",
+   "date": "2026-08-10",
+   "ref": "KAP 1647490"
+  },
+  {
+   "id": "borc-1647222",
+   "name": "KAP yıllık finansal rapor",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1647222",
+   "date": "2026-08-10",
+   "ref": "KAP 1647222"
+  },
+  {
+   "id": "borc-1645896",
+   "name": "KAP yıllık finansal rapor",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1645896",
+   "date": "2026-08-07",
+   "ref": "KAP 1645896"
+  },
+  {
+   "id": "borc-1647021",
+   "name": "KAP yıllık finansal rapor",
+   "kind": "kap",
+   "url": "https://kap.org.tr/tr/Bildirim/1647021",
+   "date": "2026-08-10",
+   "ref": "KAP 1647021"
+  },
+  {
+   "id": "borc-de-3437350",
+   "name": "Vikipedi (de): kulüp maddesinin mali tablosu",
+   "kind": "press",
+   "url": "https://de.wikipedia.org/w/index.php?curid=3437350",
+   "date": "2026-12-22"
+  },
+  {
+   "id": "borc-de-47691",
+   "name": "Vikipedi (de): kulüp maddesinin mali tablosu",
+   "kind": "press",
+   "url": "https://de.wikipedia.org/w/index.php?curid=47691",
+   "date": "2026-12-22"
+  },
+  {
+   "id": "borc-fr-2946983",
+   "name": "Vikipedi (fr): kulüp maddesinin mali tablosu",
+   "kind": "press",
+   "url": "https://fr.wikipedia.org/w/index.php?curid=2946983",
+   "date": "2026-12-22"
+  },
+  {
+   "id": "borc-fr-72012",
+   "name": "Vikipedi (fr): kulüp maddesinin mali tablosu",
+   "kind": "press",
+   "url": "https://fr.wikipedia.org/w/index.php?curid=72012",
+   "date": "2026-12-22"
   }
  ],
  "nations": [
@@ -5515,6 +5575,11 @@ export const DEFAULT_PACK: DataPack = {
         },
         "notInSource": 1,
         "unlinked": 0
+       },
+       "debt": {
+        "amount": 503063026,
+        "src": "borc-1647490",
+        "date": "2026-05-31"
        }
       },
       {
@@ -9143,6 +9208,11 @@ export const DEFAULT_PACK: DataPack = {
         },
         "notInSource": 2,
         "unlinked": 4
+       },
+       "debt": {
+        "amount": 450306761,
+        "src": "borc-1647222",
+        "date": "2026-05-31"
        }
       },
       {
@@ -12229,6 +12299,11 @@ export const DEFAULT_PACK: DataPack = {
         },
         "notInSource": 0,
         "unlinked": 0
+       },
+       "debt": {
+        "amount": 433047210,
+        "src": "borc-1645896",
+        "date": "2026-05-31"
        }
       },
       {
@@ -15565,6 +15640,11 @@ export const DEFAULT_PACK: DataPack = {
         },
         "notInSource": 1,
         "unlinked": 0
+       },
+       "debt": {
+        "amount": 214908026,
+        "src": "borc-1647021",
+        "date": "2026-05-31"
        }
       },
       {
@@ -181650,6 +181730,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 24,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 234600000,
+        "src": "borc-de-3437350",
+        "date": "2025-06-30"
        }
       },
       {
@@ -237444,6 +237529,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 30,
         "missing": 0,
         "notInSource": 6
+       },
+       "debt": {
+        "amount": 31300000,
+        "src": "borc-de-47691",
+        "date": "2025-06-30"
        }
       },
       {
@@ -413260,6 +413350,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 26,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 798000000,
+        "src": "borc-fr-2946983",
+        "date": "2026-06-30"
        }
       },
       {
@@ -417233,6 +417328,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 24,
         "missing": 0,
         "notInSource": 1
+       },
+       "debt": {
+        "amount": 494900000,
+        "src": "borc-fr-72012",
+        "date": "2024-06-30"
        }
       },
       {

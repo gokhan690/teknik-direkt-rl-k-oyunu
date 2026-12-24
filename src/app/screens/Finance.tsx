@@ -47,9 +47,16 @@ function Summary({ view }: { view: FinanceView }) {
           tone={view.wageRatio > view.wageRule ? 'text-danger' : ''}
         />
         {view.debt > 0 && <Row label={t('finance.debt')} value={formatMoney(t, view.debt)} tone="text-warn" />}
+        {view.longDebt > 0 && (
+          <>
+            <Row label={t('finance.longDebt')} value={<span data-testid="long-debt">{formatMoney(t, view.longDebt)}</span>} tone="text-warn" />
+            <Row label={t('finance.longMonthly')} value={formatMoney(t, view.longInterest + view.longPrincipal)} />
+            <Row label={t('finance.longYear')} value={formatMoney(t, view.longYear)} />
+          </>
+        )}
         {view.installmentsOwed > 0 && <Row label={t('finance.installmentsOwed')} value={formatMoney(t, view.installmentsOwed)} />}
         {view.installmentsDue > 0 && <Row label={t('finance.installmentsDue')} value={formatMoney(t, view.installmentsDue)} />}
-        {(view.debt > 0 || view.installmentsOwed > 0 || view.installmentsDue > 0) && (
+        {(view.debt > 0 || view.longDebt > 0 || view.installmentsOwed > 0 || view.installmentsDue > 0) && (
           <Row
             label={t('finance.netPosition')}
             value={<span data-testid="net-position">{formatMoney(t, view.netPosition)}</span>}
@@ -113,6 +120,7 @@ function Owner({ view }: { view: FinanceView }) {
           <Row label={t('finance.owner.limits')} value={`${money(note.cap)} / ${money(note.floor)}`} />
           {note.take > 0 && <Row label={t('finance.owner.take')} value={money(-note.take)} tone="text-danger" />}
           {note.kept > 0 && <Row label={t('finance.owner.kept')} value={money(note.kept)} tone="text-good" />}
+          {note.repaid > 0 && <Row label={t('finance.owner.repaid')} value={money(note.repaid)} tone="text-good" />}
           {note.give > 0 && <Row label={t('finance.owner.give')} value={money(note.give)} tone="text-good" />}
           {note.loan > 0 && <Row label={t('finance.owner.loan')} value={money(note.loan)} tone="text-warn" />}
           {note.owed > 0 && <Row label={t('finance.owner.owed')} value={money(note.owed)} />}
@@ -156,12 +164,12 @@ function Ledger({ view }: { view: FinanceView }) {
   const { t } = useTranslation();
   const catalog = useQuery('catalog');
   if (!catalog) return <Loading />;
-  const rows = (from: number, to: number) =>
-    catalog.ledger.slice(from, to).map((key, i) => (
-      <div key={key} className="flex min-h-9 items-center gap-2 border-t border-line px-3 text-[13px]">
-        <span className="min-w-0 flex-1 leading-tight">{t(`ledger.${key}`)}</span>
-        <span className="w-20 shrink-0 text-right tabular-nums">{formatMoney(t, view.ledger[from + i] ?? 0)}</span>
-        <span className="w-20 shrink-0 text-right text-muted tabular-nums">{formatMoney(t, view.prev[from + i] ?? 0)}</span>
+  const rows = (list: readonly number[]) =>
+    list.map((i) => (
+      <div key={i} data-testid={`ledger-${catalog.ledger[i]}`} className="flex min-h-9 items-center gap-2 border-t border-line px-3 text-[13px]">
+        <span className="min-w-0 flex-1 leading-tight">{t(`ledger.${catalog.ledger[i]}`)}</span>
+        <span className="w-20 shrink-0 text-right tabular-nums">{formatMoney(t, view.ledger[i] ?? 0)}</span>
+        <span className="w-20 shrink-0 text-right text-muted tabular-nums">{formatMoney(t, view.prev[i] ?? 0)}</span>
       </div>
     ));
   const total = (label: string, now: number, prev: number) => (
@@ -179,9 +187,9 @@ function Ledger({ view }: { view: FinanceView }) {
           <span className="w-20 shrink-0 text-right">{t('finance.thisSeason')}</span>
           <span className="w-20 shrink-0 text-right">{t('finance.lastSeason')}</span>
         </div>
-        {rows(0, catalog.ledgerIncomeCount)}
+        {rows(catalog.ledgerIn)}
         {total(t('finance.income'), view.income, view.prevIncome)}
-        {rows(catalog.ledgerIncomeCount, catalog.ledger.length)}
+        {rows(catalog.ledgerOut)}
         {total(t('finance.expense'), view.expense, view.prevExpense)}
         {total(t('finance.net'), view.income - view.expense, view.prevIncome - view.prevExpense)}
       </div>
@@ -248,6 +256,25 @@ function Decisions({ view }: { view: FinanceView }) {
           <Row label={t('finance.debtMonthly')} value={formatMoney(t, view.debtInterest + view.debtPrincipal)} />
         </div>
         <p className="mt-2 text-[12px] text-muted">{t('finance.loanHint', { rate: view.debtRate, overdraft: view.overdraftRate })}</p>
+        {view.longDebt > 0 && (
+          <div className="mt-3" data-testid="long-debt-detail">
+            <div className="overflow-hidden rounded-xl border border-line">
+              <Row label={t('finance.longDebt')} value={formatMoney(t, view.longDebt)} />
+              <Row label={t('finance.longInterest')} value={formatMoney(t, view.longInterest)} />
+              <Row label={t('finance.longPrincipal')} value={formatMoney(t, view.longPrincipal)} />
+              {view.longAdded > 0 && <Row label={t('finance.longAdded')} value={formatMoney(t, view.longAdded)} tone="text-danger" />}
+              <Row label={t('finance.longYearInterest')} value={formatMoney(t, view.longYearInterest)} />
+              <Row label={t('finance.longYearPrincipal')} value={formatMoney(t, view.longYearPrincipal)} />
+              <Row label={t('finance.longYear')} value={formatMoney(t, view.longYear)} />
+            </div>
+            <p className="mt-2 text-[12px] text-muted">{t('finance.longHint', { rate: formatNumber(view.longRate), cap: formatNumber(view.longCap) })}</p>
+            {view.longCapped > 0 && (
+              <p className="mt-2 text-[12px] text-warn" data-testid="long-debt-capped">
+                {t('finance.longCapped', { amount: formatMoney(t, view.longCapped), left: formatMoney(t, view.longDebt - view.longCapped) })}
+              </p>
+            )}
+          </div>
+        )}
         <div className="mt-3">
           <MoneyInput label={t('finance.amount')} value={amount} onChange={setAmount} step={step} min={step} testId="loan-amount" />
         </div>
@@ -255,7 +282,7 @@ function Decisions({ view }: { view: FinanceView }) {
           <Button block className="h-12" disabled={view.debt + amount > view.debtLimit} onClick={() => void cmd('takeLoan', { amount })} data-testid="loan-take">
             {t('finance.takeLoan')}
           </Button>
-          <Button block className="h-12" disabled={view.debt <= 0} onClick={() => void cmd('repayLoan', { amount })} data-testid="loan-repay">
+          <Button block className="h-12" disabled={view.debt + view.longDebt <= 0} onClick={() => void cmd('repayLoan', { amount })} data-testid="loan-repay">
             {t('finance.repayLoan')}
           </Button>
         </div>

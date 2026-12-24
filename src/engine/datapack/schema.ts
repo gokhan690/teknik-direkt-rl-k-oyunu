@@ -186,6 +186,14 @@ export interface PackSquadSource {
   unlinked?: number;
 }
 
+/**
+ * Kulübün kariyer başındaki gerçek (uzun vadeli) borcu: tam sayı avro, kaynak kimliği ve mali tablonun dönem tarihi (`date`).
+ * Oyunda banka kredisinden ayrı tutulur (`finance/longDebt.ts`). Üretici: `scripts/borc-isle.mjs`.
+ */
+export interface PackClubDebt extends PackFact {
+  amount: number;
+}
+
 export interface PackCity {
   name: string;
   /** Nüfus (bin kişi); kulüp sayısı ve itibar dağılımını etkiler. */
@@ -504,6 +512,8 @@ export interface PackTeam {
   president?: string;
   /** Kulübün itibarı (1..10000). Verilmezse lig sırasından türetilir. Gelir ve bütçeler bundan doğar. */
   rep?: number;
+  /** Kariyer başındaki gerçek borcu. Verilmezse borçsuz başlar. */
+  debt?: PackClubDebt;
   /** Kadro kaynağı ve kapsamı. */
   squad?: PackSquadSource;
 }
@@ -644,6 +654,8 @@ export interface PackLightTeam {
   colors: [string, string];
   /** Kulübün itibarı (1..10000). */
   rep: number;
+  /** Kariyer başındaki gerçek borcu. Verilmezse borçsuz başlar. */
+  debt?: PackClubDebt;
   /** Adlı kadro (kaynağın okunduğu gün). Verilmezse kadro tamamen üretilir. */
   players?: PackSquadPlayer[];
   /** Kadro kaynağı ve kapsamı. */
@@ -1141,6 +1153,11 @@ function validateSquadSource(q: unknown, path: string): PackSquadSource {
   return squad;
 }
 
+function validateDebt(raw: unknown, path: string): PackClubDebt {
+  if (!isRecord(raw)) fail(path);
+  return { amount: int(raw.amount, `${path}.amount`, 1, 5_000_000_000), ...fact(raw, path) };
+}
+
 function validateTeam(raw: unknown, path: string): PackTeam {
   if (!isRecord(raw)) fail(path);
   if (!Array.isArray(raw.colors) || raw.colors.length !== 2) fail(`${path}.colors`);
@@ -1155,6 +1172,7 @@ function validateTeam(raw: unknown, path: string): PackTeam {
   if (raw.cap !== undefined) team.cap = int(raw.cap, `${path}.cap`, 500, 150000);
   if (raw.president !== undefined) team.president = str(raw.president, `${path}.president`, 40);
   if (raw.rep !== undefined) team.rep = int(raw.rep, `${path}.rep`, 1, 10000);
+  if (raw.debt !== undefined) team.debt = validateDebt(raw.debt, `${path}.debt`);
   if (raw.squad !== undefined) team.squad = validateSquadSource(raw.squad, `${path}.squad`);
   return team;
 }
@@ -1360,6 +1378,7 @@ function validateNation(raw: unknown, path: string): PackNation {
           rep: int(t.rep, `${p}.rep`, 1, 10000),
         };
         if (t.players !== undefined) team.players = list(t.players, `${p}.players`, 0, PACK_SQUAD_MAX, validatePlayer);
+        if (t.debt !== undefined) team.debt = validateDebt(t.debt, `${p}.debt`);
         if (t.squad !== undefined) team.squad = validateSquadSource(t.squad, `${p}.squad`);
         return team;
       }),
@@ -1488,6 +1507,11 @@ export function validatePack(raw: unknown): DataPack {
       if (p.move?.from === name) fail(`nations.${nation.code}.teams.${name}.${p.first} ${p.last}.move`);
     }
     if (squad && !known.has(squad.src)) fail(`nations.${nation.code}.teams.${name}.squad`);
+  }
+  for (const nation of nations) {
+    for (const team of [...nation.leagues.flatMap((l) => l.teams ?? []), ...(nation.light?.teams ?? [])]) {
+      if (team.debt && !known.has(team.debt.src)) fail(`nations.${nation.code}.teams.${team.name}.debt`);
+    }
   }
   // Ansiklopedi madde numarası bir kişiyi gösterir: aynı numara iki kayıtta geçemez (bir oyuncu iki kulüpte olamaz).
   const wikis = new Set<number>();

@@ -5,6 +5,7 @@ import { EngineError } from '../model/errors';
 import type { Club, GameState } from '../model/state';
 import { canUpgrade, isRunning, PROJECT_KINDS, startProject, upgradeCost } from './facilities';
 import { debtLimit, expectedIncome } from './finance';
+import { earn, L, spend } from './ledger';
 
 const F = BALANCE.finance;
 
@@ -40,16 +41,19 @@ export function takeLoan(state: GameState, value: number): void {
   const amount = amountOf(value);
   if (club.fin.debt + amount > debtLimit(state, club)) bad('debtLimit');
   club.fin.debt += amount;
-  club.fin.balance += amount;
+  earn(club, L.loan, amount);
 }
 
+/** Erken ödeme: önce (faizi yüksek olan) banka kredisi, artanı uzun vadeli borç azalır. */
 export function repayLoan(state: GameState, value: number): void {
   const club = userClub(state);
-  const amount = Math.min(amountOf(value), club.fin.debt);
+  const amount = Math.min(amountOf(value), club.fin.debt + club.fin.longDebt);
   if (amount <= 0) bad('noDebt');
   if (amount > club.fin.balance) bad('cash');
-  club.fin.debt -= amount;
-  club.fin.balance -= amount;
+  const loan = Math.min(amount, club.fin.debt);
+  club.fin.debt -= loan;
+  club.fin.longDebt -= amount - loan;
+  spend(club, L.principal, amount);
 }
 
 /** Tesis yatırımı başlatır (0 antrenman, 1 altyapı, 2 stadyum). Bedel kasadan peşin ödenir. */

@@ -2,7 +2,7 @@
 
 import { BALANCE } from '../balance';
 import { continentalCupOf, euroListOpen } from '../comp/cup';
-import { LEDGER_INCOME_COUNT, LEDGER_KEYS } from '../finance/ledger';
+import { isIncome, LEDGER_KEYS } from '../finance/ledger';
 import { COACH, ENTRY, EV, OUTCOME, SHOT } from '../match/types';
 import { ATTR_GROUPS, ATTR_KEYS, DISPLAY_INJURY, HIDDEN_KEYS, POS_COUNT, POS_KEYS, POS_LINE, POS_NATURAL } from '../model/attrs';
 import { HABIT_KEYS } from '../model/habits';
@@ -51,7 +51,9 @@ export interface CatalogView {
   rolesByPos: number[][];
   injuries: string[];
   ledger: string[];
-  ledgerIncomeCount: number;
+  /** Gelir ve gider kalemlerinin `ledger` içindeki sıraları (gösterim sırasıyla). */
+  ledgerIn: number[];
+  ledgerOut: number[];
   /** Maç olayı türlerinin adları (EV sayısı → ad) ve şut türleri (SHOT sayısı → ad). */
   events: string[];
   shots: string[];
@@ -93,7 +95,8 @@ export function catalogView(): CatalogView {
     rolesByPos: ROLES_BY_POS.map((list) => [...list]),
     injuries: INJURIES.map((i) => i.key),
     ledger: [...LEDGER_KEYS],
-    ledgerIncomeCount: LEDGER_INCOME_COUNT,
+    ledgerIn: LEDGER_KEYS.map((_, i) => i).filter(isIncome),
+    ledgerOut: LEDGER_KEYS.map((_, i) => i).filter((i) => !isIncome(i)),
     events: namesByIndex(EV),
     shots: namesByIndex(SHOT),
     entries: namesByIndex(ENTRY),

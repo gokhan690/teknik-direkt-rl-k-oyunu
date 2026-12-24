@@ -13,6 +13,7 @@ import { findPlayer as findPlayer_i } from '../world/lookup';
 import { packNation as packNation_i } from '../world/pack';
 import { aiInvest as aiInvest_i, upkeep as upkeep_i } from './facilities';
 import { annualIncome as annualIncome_i } from './income';
+import { longDebtDue as longDebtDue_i, longDebtLoad as longDebtLoad_i } from './longDebt';
 import { relegatedNow as relegatedNow_i, settleOwner as settleOwner_i } from './owner';
 import { agentFee as agentFee_i } from '../transfer/contract';
 import { installmentTotals as installmentTotals_i } from '../transfer/deal';
@@ -32,6 +33,8 @@ const aiInvest = aiInvest_i;
 const upkeep = upkeep_i;
 const annualIncome = annualIncome_i;
 const settleOwner = settleOwner_i;
+const longDebtDue = longDebtDue_i;
+const longDebtLoad = longDebtLoad_i;
 const relegatedNow = relegatedNow_i;
 const agentFee = agentFee_i;
 const installmentTotals = installmentTotals_i;
@@ -88,8 +91,13 @@ export function agentBill(state: GameState, club: Club): number {
   return sum;
 }
 
+/**
+ * Kredi sınırı: beklenen gelirin payı. Banka, uzun vadeli borcun yıllık ödemesi düşüldükten sonra kalan gelire borç verir:
+ * geliri önceden bağlanmış kulübün kredi odası o ölçüde daralır (ödeme gelirle sınırlı olduğu için hiç sıfırlanmaz).
+ */
 export function debtLimit(state: GameState, club: Club): number {
-  return roundMoney(expectedIncome(state, club) * F.debtLimit);
+  const e = expectedIncome(state, club);
+  return roundMoney((e - longDebtLoad(club.fin.longDebt, e)) * F.debtLimit);
 }
 
 /** Kredinin bu ayki faizi ve zorunlu anapara ödemesi. */
@@ -140,8 +148,14 @@ export function monthlyFinance(state: GameState): void {
       if (agents > 0) spend(club, L.agent, Math.round((agents * 52) / 12));
       const due = debtPayment(state, club);
       if (due.interest > 0) spend(club, L.interest, due.interest);
+      if (due.principal > 0) spend(club, L.principal, due.principal);
       club.fin.debt -= due.principal;
-      club.fin.balance -= due.principal;
+      if (club.fin.longDebt > 0) {
+        const long = longDebtDue(club.fin.longDebt, e);
+        if (long.interest > 0) spend(club, L.interest, long.interest);
+        if (long.principal > 0) spend(club, L.principal, long.principal);
+        club.fin.longDebt += long.added - long.principal;
+      }
       if (club.fin.balance < 0) spend(club, L.interest, Math.round((-club.fin.balance * F.overdraftRate) / 12));
     }
   }
@@ -284,9 +298,13 @@ export function setBudgets(state: GameState, club: Club, fullSeason = false): vo
   const bill = wageBill(state, club);
   const cut = (fin.warned ? F.wageRulePenalty : 1) * F.stressBudget[fin.stress]!;
   const owed = installmentTotals(state, club.id).owed;
-  const cash = fin.balance - owed;
+  // Uzun vadeli borcun önümüzdeki yılki ödemesi (faiz + anapara) sabit giderdir: transfer bütçesinde hem kasadan (taksitler
+  // gibi ayrılmış para) hem gelir payından, maaş bütçesinde işletme ve bakım gideriyle birlikte gelirden düşer. Borçsuz
+  // kulüpte 0'dır.
+  const load = longDebtLoad(fin.longDebt, e);
+  const cash = fin.balance - owed - load;
   // Taksitin alındığı sezon bütçesinden düşülmeyen payı (bkz. transfer/deal.ts budgetCost) gelecek bütçelerden düşer.
-  const cap = plan * F.transferBudgetIncome + fin.reinvest * F.reinvestShare - owed * (1 - BALANCE.transfer.laterBudgetShare);
+  const cap = plan * F.transferBudgetIncome - load + fin.reinvest * F.reinvestShare - owed * (1 - BALANCE.transfer.laterBudgetShare);
   fin.transferBudget = Math.max(0, roundMoney(Math.min(cash * F.transferBudgetCash, cap) * cut));
   // Kasasında birikmiş parası olan kulüp bunun bir kısmını maaşa ayırır: alt sıradaki kulüpler parayı
   // biriktirmek yerine kadroya yatırır, lig içi güç farkı açılmaz.
@@ -297,7 +315,7 @@ export function setBudgets(state: GameState, club: Club, fullSeason = false): vo
   // gelirin %75'ini kazanan büyük kulüp) eksik geliri sezon boyu hesaba katmadan bütçe kuruyordu. Ayrıca bütçe, sabit
   // giderler (işletme + tesis bakımı, beklenen gelire bağlı) düşüldükten sonra kalan payın `wageHeadroom` katını aşamaz:
   // eskiden maaş bütçesi (gelirin ~%68'i) işletme giderleriyle (~%28) birlikte geliri tek başına aşabiliyordu.
-  const headroom = (Math.max(0, plan - e * F.operationsShare - upkeep(club, e)) + fin.prevEuro * F.euroWageShare) * F.wageHeadroom;
+  const headroom = (Math.max(0, plan - e * F.operationsShare - upkeep(club, e) - load) + fin.prevEuro * F.euroWageShare) * F.wageHeadroom;
   const target = Math.min((plan * F.wageBudgetShare + reserve + fin.prevEuro * F.euroWageShare) / 52, headroom / 52);
   // V4.1 / P1c: sürdürülebilir payın üstündeki kulübün bütçesi bugünkü yükte kalmaz, her sezon `wageGlide` payına iner
   // (yenilemeler ve alımlar bütçeye sığmalıdır, yük kendiliğinden düşer); altındaki kulüpte yük tabanı eskisi gibi.

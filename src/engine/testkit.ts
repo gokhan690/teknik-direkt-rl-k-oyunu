@@ -1,14 +1,31 @@
 /** Testler için ortak yardımcılar (yalnızca *.test.ts dosyaları kullanır). */
 
+import { BALANCE } from './balance';
 import { takeJob } from './career/jobs';
 import type { DataPack } from './datapack/schema';
+import { expectedIncome } from './finance/finance';
 import type { GameState } from './model/state';
+import { roundMoney } from './player/value';
 import { advance, type StopReason } from './sim/advance';
 import { createGame } from './sim/newGame';
 import { acknowledgeSeasonEnd, finishUserMatch } from './sim/userMatch';
 
 export function newGame(seed = 'test', clubId = 0): GameState {
   return createGame({ seed, managerName: 'Test Menajer', clubId });
+}
+
+/**
+ * Bütün kulüpleri borçsuz başlayan oyun: kredi, sahip ve bütçe kurallarını tek başına sınayan testler içindir. Paketteki gerçek
+ * borçlar (`PackTeam.debt`) silinmiş paketle kurulan dünyanın aynısıdır (`finance/longDebt.test.ts` bunu denetler).
+ */
+export function newDebtFreeGame(seed = 'test', clubId = 0): GameState {
+  const state = newGame(seed, clubId);
+  for (const club of state.clubs) {
+    if (club.fin.longDebt === 0) continue;
+    club.fin.longDebt = 0;
+    club.fin.transferBudget = roundMoney(expectedIncome(state, club) * BALANCE.finance.transferBudgetShare);
+  }
+  return state;
 }
 
 /** Çok ülkeli oyun: `nations` yüklenir, `active` olanlar tam motorla oynanır (kulüp kimliği bütün paketteki sıradır). */
@@ -58,13 +75,14 @@ export function findSeed(prefix: string, ok: (seed: string) => boolean, tries = 
 }
 
 /**
- * Paketin kaynağa bağlı bütün kayıtlarını çıkarır (kadro kaynağı, doğrulanmış alanlar, sözleşme, geliş, kiralık, ayrılış,
+ * Paketin kaynağa bağlı bütün kayıtlarını çıkarır (kadro kaynağı, kulüp borcu, doğrulanmış alanlar, sözleşme, geliş, kiralık, ayrılış,
  * eşleştirme ve ansiklopedi biyografisi): kendi kaynaklarını tanımlayan testler yalnız kendi kayıtlarını ölçer.
  */
 export function stripSourced(pack: DataPack): void {
   for (const nation of pack.nations) {
     for (const team of [...nation.leagues.flatMap((l) => l.teams ?? []), ...(nation.light?.teams ?? [])]) {
       delete team.squad;
+      delete team.debt;
       for (const p of team.players ?? []) {
         for (const k of ['facts', 'deal', 'link', 'move', 'loan', 'left', 'bio', 'wiki', 'no', 'since', 'car', 'intl', 'nat2', 'press', 'seasons', 'sl', 'ct'] as const) delete p[k];
         // Kaynağa bağlı profil (istatistik ya da kaynakta yazılı oyun tarzı) da kaynaklı kayıttır; editör profili kalır.

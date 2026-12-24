@@ -1,0 +1,22 @@
+{
+ "kaynaklar": [
+  {"id": "borc-1647490", "name": "KAP yıllık finansal rapor", "kind": "kap", "url": "https://kap.org.tr/tr/Bildirim/1647490", "date": "2026-08-10", "ref": "KAP 1647490"},
+  {"id": "borc-1647222", "name": "KAP yıllık finansal rapor", "kind": "kap", "url": "https://kap.org.tr/tr/Bildirim/1647222", "date": "2026-08-10", "ref": "KAP 1647222"},
+  {"id": "borc-1645896", "name": "KAP yıllık finansal rapor", "kind": "kap", "url": "https://kap.org.tr/tr/Bildirim/1645896", "date": "2026-08-07", "ref": "KAP 1645896"},
+  {"id": "borc-1647021", "name": "KAP yıllık finansal rapor", "kind": "kap", "url": "https://kap.org.tr/tr/Bildirim/1647021", "date": "2026-08-10", "ref": "KAP 1647021"},
+  {"id": "borc-de-3437350", "name": "Vikipedi (de): kulüp maddesinin mali tablosu", "kind": "press", "url": "https://de.wikipedia.org/w/index.php?curid=3437350", "date": "2026-12-22"},
+  {"id": "borc-de-47691", "name": "Vikipedi (de): kulüp maddesinin mali tablosu", "kind": "press", "url": "https://de.wikipedia.org/w/index.php?curid=47691", "date": "2026-12-22"},
+  {"id": "borc-fr-2946983", "name": "Vikipedi (fr): kulüp maddesinin mali tablosu", "kind": "press", "url": "https://fr.wikipedia.org/w/index.php?curid=2946983", "date": "2026-12-22"},
+  {"id": "borc-fr-72012", "name": "Vikipedi (fr): kulüp maddesinin mali tablosu", "kind": "press", "url": "https://fr.wikipedia.org/w/index.php?curid=72012", "date": "2026-12-22"}
+ ],
+ "kulupler": [
+  {"kulup": "TUR/L1/0", "kisa": "Galatasaroy", "avro": 503063026, "tutar": 26723915306, "birim": "TRY", "kur": 53.1224, "donem": "2026-05-31", "tanim": "toplam-yukumluluk", "kaynak": "borc-1647490"},
+  {"kulup": "TUR/L1/1", "kisa": "Fenerbahça", "avro": 450306761, "tutar": 23921375900, "birim": "TRY", "kur": 53.1224, "donem": "2026-05-31", "tanim": "toplam-yukumluluk", "kaynak": "borc-1647222"},
+  {"kulup": "TUR/L1/2", "kisa": "Beşiktaç", "avro": 433047210, "tutar": 23004507121, "birim": "TRY", "kur": 53.1224, "donem": "2026-05-31", "tanim": "toplam-yukumluluk", "kaynak": "borc-1645896"},
+  {"kulup": "TUR/L1/3", "kisa": "Trabzanspor", "avro": 214908026, "tutar": 11416430137, "birim": "TRY", "kur": 53.1224, "donem": "2026-05-31", "tanim": "toplam-yukumluluk", "kaynak": "borc-1647021"},
+  {"kulup": "GER/L1/0", "kisa": "Bayren M.", "avro": 234600000, "tutar": 234600000, "donem": "2025-06-30", "tanim": "toplam-yukumluluk", "kaynak": "borc-de-3437350"},
+  {"kulup": "GER/L2/9", "kisa": "Nürnberk", "avro": 31300000, "tutar": 31300000, "donem": "2025-06-30", "tanim": "toplam-yukumluluk", "kaynak": "borc-de-47691"},
+  {"kulup": "FRA/L1/1", "kisa": "Lyonn", "avro": 798000000, "tutar": 798000000, "donem": "2026-06-30", "tanim": "toplam-yukumluluk", "kaynak": "borc-fr-2946983"},
+  {"kulup": "FRA/L1/3", "kisa": "Marseile", "avro": 494900000, "tutar": 494900000, "donem": "2024-06-30", "tanim": "toplam-yukumluluk", "kaynak": "borc-fr-72012"}
+ ]
+}

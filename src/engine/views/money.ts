@@ -3,6 +3,7 @@
 import { medicalOf, medicalPasses } from '../transfer/medical';
 import { BALANCE } from '../balance';
 import { debtLimit, debtPayment, expectedIncome, wageBill, wageRatio } from '../finance/finance';
+import { longDebtCapped, longDebtDue, longDebtYear } from '../finance/longDebt';
 import { seatPrice } from '../finance/tickets';
 import { sellNeeded } from '../finance/owner';
 import { ledgerExpense, ledgerIncome } from '../finance/ledger';
@@ -290,7 +291,7 @@ export interface FinanceView {
   /** Sonraki satış payları: bu sezon alınan ve ödenen, süren maddeler (bizim alacaklarımız ve borçlu olduklarımız). */
   sellOn: SellOnLedgerView;
   /**
-   * Net konum: kasa − kredi borcu − ödenecek taksitler + alınacak taksitler. Mali denge kasanın tek başına
+   * Net konum: kasa − kredi borcu − uzun vadeli borç − ödenecek taksitler + alınacak taksitler. Mali denge kasanın tek başına
    * bugünkü (ya da sezon başındaki) tutarından değil bundan okunur; sahibin kararı da taksitleri hesaba katar.
    */
   netPosition: number;
@@ -308,6 +309,21 @@ export interface FinanceView {
   debtInterest: number;
   debtPrincipal: number;
   debtRate: number;
+  /**
+   * Uzun vadeli (yapılandırılmış) borç: kalan tutar, bu ayın faizi ve anaparası, ödeme gelir sınırına takıldığı için borca
+   * eklenen faiz, önümüzdeki on iki ayın toplam ödemesi (faizi ve anaparası ayrıca), yıllık faiz (%) ve yıllık ödemenin gelire oranla üst sınırı (%).
+   * `longCapped`: ödeme gelir sınırındaysa azalmaya başlayacağı borç tutarı, değilse 0.
+   */
+  longDebt: number;
+  longInterest: number;
+  longPrincipal: number;
+  longAdded: number;
+  longYear: number;
+  longYearInterest: number;
+  longYearPrincipal: number;
+  longRate: number;
+  longCap: number;
+  longCapped: number;
   overdraftRate: number;
   /** Aylık kapanışlar, eskiden yeniye. */
   months: { date: DateView; balance: number; income: number; expense: number }[];
@@ -335,6 +351,8 @@ export function financeView(state: GameState): FinanceView {
   const installments = installmentTotals(state, club.id);
   const expected = expectedIncome(state, club);
   const due = debtPayment(state, club);
+  const long = longDebtDue(fin.longDebt, expected);
+  const year = longDebtYear(fin.longDebt, expected);
   return {
     balance: fin.balance,
     transferBudget: fin.transferBudget,
@@ -350,7 +368,7 @@ export function financeView(state: GameState): FinanceView {
     installmentsOwed: installments.owed,
     installmentsDue: installments.due,
     sellOn: sellOnLedger(state),
-    netPosition: Math.round(fin.balance - fin.debt - installments.owed + installments.due),
+    netPosition: Math.round(fin.balance - fin.debt - fin.longDebt - installments.owed + installments.due),
     ticket: fin.ticket,
     ticketPrices: F.ticketPrice.map((_, level) => Math.round(seatPrice(state, { ...club, fin: { ...fin, ticket: level } }, expected))),
     seasonTickets: fin.seasonTickets,
@@ -362,6 +380,17 @@ export function financeView(state: GameState): FinanceView {
     debtInterest: due.interest,
     debtPrincipal: due.principal,
     debtRate: Math.round(F.debtRate * 100),
+    longDebt: fin.longDebt,
+    longInterest: long.interest,
+    longPrincipal: long.principal,
+    longAdded: long.added,
+    longYear: year.interest + year.principal,
+    longYearInterest: year.interest,
+    longYearPrincipal: year.principal,
+    // Faiz yarım puanlı olabilir: bir ondalıkla.
+    longRate: Math.round(F.longDebtRate * 1000) / 10,
+    longCap: Math.round(F.longDebtCap * 1000) / 10,
+    longCapped: longDebtCapped(fin.longDebt, expected),
     overdraftRate: Math.round(F.overdraftRate * 100),
     // Kapanış ay başında yazılır; gösterilen tarih kapanan dönemin son günüdür.
     months: fin.months.map((m) => ({ date: dateView(m.day - 1), balance: m.balance, income: m.income, expense: m.expense })),

@@ -77,6 +77,8 @@ export interface ClubChoice {
   /** İtibar 1..10000. */
   rep: number;
   balance: number;
+  /** Kulübün uzun vadeli borcu; yoksa 0. */
+  longDebt: number;
   stadium: number;
   /** Ülke (paket indeksi), kodu ve adı. */
   nation: number;
@@ -238,7 +240,7 @@ export function previewClubs(rawSeed: string, rawPack?: unknown): ClubChoice[] {
     const comp = world.comps[club.comp]!;
     return {
       id: club.id, name: club.name, city: club.city, colors: [...club.colors], comp: comp.id, compName: comp.name,
-      tier: comp.tier, rep: club.rep, balance: club.fin.balance, stadium: club.stadium,
+      tier: comp.tier, rep: club.rep, balance: club.fin.balance, longDebt: club.fin.longDebt, stadium: club.stadium,
       nation: club.nation, nationCode: world.nations[club.nation]!.code, nationName: world.nations[club.nation]!.name,
     };
   });

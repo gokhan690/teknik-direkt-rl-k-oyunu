@@ -590,6 +590,8 @@ export interface ClubFinance {
   sponsorOffers: Sponsor[];
   /** Banka kredisi anaparası. */
   debt: Money;
+  /** Uzun vadeli (yapılandırılmış) borç: kariyer başında paketten gelir, yoksa 0 (bkz. `finance/longDebt.ts`). */
+  longDebt: Money;
   /** Aylık kapanışlar, eskiden yeniye (en çok 24). */
   months: MonthLine[];
   /** Maaş/gelir kuralını geçen sezon aştı: bu sezon transfer bütçesi kısılır. */
@@ -623,6 +625,8 @@ export interface OwnerNote {
   floor: Money;
   take: Money;
   kept: Money;
+  /** Tavanın üstündeki paradan sahibin çekmeyip kulübün uzun vadeli borcuna yatırdığı kısım. */
+  repaid: Money;
   give: Money;
   loan: Money;
   /** Sezonun satış ve alım toplamı, kıta kupası geliri. */

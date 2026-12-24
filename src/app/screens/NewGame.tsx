@@ -384,6 +384,11 @@ export function NewGame() {
                         <span className="block truncate text-[12px] text-muted">
                           {t('newGame.clubMeta', { city: club.city, stadium: formatNumber(club.stadium), balance: formatMoney(t, club.balance) })}
                         </span>
+                        {club.longDebt > 0 && (
+                          <span className="block truncate text-[12px] text-warn" data-testid="club-choice-debt">
+                            {t('newGame.clubDebt', { amount: formatMoney(t, club.longDebt) })}
+                          </span>
+                        )}
                       </span>
                       <Stars half={Math.max(1, Math.min(10, Math.round(club.rep / 1000)))} />
                     </button>

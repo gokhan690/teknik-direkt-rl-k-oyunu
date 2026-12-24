@@ -27,7 +27,7 @@ import { rateOf, wageSteps } from '../world/dealCost';
 import { playerDataOf } from '../world/packData';
 
 export const SAVE_FORMAT = 'tdsave';
-export const SCHEMA_VERSION = 19;
+export const SCHEMA_VERSION = 20;
 /** Açılabilen en eski şema sürümü. Daha eskisi `save.tooOld` ile reddedilir (v1 = Faz 0 iskeleti). */
 export const MIN_SUPPORTED_VERSION = 2;
 
@@ -972,7 +972,28 @@ function pressDeskV19(sim: Raw): Raw {
   };
 }
 
-export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14, v14to15, v15to16, v16to17, v17to18, v18to19];
+/**
+ * v19 → v20: kulübün uzun vadeli borcu (`fin.longDebt`) ve sahibin son kararındaki borca yatırılan tutar (`ownerNote.repaid`).
+ * Eski kariyerde ikisi de 0'dır: paketteki gerçek borç yalnız yeni kariyerin başında yüklenir, süren kariyere yazılmaz.
+ * Defterler iki kalem uzar (borç anaparası, çekilen kredi): geçmiş ödemeler bilinmediği için 0 gelir, var olan tutarlar kalır.
+ */
+function v19to20(chunks: SaveChunks): SaveChunks {
+  const pad = (ledger: unknown): number[] => {
+    const list = [...(ledger as number[])];
+    while (list.length < 16) list.push(0);
+    return list;
+  };
+  return {
+    ...chunks,
+    clubs: (chunks.clubs as Raw[]).map((c) => {
+      const fin = c.fin as Raw;
+      const note = fin.ownerNote;
+      return { ...c, fin: { ...fin, ledger: pad(fin.ledger), prev: pad(fin.prev), longDebt: 0, ownerNote: isRecord(note) ? { ...note, repaid: 0 } : note } };
+    }),
+  };
+}
+
+export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14, v14to15, v15to16, v16to17, v17to18, v18to19, v19to20];
 
 function deepCopy<T>(value: T): T {
   return canonicalParse(canonicalStringify(value)) as T;

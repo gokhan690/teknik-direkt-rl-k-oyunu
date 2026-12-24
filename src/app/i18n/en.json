@@ -47,6 +47,7 @@
     "pickClub": "Choose your club",
     "pickHint": "Stars show a club's reputation. A strong club means higher expectations; a weak one means more work.",
     "clubMeta": "Capacity {{stadium}} · {{balance}}",
+    "clubDebt": "Long-term debt {{amount}}",
     "start": "Start game",
     "nameRequired": "Enter a manager name.",
     "seedRequired": "Enter a seed or generate a random one.",
@@ -1462,6 +1463,7 @@
     "noManager": "Vacant",
     "ground": "Stadium",
     "president": "Chairman",
+    "longDebt": "Long-term debt",
     "transferIdent": "Transfer approach",
     "youthIdent": "Academy",
     "ident": {
@@ -1615,6 +1617,7 @@
       "limits": "Owner's ceiling / floor",
       "take": "Withdrawn by the owner",
       "kept": "Transfer profit left in the club",
+      "repaid": "Paid into the long-term debt",
       "give": "Put in by the owner",
       "loan": "Turned into a loan",
       "owed": "Instalments owed on decision day",
@@ -1632,7 +1635,8 @@
         "8": "Crisis: raising money from sales is required this season.",
         "9": "Cash is within the owner's limits; no action taken.",
         "10": "The decision did not look at cash alone: instalments owed were deducted from the surplus that could be withdrawn, and the deficit and financial health counted instalments still due.",
-        "11": "Regular income does not cover wages, operations, facility upkeep and interest; if the deficit continues the cash goes negative: budgets were tightened in advance."
+        "11": "Regular income does not cover wages, operations, facility upkeep and interest; if the deficit continues the cash goes negative: budgets were tightened in advance.",
+        "12": "Cash was above the owner's ceiling; the surplus went into the long-term debt first."
       }
     },
     "warned": "The wage/income limit was exceeded last season: this season's transfer budget has been halved.",
@@ -1655,7 +1659,17 @@
     "loanHint": "Annual interest {{rate}}%; the principal is repaid automatically each month. If the balance goes negative, {{overdraft}}% interest is charged.",
     "amount": "Amount",
     "takeLoan": "Take out loan",
-    "repayLoan": "Repay debt"
+    "repayLoan": "Repay debt",
+    "longDebt": "Long-term debt",
+    "longMonthly": "This month's debt payment (interest + principal)",
+    "longYear": "Debt payments over the next 12 months",
+    "longYearInterest": "Interest due in 12 months",
+    "longYearPrincipal": "Principal due in 12 months",
+    "longInterest": "This month's interest",
+    "longPrincipal": "This month's principal",
+    "longAdded": "Interest added to the debt",
+    "longHint": "Annual interest {{rate}}%; the payment leaves the balance automatically each month and tightens the budgets. Yearly payments cannot exceed {{cap}}% of expected income. “Repay debt” reduces the bank loan first, then this debt.",
+    "longCapped": "Payments are at their ceiling: the monthly payment will not fall until the debt drops below {{amount}}. Paying early shrinks the debt but does not free up the budgets until then; that takes another {{left}}."
   },
   "ledger": {
     "tickets": "Tickets",
@@ -1671,7 +1685,9 @@
     "signing": "Signing-on and severance",
     "otherOut": "Other costs",
     "interest": "Interest",
-    "agent": "Agent fees"
+    "agent": "Agent fees",
+    "principal": "Debt principal",
+    "loan": "Loans taken out"
   },
   "match": {
     "preHint": "Before kick-off you can review your first XI and tactics. Quick result plays the match without commentary.",
@@ -2345,6 +2361,18 @@
       "title": "The owner stepped in on the club's cash",
       "body": "At the end of the season the owner withdrew {{take}} of surplus cash. Last season's net transfer profit of {{kept}} stayed in the club and was added to this season's transfer budget."
     },
+    "ownerDrew": {
+      "title": "The owner stepped in on the club's cash",
+      "body": "At the end of the season the owner withdrew {{take}} of surplus cash."
+    },
+    "ownerKept": {
+      "title": "Transfer profit stayed in the club",
+      "body": "Last season's net transfer profit of {{kept}} stayed in the club and was added to this season's transfer budget."
+    },
+    "ownerRepaid": {
+      "title": "Owner paid into the debt",
+      "body": "The owner paid {{amount}} of the surplus cash into the long-term debt. The debt is smaller by that amount."
+    },
     "ownerCovered": {
       "title": "The owner covered the deficit",
       "body": "The club's cash went negative. The owner put in {{give}} and {{loan}} was turned into a loan. Details at Club › Finance."
@@ -2674,7 +2702,7 @@
       "noSponsorOffer": "There is no sponsorship offer to choose.",
       "amount": "Invalid amount.",
       "debtLimit": "This would exceed the credit limit.",
-      "noDebt": "There is no loan debt to repay.",
+      "noDebt": "There is no debt to repay.",
       "cash": "There is not enough money in the bank for this.",
       "projectKind": "Invalid facility type.",
       "projectRunning": "This facility already has a project under way.",

@@ -320,6 +320,8 @@ export interface ClubView {
   squadSize: number;
   avgAge: number;
   squadValue: number;
+  /** Kulübün uzun vadeli borcu; yoksa 0. */
+  longDebt: number;
   training: number;
   youth: number;
   /**
@@ -404,6 +406,7 @@ export function clubView(state: GameState, clubId?: number): ClubView {
     squadSize: squad.length,
     avgAge: squad.length === 0 ? 0 : Math.round((squad.reduce((s, p) => s + ageOn(p.birth, state.today), 0) / squad.length) * 10) / 10,
     squadValue: squad.reduce((s, p) => s + p.value, 0),
+    longDebt: club.fin.longDebt,
     training: club.training,
     youth: club.youth,
     ident: { ...identOf(club) },
