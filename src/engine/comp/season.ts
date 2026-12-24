@@ -35,7 +35,7 @@ import { withRelClause as withRelClause_i } from '../transfer/relClause';
 import { dropClauses as dropClauses_i } from '../transfer/deal';
 import { aiPotential as aiPotential_i, aiUpside as aiUpside_i } from '../transfer/insight';
 import { wageAtClub as wageAtClub_i } from '../transfer/wages';
-import { completePreContract as completePreContract_i, detachFromClub as detachFromClub_i, fullName as fullName_i, hasForeignRoom as hasForeignRoom_i, releasePlayer as releasePlayer_i, returnLoans as returnLoans_i } from '../transfer/market';
+import { completePreContract as completePreContract_i, detachFromClub as detachFromClub_i, dropPre, fullName as fullName_i, hasForeignRoom as hasForeignRoom_i, releasePlayer as releasePlayer_i, returnLoans as returnLoans_i } from '../transfer/market';
 import { addPlayer as addPlayer_i, removePlayers as removePlayers_i, squadOf as squadOf_i } from '../world/lookup';
 import { pickName as pickName_i } from '../world/names';
 import { packNation as packNation_i, packOf as packOf_i } from '../world/pack';
@@ -48,6 +48,7 @@ import { doubleRoundRobin as doubleRoundRobin_i, lightRoundRobin as lightRoundRo
 import { scheduleFriendlies } from './friendlies';
 import { createTable as createTable_i } from './table';
 import { applyCeilings as applyCeilings_i, driftIdentities as driftIdentities_i, noteSeasonTrade as noteSeasonTrade_i } from '../transfer/economy';
+import { runSeasonMoves } from '../transfer/planned';
 import { aiRenewal } from '../transfer/renewal';
 import { yearsFor } from '../transfer/policy';
 import { squadLevel } from '../transfer/outgrow';
@@ -386,7 +387,8 @@ function closePlayerSeason(state: GameState, endedSeason: number): void {
   }
 }
 
-function retirePlayers(state: GameState, rng: Rng): void {
+/** `joined`: bugün anlaşmayla yeni kulübüne geçenler; anlaşma iki tarafı da bağlar, o gün futbolu bırakmazlar (çekiliş yine yapılır). */
+function retirePlayers(state: GameState, rng: Rng, joined: ReadonlySet<number>): void {
   const gone = new Set<number>();
   const user = state.user.clubId;
   for (const p of state.players) {
@@ -395,7 +397,8 @@ function retirePlayers(state: GameState, rng: Rng): void {
     let leave = rng.float() < retirementChance(age, keeper);
     // Uzun süre kulüp bulamayan oyuncu futbolu bırakır (havuz sınırsız büyümesin).
     if (!leave && p.clubId === null && state.today - p.joined > FREE_AGENT_DAYS) leave = true;
-    if (!leave) continue;
+    if (!leave || joined.has(p.id)) continue;
+    dropPre(state, p, 3);
     if (p.clubId !== null) {
       if (p.clubId === user) addInboxItem(state, 'inbox.retired', { player: fullName(p), age });
       state.transfers.history.push({ day: state.today, player: p.id, name: fullName(p), from: p.clubId, to: null, fee: 0, kind: 'retire' });
@@ -553,8 +556,8 @@ export function ensureSquad(state: GameState, club: Club, rng: Rng): number {
   return added;
 }
 
-/** YZ kulübü kalabalık kadrosunu toplar: en az işe yarayanlar serbest bırakılır. */
-function trimSquad(state: GameState, club: Club): void {
+/** YZ kulübü kalabalık kadrosunu toplar: en az işe yarayanlar serbest bırakılır (bugün anlaşmayla gelen `joined` oyuncu değil). */
+function trimSquad(state: GameState, club: Club, joined: ReadonlySet<number>): void {
   const limit = T.squadMax - 2;
   for (let guard = 0; guard < 20; guard++) {
     const squad = squadOf(state, club);
@@ -563,7 +566,7 @@ function trimSquad(state: GameState, club: Club): void {
     let target: Player | null = null;
     let worst = 1e9;
     for (const p of squad) {
-      if (counts[groupOf(p)]! <= GROUP_MIN[groupOf(p)]!) continue;
+      if (counts[groupOf(p)]! <= GROUP_MIN[groupOf(p)]! || joined.has(p.id)) continue;
       const age = ageOn(p.birth, state.today);
       // Gelecek vadeden genç korunur.
       const keep = p.ca + (age <= 21 ? Math.min(25, (aiPotential(state, club, p) - p.ca) * 0.6) : 0) - (age >= 32 ? (age - 31) * 3 : 0);
@@ -637,7 +640,9 @@ export function startSeason(state: GameState): void {
   state.transfers.history = [];
   state.transfers.offers = [];
   returnLoans(state);
-  retirePlayers(state, rng);
+  // Dönem kapalıyken anlaşılan oyuncular (planlı geçiş) biten sözleşmelerden, emekliliklerden ve yeni bütçelerden önce geçer.
+  const joined = runSeasonMoves(state);
+  retirePlayers(state, rng, joined);
   // Yeni sezonda henüz maç oynanmadı: bu adımlar boyunca piyasa bağlamı sabittir (bkz. withHeldMarket).
   const youth = withHeldMarket(state, () => {
     expireContracts(state, rng);
@@ -654,7 +659,7 @@ export function startSeason(state: GameState): void {
   if (youth.left > 0) addInboxItem(state, 'inbox.youthReleased', { count: youth.left }, { t: 'youth', id: 0 });
   withHeldMarket(state, () => {
     for (const club of state.clubs) {
-      if (club.id !== state.user.clubId) trimSquad(state, club);
+      if (club.id !== state.user.clubId) trimSquad(state, club, joined);
       reserveFill(state, club);
       ensureSquad(state, club, rng);
     }

@@ -58,7 +58,7 @@ export function PlayerDealBar({ player, onRenew, onOffer, onPre, onView, onTrans
     renew: (
       <>
         <Button variant="primary" className={main} disabled={blocked} onClick={onRenew} data-testid="renew">{t('player.renew')}</Button>
-        <Button className={main} disabled={blocks.includes('loanedOut')} onClick={onTransfer} data-testid="own-transfer">
+        <Button className={main} disabled={blocks.includes('loanedOut') || deal.leaves !== undefined} onClick={onTransfer} data-testid="own-transfer">
           {t('player.transferActions')}
           {deal.incoming.length > 0 && (
             <span className="min-w-5 shrink-0 rounded-full bg-danger px-1 text-center text-[12px] leading-5 font-bold text-bg" data-testid="own-offers-count">{deal.incoming.length}</span>
@@ -100,7 +100,7 @@ export function PlayerDealBar({ player, onRenew, onOffer, onPre, onView, onTrans
       )}
       {note !== null && (
         <div className="flex items-center gap-2">
-          <p className="min-w-0 flex-1 text-[12px] leading-tight text-warn" data-testid="player-action-reason" data-reason={note}>{t(`player.bar.${note}`)}</p>
+          <p className="min-w-0 flex-1 text-[12px] leading-tight text-warn" data-testid="player-action-reason" data-reason={note}>{deal.leaves ? t('player.bar.leaves', { club: deal.leaves.club, date: formatDate(t, deal.leaves.date) }) : t(`player.bar.${note}`)}</p>
           {note === 'foreignFull' && (
             <Button className="shrink-0 px-3 text-[13px]" onClick={onRoom} data-testid="foreign-room">{t('player.bar.foreignRoom')}</Button>
           )}

@@ -377,6 +377,11 @@ function sweepWhy(state: GameState, rows: number[]): number[] {
   for (let i = 0; i < rows.length; i += WHY_STRIDE) {
     const to = Math.floor(rows[i + 1]! / 65536) - 1;
     const p = findPlayer(state, rows[i]!);
+    // Dönem kapalıyken anlaşılan oyuncunun gerekçesi katılma gününe kadar saklanır.
+    if (p && p.clubId !== to && state.transfers.moves.some((m) => m.player === p.id && m.to === to)) {
+      out.push(rows[i]!, rows[i + 1]!);
+      continue;
+    }
     if (!p || p.clubId !== to) continue;
     let day = -1;
     for (let k = p.deals.length - 1; k >= 0 && day < 0; k--) if (p.deals[k]!.to === to && p.deals[k]!.kind !== 'loanEnd') day = p.deals[k]!.day;

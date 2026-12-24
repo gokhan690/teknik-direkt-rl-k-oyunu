@@ -19,7 +19,9 @@ import { BALANCE as BALANCE_i } from '../balance';
 import { fromYmd as fromYmd_i, toYmd as toYmd_i } from '../core/gameDate';
 import type { Club, Contract, ContractTerms, DealTerms, GameState, Player, SquadRole } from '../model/state';
 import { groupOf as groupOf_i } from '../player/groups';
+import { findPlayer as findPlayer_i } from '../world/lookup';
 import { contractEnd as contractEnd_i, standardTerms as standardTerms_i, wageInSeason as wageInSeason_i } from './contract';
+import { arrivals as arrivals_i } from './pending';
 
 // İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
 // bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
@@ -30,6 +32,8 @@ const groupOf = groupOf_i;
 const contractEnd = contractEnd_i;
 const standardTerms = standardTerms_i;
 const wageInSeason = wageInSeason_i;
+const findPlayer = findPlayer_i;
+const arrivals = arrivals_i;
 
 const C = BALANCE.contract;
 
@@ -209,6 +213,16 @@ export function aiWeeklyLoad(state: GameState, player: Player, club: Club, years
   const exp = expectedPerSeason(terms.role, groupOf(player));
   const perSeasonBonus = terms.appFee * exp.apps + terms.goalBonus * exp.goals;
   return Math.round(terms.wage * (1 + 0 / 10000) + perSeasonBonus / 52);
+}
+
+/** Anlaşılmış, katılma gününü bekleyen alımların haftalık maaş yükü (`pending.ts`): maaş boşluğundan bugünden düşülür. */
+export function promisedWages(state: GameState, clubId: number): number {
+  let sum = 0;
+  for (const m of arrivals(state, clubId)) {
+    const p = findPlayer(state, m.player);
+    if (p && m.terms) sum += termsCost(state, p, m.terms).weeklyLoad;
+  }
+  return sum;
 }
 
 /** Şartlar maaş bütçesindeki `room` boşluğuna sığar mı (YZ ve kullanıcı için aynı ölçü). */

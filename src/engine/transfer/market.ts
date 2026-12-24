@@ -25,6 +25,7 @@ import { withRelClause as withRelClause_i } from './relClause';
 import { cashDeal as cashDeal_i, dropClauses as dropClauses_i, PAY as PAY_i, payClub as payClub_i, paySellOn as paySellOn_i, sellOnValue as sellOnValue_i, settleDeal as settleDeal_i } from './deal';
 import { resaleRate as resaleRate_i } from './sellOn';
 import { ownerOf as ownerOf_i } from './owner';
+import { heldForeignPlaces as heldForeignPlaces_i } from './pending';
 import { applyWageReaction as applyWageReaction_i } from './wageReaction';
 
 const coolScopedHeat = coolScopedHeat_i;
@@ -65,6 +66,7 @@ const settleDeal = settleDeal_i;
 const sellOnValue = sellOnValue_i;
 const resaleRate = resaleRate_i;
 const ownerOf = ownerOf_i;
+const heldForeignPlaces = heldForeignPlaces_i;
 const applyWageReaction = applyWageReaction_i;
 const benchNewcomer = benchNewcomer_i;
 
@@ -233,7 +235,7 @@ export function executeTransfer(state: GameState, player: Player, to: Club, deal
   player.listed = false;
   player.forLoan = false;
   delete player.keep;
-  player.pre = null;
+  dropPre(state, player, 0, to.id);
   player.promise = null;
   player.wantAway = false;
   player.talked = 0;
@@ -248,6 +250,17 @@ export function executeTransfer(state: GameState, player: Player, to: Club, deal
     benchNewcomer(state, player);
     addInboxItem(state, 'inbox.playerSigned', { player: fullName(player), fee: total }, { t: 'player', id: player.id });
   }
+}
+
+/**
+ * Oyuncunun ön anlaşması gerçekleşmeden biter. Kullanıcı imzalattıysa haber gelir; `cause`: `planned.ts MOVE_FAIL` (0 oyuncu artık o
+ * kulüpte değil, 1 yabancı sınırı, 3 futbolu bıraktı). `to`: oyuncunun bugün geçtiği kulüp (ön anlaşmanın kulübüyse kayıp yoktur).
+ */
+export function dropPre(state: GameState, player: Player, cause: number, to = -1): void {
+  const pre = player.pre;
+  player.pre = null;
+  if (!pre || pre.club !== state.user.clubId || pre.club === to) return;
+  addInboxItem(state, 'inbox.preContractFailed', { player: fullName(player), cause }, cause === 3 ? null : { t: 'player', id: player.id });
 }
 
 /** Oyuncu kendi kulübüyle yeni sözleşme imzalar. */
@@ -408,9 +421,12 @@ export function completePreContract(state: GameState, player: Player): boolean {
   const pre = player.pre;
   if (!pre) return false;
   const club = state.clubs[pre.club];
-  player.pre = null;
   // Yabancı sınırı dolduysa ön anlaşma düşer (oyuncu sözleşmesi biten herkes gibi işlem görür).
-  if (!club || !hasForeignRoom(state, club, player)) return false;
+  if (!club || !hasForeignRoom(state, club, player)) {
+    dropPre(state, player, 1);
+    return false;
+  }
+  player.pre = null;
   const fromId = player.clubId;
   if (fromId !== null) {
     detachFromClub(state, player);
@@ -452,6 +468,7 @@ export function hasSquadPlace(state: GameState, club: Club, player: Player): boo
   // Kiradaki kendi yabancıları da yer tutar: döndüklerinde sınır aşılmasın.
   let away = 0;
   for (const id of club.loanedOut) if (playerOf(state, id).nation !== club.nation) away++;
-  return foreignCount(state, club) + away < limit;
+  // Dönem kapalıyken anlaşılmış, katılma gününü bekleyen yabancının yeri de ayrılmıştır.
+  return foreignCount(state, club) + away + heldForeignPlaces(state, club, player.id) < limit;
 }
 

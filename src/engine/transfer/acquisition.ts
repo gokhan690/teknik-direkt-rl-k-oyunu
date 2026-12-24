@@ -17,10 +17,11 @@ import { BALANCE as BALANCE_i } from '../balance';
 import { wageBill as wageBill_i } from '../finance/finance';
 import type { Club, ContractTerms, DealTerms, GameState, Offer, Player } from '../model/state';
 import { signingEstimate as signingEstimate_i } from './contract';
-import { termsCost as termsCost_i } from './contractCost';
+import { promisedWages, termsCost as termsCost_i } from './contractCost';
 import { budgetCost as budgetCost_i } from './deal';
 import { hasForeignRoom as hasForeignRoom_i, ownerOf as ownerOf_i } from './market';
 import { isExternalLoan as isExternalLoan_i } from './owner';
+import { closedBlock } from './pending';
 import { isPlanned as isPlanned_i } from './planned';
 import { sellerStance as sellerStance_i, type SellerStance } from './pricing';
 
@@ -41,10 +42,10 @@ export function currentWageShare(state: GameState, player: Player): number {
   return Math.round((player.contract.wage * (player.loan ? player.loan.share : 100)) / 100);
 }
 
-/** Kullanıcının maaş bütçesinde bu oyuncu için kalan haftalık boşluk (oyuncunun şimdiki payı düşülmüş). */
+/** Kullanıcının maaş bütçesinde bu oyuncu için kalan haftalık boşluk (oyuncunun şimdiki payı ve anlaşılmış alımların yükü düşülmüş). */
 export function userWageRoom(state: GameState, player: Player): number {
   const club = state.clubs[state.user.clubId]!;
-  return club.fin.wageBudget - wageBill(state, club) + currentWageShare(state, player);
+  return club.fin.wageBudget - wageBill(state, club) - promisedWages(state, club.id) + currentWageShare(state, player);
 }
 
 /** Şartların maaş bütçesine haftalık yükü (kullanıcı ve YZ için aynı ölçü). */
@@ -108,7 +109,7 @@ export function inCooldown(state: GameState, playerId: number, clubId: number): 
 }
 
 /** Teklifin gönderilemeyeceği neden (teklif kuralıyla aynı sıra, transfer/offers.ts `makeOffer`/`reviseOffer`). */
-export type OfferBlock = 'notForSale' | 'offerExists' | 'cooldown' | 'onLoan' | 'foreignLimit' | 'planned' | 'budget';
+export type OfferBlock = 'notForSale' | 'offerExists' | 'cooldown' | 'onLoan' | 'foreignLimit' | 'planned' | 'budget' | 'windowClosed' | 'preSigned';
 
 /**
  * Bonservis paketini bugün gönderebilir mi: gönderilemiyorsa nedeni, gönderilebiliyorsa null. `revising` var olan
@@ -131,6 +132,8 @@ export function offerBlock(
     if (player.loan) return 'onLoan';
     if (isPlanned(state, player.id)) return 'planned';
   }
+  const closed = ownerOf(player) === null || player.clubId === club.id ? null : closedBlock(state, 'transfer', player);
+  if (closed) return closed;
   if (budgetCost(terms) > club.fin.transferBudget) return 'budget';
   return null;
 }

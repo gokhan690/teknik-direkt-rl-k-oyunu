@@ -9,7 +9,7 @@ import { standardTerms } from './contract';
 import { budgetCost, cashDeal, CLAUSE_APPS, CLAUSE_SELL_ON, noteAppearance, PAY, paySellOn, payInstallments, settleDeal } from './deal';
 import { executeTransfer, releasePlayer, startLoan } from './market';
 import { makeOffer, releaseCost, releaseOwnPlayer, withdrawOffer } from './offers';
-import { cancelPlannedMove, planMove } from './planned';
+import { planMove, runPlannedMoves } from './planned';
 
 const USER = 8;
 const M = 1_000_000;
@@ -110,7 +110,7 @@ describe('sınırsız bütçe açıkları', () => {
     expect(club.fin.balance).toBe(cash);
   });
 
-  it('planlı alımın bütçesi bir kez ayrılır, vazgeçince bir kez iade edilir; kayıt yükleme ikinci iade üretmez', () => {
+  it('planlı alımın bütçesi bir kez ayrılır, anlaşma gerçekleşemeyince bir kez iade edilir; kayıt yükleme ikinci iade üretmez', () => {
     const g = newGame('acik-plan', USER);
     const club = g.clubs[USER]!;
     const { player } = clubs(g);
@@ -120,12 +120,17 @@ describe('sınırsız bütçe açıkları', () => {
     expect(club.fin.transferBudget).toBe(40 * M - budgetCost(deal));
     const loaded = deserializeGame(serializeGame(g));
     expect(loaded.clubs[USER]!.fin.transferBudget).toBe(40 * M - budgetCost(deal));
-    cancelPlannedMove(loaded, move.id);
-    cancelPlannedMove(loaded, move.id);
+    // Oyuncu artık satıcının değil: katılma günü anlaşma düşer. Aynı günü yeniden işletmek ikinci iade üretmez.
+    const failTwice = (s: typeof g): void => {
+      releasePlayer(s, s.players.find((p) => p.id === player.id)!);
+      s.today = move.join;
+      runPlannedMoves(s);
+      runPlannedMoves(s);
+    };
+    failTwice(loaded);
     expect(loaded.clubs[USER]!.fin.transferBudget).toBe(40 * M);
     // Yüklenen kayıtta iade edilmesi asıl durumu değiştirmez; orada da tek iade.
-    cancelPlannedMove(g, move.id);
-    cancelPlannedMove(g, move.id);
+    failTwice(g);
     expect(club.fin.transferBudget).toBe(40 * M);
     expect(g.transfers.moves).toHaveLength(0);
   });
@@ -167,7 +172,10 @@ describe('sınırsız bütçe açıkları', () => {
     // Sezon devri: bütçe kasadan yeniden kurulur (harcanmamış para zaten içindedir).
     club.fin.ledgerFrom = g.today + 1;
     club.fin.transferBudget = 50 * M;
-    cancelPlannedMove(g, move.id);
+    releasePlayer(g, player);
+    g.today = move.join;
+    runPlannedMoves(g);
+    expect(g.transfers.moves).toHaveLength(0);
     expect(club.fin.transferBudget).toBe(50 * M);
   });
 });

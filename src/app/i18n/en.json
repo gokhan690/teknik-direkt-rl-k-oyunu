@@ -953,7 +953,7 @@
     "sendOffer": "Submit offer",
     "fee": "Transfer fee",
     "notInterested": "The player is not keen on your club; only a high wage would persuade him.",
-    "windowClosed": "The transfer window is closed: if you agree a fee, he joins on {{date}} and the money is paid that day. Loans can be discussed once the window opens.",
+    "windowClosed": "The transfer window is closed: if you agree a fee, he joins on {{date}} and the money is paid that day. The deal is binding and cannot be cancelled later. Loans can be discussed once the window opens.",
     "addShortlist": "Add to shortlist",
     "shortlisted": "Remove from shortlist",
     "compare": "Compare with one of my players",
@@ -1109,6 +1109,7 @@
       "planned": "Already has a move agreed.",
       "cooldown": "Walked away from talks; not available for a while.",
       "windowClosed": "Not for sale; a loan can be discussed once the window opens.",
+      "dealsClosed": "The transfer window is closed: you can bid once it opens.",
       "foreignFull": "Your foreign player limit is full (those out on loan count too): selling one or sending one to the reserves makes room.",
       "notForSale": "Not for sale; his club won't loan him either.",
       "noOption": "On loan; no option to buy.",
@@ -1121,7 +1122,8 @@
       "euro2": "Continental list closed; he can't play in the cup.",
       "refusesClub": "Won't join your club for now; he lowers his sights the longer he is without one.",
       "closedJoin": "Window closed: if agreed, he joins on {{date}}.",
-      "foreignRoom": "Make room"
+      "foreignRoom": "Make room",
+      "leaves": "Sale agreed: he moves to {{club}} on {{date}}."
     },
     "keep": "Not for sale",
     "setKeep": "Mark as not for sale",
@@ -1130,7 +1132,6 @@
     "settling": "He has just joined the club; no other club will bid for him until {{date}}.",
     "settlingTheirs": "His club will not sell him until {{date}}.",
     "refusesClub": "He won't join your club for now; he lowers his sights the longer he is without a club.",
-    "closedLapse": "His contract ends on {{end}}: if his club doesn't renew it he becomes a free agent and this deal falls through.",
     "closedLoan": "The transfer window is closed: loans can only be discussed while it is open ({{date}}).",
     "foreignRoomHint": "Selling a foreign player or sending one to the reserves makes room; a foreign player out on loan still counts towards the limit.",
     "gone": "Player not here",
@@ -1324,14 +1325,13 @@
     },
     "planned": {
       "title": "Planned moves",
-      "hint": "The agreement day, the joining day and the day eligibility starts are separate. The player plays for his old club until the joining day; money and contract apply on that day.",
+      "hint": "The agreement day, the joining day and the day eligibility starts are separate. The player plays for his old club until the joining day; money and contract apply on that day. The deal binds both clubs; it cannot be called off later.",
       "agreed": "Agreed",
       "join": "Joins",
       "eligible": "Eligible",
       "feeLater": "fee on the day",
       "loan": "loan",
       "free": "Free agent",
-      "cancel": "Call off",
       "side": {
         "1": "joining us",
         "2": "leaving us"
@@ -2655,7 +2655,7 @@
     },
     "movePlanned": {
       "title": "Deal agreed for {{player}}",
-      "body": "The transfer window is closed: {{player}} will join on {{date}} and becomes eligible that day. Until then he stays his old club's player. The fee is paid on the joining day; the amount has been set aside from your transfer budget."
+      "body": "The transfer window is closed: {{player}} will join on {{date}} and becomes eligible that day. Until then he stays his old club's player. The fee is paid on the joining day; the amount has been set aside from your transfer budget. The deal is binding; it cannot be called off later."
     },
     "moveFailed": {
       "title": "{{player}}'s move fell through",
@@ -2736,6 +2736,26 @@
     "loanOfferReceivedFee": {
       "title": "Loan offer for {{player}}",
       "body": "{{club}} want to loan {{player}} until the end of the season; they will pay a loan fee of {{fee}} and {{share}}% of the wage."
+    },
+    "salePlanned": {
+      "title": "Sale of {{player}} agreed",
+      "body": "The transfer window is closed: {{player}} will move to {{club}} on {{date}}; payment of {{fee}} starts that day. Until then he stays in your squad and can play, but you cannot renew, release or sell him to anyone else."
+    },
+    "saleFailed": {
+      "title": "The sale of {{player}} fell through",
+      "body": "The agreed sale to {{club}} could not be completed: {{cause}}. No money changed hands."
+    },
+    "clausePlanned": {
+      "title": "Release clause to be paid for {{player}}",
+      "body": "{{club}} have triggered {{player}}'s release clause of {{fee}}. The transfer window is closed: he will leave on {{date}} and the money arrives that day."
+    },
+    "loanLapsed": {
+      "title": "{{player}}: loan talks lapsed",
+      "body": "The transfer window has closed: the loan talks with {{club}} over {{player}} ended without a deal. Loans can be discussed again when the next window opens."
+    },
+    "preContractFailed": {
+      "title": "Pre-contract with {{player}} fell through",
+      "body": "{{player}} could not join the squad despite his pre-contract: {{cause}}. No money changed hands."
     }
   },
   "error": {
@@ -4666,7 +4686,7 @@
     "sellOnWorth": "worth about {{value}}",
     "vsAskSellOn": "Of asking price, sell-on included: {{pct}}%",
     "dueNow": "Due on signing",
-    "planned": "Window closed: the player joins on {{date}}; the down payment is due that day.",
+    "planned": "Window closed: the player joins on {{date}}; the down payment is due that day. It cannot be called off once signed.",
     "calendar": "Payment schedule",
     "row": {
       "down": "Down payment",
@@ -5051,6 +5071,8 @@
     "sellOnDue": "{{share}}% of this fee ({{amount}}) goes to {{club}} as a sell-on share.",
     "sellOnWaived": "No sell-on share ({{share}}%) is due: {{club}}, who hold it, are buying him back. You keep the whole fee.",
     "rejectKeep": "Reject and mark as not for sale",
-    "kept": "Offer rejected; {{name}} is now marked as not for sale."
+    "kept": "Offer rejected; {{name}} is now marked as not for sale.",
+    "leavesOn": "The transfer window is closed: if you accept, {{name}} stays in your squad until {{date}} and leaves that day.",
+    "confirmTransferLater": "{{club}} will pay a total of {{fee}} for {{name}}. He leaves on {{date}}, and payment starts that day."
   }
 }

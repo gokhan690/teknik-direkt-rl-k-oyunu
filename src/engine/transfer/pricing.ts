@@ -32,6 +32,7 @@ import type { Club, DealTerms, GameState, Player } from '../model/state';
 import { GROUP_MIN as GROUP_MIN_i, groupCounts as groupCounts_i, groupOf as groupOf_i, rankInSquad as rankInSquad_i } from '../player/groups';
 import { roundMoney as roundMoney_i } from '../player/value';
 import { squadOf as squadOf_i } from '../world/lookup';
+import { stayingSquad } from './pending';
 import { budgetCost as budgetCost_i, sellOnValue as sellOnValue_i } from './deal';
 import { identOf as identOf_i, sellerPolicy as sellerPolicy_i, TRANSFER_ID as TRANSFER_ID_i } from './identity';
 import { watchKnow as watchKnow_i } from './insight';
@@ -141,7 +142,7 @@ export interface StanceOptions {
 
 /** Satıcının kadrosu bu oyuncuyu veremeyecek kadar dar mı (kadro ya da mevki grubu asgarisi). */
 export function sellerThin(state: GameState, seller: Club, player: Player): boolean {
-  const squad = squadOf(state, seller);
+  const squad = stayingSquad(state, seller);
   const group = groupOf(player);
   return squad.length <= T.squadMin - 2 || groupCounts(squad)[group]! <= GROUP_MIN[group]! - 1;
 }

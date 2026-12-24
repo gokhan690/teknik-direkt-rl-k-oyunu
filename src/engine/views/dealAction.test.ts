@@ -64,7 +64,7 @@ describe('oyuncu ekranının işlem çubuğu', () => {
       const view = playerView(g, p.id);
       const { action, blocks, join } = view.deal;
       const day = nextWindowDay(g);
-      expect(join).toEqual({ date: dateView(day), lapses: p.contract!.end < day });
+      expect(join).toEqual({ date: dateView(day) });
       expect(tryOffer(g, p, { kind: 'loan', terms: { share: 100 } })).toBe('windowClosed');
       expect(tryOffer(g, p, { terms: { fee: 0 } })).toBe('');
       expect(action).toBe('offer');
@@ -91,6 +91,34 @@ describe('oyuncu ekranının işlem çubuğu', () => {
     expect(deal(g, rival(g)).join).toBeNull();
     g.transfers.window = 0;
     expect(deal(g, squadOf(g, club(g))[0]!).join).toBeNull();
+  });
+
+  it('kapalı dönem anlaşmaları kapatılırsa (tek anahtar) düğme nedeniyle kapanır, katılma günü yazılmaz; komut da aynı nedeni verir', () => {
+    const g = scene();
+    g.transfers.window = 0;
+    const p = rival(g);
+    expect(deal(g, p)).toMatchObject({ action: 'offer', blocks: [] });
+    expect(deal(g, p).join).not.toBeNull();
+    const T = BALANCE.transfer as unknown as { closedWindowDeals: boolean };
+    T.closedWindowDeals = false;
+    try {
+      let seen = 0;
+      for (const q of g.players) {
+        if (q.clubId === null || q.clubId === g.user.clubId || q.loan) continue;
+        const view = deal(g, q);
+        expect(view.action).toBe('offer');
+        expect(view.blocks).toContain('dealsClosed');
+        expect(view.blocks).not.toContain('windowClosed');
+        expect(view.join).toBeNull();
+        if (seen++ < 40) expect(tryOffer(g, q, { terms: { fee: q.value * 3 } })).toBe('windowClosed');
+      }
+      expect(seen).toBeGreaterThan(300);
+      // Dönem açılınca anahtarın bir etkisi yoktur.
+      g.transfers.window = 1;
+      expect(deal(g, p).blocks).toEqual([]);
+    } finally {
+      T.closedWindowDeals = true;
+    }
   });
 
   it('yabancı sınırı, bekleme süresi ve kiralık: düğme kapalı, neden yazılır', () => {

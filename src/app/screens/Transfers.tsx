@@ -520,11 +520,6 @@ function Offers() {
                     </dd>
                   </div>
                 </dl>
-                {m.cancellable && (
-                  <Button block className="mt-2" onClick={() => void cmd('cancelMove', { moveId: m.id })} data-testid="planned-cancel">
-                    {t('transfers.planned.cancel')}
-                  </Button>
-                )}
               </li>
             ))}
           </ul>

@@ -1532,11 +1532,14 @@ export const BALANCE = {
      * Tehlike bölgesi (`board.ts dangerZone`): düşmenin olduğu ligde düşen yerler, olmayan ligde son `bottomPlaces` sıra. Hiçbir
      * kulübün hedefi bu bölgenin içinde olamaz. Aylık notta bölgede olmak `zoneDrop`, düşme hattının hemen üstünde olmak `nearDrop`
      * eksi yazar; sezonu bölgede bitirmek `zoneSeason` eksi yazar (düşme play-off'unu kazanıp ligde kalan kulüp hariç).
+     * `zoneSeason` 0'dır: hedef bölgenin üstünde olduğu için bölgede biten sezon zaten basamak başına `seasonPerPlace` düşürür; ek ceza
+     * YZ kulüplerinde sezon sonu kovulmalarını yığıyordu (10 tohum × 10 sezon, sezon sonu boş koltuk ortalaması: 2 → 4,77, 1 → 4,44,
+     * 0 → 4,15; yayındaki sürüm 3,37). `zoneDrop` bu sayıyı değiştirmez (5 → 3: 4,15'e karşı 4,12), yalnız sezon içi kovulmayı.
      */
     bottomPlaces: 3,
     zoneDrop: 5,
     nearDrop: 1,
-    zoneSeason: 2,
+    zoneSeason: 0,
     /** Sezonun ilk aylık notlarında (bu kadar maçtan önce) sıra henüz oturmamıştır: en büyük aylık düşüş `earlyDrop`. */
     fullGames: 8,
     earlyDrop: 4,
@@ -2363,6 +2366,18 @@ export const BALANCE = {
     freeLevel: { fade: 0.15 },
     /** "Satılık değil" denen oyuncuya yalnız değerinin en az bu katını ödemeye razı alıcı gelir (alıcının üst sınırı `aiMaxBase` + `aiMaxSpread`). */
     keepBid: 1.35,
+    /**
+     * Dönem kapalıyken sözleşmeli oyuncuyla bonservis anlaşması (planlı geçiş: oyuncu sıradaki dönemin ilk günü katılır). TEK anahtar:
+     * kullanıcı ile YZ kulüplerini birlikte açar ve kapatır (`pending.ts dealsOpen`).
+     */
+    closedWindowDeals: true,
+    /**
+     * YZ kulübünün dönem kapalıyken bir gün böyle bir anlaşma arama olasılığı (dönem açıkken `aiDaily`; ilk sonbaharda ×
+     * `firstWinterDeals`). Ölçüm (altı ülke, ikinci sezon): bedelli transfer 495 → 527, 1 Temmuz'da katılan 6 → 29; 0,006'da 584 ve 64.
+     */
+    closedDaily: 0.003,
+    /** YZ kulübünün transfer baktığı bir günde kullanıcının oyuncusuna teklif yapmayı deneme olasılığı (dönem kapalıyken; açıkken de 0,04). */
+    closedUserOffer: 0.04,
   },
   /**
    * V4 ücret modeli (transfer/wages.ts, transfer/contractCost.ts, transfer/wageReaction.ts).

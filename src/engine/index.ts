@@ -110,7 +110,6 @@ export { cancelScouting, startScouting } from './scout/scouting';
 export { promoteUserYouth, releaseUserYouth } from './youth/u19';
 export { demoteUserToReserve, promoteUserReserve, releaseUserReserve } from './youth/reserve';
 export type { FinanceView, OffersView, OfferView, PlannedMoveView, TransferRecordView } from './views/money';
-export { cancelPlannedMove } from './transfer/planned';
 export { CENSUS_MISSING, censusPreview, type CensusGroup, type CensusMissing, type CensusSplit, type CensusView } from './views/census';
 export { chooseSponsor, repayLoan, setTicketPrice, shiftBudget, startUserProject, takeLoan } from './finance/commands';
 export type { DealAction, DealActionView, DealBlock } from './views/dealAction';

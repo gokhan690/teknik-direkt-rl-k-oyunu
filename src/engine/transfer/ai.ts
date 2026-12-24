@@ -4,7 +4,8 @@
  * oyuncularına teklifler. Bütçe disiplini: kulüp transfer bütçesini, kasasını ve maaş bütçesini aşmaz.
  */
 
-import { isPlanned as isPlanned_i } from './planned';
+import { agreeTransfer as agreeTransfer_i, isPlanned as isPlanned_i, nextWindowDay as nextWindowDay_i } from './planned';
+import { dealsOpen as dealsOpen_i, futureSquad as futureSquad_i, stayingSquad as stayingSquad_i } from './pending';
 import { BALANCE as BALANCE_i } from '../balance';
 import { ageOn as ageOn_i, fromYmd as fromYmd_i } from '../core/gameDate';
 import { dataEpoch as dataEpoch_i } from '../core/dataEpoch';
@@ -23,7 +24,7 @@ import { identityScore as identityScore_i } from './identity';
 import { MEDICAL as MEDICAL_i, medicalOf as medicalOf_i, medicalPasses as medicalPasses_i } from './medical';
 import { isInterested as isInterested_i, standardTerms as standardTerms_i } from './contract';
 import { withRelClause as withRelClause_i } from './relClause';
-import { aiWeeklyLoad as aiWeeklyLoad_i, fitsWageRoom as fitsWageRoom_i } from './contractCost';
+import { aiWeeklyLoad as aiWeeklyLoad_i, fitsWageRoom as fitsWageRoom_i, promisedWages as promisedWages_i } from './contractCost';
 import { marketTenure as marketTenure_i } from '../player/deals';
 import { cashDeal as cashDeal_i, extrasValue as extrasValue_i } from './deal';
 import { outgrowWeek as outgrowWeek_i } from './outgrow';
@@ -37,7 +38,7 @@ import { aiPeakSale as aiPeakSale_i, aiTriggerClause as aiTriggerClause_i, settl
 import { replacementReadiness as replacementReadiness_i, windowDaysLeft as windowDaysLeft_i, withReadinessMemo as withReadinessMemo_i, type Readiness } from './readiness';
 import { aiPackage as aiPackage_i, keepsStar as keepsStar_i, sellerStance as sellerStance_i, winterDeal as winterDeal_i } from './pricing';
 import { ageScore as ageScore_i, clubPolicy as clubPolicy_i, POLICY as POLICY_i, potentialWeight as potentialWeight_i, yearsFor as yearsFor_i, type Policy } from './policy';
-import { aiTerms as aiTerms_i, canBid as canBid_i, groupCap as groupCap_i, canPay as canPay_i, spendable as spendable_i, squadAverage as squadAverage_i } from './rivals';
+import { aiTerms as aiTerms_i, canBid as canBid_i, groupCap as groupCap_i, canPay as canPay_i, spendable as spendable_i, spendableNow as spendableNow_i, squadAverage as squadAverage_i } from './rivals';
 import { annotateNews as annotateNews_i, leftCover as leftCover_i, noteWhy as noteWhy_i, planNeed as planNeed_i, sellReason as sellReason_i, squadPlan as squadPlan_i, WHY as WHY_i, type BuyNeed, type SquadPlan } from './squadPlan';
 import { aiMedicalFails as aiMedicalFails_i } from './medical';
 import { aiYouthLoan as aiYouthLoan_i } from '../youth/aiDevelop';
@@ -49,6 +50,13 @@ const withReadinessMemo = withReadinessMemo_i;
 // İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
 // bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
 const isPlanned = isPlanned_i;
+const agreeTransfer = agreeTransfer_i;
+const nextWindowDay = nextWindowDay_i;
+const dealsOpen = dealsOpen_i;
+const futureSquad = futureSquad_i;
+const stayingSquad = stayingSquad_i;
+const promisedWages = promisedWages_i;
+const spendableNow = spendableNow_i;
 const BALANCE = BALANCE_i;
 const ageOn = ageOn_i;
 const fromYmd = fromYmd_i;
@@ -266,6 +274,18 @@ function clubCanSellRaw(state: GameState, seller: Club, group: number, min: numb
   return size > T.squadMin && inGroup > min;
 }
 
+/** Dönem kapalıyken anlaşıp gidecek oyuncular düşülünce de kulüp bu mevki grubundan bir oyuncu verebilir mi. */
+function canSpare(state: GameState, seller: Club, group: number): boolean {
+  const present = squadOf(state, seller);
+  const staying = stayingSquad(state, seller, present);
+  return staying === present || (staying.length > T.squadMin && groupCounts(staying)[group]! > GROUP_MIN[group]!);
+}
+
+/** Dönem kapalıyken aranmaz: serbest oyuncu (hemen katılır, `aiBuy` olağan yolu) ve katılma gününden önce bedelsiz kalacak oyuncu. */
+function leavesFree(p: Player, join: number): boolean {
+  return p.clubId === null || p.contract === null || p.contract.end < join;
+}
+
 /** Satıcı bu oyuncuyu verebilir mi (kadro ve mevki grubu asgarisi). */
 function canSell(state: GameState, player: Player): boolean {
   // Planlı geçişi bekleyen oyuncu satılmaz (anlaşması yapılmış, katılma gününü bekliyor).
@@ -368,7 +388,6 @@ export interface BuyDecision {
 }
 export const buyProbe: { on: ((d: BuyDecision) => void) | null } = { on: null };
 
-/** Kulübün ihtiyacını karşılayacak en iyi adayı bulur ve alımı gerçekleştirir. */
 /** Gün başına bir kez kurulan yıldız radarı: kulüplü en yüksek yetenekli `radarTop` oyuncu (durumdan türer). */
 let radar: { state: GameState; day: number; list: Player[] } | null = null;
 
@@ -475,9 +494,13 @@ function rankTop(players: readonly Player[], top: number, clubbed: boolean): Pla
   return list;
 }
 
-export function aiBuy(state: GameState, rng: Rng, club: Club): boolean {
+/**
+ * Kulübün ihtiyacını karşılayacak en iyi adayı bulur ve alımı gerçekleştirir. `ahead`: dönem kapalıyken yalnız kulüplü oyuncuya
+ * bakılır; aynı değerlendirmeyle anlaşılan oyuncu sıradaki dönemin ilk günü katılır (`planned.ts agreeTransfer`).
+ */
+export function aiBuy(state: GameState, rng: Rng, club: Club, ahead = false): boolean {
   lastPlan = null;
-  const bought = aiBuyBody(state, rng, club);
+  const bought = aiBuyBody(state, rng, club, ahead);
   // Alım yapıldıysa kadro değişti: kadro planı yeniden hesaplanır. Yapılmadıysa (kadro, sözleşme ve kimlik aynı) `aiTrim` aynı planı kullanır.
   if (bought) lastPlan = null;
   return bought;
@@ -582,21 +605,23 @@ export function starLocked(state: GameState, p: Player): boolean {
   return p.clubId !== null && (p.contract?.clause ?? 0) <= 0 && keepsStar(state, state.clubs[p.clubId]!, p);
 }
 
-function aiBuyBody(state: GameState, rng: Rng, club: Club): boolean {
-  const squad = squadOf(state, club);
+function aiBuyBody(state: GameState, rng: Rng, club: Club, ahead: boolean): boolean {
+  // Dönem kapalıyken anlaşılmış gelenler ve gidecekler bugünden sayılır: aynı eksik ikinci kez kapatılmaz.
+  const present = squadOf(state, club);
+  const squad = futureSquad(state, club, present);
   if (squad.length >= T.squadMax) return false;
   // V4.1 / T2 (C8.2): ihtiyaç kadro planından ve gerekçesiyle gelir (`squadPlan.ts`).
   const plan = squadPlan(state, club, squad);
-  lastPlan = { state, day: state.today, club, plan };
+  if (squad === present) lastPlan = { state, day: state.today, club, plan };
   const need: BuyNeed = planNeed(rng, plan, squad);
   if (need.group < 0) return false;
   // Maaş payı bitmiş ama transfer bütçesi duran kulüp bütçesini kaydırır (kullanıcının Finans kararıyla aynı kural).
   aiShiftBudget(state, club);
-  const wageRoom = Math.max(0, club.fin.wageBudget - wageBill(state, club));
+  const wageRoom = Math.max(0, club.fin.wageBudget - wageBill(state, club) - promisedWages(state, club.id));
   const policy = clubPolicy(state, club);
   // Harcama tavanı (V4.1 / T1, `economy.ts`): bütçe zaten kimliğin sezon tavanındadır; tek alım tavanın bir payını aşamaz.
   // Küme tehlikesi geçici önceliktir: tek alım sınırına gelirin küçük bir payı eklenir (bütçe ve kasa yine sınırdır).
-  const budget = spendable(club);
+  const budget = spendableNow(state, club);
   const single = singleCeiling(state, club, policy);
   // V4.1 / P1c: alıcının ödemeye razı olduğu bedel (değer × aciliyet payı, gelire göre sönen; `economy.ts willingToPay`).
   const urgency: BuyUrgency = { shortage: need.shortage, policy, deadline: isDeadline(state) };
@@ -613,7 +638,8 @@ function aiBuyBody(state: GameState, rng: Rng, club: Club): boolean {
   const sellable = new Int8Array(state.clubs.length).fill(-1);
   // Süzgeçlerin hepsi saf ve birbirinden bağımsızdır (hepsini geçen aday kalır): en ucuz ve en çok eleyenler öne alınır
   // (dönem kapalıyken kulüplü aday, kulübe 120 günden az önce gelen aday); pencere durumu çağrı boyunca değişmez.
-  const windowOpen = isWindowOpen(state) && !firstWinterPause(state, club);
+  const windowOpen = ahead || (isWindowOpen(state) && !firstWinterPause(state, club));
+  const join = ahead ? nextWindowDay(state) : 0;
   const winter = windowOpen && winterDeal(state);
   const userClub = state.user.clubId;
   // Bu dönem aynı mevkiye pahalı oyuncu aldıysa ikincisi ucuz olmalı (`rivals.ts groupCap`).
@@ -622,6 +648,7 @@ function aiBuyBody(state: GameState, rng: Rng, club: Club): boolean {
   const considerRef = (p: Player): void => {
     if (p.clubId === club.id || p.loan !== null || p.pre !== null) return;
     if (p.clubId !== null && (!windowOpen || marketTenure(state, p) < T.settleDays)) return;
+    if (ahead && leavesFree(p, join)) return;
     if (p.ca < need.minCa - youngSlack || groupOf(p) !== need.group) return;
     const pAge = ageOn(p.birth, state.today);
     if (p.ca < need.minCa && pAge > 21) return;
@@ -635,7 +662,7 @@ function aiBuyBody(state: GameState, rng: Rng, club: Club): boolean {
       if (isPlanned(state, p.id)) return;
       let ok = sellable[p.clubId]!;
       if (ok < 0) {
-        ok = clubCanSell(state, state.clubs[p.clubId]!, need.group) ? 1 : 0;
+        ok = clubCanSell(state, state.clubs[p.clubId]!, need.group) && canSpare(state, state.clubs[p.clubId]!, need.group) ? 1 : 0;
         sellable[p.clubId] = ok;
       }
       if (ok === 0) return;
@@ -664,6 +691,7 @@ function aiBuyBody(state: GameState, rng: Rng, club: Club): boolean {
   const considerFast = (p: Player): void => {
     if (p.clubId === club.id || p.loan !== null || p.pre !== null) return;
     if (p.clubId !== null && (!windowOpen || marketTenure(state, p) < T.settleDays)) return;
+    if (ahead && leavesFree(p, join)) return;
     if (p.ca < need.minCa - youngSlack || groupOf(p) !== need.group) return;
     const pAge = ageOn(p.birth, state.today);
     if (p.ca < need.minCa && pAge > 21) return;
@@ -694,7 +722,7 @@ function aiBuyBody(state: GameState, rng: Rng, club: Club): boolean {
       if (isPlanned(state, p.id)) return;
       let ok = sellable[p.clubId]!;
       if (ok < 0) {
-        ok = clubCanSell(state, state.clubs[p.clubId]!, need.group) ? 1 : 0;
+        ok = clubCanSell(state, state.clubs[p.clubId]!, need.group) && canSpare(state, state.clubs[p.clubId]!, need.group) ? 1 : 0;
         sellable[p.clubId] = ok;
       }
       if (ok === 0) return;
@@ -824,7 +852,7 @@ function aiBuyBody(state: GameState, rng: Rng, club: Club): boolean {
   if (yearOneCost(agreed) > ceiling) return false;
   if (aiMedicalFails(state, target, buyer)) return false;
   const sellWhy = sellReason(state, seller, target);
-  executeTransfer(state, target, buyer, agreed, terms);
+  agreeTransfer(state, target, buyer, agreed, terms);
   noteWhy(state, target.id, seller.id, buyer.id, buyWhy, need.group, sellWhy);
   annotateNews(state, target.id, buyWhy, need.group, sellWhy);
   return true;
@@ -1055,20 +1083,24 @@ function pushIncoming(state: GameState, offer: Omit<Offer, 'id' | 'counter' | 'r
 
 /** YZ kulübünün kullanıcının oyuncusuna teklifi (kullanıcı yanıtlar): kiralık listesindekine kiralama, diğerlerine bonservis. */
 export function aiOfferToUser(state: GameState, rng: Rng, club: Club): boolean {
+  if (!dealsOpen(state)) return false;
+  const ahead = !isWindowOpen(state);
+  const join = ahead ? nextWindowDay(state) : 0;
   const userClub = state.clubs[state.user.clubId]!;
-  const squad = squadOf(state, userClub);
+  const squad = stayingSquad(state, userClub);
   if (squad.length <= 16) return false;
-  const mine = squadOf(state, club);
+  const mine = futureSquad(state, club);
   const average = squadAverage(mine);
   // Harcama tavanı (V4.1 / T1): teklif hem bütçeye hem kulübün tek alım sınırına sığar.
-  const budget = Math.min(spendable(club), singleCeiling(state, club));
+  const budget = Math.min(spendableNow(state, club), singleCeiling(state, club));
 
   // Serbest kalma maddesi (B4.3): kullanıcının oyuncusunun maddesini ödeyebilen ve oyuncuyu kadrosunu güçlendirmek için
   // isteyen YZ kulübü maddeyi kullanır; kullanıcı reddedemez (oyuncu kişisel şartlarda anlaşırsa transfer o gün olur).
   if (aiTriggerClause(state, club, squad, average, budget)) return true;
 
+  // Kiralama yalnız dönem açıkken konuşulur.
   const loanable = squad.filter(
-    (p) => p.forLoan && p.loan === null && !hasPendingOffer(state, p.id) && !isPlanned(state, p.id) && wouldPlay(state, club, p) && hasForeignRoom(state, club, p),
+    (p) => !ahead && p.forLoan && p.loan === null && !hasPendingOffer(state, p.id) && !isPlanned(state, p.id) && wouldPlay(state, club, p) && hasForeignRoom(state, club, p),
   );
   if (loanable.length > 0 && club.rep < userClub.rep && loansIn(state, club) < T.loansIn && userClub.loanedOut.length < T.loansOut) {
     const player = rng.pick(loanable);
@@ -1087,6 +1119,7 @@ export function aiOfferToUser(state: GameState, rng: Rng, club: Club): boolean {
   const targets = groupTargets(club);
   const candidates = squad.filter((p) => {
     if (p.loan !== null || p.pre !== null || p.ca < average - 6 || isPlanned(state, p.id)) return false;
+    if (ahead && leavesFree(p, join)) return false;
     // Sağlık kontrolünden geçemeyecek oyuncuya teklif yapılmaz.
     if (medicalOf(state, p) === MEDICAL.fail) return false;
     // Yaş ret nedeni değil: politika ve kadro ihtiyacı belirler (gelişim kulübü 30+, istikrar kulübü 34+ oyuncuya
@@ -1228,6 +1261,25 @@ function runTransferDay(state: GameState): boolean {
     }
     if (preSeason && rng.float() < T.aiPreChance) aiPreContract(state, rng, club);
   }
+  if (!open && dealsOpen(state) && closedWindowDay(state)) attention = true;
   if (resolveOffers(state)) attention = true;
+  return attention;
+}
+
+/**
+ * Dönem kapalıyken YZ kulüplerinin bonservis anlaşmaları: kullanıcının oyuncusuna teklif ya da başka bir YZ kulübünden alım. İhtiyaç,
+ * bütçe, satıcının kabulü ve oyuncunun isteği dönem açıkkenkiyle aynıdır; oyuncu sıradaki dönemin ilk günü katılır. Kendi akışı
+ * vardır (günün öbür çekilişleri kaymaz). İlk kışa yığılmama kuralı (`firstWinterDeals`) ilk sonbaharda da geçerlidir.
+ */
+function closedWindowDay(state: GameState): boolean {
+  const rng = deriveRng(state.meta.seed, 'kapali-anlasma', state.today);
+  const firstAutumn = state.today - state.meta.startDay < 365 && winterDeal(state);
+  const daily = T.closedDaily * (firstAutumn ? T.firstWinterDeals : 1);
+  let attention = false;
+  for (const club of state.clubs) {
+    if (club.id === state.user.clubId || rng.float() >= daily) continue;
+    if (rng.float() < T.closedUserOffer && aiOfferToUser(state, rng, club)) attention = true;
+    else aiBuy(state, rng, club, true);
+  }
   return attention;
 }

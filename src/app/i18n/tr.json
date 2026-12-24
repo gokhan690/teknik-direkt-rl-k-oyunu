@@ -953,7 +953,7 @@
     "sendOffer": "Teklifi gönder",
     "fee": "Bonservis bedeli",
     "notInterested": "Oyuncu kulübüne sıcak bakmıyor; ancak yüksek maaşla ikna olur.",
-    "windowClosed": "Transfer dönemi kapalı: bonservisle anlaşırsan oyuncu {{date}} günü katılır, para o gün ödenir. Kiralama dönem açılınca konuşulur.",
+    "windowClosed": "Transfer dönemi kapalı: bonservisle anlaşırsan oyuncu {{date}} günü katılır, para o gün ödenir. Anlaşma bağlayıcıdır; sonradan vazgeçilemez. Kiralama dönem açılınca konuşulur.",
     "addShortlist": "Takip listesine ekle",
     "shortlisted": "Takip listesinden çıkar",
     "compare": "Kadromdan biriyle karşılaştır",
@@ -1109,6 +1109,7 @@
       "planned": "Bekleyen bir geçiş anlaşması var.",
       "cooldown": "Masadan kalktı; bir süre görüşmeyecek.",
       "windowClosed": "Bonservisle satılık değil; kiralama dönem açılınca konuşulur.",
+      "dealsClosed": "Transfer dönemi kapalı: teklif dönem açılınca verilir.",
       "foreignFull": "Yabancı sınırın dolu (kiradaki yabancıların da sayılır): birini satar ya da rezerve indirirsen yer açılır.",
       "notForSale": "Satılık değil; kulübü kiralık da vermiyor.",
       "noOption": "Kiralık; satın alma opsiyonu yok.",
@@ -1121,7 +1122,8 @@
       "euro2": "Kıta kupası listen kapalı; kupada oynayamaz.",
       "refusesClub": "Şimdilik kulübüne gelmiyor; kulüpsüz kaldıkça beklentisi iner.",
       "closedJoin": "Dönem kapalı: anlaşırsan {{date}} günü katılır.",
-      "foreignRoom": "Yer aç"
+      "foreignRoom": "Yer aç",
+      "leaves": "Satışında anlaşıldı: {{date}} günü {{club}} kulübüne geçecek."
     },
     "keep": "Satılık değil",
     "setKeep": "Satılık değil de",
@@ -1130,7 +1132,6 @@
     "settling": "Kulübe yeni katıldı; {{date}} gününe kadar başka kulüplerden teklif gelmez.",
     "settlingTheirs": "Kulübü onu {{date}} gününe kadar satmaz.",
     "refusesClub": "Oyuncu şimdilik kulübüne gelmiyor; kulüpsüz kaldıkça beklentisi iner.",
-    "closedLapse": "Sözleşmesi {{end}} günü bitiyor: kulübü yenilemezse serbest kalır ve bu anlaşma düşer.",
     "closedLoan": "Transfer dönemi kapalı: kiralama yalnız dönem açıkken konuşulur ({{date}}).",
     "foreignRoomHint": "Yabancı bir oyuncunu satmak ya da rezerve indirmek yer açar; kiraya verdiğin yabancı sınırda sayılmaya devam eder.",
     "gone": "Oyuncu burada yok",
@@ -1324,14 +1325,13 @@
     },
     "planned": {
       "title": "Planlı geçişler",
-      "hint": "Anlaşma günü, kulübe katılış günü ve oynama hakkının başladığı gün ayrıdır. Oyuncu katılış gününe kadar eski kulübünde oynar; para ve sözleşme o gün işler.",
+      "hint": "Anlaşma günü, kulübe katılış günü ve oynama hakkının başladığı gün ayrıdır. Oyuncu katılış gününe kadar eski kulübünde oynar; para ve sözleşme o gün işler. Anlaşma iki kulübü de bağlar; sonradan vazgeçilemez.",
       "agreed": "Anlaşma",
       "join": "Katılış",
       "eligible": "Oynama hakkı",
       "feeLater": "bedel o gün",
       "loan": "kiralık",
       "free": "Serbest",
-      "cancel": "Vazgeç",
       "side": {
         "1": "bize geliyor",
         "2": "bizden gidiyor"
@@ -2655,7 +2655,7 @@
     },
     "movePlanned": {
       "title": "{{player}} ile anlaşıldı",
-      "body": "Transfer dönemi kapalı: {{player}} {{date}} günü kadroya katılacak ve o gün oynama hakkı kazanacak. O güne kadar eski kulübünün oyuncusu. Bonservis katılış günü ödenecek; tutar transfer bütçende ayrıldı."
+      "body": "Transfer dönemi kapalı: {{player}} {{date}} günü kadroya katılacak ve o gün oynama hakkı kazanacak. O güne kadar eski kulübünün oyuncusu. Bonservis katılış günü ödenecek; tutar transfer bütçende ayrıldı. Anlaşma bağlayıcıdır; sonradan vazgeçilemez."
     },
     "moveFailed": {
       "title": "{{player}} geçişi gerçekleşmedi",
@@ -2736,6 +2736,26 @@
     "loanOfferReceivedFee": {
       "title": "{{player}} için kiralama teklifi",
       "body": "{{club}}, {{player}} oyuncusunu sezon sonuna kadar kiralamak istiyor; {{fee}} kiralama bedeli ve maaşının %{{share}} kadarını ödeyecek."
+    },
+    "salePlanned": {
+      "title": "{{player}} satışında anlaşıldı",
+      "body": "Transfer dönemi kapalı: {{player}} {{date}} günü {{club}} kulübüne geçecek; toplam {{fee}} bedelin ödemesi o gün başlar. O güne kadar kadronda kalır ve oynar, ama yenileyemez, bırakamaz ya da başka kulübe satamazsın."
+    },
+    "saleFailed": {
+      "title": "{{player}} satışı gerçekleşmedi",
+      "body": "{{club}} ile anlaşılan satış yapılamadı: {{cause}}. Para el değiştirmedi."
+    },
+    "clausePlanned": {
+      "title": "{{player}} için serbest kalma bedeli ödenecek",
+      "body": "{{club}}, {{player}} için {{fee}} tutarındaki serbest kalma bedelini kullandı. Transfer dönemi kapalı: oyuncu {{date}} günü ayrılacak, para o gün kasana girecek."
+    },
+    "loanLapsed": {
+      "title": "{{player}}: kiralama görüşmesi düştü",
+      "body": "Transfer dönemi kapandı: {{club}} ile {{player}} için süren kiralama görüşmesi sonuçlanmadan bitti. Kiralama yeni dönem açılınca konuşulur."
+    },
+    "preContractFailed": {
+      "title": "{{player}} ile ön anlaşma düştü",
+      "body": "{{player}} ön anlaşmasına rağmen kadroya katılamadı: {{cause}}. Para el değiştirmedi."
     }
   },
   "error": {
@@ -4666,7 +4686,7 @@
     "sellOnWorth": "yaklaşık {{value}} eder",
     "vsAskSellOn": "Satış payıyla birlikte talebe oranı: %{{pct}}",
     "dueNow": "İmzada ödenecek",
-    "planned": "Dönem kapalı: oyuncu {{date}} günü katılır; peşinat o gün ödenir.",
+    "planned": "Dönem kapalı: oyuncu {{date}} günü katılır; peşinat o gün ödenir. İmzadan sonra vazgeçilemez.",
     "calendar": "Ödeme takvimi",
     "row": {
       "down": "Peşinat",
@@ -5051,6 +5071,8 @@
     "sellOnDue": "Bu bedelin %{{share}} kadarı ({{amount}}) satış payı olarak {{club}} kulübüne gider.",
     "sellOnWaived": "Satış payı (%{{share}}) ödenmez: payın sahibi {{club}} oyuncuyu kendisi alıyor. Bedelin tamamı sende kalır.",
     "rejectKeep": "Reddet ve satılık değil yap",
-    "kept": "Teklif reddedildi; {{name}} artık satılık değil."
+    "kept": "Teklif reddedildi; {{name}} artık satılık değil.",
+    "leavesOn": "Transfer dönemi kapalı: kabul edersen {{name}} {{date}} gününe kadar kadronda kalır, o gün ayrılır.",
+    "confirmTransferLater": "{{club}}, {{name}} için toplam {{fee}} ödeyecek. Oyuncu {{date}} günü ayrılır; ödeme de o gün başlar."
   }
 }

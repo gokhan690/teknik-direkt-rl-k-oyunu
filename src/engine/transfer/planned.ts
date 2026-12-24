@@ -7,8 +7,12 @@
  * `join` gününden önce oyuncu eski kulübünün oyuncusudur (maaşını o öder, maçına o çıkarır).
  *
  * İki kaynağı vardır:
- * - Oyun içi (`origin` 0): kullanıcı transfer dönemi kapalıyken bonservisinde ve sözleşmesinde anlaştığı oyuncuyu
- *   bir sonraki dönemin ilk günü kadrosuna katar. Bedel anlaşma günü bütçeden ayrılır (`reserved`).
+ * - Oyun içi (`origin` 0): kullanıcı ya da YZ kulübü transfer dönemi kapalıyken bonservisinde ve sözleşmesinde anlaştığı
+ *   oyuncuyu bir sonraki dönemin ilk günü kadrosuna katar (`agreeTransfer`). Anlaşma iki tarafı da bağlar: oyuncunun sözleşmesi
+ *   katılma gününden önce bitse de serbest kalmaz, emekli olmaz, yenilenmez; anlaşılan bedelle geçer. Ne alıcı ne satıcı (kullanıcı da) sonradan vazgeçebilir. Para bir kez el değiştirir:
+ *   bedel anlaşma günü alıcının transfer bütçesinden ayrılır (`reserved`), yabancı yeri, kadro yeri, kasa ve maaş boşluğu da o
+ *   günden tutulur (`pending.ts`); kasadan katılma günü çıkar. 1 Temmuz'da katılanlar sezon devrinin başında, biten sözleşmeler,
+ *   emeklilikler ve yeni bütçeler hesaplanmadan işlenir (`runSeasonMoves`): bedel ayrıldığı sezonun bütçesinden ödenir.
  * - Gerçek takvim (`origin` 1): veri paketindeki, kariyer başlangıcından sonraki tarihli geçişler. Yalnız
  *   `meta.realCalendar` açıkken kurulur; kullanıcının kulübünü ilgilendiren geçiş dayatılmaz (`seedRealMoves`).
  */
@@ -29,6 +33,7 @@ import { standardTerms as standardTerms_i } from './contract';
 import { budgetCost as budgetCost_i, cashDeal as cashDeal_i, dropClauses as dropClauses_i, PAY as PAY_i, payClub as payClub_i, paySellOn as paySellOn_i } from './deal';
 import { closeOffersFor as closeOffersFor_i, detachFromClub as detachFromClub_i, endLoan as endLoan_i, executeTransfer as executeTransfer_i, fullName as fullName_i, hasForeignRoom as hasForeignRoom_i, loansIn as loansIn_i, releasePlayer as releasePlayer_i, startLoan as startLoan_i } from './market';
 import { ownerOf as ownerOf_i } from './owner';
+import { annotateNews, whyFor } from './squadPlan';
 
 // İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
 // bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
@@ -115,8 +120,32 @@ export function planMove(state: GameState, input: MoveInput): PlannedMove {
     terms: input.terms, reserved, feeAtJoin: input.feeAtJoin === true, until: input.until ?? 0, origin: input.origin, est: input.est === true,
   };
   state.transfers.moves.push(move);
+  if (input.origin === 0) {
+    // Satışında anlaşılan oyuncu artık ne satış ne kiralık listesindedir; "satılık değil" işareti de kalkar.
+    input.player.listed = false;
+    input.player.forLoan = false;
+    delete input.player.keep;
+  }
   closeOffersFor(state, input.player.id);
   return move;
+}
+
+/**
+ * Kulüplü oyuncunun bonservisinde ve sözleşmesinde anlaşma sağlandı: dönem açıksa oyuncu bugün geçer; kapalıysa eski kulübünde
+ * kalır ve sıradaki dönemin ilk günü geçer (bedel bugünden ayrılır). Kullanıcı ve YZ kulüpleri aynı yolu kullanır. Dönen:
+ * katılma günü (bugünse geçti).
+ */
+export function agreeTransfer(state: GameState, player: Player, to: Club, deal: DealTerms, terms: ContractTerms): Day {
+  const join = nextWindowDay(state);
+  if (join === state.today) executeTransfer(state, player, to, deal, terms);
+  else planMove(state, { player, to, kind: 'transfer', join, deal, terms, origin: 0, reserve: true });
+  return join;
+}
+
+/** Gelen kutusu iletisinde katılma günü (arayüz ortak tarih parametresine çevirir). */
+export function joinParams(join: Day): { joinDay: number; joinMonth: number; joinYear: number } {
+  const { day, month, year } = toYmd(join);
+  return { joinDay: day, joinMonth: month, joinYear: year };
 }
 
 /** Planı listeden çıkarır ve ayrılan bütçeyi geri yazar (gerçekleşen geçişte bedel `settleDeal` ile yeniden düşer). */
@@ -128,18 +157,35 @@ function dropMove(state: GameState, move: PlannedMove): void {
   if (buyer && move.reserved > 0 && move.agreed >= buyer.fin.ledgerFrom) buyer.fin.transferBudget += move.reserved;
 }
 
-/** Kullanıcı kendi planladığı alımdan vazgeçer. */
-export function cancelPlannedMove(state: GameState, moveId: number): void {
-  const move = state.transfers.moves.find((m) => m.id === moveId);
-  if (!move || move.to !== state.user.clubId || move.origin !== 0) return;
-  dropMove(state, move);
-}
-
+/** Tamamlanamayan anlaşma açıkça iptal edilir: ayrılan bütçe geri döner, para el değiştirmez, kullanıcının kulübü taraflardan biriyse haber gelir. */
 function fail(state: GameState, move: PlannedMove, player: Player | undefined, cause: number): void {
   dropMove(state, move);
   const user = state.user.clubId;
   if (move.to !== user && move.from !== user) return;
-  addInboxItem(state, 'inbox.moveFailed', { player: player ? fullName(player) : '', club: state.clubs[move.to]!.name, cause }, player ? { t: 'player', id: player.id } : null);
+  const name = player ? fullName(player) : state.transfers.history.find((t) => t.player === move.player)?.name ?? '';
+  addInboxItem(state, move.from === user && move.origin === 0 ? 'inbox.saleFailed' : 'inbox.moveFailed', { player: name, club: state.clubs[move.to]!.name, cause }, player ? { t: 'player', id: player.id } : null);
+}
+
+/**
+ * Sezon devrinin başında (`comp/season.ts startSeason`, kiralıklar döndükten sonra): katılma günü gelmiş bonservisli geçişler.
+ * Biten sözleşmeler, emeklilikler, kadro budama ve yeni sezon bütçeleri bundan sonra gelir; yoksa anlaşılan oyuncu o gün serbest
+ * kalabilir, emekli olabilir ya da kulübünce yenilenebilirdi. Dönen: yeni kulübüne geçen oyuncular.
+ */
+export function runSeasonMoves(state: GameState): ReadonlySet<number> {
+  const user = state.user.clubId;
+  const done = new Set<number>();
+  for (const move of dueMoves(state)) {
+    // Tarihli katman işlemleri ve kullanıcının oyuncusuna gelen gerçek takvim teklifi günün olağan sırasını bekler.
+    if (move.kind !== 'transfer' || move.act !== undefined || (move.origin === 1 && move.from === user)) continue;
+    processMove(state, move);
+    const player = findPlayer(state, move.player);
+    if (player?.clubId === move.to) done.add(player.id);
+  }
+  return done;
+}
+
+function dueMoves(state: GameState): PlannedMove[] {
+  return state.transfers.moves.filter((m) => m.join <= state.today).sort((a, b) => a.join - b.join || a.id - b.id);
 }
 
 /** Bugün (ya da daha önce) katılma günü gelen planlı geçişleri işler. Günün maçlarından önce çağrılır. */
@@ -148,69 +194,71 @@ export function runPlannedMoves(state: GameState): boolean {
   // Oynama hakkı başlayanların kısıtı kalkar.
   for (const p of state.players) if (p.eligible !== undefined && p.eligible <= today) p.eligible = undefined;
   if (state.transfers.moves.length === 0) return false;
-  const due = state.transfers.moves.filter((m) => m.join <= today).sort((a, b) => a.join - b.join || a.id - b.id);
   let news = false;
-  for (const move of due) {
-    const player = findPlayer(state, move.player);
-    const to = state.clubs[move.to]!;
-    if (!player) {
-      fail(state, move, undefined, MOVE_FAIL.gone);
-      continue;
-    }
-    // Tarihli katman işlemi (kiralık dönüşü, dünyadan ayrılış, serbest kalma): kendi günü gelince işler; sahibi değiştiyse sessizce düşer.
-    if (move.act !== undefined) {
-      dropMove(state, move);
-      if (runActMove(state, move, player)) news = true;
-      continue;
-    }
-    // Gerçek takvimde kullanıcının oyuncusu: geçiş dayatılmaz, alıcının teklifi olarak gelir; karar kullanıcınındır.
-    if (move.origin === 1 && move.from === state.user.clubId) {
-      dropMove(state, move);
-      if (ownerOf(player) !== move.from || player.loan !== null) continue;
-      const fee = move.feeAtJoin ? roundMoney(valueOf(state, player)) : move.deal.fee;
-      const offer: Offer = {
-        id: state.transfers.nextOfferId++, kind: move.kind, player: player.id, from: to.id, to: move.from, terms: { ...move.deal, fee },
-        counter: null, rounds: 0, contract: move.kind === 'loan' ? null : standardTerms(state, player, to, 3), talks: null, rivals: [],
-        day: today, status: 'pending',
-      };
-      state.transfers.offers.push(offer);
-      addInboxItem(
-        state, move.kind === 'loan' ? 'inbox.loanOfferReceived' : 'inbox.offerReceived',
-        move.kind === 'loan' ? { player: fullName(player), club: to.name, share: move.deal.share } : { player: fullName(player), club: to.name, fee },
-        { t: 'offer', id: offer.id },
-      );
-      news = true;
-      continue;
-    }
-    // Anlaşma günündeki sahibi hâlâ sahibi olmalı (kiralıktaysa sahibine döner ve oradan gider); alıcı zaten sahibi olmamalı.
-    if (ownerOf(player) !== move.from || player.clubId === to.id || (player.loan !== null && move.kind === 'loan')) {
-      fail(state, move, player, MOVE_FAIL.owner);
-      news = true;
-      continue;
-    }
-    if (!hasForeignRoom(state, to, player)) {
-      fail(state, move, player, MOVE_FAIL.foreign);
-      news = true;
-      continue;
-    }
-    if (move.kind === 'loan' && (loansIn(state, to) >= T.loansIn || move.from === null)) {
-      fail(state, move, player, MOVE_FAIL.loans);
-      news = true;
-      continue;
-    }
-    // Önce listeden çıkar: aşağıdaki işlem yarıda kalsa bile geçiş ikinci kez denenmez.
-    dropMove(state, move);
-    const deal = move.feeAtJoin ? { ...move.deal, fee: move.from === null ? 0 : roundMoney(valueOf(state, player)) } : move.deal;
-    if (move.kind === 'loan') {
-      startLoan(state, player, to, deal);
-      if (move.until > 0 && player.loan) player.loan.until = move.until;
-    } else {
-      executeTransfer(state, player, to, deal, move.terms ?? standardTerms(state, player, to, 3));
-    }
-    if (move.eligible > today) player.eligible = move.eligible;
-    if (move.to === state.user.clubId || move.from === state.user.clubId) news = true;
-  }
+  for (const move of dueMoves(state)) if (processMove(state, move)) news = true;
   return news;
+}
+
+/** Katılma günü gelen tek geçiş. Dönüş: kullanıcıyı ilgilendiren bir şey oldu mu. */
+function processMove(state: GameState, move: PlannedMove): boolean {
+  const today = state.today;
+  const mine = move.to === state.user.clubId || move.from === state.user.clubId;
+  const player = findPlayer(state, move.player);
+  const to = state.clubs[move.to]!;
+  if (!player) {
+    fail(state, move, undefined, MOVE_FAIL.gone);
+    return mine;
+  }
+  // Tarihli katman işlemi (kiralık dönüşü, dünyadan ayrılış, serbest kalma): kendi günü gelince işler; sahibi değiştiyse sessizce düşer.
+  if (move.act !== undefined) {
+    dropMove(state, move);
+    return runActMove(state, move, player);
+  }
+  // Gerçek takvimde kullanıcının oyuncusu: geçiş dayatılmaz, alıcının teklifi olarak gelir; karar kullanıcınındır.
+  if (move.origin === 1 && move.from === state.user.clubId) {
+    dropMove(state, move);
+    if (ownerOf(player) !== move.from || player.loan !== null) return false;
+    const fee = move.feeAtJoin ? roundMoney(valueOf(state, player)) : move.deal.fee;
+    const offer: Offer = {
+      id: state.transfers.nextOfferId++, kind: move.kind, player: player.id, from: to.id, to: move.from, terms: { ...move.deal, fee },
+      counter: null, rounds: 0, contract: move.kind === 'loan' ? null : standardTerms(state, player, to, 3), talks: null, rivals: [],
+      day: today, status: 'pending',
+    };
+    state.transfers.offers.push(offer);
+    addInboxItem(
+      state, move.kind === 'loan' ? 'inbox.loanOfferReceived' : 'inbox.offerReceived',
+      move.kind === 'loan' ? { player: fullName(player), club: to.name, share: move.deal.share } : { player: fullName(player), club: to.name, fee },
+      { t: 'offer', id: offer.id },
+    );
+    return true;
+  }
+  // Anlaşma günündeki sahibi hâlâ sahibi olmalı (kiralıktaysa sahibine döner ve oradan gider); alıcı zaten sahibi olmamalı.
+  if (ownerOf(player) !== move.from || player.clubId === to.id || (player.loan !== null && move.kind === 'loan')) {
+    fail(state, move, player, MOVE_FAIL.owner);
+    return mine;
+  }
+  if (!hasForeignRoom(state, to, player)) {
+    fail(state, move, player, MOVE_FAIL.foreign);
+    return mine;
+  }
+  if (move.kind === 'loan' && (loansIn(state, to) >= T.loansIn || move.from === null)) {
+    fail(state, move, player, MOVE_FAIL.loans);
+    return mine;
+  }
+  // Önce listeden çıkar: aşağıdaki işlem yarıda kalsa bile geçiş ikinci kez denenmez.
+  dropMove(state, move);
+  const deal = move.feeAtJoin ? { ...move.deal, fee: move.from === null ? 0 : roundMoney(valueOf(state, player)) } : move.deal;
+  if (move.kind === 'loan') {
+    startLoan(state, player, to, deal);
+    if (move.until > 0 && player.loan) player.loan.until = move.until;
+  } else {
+    executeTransfer(state, player, to, deal, move.terms ?? standardTerms(state, player, to, 3));
+  }
+  if (move.eligible > today) player.eligible = move.eligible;
+  // Anlaşma günü saklanan gerekçe, haber bugün çıktığı için şimdi eklenir.
+  const why = move.origin === 0 && !mine ? whyFor(state, player.id, to.id) : null;
+  if (why) annotateNews(state, player.id, why.buy, why.param, why.sell);
+  return mine;
 }
 
 /**

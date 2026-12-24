@@ -14,6 +14,7 @@ import { installmentTotals } from '../transfer/deal';
 import { resaleRate, sellOnTable, type SellOnRow } from '../transfer/sellOn';
 import { sellOnDues, sellOnLedger, sellOnWaived, type SellOnClauseView, type SellOnLedgerView } from './sellOn';
 import { isWindowOpen, loansIn, ownerOf } from '../transfer/market';
+import { nextWindowDay } from '../transfer/planned';
 import { replacementReadiness } from '../transfer/readiness';
 import { PRICE_REASONS, sellerStance, type PriceReason } from '../transfer/pricing';
 import { findPlayer } from '../world/lookup';
@@ -100,6 +101,8 @@ export interface OfferView {
   sellOnWaived: number;
   /** Gelen bonservis teklifinde: isteyeceğimiz payın alıcının gözündeki karşılığı (onar onar); diğerlerinde boş. */
   sellOnTable: SellOnRow[];
+  /** Gelen bonservis teklifinde, dönem kapalıyken: kabul edilirse oyuncunun ayrılacağı gün (sıradaki dönemin ilk günü; para da o gün gelir). Yoksa null. */
+  leaves: DateView | null;
 }
 
 export interface TransferRecordView extends Omit<TransferRecord, 'from' | 'to' | 'day'> {
@@ -154,8 +157,6 @@ export interface PlannedMoveView {
   origin: number;
   /** Kullanıcının kulübüne göre yön: 1 geliyor, 2 gidiyor, 0 ilgisiz. */
   side: number;
-  /** Kullanıcının oyun içinde anlaştığı alım: katılış gününe kadar vazgeçilebilir (ayrılan bütçe geri döner). */
-  cancellable: boolean;
 }
 
 function coverView(state: GameState, offer: Offer): CoverView | null {
@@ -207,6 +208,7 @@ function offerView(state: GameState, offer: Offer, outgoing: boolean): OfferView
     sellOnDue: outgoing || offer.kind !== 'transfer' ? [] : sellOnDues(state, p.id, state.user.clubId, offer.terms.fee + offer.terms.later, offer.from),
     sellOnWaived: outgoing || offer.kind !== 'transfer' ? 0 : sellOnWaived(state, p.id, state.user.clubId, offer.from),
     sellOnTable: outgoing || offer.kind !== 'transfer' ? [] : sellOnTable(p.value, resaleRate(state, p, state.clubs[state.user.clubId]!, state.clubs[offer.from]!)),
+    leaves: outgoing || offer.kind !== 'transfer' || isWindowOpen(state) ? null : dateView(nextWindowDay(state)),
   };
 }
 
@@ -281,7 +283,6 @@ function plannedView(state: GameState): PlannedMoveView[] {
       id: m.id, player: p.id, name: joinName(p.first, p.last), ovr: row.ovr, ovrHi: row.ovrHi, from: clubRefById(state, m.from), to, kind: m.kind,
       agreed: dateView(m.agreed), join: dateView(m.join), eligible: dateView(m.eligible), eligibleLater: m.eligible > m.join,
       fee: m.feeAtJoin ? null : m.deal.fee + m.deal.later, est: m.est, origin: m.origin, side: m.to === user ? 1 : m.from === user ? 2 : 0,
-      cancellable: m.to === user && m.origin === 0,
     });
   }
   return rows;

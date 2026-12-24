@@ -29,6 +29,7 @@ import { addInboxItem } from '../sim/inbox';
 import { dropClauses, renameInDeals } from '../transfer/deal';
 import { aiPotential } from '../transfer/insight';
 import { detachFromClub, fullName, hasSquadPlace } from '../transfer/market';
+import { isSoldAhead, stayingSquad } from '../transfer/pending';
 import { addPlayer, removePlayers, squadOf } from '../world/lookup';
 import { toYmd } from '../core/gameDate';
 
@@ -107,13 +108,15 @@ export function promoteUserReserve(state: GameState, playerId: number): number {
   return promoteReserve(state, club, player).id;
 }
 
-/** Kullanıcı kadrodaki oyuncuyu rezerve indirir (kiralıktaki ve kiralık gönderilen oyuncu inemez; kadro en az 16 kişi kalmalı). */
+/** Kullanıcı kadrodaki oyuncuyu rezerve indirir (kiralıktaki ve kiralık gönderilen oyuncu inemez; satışında anlaşılanlar gidince de kadro en az 16 kişi kalmalı). */
 export function demoteUserToReserve(state: GameState, playerId: number): void {
   const club = state.clubs[state.user.clubId]!;
   const player = squadOf(state, club).find((p) => p.id === playerId);
   if (!player) bad('noPlayer');
   if (player.loan !== null || club.loanedOut.includes(player.id)) bad('onLoan');
-  if (club.squad.length <= 16) bad('squadSmall');
+  if (stayingSquad(state, club).length <= 16) bad('squadSmall');
+  // Satışında anlaşılan oyuncu katılma gününe kadar kadroda kalır.
+  if (isSoldAhead(state, player.id)) bad('planned');
   demoteToReserve(state, club, player);
 }
 

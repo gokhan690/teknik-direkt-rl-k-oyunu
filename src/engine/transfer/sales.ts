@@ -18,7 +18,7 @@ import { roundMoney as roundMoney_i } from '../player/value';
 import { addInboxItem as addInboxItem_i } from '../sim/inbox';
 import { squadOf as squadOf_i } from '../world/lookup';
 import { isInterested as isInterested_i } from './contract';
-import { aiWeeklyLoad as aiWeeklyLoad_i } from './contractCost';
+import { aiWeeklyLoad as aiWeeklyLoad_i, promisedWages as promisedWages_i } from './contractCost';
 import { marketTenure as marketTenure_i } from '../player/deals';
 import { cashDeal as cashDeal_i } from './deal';
 import { singleCeiling as singleCeiling_i, willingToPay as willingToPay_i } from './economy';
@@ -26,7 +26,8 @@ import { executeTransfer as executeTransfer_i, fullName as fullName_i, hasForeig
 import { annotateNews as annotateNews_i, noteWhy as noteWhy_i, WHY as WHY_i } from './squadPlan';
 import { groupOf as groupOf_i } from '../player/groups';
 import { medicalPasses as medicalPasses_i } from './medical';
-import { isPlanned as isPlanned_i } from './planned';
+import { dealsOpen as dealsOpen_i } from './pending';
+import { agreeTransfer as agreeTransfer_i, isPlanned as isPlanned_i, joinParams as joinParams_i, nextWindowDay as nextWindowDay_i } from './planned';
 import { clubPolicy as clubPolicy_i, yearsFor as yearsFor_i } from './policy';
 import { counterTerms as counterTerms_i, judgeDeal as judgeDeal_i, sellerStance as sellerStance_i, sellerThin as sellerThin_i, type SellerStance } from './pricing';
 import { replacementReadiness as replacementReadiness_i } from './readiness';
@@ -58,6 +59,11 @@ const WHY = WHY_i;
 const groupOf = groupOf_i;
 const medicalPasses = medicalPasses_i;
 const isPlanned = isPlanned_i;
+const dealsOpen = dealsOpen_i;
+const agreeTransfer = agreeTransfer_i;
+const joinParams = joinParams_i;
+const nextWindowDay = nextWindowDay_i;
+const promisedWages = promisedWages_i;
 const clubPolicy = clubPolicy_i;
 const yearsFor = yearsFor_i;
 const counterTerms = counterTerms_i;
@@ -157,22 +163,27 @@ export function aiPeakSale(state: GameState, club: Club): boolean {
  * kontrolünden geçen ve maaşı kulübün maaş bütçesine sığan oyuncu; birden çoksa en yetenekli. Kullanıcı reddedemez.
  */
 export function aiTriggerClause(state: GameState, club: Club, userSquad: readonly Player[], average: number, budget: number): boolean {
-  if (!isWindowOpen(state)) return false;
+  if (!dealsOpen(state)) return false;
+  const join = nextWindowDay(state);
   let best: Player | null = null;
   for (const p of userSquad) {
     const clause = p.contract?.clause ?? 0;
     if (clause <= 0 || clause > budget || p.loan !== null || p.pre !== null || p.ca < average + CI.clauseGain || isPlanned(state, p.id) || isSettling(state, p)) continue;
+    // Dönem kapalıyken: katılma gününden önce sözleşmesi bitecek oyuncunun maddesi ödenmez.
+    if (p.contract!.end < join) continue;
     if (best && p.ca <= best.ca) continue;
     if (!isInterested(state, p, club) || !hasForeignRoom(state, club, p) || !medicalPasses(state, p)) continue;
     best = p;
   }
   if (!best) return false;
   const clause = best.contract!.clause!;
-  if (aiWeeklyLoad(state, best, club) > club.fin.wageBudget - wageBill(state, club) || !canPay(state, club, cashDeal(clause))) return false;
+  if (aiWeeklyLoad(state, best, club) > club.fin.wageBudget - wageBill(state, club) - promisedWages(state, club.id) || !canPay(state, club, cashDeal(clause))) return false;
   const [lo, hi] = yearsFor(ageOn(best.birth, state.today));
   const years = deriveRng(state.meta.seed, 'madde-odeme', state.today, club.id, best.id).int(lo, hi);
   const name = fullName(best);
-  executeTransfer(state, best, club, cashDeal(clause), aiTerms(state, club, best, years));
-  addInboxItem(state, 'inbox.clauseTriggered', { player: name, club: club.name, fee: clause }, { t: 'club', id: club.id });
+  const day = agreeTransfer(state, best, club, cashDeal(clause), aiTerms(state, club, best, years));
+  const names = { player: name, club: club.name, fee: clause };
+  if (day > state.today) addInboxItem(state, 'inbox.clausePlanned', { ...names, ...joinParams(day) }, { t: 'player', id: best.id });
+  else addInboxItem(state, 'inbox.clauseTriggered', names, { t: 'club', id: club.id });
   return true;
 }

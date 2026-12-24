@@ -7,7 +7,6 @@
  */
 
 import { BALANCE as BALANCE_i } from '../balance';
-import { toYmd as toYmd_i } from '../core/gameDate';
 import { deriveRng as deriveRng_i } from '../core/rng';
 import { wageBill as wageBill_i } from '../finance/finance';
 import { spend as spend_i, L as L_i } from '../finance/ledger';
@@ -23,9 +22,10 @@ import { windowDaysLeft as windowDaysLeft_i } from './readiness';
 import { judgeLoan as judgeLoan_i, loanRefusal as loanRefusal_i } from './loanTerms';
 import { counterTerms as counterTerms_i, judgeDeal as judgeDeal_i, PRICE_REASONS, reasonCodes as reasonCodes_i, risenStance as risenStance_i, sellerStance as sellerStance_i, type PriceReason } from './pricing';
 import { budgetCost as budgetCost_i, cashDeal as cashDeal_i, cleanDeal as cleanDeal_i, dealCost as dealCost_i, validDeal as validDeal_i } from './deal';
-import { isPlanned as isPlanned_i, nextWindowDay as nextWindowDay_i, planMove as planMove_i } from './planned';
+import { closedBlock as closedBlock_i, dealsOpen as dealsOpen_i, isSoldAhead as isSoldAhead_i, stayingSquad as stayingSquad_i } from './pending';
+import { agreeTransfer as agreeTransfer_i, isPlanned as isPlanned_i, joinParams as joinParams_i } from './planned';
 import { executeTransfer as executeTransfer_i, fullName as fullName_i, hasForeignRoom as hasForeignRoom_i, isWindowOpen as isWindowOpen_i, loansIn as loansIn_i, ownerOf as ownerOf_i, releasePlayer as releasePlayer_i, signRenewal as signRenewal_i, startLoan as startLoan_i } from './market';
-import { attachRivals as attachRivals_i, beatingTerms as beatingTerms_i, canPay as canPay_i, chooseAmong as chooseAmong_i, liveRivals as liveRivals_i, rivalSigns as rivalSigns_i } from './rivals';
+import { attachRivals as attachRivals_i, beatingTerms as beatingTerms_i, canPay as canPay_i, chooseAmong as chooseAmong_i, liveRivals as liveRivals_i, rivalSigns as rivalSigns_i, spendableNow as spendableNow_i } from './rivals';
 import { MEDICAL as MEDICAL_i, medicalOf as medicalOf_i, medicalPasses as medicalPasses_i, medicalReport as medicalReport_i, MED_FINDING as MED_FINDING_i } from './medical';
 import { packageWorth as packageWorth_i, reserveOf as reserveOf_i } from './pricing';
 import { resaleRate as resaleRate_i } from './sellOn';
@@ -34,7 +34,6 @@ import { userWageRoom as userWageRoom_i, wageLoadOf as wageLoadOf_i } from './ac
 // İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
 // bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
 const BALANCE = BALANCE_i;
-const toYmd = toYmd_i;
 const deriveRng = deriveRng_i;
 const wageBill = wageBill_i;
 const spend = spend_i;
@@ -67,8 +66,12 @@ const cleanDeal = cleanDeal_i;
 const dealCost = dealCost_i;
 const validDeal = validDeal_i;
 const isPlanned = isPlanned_i;
-const nextWindowDay = nextWindowDay_i;
-const planMove = planMove_i;
+const agreeTransfer = agreeTransfer_i;
+const joinParams = joinParams_i;
+const closedBlock = closedBlock_i;
+const dealsOpen = dealsOpen_i;
+const isSoldAhead = isSoldAhead_i;
+const stayingSquad = stayingSquad_i;
 const executeTransfer = executeTransfer_i;
 const fullName = fullName_i;
 const hasForeignRoom = hasForeignRoom_i;
@@ -84,6 +87,7 @@ const canPay = canPay_i;
 const chooseAmong = chooseAmong_i;
 const liveRivals = liveRivals_i;
 const rivalSigns = rivalSigns_i;
+const spendableNow = spendableNow_i;
 const MEDICAL = MEDICAL_i;
 const medicalOf = medicalOf_i;
 const medicalPasses = medicalPasses_i;
@@ -108,6 +112,22 @@ function userClub(state: GameState): Club {
 
 function isOpen(offer: Offer): boolean {
   return offer.status === 'pending' || offer.status === 'countered' || offer.status === 'agreed';
+}
+
+/** Bu teklif bugün yürütülebilir mi (dönem kuralı, `pending.ts closedBlock`); serbest oyuncu ve kiraladığımız oyuncunun opsiyonu her gün. */
+function needOpen(state: GameState, kind: OfferKind, player: Player): void {
+  if (ownerOf(player) === null || player.clubId === state.user.clubId) return;
+  const block = closedBlock(state, kind, player);
+  if (block) bad(block);
+}
+
+/** Dönem kapanınca süren kiralama görüşmesi iki tarafta da düşer: kiralama yalnız dönem açıkken konuşulur ve o gün başlar. */
+function lapseLoan(state: GameState, offer: Offer, player: Player): void {
+  offer.status = 'withdrawn';
+  const user = state.user.clubId;
+  if (offer.from !== user && offer.to !== user) return;
+  const other = offer.from === user ? offer.to : offer.from;
+  addInboxItem(state, 'inbox.loanLapsed', { player: fullName(player), club: other === null ? '' : state.clubs[other]!.name }, { t: 'offer', id: offer.id });
 }
 
 /** Yalın sözleşme şartları (testler ve varsayılanlar için): yalnızca maaş, süre ve rol. */
@@ -207,9 +227,10 @@ export function loanRefused(state: GameState, player: Player, seller: Club, buye
 
 /**
  * Satıcının kiralama teklifine yanıtı: bedel, üstlenilen maaş ve opsiyonun toplamı oyuncunun kadrodaki önemine yetiyorsa kabul, yetmiyorsa
- * karşı teklif (`judgeLoan`). Ret ve karşı teklifin nedenleri teklife (`why`) ve habere yazılır.
+ * karşı teklif (`judgeLoan`). Ret ve karşı teklifin nedenleri teklife (`why`) ve habere yazılır. `last`: dönem kapandı, pazarlığa vakit
+ * kalmadı; teklif olduğu gibi yetmiyorsa karşı teklif yerine nedeniyle reddedilir.
  */
-function respondLoan(state: GameState, offer: Offer, player: Player, seller: Club): void {
+function respondLoan(state: GameState, offer: Offer, player: Player, seller: Club, last: boolean): void {
   const u = deriveRng(state.meta.seed, 'offer', offer.id, offer.rounds).float();
   const buyer = state.clubs[offer.from]!;
   const ref = { t: 'offer', id: offer.id };
@@ -228,7 +249,7 @@ function respondLoan(state: GameState, offer: Offer, player: Player, seller: Clu
     offer.status = 'done';
     offer.why = [];
     startLoan(state, player, buyer, offer.terms);
-  } else if (offer.rounds < T.maxRounds) {
+  } else if (offer.rounds < T.maxRounds && !last) {
     offer.counter = counter;
     offer.why = reasons.map((r) => PRICE_REASONS.indexOf(r));
     offer.status = 'countered';
@@ -249,12 +270,19 @@ export function resolveOffers(state: GameState): boolean {
       offer.status = 'withdrawn';
       continue;
     }
+    // Dönem açıkken verilmiş, yanıtını bekleyen kiralama teklifimiz kapanıştan sonraki gün son kez yanıtlanır (YZ kulübü son gün
+    // kiralamasını aynı gün bitirir; teklifimizin yanıtı ertesi güne kaldı diye düşmez). Süren öbür kiralama görüşmeleri düşer.
+    const closed = !isWindowOpen(state);
+    if (offer.kind === 'loan' && closed && (offer.from !== user || offer.status !== 'pending')) {
+      lapseLoan(state, offer, player);
+      continue;
+    }
     if (offer.from === user && offer.status === 'pending' && age >= 1 && offer.to !== null && offer.to !== user) {
       const seller = state.clubs[offer.to]!;
-      if (offer.kind === 'loan') respondLoan(state, offer, player, seller);
+      if (offer.kind === 'loan') respondLoan(state, offer, player, seller, closed);
       else respondTransfer(state, offer, player, seller);
       attention = true;
-    } else if (age > 10 || (!isWindowOpen(state) && (offer.kind === 'transfer' || offer.kind === 'loan') && offer.to !== null && offer.status !== 'agreed' && age > 3)) {
+    } else if (age > 10 || (!dealsOpen(state) && offer.kind === 'transfer' && offer.to !== null && offer.status !== 'agreed' && age > 3)) {
       const waiting = offer.status === 'agreed' && offer.from === user && offer.rivals.length > 0;
       // Kullanıcının yanıtlamadığı gelen teklif reddedilmiş sayılır; ayrıca haber verilmez (kullanıcı teklifi zaten görmüştü).
       if (offer.to === user && offer.from !== user) {
@@ -326,6 +354,7 @@ export function makeOffer(state: GameState, playerId: number, input: number | Of
   if (owner === null && !isInterested(state, player, club)) bad('notInterested');
   if (owner === null) return withRivals(state, pushOffer(state, 'transfer', player, club.id, null, cashDeal(0), 'agreed'), player);
   if (player.loan) bad('onLoan');
+  if (isPlanned(state, playerId)) bad('planned');
 
   if (kind === 'pre') {
     if (player.pre) bad('preSigned');
@@ -335,9 +364,8 @@ export function makeOffer(state: GameState, playerId: number, input: number | Of
     return withRivals(state, pushOffer(state, 'pre', player, club.id, owner, cashDeal(0), 'agreed'), player);
   }
   // Dönem kapalıyken bonservis görüşmesi yapılabilir (V4): anlaşılan oyuncu bir sonraki dönemin ilk günü katılır
-  // (planlı geçiş). Kiralama yalnız dönem açıkken konuşulur.
-  if (!isWindowOpen(state) && kind !== 'transfer') bad('windowClosed');
-  if (isPlanned(state, playerId)) bad('planned');
+  // (planlı geçiş; YZ kulüpleri de aynı yolu kullanır, `ai.ts closedWindowDay`). Kiralama yalnız dönem açıkken konuşulur.
+  needOpen(state, kind, player);
   const terms = fullTerms(spec.terms, kind);
   if (kind === 'loan') {
     if (loansIn(state, club) >= T.loansIn) bad('loanLimit');
@@ -367,6 +395,7 @@ export function reviseOffer(state: GameState, offerId: number, input: Partial<De
   const offer = ownOffer(state, offerId);
   if (offer.status !== 'countered' && offer.status !== 'pending') bad('offerState');
   if (offer.kind !== 'transfer' && offer.kind !== 'loan') bad('offerState');
+  needOpen(state, offer.kind, playerOf(state, offer.player));
   const terms = fullTerms({ ...offer.terms, ...input }, offer.kind);
   const club = userClub(state);
   if ((offer.kind === 'loan' ? terms.fee : budgetCost(terms)) > club.fin.transferBudget) bad('budget');
@@ -381,6 +410,7 @@ export function acceptCounter(state: GameState, offerId: number): void {
   if (offer.status !== 'countered' || !offer.counter) bad('offerState');
   const club = userClub(state);
   const player = playerOf(state, offer.player);
+  needOpen(state, offer.kind, player);
   if (!hasForeignRoom(state, club, player)) bad('foreignLimit');
   if (offer.kind === 'loan') {
     if (ownerOf(player) !== offer.to || player.loan) bad('offerState');
@@ -425,6 +455,7 @@ export function proposeContract(state: GameState, offerId: number, terms: Contra
   const club = userClub(state);
   const player = playerOf(state, offer.player);
   if (ownerOf(player) !== offer.to) bad('offerState');
+  needOpen(state, offer.kind, player);
   const renew = offer.kind === 'renew';
   if (!renew && offer.kind !== 'pre' && !hasForeignRoom(state, club, player)) bad('foreignLimit');
   if (offer.kind === 'transfer' && budgetCost(offer.terms) > club.fin.transferBudget) bad('budget');
@@ -485,10 +516,8 @@ function signAgreed(state: GameState, offer: Offer, player: Player, club: Club, 
     addInboxItem(state, 'inbox.preContractSigned', { player: fullName(player) }, { t: 'player', id: player.id });
   } else if (offer.to !== null && !isWindowOpen(state) && player.clubId !== club.id) {
     // Dönem kapalı: oyuncu eski kulübünde kalır, bir sonraki dönemin ilk günü katılır ve o gün oynama hakkı kazanır.
-    const join = nextWindowDay(state);
-    planMove(state, { player, to: club, kind: 'transfer', join, deal: offer.terms, terms: clean, origin: 0, reserve: true });
-    const at = toYmd(join);
-    addInboxItem(state, 'inbox.movePlanned', { player: fullName(player), joinDay: at.day, joinMonth: at.month, joinYear: at.year }, { t: 'player', id: player.id });
+    const join = agreeTransfer(state, player, club, offer.terms, clean);
+    addInboxItem(state, 'inbox.movePlanned', { player: fullName(player), ...joinParams(join) }, { t: 'player', id: player.id });
   } else executeTransfer(state, player, club, offer.terms, clean);
 }
 
@@ -515,6 +544,7 @@ export function medicalDecision(state: GameState, offerId: number, choice: numbe
     return 'withdrawn';
   }
   if (ownerOf(player) !== offer.to) bad('offerState');
+  needOpen(state, offer.kind, player);
   // Anlaşmadan sonra maaş payı başka bir imzayla dolmuş olabilir: sözleşme önerisiyle aynı ölçü.
   if (wageLoadOf(state, player, offer.contract) > userWageRoom(state, player)) bad('wageBudget');
   let outcome: MedicalOutcome = 'signed';
@@ -548,9 +578,16 @@ function ownPlayer(state: GameState, playerId: number): Player {
   return player;
 }
 
+/** Dönem kapalıyken satışında anlaşılan oyuncu katılma gününe kadar kulüptedir ama artık yenilenmez, bırakılmaz, listeye konmaz. */
+function unsoldPlayer(state: GameState, playerId: number): Player {
+  const player = ownPlayer(state, playerId);
+  if (isSoldAhead(state, playerId)) bad('planned');
+  return player;
+}
+
 /** Kendi oyuncusuyla yenileme görüşmesini açar (varsa süren görüşmeyi döndürür). */
 export function openRenewal(state: GameState, playerId: number): Offer {
-  const player = ownPlayer(state, playerId);
+  const player = unsoldPlayer(state, playerId);
   if (player.loan) bad('onLoan');
   if (player.pre) bad('preSigned');
   const club = userClub(state);
@@ -577,9 +614,11 @@ function incomingOffer(state: GameState, offerId: number): Offer {
 function completeIncoming(state: GameState, offer: Offer): void {
   const player = playerOf(state, offer.player);
   const buyer = state.clubs[offer.from]!;
-  if (userClub(state).squad.length <= 14) bad('squadTooSmall');
+  // Kiralama teklifi dönemle birlikte düşer (`lapseLoan`); bonservis dönem kapalıyken de kabul edilebilir: oyuncu sıradaki dönemin ilk günü ayrılır.
+  if (offer.kind === 'loan' ? !isWindowOpen(state) : !dealsOpen(state)) bad('windowClosed');
+  if (stayingSquad(state, userClub(state)).length <= 14) bad('squadTooSmall');
   // Teklif günler önce yapılmış olabilir: alıcının bugünkü ödeme gücü yetmiyorsa teklifini çeker.
-  if (!canPay(state, buyer, offer.terms)) {
+  if (!canPay(state, buyer, offer.terms) || (!isWindowOpen(state) && !hasForeignRoom(state, buyer, player))) {
     offer.status = 'withdrawn';
     addInboxItem(state, 'inbox.offerExpired', { player: fullName(player) }, { t: 'offer', id: offer.id });
     return;
@@ -595,7 +634,13 @@ function completeIncoming(state: GameState, offer: Offer): void {
     return;
   }
   if (offer.kind === 'loan') startLoan(state, player, buyer, offer.terms);
-  else executeTransfer(state, player, buyer, offer.terms, offer.contract ?? withRelClause(state, buyer, player, standardTerms(state, player, buyer, 3)));
+  else {
+    const join = agreeTransfer(state, player, buyer, offer.terms, offer.contract ?? withRelClause(state, buyer, player, standardTerms(state, player, buyer, 3)));
+    if (join > state.today) {
+      const names = { player: fullName(player), club: buyer.name, fee: offer.terms.fee + offer.terms.later };
+      addInboxItem(state, 'inbox.salePlanned', { ...names, ...joinParams(join) }, { t: 'player', id: player.id });
+    }
+  }
   offer.status = 'done';
 }
 
@@ -619,10 +664,11 @@ export type CounterResult = 'accepted' | 'improved' | 'withdrawn';
 export function counterOffer(state: GameState, offerId: number, input: Partial<DealTerms>): CounterResult {
   const offer = incomingOffer(state, offerId);
   const player = playerOf(state, offer.player);
+  if (offer.kind === 'loan' && !isWindowOpen(state)) bad('windowClosed');
   const buyer = state.clubs[offer.from]!;
   const terms = fullTerms({ ...offer.terms, ...input }, offer.kind);
   const u = deriveRng(state.meta.seed, 'counter', offer.id).float();
-  const budget = Math.min(buyer.fin.transferBudget, Math.max(0, buyer.fin.balance));
+  const budget = spendableNow(state, buyer);
   if (offer.kind === 'loan') {
     const wage = Math.round(((player.contract?.wage ?? 0) * terms.share) / 100);
     const room = buyer.fin.wageBudget - wageBill(state, buyer);
@@ -655,7 +701,7 @@ export function counterOffer(state: GameState, offerId: number, input: Partial<D
 }
 
 export function setListed(state: GameState, playerId: number, listed: boolean): void {
-  const player = ownPlayer(state, playerId);
+  const player = unsoldPlayer(state, playerId);
   if (player.loan) bad('onLoan');
   player.listed = listed;
   if (listed) delete player.keep;
@@ -663,7 +709,7 @@ export function setListed(state: GameState, playerId: number, listed: boolean): 
 
 /** Kullanıcı oyuncusuna "satılık değil" der ya da işareti kaldırır; işaretli oyuncu satış listesinden çıkar. */
 export function setKeep(state: GameState, playerId: number, on: boolean): void {
-  const player = ownPlayer(state, playerId);
+  const player = unsoldPlayer(state, playerId);
   if (player.loan) bad('onLoan');
   if (on) {
     player.keep = true;
@@ -672,7 +718,7 @@ export function setKeep(state: GameState, playerId: number, on: boolean): void {
 }
 
 export function setForLoan(state: GameState, playerId: number, on: boolean): void {
-  const player = ownPlayer(state, playerId);
+  const player = unsoldPlayer(state, playerId);
   if (player.loan) bad('onLoan');
   player.forLoan = on;
 }
@@ -688,7 +734,7 @@ export function releaseCost(state: GameState, player: Player): number {
  * sözleşme sürer (ücret tarifesi ve primler değişmez, imza parası ödenmez).
  */
 export function extendByOption(state: GameState, playerId: number): void {
-  const player = ownPlayer(state, playerId);
+  const player = unsoldPlayer(state, playerId);
   if (player.loan) bad('onLoan');
   if (!player.contract || player.contract.option <= 0) bad('noOption');
   exerciseOption(player.contract);
@@ -696,10 +742,11 @@ export function extendByOption(state: GameState, playerId: number): void {
 }
 
 export function releaseOwnPlayer(state: GameState, playerId: number): void {
-  const player = ownPlayer(state, playerId);
+  const player = unsoldPlayer(state, playerId);
   if (player.loan) bad('onLoan');
   const club = userClub(state);
-  if (club.squad.length <= 14) bad('squadTooSmall');
+  // Satışında anlaşılan oyuncular katılma günü gidecek: asgari, onlarsız kalan kadroyla ölçülür (teklif kabulüyle aynı ölçü).
+  if (stayingSquad(state, club).length <= 14) bad('squadTooSmall');
   const cost = releaseCost(state, player);
   spend(club, L.otherOut, cost);
   releasePlayer(state, player);

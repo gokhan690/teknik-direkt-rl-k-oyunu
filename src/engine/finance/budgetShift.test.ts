@@ -220,9 +220,12 @@ describe('bütçe kaydırma: kullanımı ve kötüye kullanımı', () => {
     const planned = plannedWages(g, club);
     expect(planned).toBeGreaterThanOrEqual(terms.wage);
     expect(shiftLimits(g, club).toTransfer).toBe(Math.max(0, 20_000 - planned));
-    expect(userWageRoom(g, player)).toBe(20_000);
+    // Anlaşılmış alımın ücreti yeni sözleşmeler için kalan paydan da anlaşma günü düşülür (`contractCost.ts promisedWages`): aynı pay iki kez verilmez.
+    expect(userWageRoom(g, player)).toBe(20_000 - planned);
     g.transfers.moves[0]!.join = fromYmd(g.season + 1, 7, 1);
+    // Gelecek sezon katılacak oyuncunun ücreti yeni bütçeden ödenir: kaydırılan pay geri alınabilir, ama yeni sözleşme payı yine tutulur.
     expect(shiftLimits(g, club).toTransfer).toBe(20_000);
+    expect(userWageRoom(g, player)).toBe(20_000 - planned);
   });
 
   it('sezon devrinde bütçeler yeniden kurulur, kaydırma kapanır', () => {

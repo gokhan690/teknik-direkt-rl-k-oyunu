@@ -19,8 +19,8 @@ import { standardTerms } from './contract';
 import { cashDeal } from './deal';
 import { startLoan } from './market';
 import { MED_FINDING, medicalReport } from './medical';
-import { makeOffer, proposeContract } from './offers';
-import { cancelPlannedMove, isPlanned, nextWindowDay, planMove } from './planned';
+import { makeOffer, proposeContract, withdrawOffer } from './offers';
+import { isPlanned, nextWindowDay, planMove } from './planned';
 
 const AUG14 = fromYmd(2026, 8, 14);
 const AUG15 = fromYmd(2026, 8, 15);
@@ -209,16 +209,19 @@ describe('planlı geçiş (V4 A1)', () => {
     expect(stateProblems(state)).toEqual([]);
   });
 
-  it('kullanıcı planladığı alımdan vazgeçerse ayrılan bütçe geri döner', () => {
+  it('anlaşma alıcıyı da bağlar: imzalanan alım geri çekilemez, bedeli ayrılmış kalır', () => {
     const state = newGame('planli-vazgec', 3);
     const club = state.clubs[state.user.clubId]!;
     club.fin.transferBudget = 5_000_000;
     const player = state.players.find((p) => p.clubId !== null && p.clubId !== club.id && p.loan === null && p.nation === club.nation)!;
-    const move = planMove(state, { player, to: club, kind: 'transfer', join: AUG15, deal: cashDeal(1_000_000), terms: null, origin: 0, reserve: true });
+    const offer = makeOffer(state, player.id, 1_000_000);
+    const move = planMove(state, { player, to: club, kind: 'transfer', join: AUG15, deal: offer.terms, terms: null, origin: 0, reserve: true });
+    offer.status = 'done';
     expect(club.fin.transferBudget).toBe(4_000_000);
-    cancelPlannedMove(state, move.id);
-    expect(club.fin.transferBudget).toBe(5_000_000);
-    expect(state.transfers.moves).toHaveLength(0);
+    expect(() => withdrawOffer(state, offer.id)).toThrow();
+    expect(() => makeOffer(state, player.id, 1)).toThrow();
+    expect(state.transfers.moves).toEqual([move]);
+    expect(club.fin.transferBudget).toBe(4_000_000);
   });
 });
 

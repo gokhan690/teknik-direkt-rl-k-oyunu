@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { OfferView } from '../../engine';
-import { formatMoney, formatShortDate } from '../i18n/format';
+import { formatDate, formatMoney, formatShortDate } from '../i18n/format';
 import { gameStore, useGame, useQuery } from '../store';
 import { ClubBadge, OvrBadge } from './badges';
 import { Button } from './Button';
@@ -85,6 +85,7 @@ export function OfferDecision({ offer, onCounter, onResult, onSending, onLeave, 
   const pct = offer.value > 0 ? Math.round((offer.total / offer.value) * 100) : 0;
   const plain = !loan && offer.terms.later === 0 && offer.terms.sellOn === 0 && offer.terms.bonus === 0;
   const club = offer.club?.name ?? '';
+  const leaves = offer.leaves ? formatDate(t, offer.leaves) : '';
 
   const respond = async (accept: boolean, keep = false) => {
     setBusy(true);
@@ -141,6 +142,11 @@ export function OfferDecision({ offer, onCounter, onResult, onSending, onLeave, 
           <DealLine terms={offer.terms} kind={offer.kind} />
         </p>
       )}
+      {offer.leaves && (
+        <p className="text-[13px] leading-snug" data-testid="offer-leaves">
+          {t('decision.leavesOn', { name: offer.playerName, date: leaves })}
+        </p>
+      )}
       {offer.sellOnDue.map((due) => (
         <p key={due.club.id} className="text-[13px] leading-snug text-warn" data-testid="offer-sellon-due">
           {t('decision.sellOnDue', { share: due.share, amount: formatMoney(t, due.amount), club: due.club.name })}
@@ -177,7 +183,7 @@ export function OfferDecision({ offer, onCounter, onResult, onSending, onLeave, 
                 {t('decision.confirmLoan', { name: offer.playerName, club })} <DealLine terms={offer.terms} kind={offer.kind} />
               </>
             ) : (
-              t('decision.confirmTransfer', { name: offer.playerName, club, fee: formatMoney(t, offer.total) })
+              t(offer.leaves ? 'decision.confirmTransferLater' : 'decision.confirmTransfer', { name: offer.playerName, club, fee: formatMoney(t, offer.total), date: leaves })
             )}
           </p>
           {coverLine && <p className={`text-[13px] leading-snug ${offer.cover!.level > 0 ? 'text-warn' : 'text-muted'}`}>{coverLine}</p>}

@@ -8,7 +8,7 @@ import {
   acceptCounter, acknowledgeSeasonEnd, censusPreview, answerPress, talkToPlayer, teamTalk, hireStaff, fireStaff, loadPreset, savePreset, takeJob, advance, autoPickUserLineup, chooseRotation, counterOffer, createGame, dateView, deserializeGame, EngineError,
   finishUserMatch, extendByOption, makeOffer, DEFAULT_PACK, packStats, markInboxRead, previewClubs, previewWorld, proposeContract, medicalDecision, releaseOwnPlayer, renewContract,
   cancelScouting, chooseSponsor, demoteUserToReserve, promoteUserReserve, releaseUserReserve, promoteUserYouth, releaseUserYouth, repayLoan, setPlayerFocus, setPlayerHabit, setPlayerRetrain, setTraining, startScouting, respondOffer, reviseOffer, runQuery, serializeGame, setForLoan, setKeep, setListed, setTicketPrice, shiftBudget, startUserProject, takeLoan, setEuroList, setLeagueList, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
-  userMatchTactic, userSubstitute, withdrawOffer, cancelPlannedMove, parseLocalLayer, START_YEAR, NameBook, NamePackError, validateNamePack, namePackForStorage, DEFAULT_PACK_ID,
+  userMatchTactic, userSubstitute, withdrawOffer, parseLocalLayer, START_YEAR, NameBook, NamePackError, validateNamePack, namePackForStorage, DEFAULT_PACK_ID,
   clearUserOneOff, fixUserPlan, setUserLock, setUserMirror, setUserPlan, setUserVariant, undoUserTactic, userMatchCover, userMatchPlan, userMatchShape, type GameState, type NamePack, type NamePackCounts, type SaveEnvelope,
 } from '../engine';
 import type { NameStore } from './nameStore';
@@ -484,8 +484,6 @@ export class EngineHost {
         return this.mutate((g) => acceptCounter(g, request.args.offerId)) ?? null;
       case 'withdrawOffer':
         return this.mutate((g) => withdrawOffer(g, request.args.offerId)) ?? null;
-      case 'cancelMove':
-        return this.mutate((g) => cancelPlannedMove(g, request.args.moveId)) ?? null;
       case 'proposeContract':
         return this.mutate((g) => proposeContract(g, request.args.offerId, request.args.terms));
       case 'medicalDecision':

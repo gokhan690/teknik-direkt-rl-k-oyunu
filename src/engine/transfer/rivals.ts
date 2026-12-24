@@ -13,14 +13,16 @@ import type { Club, ContractTerms, DealTerms, GameState, Offer, Player, RivalBid
 import { groupCounts as groupCounts_i, groupOf as groupOf_i, GROUP_TARGET as GROUP_TARGET_i } from '../player/groups';
 import { roundMoney as roundMoney_i } from '../player/value';
 import { addInboxItem as addInboxItem_i } from '../sim/inbox';
-import { squadOf as squadOf_i } from '../world/lookup';
+import { findPlayer as findPlayer_i, squadOf as squadOf_i } from '../world/lookup';
 import { choose as choose_i, type Choice } from './choice';
 import { isInterested as isInterested_i, standardTerms as standardTerms_i } from './contract';
 import { withRelClause as withRelClause_i } from './relClause';
-import { aiWeeklyLoad as aiWeeklyLoad_i } from './contractCost';
+import { aiWeeklyLoad as aiWeeklyLoad_i, promisedWages as promisedWages_i } from './contractCost';
 import { budgetCost as budgetCost_i, cashDeal as cashDeal_i, installmentTotals as installmentTotals_i } from './deal';
 import { watchKnow as watchKnow_i } from './insight';
-import { askingPrice as askingPrice_i, executeTransfer as executeTransfer_i, fullName as fullName_i, hasForeignRoom as hasForeignRoom_i, isWindowOpen as isWindowOpen_i, ownerOf as ownerOf_i } from './market';
+import { askingPrice as askingPrice_i, executeTransfer as executeTransfer_i, fullName as fullName_i, hasForeignRoom as hasForeignRoom_i, ownerOf as ownerOf_i } from './market';
+import { arrivals as arrivals_i, dealsOpen as dealsOpen_i, futureSquad as futureSquad_i, promisedFees as promisedFees_i } from './pending';
+import { agreeTransfer as agreeTransfer_i, isPlanned as isPlanned_i } from './planned';
 import { yearsFor as yearsFor_i } from './policy';
 import { aiPackage as aiPackage_i, sellerStance as sellerStance_i } from './pricing';
 
@@ -36,6 +38,7 @@ const groupOf = groupOf_i;
 const GROUP_TARGET = GROUP_TARGET_i;
 const roundMoney = roundMoney_i;
 const addInboxItem = addInboxItem_i;
+const findPlayer = findPlayer_i;
 const squadOf = squadOf_i;
 const choose = choose_i;
 const isInterested = isInterested_i;
@@ -50,7 +53,13 @@ const askingPrice = askingPrice_i;
 const executeTransfer = executeTransfer_i;
 const fullName = fullName_i;
 const hasForeignRoom = hasForeignRoom_i;
-const isWindowOpen = isWindowOpen_i;
+const arrivals = arrivals_i;
+const dealsOpen = dealsOpen_i;
+const futureSquad = futureSquad_i;
+const promisedFees = promisedFees_i;
+const promisedWages = promisedWages_i;
+const agreeTransfer = agreeTransfer_i;
+const isPlanned = isPlanned_i;
 const ownerOf = ownerOf_i;
 const yearsFor = yearsFor_i;
 const aiPackage = aiPackage_i;
@@ -79,6 +88,12 @@ export function spendable(club: Club): number {
   return Math.min(club.fin.transferBudget, Math.max(0, club.fin.balance));
 }
 
+/** Bugün yeni bir alım için harcanabilecek para: katılma günü ödenecek, anlaşılmış peşinatlar kasada ayrılmıştır (`pending.ts`). */
+export function spendableNow(state: GameState, club: Club): number {
+  const { fee } = promisedFees(state, club.id);
+  return fee === 0 ? spendable(club) : Math.min(club.fin.transferBudget, Math.max(0, club.fin.balance - fee));
+}
+
 /**
  * Kulübün taksitle üstlenebileceği tutar: gelecek sezonun beklenen transfer payı (beklenen gelirin
  * `transferBudgetIncome` payı, uzun vadeli borcun yıllık ödemesi düşülmüş; mali baskıyla kısılır, krizde sıfır), süren
@@ -88,7 +103,7 @@ export function spendable(club: Club): number {
 export function deferRoom(state: GameState, club: Club): number {
   const e = expectedIncome(state, club);
   const next = (e * F.transferBudgetIncome - longDebtLoad(club.fin.longDebt, e)) * F.stressBudget[club.fin.stress]!;
-  return Math.max(0, Math.round(next - installmentTotals(state, club.id).owed));
+  return Math.max(0, Math.round(next - installmentTotals(state, club.id).owed - promisedFees(state, club.id).later));
 }
 
 /**
@@ -96,12 +111,13 @@ export function deferRoom(state: GameState, club: Club): number {
  * sınırlı), taksitli kısmı gelecek bütçelerin odasına sığmalı. Toplam bedel ikisinin toplamını aşamaz.
  */
 export function canPay(state: GameState, club: Club, terms: DealTerms): boolean {
-  return budgetCost(terms) <= spendable(club) && terms.later <= deferRoom(state, club);
+  return budgetCost(terms) <= spendableNow(state, club) && terms.later <= deferRoom(state, club);
 }
 
 /**
  * YZ kulübünün bu dönem bu mevki grubuna yeni bir oyuncu için ödeyebileceği en yüksek bedel (`transfer.sameGroup`): gruba bu
- * dönem bonservisle oyuncu aldıysa ikincisi ilkinin belli bir payını aşamaz; almadıysa sınır yoktur. Kadrodan okunur (kayıt yok).
+ * dönem bonservisle oyuncu aldıysa ikincisi ilkinin belli bir payını aşamaz; almadıysa sınır yoktur. Kadrodan ve katılma gününü
+ * bekleyen anlaşmalardan okunur (kayıt yok).
  */
 export function groupCap(state: GameState, club: Club, group: number): number {
   let top = 0;
@@ -109,6 +125,10 @@ export function groupCap(state: GameState, club: Club, group: number): number {
     if (state.today - p.joined > T.sameGroup.days || groupOf(p) !== group) continue;
     const deal = p.deals[p.deals.length - 1];
     if (deal && deal.kind === 'transfer' && deal.to === club.id && state.today - deal.day <= T.sameGroup.days) top = Math.max(top, deal.fee);
+  }
+  for (const m of arrivals(state, club.id)) {
+    const p = findPlayer(state, m.player);
+    if (p && groupOf(p) === group) top = Math.max(top, m.deal.fee + m.deal.later);
   }
   return top > 0 ? Math.max(T.sameGroup.floor, top * T.sameGroup.share) : Infinity;
 }
@@ -118,15 +138,16 @@ export function canBid(state: GameState, club: Club, p: Player, price: number): 
   if (club.id === state.user.clubId || ownerOf(p) === club.id || p.clubId === club.id) return false;
   if (club.squad.length >= T.squadMax) return false;
   if (!isInterested(state, p, club) || !hasForeignRoom(state, club, p)) return false;
-  if (price * 0.5 > spendable(club)) return false;
-  const squad = squadOf(state, club);
+  if (price * 0.5 > spendableNow(state, club)) return false;
+  const squad = futureSquad(state, club);
+  if (squad.length >= T.squadMax) return false;
   const group = groupOf(p);
   if (price > T.sameGroup.floor && price > groupCap(state, club, group)) return false;
   // Kadro ortalaması (saf) bir kez hesaplanır; mevki sayısına yalnızca ilk koşul tutmazsa bakılır. Bütün koşullar saf
   // olduğundan sıra sonucu değiştirmez: ucuz kadro koşulu önce bakılır, pahalı maaş yükü (`aiWeeklyLoad`) yalnızca gerekirse.
   const average = squadAverage(squad);
   if (!(p.ca >= average - C.rivalGap || (groupCounts(squad)[group]! < GROUP_TARGET[group]! && p.ca >= average - 12))) return false;
-  return !(aiWeeklyLoad(state, p, club) > club.fin.wageBudget - wageBill(state, club));
+  return !(aiWeeklyLoad(state, p, club) > club.fin.wageBudget - wageBill(state, club) - promisedWages(state, club.id));
 }
 
 /** YZ kulübünün oyuncuya önereceği sözleşme (süre yaşa göre; `raise` standart maaşın üstüne konan pay). */
@@ -142,7 +163,7 @@ export function findRivals(state: GameState, offer: Offer, p: Player): RivalBid[
   if (p.clubId === offer.from) return [];
   const owner = ownerOf(p);
   const direct = offer.kind === 'transfer';
-  if (direct && owner !== null && !isWindowOpen(state)) return [];
+  if (direct && owner !== null && !dealsOpen(state)) return [];
   const price = direct ? askingPrice(state, p) : 0;
   const rng = deriveRng(state.meta.seed, 'rivals', offer.id);
   const age = ageOn(p.birth, state.today);
@@ -172,7 +193,7 @@ export function attachRivals(state: GameState, offer: Offer, p: Player): void {
 export function liveRivals(state: GameState, offer: Offer, p: Player): RivalBid[] {
   return offer.rivals.filter((r) => {
     const club = state.clubs[r.club]!;
-    return club.squad.length < T.squadMax && hasForeignRoom(state, club, p) && ownerOf(p) !== club.id;
+    return futureSquad(state, club).length < T.squadMax && hasForeignRoom(state, club, p) && ownerOf(p) !== club.id;
   });
 }
 
@@ -236,14 +257,14 @@ export function rivalSigns(state: GameState, offer: Offer, p: Player): Club | nu
   } else if (owner === null) {
     executeTransfer(state, p, club, cashDeal(0), pick.terms);
   } else {
-    if (!isWindowOpen(state) || p.loan) return null;
+    if (!dealsOpen(state) || p.loan || isPlanned(state, p.id)) return null;
     // Satıcının bu alıcıya açılış talebi (kullanıcıya uygulanan modelin aynısı, transfer/pricing.ts).
     const stance = sellerStance(state, p, club);
     if (!stance || stance.refuse !== null) return null;
     const first = rivalDeal(state, club, stance.opening);
     const deal = first && aiPackage(state, club, stance, first, p.value, deriveRng(state.meta.seed, 'aiAsk', p.id, state.today).float());
     if (!deal) return null;
-    executeTransfer(state, p, club, deal, pick.terms);
+    agreeTransfer(state, p, club, deal, pick.terms);
   }
   addInboxItem(state, 'inbox.rivalSigned', { player: fullName(p), club: club.name }, { t: 'club', id: club.id });
   return club;

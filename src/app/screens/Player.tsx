@@ -294,12 +294,7 @@ function PlayerScreen() {
 
   // Dönem kapalıyken anlaşılan oyuncunun katılacağı gün.
   const join = player.deal.join;
-  const closedHint = join
-    ? [
-      t('player.bar.closedJoin', { date: formatDate(t, join.date) }),
-      join.lapses && player.contract ? t('player.closedLapse', { end: formatDate(t, player.contract.end) }) : '',
-    ].join(' ').trim()
-    : undefined;
+  const closedHint = join ? t('player.bar.closedJoin', { date: formatDate(t, join.date) }) : undefined;
 
   // Anlaşmayı zorlaştıran ya da engelleyen durumların tam açıklaması; çubuk ilkini tek satırda yazar (`PlayerView.deal`).
   const warnings: Warning[] = [];
@@ -310,7 +305,6 @@ function PlayerScreen() {
     warn(market.foreignFull, `${t('player.foreignFull')} ${t('player.foreignRoomHint')}`, 'foreign-full');
     // Satılık olmayan oyuncuda bonservis konuşulmaz: yalnız kiralamanın ne zaman açılacağı yazar.
     if (join) warn(true, t(market.price?.notForSale ? 'player.closedLoan' : 'player.windowClosed', { date: formatDate(t, join.date) }), 'window-closed');
-    if (join?.lapses && player.contract && !market.price?.notForSale) warn(true, t('player.closedLapse', { end: formatDate(t, player.contract.end) }), 'closed-lapse');
     warn(player.club !== null && player.loan !== null, t('player.loanOut'));
     if (market.price?.notForSale) warn(true, t(`player.notForSale.${market.price.notForSale}`));
     if (market.price?.notForSale === 'settling' && player.deal.settled) warn(true, t('player.settlingTheirs', { date: formatDate(t, player.deal.settled) }), 'settling-theirs');
@@ -835,7 +829,7 @@ function PlayerScreen() {
 
           {warnings.length > 0 && <Warnings list={warnings} />}
 
-          {player.renewal && player.own && (
+          {player.renewal && player.own && !player.deal.leaves && (
             <div className="flex flex-col gap-2">
               {player.contract && player.contract.option > 0 && !player.loan && (
                 <>

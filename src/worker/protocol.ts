@@ -164,7 +164,6 @@ export interface Commands {
   acceptCounter: { args: { offerId: number }; result: null };
   withdrawOffer: { args: { offerId: number }; result: null };
   /** Planlı alımdan (katılış günü gelmemiş, oyun içinde anlaşılmış) vazgeçer; ayrılan bütçe geri döner. */
-  cancelMove: { args: { moveId: number }; result: null };
   proposeContract: { args: { offerId: number; terms: ContractTerms }; result: ContractAnswer };
   /** Sağlık raporundan sonra karar (D10.2): 0 imzala, 1 bedeli forma başı ödemeye çevir, 2 vazgeç. */
   medicalDecision: { args: { offerId: number; choice: number }; result: 'signed' | 'restructured' | 'refused' | 'withdrawn' };
