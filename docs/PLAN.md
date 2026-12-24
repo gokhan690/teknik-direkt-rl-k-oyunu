@@ -28,6 +28,8 @@ Faz 0 sonrası); her faz "kapanış kapısı"ndan geçer ve kısa bir durum notu
 | Beta — oynanabilir beta (BASLAT.cmd, araç 8.3; şema değişmedi) | beta paketi, yerel sunucu, otomatik hazırlık ve arayüz düzeltmeleri bitti; Windows üzerinde gerçek veriyle ilk açılış kullanıcıda; API sorgusu yok; kullanıcı onayıyla gönderildi (`075d0f8`) |
 | Beta ekonomi düzeltmesi (değer yaş eğrisi, tahmini yıldız maaşı, hatalı paket verisi; şema değişmedi) | düzeltmeler ve testler bitti; e2e yeşil, denge ekonomi ölçütleri aralıkta (süre ölçütleri dışarıda, aşağıda); kullanıcı onayıyla gönderildi (`bf558b8`); CI iş süresi sınırı kullanıcı kararıyla 25 → 90 dk |
 | Telefonda gerçek isim ve güncel kadro (şema değişmedi) | kod ve testler bitti; kullanıcı onayıyla gönderildi; tam birim testi ve denge CI'da (bkz. "Telefonda gerçek isim") |
+| Oyunu toparlama: kadro ve adlar, güç/değer/maaş, oynanış, renkler (şema değişmedi) | tamamlandı; kullanıcı onayıyla gönderildi (`5ee16b8`) |
+| Transfer ekranları, gerçek borçlar, kadro ve sözleşme, hazırlık maçları, kapalı dönemde ön anlaşma (şema v20) | kod ve testler bitti; kapanış kapısı yerelde geçti (çok ülkeli dünyanın hafta süresi ölçütleri bu makinede yayındaki sürümle aynı düzeyde dışarıda; bkz. bölümün "Doğrulama"sı); kullanıcı onayıyla gönderildi (24 Aralık) |
 
 ### Verilen kararlar (Faz 0 sonrası)
 
@@ -2036,6 +2038,184 @@ PA'sının gerçek yaşına göre yeniden hesaplanması onaylandı; başka PA de
 - **Değişen testler** (kullanıcı onayı, 22 Aralık): `career/kovulma.test.ts` (güven düşüşü, aylarının yarısından çoğunu hedefin altında geçirenlerde aranır; her tohumda aylık
   değerlendirme sayısı ve sezon sonu notu ayrıca sınanır), `transfer/fit.test.ts` (pas ile hava gücünün doğal ters ilişkisi aynı aday listelerinden ölçülüp çıkarılır; tohumlar ve
   eşikler aynı), `tests/veri/tahmin.test.ts` (1.189 → 1.187), `tests/long/gercekKatman.test.ts` (doğum kaydıyla değişen 68 oyuncu ayrı sayılır; açıklanamayan değişiklik yine 0).
+
+### Transfer ekranları, gerçek borçlar, kadro ve sözleşme, hazırlık maçları (kullanıcı isteği, 22–24 Aralık 2026) — şema v20
+
+Kullanıcı istekleri: transfer aramasında süzgeç kalıcı olsun ve mevkiler tek tek seçilsin; oyuncunun her sayfasında transfer düğmesi olsun; sonraki satış payı işe yarasın; oyun
+ekranlarında kaynak adı ve "tahmin" yazısı olmasın; kulüplerin gerçek borçları gelsin. Kararlar: borç yalnız resmî bilançosu okunabilen 8 kulüpte (öteki kulüplere rakam uydurulmaz);
+ek olarak "Satılık değil" işareti, küçük kulüpte baskı, bütçeyi maaşa kaydırma ve hazırlık maçları; bağımsız denetimin bulduğu açık hatalar; dönem kapalıyken ön anlaşma rakiplere de açılır
+ve "anlaşılan oyuncu gelmiyor" hatası düzeltilir. Her kural kullanıcıya ve YZ kulüplerine aynıdır; para eklenmez, eşik gevşetilmez. İşler ayrı kopyalarda yazıldı, her biri bağımsız incelendi,
+bulgular düzeltildi, sonra ana oturumda birleştirilip yeniden sınandı.
+
+| İş | Kapsam | Durum |
+|---|---|---|
+| 1 | Transfer araması: kalıcı süzgeç, tek tek mevki | ✅ |
+| 2 | Oyuncu ekranında transfer çubuğu (her sekmede) | ✅ |
+| 3 | Kaynak ve "tahmin" yazıları ekranlardan kalktı | ✅ |
+| 4 | Sonraki satış payı | ✅ |
+| 5 | Gerçek kulüp borçları (8 kulüp) | ✅ |
+| A | Transfer motoru düzeltmeleri + "Satılık değil" | ✅ |
+| B | Küçük kulüpte baskı + bütçeyi maaşa kaydırma | ✅ |
+| C | Kadro ve sözleşme | ✅ |
+| D | Arayüz paketi | ✅ |
+| E | Hazırlık maçları | ✅ |
+| F | Dönem kapalıyken ön anlaşma | ✅ |
+
+#### Birinci tur (1–5)
+- [x] **Kalıcı süzgeç** (`app/store/kept.ts`, `ui/FilterStrip.tsx`, `ui/PositionFilter.tsx`, `ui/useReturn.ts`): transfer aramasının süzgeci, sıralaması ve kaydırma yeri oyuncu sayfasına girip
+  çıkınca korunur. Mevki süzgeci 14 mevkiyi tek tek seçtirir (hangi bek, hangi orta saha, hangi kanat); seçili süzgeçler şeritte görünür, tek dokunuşla kalkar.
+- [x] **Transfer çubuğu** (`views/dealAction.ts`, `ui/PlayerDealBar.tsx`): oyuncu ekranının her sekmesinde sabit işlem çubuğu (teklif, sözleşme, süren teklif, opsiyon, yenileme). Düğme kapalıysa
+  nedeni komutların kendi kurallarından okunur ve yazılır.
+- [x] **Kaynak yazıları**: oyun ekranlarında kaynak adı, "tahmin" ve veri katmanı sözcükleri yok (`tests/i18n/oyun-metni.test.ts`, `tests/e2e/kaynak-yazilari.spec.ts`). Kaynak dökümü yalnız
+  Ayarlar'daki veri bölümünde ve belgelerde kalır.
+- [x] **Sonraki satış payı** (`transfer/sellOn.ts`, `views/sellOn.ts`, `transfer.sellOn` katsayıları): payın değeri artık oyuncunun yaşına, gelişim açığına ve iki kulübün büyüklüğüne göre
+  hesaplanır (önceden her oyuncuda sabit 0,3). Teklif formu payın bedelden ne kadar düşürdüğünü, oyuncu ve finans ekranı bekleyen payları gösterir. Katsayılar 7 sezonluk ölçümden
+  (1.585 ve 4.901 bedelli transfer) çıkarıldı; hiçbir oyuncuda bedelden değerin %37'sinden fazlası düşmez.
+- [x] **Borç** (`finance/longDebt.ts`, `scripts/borc-isle.mjs`, `scripts/borc-veri.json`, `PackTeam.debt`): sekiz kulüp yeni kariyere bilançosundaki toplam yükümlülükle başlar. Yıllık %1 faiz
+  (`longDebtRate`; faizli kısım toplamın ≈%15'i olduğu için kredi faizinin o kadarı), yıllık %2 anapara (`longDebtRepay`), yıllık yük en çok gelirin %7'si (`longDebtCap`), en az anapara gelirin
+  %0,5'i (`longDebtFloor`). Defterde iki yeni kalem: `principal`, `loan`. Finans ekranı borcu, yıllık ödemeyi ve kalan süreyi gösterir. Para eklenmez; borçlu kulübün bütçesi daralır.
+
+  | Kulüp (nötr kimlik) | Toplam yükümlülük (€) | Bilanço günü |
+  |---|---|---|
+  | TUR/L1/0 | 503.063.026 | 31.05.2026 (53,1224 TL/€) |
+  | TUR/L1/1 | 450.306.761 | 31.05.2026 |
+  | TUR/L1/2 | 433.047.210 | 31.05.2026 |
+  | TUR/L1/3 | 214.908.026 | 31.05.2026 |
+  | GER/L1/0 | 234.600.000 | 30.06.2025 |
+  | GER/L2/9 | 31.300.000 | 30.06.2025 (yıl sonu günü varsayım) |
+  | FRA/L1/1 | 798.000.000 | 30.06.2026 |
+  | FRA/L1/3 | 494.900.000 | 30.06.2024 (dört kalemin toplamı) |
+
+  Dört Türk kulübünün rakamı halka açık şirketin bilançosudur (derneğin borcu içinde değildir); dört yabancı kulübünki ansiklopedi maddelerindeki açıklanmış tutarlardır.
+- Bağımsız inceleme (iş başına bir denetçi) sonrası düzeltilenler ana klasörde yeniden sınandı.
+- basitleştirildi: borcun erken ödenmesi, yeniden yapılandırma ya da yeni uzun vadeli borç alma yoktur; borç yalnız yıllık ödemeyle azalır.
+- basitleştirildi: öteki 298 kulüp borçsuz başlar (rakam uydurulmadı). Borç ve gerçekçi katılım günleri yalnız yeni kariyerde vardır; eski kayıtta borç 0 gelir.
+
+#### A — transfer motoru ve "Satılık değil"
+- [x] **"Satılık değil"** (`Player.keep`, `setKeep` komutu, `transfer.keepBid` 1,35): işaretli oyuncuya yalnız değerinin en az 1,35 katını ödemeye razı alıcı gelir; satış listesine koyunca işaret kalkar.
+  Teklifte talip sayısı görünür (`Offer.bids`).
+- [x] **Kiralama** (`transfer/loanTerms.ts`, `transfer.loan`): kullanım bedeli kullanıcıya ve YZ'ye aynı yerden hesaplanır (`wantsLoan`). Uçuk satın alma opsiyonu kira bedelini sıfırlamaz
+  (500 oyuncuda bedelsiz kabul 19 → 0); opsiyon ekrandaki istenen bedelle aynı tutara bakar; satış listesindeki ilk 11 oyuncusu bedelsiz kiralanmaz. Ret nedeni yazılır.
+- [x] **Yeni gelen oyuncu 120 gün satılmaz** (`market.ts isSettling`, `transfer.settleDays`): YZ alıcı da kullanıcı da alamaz, kullanıcının yeni oyuncusuna da teklif gelmez (zorunlu satıştaki kulüp
+  hariç); tarih oyuncu ekranında yazar. Serbest kalma bedeli, satış listesi ve kira opsiyonu bunu aşmaz. Kariyerin başlangıç kadrosu yeni gelmiş sayılmaz.
+- [x] **Kulübü beğenmeyen serbest oyuncu** kullanıcıyla da masaya oturmaz (önceden 1,3 kat ücretle geliyor, YZ kulüpleri hiç alamıyordu); düğme nedeniyle kapanır, "Bütçeme uygun" süzgeci
+  bunları gizler. Kulüpsüz kaldıkça beklentisi iner (`transfer.freeLevel.fade`).
+- [x] Serbest oyuncuyu alıp hemen satmanın kârı kapandı (12 senaryoda 154,1 → 18,7 milyon): serbest oyuncunun 8 puanlık beklenti indirimi kalktı, gençte gelişim payı eklendi.
+- [x] Karşı teklif açılış talebinin üstüne çıkmaz (`counterSpread`, `counterStep`); transfer ve maaş bütçesi için ayrı ret nedeni.
+
+#### B — küçük kulüpte baskı ve bütçe kaydırma
+- [x] **Tehlike bölgesi** (`career/board.ts`, `board.zoneDrop` 5, `nearDrop` 1, `zoneSeason` 0, `bottomPlaces` 3): hiçbir kulübün hedefi düşme bölgesinin içinde olamaz; bölgede geçen ay güveni
+  ayrıca düşürür, bölgede biten sezon hedefin altında kaldığı için basamak başına düşürür. İlk yönetim notu 4. lig maçından sonraki hafta gelir (`boardFirst`, önceden 8 maç); ilk aylarda düşüş sınırlıdır (`earlyDrop`). Kupada alt lig takımına
+  erken elenmek ve üst lig takımını elemek nota yazılır.
+- [x] **Bütçeyi maaşa kaydırma** (`finance/budgetShift.ts`, `shiftBudget` komutu, `fin.wageShift`, `fin.shiftCovered`): kullanıcı transfer bütçesinin bir bölümünü maaş bütçesine çevirir, kullanılmamış
+  kısmı geri alır. YZ kulübü boş maaş payı %3'ün altına inince sezonda bir kez aynısını yapar (`aiShiftRoom`, `aiShiftShare`). Sağlık kontrolü bekleyen anlaşmanın ücreti ayrılmış sayılır; son gün
+  kaydırmayla bütçe cezası aşılamaz. Mali baskıdaki kulüpte bütçeler dondurulur.
+- basitleştirildi: son üç sıraya ek itibar ya da gelir cezası yoktur; baskı yalnız yönetim güveni üzerindendir.
+- basitleştirildi: sezonu bölgede bitirmenin **ek** sezon sonu cezası kapalı (`zoneSeason` 4 → 2 → 0; düzenek duruyor). Kural YZ kulüplerine de aynı işlediği için sezon sonunda aynı gün
+  kovulan menajer sayısını artırıyordu ve "sezon sonunda boş koltuk" ölçütü (sınır 8) altı alan birleşince ana tohumda 9 oldu. 10 tohum × 10 sezon ölçümü (sezon sonu boş koltuk
+  ortalaması / tohumların en kötü sezonu / kulüp başına menajer değişimi): yayındaki sürüm 3,37 / 7 / 0,21; birinci tur + borç 3,49 / 9 / 0,20; A 3,58 / 7 / 0,19; E 3,74 / 7 / 0,20;
+  B 4,61 / 9 / 0,29; birleşik `zoneSeason` 2 → 4,77 / 9 / 0,28, 1 → 4,44 / 10 / 0,28, 0 → 4,15 / 9 / 0,29. `zoneDrop` sezon sonu sayısını değiştirmiyor (5 → 3: 4,12; 5 → 4: 4,41),
+  yalnız sezon içi kovulmayı; o yüzden 5 kaldı. Açık kalan: küçük kulüp baskısıyla YZ menajerleri yayındaki sürüme göre daha sık değişiyor (0,21 → 0,29; ölçüt aralığı 0,10–0,45) ve
+  ölçütün baktığı "on sezonun en kötüsü" tohuma göre 6–9 arasında oynuyor.
+
+#### C — kadro ve sözleşme
+- [x] **Gerçekçi katılım günü** (`world/joinDay.ts`, `world.join`): başlangıç kadrosunun kulübe katıldığı gün pakette yoksa yaşa ve kariyer satırlarına göre üretilir; eski oyuncular "yeni gelen" görünmez
+  (54 → 0). YZ pazarının bekleme kuralları kariyer başından sayılır (`player/deals.ts marketTenure`): ilk yaz sakin kalır.
+- [x] **Yeni gelen oyuncu** (`tactics/newcomer.ts`) ve **kadro dışında kalan iyi oyuncu** uyarısı (`views/leftOut.ts`, `leftOutGap` 3).
+- [x] **Rol uyumu aralığı** 99'da kesilir (`views/squad.ts`); "Genç" rolü 19 yaşına kadar verilir, 23'e kadar gösterilir (`youthRoleAge`, `youthRoleShown`).
+- [x] **İmza tahmini**: masada rakip varsa sözleşme formu rakibi geçen paketle dolar (ilk teklifte rakibe kaybetme 60 denemede 41/56/11 → 3/0/6). Az tanınan oyuncuda gerçek ücret talebi yazan
+  aralığın dışına çıkabilir (saklı kişilik sızmasın diye); ekranda "daha farklı bir ücret isteyebilir" notu vardır.
+- [x] Birleştirmede bulunan sızıntı kapandı (`transfer/contract.ts signingEstimate`, `tests/veri/sizinti.test.ts`): kiraya verilmiş kendi oyuncumuzun profili kişiliği gizlerken ücret beklentisi
+  saklı kişilikten okunuyordu; artık profille aynı kural geçerli (kadroda ya da yeterince tanınan oyuncu).
+- Açık: zayıf kulüp, rakibin de istediği serbest oyuncuların çoğunu makul bir paketle alamaz (form bunu söyler).
+
+#### D — arayüz paketi
+- [x] **Taktikte oyuncu değiştirme**: oyuncuya tek dokunuş alt sayfayı açar; ilk sekme "yerine kim" listesi (o mevkideki güç, uygunluk rengi, kondisyon), ikinci sekme görev ayarları. Maçtaki
+  değişiklik listesi de aynı bilgiyi verir; kaleci saha oyuncusunun yerine sona düşer.
+- [x] **Saha yazıları** (`ui/pitchSpread.ts`): mevki etiketi dairenin üstünde; etiket–ad çakışması 34 → 0 ve 60 → 1 (oyuncu en çok 24 px kayar).
+- [x] **Rezerve indirme / serbest bırakma**: açık ekran artık hata vermez (`playerPage` sorgusu, oyuncu yoksa boş döner), bildirim gösterir. Artık oyunda olmayan oyuncunun sayfası açıklama
+  ve geri düğmesi taşır.
+- [x] **Yabancı sınırı dolu**: nedenin yanında "Yer aç" düğmesi Kadro'yu yabancı süzgeciyle açar. Rezerv ve altyapı ekranlarında neden transfer yapılmadığı yazar.
+- [x] **Dönem kapalıyken**: bonservis düğmesi açık kalır; çubuk, form ve uyarı katılma gününü yazar. Kiralama kapalıdır, nedeni ve açılacağı gün yazar.
+- [x] **Yanıltan yazılar**: ertelenen maçta "Yeni tarih"; maç akarken duraklat simgesi; kadro sayacı süzgeç açıkken "Filtreye uyan 16 (kadroda 26 oyuncu)"; gözlemde lig adının yanında ülkesi.
+- [x] **Türkçe ekler** (`trSuffix.ts`, `tests/veri/ekUyumu.test.ts`): yabancı adlar okunuşuna göre ek alır (gömülü 9.699 adın 923'ünde ek değişti); sondaki x ve q sert ünsüz, y ünlü sayılır.
+- [x] Ekran testlerindeki zamanlama kırılganlığı kökünden giderildi (tablo ve taktik `aria-busy`; `tests/e2e/karar.ts` ortak yardımcıları).
+- Açık: "top rakipte" ve "geçiş" görünümlerinde ad–ad çakışması sürer (22 dizilişte 16 çift); canlı maç planı sahası yaymayı kullanmaz; rezervden A takıma çıkarırken "Yer aç" yoktur;
+  kadro özetindeki yabancı sayacı kiradaki oyuncuyu saymaz (sınır uyarısı sayar).
+
+#### E — hazırlık maçları
+- [x] Bütün kulüpler ilk resmî maçtan önce 3–4 hazırlık maçı oynar (`comp/friendlies.ts`, `sim/friendly.ts`, `friendly` katsayıları; 2026'da 11, 21, 29 Temmuz ve 6 Ağustos; ilk resmî maça 6 günden
+  yakın tur oynanmaz). Maçlar ayrı listededir (`state.friendlies`, kimlik `FRIENDLY_ID` + sıra): tablo, istatistik, yönetim notu, rekor, kart ve basın etkilenmez; resmî maçların tohumu kaymaz.
+  Maç hazırlığı kazancı resmî maçın onda biri, sakatlık olasılığı yarısı; küçük gişe geliri iki kulübe eşit bölünür. Ceza rozeti hazırlık döneminde ilk resmî maça bakar.
+- Eski kayıtta süren sezona hazırlık maçı eklenmez; sonraki yaz gelir.
+
+#### F — dönem kapalıyken ön anlaşma
+- [x] **Anlaşılan oyuncu gelir** (`transfer/planned.ts runSeasonMoves`, `transfer/pending.ts`): kök neden, 1 Temmuz'da sezon devrinin emekliliği, biten sözleşmeleri ve kadro budamayı planlı
+  geçişlerden önce işlemesiydi (oyuncu o ana kadar serbest kalıyor, emekli oluyor ya da başka kulübe gidiyordu). Planlı geçişler artık kiralıklar döner dönmez çalışır. Anlaşma iki tarafı da bağlar:
+  sözleşmesi 30 Haziran'da biten oyuncu da 1 Temmuz'da anlaşılan bedelle geçer; kullanıcı da imzaladığı alımdan vazgeçemez ("Vazgeç" düğmesi ve `cancelMove` komutu kalktı; masa, ileti ve
+  Planlı geçişler bunu imzadan önce yazar). Bedel anlaşma günü bütçeden ayrılır, katılma günü ödenir; yabancı yeri ve ücret payı o günden tutulur. Gerçekleşemeyen anlaşma iki tarafa iletiyle
+  ve iadeyle iptal olur (`inbox.moveFailed`, `inbox.saleFailed`). Ölçüm (aynı oyuncular, aynı tohumlar): gelen / anlaşılan 10/13, 12/14, 8/14 → 13/13, 14/14, 14/14; ana oturumun kendi ölçümü
+  (üç tohum, eylül–mart): kullanıcı 18/18, YZ 7/7.
+- [x] **YZ kulüpleri aynı yolu kullanır** (`ai.ts closedWindowDay`, RNG akışı `kapali-anlasma`, `transfer.closedDaily` 0,003): kapalı dönemde açık dönemdeki süzgeçlerle anlaşırlar (tek ülkede sezon
+  başına ≈2,6, altı ülkede 33 ve 13 anlaşma; bedelli transfer hacmi ≈%6 artar). Kullanıcının kapalı dönemdeki alımına artık rakip talip çıkabilir; kullanıcının oyuncusuna kapalı dönemde teklif
+  gelebilir, karar sayfası ayrılış gününü yazar (`decision.leavesOn`). Satışında anlaşılan oyuncunun ekranı kulübü ve günü söyler; o oyuncuda yenileme, bırakma, liste ve rezerv işlemleri kapanır
+  ve kadro sayımında gitmiş sayılır.
+- [x] **Kiralama** kapalı dönemde konuşulmaz: dönem kapanınca süren görüşmeler iki yönde iletiyle düşer (`inbox.loanLapsed`); dönem açıkken verilmiş, yanıt bekleyen teklif ertesi gün son kez
+  yanıtlanır (kabul ya da nedeniyle ret). Kapanıştan sonra kabul edilen karşı teklifle oyuncunun hemen katılması kapandı.
+- [x] Başka kulüple ön anlaşma imzalamış oyuncuya kapalı dönemde teklif verilmez (`preSigned`; komut, masa ve oyuncu ekranı aynı işlevi okur: `closedBlock`). Düşen ön anlaşma nedeniyle
+  bildirilir (`inbox.preContractFailed`).
+- [x] **Tek anahtar**: `transfer.closedWindowDeals` (açık). Komutlar, YZ ve görünümler yalnız `dealsOpen` / `closedBlock` işlevine bakar; kapatılınca düğme `dealsClosed` nedeniyle kapanır, katılma
+  günü yazılmaz ve dünya, özelliğin hiç olmadığı hâlle aynı özeti verir (`views/dealAction.test.ts`, `kapaliDonem.test.ts`).
+- Açık: kullanıcının kasası (transfer bütçesi değil) katılma gününe kadar başka yere harcanabilir, bedel yine ödenir (açık dönemdeki kuralla aynı). Ön anlaşmalı oyuncuyu YZ kulübü sezon içinde
+  bırakırsa ön anlaşma üzerinde kalır (eski kusur, sıklığı ölçülmedi). Bedelli fesih yolu yoktur.
+
+#### Kayıt (şema v20)
+- `v19to20`: `fin.longDebt` 0, `ownerNote.repaid` 0, defterler 16 kaleme uzar, `fin.wageShift` ve `fin.shiftCovered` 0, `friendlies` boş liste, süren sezonun `board.target` değeri düşme
+  bölgesinin üstüne kırpılır. `Player.keep`, `Offer.bids`, `lastMatch.prep` isteğe bağlıdır (göç gerekmez). Örnek kayıt `tests/fixtures/saves/v20.json`; göç testleri `gocV19.test.ts`, `borc20.test.ts`.
+
+#### Değişen testler ve nedenleri (kullanıcı onayları 22–23 Aralık)
+- `career/returnLeg.test.ts`: süre sınırı 8 → 15 dk (1.024 tohumluk ölçüm yüklü makinede sığmıyordu; sayılar aynı).
+- `transfer/aiPotential.test.ts`: tek dünya yerine dört dünyanın birleşik ölçüsü; eşik 2,5 aynı (12 tohumluk ölçüm: 2,199, n = 455).
+- `views/scene.test.ts`: 20 → 40 maç, süre 60 → 120 sn; eşik aynı (100 maçlık ölçüm: 842'ye 634; tabanda 831'e 636).
+- `tests/e2e/smoke.spec.ts` "aynı tohum + aynı kararlar": süre 120 → 180 sn (üç oyunda 12 hazırlık maçı daha). "Tam sezon" maç sayısı aralığı fikstürden okunan hazırlık maçı sayısı kadar kayar
+  (genişlik aynı).
+- `comp/travel.test.ts` 2 → 4 tohum, `views/replay.test.ts` 12 → 24 maç; eşikler aynı. Birleşmiş kodda büyük ölçüm: travel 10 tohum (dinlenmiş 1.728 maç, kondisyon 99,5, değişiklik 1,36; kıta maçı sonrası içeride 114 maç 90,4 ve 2,71; deplasmanda 140 maç 89,4 ve 3,36); replay 60 maç (kanat 3 maçta kapanır, 46'sında giriş azalır, 14'ünde azalmaz, 41'inde şut sürer). İddiaların hepsi payıyla tutar.
+- `transfer/fit.test.ts` için alınan izin (3 → 9 tohum) kullanılmadı: altı alan birleşince test değişmeden yeşil.
+- `transfer/signingEstimate.test.ts`: "gerçek ilk talep gösterilen üst sınırı aşmaz" iddiası, kişiliği görünen oyuncuda birebir, az tanınan oyuncuda 0,75–1,25 oranı olarak yeniden yazıldı (tasarım
+  değişikliği: saklı kişilik ücret aralığından okunamasın); rakipli masa, kendi oyuncusuyla yenileme ve süren görüşme için yeni testler.
+- Alanlar birleşince uyarlananlar (eşik ve iddia aynı): `signingEstimate.test.ts` rakipli masa sahnesi yalnız masaya oturan serbest oyunculardan kurulur (A'nın "kulübü beğenmeyen oturmaz" kuralı);
+  `player/hiz5Deger.test.ts` başlığındaki iddiaya göre yalnız kulüp dönemi kaydı olmayan oyuncuyu [-∞,∞) başvurusuyla karşılaştırır (sezon içinde imzalayan serbest oyuncu artık örneğe düşüyor;
+  kayıtlılar örneğin dörtte birinden az olmalı); `tests/e2e/butce-kaydir.spec.ts` önce boş maaş payını imzalarla kullanır, sonra kaydırır (kulübe gelmek isteyen serbestlerin hepsi sezon başında
+  bütçeye sığdığı için eski sahnede listeye girecek yeni oyuncu kalmıyordu); `tests/e2e/gomulu-veri.spec.ts` oyuncu adını kendi hücresinden okur (`player-row-name`; satırın ilk hücresine
+  "Oynayabilir: …" satırı eklenince eski satır sayımı mevkiyi ad sanıyordu); `finance/budgetShift.test.ts` planlı alım testinde yeni sözleşme payı beklentisi F'nin kuralına göre yazıldı
+  (anlaşılmış alımın ücreti paydan anlaşma günü düşülür; kaydırma sınırının beklentisi aynı).
+- `career.test.ts` (hedef düşme bölgesinin üstünde), `rivals.test.ts`, `sales.test.ts`, `dealAction.test.ts`, `readiness.test.ts`, `offers.test.ts`: yeni kurallara (120 gün, kulüp beğenme, ilan edilen
+  bedelle opsiyon) göre sahne kurulumu; beklenen davranış aynı.
+- F'nin tasarım değişikliğiyle (anlaşma iki tarafı da bağlar; kullanıcının vazgeçme komutu kalktı): `transfer/planned.test.ts` "vazgeçerse ayrılan bütçe geri döner" testi "imzalanan alım geri
+  çekilemez, bedeli ayrılmış kalır" oldu; `transfer/book.test.ts` iki testinde iade, anlaşmanın katılma günü gerçekleşememesi yoluyla sınanır (tek iade ve kayıt yüklemede ikinci iade olmaması
+  iddiaları aynı); `views/dealAction.test.ts` katılma günü beklentisi yeni kurala göre, anahtar kapalıyken düğmenin kapandığına yeni test.
+- Hazırlık maçlarına uyarlananlar: `testkit.ts playToFirstMatch` (hazırlık maçlarını hızlı geçer), `fixtureById` kullanan beş test, `views.test.ts` (34 → 38 maç), `host.test.ts`, `names.test.ts`,
+  `sim.test.ts`, `tests/balance/harness.ts` (hazırlık maçı ölçütlere girmez) ve altı ekran testi.
+- `sim.test.ts` dondurulmuş özetleri güncellendi: yeni oyun `93d3faac…` → `dcefacfe…` (dünya kurulumu değişti: sekiz kulübün uzun vadeli borcu, gerçekçi katılım günleri, hedefin düşme bölgesinin üstüne kırpılması, hazırlık maçları, yeni mali alanlar); 120 günlük koşu `d562b97d…` → `d66193d6…` (hazırlık maçları, transfer motoru kuralları, kapalı dönem anlaşmaları, ilk yönetim notu). Aynı tohum iki koşuda aynı özeti verir; `zoneSeason` değişikliği bu iki özeti değiştirmez (sezon sonuna varmazlar).
+
+#### Doğrulama
+Hepsi birleşmiş son kodda, ana oturumda koşuldu (24 Aralık); ajan raporlarındaki sayılar kullanılmadı.
+- Lint, tip denetimi ve derleme temiz. Birim testleri: 368 dosya, 3.370 test geçti (40 dk; atlanan 12 test önceden de ortam değişkeni ya da yerel veri isteyen koşullu testlerdir). Ekran testleri: 57/57 geçti (13 dk; "aynı tohum + aynı kararlar" 35 sn, sınırı 180 sn). Son derlemede `tests/veri/dist-katman.test.ts` ve `tests/boundary` yeşil.
+- Denge, tek ülke (boş makine): 57 ölçütün 57'si aralıkta. Gol 2,69; beraberlik %24,3; 5+ farklı maç %1,92; şampiyon 2,31 puan/maç; korelasyon 0,770; sakatlık 23,7; CA kayması %2,49;
+  para −%4,11; maaş/gelir %56; iflas 0; transfer 128,9; kiralama 16,3; menajer değişimi 0,281; boş koltuk 6; en yavaş hafta 247 ms, ortalama 62 ms; kayıt 2,0 MB.
+  İlk koşuda (`zoneSeason` 2) tek kırmızı boş koltuktu (9); düzeltmesi B bölümünde.
+- Denge, altı ülke: gerçekçilik ve ekonomi ölçütlerinin hepsi aralıkta (para +%4,40, havuzlu dünyada +%3,23; iflas 0; kulüp başına transfer 4,80; menajer değişimi 0,298; boş koltuk 34, sınır 40;
+  kayıt 11,5 / 10,4 / 14,9 MB). Hafta süresi ölçütleri bu makinede dışarıda: ikinci koşuda 7, ilkinde 9; yayındaki sürüm aynı makinede aynı koşuda 9. Yan yana (ms; yayındaki → yeni 1. koşu / 2. koşu;
+  sınır): hızlı mod en yavaş 629 → 534 / 438 (330), sezon devri 824 → 765 / 744 (750), ortalama 286 → 273 / 254 (165); bot yurt dışında en yavaş 693 → 780 / 678 (900), ortalama 378 → 372 / 329 (330);
+  tam mod en yavaş 972 → 931 / 813 (900), ortalama 438 → 425 / 391 (330); havuzlu dünya en yavaş 979 → 774 / 766 (450), sezon devri 1.184 → 1.190 / 1.120 (750), ortalama 404 → 409 / 383 (330),
+  bot yurt dışında en yavaş 898 → 789 / 1.052 (900). Yeni sürüm yavaş değil; sınırlar değiştirilmedi. CI aynı ölçütleri `PERF_SCALE` 1,6 ile koşar.
+- Eski kayıt: yayındaki sürümle (şema v19) gömülü gerçek kadro ve bütün dünyayla üç kariyer kaydı üretildi (100., 150. ve 200. gün; 10,7–11,2 MB). Yeni sürümde üçü de açıldı, v20'ye göçtü
+  (borç 0, hazırlık maçı listesi boş), yirmi ekran sorgusu çalıştı, haftalık bütünlük denetimiyle sezon sonuna ve yeni sezonun 75. gününe kadar oynandı: yeni sezonda 570 hazırlık maçı kuruldu
+  (kullanıcının kulübüne 3–4), kayıt 12,8 MB, kaydet → aç özeti aynı.
+- Gömülü gerçek kadroyla 3 sezon, 2 tohum (bütün dünya, havuz açık): bütünlük sorunu 0, NaN 0, kalecisiz ya da sınır dışı kadro 0, kayıt gidiş-dönüşü eşit, kayıt 14,1 MB; gol 2,52–2,57,
+  beraberlik %24–25. Sayım: katmandaki 6.316 oyuncunun 6.310'u uygulandı (6'sı CA = PA sınırında değişmedi).
+- Kapalı dönem anlaşmaları (üç tohum, eylül–mart, her gün bütünlük denetimi): kullanıcının 18 anlaşmasının 18'i, YZ kulüplerinin 7 anlaşmasının 7'si katılma gününde gerçekleşti; planlı geçiş kalmadı.
+- Rövanş ölçümü (`returnLeg.test.ts`, 1.024 tohum) boş makinede süresinin içinde geçti.
 
 ## 7. Riskler ve açık sorular
 
