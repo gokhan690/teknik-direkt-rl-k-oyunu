@@ -19,6 +19,7 @@ import { deriveRng as deriveRng_i } from '../core/rng';
 import { earn as earn_i, L as L_i, spend as spend_i } from '../finance/ledger';
 import { attendance as attendance_i, matchdayIncome as matchdayIncome_i } from '../finance/tickets';
 import { P as P_i, POS_LINE as POS_LINE_i } from '../model/attrs';
+import { isFriendly } from '../model/friendly';
 import type { Club, Fixture, GameState, Player, Tactic } from '../model/state';
 import { createMatch as createMatch_i, playToEnd as playToEnd_i } from '../match/engine';
 import { matchRatings as matchRatings_i, minutesPlayed as minutesPlayed_i, positionPlayed as positionPlayed_i } from '../match/rating';
@@ -340,6 +341,8 @@ export function setupMatch(state: GameState, fixture: Fixture, verbose: boolean,
   });
   // V4.1 / D9.4: kısa dinlenme ve kıta kupası yolculuğu maç içi sakatlık olasılığını doğrudan büyütür.
   applyRestRisk(state, ms);
+  // Hazırlık maçı düşük tempoda geçer: sakatlık olasılığı hızlı modeldeki kadar düşer.
+  if (isFriendly(fixture)) for (const mp of ms.players) mp.relapse *= BALANCE.friendly.injury;
   return ms;
 }
 
@@ -460,14 +463,7 @@ export function applyMatchResult(
         }
       }
     }
-    if (involvesUser) {
-      reportPlayers.push({
-        id: p.id, name: `${p.first} ${p.last}`, side: mp.side, pos, started, mins: mp.onAt >= 0 ? mins : 0, rating,
-        goals: mp.c[CT.goal]!, assists: mp.c[CT.assist]!, yellow: mp.yellow, red: mp.red, shots: mp.c[CT.shot]!,
-        passes: mp.c[CT.pass]!, passOk: mp.c[CT.passOk]!, tackles: mp.c[CT.tackle]! + mp.c[CT.intercept]!,
-        saves: mp.c[CT.save]!,
-      });
-    }
+    if (involvesUser) reportPlayers.push(reportPlayer(ms, index, p, rating));
   });
   // Deplasman yolculuğu: maç kadrosuna (sahaya çıkan ve kulübede bekleyen) uzaklığa göre küçük bir kondisyon yükü.
   for (const side of [0, 1]) {
@@ -481,13 +477,33 @@ export function applyMatchResult(
   // Kartlar işlendikten sonra: bu maç kupanın kuralındaki turu bitirdiyse tek sarılar silinir.
   wipeYellowsAfter(state, fixture);
 
+  const report = matchReport(fixture, ms, reportPlayers, motm, pens, involvesUser);
+  if (involvesUser) state.lastMatch = report;
+  return report;
+}
+
+/** Maç raporundaki oyuncu satırı. */
+export function reportPlayer(ms: MatchState, index: number, p: Player, rating: number): ReportPlayer {
+  const mp = ms.players[index]!;
+  return {
+    id: p.id, name: `${p.first} ${p.last}`, side: mp.side, pos: positionPlayed(ms, index), started: mp.onAt === 0, mins: mp.onAt >= 0 ? minutesPlayed(ms, mp) : 0, rating,
+    goals: mp.c[CT.goal]!, assists: mp.c[CT.assist]!, yellow: mp.yellow, red: mp.red, shots: mp.c[CT.shot]!,
+    passes: mp.c[CT.pass]!, passOk: mp.c[CT.passOk]!, tackles: mp.c[CT.tackle]! + mp.c[CT.intercept]!,
+    saves: mp.c[CT.save]!,
+  };
+}
+
+/** Biten maçın raporu; olaylar ve plan kaydı yalnızca kullanıcının maçında (`involvesUser`) saklanır. */
+export function matchReport(
+  fixture: Fixture, ms: MatchState, reportPlayers: ReportPlayer[], motm: number, pens: ReturnType<typeof applyCupResult_i>, involvesUser: boolean,
+): MatchReport {
   const report: MatchReport = {
     fixture: fixture.id,
     comp: fixture.comp,
     round: fixture.round,
     day: fixture.day,
-    clubs: [home.id, away.id],
-    score: [hg, ag],
+    clubs: [fixture.home, fixture.away],
+    score: [ms.score[0]!, ms.score[1]!],
     stats: [{ ...ms.teams[0].stats }, { ...ms.teams[1].stats }],
     players: reportPlayers,
     events: involvesUser ? ms.events.map((e) => ({ ...e })) : [],
@@ -503,7 +519,6 @@ export function applyMatchResult(
     const away = keeperLine(ms.teams[1].gk);
     if (home && away) report.keeper = [home, away];
   }
-  if (involvesUser) state.lastMatch = report;
   return report;
 }
 

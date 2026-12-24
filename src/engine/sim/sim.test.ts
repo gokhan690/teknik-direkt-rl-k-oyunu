@@ -96,6 +96,15 @@ describe('gün ilerletme', () => {
     const g = newGame('ilerleme', 2);
     const first = g.fixtures.find((f) => f.home === 2 || f.away === 2)!;
     let result = advance(g, { maxDays: MAX_ADVANCE_DAYS });
+    // Önce hazırlık maçlarının günlerinde durur.
+    for (const friendly of g.friendlies.filter((f) => f.home === 2 || f.away === 2)) {
+      while (result.stop === 'inbox') result = advance(g, { maxDays: MAX_ADVANCE_DAYS });
+      expect(g.today).toBe(friendly.day);
+      expect(g.pending).toEqual({ kind: 'match', fixture: friendly.id });
+      expect(advance(g, { maxDays: 5 })).toEqual({ daysAdvanced: 0, stop: 'match', newInboxItems: 0 });
+      finishUserMatch(g);
+      result = advance(g, { maxDays: MAX_ADVANCE_DAYS });
+    }
     while (result.stop === 'inbox') result = advance(g, { maxDays: MAX_ADVANCE_DAYS });
     expect(result.stop).toBe('match');
     expect(g.today).toBe(first.day);

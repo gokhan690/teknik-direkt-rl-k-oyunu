@@ -1,5 +1,6 @@
 /** Mevki grupları: kadro ihtiyacı analizi ve sözleşme beklentileri için. */
 
+import { BALANCE } from '../balance';
 import { dataEpoch as dataEpoch_i } from '../core/dataEpoch';
 import type { Player } from '../model/state';
 import { bestPosition as bestPosition_i } from './rating';
@@ -96,4 +97,9 @@ export function rankInSquad(squad: readonly Player[], player: Player): number {
   let rank = 0;
   for (const p of squad) if (p.id !== player.id && p.ca > player.ca) rank++;
   return rank;
+}
+
+/** Oyuncu "Genç" kadro rolüyle sözleşme yapacak yaşta mı. */
+export function isYouthRoleAge(age: number): boolean {
+  return age <= BALANCE.contract.youthRoleAge;
 }

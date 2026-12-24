@@ -16,6 +16,7 @@ import { describe, expect, it } from 'vitest';
 import {
   decodeSaveFile, deserializeGame, encodeSaveFile, hashGame, serializeGame, stateProblems, type SaveEnvelope,
 } from '../../src/engine';
+import { dangerZone } from '../../src/engine/career/board';
 import { coachStyle } from '../../src/engine/career/coach';
 import { sourceAlias } from '../../src/engine/datapack/schema';
 import { CT_COUNT } from '../../src/engine/match/types';
@@ -106,7 +107,7 @@ describe('V4 kayıt göçü: eski kariyer taşınır, kazanılmış veri yeniden
       expect(c.reserve, `eski kayıtta rezerv alanı yok (${String(c.id)})`).toBeUndefined();
       // v20 varsayılanı: uzun vadeli borç 0 gelir (sahibin kararı varsa borca yatırılan tutar da 0'dır); eski kayıtta ikisi de yoktur.
       // Defterler sona eklenen iki kalemle (borç anaparası, çekilen kredi) uzar: 0.
-      const { longDebt, ...fin } = rest.fin as Raw;
+      const { longDebt, wageShift, shiftCovered, ...fin } = rest.fin as Raw;
       for (const key of ['ledger', 'prev']) {
         const list = fin[key] as number[];
         expect(list.slice(-2), `yeni defter kalemleri ${String(c.id)}`).toEqual([0, 0]);
@@ -114,8 +115,16 @@ describe('V4 kayıt göçü: eski kariyer taşınır, kazanılmış veri yeniden
       }
       expect(longDebt, `uzun vadeli borç ${String(c.id)}`).toBe(0);
       expect((c.fin as Raw).longDebt, `eski kayıtta uzun vadeli borç alanı yok (${String(c.id)})`).toBeUndefined();
+      // v20 varsayılanı: transfer bütçesinden maaşa kaydırılmış tutar 0 gelir; eski kayıtta bu alan yoktur.
+      expect(wageShift, `maaşa kaydırılan ${String(c.id)}`).toBe(0);
+      expect((c.fin as Raw).wageShift, `eski kayıtta kaydırma alanı yok (${String(c.id)})`).toBeUndefined();
+      expect(shiftCovered, `aşımı kapatan kaydırma ${String(c.id)}`).toBe(0);
+      expect((c.fin as Raw).shiftCovered, `eski kayıtta aşım payı alanı yok (${String(c.id)})`).toBeUndefined();
+      // v20: süren sezonun hedefi tehlike bölgesinin içindeyse hemen üstüne çekilir; öteki hedefler ve kulübün yönetim kaydı aynıdır.
+      const comp = game.comps[c.comp as number]!;
+      const board = { ...(c.board as Raw), target: Math.min((c.board as Raw).target as number, comp.clubs.length - dangerZone(game, comp).size) };
       const note = (c.fin as Raw).ownerNote as Raw | null;
-      expect({ ...rest, fin }).toEqual(note ? { ...c, fin: { ...(c.fin as Raw), ownerNote: { ...note, repaid: 0 } } } : c);
+      expect({ ...rest, fin }).toEqual({ ...c, board, fin: note ? { ...(c.fin as Raw), ownerNote: { ...note, repaid: 0 } } : c.fin });
       expect(ident).toMatchObject({ transfer: expect.any(Number), youth: expect.any(Number), profile: expect.any(Number) });
     }
     // Açık sözlü denetim (yukarıdaki eşitliğin özeti; hata iletisi hangi alanın bozulduğunu söylesin diye).
@@ -174,6 +183,12 @@ describe('V4 kayıt göçü: eski kariyer taşınır, kazanılmış veri yeniden
       }
     }
     expect(game.players.every((p) => p.eligible === undefined)).toBe(true);
+    // Şema 20: "satılık değil" işareti ve teklifin talip sayısı eski kayıtta yoktur; alan hiç yazılmaz.
+    expect(game.players.some((p) => 'keep' in p)).toBe(false);
+    expect(game.transfers.offers.some((o) => 'bids' in o)).toBe(false);
+    // v20 varsayılanı: süren sezona hazırlık maçı eklenmez (sonraki sezonun başında kurulur); eski kayıtta bu alan yoktur.
+    expect(before.friendlies).toBeUndefined();
+    expect(game.friendlies).toEqual([]);
 
     // 5. Paket kaynak kimlikleri: eski (kişi ya da kulüp adı taşıyan) kimlik kalmaz; kalanlar aynıdır.
     if (game.pack) {

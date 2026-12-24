@@ -19,9 +19,10 @@ import { addInboxItem as addInboxItem_i } from '../sim/inbox';
 import { squadOf as squadOf_i } from '../world/lookup';
 import { isInterested as isInterested_i } from './contract';
 import { aiWeeklyLoad as aiWeeklyLoad_i } from './contractCost';
+import { marketTenure as marketTenure_i } from '../player/deals';
 import { cashDeal as cashDeal_i } from './deal';
 import { singleCeiling as singleCeiling_i, willingToPay as willingToPay_i } from './economy';
-import { executeTransfer as executeTransfer_i, fullName as fullName_i, hasForeignRoom as hasForeignRoom_i, isWindowOpen as isWindowOpen_i } from './market';
+import { executeTransfer as executeTransfer_i, fullName as fullName_i, hasForeignRoom as hasForeignRoom_i, isSettling as isSettling_i, isWindowOpen as isWindowOpen_i } from './market';
 import { annotateNews as annotateNews_i, noteWhy as noteWhy_i, WHY as WHY_i } from './squadPlan';
 import { groupOf as groupOf_i } from '../player/groups';
 import { medicalPasses as medicalPasses_i } from './medical';
@@ -43,11 +44,13 @@ const squadOf = squadOf_i;
 const isInterested = isInterested_i;
 const aiWeeklyLoad = aiWeeklyLoad_i;
 const cashDeal = cashDeal_i;
+const marketTenure = marketTenure_i;
 const singleCeiling = singleCeiling_i;
 const willingToPay = willingToPay_i;
 const executeTransfer = executeTransfer_i;
 const fullName = fullName_i;
 const hasForeignRoom = hasForeignRoom_i;
+const isSettling = isSettling_i;
 const isWindowOpen = isWindowOpen_i;
 const annotateNews = annotateNews_i;
 const noteWhy = noteWhy_i;
@@ -114,7 +117,7 @@ export function aiPeakSale(state: GameState, club: Club): boolean {
   for (const o of state.transfers.offers) if (o.status === 'pending' || o.status === 'countered' || o.status === 'agreed') onTable.add(o.player);
   const prime: Player[] = [];
   for (const p of squad) {
-    if (p.loan !== null || p.pre !== null || p.listed || state.today - p.joined < 180 || isPlanned(state, p.id) || onTable.has(p.id)) continue;
+    if (p.loan !== null || p.pre !== null || p.listed || marketTenure(state, p) < 180 || isPlanned(state, p.id) || onTable.has(p.id)) continue;
     const age = ageOn(p.birth, state.today);
     if (age >= lo! && age <= hi!) prime.push(p);
   }
@@ -158,7 +161,7 @@ export function aiTriggerClause(state: GameState, club: Club, userSquad: readonl
   let best: Player | null = null;
   for (const p of userSquad) {
     const clause = p.contract?.clause ?? 0;
-    if (clause <= 0 || clause > budget || p.loan !== null || p.pre !== null || p.ca < average + CI.clauseGain || isPlanned(state, p.id)) continue;
+    if (clause <= 0 || clause > budget || p.loan !== null || p.pre !== null || p.ca < average + CI.clauseGain || isPlanned(state, p.id) || isSettling(state, p)) continue;
     if (best && p.ca <= best.ca) continue;
     if (!isInterested(state, p, club) || !hasForeignRoom(state, club, p) || !medicalPasses(state, p)) continue;
     best = p;

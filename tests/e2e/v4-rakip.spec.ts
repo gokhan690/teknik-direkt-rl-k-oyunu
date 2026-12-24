@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { closeDecision } from './karar';
+import { closeDecision, openPending } from './karar';
 
 /** Yeni oyun: ad + tohum → kulüp seçimi → yalnız kulübün ülkesi → oyun (smoke.spec.ts ile aynı yol). */
 async function startGame(page: Page, name: string, seed: string, club = 4): Promise<void> {
@@ -32,8 +32,7 @@ async function step(page: Page): Promise<'match' | 'season' | 'day'> {
   }
   const label = ((await button.textContent()) ?? '').trim();
   if (label !== 'Devam et') {
-    await button.click();
-    await expect(page).toHaveURL(/\/game\/(match|season)/);
+    await openPending(page);
     return 'day';
   }
   const before = await page.getByTestId('today').textContent();

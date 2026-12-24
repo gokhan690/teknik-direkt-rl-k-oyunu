@@ -5,7 +5,7 @@
  */
 
 import { expect, test, type Page } from '@playwright/test';
-import { closeDecision } from './karar';
+import { closeDecision, openPending } from './karar';
 
 const SHOTS = process.env.E2E_SCREENSHOT_DIR;
 
@@ -40,8 +40,7 @@ async function toFirstMatch(page: Page): Promise<void> {
     if (id === 'match-start') return;
     const label = ((await button.textContent()) ?? '').trim();
     if (label !== 'Devam et') {
-      await button.click();
-      await expect(page).toHaveURL(/\/game\/(match|season)/);
+      await openPending(page);
       continue;
     }
     const before = await page.getByTestId('today').textContent();
@@ -54,6 +53,8 @@ async function toFirstMatch(page: Page): Promise<void> {
 
 async function expectPhoneRules(page: Page, where: string): Promise<void> {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), where).toBe(0);
+  // Alt sayfanın açılış animasyonu sürerken ölçülen kutu 44'ün azıcık altında çıkabilir (smoke.spec.ts ile aynı): önce animasyon biter.
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => null))));
   const small = await page.evaluate(() =>
     [...document.querySelectorAll('button, a, select, input:not([type="file"])')]
       .map((el) => ({ rect: el.getBoundingClientRect(), text: (el.textContent ?? '').trim().slice(0, 30) || el.getAttribute('aria-label') || el.tagName }))
@@ -107,8 +108,12 @@ test('taktik: diziliş, varyant, plan önizlemesi, faz görünümü, kilit, geri
   await page.getByTestId('plan-phase').getByRole('radio', { name: 'Top bizde' }).click();
   await page.getByTestId('tactic-slot').nth(9).click();
   await expect(page.getByTestId('slot-info')).toBeVisible();
+  // Dokununca "yerine kim" listesi açılır; hedef ve bölge yazısı ayarlar bölümünde, sahadaki işaretleri sayfa kapanınca görünür.
+  await expect(page.getByTestId('slot-candidate').first()).toBeVisible();
+  await page.getByTestId('slot-edit').click();
   await expect(page.getByTestId('slot-attack')).not.toHaveText('');
   await expect(page.getByTestId('slot-cover')).not.toHaveText('');
+  await page.keyboard.press('Escape');
   await expect(page.getByTestId('phase-overlay')).toBeVisible();
   await shot(page, 'p03-top-bizde');
   for (const phase of ['Top rakipte', 'Geçiş', 'Diziliş']) {
@@ -118,6 +123,7 @@ test('taktik: diziliş, varyant, plan önizlemesi, faz görünümü, kilit, geri
   await expectPhoneRules(page, 'Taktik · plan');
 
   // Kilit ve elle değişiklik: "Özel" görünür; geri al planı geri getirir.
+  await page.getByTestId('tactic-slot').nth(9).click();
   await page.getByTestId('slot-lock-toggle').click();
   await expect(page.getByTestId('slot-locked')).toHaveCount(1);
   await page.getByTestId('slot-edit').click();

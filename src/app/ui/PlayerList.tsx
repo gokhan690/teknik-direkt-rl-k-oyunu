@@ -96,7 +96,7 @@ export function PlayerList({ rows, catalog, columns, onSelect, showClub = false,
         {rows.map((row, i) => {
           const chip = showLineup && !grouped && row.lineup < 2;
           // İkinci satır yalnız yazacak bir şey varsa açılır: ekrana daha çok oyuncu sığar.
-          const note = showClub || chip || row.injury !== null || row.away > 0 || row.susp > 0 || row.listed;
+          const note = showClub || chip || row.injury !== null || row.away > 0 || row.susp > 0 || row.listed || row.keep;
           return (
             <Fragment key={row.id}>
             {grouped && row.lineup !== rows[i - 1]?.lineup && (
@@ -114,7 +114,7 @@ export function PlayerList({ rows, catalog, columns, onSelect, showClub = false,
               >
                 <PosCell pos={row.positions[0]!} also={row.also} catalog={catalog} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px]">
+                  <span className="block truncate text-[15px]" data-testid="player-row-name">
                     <ShortName first={row.first} last={row.last} />
                   </span>
                   {note && <span className={`flex min-h-4 items-center gap-x-1 overflow-hidden text-[11px] text-muted ${showClub ? 'flex-wrap' : ''}`}>
@@ -123,6 +123,7 @@ export function PlayerList({ rows, catalog, columns, onSelect, showClub = false,
                     {row.away > 0 && <Chip tone="warn">{t('player.awayDays', { count: row.away })}</Chip>}
                     {row.susp > 0 && <Chip tone="warn">{t('player.suspended', { count: row.susp })}</Chip>}
                     {row.listed && <Chip tone="warn">{t('player.listed')}</Chip>}
+                    {row.keep && <Chip tone="muted">{t('player.keep')}</Chip>}
                     {showClub && <span className="truncate">{row.club ? row.club.short : t('player.freeAgent')}</span>}
                     {showClub && columns === 'general' && <span className="hidden shrink-0 tabular-nums @max-[330px]:inline">{formatMoney(t, row.value)}</span>}
                     {showClub && columns === 'general' && (

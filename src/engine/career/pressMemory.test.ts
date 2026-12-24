@@ -200,7 +200,9 @@ describe('basın hafızası: kaptan senaryosu', () => {
     for (let guard = 0; guard < 10 && topicIndex(state, PRESS_EVENT.captainBenched) < 0; guard++) {
       if (state.pending?.kind !== 'match') toMatch(state);
       if (topicIndex(state, PRESS_EVENT.captainBenched) >= 0) break;
-      playMatch(state, captain.id, false);
+      pick(state, captain.id, false);
+      state.clubs[0]!.tactic.captain = captain.id; // otomatik kadro, dışarıda bıraktığının kaptanlığını boşaltır
+      finishUserMatch(state);
     }
     expect(topicIndex(state, PRESS_EVENT.captainBenched)).toBeGreaterThanOrEqual(0);
     const again = pressEffect(state, tonesFor(state, PRESS_EVENT.captainBenched, 2));

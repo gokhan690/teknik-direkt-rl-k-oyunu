@@ -6,19 +6,98 @@
  */
 
 import { BALANCE } from '../balance';
-import { continentalCupOf, CUP, isContinental, roundSize, STAGE_PHASE, STAGE_QUAL } from '../comp/cup';
+import { continentalCupOf, CUP, hasRelPlayoff, isContinental, playoffCupOf, relPlayoffPair, roundSize, STAGE_PHASE, STAGE_QUAL } from '../comp/cup';
 import { clamp } from '../core/detMath';
 import { wageBill, wageRatio } from '../finance/finance';
-import { MAX_BOARD_NOTES, type Club, type Cup, type GameState } from '../model/state';
+import { MAX_BOARD_NOTES, type Club, type Competition, type Cup, type GameState } from '../model/state';
 
 const B = BALANCE.board;
 
 /** Gerekçe türleri (`BoardNote.kind`). */
-export const BOARD_NOTE = { leagueMonth: 0, leagueSeason: 1, europe: 2, cup: 3, budget: 4, press: 5, pledge: 6, promise: 7 } as const;
+export const BOARD_NOTE = { leagueMonth: 0, leagueSeason: 1, europe: 2, cup: 3, budget: 4, press: 5, pledge: 6, promise: 7, cupUpset: 8 } as const;
 /** Sezon sonu bütçe değerlendirmesinin sonucu. */
 export const BUDGET = { kept: 0, over: 1, rule: 2 } as const;
 /** Aşama kodu: kupayı kazanmak (öteki kodlar `cup.ts` tur kodlarıdır). */
 export const STAGE_WINNER = 100;
+
+/**
+ * Lig sırasının tehlike kodu (`BoardNote.c`, lig notlarında): 0 yok, 1 son sıralar (düşmenin olmadığı lig), 2 düşme hattının altı,
+ * 3 düşme hattının hemen üstü.
+ */
+export const ZONE = { none: 0, bottom: 1, relegation: 2, near: 3 } as const;
+
+/**
+ * Ligin tehlike bölgesi: sondan kaç sıra ve düşme gerçekten var mı. Düşen yer sayısı küme değişimiyle aynı kuraldır
+ * (`comp/season.ts endSeason`); düşmenin olmadığı ligde son `bottomPlaces` sıradır (kısa ligde takım sayısının en çok dörtte biri).
+ */
+export function dangerZone(state: GameState, comp: Competition): { size: number; real: boolean } {
+  const lower = state.comps.find((c) => c.nation === comp.nation && c.tier === comp.tier + 1);
+  const down = lower ? Math.min(comp.rules.relegated, lower.rules.promoted) : 0;
+  if (down > 0) return { size: down, real: true };
+  return { size: Math.min(B.bottomPlaces, Math.floor(comp.clubs.length / 4)), real: false };
+}
+
+/** Sıranın tehlike kodu (`ZONE`). */
+export function zoneOf(state: GameState, comp: Competition, pos: number): number {
+  const { size, real } = dangerZone(state, comp);
+  const line = comp.clubs.length - size;
+  if (size > 0 && pos > line) return real ? ZONE.relegation : ZONE.bottom;
+  return real && pos === line ? ZONE.near : ZONE.none;
+}
+
+/** Sezon sonunda kulüp tehlike bölgesinde mi kaldı: düşme play-off'unu kazanan kulüp ligde kaldığı için bölgede sayılmaz. */
+export function seasonZone(state: GameState, comp: Competition, club: number, pos: number): number {
+  const zone = zoneOf(state, comp, pos);
+  if (zone !== ZONE.relegation && zone !== ZONE.bottom) return ZONE.none;
+  if (hasRelPlayoff(state, comp)) {
+    const pair = relPlayoffPair(state, comp);
+    if (pair && pair[0] === club && playoffCupOf(state, comp)?.winner === club) return ZONE.none;
+  }
+  return zone;
+}
+
+/**
+ * Aylık lig notu. Hedefte ya da en çok iki sıra üstünde küçük artı; bir-iki sıra altında değişim yok (beta: önceden altı da +1
+ * alıyordu ve hedefin altında geçen sezonun aylık artıları sezon sonu cezasını silebiliyordu). Tehlike bölgesi ayrıca eksi yazar;
+ * ilk notlarda sıra henüz oturmadığı için düşüş `earlyDrop` ile sınırlıdır.
+ */
+export function leagueMonthDelta(target: number, pos: number, zone: number, played: number): number {
+  const diff = target - pos;
+  const base = diff >= 0 && diff <= 2 ? 1 : diff < 0 && diff >= -2 ? 0 : Math.round(diff * B.perPlace);
+  const danger = zone === ZONE.bottom || zone === ZONE.relegation ? B.zoneDrop : zone === ZONE.near ? B.nearDrop : 0;
+  return clamp(base - danger, -(played < B.fullGames ? B.earlyDrop : B.maxDrop), B.maxGain);
+}
+
+/** Sezon sonu lig notu: hedeften sapma, tehlike bölgesinde bitirdiyse ek ceza. */
+export function leagueSeasonDelta(target: number, pos: number, zone: number): number {
+  const danger = zone === ZONE.bottom || zone === ZONE.relegation ? B.zoneSeason : 0;
+  return clamp(Math.round((target - pos) * B.seasonPerPlace) - danger, -B.seasonMax, B.seasonMax);
+}
+
+/**
+ * Ulusal kupanın erken turlarında `from` (dahil) ile bugün arasında biten sürprizler: kulübün kademesi ile rakibinki farklıysa
+ * -1 alt ligden takıma elendi, +1 üst ligden takımı eledi. Bir ayda ikisi de olduysa toplamı. `since` kulübün menajerinin göreve
+ * başladığı gündür: göreve gelmeden önceki maç yeni menajerin hesabına yazılmaz.
+ */
+export function cupUpsets(state: GameState, from: number, since: (club: number) => number = () => 0): Map<number, number> {
+  const out = new Map<number, number>();
+  const tier = (club: number) => state.comps[state.clubs[club]!.comp]!.tier;
+  for (const cup of state.cups) {
+    if (cup.kind !== CUP.national) continue;
+    for (const round of cup.rounds) {
+      if (round.ties.length < B.cupEarlyTies) continue;
+      for (const tie of round.ties) {
+        const last = state.fixtures[tie.second >= 0 ? tie.second : tie.fixture];
+        if (tie.winner < 0 || !last || last.day < from || last.day >= state.today) continue;
+        const loser = tie.winner === tie.home ? tie.away : tie.home;
+        if (tier(loser) >= tier(tie.winner)) continue;
+        if (last.day >= since(loser)) out.set(loser, (out.get(loser) ?? 0) - 1);
+        if (last.day >= since(tie.winner)) out.set(tie.winner, (out.get(tie.winner) ?? 0) + 1);
+      }
+    }
+  }
+  return out;
+}
 
 /** Kullanıcının kulübünde güven değişiminin gerekçesini yazar (güveni değiştirmez). Aynı günün basın notları birleşir. */
 export function logBoard(state: GameState, club: Club, kind: number, delta: number, a = 0, b = 0, c = 0): void {
@@ -150,6 +229,17 @@ export function europeResult(state: GameState, club: Club): EuropeResult | null 
   };
 }
 
+/**
+ * Yönetimin sezon sonunda ölçü aldığı haftalık maaş bütçesi: sezon başında tanınan + transfer bütçesinden kaydırılıp yeni maaş yükünde
+ * kullanılan pay; bilinmiyorsa 0. Boş duran pay ve kaydırma anında zaten var olan aşımı kapatan pay (`fin.shiftCovered`) sayılmaz.
+ */
+export function wageGoalOf(state: GameState, club: Club): number {
+  const { wageBudget, wageShift, shiftCovered } = club.fin;
+  if (club.board.wageGoal <= 0) return 0;
+  const used = Math.min(wageShift, wageBill(state, club) - (wageBudget - wageShift));
+  return club.board.wageGoal + Math.max(0, used - shiftCovered);
+}
+
 export interface BudgetResult {
   /** `BUDGET` kodu. */
   status: number;
@@ -160,10 +250,10 @@ export interface BudgetResult {
 
 /**
  * Sezon sonu bütçe değerlendirmesi: maaş/gelir kuralı çiğnendiyse en ağır ceza; maaş faturası sezon başında
- * tanınan bütçeyi aştıysa ya da kasa eksiye düştüyse ceza; bütçenin içinde kalındıysa prim.
+ * tanınan bütçeyi (sezon içinde transfer bütçesinden kaydırılıp yeni maaşa giden payla) aştıysa ya da kasa eksiye düştüyse ceza; bütçenin içinde kalındıysa prim.
  */
 export function budgetResult(state: GameState, club: Club): BudgetResult | null {
-  const goal = club.board.wageGoal;
+  const goal = wageGoalOf(state, club);
   if (goal <= 0) return null;
   const ratio = wageRatio(club.fin.ledger);
   if (ratio > BALANCE.finance.wageRule) return { status: BUDGET.rule, pct: Math.round(ratio * 100), delta: B.budgetRule };

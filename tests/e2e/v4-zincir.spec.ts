@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { closeDecision } from './karar';
+import { acceptCounterOffer, closeDecision, offerListed, openPending } from './karar';
 
 /**
  * V4 kabul zinciri, tek kariyerde ve normal kullanıcı yolundan (360×740):
@@ -112,6 +112,11 @@ test('V4 zinciri: kariyer → gözlem → teklif → sözleşme → tescil → i
     if ((await page.locator('h1').first().locator('xpath=following-sibling::p').textContent())?.trim() === 'Serbest oyuncu') continue;
     const url = page.url();
     await page.getByTestId('tab-deal').click();
+    // Satılık olmayan ya da kirada olan oyuncuda düğme kapalıdır ve nedeni yazar: sıradaki oyuncuya bakılır.
+    if (await page.getByTestId('make-offer').isDisabled()) {
+      await expect(page.getByTestId('player-action-reason')).not.toBeEmpty();
+      continue;
+    }
     await page.getByTestId('make-offer').click();
     const desk = page.getByTestId('desk');
     await expect(desk.getByTestId('desk-budget-left')).toBeVisible();
@@ -160,6 +165,7 @@ test('V4 zinciri: kariyer → gözlem → teklif → sözleşme → tescil → i
     await noOverflow(page, 'teklif · transfer masası');
     await page.getByTestId('offer-submit').click();
     await expect(page).toHaveURL(/tab=offers/);
+    await offerListed(page);
   };
   await offer(2);
 
@@ -168,6 +174,8 @@ test('V4 zinciri: kariyer → gözlem → teklif → sözleşme → tescil → i
   let agreed = false;
   for (let i = 0; i < 12 && !agreed; i++) {
     await page.getByRole('link', { name: 'Transfer' }).click();
+    // Önceki turun kartı ekrandan kalkmadan okunursa düğmeleri sayılırken kaybolur ve bekleyen teklif "ret" sanılırdı.
+    await expect(card).toHaveCount(0);
     await page.getByTestId('tab-offers').click();
     await expect(card).toBeVisible();
     if ((await card.getByTestId('offer-contract').count()) > 0) {
@@ -175,7 +183,7 @@ test('V4 zinciri: kariyer → gözlem → teklif → sözleşme → tescil → i
       break;
     }
     if ((await card.getByTestId('counter-accept').count()) > 0) {
-      await card.getByTestId('counter-accept').click();
+      await acceptCounterOffer(card);
       continue;
     }
     // Ret (kart sönük, düğmesi yok): daha yüksek yeni teklif.
@@ -230,11 +238,17 @@ test('V4 zinciri: kariyer → gözlem → teklif → sözleşme → tescil → i
 
   // 7. İlk maç: maç gününe kadar ilerle; maç önü basın toplantısı (soru var) → yanıt → maç hızlı sonuçla.
   await page.getByRole('link', { name: 'Ana Sayfa' }).click();
-  for (let i = 0; i < 40; i++) {
-    if ((await mainButton(page).getAttribute('data-testid')) === 'match-start') break;
+  for (let i = 0; i < 60; i++) {
+    if ((await mainButton(page).getAttribute('data-testid')) === 'match-start') {
+      // Hazırlık maçlarında basın toplantısı yoktur: hızlı sonuçla geçilir, ilk resmî maçta durulur.
+      await expect(page.getByTestId('pre-match')).toBeVisible();
+      if ((await page.getByTestId('friendly-note').count()) === 0) break;
+      await page.getByTestId('quick-result').click();
+      await expect(page.getByTestId('report')).toBeVisible({ timeout: 60_000 });
+      continue;
+    }
     if (!(await nextDay(page))) {
-      await mainButton(page).click();
-      await expect(page).toHaveURL(/\/game\/(match|season)/);
+      await openPending(page);
     }
   }
   await expect(mainButton(page)).toHaveAttribute('data-testid', 'match-start');

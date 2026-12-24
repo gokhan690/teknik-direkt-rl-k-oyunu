@@ -132,6 +132,7 @@ export function Youth() {
                 options={[0, 1, 2, 3].map((value) => ({ value, label: t(`training.focus.${value}`) }))}
               />
             </div>
+            <p className="text-[13px] leading-snug text-muted" data-testid="youth-no-deal">{t('youth.noDeal')}</p>
             <Button
               variant="primary"
               block

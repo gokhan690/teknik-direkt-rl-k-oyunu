@@ -4,6 +4,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { cupName, cupShort } from '../i18n/cup';
 import { formatDate, formatDisclosed, formatMoney, formatNumber, formatRating } from '../i18n/format';
 import { useGame, useQuery } from '../store';
+import { keep } from '../store/kept';
+import { showNotice } from '../store/ui';
 import { AttrBadge, Chip, ClubBadge, OvrBadge, pctClass, PosTag, Stars } from '../ui/badges';
 import { Button } from '../ui/Button';
 import type { DealTerms, PlayerView } from '../../engine';
@@ -17,6 +19,7 @@ import { Segment, Tabs } from '../ui/Tabs';
 import { joinName } from '../ui/ShortName';
 import { useReturnState } from '../ui/useReturn';
 import { RenewSheet } from './Expiring';
+import { NO_FILTERS } from './Squad';
 
 type Tab = 'attrs' | 'stats' | 'deal';
 
@@ -208,6 +211,28 @@ function Warnings({ list }: { list: readonly Warning[] }) {
   );
 }
 
+/** Oyuncu artık oyunda yoksa (ya da rezerve indiyse) boş ekran yerine neden ve geri dönüş. */
+function PlayerGone({ reserve }: { reserve: boolean }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  return (
+    <>
+      <SubHeader title={t('player.gone')} />
+      <div className="flex flex-col gap-3 p-3" data-testid="player-gone">
+        <p className="rounded-xl border border-line bg-surface px-3 py-4 text-[15px] leading-snug">{t(reserve ? 'player.goneReserve' : 'player.goneText')}</p>
+        {reserve && (
+          <Button variant="primary" block className="h-12" onClick={() => navigate('/game/squad')} data-testid="player-gone-squad">
+            {t('player.goneSquad')}
+          </Button>
+        )}
+        <Button block className="h-12" onClick={() => navigate(-1)} data-testid="player-gone-back">
+          {t('common.back')}
+        </Button>
+      </div>
+    </>
+  );
+}
+
 /** Oyuncu ekranı; başka bir oyuncuya geçilince sekme, form ve karşılaştırma durumu sıfırlanır. */
 export function Player() {
   const { id } = useParams();
@@ -219,7 +244,8 @@ function PlayerScreen() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const id = Number(useParams().id);
-  const player = useQuery('player', { id }, Number.isInteger(id));
+  const page = useQuery('playerPage', { id }, Number.isInteger(id));
+  const player = page?.view;
   const catalog = useQuery('catalog');
   const cmd = useGame((s) => s.cmd);
   const [tab, setTab] = useReturnState<Tab>('player/tab', 'attrs');
@@ -230,9 +256,14 @@ function PlayerScreen() {
   // Karşılaştırma: kendi kadrodan seçilen ikinci oyuncunun özellikleri yan yana gösterilir.
   const [compareId, setCompareId] = useReturnState<number | null>('player/compare', null);
   const [picking, setPicking] = useState(false);
-  const other = useQuery('player', { id: compareId ?? 0 }, compareId !== null);
+  // Karşılaştırılan oyuncu bu arada kadrodan gitmiş olabilir: o zaman karşılaştırma kendiliğinden kapanır.
+  const other = useQuery('playerPage', { id: compareId ?? 0 }, compareId !== null)?.view;
+  // Rezerve indirince oyuncunun ekranı kapanır; Kadro açılana kadar "burada yok" yazısı görünmesin.
+  const [leaving, setLeaving] = useState(false);
   const squad = useQuery('squad', {}, picking);
 
+  // Adres bozuk, oyuncu gitmiş ya da rezervde: yüklenmeyi beklemeden söylenir.
+  if (!leaving && (!Number.isInteger(id) || page?.view === null)) return <PlayerGone reserve={page?.inReserve === true} />;
   if (!player || !catalog) {
     return (
       <>
@@ -261,17 +292,29 @@ function PlayerScreen() {
     navigate('/game/transfers?tab=offers');
   };
 
+  // Dönem kapalıyken anlaşılan oyuncunun katılacağı gün.
+  const join = player.deal.join;
+  const closedHint = join
+    ? [
+      t('player.bar.closedJoin', { date: formatDate(t, join.date) }),
+      join.lapses && player.contract ? t('player.closedLapse', { end: formatDate(t, player.contract.end) }) : '',
+    ].join(' ').trim()
+    : undefined;
+
   // Anlaşmayı zorlaştıran ya da engelleyen durumların tam açıklaması; çubuk ilkini tek satırda yazar (`PlayerView.deal`).
   const warnings: Warning[] = [];
   const warn = (on: boolean, text: string, testId?: string) => on && warnings.push({ text, ...(testId ? { testId } : {}) });
   if (player.pre && player.renewal) warn(true, t('player.preLeaving', { club: player.pre.name }));
   if (player.renewal?.cooldown || (market?.cooldown && !borrowed)) warn(true, t('player.cooldown'));
   if (market && !borrowed) {
-    warn(market.foreignFull, t('player.foreignFull'), 'foreign-full');
-    warn(player.club !== null && !market.windowOpen, t('player.windowClosed'));
+    warn(market.foreignFull, `${t('player.foreignFull')} ${t('player.foreignRoomHint')}`, 'foreign-full');
+    // Satılık olmayan oyuncuda bonservis konuşulmaz: yalnız kiralamanın ne zaman açılacağı yazar.
+    if (join) warn(true, t(market.price?.notForSale ? 'player.closedLoan' : 'player.windowClosed', { date: formatDate(t, join.date) }), 'window-closed');
+    if (join?.lapses && player.contract && !market.price?.notForSale) warn(true, t('player.closedLapse', { end: formatDate(t, player.contract.end) }), 'closed-lapse');
     warn(player.club !== null && player.loan !== null, t('player.loanOut'));
     if (market.price?.notForSale) warn(true, t(`player.notForSale.${market.price.notForSale}`));
-    warn(!market.interested, t('player.notInterested'));
+    if (market.price?.notForSale === 'settling' && player.deal.settled) warn(true, t('player.settlingTheirs', { date: formatDate(t, player.deal.settled) }), 'settling-theirs');
+    warn(!market.interested, t(player.club ? 'player.notInterested' : 'player.refusesClub'));
     warn(market.euro > 0, t(`player.euroRegistration.${market.euro}`), 'euro-registration');
   }
 
@@ -334,7 +377,7 @@ function PlayerScreen() {
         <Meter label={t('cols.moraleLong')} value={player.morale} />
       </div>
 
-      {(player.injury || player.away > 0 || player.bans.some((n) => n > 0) || player.listed || player.forLoan || player.loan || player.pre) && (
+      {(player.injury || player.away > 0 || player.bans.some((n) => n > 0) || player.listed || player.keep || player.forLoan || player.loan || player.pre) && (
         <div className="flex flex-wrap gap-1.5 px-3 pt-3">
           {player.injury && (
             <Chip tone="danger">
@@ -344,6 +387,7 @@ function PlayerScreen() {
           {player.away > 0 && <Chip tone="warn">{t('player.awayDetail', { count: player.away })}</Chip>}
           {player.bans.map((n, disc) => n > 0 && <Chip key={disc} tone="warn">{t(`player.bannedIn.${disc}`, { count: n })}</Chip>)}
           {player.listed && <Chip tone="warn">{t('player.listed')}</Chip>}
+          {player.keep && <Chip>{t('player.keep')}</Chip>}
           {player.forLoan && <Chip tone="warn">{t('player.forLoan')}</Chip>}
           {player.loan && (
             <Chip tone="accent">
@@ -403,7 +447,7 @@ function PlayerScreen() {
               <span className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-tight">
                 {t('player.comparedWith', { name: joinName(other.first, other.last) })}
               </span>
-              <OvrBadge value={other.ovr} />
+              <OvrBadge value={other.ovr} hi={other.ovrHi} />
               <Button className="shrink-0 px-3" onClick={() => setCompareId(null)} data-testid="compare-clear">
                 {t('player.compareClear')}
               </Button>
@@ -485,7 +529,7 @@ function PlayerScreen() {
                   {player.roleFits.slice(0, 3).map((r) => (
                     <div key={r.role} className="flex min-h-7 items-center justify-between gap-2">
                       <span className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-tight">{t(`role.${r.role}`)}</span>
-                      <OvrBadge value={r.fit} />
+                      <OvrBadge value={r.fit} hi={r.hi} />
                     </div>
                   ))}
                 </div>
@@ -568,7 +612,7 @@ function PlayerScreen() {
                   <PosTag pos={catalog.positions[p.pos]!} line={catalog.posLine[p.pos]!} />
                   <span className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-tight">{t(`posName.${catalog.positions[p.pos]!}`)}</span>
                   <span className="text-[12px] text-muted">{t(p.pos === player.bestPos ? 'player.natural' : player.also.includes(p.pos) ? 'player.competent' : 'player.awkward')}</span>
-                  <OvrBadge value={player.posOvr[p.pos]!} />
+                  <OvrBadge value={player.posOvr[p.pos]!} hi={player.posOvrHi[p.pos]!} />
                 </div>
               ))}
             </div>
@@ -821,7 +865,17 @@ function PlayerScreen() {
                 <Button
                   block
                   className="h-12"
-                  onClick={() => void cmd('demoteToReserve', { playerId: player.id }).then((r) => { if (r !== undefined) navigate('/game/squad', { replace: true }); })}
+                  onClick={() => {
+                    setLeaving(true);
+                    void cmd('demoteToReserve', { playerId: player.id }).then((r) => {
+                      if (r === undefined) {
+                        setLeaving(false);
+                        return;
+                      }
+                      showNotice(t('player.demotedNotice', { name: joinName(player.first, player.last) }));
+                      navigate('/game/squad', { replace: true });
+                    });
+                  }}
                   data-testid="demote-reserve"
                 >
                   {t('squad.reserveDemote')}
@@ -843,6 +897,10 @@ function PlayerScreen() {
         onPre={() => void onOffer('pre')}
         onView={() => navigate('/game/transfers?tab=offers')}
         onTransfer={() => setSheet('own')}
+        onRoom={() => {
+          keep('squad/filters', { ...NO_FILTERS, onlyForeign: true });
+          navigate('/game/squad');
+        }}
       />
 
       <OwnTransferSheet player={player} open={sheet === 'own'} onClose={closeSheet} />
@@ -903,7 +961,9 @@ function PlayerScreen() {
               kind={kind}
               initial={kind === 'transfer' ? { ...cash, fee: market.asking } : cash}
               value={player.value}
-              hint={kind === 'transfer' ? undefined : t('player.loanHint')}
+              hint={kind === 'loan' ? t('player.loanHint') : closedHint}
+              wage={kind === 'loan' ? player.contract?.wage : undefined}
+              stop={kind === 'loan' && join ? t('player.closedLoan', { date: formatDate(t, join.date) }) : undefined}
               submitLabel={t('player.sendOffer')}
               onSubmit={(terms) => void onOffer(kind, terms)}
               footer={kind === 'transfer' ? (terms, setBlocked) => <TransferDesk player={player.id} terms={terms} onBlocked={setBlocked} /> : undefined}
@@ -923,7 +983,9 @@ function PlayerScreen() {
               data-testid="release-confirm"
               onClick={() =>
                 void cmd('releasePlayer', { playerId: player.id }).then((result) => {
-                  if (result !== undefined) navigate('/game/squad', { replace: true });
+                  if (result === undefined) return;
+                  showNotice(t('player.releasedNotice', { name: joinName(player.first, player.last) }));
+                  navigate('/game/squad', { replace: true });
                 })
               }
             >

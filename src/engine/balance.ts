@@ -183,6 +183,12 @@ export const BALANCE = {
      * ücretinde gelir vergisi stopajı (GVK geçici 72) %20 alınır; damga vergisi ve SGK payı dahil değildir.
      */
     dealNetTax: 0.2,
+    /**
+     * Başlangıç kadrosunun kulübe katılım günü (`world/joinDay.ts`; paketteki tarih yoksa): katılımın yaz döneminde olma payı,
+     * her fazladan yılın olasılığı (pakette yılı bilinen kadroların eğimi: 2025 → 2024 → 2023 her yıl ≈ ×0,6), sözleşmesini
+     * kulüpte yenilemiş olma payı, en çok yıl, en erken katılım yaşı ve altyapıdan sayılan en büyük yaş.
+     */
+    join: { summer: 0.8, stay: 0.6, renewed: 0.35, maxYears: 10, minAge: 15, academyAge: 19 },
   },
   match: {
     /**
@@ -818,6 +824,8 @@ export const BALANCE = {
      * 5-4-1, 5-2-3, 5-2-1-2.
      */
     formationWeight: [10, 16, 14, 8, 7, 4, 5, 4, 3, 3, 3, 2, 3, 6, 1, 2, 5, 3, 2, 3, 2, 2],
+    /** Ana ekran uyarısı: maç kadrosu dışındaki oyuncu, ilk 11'dekinden onun mevkisinde en az bu kadar puan iyi (`views/leftOut.ts`). */
+    leftOutGap: 3,
   },
   rating: {
     base: 6.12,
@@ -973,6 +981,12 @@ export const BALANCE = {
     crisisWage: 0.95,
     crisisSell: 0.08,
     crisisDiscount: 0.8,
+    /**
+     * YZ'nin bütçe kaydırması (`finance/budgetShift.ts`): boş maaş payı bütçenin `aiShiftRoom` payının altına inince harcanabilir
+     * transfer bütçesinin `aiShiftShare` payı maaşa kayar (sezonda bir kez).
+     */
+    aiShiftRoom: 0.03,
+    aiShiftShare: 0.15,
   },
   facility: {
     maxLevel: 10,
@@ -1447,6 +1461,28 @@ export const BALANCE = {
     injShort: [0.3, 0.2, 0.1, 0.05],
     injTravel: [0, 0, 0.05, 0.1],
   },
+  /**
+   * Hazırlık maçları (bkz. `comp/friendlies.ts`, `sim/friendly.ts`). Bütün kulüpler aynı turlarda oynar. `days`: turların günü,
+   * kupa takviminin çapasına (1 Ağustos ve sonrasının ilk pazartesisi) göre: 2026'da 11, 21 ve 29 Temmuz, 6 Ağustos.
+   * `before`: ilk resmî maçtan önce en az bu kadar gün kalır (4–5 günde kondisyon tam toparlanmıyordu). Eşleşme: itibar `repSpread` kadar oynatılıp
+   * sıralanır, rakip sonraki `window` kulüp içinden seçilir; aynı ligden rakip `sameLeague` sıra uzak sayılır;
+   * iki kulüp aynı yaz ikinci kez karşılaşıyorsa tur en çok `tries` kez yeniden çekilir. `injury`: maç içi sakatlık olasılığı resmî maçınkinin bu katıdır.
+   * Seyirci resmî maçınkinin `crowd` katı, bilet `price` katıdır; gelir iki kulübe eşit bölünür. Maç hazırlığı kazancı
+   * resmî maçınkinin (`sim.sharpGain`) `sharp` katıdır ve kampın tavanını (`sim.prepCap`) geçemez: ilk lig maçına kimse kamptan
+   * hazır çıkmaz, kampa geç katılanın (turnuvadan dönen, yeni gelen) açığı hazırlık maçlarıyla kapanmaz.
+   */
+  friendly: {
+    days: [-23, -13, -5, 3],
+    before: 6,
+    repSpread: 700,
+    window: 24,
+    sameLeague: 20,
+    tries: 8,
+    injury: 0.5,
+    sharp: 0.1,
+    crowd: 0.5,
+    price: 0.25,
+  },
   board: {
     /** Aylık: beklenen sıradan her basamak sapma için güven değişimi ve sınırları. */
     perPlace: 1.2,
@@ -1456,8 +1492,8 @@ export const BALANCE = {
     seasonPerPlace: 3,
     seasonMax: 25,
     cupBonus: 12,
-    /** Ay kontrolünden önce oynanmış olması gereken en az lig maçı. */
-    minGames: 8,
+    /** İlk değerlendirmeden önce oynanmış olması gereken en az lig maçı (`managers.ts boardFirst`; sonrakiler ay başında). */
+    minGames: 4,
     /** Güven bu değerin altına inerse uyarı / kovulma (sezon içi ve sezon sonu). */
     warnAt: 35,
     fireAt: 18,
@@ -1492,6 +1528,27 @@ export const BALANCE = {
     budgetKept: 2,
     budgetOver: -4,
     budgetRule: -6,
+    /**
+     * Tehlike bölgesi (`board.ts dangerZone`): düşmenin olduğu ligde düşen yerler, olmayan ligde son `bottomPlaces` sıra. Hiçbir
+     * kulübün hedefi bu bölgenin içinde olamaz. Aylık notta bölgede olmak `zoneDrop`, düşme hattının hemen üstünde olmak `nearDrop`
+     * eksi yazar; sezonu bölgede bitirmek `zoneSeason` eksi yazar (düşme play-off'unu kazanıp ligde kalan kulüp hariç).
+     */
+    bottomPlaces: 3,
+    zoneDrop: 5,
+    nearDrop: 1,
+    zoneSeason: 2,
+    /** Sezonun ilk aylık notlarında (bu kadar maçtan önce) sıra henüz oturmamıştır: en büyük aylık düşüş `earlyDrop`. */
+    fullGames: 8,
+    earlyDrop: 4,
+    /** İlk değerlendirmeden sonraki bu kadar gün içinde gelen ay başı değerlendirmesi atlanır (gün). */
+    firstGap: 14,
+    /**
+     * Ulusal kupada erken tur (en az `cupEarlyTies` eşleşmeli) sürprizi: alt ligden bir takıma elenmek / üst ligden bir takımı elemek.
+     * Aylık değerlendirmede yazılır.
+     */
+    cupEarlyTies: 4,
+    cupShock: -4,
+    cupFeat: 2,
   },
   /**
    * Kart ve ceza düzeni (bkz. player/discipline.ts). `carryRed`: kırmızı karttan kalan ceza yeni sezona taşınır mı
@@ -2258,6 +2315,8 @@ export const BALANCE = {
      * - Emsal: tek bedelin oranı `heatClip` aralığına kırpılır; az emsalli mevki grubu (`heatShrink` emsale kadar)
      *   bütün grupların emsal ortalamasına yaklaşır.
      * - Ödeme defteri (`transfers.book`): yalnız bu sezonun, en çok `bookMax` satırı.
+     * - Karşı teklif: açılış × (1 + `counterSpread` × u − `counterStep` × tur), açılış talebiyle ve gizli sınırla sınırlı: ilk karşı
+     *   teklif talebin en çok `counterStep` kadar altından başlar, hiçbir zaman üstüne çıkmaz.
      */
     pricing: {
       readyShare: 0.5,
@@ -2280,7 +2339,30 @@ export const BALANCE = {
       heatClip: [0.7, 1.5],
       heatShrink: 6,
       bookMax: 4000,
+      counterSpread: 0.1,
+      counterStep: 0.05,
     },
+    /**
+     * Kiralama kararı (transfer/loanTerms.ts): oyuncunun bir sezonluk kullanım payı (değerin oranı) kadro sırasına göre [ilk 11,
+     * 11–19, 20 ve sonrası]; kulüp kendisi göndermek istiyorsa ×`offered`; teklif başına ×(`base` + `spread` × u). İstenen satış bedelinin
+     * `optionNear` payına ulaşan opsiyon kullanımın `optionShare` kadarını karşılar (tutarı büyüdükçe artmaz). İlk 11 oyuncusunda
+     * kullanımın en az `starterFee` payı bedel olarak ödenir.
+     */
+    loan: { use: [0.2, 0.1, 0.05], offered: 0.5, base: 0.9, spread: 0.2, optionNear: 0.95, optionShare: 0.1, starterFee: 0.5 },
+    /**
+     * Kulübüne yeni katılan oyuncu bu kadar gün bonservisle satılmaz: YZ alıcı da kullanıcı da alamaz, kullanıcının oyuncusuna da teklif gelmez
+     * (zorunlu satıştaki kulüp dışında). Kiralama bundan etkilenmez.
+     */
+    settleDays: 120,
+    /** YZ alımında her gün masaya gelen en değerli serbest oyuncu sayısı (`ai.ts freeRadar`). */
+    freeRadar: 60,
+    /**
+     * Serbest oyuncunun kulüp beğenmesi (`contract.ts isInterested`): kendi yetenek düzeyinin kulüp itibarı karşılığı eski kulübünün yerine
+     * geçer; kulüpsüz geçen her 30 günde beklentisi `fade` kadar iner.
+     */
+    freeLevel: { fade: 0.15 },
+    /** "Satılık değil" denen oyuncuya yalnız değerinin en az bu katını ödemeye razı alıcı gelir (alıcının üst sınırı `aiMaxBase` + `aiMaxSpread`). */
+    keepBid: 1.35,
   },
   /**
    * V4 ücret modeli (transfer/wages.ts, transfer/contractCost.ts, transfer/wageReaction.ts).
@@ -2411,6 +2493,9 @@ export const BALANCE = {
     promiseAfter: 8,
     promiseShare: [0.6, 0.45],
     promiseMorale: 6,
+    /** "Genç" rolüyle sözleşme yapılan en büyük yaş ve o rolün ekranda gösterildiği en büyük yaş (sözleşme sürerken büyüyen oyuncu). */
+    youthRoleAge: 19,
+    youthRoleShown: 23,
   },
   /**
    * V4.1 / EKONOMI-2: küme düşme maddesi (`Contract.relCut`, `transfer/relClause.ts`). Madde imza anında pazarlıkla belirlenir:

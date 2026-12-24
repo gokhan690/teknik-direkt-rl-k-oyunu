@@ -12,7 +12,8 @@ import { deriveRng as deriveRng_i } from '../core/rng';
 import { H as H_i } from '../model/attrs';
 import type { Club, Contract, ContractTerms, GameState, Offer, Player, SquadRole } from '../model/state';
 import { groupOf as groupOf_i, rankInSquad as rankInSquad_i } from '../player/groups';
-import { contractLeverage as contractLeverage_i, roundMoney as roundMoney_i, splitDemand as splitDemand_i } from '../player/value';
+import { contractLeverage as contractLeverage_i, promiseAt as promiseAt_i, promiseRoom as promiseRoom_i, roundMoney as roundMoney_i, splitDemand as splitDemand_i } from '../player/value';
+import { isYouthRoleAge as isYouthRoleAge_i } from '../player/groups';
 import { europeAppeal as europeAppeal_i } from '../comp/cup';
 import { annualIncome as annualIncome_i, payFactor as payFactor_i } from '../finance/income';
 import { packNation as packNation_i } from '../world/pack';
@@ -40,7 +41,10 @@ const H = H_i;
 const groupOf = groupOf_i;
 const rankInSquad = rankInSquad_i;
 const roundMoney = roundMoney_i;
+const promiseAt = promiseAt_i;
+const promiseRoom = promiseRoom_i;
 const splitDemand = splitDemand_i;
+const isYouthRoleAge = isYouthRoleAge_i;
 const europeAppeal = europeAppeal_i;
 const annualIncome = annualIncome_i;
 const payFactor = payFactor_i;
@@ -69,8 +73,23 @@ export function contractEnd(state: GameState, years: number): number {
 export function deservedRole(squad: readonly Player[], player: Player, today: number): SquadRole {
   const rank = rankInSquad(squad, player);
   // Genç rolü kadrodaki yerine bakar, gizli potansiyele değil: rol talebi potansiyeli ele vermez.
-  if (ageOn(player.birth, today) <= 19 && rank >= 11) return 4;
+  if (isYouthRoleAge(ageOn(player.birth, today)) && rank >= 11) return 4;
   return rank < 3 ? 0 : rank < 11 ? 1 : rank < 18 ? 2 : 3;
+}
+
+/**
+ * Yenilemede başlangıç rolü: sözleşmesindeki rol; "Genç" rolüyle imzalayıp büyümüş oyuncuda kadrodaki yerinin rolü (yoksa
+ * "Genç" rolü yenilemeden yenilemeye otuzlu yaşlara taşınırdı).
+ */
+export function renewalRole(state: GameState, player: Player, club: Club): SquadRole | undefined {
+  const role = player.contract?.role;
+  return role === 4 && !isYouthRoleAge(ageOn(player.birth, state.today)) ? deservedRole(squadOf(state, club), player, state.today) : role;
+}
+
+/** Ekranda gösterilen sözleşme rolü: eski kayıttan kalan, yaşı geçmiş oyuncudaki "Genç" rolü "Yedek" okunur. */
+export function shownRole(player: Player, today: number): SquadRole {
+  const role = player.contract?.role ?? 3;
+  return role === 4 && ageOn(player.birth, today) > C.youthRoleShown ? 3 : role;
 }
 
 /**
@@ -100,9 +119,25 @@ export function clubAppeal(state: GameState, club: Club): number {
   return club.rep + europeAppeal(state, club.id);
 }
 
-/** Oyuncu bu kulübe gitmeyi düşünür mü (çekicilik farkı). */
+/**
+ * Serbest oyuncunun kendine yakıştırdığı kulüp düzeyi (itibar ölçeğinde): kadrosunun ortası o yetenekte olan kulüp (kadrolar da itibardan
+ * aynı eşlemeyle kurulur, `worldgen.ts`). Gençte maaş beklentisindeki gelişme payı burada da sayılır (`wages.ts qualityWage`). Kulüpsüz
+ * kaldıkça iner, sonunda her kulübe açıktır.
+ */
+function freeLevel(state: GameState, player: Player): number {
+  const age = ageOn(player.birth, state.today);
+  const hope = age <= BALANCE.economy.youngAge ? promiseAt(age) * promiseRoom(player.ca) * BALANCE.economy.wagePromise : 0;
+  const level = (player.ca + hope - BALANCE.world.caBase) / BALANCE.world.caPerRep;
+  const idle = Math.max(0, state.today - player.joined);
+  return level * Math.max(0, 1 - (T.freeLevel.fade * idle) / 30);
+}
+
+/**
+ * Oyuncu bu kulübe gitmeyi düşünür mü (çekicilik farkı). Serbest oyuncuda kulübünün yerine kendi düzeyi geçer (`freeLevel`): bedelsiz
+ * diye kendisinden çok küçük kulübe hemen gitmez. Yanıt YZ kulübü için de kullanıcı için de bağlayıcıdır (`ai.ts`, `offers.ts makeOffer`).
+ */
 export function isInterested(state: GameState, player: Player, club: Club, neutral = false): boolean {
-  if (player.clubId === null) return true;
+  if (player.clubId === null) return clubAppeal(state, club) >= freeLevel(state, player) * (T.minRepRatio + (neutral ? 0 : interestShift(player)));
   const current = state.clubs[contractClubOf(player)!]!;
   // Kişilik (V3): hırslı oyuncu daha büyük kulübe bakar, sadık oyuncu kulübünden zor kopar. `neutral`: kişilik ortalama
   // sayılır (görünür tahmin, `demandEstimate`).
@@ -420,39 +455,42 @@ export function askedYears(player: Player, today: number): number {
 }
 
 /**
- * Görüşme öncesi ücret tahmini (W1b): transfer masası, "bütçeme uyanlar" süzgeci, karşılaştırma, oyuncu ve ücret
+ * Görüşme öncesi ücret beklentisi (W1b): transfer masası, "bütçeme uyanlar" süzgeci, karşılaştırma, oyuncu ve ücret
  * ekranları ile sözleşme formu bunu kullanır; tek hesap. Süre oyuncunun istediği (`askedYears`), rol verilmezse hak ettiği
- * rol. `low`: kişilik ortalama sayılınca oyuncunun tabanı (`demandEstimate`). `high`: saklı kişilik talebi en çok
- * yükseltecek haldeyken (para önceliği ve hırs en yüksek; ayrılırken sadakat en yüksek, kalırken en düşük) ilk turdaki en
- * yüksek açılış talebi; kişiliği ne olursa olsun oyuncu bu rol ve sürede `terms` ile ilk turda imzalar. Masadaki rakip
- * paket (görüşme açılınca bilinir) talebi ayrıca yükseltir. Süzgeç ve masa `high` ile hesaplar.
+ * rol. Gösterilen rakam oyuncunun söyleyeceği taleptir (`negotiate`, `askFactor`), en zor kişilik varsayımı değildir:
+ * - Kulübün açık (anlaşılmış) teklifi varsa oyuncu masadadır: `low` = `high` = o turda söyleyeceği talep (rakip paketler dahil).
+ * - Masada değilse ama kişiliği kullanıcıya açıksa (kendi oyuncusu ya da yeterince tanınan oyuncu): ilk talebinin aralığı;
+ *   `terms` (üst uç) ilk turda imzalatır ve söyleyeceği talebin en çok `askSpread` / `askBase` üstündedir.
+ * - Az tanınan oyuncuda saklı kişilik ortalama sayılır (R1b-K1: gerçek talep yalnız görüşmede ortaya çıkar): `low` taban,
+ *   `high` ortalama kişiliğin en yüksek ilk talebi. Bonservis işlemlerinde form ancak teklif anlaşılınca (ilk durum) açılır.
+ * Süzgeç ve masa `high` ile hesaplar.
  */
 export interface SigningEstimate {
   role: SquadRole;
   years: number;
   low: number;
   high: number;
+  /** Kişiliği bilinen oyuncu: ilk talebi aralığın dışına çıkmaz. Az tanınan oyuncuda false (görüşmede değişebilir). */
+  firm: boolean;
   /** `high` haftalık karşılığa yükseltilmiş standart şartlar (gösterilen ve süzgecin saydığı sözleşme). */
   terms: ContractTerms;
 }
 
-/** Saklı kişiliğin talebi en çok yükselttiği kopya (yalnız tahminin üst ucu için; oyuncunun kendisi değişmez). */
-function demandingCopy(player: Player, stay: boolean): Player {
-  const hidden = player.hidden.slice();
-  hidden[H.moneyFocus] = 20;
-  hidden[H.ambition] = 20;
-  hidden[H.loyalty] = stay ? 1 : 20;
-  return { ...player, hidden };
-}
-
 export function signingEstimate(state: GameState, player: Player, club: Club, role?: SquadRole): SigningEstimate {
   const years = askedYears(player, state.today);
-  const base = standardTerms(state, player, club, years, role, true);
-  const low = reservationFor(state, player, club, base, true);
-  const stay = contractClubOf(player) === club.id;
-  const top = reservationFor(state, demandingCopy(player, stay), club, base) * (C.askBase + C.askSpread);
-  const terms = raiseTo(player, base, Math.max(low, top));
-  return { role: base.role, years, low, high: roundMoney(weeklyEquivalent(player, terms)), terms };
+  const offer = state.transfers.offers.find((o) => o.player === player.id && o.from === club.id && o.status === 'agreed');
+  // Kişiliği profilde görünen oyuncu: kadrodaki oyuncu her zaman, öteki yeterince tanınıyorsa (`personality.knownToSee`; views/squad.ts ve
+  // views/fog.ts `knownOf` ile aynı kural). Kiraya verdiğimiz kendi oyuncumuz kadroda değildir: profili kişiliğini gizliyorsa ücret
+  // beklentisi de gizli kişilikten okunmaz (yoksa saklı değer ücretten sızardı, `tests/veri/sizinti.test.ts`).
+  const open = offer !== undefined || player.clubId === club.id || player.known >= BALANCE.personality.knownToSee;
+  const base = standardTerms(state, player, club, years, role, !open);
+  const need = reservationFor(state, player, club, base, !open);
+  const rivals = offer === undefined || offer.kind === 'renew' ? 0 : Math.min(C.rivalDemandCap, offer.rivals.length);
+  const target = offer ? need * (1 + C.rivalDemand * rivals) * askFactor(state, offer, offer.talks?.rounds ?? 0) : need * (C.askBase + C.askSpread);
+  const terms = raiseTo(player, base, target);
+  const high = roundMoney(weeklyEquivalent(player, terms));
+  const low = offer ? high : Math.min(high, open ? roundMoney(need * C.askBase) : need);
+  return { role: base.role, years, low, high, firm: open, terms };
 }
 
 /** Görüşme öncesi gösterilen sözleşme (tahminin üst ucu, `signingEstimate`). */

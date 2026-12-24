@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { TFunction } from 'i18next';
-import { cupName, cupRuleDiff, cupShort } from './cup';
+import { cupName, cupRuleDiff, cupShort, matchMeta } from './cup';
+import tr from './tr.json';
 import { setRealCupNames } from './realNames';
 
 const t = ((key: string, opts?: { nation?: string }) => (opts?.nation !== undefined ? `${key}:${opts.nation}` : key)) as unknown as TFunction;
@@ -27,5 +28,23 @@ describe('kupa kuralının gerçekten farkı', () => {
     expect(cupRuleDiff(t, { key: 'tie', variant: 'goalDiff', game: 0 })).toBeNull();
     expect(cupRuleDiff(t, { key: 'tie', variant: 'goalDiff', game: 2 })).toBeNull();
     expect(cupRuleDiff(t, { key: 'access', variant: 'ranking', game: 1 })).toBeNull();
+  });
+});
+
+describe('maçın üst yazısı', () => {
+  /** Gerçek Türkçe metinlerle küçük çeviri: noktalı anahtar + `{{ad}}` yer tutucuları. */
+  const say = ((key: string, opts: Record<string, unknown> = {}) => {
+    const text = key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], tr);
+    return String(text).replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(opts[name]));
+  }) as unknown as TFunction;
+  const cup = (left: number, extra: { leg?: number; first?: number[] } = {}, kind = 0) => ({ comp: '', round: 1, cup: { kind, nationName: 'Türkiye', left, ...extra } });
+
+  it('hazırlık, lig ve kupa maçı ayrı yazılır; kupada kupanın adı ve turu, iki maçlı turda hangi maç olduğu söylenir', () => {
+    expect(matchMeta(say, { friendly: true, comp: '', round: 0, cup: null })).toBe('Hazırlık maçı');
+    expect(matchMeta(say, { comp: 'Lig', round: 5, cup: null })).toBe('Lig · 5. hafta');
+    expect(matchMeta(say, cup(1, {}, 1))).toBe('Türkiye Süper Kupası · Final');
+    expect(matchMeta(say, cup(4))).toBe('Türkiye Kupası · Çeyrek final');
+    expect(matchMeta(say, cup(2, { leg: 1 }))).toMatch(/^Türkiye Kupası · Yarı final · \S/);
+    expect(matchMeta(say, cup(2, { leg: 2, first: [1, 2] }))).toMatch(/^Türkiye Kupası · Yarı final · .*1.*2/);
   });
 });

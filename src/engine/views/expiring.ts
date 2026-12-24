@@ -6,7 +6,7 @@
 import { BALANCE } from '../balance';
 import { fromYmd } from '../core/gameDate';
 import type { GameState, SquadRole } from '../model/state';
-import { signingEstimate } from '../transfer/contract';
+import { renewalRole, shownRole, signingEstimate } from '../transfer/contract';
 import { ownerOf } from '../transfer/owner';
 import { squadOf } from '../world/lookup';
 import { dateView, playerRow, type DateView, type PlayerRow } from './common';
@@ -54,7 +54,7 @@ export function expiringView(state: GameState): ExpiringView {
     const here = p.loan !== null && p.loan.until > seasonEnd ? p.clubId === club.id : own;
     if (here && !(own && ends)) after++;
     if (!own || !p.contract || !ends) continue;
-    const estimate = signingEstimate(state, p, club, p.contract.role);
+    const estimate = signingEstimate(state, p, club, renewalRole(state, p, club));
     rows.push({
       player: playerRow(state, p),
       rank: rank.get(p.id) ?? strength.length + 1,
@@ -62,7 +62,7 @@ export function expiringView(state: GameState): ExpiringView {
       daysLeft: p.contract.end - state.today,
       wage: p.contract.wage,
       demand: estimate.high,
-      role: p.contract.role,
+      role: shownRole(p, state.today),
       option: p.contract.option,
       leaving: p.pre !== null,
       cooldown: state.transfers.offers.some(

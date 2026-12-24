@@ -43,6 +43,57 @@ describe('Türkçe hâl ekleri', () => {
     expect(suffixFor('Demir Spor.', 'locative')).toBe('da');
   });
 
+  // Uydurma adlar: aksanlı son harf silinmez, Türkçedeki ses karşılığıyla sayılır.
+  it.each([
+    ['Doré', "Doré'nin", "Doré'ye", "Doré'yi", "Doré'de", "Doré'den"],
+    ['Banté', "Banté'nin", "Banté'ye", "Banté'yi", "Banté'de", "Banté'den"],
+    ['Molè', "Molè'nin", "Molè'ye", "Molè'yi", "Molè'de", "Molè'den"],
+    ['Tuzê', "Tuzê'nin", "Tuzê'ye", "Tuzê'yi", "Tuzê'de", "Tuzê'den"],
+    ['Kerá', "Kerá'nın", "Kerá'ya", "Kerá'yı", "Kerá'da", "Kerá'dan"],
+    ['Melà', "Melà'nın", "Melà'ya", "Melà'yı", "Melà'da", "Melà'dan"],
+    ['Tenã', "Tenã'nın", "Tenã'ya", "Tenã'yı", "Tenã'da", "Tenã'dan"],
+    ['Tordå', "Tordå'nın", "Tordå'ya", "Tordå'yı", "Tordå'da", "Tordå'dan"],
+    ['Hovä', "Hovä'nin", "Hovä'ye", "Hovä'yi", "Hovä'de", "Hovä'den"],
+    ['Varí', "Varí'nin", "Varí'ye", "Varí'yi", "Varí'de", "Varí'den"],
+    ['Gelsó', "Gelsó'nun", "Gelsó'ya", "Gelsó'yu", "Gelsó'da", "Gelsó'dan"],
+    ['Merlô', "Merlô'nun", "Merlô'ya", "Merlô'yu", "Merlô'da", "Merlô'dan"],
+    ['Betancõ', "Betancõ'nun", "Betancõ'ya", "Betancõ'yu", "Betancõ'da", "Betancõ'dan"],
+    ['Tefú', "Tefú'nun", "Tefú'ya", "Tefú'yu", "Tefú'da", "Tefú'dan"],
+    ['Halvø', "Halvø'nün", "Halvø'ye", "Halvø'yü", "Halvø'de", "Halvø'den"],
+    ['Radoš', "Radoš'un", "Radoš'a", "Radoš'u", "Radoš'ta", "Radoš'tan"],
+    ['Belović', "Belović'in", "Belović'e", "Belović'i", "Belović'te", "Belović'ten"],
+    ['Hromač', "Hromač'ın", "Hromač'a", "Hromač'ı", "Hromač'ta", "Hromač'tan"],
+    ['Dubraž', "Dubraž'ın", "Dubraž'a", "Dubraž'ı", "Dubraž'da", "Dubraž'dan"],
+    ['Zawał', "Zawał'ın", "Zawał'a", "Zawał'ı", "Zawał'da", "Zawał'dan"],
+    ['Korbuń', "Korbuń'un", "Korbuń'a", "Korbuń'u", "Korbuń'da", "Korbuń'dan"],
+    ['Peliñ', "Peliñ'in", "Peliñ'e", "Peliñ'i", "Peliñ'de", "Peliñ'den"],
+    ['Großmaß', "Großmaß'ın", "Großmaß'a", "Großmaß'ı", "Großmaß'ta", "Großmaß'tan"],
+    ['Tomař', "Tomař'ın", "Tomař'a", "Tomař'ı", "Tomař'da", "Tomař'dan"],
+    ['Codruț', "Codruț'un", "Codruț'a", "Codruț'u", "Codruț'ta", "Codruț'tan"],
+    // "x" ve "q" sert okunur.
+    ['Norvax', "Norvax'ın", "Norvax'a", "Norvax'ı", "Norvax'ta", "Norvax'tan"],
+    ['Belrix', "Belrix'in", "Belrix'e", "Belrix'i", "Belrix'te", "Belrix'ten"],
+    ['Samruq', "Samruq'un", "Samruq'a", "Samruq'u", "Samruq'ta", "Samruq'tan"],
+    // Aksan sondan bir önceki seste: uyumu o ünlü belirler.
+    ['Belaún', "Belaún'un", "Belaún'a", "Belaún'u", "Belaún'da", "Belaún'dan"],
+    ['Tamés', "Tamés'in", "Tamés'e", "Tamés'i", "Tamés'te", "Tamés'ten"],
+    ['Skaldør', "Skaldør'ün", "Skaldør'e", "Skaldør'ü", "Skaldør'de", "Skaldør'den"],
+    ['Fromægd', "Fromægd'in", "Fromægd'e", "Fromægd'i", "Fromægd'de", "Fromægd'den"],
+    // Ünlüye komşu olmayan "y" ünlüdür; ünlünün yanındaki "y" ünsüz kalır.
+    ['Novorský', "Novorský'nin", "Novorský'ye", "Novorský'yi", "Novorský'de", "Novorský'den"],
+    ['Ferny', "Ferny'nin", "Ferny'ye", "Ferny'yi", "Ferny'de", "Ferny'den"],
+    ['Belkoy', "Belkoy'un", "Belkoy'a", "Belkoy'u", "Belkoy'da", "Belkoy'dan"],
+  ])('yabancı harf: %s', (name, genitive, dative, accusative, locative, ablative) => {
+    expect((['genitive', 'dative', 'accusative', 'locative', 'ablative'] as const).map((c) => withSuffix(name, c))).toEqual([genitive, dative, accusative, locative, ablative]);
+    // Ayrışık yazım (harf + birleşen aksan) aynı eki alır.
+    expect(suffixFor(name.normalize('NFD'), 'genitive')).toBe(suffixFor(name, 'genitive'));
+  });
+
+  it('aksanlı büyük harf ve aksanlı kısaltma', () => {
+    expect(withSuffix('DORÉ', 'genitive')).toBe("DORÉ'nin");
+    expect(withSuffix('Radovan ŠK', 'dative')).toBe("Radovan ŠK'ya");
+  });
+
   it('ünlü içermeyen girdide varsayılan ince ünlü kullanılır', () => {
     expect(suffixFor('Krk', 'dative')).toBe('e');
     expect(suffixFor('', 'genitive')).toBe('in');

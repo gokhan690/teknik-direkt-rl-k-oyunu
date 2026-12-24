@@ -154,7 +154,7 @@ export function Intl() {
                       {t('intl.playerLine', { club: p.club?.name ?? '', caps: p.caps, goals: p.goals })}
                     </span>
                   </span>
-                  <OvrBadge value={p.ovr} />
+                  <OvrBadge value={p.ovr} hi={p.ovrHi} />
                 </button>
               </li>
             ))}

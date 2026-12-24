@@ -976,6 +976,9 @@ function pressDeskV19(sim: Raw): Raw {
  * v19 → v20: kulübün uzun vadeli borcu (`fin.longDebt`) ve sahibin son kararındaki borca yatırılan tutar (`ownerNote.repaid`).
  * Eski kariyerde ikisi de 0'dır: paketteki gerçek borç yalnız yeni kariyerin başında yüklenir, süren kariyere yazılmaz.
  * Defterler iki kalem uzar (borç anaparası, çekilen kredi): geçmiş ödemeler bilinmediği için 0 gelir, var olan tutarlar kalır.
+ * Transfer bütçesinden maaşa kaydırılan haftalık tutar (`fin.wageShift`, aşımı kapatan kısmı `fin.shiftCovered`) 0 gelir: eski
+ * kariyerde kaydırma yapılmamıştır. Süren sezonun hedefi (`board.target`) tehlike bölgesinin içindeyse hemen üstüne çekilir: v20'de
+ * yönetim bu bölgeyi her kulüpte cezalandırır, "en az 18. sıra" hedefi onunla çelişirdi (bölge ölçüsü: düşen yer sayısı, düşme yoksa 3).
  */
 function v19to20(chunks: SaveChunks): SaveChunks {
   const pad = (ledger: unknown): number[] => {
@@ -983,13 +986,25 @@ function v19to20(chunks: SaveChunks): SaveChunks {
     while (list.length < 16) list.push(0);
     return list;
   };
+  const comps = chunks.comps as Raw[];
+  /** Müsabaka → tehlike bölgesinin hemen üstündeki sıra. */
+  const lines = new Map<unknown, number>();
+  for (const comp of comps) {
+    const size = (comp.clubs as number[]).length;
+    const lower = comps.find((x) => x.nation === comp.nation && x.tier === (comp.tier as number) + 1);
+    const down = lower ? Math.min((comp.rules as Raw).relegated as number, (lower.rules as Raw).promoted as number) : 0;
+    lines.set(comp.id, Math.max(1, size - (down > 0 ? down : Math.min(3, Math.floor(size / 4)))));
+  }
   return {
     ...chunks,
     clubs: (chunks.clubs as Raw[]).map((c) => {
       const fin = c.fin as Raw;
       const note = fin.ownerNote;
-      return { ...c, fin: { ...fin, ledger: pad(fin.ledger), prev: pad(fin.prev), longDebt: 0, ownerNote: isRecord(note) ? { ...note, repaid: 0 } : note } };
+      const board = c.board as Raw;
+      return { ...c, board: { ...board, target: Math.min(board.target as number, lines.get(c.comp) ?? Infinity) }, fin: { ...fin, ledger: pad(fin.ledger), prev: pad(fin.prev), longDebt: 0, wageShift: 0, shiftCovered: 0, ownerNote: isRecord(note) ? { ...note, repaid: 0 } : note } };
     }),
+    // Hazırlık maçları: eski kayıtta yoktur; sonraki sezonun başında kurulur (süren sezona geriye dönük maç eklenmez).
+    friendlies: [],
   };
 }
 
@@ -1004,7 +1019,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** Durumun parçalara ayrıldığı alanlar. `sim` küçük sayaçları ve kuyruğu bir arada tutar. */
-const ARRAY_CHUNKS = ['inbox', 'nations', 'clubs', 'players', 'comps', 'fixtures', 'archive', 'cups', 'managers', 'news'] as const;
+const ARRAY_CHUNKS = ['inbox', 'nations', 'clubs', 'players', 'comps', 'fixtures', 'friendlies', 'archive', 'cups', 'managers', 'news'] as const;
 
 /** Durumun kayıt zarfı. Dönen değer durumdan bağımsız bir kopyadır. */
 /**
@@ -1194,6 +1209,7 @@ function serializeRaw(state: GameState): SaveEnvelope {
       players: state.players,
       comps: state.comps,
       fixtures: state.fixtures,
+      friendlies: state.friendlies,
       transfers: state.transfers,
       live: state.live,
       lastMatch: state.lastMatch,
@@ -1351,6 +1367,7 @@ export function deserializeGame(input: unknown): GameState {
     players: chunks.players,
     comps: chunks.comps,
     fixtures: chunks.fixtures,
+    friendlies: chunks.friendlies,
     transfers,
     user: {
       clubId: num(user.clubId, 'sim.user.clubId'),

@@ -308,6 +308,7 @@ export function createGame(options: NewGameOptions): GameState {
     players: world.players,
     comps: world.comps,
     fixtures: [],
+    friendlies: [],
     transfers: { window: 1, offers: [], nextOfferId: 1, history: [], shortlist: [], installments: [], clauses: [], heat: [1, 1, 1, 1, 1, 1], moves: [], nextMoveId: 1, light: [] },
     user: { clubId, rep: world.clubs[clubId]!.rep, since: startDay, fired: false, offers: [], presets: [null, null, null], undo: [], oneOff: null, history: [], trainLog: [], rotation: [] },
     managers: [],

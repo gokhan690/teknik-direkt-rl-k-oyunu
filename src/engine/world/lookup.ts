@@ -5,6 +5,7 @@
 
 import { BALANCE as BALANCE_i } from '../balance';
 import { dataEpoch } from '../core/dataEpoch';
+import { DISC_FRIENDLY } from '../model/friendly';
 import type { Club, GameState, Player, PlayerId } from '../model/state';
 import { isListYouth as isListYouth_i, regAllowed as regAllowed_i } from '../comp/registration';
 
@@ -66,8 +67,9 @@ export function squadOf(state: GameState, club: Club): Player[] {
 
 /** Oyuncu bugün oynayabilir mi (sakat, cezalı ya da milli takım izninde değil; oynama hakkı başlamış). */
 export function isAvailable(player: Player, today: number, disc = 0): boolean {
-  return player.susp[disc] === 0 && (player.injury === null || player.injury.until <= today) && player.away <= today
-    && (player.eligible === undefined || player.eligible <= today);
+  // Hazırlık maçında (`DISC_FRIENDLY`) ceza ve federasyon tescili aranmaz.
+  return (player.susp[disc] ?? 0) === 0 && (player.injury === null || player.injury.until <= today) && player.away <= today
+    && (disc === DISC_FRIENDLY || player.eligible === undefined || player.eligible <= today);
 }
 
 /**

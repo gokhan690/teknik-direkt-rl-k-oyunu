@@ -7,7 +7,7 @@
 
 import { expect, test, type Page } from '@playwright/test';
 import { DEFAULT_PACK, fakeNamePack } from '../../src/engine';
-import { closeDecision } from './karar';
+import { closeDecision, openPending } from './karar';
 
 const MARK = 'Zz';
 
@@ -94,7 +94,7 @@ test('isim modu: uydurma paket yükle → gerçek kip her ekranda → kurgusala 
     if ((await button.getAttribute('data-testid')) === 'match-start') break;
     const before = await page.getByTestId('today').textContent();
     const label = ((await button.textContent()) ?? '').trim();
-    if (label !== 'Devam et') { await button.click(); continue; }
+    if (label !== 'Devam et') { await openPending(page); continue; }
     await page.getByTestId('continue').click();
     await expect(page.getByTestId('today')).not.toHaveText(before ?? '', { timeout: 30_000 });
     await closeDecision(page);

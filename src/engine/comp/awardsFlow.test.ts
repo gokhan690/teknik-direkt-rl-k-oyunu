@@ -4,6 +4,7 @@
  * kulüpleriyle arşive girer. Aynı sezonda kullanıcının lig cezalısı Avrupa / kupa maçlarında cezasını düşürmez.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
+import { fixtureById } from '../model/friendly';
 import { stateProblems } from '../model/integrity';
 import type { GameState, Player } from '../model/state';
 import { fixtureDisc, leagueClubs, leagueStats, SCOPE_LEAGUE } from '../player/stats';
@@ -128,7 +129,7 @@ beforeAll(() => {
   while (g.season === season) {
     const result = advance(g, { maxDays: 7 });
     if (result.stop === 'match' && g.pending?.kind === 'match') {
-      const fixture = g.fixtures[g.pending.fixture]!;
+      const fixture = fixtureById(g, g.pending.fixture)!;
       const disc = fixtureDisc(g, fixture);
       const before = banned.susp[0]!;
       // Lig cezası bittiyse, ilk Avrupa maçından önce yeni bir lig cezası verilir (Avrupa maçı düşürmemeli).

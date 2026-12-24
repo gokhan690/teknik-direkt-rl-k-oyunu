@@ -24,3 +24,9 @@ export function useQuery<K extends QueryType>(type: K, args?: QueryArgs<K>, enab
   }, [type, key, version, enabled, open]);
   return enabled ? data : undefined;
 }
+
+/** Ekrandaki veri bir önceki hâlden mi kaldı: oyun ilerledi, görünümün yenisi henüz gelmedi (`aria-busy` için). */
+export function useStale<K extends QueryType>(type: K, args?: QueryArgs<K>): boolean {
+  const key = queryKey(type, args);
+  return useGame((s) => s.cache[key] !== undefined && s.cache[key].version !== s.version);
+}

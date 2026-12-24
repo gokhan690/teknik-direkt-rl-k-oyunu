@@ -56,6 +56,14 @@ export function Career() {
             <span className="text-[13px] text-muted">{t('career.position')}</span>
             <span className="text-[14px]">{t('career.positionLine', { pos: board.pos, played: board.played })}</span>
           </div>
+          {board.danger && (
+            <div className="flex min-h-9 items-center justify-between gap-3 border-b border-line py-1.5">
+              <span className="shrink-0 text-[13px] text-muted">{t('career.danger')}</span>
+              <span className="text-right text-[14px] leading-snug" data-testid="career-danger">
+                {t(board.danger.real ? 'career.dangerReal' : 'career.dangerBottom', { from: board.danger.from })}
+              </span>
+            </div>
+          )}
           <div className="py-2">
             <div className="flex items-center justify-between gap-3">
               <span className="text-[13px] text-muted">{t('career.confidence')}</span>
@@ -104,6 +112,11 @@ export function Career() {
       <section data-testid="career-notes">
         <SectionTitle>{t('career.notes')}</SectionTitle>
         <BoardSources sources={board.sources} since={board.since} />
+        {board.target > 0 && !view.fired && !board.notes.some((n) => n.kind === 0) && (
+          <p className="mb-2 text-[13px] leading-snug text-muted" data-testid="career-first-review">
+            {t('career.firstReview', { matches: board.firstAt, played: board.played })}
+          </p>
+        )}
         {board.notes.length === 0 ? (
           <p className="rounded-xl border border-line bg-surface px-3 py-3 text-[13px] text-muted">{t('career.noNotes')}</p>
         ) : (

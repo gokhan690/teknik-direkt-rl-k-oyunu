@@ -22,11 +22,13 @@ import { Settings } from './screens/Settings';
 import { Squad } from './screens/Squad';
 import { Transfers } from './screens/Transfers';
 import { ErrorBanner } from './ui/ErrorBanner';
+import { NoticeBanner } from './ui/NoticeBanner';
 
 function Root() {
   return (
     <div className="relative h-full overflow-hidden bg-bg">
       <ErrorBanner />
+      <NoticeBanner />
       <Outlet />
     </div>
   );

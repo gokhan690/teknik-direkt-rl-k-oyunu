@@ -11,6 +11,7 @@ import type { Club, GameState, Player } from '../model/state';
 import { addInboxItem as addInboxItem_i } from '../sim/inbox';
 import { fullName as fullName_i } from '../transfer/market';
 import { squadOf as squadOf_i } from '../world/lookup';
+import { arrivedOn as arrivedOn_i } from '../player/deals';
 import { awayShift as awayShift_i, benchFactor as benchFactor_i, harmonyFactor as harmonyFactor_i, resultsFactor as resultsFactor_i, settleMood as settleMood_i, settling as settling_i, squadHarmony as squadHarmony_i, wageMoodFactor as wageMoodFactor_i } from '../player/personality';
 
 // İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
@@ -22,6 +23,7 @@ const H = H_i;
 const addInboxItem = addInboxItem_i;
 const fullName = fullName_i;
 const squadOf = squadOf_i;
+const arrivedOn = arrivedOn_i;
 const awayShift = awayShift_i;
 const benchFactor = benchFactor_i;
 const harmonyFactor = harmonyFactor_i;
@@ -65,7 +67,7 @@ export interface ClubMood {
 /** Oyuncunun soyunma odasındaki ağırlığı: yaş, kulüpteki yıl, takım oyunu, profesyonellik, yetenek, kaptanlık. */
 export function influence(state: GameState, club: Club, p: Player): number {
   const age = ageOn(p.birth, state.today);
-  const years = Math.min(6, Math.floor((state.today - p.joined) / 365));
+  const years = Math.min(6, Math.floor((state.today - arrivedOn(p)) / 365));
   return (
     Math.min(age, 34) * 2 + years * 5 + Math.round(p.attrs[A.teamwork]! / 10) + p.hidden[H.professionalism]! + Math.round(p.ca / 8) +
     (club.tactic.captain === p.id ? 12 : 0)
@@ -98,7 +100,7 @@ function cohesionOf(state: GameState, squad: readonly Player[], leaders: readonl
   let years = 0;
   let fresh = 0;
   for (const p of squad) {
-    const days = state.today - p.joined;
+    const days = state.today - arrivedOn(p);
     years += Math.min(4, days / 365);
     if (days < 120) fresh++;
   }
@@ -174,7 +176,7 @@ function note(out: MoodFactor[] | null, key: MoodKey, value: number): number {
 function moodSum(state: GameState, mood: ClubMood, p: Player, index: number, out: MoodFactor[] | null): number {
   let sum = D.base;
   const role = p.contract?.role ?? 4;
-  if (mood.played >= D.minPlayed && p.injury === null && state.today - p.joined >= D.minDays) {
+  if (mood.played >= D.minPlayed && p.injury === null && state.today - arrivedOn(p) >= D.minDays) {
     const share = Math.min(1, p.stats.apps / mood.played);
     const expected = C.expectedApps[role]! / 34;
     const value = clamp((share - expected) * D.playingScale, D.playingMin, D.playingMax);

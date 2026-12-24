@@ -35,6 +35,7 @@ import { squadOf as squadOf_i } from '../world/lookup';
 import { budgetCost as budgetCost_i, sellOnValue as sellOnValue_i } from './deal';
 import { identOf as identOf_i, sellerPolicy as sellerPolicy_i, TRANSFER_ID as TRANSFER_ID_i } from './identity';
 import { watchKnow as watchKnow_i } from './insight';
+import { isSettling as isSettling_i } from './market';
 import { ownerOf as ownerOf_i } from './owner';
 import { replacementReadiness as replacementReadiness_i, type Readiness } from './readiness';
 import { canPay as canPay_i, deferRoom as deferRoom_i, spendable as spendable_i } from './rivals';
@@ -54,6 +55,7 @@ const roundMoney = roundMoney_i;
 const squadOf = squadOf_i;
 const budgetCost = budgetCost_i;
 const ownerOf = ownerOf_i;
+const isSettling = isSettling_i;
 const identOf = identOf_i;
 const sellerPolicy = sellerPolicy_i;
 const watchKnow = watchKnow_i;
@@ -75,6 +77,12 @@ const P = T.pricing;
 export const PRICE_REASONS = [
   'markup', 'listed', 'key', 'starter', 'cover', 'deadline', 'longContract', 'shortContract', 'wantsAway', 'rivalBid',
   'directRival', 'clause', 'cashNeed', 'readyCover', 'policySell', 'policyKeep', 'homegrown', 'leaving',
+  // Kullanıcıya verilen fiyat sözü (`quotedAsk`); kadro satışı kaldırmaz.
+  'quoted', 'thinSquad',
+  // Kiralama kararının nedenleri (`loanTerms.ts`).
+  'loanNeeded', 'loanNoPlay', 'loanFull', 'loanShare', 'loanOption', 'loanFee', 'loanWage', 'loanBudget',
+  // Oyuncu kulübüne yeni katıldı (`market.ts isSettling`).
+  'settling',
 ] as const;
 
 export type PriceReason = (typeof PRICE_REASONS)[number];
@@ -96,9 +104,10 @@ export interface SellerStance {
   notes: PriceReason[];
   /**
    * Satmaz: 'thin' kadro kaldırmaz, 'noCover' bu dönem bırakmaz (dönem kapanırken yerine adam bulamaz ya da kışın yıldız, `keepsStar`:
-   * ikincisinde gerekçeler 'policyKeep' taşır), 'academy' altyapı kulübü kendi yetiştirdiği as gencini satmaz (V4.1); satarsa null.
+   * ikincisinde gerekçeler 'policyKeep' taşır), 'academy' altyapı kulübü kendi yetiştirdiği as gencini satmaz (V4.1), 'settling' oyuncu
+   * kulübüne yeni katıldı (kullanıcı alıcıya; YZ alıcı o oyuncuyu aday saymaz, `ai.ts`); satarsa null.
    */
-  refuse: 'thin' | 'noCover' | 'academy' | null;
+  refuse: 'thin' | 'noCover' | 'academy' | 'settling' | null;
   /** Bağlayan serbest kalma bedeli (peşin ödenirse satıcı reddedemez); yoksa 0. */
   clause: number;
   /** Satıcının nakit sıkıntısı var mı. */
@@ -126,6 +135,8 @@ export interface StanceOptions {
   offerId?: number;
   /** Aynı durumda az önce hesaplanmış satıcı yedek hazırlığı (yeniden hesaplanmaz; sonuç aynıdır). */
   ready?: Readiness;
+  /** Verilen fiyat sözünü (`quotedAsk`) yeni gelen talipler kadar aşabilir: yalnız teklife yanıt anında (`risenStance`). */
+  grow?: boolean;
 }
 
 /** Satıcının kadrosu bu oyuncuyu veremeyecek kadar dar mı (kadro ya da mevki grubu asgarisi). */
@@ -160,6 +171,16 @@ export function winterDeal(state: GameState): boolean {
 export function keepsStar(state: GameState, seller: Club, player: Player): boolean {
   if (seller.id === state.user.clubId || player.listed || player.wantAway || cashNeed(seller) || !winterDeal(state)) return false;
   return rankInSquad(squadOf(state, seller), player) < T.winterStars;
+}
+
+/**
+ * Kulübüne yeni katılan oyuncu kullanıcıya da satılmaz: YZ alıcı onu aday saymaz (`ai.ts` aynı süre), kullanıcının yeni oyuncusuna da teklif
+ * gelmez. Yalnız zorunlu satıştaki kulüp en az bir ay önce gelen oyuncusunu satar (`ai.ts aiForcedSale`).
+ */
+function settlesIn(state: GameState, seller: Club, player: Player, buyer: Club | null): boolean {
+  if (buyer?.id !== state.user.clubId || seller.id === state.user.clubId || !isSettling(state, player)) return false;
+  const forced = sellNeeded(seller) > 0 || (seller.fin.stress > 0 && seller.fin.balance < 0);
+  return !forced || state.today - player.joined < 30;
 }
 
 /** Satıcının nakit sıkıntısı: mali kriz ya da baskı, eksi kasa ya da kapanmamış zorunlu satış borcu. */
@@ -227,6 +248,20 @@ export function directRival(seller: Club, buyer: Club | null): boolean {
   if (!buyer || buyer.id === seller.id || buyer.comp !== seller.comp) return false;
   const ratio = buyer.rep / Math.max(1, seller.rep);
   return ratio >= P.directRep && ratio <= 1 / P.directRep;
+}
+
+/**
+ * Fiyat sözü: kullanıcı teklif verirken gördüğü açılış talebi teklifte durur (`Offer.ask`) ve o teklif açık kaldıkça tavandır;
+ * bütün ekranlar aynı rakamı gösterir. Yalnız `grow` (teklife yanıt anı) ile, teklif verildikten sonra çıkan yeni talipler kadar
+ * yükselebilir. YZ alıcı aynı gün konuşup anlaştığı için söz ile talep hep aynıdır. Söz yoksa null.
+ */
+function quotedAsk(state: GameState, player: Player, buyer: Club, bidders: number, grow: boolean): number | null {
+  const offer = state.transfers.offers.find(
+    (o) => o.player === player.id && o.from === buyer.id && o.kind === 'transfer' && (o.status === 'pending' || o.status === 'countered' || o.status === 'agreed'),
+  );
+  if (!offer || offer.ask === undefined) return null;
+  const before = offer.bids ?? bidders;
+  return grow && bidders > before ? roundMoney((offer.ask * (1 + P.rivalBid * bidders)) / (1 + P.rivalBid * before)) : offer.ask;
 }
 
 /**
@@ -304,10 +339,19 @@ export function sellerStance(state: GameState, player: Player, buyer: Club | nul
   }
   let opening = roundMoney(value * factor);
 
+  // Verilen söz: kullanıcının açık teklifinde ekranda yazan talep, teklif sürdükçe yükselmez.
+  const quote = buyer !== null && buyer.id === state.user.clubId ? quotedAsk(state, player, buyer, bidders, opts.grow === true) : null;
+  if (quote !== null && opening > quote) {
+    parts.push({ key: 'quoted', factor: quote / opening });
+    opening = quote;
+  }
+
   // Serbest kalma bedeli: açılış talebi onu aşamaz; kadro ya da yedek nedeniyle satmayacak satıcı bile bedelin peşin
   // ödenmesine karşı koyamaz (sözleşme maddesi). Kullanıcının oyuncusunun maddesi kullanıcının kararını bağlamaz.
   const raw = player.contract?.clause ?? 0;
-  const clause = raw > 0 && seller.id !== state.user.clubId ? raw : 0;
+  const settling = settlesIn(state, seller, player, buyer);
+  if (settling) refuse = 'settling';
+  const clause = raw > 0 && seller.id !== state.user.clubId && !settling ? raw : 0;
   if (clause > 0 && (refuse !== null || clause < opening)) {
     parts.splice(0, parts.length, { key: 'clause', factor: clause / Math.max(1, value) });
     opening = clause;
@@ -338,11 +382,12 @@ export function packageWorth(stance: SellerStance, terms: DealTerms, playerValue
 }
 
 /**
- * Satıcının gizli kabul sınırı (paket değeri cinsinden). `u` teklif başına adlandırılmış akıştan gelir. Yalnızca
+ * Satıcının gizli kabul sınırı (paket değeri cinsinden). Açılış talebini aşmaz: talebi tam karşılayan paket kabul edilir,
+ * kalan pay pazarlıkla inilebilecek aralıktır. `u` teklif başına adlandırılmış akıştan gelir. Yalnızca
  * karar anında, motor içinde hesaplanır; hiçbir görünüme ve kayda yazılmaz.
  */
 export function reserveOf(stance: SellerStance, u: number): number {
-  return stance.opening * (P.reserveBase + P.reserveSpread * u) * (stance.cashNeed ? P.cashReserve : 1);
+  return stance.opening * Math.min(1, P.reserveBase + P.reserveSpread * u) * (stance.cashNeed ? P.cashReserve : 1);
 }
 
 export interface Judgement {
@@ -366,14 +411,40 @@ export function judgeDeal(stance: SellerStance, terms: DealTerms, playerValue: n
 }
 
 /**
- * Satıcının karşı teklifi: hedef, açılış talebinden turlar ilerledikçe iner ama gizli sınırın altına inmez; peşinat
- * satıcının istediği peşin payını karşılar. Döndürülen paket, kabul sınırını açığa vurmaz (her zaman üstündedir).
+ * Satıcının karşı teklifi: hedef, açılış talebinden turlar ilerledikçe iner ama gizli sınırın altına inmez ve açılış talebini
+ * aşmaz; peşinat satıcının istediği peşin payını karşılar (taksit ve bonus o kadar kısılır). Döndürülen paket, kabul sınırını açığa
+ * vurmaz (hiçbir zaman altında değildir).
  */
 export function counterTerms(stance: SellerStance, terms: DealTerms, playerValue: number, u: number, rounds: number): DealTerms {
-  const target = Math.max(stance.opening * (1 + 0.1 * u - 0.05 * rounds), reserveOf(stance, u) * 1.02);
-  const extras = packageWorth(stance, { ...terms, fee: 0 }, playerValue);
-  const fee = roundMoney(Math.max(target - extras, target * stance.minUpfront, terms.fee));
-  return { ...terms, fee };
+  const cap = stance.opening;
+  const reserve = reserveOf(stance, u);
+  const target = Math.min(cap, Math.max(cap * (1 + P.counterSpread * u - P.counterStep * (rounds + 1)), reserve * 1.02));
+  const out = { ...terms };
+  const least = Math.ceil(target * stance.minUpfront);
+  // Peşin pay yükselince paket açılış talebini aşmasın: önce taksit, sonra bonus kısılır.
+  const over = () => least + packageWorth(stance, { ...out, fee: 0 }, playerValue) - cap;
+  if (over() > 0 && out.later > 0) {
+    out.later = Math.max(0, Math.floor(out.later - over() / (out.months <= 12 ? stance.laterWorth[0] : stance.laterWorth[1])));
+    if (out.later === 0) out.months = 0;
+  }
+  if (over() > 0 && out.bonus > 0) out.bonus = Math.max(0, Math.floor(out.bonus - over() / T.bonusWorth));
+  const extras = packageWorth(stance, { ...out, fee: 0 }, playerValue);
+  // Okunur basamağa yuvarlanan peşinat ne açılış talebini aşar ne de kabul sınırının altında kalır.
+  const want = Math.max(target - extras, least);
+  let fee = roundMoney(want);
+  if (fee < least || fee + extras < reserve) fee = roundMoneyUp(want);
+  out.fee = Math.max(Math.min(fee, Math.max(least, Math.ceil(cap - extras))), terms.fee);
+  return out;
+}
+
+/**
+ * Teklif verildikten sonra yeni bir talip çıktıysa satıcının yükselen tutumu (söz, yeni talipler kadar aşılır); fiyat
+ * yükselmediyse null. Verilen sözü karşılayan teklif bundan önce kabul edilmiştir (`offers.ts respondTransfer`).
+ */
+export function risenStance(state: GameState, player: Player, buyer: Club, offer: { id: number; ask?: number }): SellerStance | null {
+  if (offer.ask === undefined) return null;
+  const now = sellerStance(state, player, buyer, { offerId: offer.id, grow: true });
+  return now !== null && now.refuse === null && now.opening > offer.ask ? now : null;
 }
 
 /** Gerekçelerin kayıt indeksleri (teklifte `why`); markup her talepte olduğu için yazılmaz. */
@@ -386,7 +457,7 @@ export function reasonCodes(stance: SellerStance, extra: readonly PriceReason[] 
 }
 
 /** Okunur basamağa yukarı yuvarlama: artış aşağı yuvarlanıp `aiRaise`ın altında kalmasın. */
-function roundMoneyUp(amount: number): number {
+export function roundMoneyUp(amount: number): number {
   const r = roundMoney(amount);
   if (r >= amount) return r;
   let step = 1;

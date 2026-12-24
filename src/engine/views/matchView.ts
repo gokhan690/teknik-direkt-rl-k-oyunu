@@ -1,5 +1,7 @@
 /** Maç görünümleri: oynanan maç (canlı) ve biten maçın raporu. */
 
+import { BALANCE } from '../balance';
+import { FRIENDLY_ID, fixtureById, isFriendly } from '../model/friendly';
 import type { GameState, Tactic } from '../model/state';
 import { tieOf } from '../comp/cup';
 import { periodBase } from '../match/clock';
@@ -8,15 +10,16 @@ import { GK_LINE, keeperLine } from '../match/keeper';
 import { defensiveLine, teamSpots } from '../match/spots';
 import { injuryGaps } from '../match/engine';
 import { ratingOf } from '../match/rating';
+import { ratingAt } from '../player/rating';
 import { fixtureDisc } from '../player/stats';
 import type { MatchEvent, MatchReport, MatchState, ReportPlayer, Shootout, TeamStats } from '../match/types';
 import { layoutOf } from '../tactics/formations';
 import { cloneTactic } from '../tactics/tactic';
 import { findPlayer } from '../world/lookup';
-import { clubRef, dateView, joinName, type ClubRef, type DateView } from './common';
+import { clubRef, dateView, joinName, toOverall, type ClubRef, type DateView } from './common';
 import { cupTag, type CupTag } from './cup';
 import { diagnose, type DiagnosisView } from './diagnosis';
-import { planPanel, swapViews, type LineupSwapView, type PlanPanelView } from './tacticView';
+import { famLevel, planPanel, swapViews, type LineupSwapView, type PlanPanelView } from './tacticView';
 import { P } from '../model/attrs';
 import { coachOf, managerOf } from '../career/managers';
 
@@ -43,12 +46,16 @@ export interface MatchPlayerView {
    * (ör. Atak'ta bindiren bek, Rölanti'de geriye gelen forvet). Sahada değilse yok.
    */
   spot?: { atk: number[]; def: number[] };
+  /** Yalnız kullanıcının yedekleri: POS sırasıyla o mevkideki genel güç (1..99) ve uygunluk (0 yabancı, 1 idare eder, 2 doğal). */
+  at?: { ovr: number[]; fam: number[] };
 }
 
 export interface MatchView {
   fixture: number;
   comp: string;
   cup: CupTag | null;
+  /** Hazırlık maçı (`comp` ve `cup` boştur). */
+  friendly: boolean;
   round: number;
   clubs: [ClubRef, ClubRef];
   /**
@@ -164,10 +171,17 @@ function names(state: GameState, ms: MatchState): string[] {
   });
 }
 
+/** Yedeğin her mevkideki gücü ve uygunluğu (taktik ekranındaki aday listesiyle aynı ölçü). */
+function benchFit(state: GameState, id: number): { ovr: number[]; fam: number[] } {
+  const p = findPlayer(state, id);
+  if (!p) return { ovr: [], fam: [] };
+  return { ovr: p.pos.map((_, pos) => toOverall(ratingAt(p.attrs, p.pos, pos))), fam: p.pos.map(famLevel) };
+}
+
 export function matchView(state: GameState, from = 0): MatchView | null {
   const ms = state.live;
   if (ms === null || state.pending?.kind !== 'match') return null;
-  const fixture = state.fixtures[ms.fixture]!;
+  const fixture = fixtureById(state, ms.fixture)!;
   const userSide = fixture.home === state.user.clubId ? 0 : 1;
   const playerNames = names(state, ms);
   const base = periodBase(ms.period, ms.reg.length > 0);
@@ -193,6 +207,7 @@ export function matchView(state: GameState, from = 0): MatchView | null {
     fixture: ms.fixture,
     comp: state.comps[fixture.comp]?.short ?? '',
     cup: cupTag(state, fixture),
+    friendly: isFriendly(fixture),
     round: fixture.round,
     clubs: [clubRef(state.clubs[fixture.home]!), clubRef(state.clubs[fixture.away]!)],
     period: ms.period,
@@ -223,6 +238,7 @@ export function matchView(state: GameState, from = 0): MatchView | null {
       goals: mp.c[9]!,
       injured: mp.injury > 0,
       ...(spots[mp.side]!.has(index) ? { spot: { atk: [...spots[mp.side]!.get(index)![0]], def: [...spots[mp.side]!.get(index)![1]] } } : {}),
+      ...(mp.side === userSide && mp.slot === -1 ? { at: benchFit(state, mp.id) } : {}),
     })),
     userSide,
     subsLeft: ms.teams[userSide]!.subsLeft,
@@ -240,10 +256,24 @@ export function matchView(state: GameState, from = 0): MatchView | null {
   };
 }
 
+/** Hazırlık maçının bir oyuncuya etkisi: maç hazırlığı ve kondisyon [önce, sonra]. */
+export interface PrepRowView {
+  id: number;
+  name: string;
+  mins: number;
+  sharp: [number, number];
+  cond: [number, number];
+}
+
 export interface ReportView {
   fixture: number;
   comp: string;
   cup: CupTag | null;
+  /** Hazırlık maçı (`comp` ve `cup` boştur) ve kullanıcının oynayan oyuncularına etkisi. */
+  friendly: boolean;
+  prep: PrepRowView[];
+  /** Maç hazırlığının hazırlık döneminde çıkabildiği en yüksek düzey. */
+  prepCap: number;
   round: number;
   date: DateView;
   clubs: [ClubRef, ClubRef];
@@ -304,6 +334,17 @@ function reportCup(state: GameState, report: MatchReport): CupTag | null {
   return cupTag(state, f);
 }
 
+/** Hazırlık maçının oyunculara etkisi, oyuncunun raporda yazan adıyla (resmî maçta boş). */
+function prepViews(report: MatchReport): PrepRowView[] {
+  const log = report.prep ?? [];
+  const out: PrepRowView[] = [];
+  for (let i = 0; i + 4 < log.length; i += 5) {
+    const p = report.players.find((x) => x.id === log[i]);
+    if (p) out.push({ id: p.id, name: p.name, mins: p.mins, sharp: [log[i + 1]!, log[i + 2]!], cond: [log[i + 3]!, log[i + 4]!] });
+  }
+  return out;
+}
+
 export function reportView(state: GameState, report: MatchReport | null = state.lastMatch): ReportView | null {
   if (report === null) return null;
   const home = state.clubs[report.clubs[0]];
@@ -316,6 +357,9 @@ export function reportView(state: GameState, report: MatchReport | null = state.
     fixture: report.fixture,
     comp: state.comps[report.comp]?.short ?? '',
     cup: reportCup(state, report),
+    friendly: report.fixture >= FRIENDLY_ID,
+    prep: prepViews(report),
+    prepCap: BALANCE.sim.prepCap,
     round: report.round,
     date: dateView(report.day),
     clubs: [clubRef(home), clubRef(away)],

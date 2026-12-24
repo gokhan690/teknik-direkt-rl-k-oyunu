@@ -6,6 +6,7 @@
  * göre ayrıdır: ligde görülen kart ligde, kupada görülen kupada cezaya döner.
  */
 
+import { DISC_FRIENDLY, isFriendly, nextMatchOf } from '../model/friendly';
 import type { CardRules, ClubId, Fixture, GameState, Player, PlayerStats } from '../model/state';
 import { emptyStats as emptyStats_i } from './generate';
 
@@ -34,8 +35,9 @@ export function discOf(scope: number): number {
   return DISC_OF_SCOPE[scope] ?? 0;
 }
 
-/** Fikstürün ceza kapsamı. */
+/** Fikstürün ceza kapsamı; hazırlık maçında `DISC_FRIENDLY` (ceza işlemez, erimez). */
 export function fixtureDisc(state: GameState, fixture: Fixture): number {
+  if (isFriendly(fixture)) return DISC_FRIENDLY;
   return discOf(fixtureScope(state, fixture));
 }
 
@@ -169,7 +171,7 @@ export function serveBan(p: Player, disc: number): void {
   if (p.suspRed[disc]! > p.susp[disc]!) p.suspRed[disc] = p.susp[disc]!;
 }
 
-/** Kulübün oynanmamış ilk maçı; kalmadıysa null. Fikstür dizisi güne göre sıralıdır. */
+/** Kulübün oynanmamış ilk resmî maçı; kalmadıysa null. Fikstür dizisi güne göre sıralıdır (hazırlık maçı dahil: `nextMatchOf`). */
 export function nextFixtureOf(state: GameState, clubId: ClubId): Fixture | null {
   for (const f of state.fixtures) {
     if (!f.played && (f.home === clubId || f.away === clubId)) return f;
@@ -177,15 +179,25 @@ export function nextFixtureOf(state: GameState, clubId: ClubId): Fixture | null 
   return null;
 }
 
-/** Kulübün sıradaki maçının ceza kapsamı (maç kalmadıysa lig). */
+/** Kulübün sıradaki maçının ceza kapsamı (maç kalmadıysa lig; hazırlık maçıysa `DISC_FRIENDLY`). */
 export function nextDisc(state: GameState, clubId: ClubId | null): number {
+  if (clubId === null) return 0;
+  const next = nextMatchOf(state, clubId);
+  return next ? fixtureDisc(state, next) : 0;
+}
+
+/** Kulübün sıradaki RESMÎ maçının ceza kapsamı (maç kalmadıysa lig). */
+export function nextOfficialDisc(state: GameState, clubId: ClubId | null): number {
   if (clubId === null) return 0;
   const next = nextFixtureOf(state, clubId);
   return next ? fixtureDisc(state, next) : 0;
 }
 
-/** Oyuncunun kulübünün sıradaki maçında geçerli men cezası (maç sayısı). */
+/**
+ * Oyuncunun kulübünün sıradaki RESMÎ maçında geçerli men cezası (maç sayısı): listelerde ve oyuncu sayfasında gösterilir. Hazırlık
+ * maçı cezayı gizlemez; o maçta kimin oynayabildiği `nextDisc` ile okunur.
+ */
 export function activeBan(state: GameState, p: Player): number {
   if (p.susp[0] === 0 && p.susp[1] === 0 && p.susp[2] === 0) return 0;
-  return p.susp[nextDisc(state, p.clubId)]!;
+  return p.susp[nextOfficialDisc(state, p.clubId)]!;
 }

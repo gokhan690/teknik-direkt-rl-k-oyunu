@@ -23,7 +23,7 @@ function noteKey(player: PlayerView): string | null {
  * Oyuncu ekranının sabit işlem çubuğu: "Devam et" şeridinin hemen üstüne yapışır, sekme değişse de sayfa kaysa da yerinde
  * durur. İşlemi ve düğmenin kapalı olma nedenini motor görünümü verir (`PlayerView.deal`); kapalı düğme gizlenmez.
  */
-export function PlayerDealBar({ player, onRenew, onOffer, onPre, onView, onTransfer }: {
+export function PlayerDealBar({ player, onRenew, onOffer, onPre, onView, onTransfer, onRoom }: {
   player: PlayerView;
   onRenew: () => void;
   onOffer: () => void;
@@ -31,6 +31,8 @@ export function PlayerDealBar({ player, onRenew, onOffer, onPre, onView, onTrans
   onView: () => void;
   /** Kendi oyuncumuz: satış ve kiralık listesi, gelen teklifler. */
   onTransfer: () => void;
+  /** Yabancı sınırı dolu: Kadro'yu yabancı süzgeciyle açar. */
+  onRoom: () => void;
 }) {
   const { t } = useTranslation();
   const { deal, market } = player;
@@ -93,7 +95,17 @@ export function PlayerDealBar({ player, onRenew, onOffer, onPre, onView, onTrans
           <Button className={main} disabled={pre.length > 0} onClick={onPre} data-testid="make-pre">{t('player.preShort')}</Button>
         )}
       </div>
-      {note !== null && <p className="text-[12px] leading-tight text-warn" data-testid="player-action-reason" data-reason={note}>{t(`player.bar.${note}`)}</p>}
+      {action === 'offer' && deal.join && !blocked && (
+        <p className="text-[12px] leading-tight text-accent" data-testid="player-action-join">{t('player.bar.closedJoin', { date: formatDate(t, deal.join.date) })}</p>
+      )}
+      {note !== null && (
+        <div className="flex items-center gap-2">
+          <p className="min-w-0 flex-1 text-[12px] leading-tight text-warn" data-testid="player-action-reason" data-reason={note}>{t(`player.bar.${note}`)}</p>
+          {note === 'foreignFull' && (
+            <Button className="shrink-0 px-3 text-[13px]" onClick={onRoom} data-testid="foreign-room">{t('player.bar.foreignRoom')}</Button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -132,6 +144,11 @@ export function OwnTransferSheet({ player, open, onClose }: { player: PlayerView
           <Button block className="h-12" disabled={busy} onClick={() => void cmd('setForLoan', { playerId: player.id, on: !player.forLoan }, { quiet: true })} data-testid="sheet-for-loan">
             {t(player.forLoan ? 'player.unlistLoan' : 'player.listLoan')}
           </Button>
+          <Button block className="h-12" disabled={busy} aria-pressed={player.keep} onClick={() => void cmd('setKeep', { playerId: player.id, on: !player.keep }, { quiet: true })} data-testid="sheet-keep">
+            {t(player.keep ? 'player.unkeep' : 'player.setKeep')}
+          </Button>
+          <p className="text-[12px] leading-snug text-muted">{t('player.keepHint')}</p>
+          {player.deal.settled && <p className="text-[12px] leading-snug text-muted" data-testid="own-settling">{t('player.settling', { date: formatDate(t, player.deal.settled) })}</p>}
         </div>
       </Sheet>
       {deciding !== null && <DecisionSheet first={deciding} onClose={closeDecision} />}

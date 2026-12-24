@@ -14,6 +14,7 @@ import { teamTalkContext, teamTalkPhase, TALK_PHASE } from '../dynamics/talks';
 import { aggLead, aggScore, matchLead } from '../match/lead';
 import { cacheOf, invalidateCache } from '../match/prepare';
 import type { MatchState } from '../match/types';
+import { fixtureById } from '../model/friendly';
 import { stateProblems } from '../model/integrity';
 import type { Fixture, GameState } from '../model/state';
 import { advance } from '../sim/advance';
@@ -34,7 +35,7 @@ function toMatch(g: GameState, want: (f: Fixture) => boolean): Fixture {
       continue;
     }
     if (g.pending.kind !== 'match') throw new Error(`beklenmeyen durak: ${g.pending.kind}`);
-    const f = g.fixtures[g.pending.fixture]!;
+    const f = fixtureById(g, g.pending.fixture)!;
     if (want(f)) return f;
     finishUserMatch(g);
   }

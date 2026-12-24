@@ -177,6 +177,10 @@ function buildSample(): GameState {
   countered.why = [0];
   game.transfers.installments[game.transfers.installments.length - 1]!.player = others[0]!.id;
   mine[3]!.eligible = game.today + 5;
+  // Şema v20: "satılık değil" işareti ve satıcının talebi söylerken gördüğü talip sayısı.
+  mine[3]!.listed = false;
+  mine[3]!.keep = true;
+  countered.bids = 1;
   const reporter = game.media.journalists[0]!;
   game.media.stories.push({
     id: game.media.nextDeskId++, player: others[0]!.id, dir: 0, club: 0, offer: countered.id, loan: false, stage: 2, was: 1, path: 7,

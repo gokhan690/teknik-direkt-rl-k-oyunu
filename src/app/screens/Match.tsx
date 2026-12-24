@@ -10,6 +10,7 @@ import { usePrefs, type MatchFeed } from '../store/prefs';
 import { usePrimaryAction } from '../store/ui';
 import { Chip, pctClass, PosTag } from '../ui/badges';
 import { Button } from '../ui/Button';
+import { CandidateHead, CandidateRow } from '../ui/CandidateRow';
 import { Diagnosis } from '../ui/Diagnosis';
 import { LivePlan, PrePlan } from '../ui/LivePlan';
 import { matchColors } from '../ui/matchColors';
@@ -62,6 +63,7 @@ function PreMatch() {
   const catalog = useQuery('catalog');
   const cmd = useGame((s) => s.cmd);
   const busy = useGame((s) => s.busy);
+  const shell = useGame((s) => s.shell);
   // Oynayamayanın ve boş yerin yerini motor maç kurulurken doldurur (`matchday.ts fillForMatch`); kalıcı 11'e dokunulmaz.
   const fixable = tactic ? tactic.problems.filter((p) => !SELF_FILLED.has(p)) : [];
   const blocked = !tactic || fixable.length > 0;
@@ -73,7 +75,8 @@ function PreMatch() {
     onClick: () => void cmd('matchStart', {}),
   });
 
-  if (!home || !tactic || !home.next) return <Loading />;
+  // Önbellekteki ana ekran bir önceki maçı gösteriyor olabilir (hazırlık maçından resmî maça geçerken): bugünün maçı beklenir.
+  if (!home || !tactic || !home.next || home.next.date.dayNumber !== shell?.date.dayNumber) return <Loading />;
   // Yerine kimin oynadığı satır satır yazılıyorsa genel "sakat ya da cezalı var" uyarısı tekrarlanmaz.
   const problems = tactic.problems.filter((p) => p !== 'unavailable' || tactic.swaps.length === 0);
   return (
@@ -96,6 +99,11 @@ function PreMatch() {
               <p key={problem}>{t(`problem.${problem}`)}</p>
             ))}
           </div>
+        )}
+        {home.next.friendly && (
+          <p className="text-sm text-muted" data-testid="friendly-note">
+            {t('match.friendlyNote')}
+          </p>
         )}
         <p className="text-sm text-muted">{t('match.preHint')}</p>
         {catalog && <PrePlan view={tactic} catalog={catalog} />}
@@ -241,7 +249,7 @@ function LiveMatch() {
             testId: period === 2 ? 'match-second-half' : 'match-extra',
             onClick: () => void cmd('matchStep', { seconds: 1 }, { quiet: true }).then(() => setPlaying(true)),
           }
-        : { label: t(playing ? 'match.pause' : 'match.resume'), testId: 'match-toggle', onClick: () => setPlaying(!playing) },
+        : { label: t(playing ? 'match.pause' : 'match.resume'), testId: 'match-toggle', onClick: () => setPlaying(!playing), ...(playing ? { icon: 'pause' as const } : {}) },
   );
 
   const pitch = useMemo(() => {
@@ -302,10 +310,12 @@ function LiveMatch() {
   const goals = [homeGoals.map((s) => scorerText(t, s)), awayGoals.map((s) => scorerText(t, s))] as const;
   const mine = match.players.filter((p) => p.side === match.userSide);
   const onPitch = mine.filter((p) => p.slot >= 0).sort((a, b) => a.slot - b.slot);
-  // Yedekler: çıkan oyuncunun mevkisine, sonra hattına uyanlar öne gelir.
-  const fit = (p: MatchPlayerView) =>
-    subOut === null ? 0 : p.pos === subOut.pos ? 0 : catalog.posLine[p.pos] === catalog.posLine[subOut.pos] ? 1 : 2;
-  const bench = mine.filter((p) => p.slot === -1).sort((a, b) => fit(a) - fit(b));
+  // Yedekler: önce o mevkiye uyanlar, uygunluk eşitse o mevkideki gücü yüksek olan. Saha oyuncusu çıkarken kaleci sona iner.
+  const at = (p: MatchPlayerView) => ({ ovr: p.at?.ovr[subOut?.pos ?? 0] ?? 0, fam: p.at?.fam[subOut?.pos ?? 0] ?? 0 });
+  const wrongLine = (p: MatchPlayerView) => (subOut !== null && (p.pos === 0) !== (subOut.pos === 0) ? 1 : 0);
+  const bench = mine
+    .filter((p) => p.slot === -1)
+    .sort((a, b) => wrongLine(a) - wrongLine(b) || at(b).fam - at(a).fam || at(b).ovr - at(a).ovr || a.id - b.id);
   const canSub = match.subsLeft > 0 && period !== 4;
 
   // Devre arası uyarıları: sakat, yorgun ve sarı kartlı oyuncular (en çok üç ad).
@@ -589,23 +599,23 @@ function LiveMatch() {
             />
           </div>
         )}
+        {subOut && canSub && bench.length > 0 && <CandidateHead pos={subOut.pos} catalog={catalog} />}
         <ul className="mb-2 divide-y divide-line overflow-hidden rounded-xl border border-line">
           {(canSub ? bench : []).map((p) => (
-            <li key={p.id}>
-              <button
-                type="button"
-                className="flex min-h-12 w-full items-center gap-2 px-3 text-left active:bg-surface-2"
-                data-testid="sub-candidate"
-                onClick={() => {
-                  if (subOut) void cmd('matchSub', { outSlot: subOut.slot, inPlayerId: p.id }, { quiet: true });
-                  setSubOut(null);
-                }}
-              >
-                <PosTag pos={catalog.positions[p.pos]!} line={catalog.posLine[p.pos]!} />
-                <span className="min-w-0 flex-1 truncate text-[15px]">{p.name}</span>
-                <span className={`text-[13px] tabular-nums ${pctClass(p.cond)}`}>{p.cond}</span>
-              </button>
-            </li>
+            <CandidateRow
+              key={p.id}
+              name={p.name}
+              bestPos={p.pos}
+              fam={at(p).fam}
+              cond={p.cond}
+              ovr={at(p).ovr}
+              catalog={catalog}
+              testId="sub-candidate"
+              onPick={() => {
+                if (subOut) void cmd('matchSub', { outSlot: subOut.slot, inPlayerId: p.id }, { quiet: true });
+                setSubOut(null);
+              }}
+            />
           ))}
           {(!canSub || bench.length === 0) && <li className="px-3 py-4 text-center text-muted">{t('match.noBench')}</li>}
         </ul>

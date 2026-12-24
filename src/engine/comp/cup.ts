@@ -18,6 +18,7 @@ import { BALANCE as BALANCE_i } from '../balance';
 import { penSideOfPlayers as penSideOfPlayers_i, runShootout as runShootout_i, type PenSide } from '../match/shootout';
 import type { Shootout } from '../match/types';
 import { EngineError as EngineError_i } from '../model/errors';
+import { isFriendly } from '../model/friendly';
 import { earnEuro as earnEuro_i } from '../finance/owner';
 import { P as P_i } from '../model/attrs';
 import { discOf as discOf_i, fixtureDisc as fixtureDisc_i } from '../player/stats';
@@ -152,6 +153,8 @@ export function isContinental(cup: Cup): boolean {
  * kupasının kendi kuralı vardır (daha geniş yedek kulübesi).
  */
 export function fixtureRules(state: GameState, fixture: Fixture): LeagueRules {
+  // Hazırlık maçı ev sahibinin lig kurallarıyla oynanır (değişiklik hakkı, yedek kulübesi).
+  if (isFriendly(fixture)) return state.comps[state.clubs[fixture.home]!.comp]!.rules;
   if (fixture.cup < 0) return state.comps[fixture.comp]!.rules;
   const league = state.comps[state.clubs[fixture.home]!.comp]!.rules;
   if (!isContinental(state.cups[fixture.cup]!)) return league;

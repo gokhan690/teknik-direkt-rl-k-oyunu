@@ -72,6 +72,7 @@ export function demoteToReserve(state: GameState, club: Club, player: Player): v
   player.clubId = club.id;
   player.listed = false;
   player.forLoan = false;
+  delete player.keep;
   club.reserve.push(player);
 }
 

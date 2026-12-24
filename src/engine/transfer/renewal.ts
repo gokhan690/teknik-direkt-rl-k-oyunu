@@ -20,7 +20,7 @@ import { ageOn } from '../core/gameDate';
 import { wageBill } from '../finance/finance';
 import { H } from '../model/attrs';
 import type { Club, ContractTerms, GameState, Player, SquadRole } from '../model/state';
-import { standardTerms, wageDemandFor } from './contract';
+import { renewalRole, standardTerms, wageDemandFor } from './contract';
 import { withRelClause } from './relClause';
 import { fitsWageRoom } from './contractCost';
 import { hasForeignRoom } from './market';
@@ -90,7 +90,7 @@ export function aiRenewal(state: GameState, club: Club, p: Player, ask: RenewalA
   if (!ask.wanted || !p.contract) return none(RENEW.club);
   const age = ageOn(p.birth, state.today);
   const veteran = RN.on && age >= RN.vetAge;
-  let terms = standardTerms(state, p, club, ask.years, ask.role ?? p.contract.role, false, !veteran);
+  let terms = standardTerms(state, p, club, ask.years, ask.role ?? renewalRole(state, p, club), false, !veteran);
   // Kulüp opsiyonu: sözleşme hakkı (oyuncu reddedemez); düşüşteki veterana tepe ücretini bir yıl daha ödetmez.
   if (ask.allowOption && p.contract.option > 0 && (!veteran || p.contract.wage <= terms.wage * RN.optionSlack)) {
     return { terms: null, option: true, reason: RENEW.ok };

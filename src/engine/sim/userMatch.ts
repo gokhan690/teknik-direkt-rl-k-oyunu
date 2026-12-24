@@ -8,6 +8,7 @@ import { applyRotation } from '../career/rotation';
 import { closeRotationNote, openRotationNote } from '../career/rotationNote';
 import { expectedIncome } from '../finance/finance';
 import { EngineError } from '../model/errors';
+import { fixtureById, isFriendly } from '../model/friendly';
 import type { Fixture, GameState, Tactic } from '../model/state';
 import { applyMatchPlan, applyMatchShape, applyMatchTactic, isFinished, playToEnd, setMatchCover, stepMatch, substitute } from '../match/engine';
 import { nextPeriod } from '../match/clock';
@@ -18,6 +19,7 @@ import { pickLineup } from '../tactics/select';
 import { changeFormation, cloneTactic, tacticProblems } from '../tactics/tactic';
 import { nextDisc } from '../player/stats';
 import { benchFor, canPlay, squadOf } from '../world/lookup';
+import { applyFriendlyResult } from './friendly';
 import { applyMatchResult, setupMatch } from './matchday';
 
 function bad(reason: string): never {
@@ -26,7 +28,7 @@ function bad(reason: string): never {
 
 function pendingFixture(state: GameState): Fixture {
   if (state.pending?.kind !== 'match') bad('noMatch');
-  return state.fixtures[state.pending.fixture]!;
+  return fixtureById(state, state.pending.fixture)!;
 }
 
 export function userSide(state: GameState, fixture: Fixture): number {
@@ -38,8 +40,12 @@ export function startUserMatch(state: GameState): MatchState {
   const fixture = pendingFixture(state);
   if (state.live === null) {
     const side = userSide(state, fixture);
-    openRotationNote(state, fixture);
+    const rival = state.clubs[side === 0 ? fixture.away : fixture.home]!;
+    // Hazırlık maçında rakibin denediği yerleşim kalıcı taktiğine yazılmaz (YZ–YZ hazırlık maçındaki gibi).
+    const kept = isFriendly(fixture) ? cloneTactic(rival.tactic) : null;
+    if (kept === null) openRotationNote(state, fixture);
     state.live = setupMatch(state, fixture, true, [side !== 0, side !== 1]);
+    if (kept) rival.tactic = kept;
   }
   return state.live;
 }
@@ -125,6 +131,12 @@ export function finishUserMatch(state: GameState): MatchReport {
   if (!isFinished(ms)) {
     ms.auto = [true, true];
     playToEnd(ms);
+  }
+  if (isFriendly(fixture)) {
+    const report = applyFriendlyResult(state, fixture, ms);
+    state.live = null;
+    state.pending = null;
+    return report;
   }
   const report = applyMatchResult(state, fixture, ms, (club) => expectedIncome(state, club));
   const side = userSide(state, fixture);

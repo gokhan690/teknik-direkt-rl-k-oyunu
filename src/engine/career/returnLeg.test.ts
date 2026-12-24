@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../balance';
 import { returnLegOf, tieOf } from '../comp/cup';
 import { stateProblems } from '../model/integrity';
+import { fixtureById } from '../model/friendly';
 import type { Fixture, GameState } from '../model/state';
 import { deserializeGame, serializeGame } from '../save/save';
 import { advance } from '../sim/advance';
@@ -42,7 +43,7 @@ function scene(seed: string): Scene | null {
       continue;
     }
     if (g.pending.kind !== 'match') return null;
-    const fixture = g.fixtures[g.pending.fixture]!;
+    const fixture = fixtureById(g, g.pending.fixture)!;
     const tie = tieOf(g, fixture);
     const opp = g.clubs[fixture.home === USER ? fixture.away : fixture.home]!;
     if (!tie || tie.second < 0) {

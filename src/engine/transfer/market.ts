@@ -17,6 +17,7 @@ import { groupOf as groupOfPlayer_i, rankInSquad as rankInSquad_i } from '../pla
 import { coolScopedHeat as coolScopedHeat_i, feedScopedHeat as feedScopedHeat_i, roundMoney as roundMoney_i, updateCaAnchor as updateCaAnchor_i, valueOf as valueOf_i } from '../player/value';
 import { addInboxItem as addInboxItem_i } from '../sim/inbox';
 import { addNews as addNews_i } from '../sim/news';
+import { benchNewcomer as benchNewcomer_i } from '../tactics/newcomer';
 import { playerOf as playerOf_i, removePlayers as removePlayers_i, squadOf as squadOf_i } from '../world/lookup';
 import { packNation as packNation_i } from '../world/pack';
 import { makeContract as makeContract_i, standardTerms as standardTerms_i } from './contract';
@@ -65,6 +66,7 @@ const sellOnValue = sellOnValue_i;
 const resaleRate = resaleRate_i;
 const ownerOf = ownerOf_i;
 const applyWageReaction = applyWageReaction_i;
+const benchNewcomer = benchNewcomer_i;
 
 export { GROUP_MIN, GROUP_OF_POS, GROUP_TARGET, groupCounts, groupOf } from '../player/groups';
 export { contractEnd, isInterested, wageDemandFor } from './contract';
@@ -230,6 +232,7 @@ export function executeTransfer(state: GameState, player: Player, to: Club, deal
   player.joined = state.today;
   player.listed = false;
   player.forLoan = false;
+  delete player.keep;
   player.pre = null;
   player.promise = null;
   player.wantAway = false;
@@ -242,6 +245,7 @@ export function executeTransfer(state: GameState, player: Player, to: Club, deal
   if (fromId === user) {
     addInboxItem(state, 'inbox.playerSold', { player: fullName(player), club: to.name, fee: total }, { t: 'club', id: to.id });
   } else if (to.id === user) {
+    benchNewcomer(state, player);
     addInboxItem(state, 'inbox.playerSigned', { player: fullName(player), fee: total }, { t: 'player', id: player.id });
   }
 }
@@ -270,9 +274,20 @@ export function releasePlayer(state: GameState, player: Player, kind: TransferKi
   player.joined = state.today;
   player.listed = false;
   player.forLoan = false;
+  delete player.keep;
   player.value = valueOf(state, player);
   record(state, player, fromId, null, 0, kind);
   closeOffersFor(state, player.id);
+}
+
+/**
+ * Kullanıcının oyuncusu kulübe yeni mi katıldı: `settleDays` boyunca bonservis teklifi gelmez (YZ kulüpleri arasındaki alımda da aynı
+ * bekleme vardır, `ai.ts`). Kariyerin başlangıç kadrosu yeni gelmiş sayılmaz: onların katılma günü kariyerin ilk günü ya da daha öncesidir (`world/joinDay.ts`).
+ * İlk gün gerçekten imzalanan oyuncunun ise o güne ait transfer kaydı vardır (`deals`).
+ */
+export function isSettling(state: GameState, player: Player): boolean {
+  if (state.today - player.joined >= T.settleDays) return false;
+  return player.joined > state.meta.startDay || player.deals.some((d) => d.day === player.joined && d.to === player.clubId && d.kind !== 'loan');
 }
 
 export function isWindowOpen(state: GameState): boolean {
@@ -315,7 +330,10 @@ export function startLoan(state: GameState, player: Player, to: Club, deal: Deal
   to.squad.push(player.id);
   changeFederation(state, player, from.id, to.id);
   player.loan = { from: from.id, owner: null, until: fromYmd(state.season + 1, 6, 30), share: deal.share, option: Math.round(deal.option) };
-  if (deal.fee > 0) payClub(state, to.id, from.id, PAY.loanFee, deal.fee, player.id);
+  if (deal.fee > 0) {
+    payClub(state, to.id, from.id, PAY.loanFee, deal.fee, player.id);
+    to.fin.transferBudget = Math.max(0, to.fin.transferBudget - deal.fee);
+  }
   player.listed = false;
   player.forLoan = false;
   record(state, player, from.id, to.id, deal.fee, 'loan');
@@ -324,6 +342,7 @@ export function startLoan(state: GameState, player: Player, to: Club, deal: Deal
   if (from.id === user) {
     addInboxItem(state, 'inbox.loanedOut', { player: fullName(player), club: to.name }, { t: 'club', id: to.id });
   } else if (to.id === user) {
+    benchNewcomer(state, player);
     addInboxItem(state, 'inbox.loanedIn', { player: fullName(player), club: from.name }, { t: 'player', id: player.id });
   }
 }

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { closeDecision } from './karar';
+import { closeDecision, openPending } from './karar';
 
 /**
  * V4.1 ekranları (D11.5), 360×740, normal kullanıcı yolundan: rakip kartı ve tamamlanan rakip analizi, İngiltere
@@ -41,8 +41,7 @@ async function step(page: Page, cont = 'Devam et'): Promise<'match' | 'season' |
   }
   const label = ((await button.textContent()) ?? '').trim();
   if (label !== cont) {
-    await button.click();
-    await expect(page).toHaveURL(/\/game\/(match|season)/);
+    await openPending(page);
     return 'day';
   }
   const before = await page.getByTestId('today').textContent();
@@ -58,6 +57,10 @@ async function noOverflow(page: Page, where: string): Promise<void> {
 
 /** Açık alt sayfadaki görünen düğmeler en az 44×44 px ve her birinin erişilebilir adı var. */
 async function expectSheetTargets(page: Page, where: string): Promise<void> {
+  // Sayfa açılırken dönüşüm animasyonu sürer; o sırada ölçülen kutu geçici olarak küçük çıkar (44 yerine 43,x): bitmesi beklenir.
+  await page.evaluate(() =>
+    Promise.all([...document.querySelectorAll('[role="dialog"]')].flatMap((d) => d.getAnimations({ subtree: true })).map((a) => a.finished.catch(() => undefined))).then(() => undefined),
+  );
   const bad = await page.evaluate(() =>
     [...document.querySelectorAll('[role="dialog"] button, [role="dialog"] summary')]
       .filter((el) => {
@@ -289,8 +292,9 @@ test('İngilizce: rakip analizi, kural sayfası ve transfer masası taşmadan a�
   await startGame(page, 'English', 'V41-EN');
 
   // İlk maçlar oynanana kadar ilerle; analiz alt sayfası (en uzun İngilizce metinler) taşmaz.
+  // (dört hazırlık maçı + üç resmî maç: hazırlık maçları analize girmez).
   let played = 0;
-  for (let i = 0; i < 120 && played < 3; i++) {
+  for (let i = 0; i < 120 && played < 7; i++) {
     const stop = await step(page, 'Continue');
     if (stop === 'match') played++;
     if (stop === 'season') break;

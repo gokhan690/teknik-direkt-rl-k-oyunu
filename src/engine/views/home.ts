@@ -3,15 +3,18 @@
 import { matchesInHand } from '../comp/postpone';
 import { fromYmd } from '../core/gameDate';
 import { wageBill } from '../finance/finance';
+import { POS_KEYS } from '../model/attrs';
+import { clubMatches } from '../model/friendly';
 import type { GameState, InboxParams, InboxRef } from '../model/state';
 import { unreadCount } from '../sim/inbox';
-import { fixtureDisc } from '../player/stats';
+import { fixtureDisc, nextOfficialDisc } from '../player/stats';
 import { tacticProblems, type TacticProblem } from '../tactics/tactic';
 import { ownerOf } from '../transfer/owner';
 import { windowDaysLeft } from '../transfer/readiness';
 import { canPlay, findPlayer, squadOf } from '../world/lookup';
-import { clubRef, dateView, type ClubRef, type DateView } from './common';
+import { clubRef, dateView, joinName, type ClubRef, type DateView } from './common';
 import { fixtureView, type FixtureView, type TableRowView } from './comp';
+import { strongestLeftOut } from './leftOut';
 
 export interface ShellView {
   managerName: string;
@@ -115,6 +118,8 @@ export interface HomeView {
   windowDays: number;
   /** Sözleşmesi bu sezonun sonunda biten, henüz ön anlaşma imzalamamış oyuncu sayısı (liste: `expiring` sorgusu). */
   expiring: number;
+  /** Maç kadrosunun dışında kalan, ilk 11'deki birinden onun mevkisinde belirgin iyi oyuncu (`leftOut.ts`); yoksa null. */
+  leftOut: { id: number; name: string; ovr: number; pos: string; xiName: string; xiOvr: number } | null;
 }
 
 export function homeView(state: GameState): HomeView {
@@ -128,27 +133,28 @@ export function homeView(state: GameState): HomeView {
   }));
   let next = null;
   let last = null;
-  for (const f of state.fixtures) {
-    if (f.home !== club.id && f.away !== club.id) continue;
+  for (const f of clubMatches(state, club.id)) {
     if (f.played) last = f;
     else if (next === null) next = f;
   }
   const squad = squadOf(state, club);
   let injured = 0;
   let suspended = 0;
-  // Ceza, sıradaki maçın yarışmasına göre sayılır (ligde cezalı oyuncu kupada oynayabilir).
+  // Ceza, sıradaki resmî maçın yarışmasına göre sayılır (ligde cezalı oyuncu kupada oynayabilir); kadro sorunları sıradaki maça göredir.
+  const banDisc = nextOfficialDisc(state, club.id);
   const disc = next ? fixtureDisc(state, next) : 0;
   let lowCondition = 0;
   const xi = new Set(club.tactic.slots.map((s) => s.player));
   for (const p of squad) {
     if (p.injury !== null && p.injury.until > state.today) injured++;
-    if (p.susp[disc]! > 0) suspended++;
+    if (p.susp[banDisc]! > 0) suspended++;
     if (xi.has(p.id) && p.cond < 80) lowCondition++;
   }
   const problems = tacticProblems(club.tactic, new Set(club.squad), (id) => {
     const p = findPlayer(state, id);
     return p !== undefined && canPlay(state, club, p, disc);
   });
+  const left = strongestLeftOut(state, club, disc);
   return {
     club: clubRef(club),
     comp: comp.name,
@@ -171,5 +177,9 @@ export function homeView(state: GameState): HomeView {
     offers: state.transfers.offers.filter((o) => o.to === club.id && o.status === 'pending').length,
     windowDays: windowDaysLeft(state),
     expiring: state.players.filter((p) => ownerOf(p) === club.id && p.contract !== null && p.pre === null && p.contract.end <= fromYmd(state.season + 1, 6, 30)).length,
+    leftOut: left && {
+      id: left.out.id, name: joinName(left.out.first, left.out.last), ovr: left.ovr, pos: POS_KEYS[left.pos]!,
+      xiName: joinName(left.xi.first, left.xi.last), xiOvr: left.xiOvr,
+    },
   };
 }

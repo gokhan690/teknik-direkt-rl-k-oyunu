@@ -27,7 +27,8 @@ async function kulupler(page: Page): Promise<string[]> {
 async function kadro(page: Page): Promise<string[]> {
   await page.evaluate(() => { window.location.hash = '#/game/squad'; });
   await expect(page.getByTestId('player-row').first()).toBeVisible({ timeout: 30_000 });
-  return (await page.getByTestId('player-row').allInnerTexts()).map((s) => s.split('\n')[1]!.trim());
+  // Ad kendi hücresinden okunur: satırın ilk hücresinde mevki ve "Oynayabilir: …" satırları da vardır (satır sırası oyuncuya göre değişir).
+  return (await page.getByTestId('player-row-name').allInnerTexts()).map((s) => s.replace(/\s+/g, ' ').trim());
 }
 
 test('oyunla gelen isimler ve güncel kadro: dosya yüklemeden gerçek adlar, varsayılan güncel kadro, çevrimdışı açılış', async ({ page, context }) => {

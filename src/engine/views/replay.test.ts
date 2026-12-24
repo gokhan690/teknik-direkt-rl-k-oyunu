@@ -147,13 +147,14 @@ describe('C11 — bek görevini değiştirince kalan süre', () => {
   }
 
   const runs: { lane: number; first: number; view: MatchView }[] = [];
-  for (let i = 0; i < 40 && runs.length < 12; i++) {
+  // 24 maç: 12 maçlık örnekte sayımlar uç değere oturabiliyordu (60 maçta 41'inde kanat şut vermeyi sürdürüyor). İlk 12 tohum aynı.
+  for (let i = 0; i < 80 && runs.length < 24; i++) {
     const run = withChange(`c11-bek-${i}`);
     if (run) runs.push(run);
   }
 
   it('aynı kanattan girişler, şut kalitesi ve karşı kanat değişiklik öncesi ve sonrası için sayılır', () => {
-    expect(runs).toHaveLength(12);
+    expect(runs).toHaveLength(24);
     for (const { lane, first, view } of runs) {
       const change = view.diagnosis.change!;
       const flank = view.diagnosis.against[lane]!;

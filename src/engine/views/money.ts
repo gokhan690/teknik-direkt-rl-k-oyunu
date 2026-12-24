@@ -3,18 +3,19 @@
 import { medicalOf, medicalPasses } from '../transfer/medical';
 import { BALANCE } from '../balance';
 import { debtLimit, debtPayment, expectedIncome, wageBill, wageRatio } from '../finance/finance';
+import { SHIFT_WEEKS, shiftLimits } from '../finance/budgetShift';
 import { longDebtCapped, longDebtDue, longDebtYear } from '../finance/longDebt';
 import { seatPrice } from '../finance/tickets';
 import { sellNeeded } from '../finance/owner';
 import { ledgerExpense, ledgerIncome } from '../finance/ledger';
-import type { ContractTerms, DealTerms, GameState, Offer, OwnerNote, Sponsor, Talks, TransferRecord } from '../model/state';
+import type { ContractTerms, DealTerms, GameState, Offer, OwnerNote, Player, Sponsor, Talks, TransferRecord } from '../model/state';
 import { careerGoal } from '../transfer/choice';
 import { installmentTotals } from '../transfer/deal';
 import { resaleRate, sellOnTable, type SellOnRow } from '../transfer/sellOn';
 import { sellOnDues, sellOnLedger, sellOnWaived, type SellOnClauseView, type SellOnLedgerView } from './sellOn';
-import { isWindowOpen, loansIn } from '../transfer/market';
+import { isWindowOpen, loansIn, ownerOf } from '../transfer/market';
 import { replacementReadiness } from '../transfer/readiness';
-import { PRICE_REASONS, type PriceReason } from '../transfer/pricing';
+import { PRICE_REASONS, sellerStance, type PriceReason } from '../transfer/pricing';
 import { findPlayer } from '../world/lookup';
 import { clubRefById, dateView, fullName, joinName, playerRow, toOverall, type ClubRef, type DateView, type PlayerRow } from './common';
 import { knownOf } from './fog';
@@ -45,7 +46,9 @@ export interface OfferView {
   id: number;
   player: number;
   playerName: string;
+  /** Genel güç; az tanınan oyuncuda `ovr`–`ovrHi` aralığı (listelerdeki satırla aynı). */
   ovr: number;
+  ovrHi: number;
   /** Karşı taraf: giden teklifte satıcı, gelen teklifte alıcı. */
   club: ClubRef | null;
   kind: Offer['kind'];
@@ -62,6 +65,10 @@ export interface OfferView {
   date: DateView;
   /** Giden teklifte: oyuncunun maaş beklentisi bilinsin diye (anlaşma aşamasında). */
   value: number;
+  /** Oyuncunun bu sezonki haftalık maaşı (kiralamada kimin ne ödeyeceği görünsün diye). */
+  wage: number;
+  /** Oyuncumuz "satılık değil" işaretli mi. */
+  keep: boolean;
   /** Aynı oyuncuya talip olan diğer kulüpler (oyuncu paketler arasında seçer). Paketleri gösterilmez. */
   rivals: ClubRef[];
   /** Oyuncunun kariyer hedefi (0 kazanç, 1 forma süresi, 2 üst düzey kulüp); yeterince tanınmıyorsa −1. */
@@ -75,9 +82,9 @@ export interface OfferView {
    */
   medical: { result: number; passes: boolean } | null;
   /**
-   * V4 fiyat modeli (giden bonservis teklifinde): satıcının yanıt anındaki açılış talebi ve gerekçe anahtarları (nakit
+   * V4 fiyat modeli (giden bonservis teklifinde): satıcının açılış talebi ve gerekçe anahtarları (nakit
    * ihtiyacı, yedek yok, son gün, başka talip, oyuncu ayrılmak istiyor, doğrudan rakip…). Gizli kabul sınırı yoktur.
-   * Satıcı henüz yanıtlamadıysa null / boş.
+   * Süren teklifte bütün ekranlarla aynı rakamdır; gerekçeler satıcı yanıtlayınca gelir.
    */
   ask: number | null;
   why: PriceReason[];
@@ -130,6 +137,7 @@ export interface PlannedMoveView {
   player: number;
   name: string;
   ovr: number;
+  ovrHi: number;
   from: ClubRef | null;
   to: ClubRef;
   kind: 'transfer' | 'loan';
@@ -163,21 +171,28 @@ function coverView(state: GameState, offer: Offer): CoverView | null {
   };
 }
 
+/** Süren bonservis teklifinde satıcının bugünkü talebi: oyuncu ekranı ve transfer masasıyla aynı hesap; kapanan teklifte son yazılan. */
+function offerAsk(state: GameState, p: Player, offer: Offer): number | null {
+  const live = offer.kind === 'transfer' && offer.to !== null && offer.to === ownerOf(p) && (offer.status === 'pending' || offer.status === 'countered');
+  if (offer.kind !== 'transfer') return null;
+  return (live ? sellerStance(state, p, state.clubs[offer.from]!, { offerId: offer.id })?.opening : undefined) ?? offer.ask ?? null;
+}
+
 function offerView(state: GameState, offer: Offer, outgoing: boolean): OfferView | null {
   const p = findPlayer(state, offer.player);
   if (!p) return null;
   const row = playerRow(state, p);
   return {
-    id: offer.id, player: p.id, playerName: joinName(p.first, p.last), ovr: row.ovr,
+    id: offer.id, player: p.id, playerName: joinName(p.first, p.last), ovr: row.ovr, ovrHi: row.ovrHi,
     club: clubRefById(state, outgoing ? offer.to : offer.from), kind: offer.kind, terms: { ...offer.terms },
     counter: offer.counter ? { ...offer.counter } : null, total: offer.terms.fee + offer.terms.later, rounds: offer.rounds,
     contract: offer.contract ? { ...offer.contract } : null,
     talks: offer.talks ? { ...offer.talks, ask: { ...offer.talks.ask } } : null,
-    status: offer.status, date: dateView(offer.day), value: p.value,
+    status: offer.status, date: dateView(offer.day), value: p.value, wage: p.contract?.wage ?? 0, keep: p.keep === true,
     rivals: outgoing ? offer.rivals.map((r) => clubRefById(state, r.club)).filter((c): c is ClubRef => c !== null) : [],
     goal: outgoing && knownOf(state, p) >= BALANCE.scouting.knownLeague ? careerGoal(state, p) : -1,
     cover: outgoing ? null : coverView(state, offer),
-    ask: outgoing && offer.ask !== undefined ? offer.ask : null,
+    ask: outgoing ? offerAsk(state, p, offer) : null,
     why: outgoing && offer.why ? offer.why.map((i) => PRICE_REASONS[i]).filter((k): k is PriceReason => k !== undefined) : [],
     medical:
       (offer.kind === 'transfer' || offer.kind === 'loan') && p.clubId !== null && (outgoing ? offer.status === 'agreed' : offer.status === 'pending')
@@ -261,8 +276,9 @@ function plannedView(state: GameState): PlannedMoveView[] {
     const p = findPlayer(state, m.player);
     const to = clubRefById(state, m.to);
     if (!p || !to) continue;
+    const row = playerRow(state, p);
     rows.push({
-      id: m.id, player: p.id, name: joinName(p.first, p.last), ovr: playerRow(state, p).ovr, from: clubRefById(state, m.from), to, kind: m.kind,
+      id: m.id, player: p.id, name: joinName(p.first, p.last), ovr: row.ovr, ovrHi: row.ovrHi, from: clubRefById(state, m.from), to, kind: m.kind,
       agreed: dateView(m.agreed), join: dateView(m.join), eligible: dateView(m.eligible), eligibleLater: m.eligible > m.join,
       fee: m.feeAtJoin ? null : m.deal.fee + m.deal.later, est: m.est, origin: m.origin, side: m.to === user ? 1 : m.from === user ? 2 : 0,
       cancellable: m.to === user && m.origin === 0,
@@ -325,6 +341,11 @@ export interface FinanceView {
   longCap: number;
   longCapped: number;
   overdraftRate: number;
+  /**
+   * Transfer bütçesini maaşa kaydırma: haftalık maaşın transfer bütçesindeki karşılığı (hafta), bu sezon kaydırılmış haftalık tutar,
+   * iki yönde kaydırılabilecek en büyük transfer bütçesi tutarı ve bütçelerin mali baskıyla dondurulup dondurulmadığı.
+   */
+  shift: { weeks: number; moved: number; covered: number; toWage: number; toTransfer: number; frozen: boolean };
   /** Aylık kapanışlar, eskiden yeniye. */
   months: { date: DateView; balance: number; income: number; expense: number }[];
   /** Bu sezonun maaş / işletme geliri oranı (%), kural sınırı (%) ve geçen sezonun ihlali. */
@@ -353,6 +374,7 @@ export function financeView(state: GameState): FinanceView {
   const due = debtPayment(state, club);
   const long = longDebtDue(fin.longDebt, expected);
   const year = longDebtYear(fin.longDebt, expected);
+  const shift = shiftLimits(state, club);
   return {
     balance: fin.balance,
     transferBudget: fin.transferBudget,
@@ -392,6 +414,9 @@ export function financeView(state: GameState): FinanceView {
     longCap: Math.round(F.longDebtCap * 1000) / 10,
     longCapped: longDebtCapped(fin.longDebt, expected),
     overdraftRate: Math.round(F.overdraftRate * 100),
+    shift: {
+      weeks: SHIFT_WEEKS, moved: fin.wageShift, covered: fin.shiftCovered, toWage: shift.toWage * SHIFT_WEEKS, toTransfer: shift.toTransfer * SHIFT_WEEKS, frozen: shift.frozen,
+    },
     // Kapanış ay başında yazılır; gösterilen tarih kapanan dönemin son günüdür.
     months: fin.months.map((m) => ({ date: dateView(m.day - 1), balance: m.balance, income: m.income, expense: m.expense })),
     wageRatio: Math.round(wageRatio(fin.ledger) * 100),

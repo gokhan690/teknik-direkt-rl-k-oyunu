@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { KITA_KUPALARI } from './gomuluAdlar';
-import { closeDecision } from './karar';
+import { closeDecision, openPending, upToDate } from './karar';
 
 /**
  * V4.1 kıta kupası ve takvim ekranları (D11.5), 360×740, normal kullanıcı yolundan: kupa kural sayfası (kaynak ve
@@ -34,8 +34,7 @@ async function step(page: Page): Promise<'match' | 'season' | 'day'> {
   }
   const label = ((await button.textContent()) ?? '').trim();
   if (label !== 'Devam et') {
-    await button.click();
-    await expect(page).toHaveURL(/\/game\/(match|season)/);
+    await openPending(page);
     return 'day';
   }
   const before = await page.getByTestId('today').textContent();
@@ -90,7 +89,7 @@ test('kıta kupası: kural sayfası ve kapsam, kıta listesi, Taktik notu, ertel
   for (let i = 0; i < 30; i++) {
     await page.getByRole('link', { name: 'Kadro' }).click();
     await page.getByTestId('tab-tactic').click();
-    await expect(page.getByTestId('tactics')).toBeVisible();
+    await upToDate(page.getByTestId('tactics'));
     if ((await page.getByTestId('blocked-euro').count()) > 0) break;
     // Maç günü ilk adım maç öncesi ekranına götürür; maçı aynı turda oynat ki gün ilerlesin. Maç ekranı yüklenince ana düğme
     // 'match-start' olur: URL değişir değişmez okunursa eski düğme görülür, maç oynanmadan Kadro'ya dönülür ve döngü aynı
@@ -115,21 +114,40 @@ test('kıta kupası: kural sayfası ve kapsam, kıta listesi, Taktik notu, ertel
   await page.getByTestId('comp-picker').click();
   await page.getByTestId('comp-option').first().click();
   // Ertelenen maç oynanınca işaret kalkar: tablo ekranında kalıp gün gün ilerlenir (alt şerit her ekranda).
-  const inHand = page.getByTestId('table-inhand');
-  for (let i = 0; i < 45 && (await inHand.count()) === 0; i++) {
-    if ((await step(page)) !== 'day') {
+  // Her adımda tablonun o güne ait hali beklenir; işaret ile açıklaması tek bakışta, birlikte okunur.
+  const inHand = async (): Promise<{ marks: number; note: number }> => {
+    await upToDate(page.getByTestId('league-table'));
+    return page.evaluate(() => ({
+      marks: document.querySelectorAll('[data-testid="table-inhand"]').length,
+      note: document.querySelectorAll('[data-testid="table-inhand-note"]').length,
+    }));
+  };
+  let seen = await inHand();
+  for (let i = 0; i < 45 && seen.marks === 0; i++) {
+    // İşaret yoksa açıklaması da olmaz.
+    expect(seen.note).toBe(0);
+    await step(page);
+    // Maç, sezon sonu ve haberler başka ekrana götürür ("Devam et" kendisi geçer): maç oynanır, tabloya dönülür.
+    if (!page.url().includes('/game/competition')) {
+      if (/\/game\/match/.test(page.url()) && (await page.getByTestId('report').count()) === 0) await step(page);
       await page.getByRole('link', { name: 'Müsabaka' }).click();
       await page.getByRole('tab', { name: 'Puan durumu' }).click();
     }
+    seen = await inHand();
   }
-  expect(await inHand.count()).toBeGreaterThan(0);
+  expect(seen.marks).toBeGreaterThan(0);
+  expect(seen.note).toBe(1);
+  await expect(page.getByTestId('table-inhand')).toHaveCount(seen.marks);
   await expect(page.getByTestId('table-inhand-note')).toBeVisible();
   await noOverflow(page, 'puan tablosu · eksik maç');
 
-  // Fikstür (hafta hafta): ertelenen maç "Ertelendi" işaretiyle; ekran okuyucuya asıl günü söylenir.
+  // Fikstür (hafta hafta): ertelenen maç "Yeni tarih" işaretiyle; ekran okuyucuya asıl günü söylenir.
   await page.getByRole('tab', { name: 'Fikstür' }).click();
   await page.getByTestId('fixture-mode').getByRole('radio').nth(1).click();
   await expect(page.getByTestId('round-label')).toBeVisible();
+  // Haftanın maçları Worker'dan gelir: liste gelmeden bakılırsa aranan hafta "Yükleniyor…" sanılıp atlanır.
+  const list = page.getByTestId('fixture-list');
+  await expect(list).toBeVisible();
   const postponed = page.getByTestId('fixture-postponed');
   // Ertelenen maç asıl haftasında listelenir: önce geriye, bulunamazsa ileriye bakılır.
   for (const name of ['Önceki hafta', 'Sonraki hafta']) {
@@ -137,10 +155,11 @@ test('kıta kupası: kural sayfası ve kapsam, kıta listesi, Taktik notu, ertel
       const move = page.getByRole('button', { name });
       if (await move.isDisabled()) break;
       await move.click();
+      await expect(list).toBeVisible();
     }
   }
   expect(await postponed.count()).toBeGreaterThan(0);
-  await expect(postponed.first()).toContainText('Ertelendi');
+  await expect(postponed.first()).toContainText('Yeni tarih');
   await expect(postponed.first()).toContainText(/asıl günü/);
   await noOverflow(page, 'fikstür · ertelenen maç');
 

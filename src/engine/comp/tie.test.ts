@@ -10,6 +10,7 @@ import { BALANCE } from '../balance';
 import { pressResult } from '../career/press';
 import type { MatchState } from '../match/types';
 import { A } from '../model/attrs';
+import { fixtureById } from '../model/friendly';
 import type { Fixture, GameState } from '../model/state';
 import { advance } from '../sim/advance';
 import { finishUserMatch, startUserMatch, stepUserMatch } from '../sim/userMatch';
@@ -30,7 +31,7 @@ function toMatch(g: GameState, want: (f: Fixture) => boolean): Fixture {
       continue;
     }
     if (g.pending.kind !== 'match') throw new Error(`beklenmeyen durak: ${g.pending.kind}`);
-    const f = g.fixtures[g.pending.fixture]!;
+    const f = fixtureById(g, g.pending.fixture)!;
     if (want(f)) return f;
     finishUserMatch(g);
   }

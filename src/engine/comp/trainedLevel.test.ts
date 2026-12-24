@@ -30,10 +30,11 @@ function trainedReference(state: GameState, p: Player, clubId: ClubId): Trained 
     if (nationOf(at) === club.nation) inNation += days;
   };
   const deals = p.deals;
-  const known = deals.length > 0 ? deals[0]!.day : p.joined;
+  const joined = Math.max(p.joined, state.meta.startDay); // başlangıç kadrosu: kariyer öncesi bilinmeyen dönem
+  const known = deals.length > 0 ? deals[0]!.day : joined;
   const origin = deals.length > 0 ? deals[0]!.from : p.clubId;
   for (let i = 0; i < deals.length; i++) seg(deals[i]!.day, i + 1 < deals.length ? deals[i + 1]!.day : state.today + 1, deals[i]!.to);
-  if (deals.length === 0) seg(p.joined, state.today + 1, p.clubId);
+  if (deals.length === 0) seg(joined, state.today + 1, p.clubId);
   const unknown = overlap(-1e9, known);
   let est = false;
   if (unknown > 0) {

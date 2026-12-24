@@ -162,12 +162,12 @@ export interface ScoutingView {
   busy: number;
   missions: {
     id: number; kind: number; target: number;
-    /** Hedefin adı (oyuncu ya da lig; diğer türlerde boş). */
-    name: string;
+    /** Hedefin adı (oyuncu ya da lig; diğer türlerde boş) ve ligse ülkesi (aynı adlı ligler ayrılsın; değilse boş). */
+    name: string; nation: string;
     until: DateView; daysLeft: number; found: number;
   }[];
-  reports: { id: number; kind: number; name: string; date: DateView; players: PlayerRow[] }[];
-  comps: { id: number; name: string }[];
+  reports: { id: number; kind: number; name: string; nation: string; date: DateView; players: PlayerRow[] }[];
+  comps: { id: number; name: string; nation: string }[];
   /** Görev türü başına süre (gün). */
   days: number[];
 }
@@ -180,20 +180,26 @@ function targetName(state: GameState, kind: number, target: number): string {
   return kind === 1 ? (state.comps[target]?.name ?? '') : '';
 }
 
+/** Taranan ligin ülkesi (lig taraması değilse boş). */
+function targetNation(state: GameState, kind: number, target: number): string {
+  const comp = kind === 1 ? state.comps[target] : undefined;
+  return comp ? (state.nations[comp.nation]?.name ?? '') : '';
+}
+
 export function scoutingView(state: GameState): ScoutingView {
   const sc = state.scouting;
   return {
     scouts: scoutCount(state),
     busy: sc.missions.length,
     missions: sc.missions.map((m) => ({
-      id: m.id, kind: m.kind, target: m.target, name: targetName(state, m.kind, m.target),
+      id: m.id, kind: m.kind, target: m.target, name: targetName(state, m.kind, m.target), nation: targetNation(state, m.kind, m.target),
       until: dateView(m.until), daysLeft: Math.max(0, m.until - state.today), found: m.found.length,
     })),
     reports: sc.reports.map((r) => ({
-      id: r.id, kind: r.kind, name: targetName(state, r.kind, r.target), date: dateView(r.day),
+      id: r.id, kind: r.kind, name: targetName(state, r.kind, r.target), nation: targetNation(state, r.kind, r.target), date: dateView(r.day),
       players: r.players.map((id) => findPlayer(state, id)).filter((p): p is Player => p !== undefined).map((p) => playerRow(state, p)),
     })),
-    comps: state.comps.map((c) => ({ id: c.id, name: c.name })),
+    comps: state.comps.map((c) => ({ id: c.id, name: c.name, nation: state.nations[c.nation]?.name ?? '' })),
     days: [...BALANCE.scouting.days],
   };
 }

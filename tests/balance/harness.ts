@@ -15,6 +15,7 @@ import { ageOn } from '../../src/engine/core/gameDate';
 import { expectedIncome, wageBill } from '../../src/engine/finance/finance';
 import { matchRatings, minutesPlayed, positionPlayed } from '../../src/engine/match/rating';
 import { POS_LINE } from '../../src/engine/model/attrs';
+import { FRIENDLY_ID } from '../../src/engine/model/friendly';
 
 export interface Metric {
   id: string;
@@ -390,7 +391,8 @@ export function simulateSeasons(
     if (result.stop === 'match') {
       autoPickUserLineup(game);
       const report = finishUserMatch(game);
-      addMatch(totals, report.score, report.stats, report.reg);
+      // Hazırlık maçı ölçütlere girmez (resmî maç değildir).
+      if (report.fixture < FRIENDLY_ID) addMatch(totals, report.score, report.stats, report.reg);
     }
     weekMs += performance.now() - dayStart;
     if (result.daysAdvanced > 0) {

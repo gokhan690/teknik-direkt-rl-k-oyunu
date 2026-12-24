@@ -13,6 +13,13 @@ import { REACT } from '../match/reading';
 import { ADVICE, FINDING, GOAL_FLAG, rivalAnalysisView, UNAVAILABLE } from './rivalAnalysis';
 
 const USER = 3;
+
+/** Yeni oyun; sıradaki maç ilk lig maçıdır (hazırlık maçları kurgunun dışında). */
+function leagueGame(seed: string): ReturnType<typeof newGame> {
+  const g = newGame(seed, USER);
+  g.friendlies = [];
+  return g;
+}
 const K = BALANCE.rivalAnalysis;
 
 function nextFixture(g: GameState): Fixture {
@@ -44,7 +51,7 @@ function setAssistant(g: GameState, skill: number): void {
  * ligin geri kalanında 20 maç 1-1 biter (30. dakika; her kulübün golleri farklı oyunculardan). Kullanıcının maçlarına dokunulmaz.
  */
 function scenario(seed: string, count: number) {
-  const g = newGame(seed, USER);
+  const g = leagueGame(seed);
   const opp = nextOpponent(g);
   const next = nextFixture(g);
   const star = opp.squad[0]!;
@@ -75,7 +82,7 @@ function scenario(seed: string, count: number) {
 
 describe('D11 — rakip analizi', () => {
   it('rakibin oynanmış maçı yoksa bulgu uydurulmaz', () => {
-    const g = newGame('d11-rakip-bos', USER);
+    const g = leagueGame('d11-rakip-bos');
     const view = rivalAnalysisView(g)!;
     expect(view.opponent.id).toBe(nextOpponent(g).id);
     expect(view.matches).toBe(0);
@@ -170,7 +177,7 @@ describe('D11 — rakip analizi', () => {
   });
 
   it('gerçek maçlardan sonra (oynanan lig haftaları) bulgular gözlem sayısıyla gelir', () => {
-    const g = newGame('d11-rakip-gercek', USER);
+    const g = leagueGame('d11-rakip-gercek');
     const leagueRounds = () => g.fixtures.filter((f) => f.played && f.comp >= 0 && (f.home === USER || f.away === USER)).length;
     for (let guard = 0; guard < 60 && leagueRounds() < 2; guard++) play(g, 7);
     expect(leagueRounds()).toBeGreaterThanOrEqual(2);
@@ -191,7 +198,7 @@ describe('D11 — rakip analizi', () => {
   });
 
   it('V4.1: duran top ve hava topu bulgusu yalnızca türü yazılı gollerden; en iyi kafacı adıyla, tavsiye önlemin bedeli "ölçülmedi"', () => {
-    const g = newGame('d11-rakip-duran', USER);
+    const g = leagueGame('d11-rakip-duran');
     const opp = nextOpponent(g);
     const next = nextFixture(g);
     const [header, pen] = [opp.squad[2]!, opp.squad[3]!];
@@ -281,7 +288,7 @@ describe('D11 — rakip analizi', () => {
   });
 
   it('V4.1: skor durumuna göre son dakikalar — öndeyken gol yeme', () => {
-    const g = newGame('d11-rakip-skor', USER);
+    const g = leagueGame('d11-rakip-skor');
     const opp = nextOpponent(g);
     const next = nextFixture(g);
     const mine = g.fixtures.filter((f) => f.comp === opp.comp && f !== next && f.home !== USER && f.away !== USER && (f.home === opp.id || f.away === opp.id));

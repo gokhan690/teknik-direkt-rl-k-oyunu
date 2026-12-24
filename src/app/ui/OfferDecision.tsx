@@ -24,13 +24,24 @@ async function dealDone(offerId: number): Promise<boolean> {
   return after?.incoming.find((o) => o.id === offerId)?.status !== 'withdrawn';
 }
 
-/** Oyuncu giderse yerine kim oynar: tek cümle. */
+/** Teklifin okunmamış iletilerini okunmuş sayar. Sayfanın ömrüne bağlı değildir: gelen kutusu yüklenmeden kapatılsa da işlenir. */
+async function markOfferRead(offerId: number): Promise<void> {
+  const { fetch, cmd } = gameStore.getState();
+  const items = (await fetch('inbox')) ?? [];
+  for (const item of items) {
+    if (!item.read && item.ref?.t === 'offer' && item.ref.id === offerId) await cmd('markInboxRead', { id: item.id }, { quiet: true });
+  }
+}
+
+/** Oyuncu giderse yerine kim oynar: tek cümle. Buradaki güçler 11'deki mevkinin gücüdür (rozetteki genel güç değil). */
 function useCoverLine(offer: OfferView): string | null {
   const { t } = useTranslation();
+  const catalog = useQuery('catalog');
   const c = offer.cover;
-  if (!c) return null;
+  if (!c || !catalog) return null;
+  const pos = t(`posName.${catalog.positions[c.pos]!}`);
   if (!c.starter) return t('cover.notStarter');
-  return c.cover ? t('cover.starter', { ovr: c.ovr, name: c.cover.name, coverOvr: c.cover.ovr, loss: c.loss }) : t('cover.noCover', { ovr: c.ovr });
+  return c.cover ? t('cover.starter', { pos, ovr: c.ovr, name: c.cover.name, coverOvr: c.cover.ovr, loss: c.loss }) : t('cover.noCover', { pos, ovr: c.ovr });
 }
 
 function Figure({ label, value, tone = '', testId }: { label: string; value: string; tone?: string; testId?: string }) {
@@ -75,7 +86,7 @@ export function OfferDecision({ offer, onCounter, onResult, onSending, onLeave, 
   const plain = !loan && offer.terms.later === 0 && offer.terms.sellOn === 0 && offer.terms.bonus === 0;
   const club = offer.club?.name ?? '';
 
-  const respond = async (accept: boolean) => {
+  const respond = async (accept: boolean, keep = false) => {
     setBusy(true);
     onSending?.(true);
     const answer = await cmd('respondOffer', { offerId: offer.id, accept }, { quiet: true });
@@ -85,7 +96,8 @@ export function OfferDecision({ offer, onCounter, onResult, onSending, onLeave, 
       onSending?.(false);
       return;
     }
-    const text = accept ? t((await dealDone(offer.id)) ? 'decision.accepted' : 'decision.fellThrough', { name: offer.playerName }) : null;
+    if (keep) await cmd('setKeep', { playerId: offer.player, on: true }, { quiet: true });
+    const text = keep ? t('decision.kept', { name: offer.playerName }) : accept ? t((await dealDone(offer.id)) ? 'decision.accepted' : 'decision.fellThrough', { name: offer.playerName }) : null;
     setBusy(false);
     onResult({ closed: true, text });
   };
@@ -100,7 +112,7 @@ export function OfferDecision({ offer, onCounter, onResult, onSending, onLeave, 
           navigate(`/game/player/${offer.player}`);
         }}
       >
-        <OvrBadge value={offer.ovr} />
+        <OvrBadge value={offer.ovr} hi={offer.ovrHi} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15px] font-medium">{offer.playerName}</span>
           <span className="flex items-center gap-1.5 text-[12px] text-muted">
@@ -192,6 +204,11 @@ export function OfferDecision({ offer, onCounter, onResult, onSending, onLeave, 
           <Button block disabled={busy} onClick={onCounter} data-testid="offer-counter-open">
             {t('transfers.counter')}
           </Button>
+          {!loan && !offer.keep && (
+            <Button block disabled={busy} onClick={() => void respond(false, true)} data-testid="offer-reject-keep">
+              {t('decision.rejectKeep')}
+            </Button>
+          )}
         </div>
       )}
     </div>
@@ -213,6 +230,8 @@ export function CounterForm({ offer, onResult, onSending }: {
       kind={loan ? 'loan' : 'transfer'}
       initial={offer.terms}
       value={offer.value}
+      wage={loan ? offer.wage : undefined}
+      theirs
       sellOnCost={loan ? undefined : offer.sellOnTable}
       facts={
         loan
@@ -242,9 +261,7 @@ export function CounterForm({ offer, onResult, onSending }: {
  */
 export function DecisionSheet({ first, onClose }: { first: readonly number[]; onClose: () => void }) {
   const { t } = useTranslation();
-  const cmd = useGame((s) => s.cmd);
   const view = useQuery('offers');
-  const inbox = useQuery('inbox');
   // Yanıtlanan ya da ertelenen teklifler: yeni görünüm gelene kadar aynı teklif bir daha çizilmez.
   const [passed, setPassed] = useState<readonly number[]>([]);
   const [counter, setCounter] = useState(false);
@@ -259,10 +276,11 @@ export function DecisionSheet({ first, onClose }: { first: readonly number[]; on
   const loaded = view !== undefined;
 
   // Sayfada görülen teklifin iletisi okunmuş sayılır (karar verilene kadar "Karar bekleyen" bölümünde kalır).
-  const unread = offer && inbox?.find((i) => i.ref?.t === 'offer' && i.ref.id === offer.id && !i.read)?.id;
+  const seen = offer?.id;
+  const rounds = offer?.rounds;
   useEffect(() => {
-    if (unread !== undefined) void cmd('markInboxRead', { id: unread }, { quiet: true });
-  }, [unread, cmd]);
+    if (seen !== undefined) void markOfferRead(seen);
+  }, [seen, rounds]);
 
   const finished = loaded && !offer && notice === null;
   useEffect(() => {

@@ -199,6 +199,8 @@ describe('penaltı atışları', () => {
     let decided = 0;
     for (const seed of SEEDS) {
       const g = newGame(seed, 0);
+      // Hazırlık maçları kurgunun dışında (40 tohumda süre).
+      g.friendlies = [];
       playToFirstMatch(g);
       const ms = startUserMatch(g);
       ms.auto = [true, true];

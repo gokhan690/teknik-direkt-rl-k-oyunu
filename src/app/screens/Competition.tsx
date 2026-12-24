@@ -5,7 +5,7 @@ import type { CompRef, CupRef, CupRoundView, CupTieView, CupView, RegListView, S
 import { cupName, cupRuleDiff, cupStage } from '../i18n/cup';
 import { currentLocale, formatMoney, formatRating, formatShortDate } from '../i18n/format';
 import { Intl } from './Intl';
-import { useGame, useQuery } from '../store';
+import { useGame, useQuery, useStale } from '../store';
 import { ClubBadge } from '../ui/badges';
 import { Button } from '../ui/Button';
 import { FixtureRow, FormDots } from '../ui/FixtureRow';
@@ -460,7 +460,9 @@ function RulesSheet({ view, open, onClose }: { view: TableView; open: boolean; o
 function Table({ comp, onComp }: { comp: number | undefined; onComp: (id: number) => void }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const view = useQuery('table', comp === undefined ? {} : { comp });
+  const args = comp === undefined ? {} : { comp };
+  const view = useQuery('table', args);
+  const stale = useStale('table', args);
   const [open, setOpen] = useState<{ row: TableRowView; pos: number } | null>(null);
   const [rules, setRules] = useState(false);
   if (!view) return <Loading />;
@@ -475,7 +477,7 @@ function Table({ comp, onComp }: { comp: number | undefined; onComp: (id: number
         <span className="w-9 shrink-0 text-center">{t('cols.goalDiff')}</span>
         <span className="w-8 shrink-0 text-center">{t('cols.points')}</span>
       </div>
-      <ul className="divide-y divide-line" data-testid="league-table">
+      <ul className="divide-y divide-line" data-testid="league-table" aria-busy={stale}>
         {view.rows.map((row, i) => {
           const pos = i + 1;
           const zone = pos <= view.promoted ? 'border-l-good' : pos <= view.promoted + view.playoff ? 'border-l-sky' : pos > view.rows.length - view.relegated ? 'border-l-danger' : pos > view.rows.length - view.relegated - view.relPlayoff ? 'border-l-warn' : 'border-l-transparent';

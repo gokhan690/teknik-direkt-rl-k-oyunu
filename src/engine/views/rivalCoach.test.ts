@@ -8,6 +8,13 @@ import { rivalCoachView } from './rivalCoach';
 
 const USER = 3;
 
+/** Yeni oyun; sıradaki maç ilk lig maçıdır (hazırlık maçları kurgunun dışında). */
+function leagueGame(seed: string): ReturnType<typeof newGame> {
+  const g = newGame(seed, USER);
+  g.friendlies = [];
+  return g;
+}
+
 function nextOpponent(g: ReturnType<typeof newGame>) {
   const f = g.fixtures.find((x) => !x.played && (x.home === USER || x.away === USER))!;
   return g.clubs[f.home === USER ? f.away : f.home]!;
@@ -15,7 +22,7 @@ function nextOpponent(g: ReturnType<typeof newGame>) {
 
 describe('C6 — maç önü rakip hoca analizi', () => {
   it('gözlem yoksa hocanın bilinen anlayışı; sahada gösterilen maçlar varsa onlar ağır basar', () => {
-    const g = newGame('c6-analiz', USER);
+    const g = leagueGame('c6-analiz');
     const opp = nextOpponent(g);
     const m = managerOf(g, opp)!;
     const first = rivalCoachView(g)!;
@@ -39,7 +46,7 @@ describe('C6 — maç önü rakip hoca analizi', () => {
   });
 
   it('rakibin gizli talimatı ve kullanıcının açıklanmamış ilk 11\'i analizi değiştirmez', () => {
-    const g = newGame('c6-analiz-gizli', USER);
+    const g = leagueGame('c6-analiz-gizli');
     const opp = nextOpponent(g);
     opp.shown = [0, 2, 2, 0, 2, 3];
     const before = JSON.stringify(rivalCoachView(g));
@@ -52,7 +59,7 @@ describe('C6 — maç önü rakip hoca analizi', () => {
   });
 
   it('hocanın aynı rakiple geçen karşılaşmadan hatırladıkları ve ilk plan değişikliği gösterilir; zamanla zayıflar', () => {
-    const g = newGame('c6-analiz-hafiza', USER);
+    const g = leagueGame('c6-analiz-hafiza');
     const opp = nextOpponent(g);
     const m = managerOf(g, opp)!;
     m.memo = [
@@ -73,7 +80,7 @@ describe('C6 — maç önü rakip hoca analizi', () => {
 
 describe('V4.1 / M1 — rakip analizinde yerleşim, dinlenme ve kadro değişimi', () => {
   it('son maçtaki yerleşim yalnızca rakip oynadıktan sonra; dinlenme günü açıklanan ilk 11\'den; hafıza kadro değişimiyle zayıflar', () => {
-    const g = newGame('m1-analiz', USER);
+    const g = leagueGame('m1-analiz');
     const opp = nextOpponent(g);
     expect(rivalCoachView(g)!.lastShape).toBeNull();
     const played = g.fixtures.find((f) => (f.home === opp.id || f.away === opp.id) && f.home !== USER && f.away !== USER)!;

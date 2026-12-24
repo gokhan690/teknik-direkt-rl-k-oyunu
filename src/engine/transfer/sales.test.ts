@@ -19,6 +19,7 @@ function setAge(g: GameState, p: Player, age: number): void {
 describe('geliştir-sat kulübünün olgunluk satışı (C8.1 satış yanı)', () => {
   it('olgunluk yaşındaki değerli oyuncu daha itibarlı ve ödeyebilen kulübe satılır; para el değiştirir; masada teklifi olan satılmaz', () => {
     const g = newGame('t1-zirve');
+    g.meta.startDay -= 400; // bekleme en erken kariyer başından sayılır (`marketTenure`)
     expect(isWindowOpen(g)).toBe(true);
     const seller = [...g.clubs].filter((c) => c.id !== g.user.clubId).sort((a, b) => a.rep - b.rep || a.id - b.id)[0]!;
     seller.ident = { transfer: TRANSFER_ID.develop, youth: 2, profile: 0 };
@@ -30,6 +31,8 @@ describe('geliştir-sat kulübünün olgunluk satışı (C8.1 satış yanı)', (
     // Kadronun en iyisi (alıcıların kadro düzeyine yetişen tek oyuncu) olgunluk yaşında tek aday.
     const target = squad.sort((a, b) => rankInSquad(squad, a) - rankInSquad(squad, b))[0]!;
     setAge(g, target, 26);
+    // Serbestler uzun süredir kulüpsüz: en küçük kulüp de yedeğini serbest piyasadan bulabilir (satıcının yedeği testin konusu değil).
+    for (const p of g.players) if (p.clubId === null) p.joined = g.today - 400;
     target.value = 3 * M;
     for (const c of g.clubs) {
       if (c.rep <= seller.rep || c.id === g.user.clubId) continue;

@@ -198,6 +198,19 @@ export function beatingTerms(state: GameState, p: Player, userClub: number, term
   return null;
 }
 
+/**
+ * Sözleşme formunun başlangıcı, masada rakip paket varken: oyuncunun talebi (`terms`) rakipleri zaten geçiyorsa kendisi,
+ * geçmiyorsa ilk "rakibi seçti" yanıtında söyleyeceği paket (`beatingTerms`). `beats` false: hiçbir makul paket yetmiyor.
+ * Pazarlık kuralı değişmez; form, olduğu gibi gönderilince ilk turda rakibe gitmesin diye aynı hesabı önceden gösterir.
+ */
+export function rivalOpening(state: GameState, offer: Offer, p: Player, terms: ContractTerms): { clubs: number; ask: ContractTerms; beats: boolean } | null {
+  const rivals = offer.kind === 'renew' ? [] : liveRivals(state, offer, p);
+  if (rivals.length === 0) return null;
+  if (chooseAmong(state, p, offer.from, terms, rivals).winner === 0) return { clubs: rivals.length, ask: terms, beats: true };
+  const better = beatingTerms(state, p, offer.from, terms, rivals);
+  return { clubs: rivals.length, ask: better ?? terms, beats: better !== null };
+}
+
 /** Rakibin bedeli ödeme şekli: peşin, yetmezse yarısı bir yıla yayılır; ödeme gücü o da yetmiyorsa null. */
 function rivalDeal(state: GameState, club: Club, price: number): DealTerms | null {
   const cash = cashDeal(price);

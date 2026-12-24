@@ -26,12 +26,13 @@ import { focusGroup as focusGroup_i } from '../player/develop';
 import { GROUP_MIN as GROUP_MIN_i, GROUP_OF_POS as GROUP_OF_POS_i, groupCounts as groupCounts_i, groupOf as groupOf_i, rankInSquad as rankInSquad_i } from '../player/groups';
 import { bestPosition as bestPosition_i } from '../player/rating';
 import { findPlayer as findPlayer_i, squadOf as squadOf_i } from '../world/lookup';
-import { cashDeal as cashDeal_i } from '../transfer/deal';
+import { marketTenure as marketTenure_i } from '../player/deals';
 import { styleFit as styleFit_i } from '../transfer/fit';
 import { homegrownAt as homegrownAt_i, identOf as identOf_i } from '../transfer/identity';
 import { aiUpside as aiUpside_i } from '../transfer/insight';
 import { wageBill as wageBill_i } from '../finance/finance';
-import { endLoan as endLoan_i, hasForeignRoom as hasForeignRoom_i, isWindowOpen as isWindowOpen_i, loansIn as loansIn_i, loanShareFor as loanShareFor_i, signRenewal as signRenewal_i, startLoan as startLoan_i } from '../transfer/market';
+import { loanPackage as loanPackage_i } from '../transfer/loanTerms';
+import { endLoan as endLoan_i, hasForeignRoom as hasForeignRoom_i, isWindowOpen as isWindowOpen_i, loansIn as loansIn_i, signRenewal as signRenewal_i, startLoan as startLoan_i } from '../transfer/market';
 import { promoteReserve as promoteReserve_i } from './reserve';
 import { isPlanned as isPlanned_i } from '../transfer/planned';
 import { aiRenewal as aiRenewal_i } from '../transfer/renewal';
@@ -58,7 +59,7 @@ const rankInSquad = rankInSquad_i;
 const bestPosition = bestPosition_i;
 const findPlayer = findPlayer_i;
 const squadOf = squadOf_i;
-const cashDeal = cashDeal_i;
+const marketTenure = marketTenure_i;
 const styleFit = styleFit_i;
 const homegrownAt = homegrownAt_i;
 const identOf = identOf_i;
@@ -68,7 +69,7 @@ const hasForeignRoom = hasForeignRoom_i;
 const isWindowOpen = isWindowOpen_i;
 const loansIn = loansIn_i;
 const wageBill = wageBill_i;
-const loanShareFor = loanShareFor_i;
+const loanPackage = loanPackage_i;
 const signRenewal = signRenewal_i;
 const startLoan = startLoan_i;
 const promoteReserve = promoteReserve_i;
@@ -309,7 +310,7 @@ function planRenewals(state: GameState, club: Club, plan: SquadPlan, squad: read
     const years = deriveRng(state.meta.seed, 'plan-yenileme', state.season, p.id).int(lo, hi);
     // V4.1 / P1c: sezon sonu yenilemesiyle aynı karar (oyuncunun tarafı, veteran ücreti; ücret bütçeye sığmalı).
     level ??= levelOf(squad);
-    const decision = aiRenewal(state, club, p, { wanted: true, years, role: p.contract.role, budgetAlways: true, level, allowOption: false });
+    const decision = aiRenewal(state, club, p, { wanted: true, years, budgetAlways: true, level, allowOption: false });
     if (decision.terms) signRenewal(state, p, club, decision.terms, false);
   }
 }
@@ -379,7 +380,7 @@ export function aiYouthLoan(state: GameState, rng: Rng, club: Club): boolean {
   const found: LoanCandidate[] = [];
   const free = (p: Player) => p.loan === null && p.pre === null && p.injury === null && !isPlanned(state, p.id);
   for (const p of squad) {
-    if (!free(p) || state.today - p.joined < 60) continue;
+    if (!free(p) || marketTenure(state, p) < 60) continue;
     if (ageOn(p.birth, state.today) > SP.prospectAge + 1) continue;
     const upside = aiUpside(state, club, p);
     if (upside < SP.prospectUpside || counts[groupOf(p)]! <= GROUP_MIN[groupOf(p)]!) continue;
@@ -400,10 +401,10 @@ export function aiYouthLoan(state: GameState, rng: Rng, club: Club): boolean {
     const wage = player.contract?.wage ?? 0;
     const pick = loanDestination(state, club, player, wage);
     if (!pick) continue;
-    const share = loanShareFor(state, club, pick.dest, wage, rng.int(5, 10) * 10);
-    if (share <= 0) continue;
+    const deal = loanPackage(state, player, club, pick.dest, rng.int(5, 10) * 10);
+    if (!deal) continue;
     const loaned = cand.reserve ? promoteReserve(state, club, player) : player;
-    startLoan(state, loaned, pick.dest, { ...cashDeal(0), share });
+    startLoan(state, loaned, pick.dest, deal);
     noteWhy(state, loaned.id, club.id, pick.dest.id, WHY.loan, pick.rank < 11 ? 0 : 1, 0);
     return true;
   }

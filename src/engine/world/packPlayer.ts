@@ -40,7 +40,7 @@ export function packSeed(): string {
 }
 
 /** Oyuncunun bir alan grubu için kalıcı akışı (her grup ayrı akış: birine veri gelmesi ötekileri kaydırmaz). */
-function stream(key: string, part: string): Rng {
+export function stream(key: string, part: string): Rng {
   return deriveRng(packSeed(), 'oyuncu', key, part);
 }
 

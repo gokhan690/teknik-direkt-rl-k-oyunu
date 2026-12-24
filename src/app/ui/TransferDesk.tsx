@@ -177,6 +177,7 @@ export function TransferDesk({ player, terms, offer, onBlocked }: { player: numb
             ? t('desk.wageRange', { low: money(desk.wage.low), high: money(desk.wage.high) })
             : t('player.wagePerWeek', { wage: money(desk.wage.weekly) })}
         />
+        {desk.wage.loose && <p className="py-0.5 text-[12px] text-muted" data-testid="desk-wage-loose">{t('desk.wageLoose')}</p>}
         <Row label={t('desk.wageLoad')} value={t('player.wagePerWeek', { wage: money(desk.wage.load) })} testId="desk-wage-load" />
         <Row label={t('desk.wageLeft')} value={money(desk.wage.left)} testId="desk-wage-left" tone={tone(desk.wage.left)} />
         {!desk.wage.fits && <p className="py-0.5 text-[12px] text-danger">{t('desk.overWage')}</p>}

@@ -133,6 +133,32 @@ export function Report() {
               <span className="text-[14px] tabular-nums">{formatNumber(report.att)}</span>
             </div>
           </div>
+          {report.friendly && (
+            <section className="rounded-xl border border-line bg-surface p-3" data-testid="report-friendly">
+              <h2 className="text-[13px] font-semibold">{t('report.friendly.title')}</h2>
+              <p className="mt-1 text-[13px] leading-snug text-muted">{t('report.friendly.note', { cap: report.prepCap })}</p>
+              <div className="mt-2 flex items-end gap-2 text-[11px] text-muted">
+                <span className="min-w-0 flex-1">{t('cols.name')}</span>
+                <span className="w-8 shrink-0 text-center">{t('cols.mins')}</span>
+                <span className="w-18 shrink-0 text-center">{t('cols.sharpLong')}</span>
+                <span className="w-18 shrink-0 text-center">{t('cols.condLong')}</span>
+              </div>
+              <ul className="divide-y divide-line">
+                {report.prep.map((p) => (
+                  <li key={p.id} className="flex min-h-9 items-center gap-2 text-[13px]" data-testid="friendly-row">
+                    <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                    <span className="w-8 shrink-0 text-center text-muted tabular-nums">{p.mins}</span>
+                    <span className="w-18 shrink-0 text-center tabular-nums">
+                      {p.sharp[0]} → {p.sharp[1]}
+                    </span>
+                    <span className="w-18 shrink-0 text-center tabular-nums">
+                      {p.cond[0]} → {p.cond[1]}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <TeamTalk />
           {(report.plans.length > 0 || report.rivalPlans.length > 0) && (
             <Fold title={t('tactic.plan.change.title')} open={open === 'plans'} onToggle={() => toggle('plans')} testId="fold-plans">

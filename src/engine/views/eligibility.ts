@@ -6,6 +6,7 @@
  */
 
 import { REG_REASONS, regBlock, type RegReason } from '../comp/registration';
+import { DISC_FRIENDLY } from '../model/friendly';
 import type { Club, GameState, Player } from '../model/state';
 import { findPlayer } from '../world/lookup';
 
@@ -34,9 +35,9 @@ export function euroBlock(state: GameState, club: Club, p: Player, disc: number)
 export function blockReasons(state: GameState, club: Club, p: Player, disc: number): BlockReason[] {
   const out: BlockReason[] = [];
   if (p.injury !== null && p.injury.until > state.today) out.push('injured');
-  if (p.susp[disc] !== 0) out.push('suspended');
+  if ((p.susp[disc] ?? 0) !== 0) out.push('suspended');
   if (p.away > state.today) out.push('away');
-  if (p.eligible !== undefined && p.eligible > state.today) out.push('notEligible');
+  if (disc !== DISC_FRIENDLY && p.eligible !== undefined && p.eligible > state.today) out.push('notEligible');
   const reg = regBlock(state, club, p, disc, (id) => findPlayer(state, id));
   if (reg) out.push(reg);
   return out;

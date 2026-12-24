@@ -12,6 +12,7 @@ import { answerOf, MEMO, memoryFor } from '../career/coachStyle';
 import { managerOf } from '../career/managers';
 import { guessPlan } from '../career/matchPlan';
 import { estimateStyle, SOURCE } from '../career/observe';
+import { nextMatchOf } from '../model/friendly';
 import type { GameState } from '../model/state';
 import { findPlayer } from '../world/lookup';
 import { displayManagerFull } from '../names/active';
@@ -92,7 +93,7 @@ export interface RivalCoachView {
 /** Kullanıcının sıradaki maçının rakip hoca analizi; sıradaki maç yoksa ya da rakip belli değilse null. */
 export function rivalCoachView(state: GameState): RivalCoachView | null {
   const id = state.user.clubId;
-  const fixture = state.fixtures.find((f) => !f.played && (f.home === id || f.away === id));
+  const fixture = nextMatchOf(state, id);
   if (!fixture || fixture.home < 0 || fixture.away < 0) return null;
   const user = state.clubs[id]!;
   const opp = state.clubs[fixture.home === id ? fixture.away : fixture.home]!;

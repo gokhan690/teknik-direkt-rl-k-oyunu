@@ -4,6 +4,7 @@ import { BALANCE } from './balance';
 import { takeJob } from './career/jobs';
 import type { DataPack } from './datapack/schema';
 import { expectedIncome } from './finance/finance';
+import { FRIENDLY_ID } from './model/friendly';
 import type { GameState } from './model/state';
 import { roundMoney } from './player/value';
 import { advance, type StopReason } from './sim/advance';
@@ -56,9 +57,13 @@ export function playUntilSeason(state: GameState, season: number): void {
   }
 }
 
-/** İlk kullanıcı maçına kadar ilerler (maç bekler durumda bırakır). */
+/** İlk kullanıcı maçına kadar ilerler (maç bekler durumda bırakır); hazırlık maçları hızlı sonuçla geçilir. */
 export function playToFirstMatch(state: GameState): void {
-  for (let guard = 0; guard < 400 && state.pending === null; guard++) advance(state, { maxDays: 30 });
+  for (let guard = 0; guard < 400; guard++) {
+    if (state.pending?.kind === 'match' && state.pending.fixture >= FRIENDLY_ID) finishUserMatch(state);
+    if (state.pending !== null) return;
+    advance(state, { maxDays: 30 });
+  }
 }
 
 /**

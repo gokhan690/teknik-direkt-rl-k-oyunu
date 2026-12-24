@@ -172,10 +172,14 @@ export interface Commands {
   counterOffer: { args: { offerId: number; terms: Partial<DealTerms> }; result: CounterResult };
   setListed: { args: { playerId: number; listed: boolean }; result: null };
   setForLoan: { args: { playerId: number; on: boolean }; result: null };
+  /** "Satılık değil" işareti. */
+  setKeep: { args: { playerId: number; on: boolean }; result: null };
   setTicketPrice: { args: { level: number }; result: null };
   chooseSponsor: { args: { index: number }; result: null };
   takeLoan: { args: { amount: number }; result: null };
   repayLoan: { args: { amount: number }; result: null };
+  /** Transfer bütçesi tutarını maaş bütçesine (`back` ise geri) kaydırır; haftalık karşılığı 52'ye bölünür. */
+  shiftBudget: { args: { amount: number; back: boolean }; result: null };
   startProject: { args: { kind: number }; result: null };
   setTraining: { args: { intensity: number; focus: number }; result: null };
   setPlayerFocus: { args: { playerId: number; focus: number }; result: null };

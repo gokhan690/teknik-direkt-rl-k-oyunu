@@ -220,6 +220,8 @@ function lineup(club: Club, squad: readonly Player[], ok: (p: Player) => boolean
 /** Kullanıcının sıradaki iki maçı (oynanmamış, tarih sırasıyla). */
 function nextTwo(state: GameState): [Fixture | undefined, Fixture | undefined] {
   const id = state.user.clubId;
+  // Sırada hazırlık maçı varken iki resmî maçlık hesap yapılmaz (arada oynanacak maçı görmezdi).
+  if (state.friendlies.some((f) => !f.played && (f.home === id || f.away === id))) return [undefined, undefined];
   let first: Fixture | undefined;
   for (const f of state.fixtures) {
     if (f.played || (f.home !== id && f.away !== id)) continue;

@@ -18,8 +18,9 @@ import { ownerKind } from '../finance/owner';
 import { P } from '../model/attrs';
 import type { Club, Competition, Nation, Player, SquadRole } from '../model/state';
 import { createPlayer, type PlayerSpec } from '../player/generate';
+import { namedJoinDay, rolledJoinDay } from './joinDay';
 import { ovrToCa } from '../player/scale';
-import { groupOf } from '../player/groups';
+import { groupOf, isYouthRoleAge } from '../player/groups';
 import { marketValue, roundMoney, splitDemand, wageAge, wageDemand } from '../player/value';
 import { anchorWage, slotOfIncome, softBeat, startFloor } from '../transfer/wages';
 import { pickFormation } from '../tactics/formations';
@@ -30,8 +31,8 @@ import { dealAmount, dealCost, dealSteps } from './dealCost';
 import { playerDataOf } from './packData';
 import { withProvenance } from './provenance';
 import { applyLocalSquads } from './localRoster';
-import { applyStartLoans, startLoanActive, startRoster, type StartRoster } from './startRoster';
-import { createNamedPlayer, namedBirth, namedPosition, packSeed, packStartCa } from './packPlayer';
+import { applyStartLoans, isoDay, startLoanActive, startRoster, type StartRoster } from './startRoster';
+import { createNamedPlayer, namedBirth, namedPosition, packSeed, packStartCa, stream as playerStream } from './packPlayer';
 
 export interface World {
   nations: Nation[];
@@ -269,14 +270,14 @@ export function pickNamed(listed: readonly PackSquadPlayer[], size: number, keys
   return named.filter((e) => chosen.has(e));
 }
 
-/** Kadro yuvasının kademesi (0 ilk 11, 1 rotasyon, 2 genç) ve sözleşme rolü. */
+/** Kadro yuvasının kademesi (0 ilk 11, 1 rotasyon, 2 kadronun sonu) ve sözleşme rolü ("Genç" yalnız gerçekten genç oyuncuya). */
 function slotTier(i: number): number {
   return i < 11 ? 0 : i < 20 ? 1 : 2;
 }
 
-function slotRole(i: number): SquadRole {
+function slotRole(i: number, age: number): SquadRole {
   const tier = slotTier(i);
-  return tier === 2 ? 4 : tier === 1 ? (i < 15 ? 2 : 3) : i < 3 ? 0 : 1;
+  return tier === 2 ? (isYouthRoleAge(age) ? 4 : 3) : tier === 1 ? (i < 15 ? 2 : 3) : i < 3 ? 0 : 1;
 }
 
 /** Üretilen (dolgu) oyuncunun yuvasına göre tohumsuz, kaba haftalık ücret beklentisi: kademe düzeyi, 25 yaş. */
@@ -371,7 +372,6 @@ function generateSquad(
     const entry = slot.named && !standIn.has(slot.named) ? slot.named : null;
     const rank = !entry && benchFill ? Math.max(i, 11) : i;
     const tier = slotTier(rank);
-    const role = slotRole(rank);
     // Tohumlu çekilişler her yuvada yapılır (adlı yuvada kullanılmaz): bir yuvaya ad gelmesi öteki dolguları kaydırmaz.
     let age: number;
     if (tier === 2) age = rng.int(17, 21);
@@ -399,6 +399,7 @@ function generateSquad(
       player.clubId = club.id;
       // Yerel kalibrasyon (yalnız yeni oyun, katman varsa): ücret ve değer kalibre CA'dan türesin diye sözleşmeden önce.
       if (roster?.calibration) calibratePlayer(player, keys!.get(entry)!, roster.calibration, today);
+      const role = slotRole(rank, ageOn(player.birth, today));
       const split = splitDemand(wageDemand(player, today) * pay * made.wageNoise, role, groupOf(player));
       player.contract = {
         wage: split.wage, start: today, end: fromYmd(year + made.years, 6, 30), role, clause: null, signing: 0,
@@ -430,6 +431,7 @@ function generateSquad(
         if (d.option !== undefined) c.option = d.option;
       }
       if (roster && startLoanActive(entry.loan, asOf, today)) roster.loans.push({ player: player.id, loan: entry.loan! });
+      player.joined = joinDayOf(nation, club, entry, keys!.get(entry)!, player, today);
       isNamed.add(player.id);
       players.push(player);
       continue;
@@ -443,11 +445,13 @@ function generateSquad(
     const player = createPlayer(rng, spec);
     const years = age >= 32 ? rng.int(1, 2) : age <= 21 ? rng.int(2, 4) : rng.int(1, 4);
     player.clubId = club.id;
+    const role = slotRole(rank, age);
     const split = splitDemand(wageDemand(player, today) * pay * rng.range(0.9, 1.15), role, groupOf(player));
     player.contract = {
       wage: split.wage, start: today, end: fromYmd(year + years, 6, 30), role, clause: null, signing: 0,
       appFee: split.appFee, goalBonus: split.goalBonus, steps: [], wageSeason: year, agentBp: 0, option: 0, disclosed: false, relCut: 0,
     };
+    player.joined = rolledJoinDay(rng.fork('katilim'), player.birth, player.contract.end, today);
     nominalFill += nominalWage(base + W.tierOffset[tier]!, pay, role, today, year);
     players.push(player);
   }
@@ -511,6 +515,14 @@ function generateSquad(
   // Piyasa değeri sözleşmenin son hâliyle hesaplanır.
   for (const player of players) player.value = marketValue(player, today);
   return players;
+}
+
+/** Adlı oyuncunun başlangıçtaki kulübüne katılım günü (`joinDay.ts`); çekiliş oyuncunun kalıcı akışından (kariyer tohumu karışmaz). */
+function joinDayOf(nation: PackNation, club: Club, entry: PackSquadPlayer, key: string, player: Player, today: Day): Day {
+  const team = nation.leagues.flatMap((l) => l.teams ?? []).find((t) => t.name === club.name) ?? nation.light?.teams.find((t) => t.name === club.name);
+  const home = team?.players?.includes(entry) === true;
+  const loan = startLoanActive(entry.loan, isoDay(today), today) ? entry.loan!.date : undefined;
+  return namedJoinDay(playerStream(key, 'katilim'), entry, club.name, home, player.birth, player.contract?.end ?? null, today, loan);
 }
 
 /** Sıradaki yuvalarda bekleyen yabancı adlı oyuncular: üretilen yabancılar onların kontenjanını yemez. */
@@ -628,6 +640,8 @@ function generateNation(
           balance: roundMoney(income * F.startBalanceShare),
           transferBudget: roundMoney(Math.max(0, income * F.transferBudgetShare - longDebtLoad(longDebt, income))),
           wageBudget: 0,
+          wageShift: 0,
+          shiftCovered: 0,
           ledger: emptyLedger(),
           prev: emptyLedger(),
           ledgerFrom: 0,
@@ -870,7 +884,7 @@ function placeReserve(pack: DataPack, world: World, roster: StartRoster, startDa
       if (roster.calibration) calibratePlayer(player, keys.get(entry)!, roster.calibration, startDay);
       player.clubId = club.id;
       player.sharp = 50;
-      const role = slotRole(W.squadSize);
+      const role = slotRole(W.squadSize, ageOn(player.birth, startDay));
       const split = splitDemand(wageDemand(player, startDay) * pay * made.wageNoise * (W.reserveWagePct / 100), role, groupOf(player));
       const scale = split.wage > top ? top / split.wage : 1;
       player.contract = {
@@ -898,6 +912,7 @@ function placeReserve(pack: DataPack, world: World, roster: StartRoster, startDa
         if (d.agentPct !== undefined) c.agentBp = Math.round(d.agentPct * 100);
         if (d.option !== undefined) c.option = d.option;
       }
+      player.joined = joinDayOf(nation, club, entry, keys.get(entry)!, player, startDay);
       player.data = withProvenance(pack, entry, playerDataOf(pack, entry, roster.asOf, year));
       player.value = marketValue(player, startDay);
       placed.push(player);
@@ -953,6 +968,7 @@ function placeYouth(pack: DataPack, world: World, roster: StartRoster, startDay:
       player.clubId = club.id;
       player.contract = null;
       player.sharp = 50;
+      player.joined = joinDayOf(nation, club, entry, keys.get(entry)!, player, startDay);
       player.data = withProvenance(pack, entry, playerDataOf(pack, entry, roster.asOf, year));
       club.u19.push(player);
     }

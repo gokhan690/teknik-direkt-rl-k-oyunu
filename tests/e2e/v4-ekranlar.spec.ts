@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { closeDecision } from './karar';
+import { closeDecision, openPending } from './karar';
 
 /** V4 D11 ekranları: futbolcu karşılaştırması ve maç sonu analizi, normal kullanıcı yolundan (360×740). */
 
@@ -38,8 +38,7 @@ async function toFirstMatch(page: Page): Promise<void> {
     if (id === 'match-start') return;
     const label = ((await button.textContent()) ?? '').trim();
     if (label !== 'Devam et') {
-      await button.click();
-      await expect(page).toHaveURL(/\/game\/(match|season)/);
+      await openPending(page);
       continue;
     }
     const before = await page.getByTestId('today').textContent();

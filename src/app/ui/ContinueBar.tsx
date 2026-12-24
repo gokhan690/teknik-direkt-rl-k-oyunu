@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { formatDate } from '../i18n/format';
 import { gameStore, useGame } from '../store';
 import { useUi } from '../store/ui';
-import { PlayIcon } from './icons';
+import { PauseIcon, PlayIcon } from './icons';
 import { DecisionSheet } from './OfferDecision';
 
 /** Bugün gelen, yanıt bekleyen teklifler (durma nedeni bunlar mı diye bakılır). */
@@ -118,7 +118,7 @@ export function ContinueBar() {
         data-testid={testId}
         className="inline-flex h-12 max-w-[55%] min-w-36 shrink-0 items-center justify-center gap-2 rounded-xl border border-white/30 bg-cta px-3 text-base font-semibold text-on-cta transition-colors active:bg-cta-strong disabled:opacity-60"
       >
-        <PlayIcon className="size-5 shrink-0" />
+        {primary?.icon === 'pause' ? <PauseIcon className="size-5 shrink-0" /> : <PlayIcon className="size-5 shrink-0" />}
         <span className="line-clamp-2 min-w-0 text-left leading-tight">{busy ? t('common.working') : label}</span>
       </button>
       {deciding !== null && <DecisionSheet first={deciding} onClose={closeDecision} />}

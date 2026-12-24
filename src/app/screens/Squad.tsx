@@ -30,9 +30,11 @@ interface SquadFilters {
   sort: Sort;
   pos: PositionPick;
   onlyFit: boolean;
+  /** Yalnız yabancı sayılan oyuncular (yabancı sınırında yer açmak için; oyuncu ekranındaki "Yer aç" bunu açar). */
+  onlyForeign: boolean;
 }
 
-const NO_FILTERS: SquadFilters = { sort: 'lineup', pos: ANY_POSITION, onlyFit: false };
+export const NO_FILTERS: SquadFilters = { sort: 'lineup', pos: ANY_POSITION, onlyFit: false, onlyForeign: false };
 
 function sortRows(rows: PlayerRow[], sort: Sort): PlayerRow[] {
   if (sort === 'lineup') return rows;
@@ -67,7 +69,7 @@ export function Squad() {
   const expiring = useQuery('expiring', {}, tab === 'players');
   const [columns, setColumns] = useKept<ColumnSet>('squad/columns', 'general');
   const [filters, setFilters] = useKept('squad/filters', NO_FILTERS);
-  const { sort, pos, onlyFit } = filters;
+  const { sort, pos, onlyFit, onlyForeign } = filters;
   const [filterOpen, setFilterOpen] = useState(false);
   const cmd = useGame((s) => s.cmd);
   const [reserveOpen, setReserveOpen] = useState<number | null>(null);
@@ -75,7 +77,7 @@ export function Squad() {
   // Süzgeç ve sıralama ekrandaki iki listeye birden uygulanır: A takım ve altındaki rezerv.
   const { rows, reserve, more } = useMemo(() => {
     if (!squad) return { rows: [], reserve: [], more: 0 };
-    const pick = (list: PlayerRow[], by: PositionPick) => list.filter((p) => fitsPositions(p, by) && (!onlyFit || (p.injury === null && p.susp === 0)));
+    const pick = (list: PlayerRow[], by: PositionPick) => list.filter((p) => fitsPositions(p, by) && (!onlyFit || (p.injury === null && p.susp === 0)) && (!onlyForeign || p.nation !== squad.nation));
     const main = pick(squad.players, pos);
     const second = pick(squad.reserveList, pos);
     const wide: PositionPick = { ...pos, playable: true };
@@ -84,12 +86,13 @@ export function Squad() {
       reserve: sortRows(second, sort),
       more: pick(squad.players, wide).length + pick(squad.reserveList, wide).length - main.length - second.length,
     };
-  }, [squad, sort, pos, onlyFit]);
+  }, [squad, sort, pos, onlyFit, onlyForeign]);
 
-  const active = [sort !== 'lineup', pos.positions.length > 0, onlyFit].filter(Boolean).length;
+  const active = [sort !== 'lineup', pos.positions.length > 0, onlyFit, onlyForeign].filter(Boolean).length;
   const parts = [
     sort !== 'lineup' && t('posFilter.sortOf', { sort: t(`squad.sort.${sort}`) }),
     onlyFit && t('squad.onlyFit'),
+    onlyForeign && t('squad.onlyForeign'),
     catalog && positionText(t, catalog, pos),
   ].filter((part) => typeof part === 'string');
 
@@ -115,7 +118,7 @@ export function Squad() {
         <>
           <div className="flex items-center gap-2 px-3 pt-3">
             <p className="min-w-0 flex-1 text-[12px] leading-snug text-muted" data-testid="squad-summary">
-              {t('squad.summary', {
+              {t(pos.positions.length > 0 || onlyFit || onlyForeign ? 'squad.summaryFiltered' : 'squad.summary', {
                 count: rows.length,
                 total: squad.players.length,
                 bill: formatMoney(t, squad.wageBill),
@@ -184,6 +187,7 @@ export function Squad() {
           <Sheet open={reserveOpen !== null} title={t('squad.reserveTitle', { count: reserve.length })} onClose={() => setReserveOpen(null)}>
             <div className="flex flex-col gap-3 pb-2" data-testid="reserve-sheet">
               <p className="text-[14px]">{squad.reserveList.find((p) => p.id === reserveOpen)?.first} {squad.reserveList.find((p) => p.id === reserveOpen)?.last}</p>
+              <p className="text-[13px] leading-snug text-muted" data-testid="reserve-no-deal">{t('squad.reserveNoDeal')}</p>
               <Button
                 variant="primary"
                 block
@@ -229,6 +233,9 @@ export function Squad() {
               <PositionFilter catalog={catalog} value={pos} onChange={(next) => setFilters({ ...filters, pos: next })} />
               <CheckRow checked={onlyFit} onChange={(next) => setFilters({ ...filters, onlyFit: next })} testId="only-fit">
                 {t('squad.onlyFit')}
+              </CheckRow>
+              <CheckRow checked={onlyForeign} onChange={(next) => setFilters({ ...filters, onlyForeign: next })} testId="only-foreign">
+                {t('squad.onlyForeign')}
               </CheckRow>
               <div className="flex gap-2">
                 <Button className="h-12 shrink-0 text-[15px]" disabled={active === 0} onClick={() => setFilters(NO_FILTERS)} data-testid="filter-clear">

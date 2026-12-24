@@ -102,6 +102,8 @@ export interface PlayerRow {
   /** Sözleşmenin bittiği yıl (yoksa 0). */
   contractYear: number;
   listed: boolean;
+  /** Kullanıcının "satılık değil" işareti (yalnız kendi oyuncusunda). */
+  keep: boolean;
   forLoan: boolean;
   /** Bu kulüpte kiralık mı. */
   onLoan: boolean;
@@ -172,6 +174,7 @@ export function playerRow(state: GameState, p: Player): PlayerRow {
     wage: p.contract?.wage ?? 0,
     contractYear: p.contract ? toYmd(p.contract.end).year : 0,
     listed: p.listed,
+    keep: p.keep === true,
     forLoan: p.forLoan,
     onLoan: p.loan !== null,
     club: club ? clubRef(club) : null,

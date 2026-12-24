@@ -219,11 +219,13 @@ function trainedLevel(state: GameState, p: Player, clubId: ClubId): number {
   let inNation = 0;
   // Bilinen dönem: ilk işlemden (işlem yoksa kulübe katılma gününden) bugüne.
   const deals = p.deals;
-  const known = deals.length > 0 ? deals[0]!.day : p.joined;
+  // Başlangıç kadrosunun geçmişe yayılan katılım günü (`world/joinDay.ts`) burada kullanılmaz: kariyer öncesi bilinmeyen dönemdir.
+  const joined = Math.max(p.joined, state.meta.startDay);
+  const known = deals.length > 0 ? deals[0]!.day : joined;
   const origin = deals.length > 0 ? deals[0]!.from : p.clubId;
   const last = state.today + 1;
   if (deals.length === 0) {
-    const days = Math.max(0, Math.min(last, end) - Math.max(p.joined, start));
+    const days = Math.max(0, Math.min(last, end) - Math.max(joined, start));
     const at = p.clubId;
     if (days > 0 && at !== null) {
       if (at === clubId) atClub += days;

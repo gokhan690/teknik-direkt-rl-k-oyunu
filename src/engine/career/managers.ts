@@ -6,9 +6,12 @@
 
 import { BALANCE as BALANCE_i } from '../balance';
 import { clamp as clamp_i } from '../core/detMath';
-import { ageOn as ageOn_i, fromYmd as fromYmd_i } from '../core/gameDate';
+import { ageOn as ageOn_i, fromYmd as fromYmd_i, toYmd as toYmd_i } from '../core/gameDate';
 import { deriveRng as deriveRng_i, type Rng } from '../core/rng';
-import { BOARD_NOTE as BOARD_NOTE_i, budgetResult as budgetResult_i, europeResult as europeResult_i, logBoard as logBoard_i } from './board';
+import {
+  BOARD_NOTE as BOARD_NOTE_i, budgetResult as budgetResult_i, cupUpsets as cupUpsets_i, dangerZone as dangerZone_i, europeResult as europeResult_i,
+  leagueMonthDelta as leagueMonthDelta_i, leagueSeasonDelta as leagueSeasonDelta_i, logBoard as logBoard_i, seasonZone as seasonZone_i, zoneOf as zoneOf_i,
+} from './board';
 import { coachStyle as coachStyle_i, coachTraits as coachTraits_i } from './coach';
 import type { Club, GameState, Manager } from '../model/state';
 import { addInboxItem as addInboxItem_i } from '../sim/inbox';
@@ -27,11 +30,18 @@ const BALANCE = BALANCE_i;
 const clamp = clamp_i;
 const ageOn = ageOn_i;
 const fromYmd = fromYmd_i;
+const toYmd = toYmd_i;
 const deriveRng = deriveRng_i;
 const BOARD_NOTE = BOARD_NOTE_i;
 const budgetResult = budgetResult_i;
 const europeResult = europeResult_i;
 const logBoard = logBoard_i;
+const cupUpsets = cupUpsets_i;
+const dangerZone = dangerZone_i;
+const leagueMonthDelta = leagueMonthDelta_i;
+const leagueSeasonDelta = leagueSeasonDelta_i;
+const seasonZone = seasonZone_i;
+const zoneOf = zoneOf_i;
 const coachStyle = coachStyle_i;
 const coachTraits = coachTraits_i;
 const addInboxItem = addInboxItem_i;
@@ -192,13 +202,17 @@ export function ensureManagers(state: GameState, rng: Rng): void {
   topUpPool(state, rng);
 }
 
-/** Sezon başı: her ligde itibar sırası beklenen lig sırasıdır; güven ortalamaya doğru çekilir. */
+/**
+ * Sezon başı: her ligde itibar sırası beklenen lig sırasıdır; en zayıf kulüplerden de tehlike bölgesinin (düşme hattı ya da son üç
+ * sıra) üstünde bitirmeleri beklenir: hiçbir kulübün hedefi sonuncu olmak değildir. Güven ortalamaya doğru çekilir.
+ */
 export function setTargets(state: GameState): void {
   for (const comp of state.comps) {
     const ranked = [...comp.clubs].sort((a, b) => state.clubs[b]!.rep - state.clubs[a]!.rep || a - b);
+    const line = Math.max(1, ranked.length - dangerZone(state, comp).size);
     ranked.forEach((id, index) => {
       const board = state.clubs[id]!.board;
-      board.target = index + 1;
+      board.target = Math.min(index + 1, line);
       board.confidence = Math.round(50 + (board.confidence - 50) * 0.6);
       board.warned = false;
       // Sezon başında tanınan maaş bütçesi: sezon sonunda bütçe buna göre değerlendirilir.
@@ -226,44 +240,95 @@ function fireUser(state: GameState, club: Club): void {
   addNews(state, 'news.sacked', { club: club.name, manager: state.meta.managerName }, { t: 'club', id: club.id });
 }
 
+/** Kulüplerin son `days` günde oynadığı lig maçı sayısı (bugünün maçları henüz oynanmamıştır). */
+function recentGames(state: GameState, days: number): Map<number, number> {
+  const out = new Map<number, number>();
+  for (const f of state.fixtures) {
+    if (!f.played || f.comp < 0 || f.day < state.today - days || f.day >= state.today) continue;
+    for (const id of [f.home, f.away]) out.set(id, (out.get(id) ?? 0) + 1);
+  }
+  return out;
+}
+
+/** Sezon bitti, yenisi başlamadı: biten sezonun hesabı sezon sonunda görüldü, aynı tablo ikinci kez tartılmaz. */
+function seasonClosed(state: GameState): boolean {
+  const last = state.archive[state.archive.length - 1];
+  return last !== undefined && last.season === state.season;
+}
+
+/**
+ * Sezonun ilk lig değerlendirmesi: kulübün `minGames`. lig maçını izleyen hafta başında (ay başı beklenmez; Ağustos'ta başlayan ligde
+ * ay başı 3. ya da 7. maça denk gelir). Kural aylık notla aynıdır; ardından gelen `firstGap` gün içindeki ay başı değerlendirmesi atlanır.
+ */
+export function boardFirst(state: GameState): boolean {
+  if (seasonClosed(state)) return false;
+  let attention = false;
+  const recent = recentGames(state, 7);
+  for (const club of state.clubs) {
+    if (club.board.target === 0) continue;
+    const { pos, played } = positionOf(state, club);
+    if (pos === 0 || played < B.minGames || played - (recent.get(club.id) ?? 0) >= B.minGames) continue;
+    if (reviewLeague(state, club, pos, played)) attention = true;
+  }
+  return attention;
+}
+
 /**
  * Aylık güven güncellemesi ve gereğinde kovulma. Kullanıcının dikkatini gerektiren bir şey olduysa (uyarı,
  * kovulma) true döner.
  */
 export function boardMonth(state: GameState): boolean {
   let attention = false;
-  // Sezon bitti, yenisi başlamadı: biten sezonun hesabı sezon sonunda görüldü, aynı tablo ikinci kez tartılmaz.
-  const last = state.archive[state.archive.length - 1];
-  if (last && last.season === state.season) return false;
+  if (seasonClosed(state)) return false;
+  // Geçen ay başından bu yana biten erken kupa turlarının sürprizleri (alt lig takımına elenmek, üst lig takımını elemek).
+  const { year, month } = toYmd(state.today);
+  const recent = recentGames(state, B.firstGap);
+  const upsets = cupUpsets(state, month === 1 ? fromYmd(year - 1, 12, 1) : fromYmd(year, month - 1, 1), (id) => sinceOf(state, state.clubs[id]!));
   for (const club of state.clubs) {
     const board = club.board;
     if (board.target === 0) continue;
-    const { pos, played } = positionOf(state, club);
-    if (pos === 0 || played < B.minGames) continue;
-    const diff = board.target - pos;
-    // Hedefte ya da en çok iki sıra üstünde küçük artı; bir-iki sıra altında değişim yok (beta: önceden altı da +1 alıyordu ve
-    // hedefin altında geçen sezonun aylık artıları sezon sonu cezasını silebiliyordu).
-    const delta = diff >= 0 && diff <= 2 ? 1 : diff < 0 && diff >= -2 ? 0 : clamp(Math.round(diff * B.perPlace), -B.maxDrop, B.maxGain);
-    board.confidence = clamp(board.confidence + delta, 0, 100);
     const isUser = club.id === state.user.clubId;
-    if (isUser && !state.user.fired) logBoard(state, club, BOARD_NOTE.leagueMonth, delta, board.target, pos);
-    const since = isUser ? state.user.since : managerOf(state, club)?.since ?? state.today;
-    const settled = state.today - since >= B.grace;
-    if (isUser) {
-      if (state.user.fired) continue;
-      if (board.confidence < B.fireAt && settled) {
-        fireUser(state, club);
-        attention = true;
-      } else if (board.confidence < B.warnAt && !board.warned) {
-        board.warned = true;
-        addInboxItem(state, 'inbox.boardWarning', { target: board.target, pos }, { t: 'board', id: 0 });
-        attention = true;
-      }
-    } else if (club.manager !== null && board.confidence < B.fireAt && settled) {
-      sack(state, club);
+    const upset = upsets.get(club.id) ?? 0;
+    const shock = upset < 0 ? B.cupShock : upset > 0 ? B.cupFeat : 0;
+    if (shock !== 0 && isUser && !state.user.fired) logBoard(state, club, BOARD_NOTE.cupUpset, shock, upset < 0 ? 0 : 1);
+    const { pos, played } = positionOf(state, club);
+    // İlk değerlendirmesini henüz almamış ya da yeni almış kulüpte (`boardFirst`) yalnız kupa yazılır.
+    if (pos === 0 || played - (recent.get(club.id) ?? 0) < B.minGames) {
+      board.confidence = clamp(board.confidence + shock, 0, 100);
+      continue;
     }
+    if (reviewLeague(state, club, pos, played, shock)) attention = true;
   }
   return attention;
+}
+
+/** Menajerin (kullanıcının ya da YZ'nin) kulüpteki görevine başladığı gün. */
+function sinceOf(state: GameState, club: Club): number {
+  return club.id === state.user.clubId ? state.user.since : managerOf(state, club)?.since ?? state.today;
+}
+
+/** Bir kulübün lig sırasını değerlendirir: güven notu, uyarı ve kovulma. Kullanıcının dikkatini gerektiriyorsa true döner. */
+function reviewLeague(state: GameState, club: Club, pos: number, played: number, shock = 0): boolean {
+  const board = club.board;
+  const isUser = club.id === state.user.clubId;
+  const zone = zoneOf(state, state.comps[club.comp]!, pos);
+  const delta = leagueMonthDelta(board.target, pos, zone, played);
+  board.confidence = clamp(board.confidence + shock + delta, 0, 100);
+  if (isUser && !state.user.fired) logBoard(state, club, BOARD_NOTE.leagueMonth, delta, board.target, pos, zone);
+  const settled = state.today - sinceOf(state, club) >= B.grace;
+  if (isUser) {
+    if (state.user.fired) return false;
+    if (board.confidence < B.fireAt && settled) {
+      fireUser(state, club);
+      return true;
+    }
+    if (board.confidence < B.warnAt && !board.warned) {
+      board.warned = true;
+      addInboxItem(state, 'inbox.boardWarning', { target: board.target, pos }, { t: 'board', id: 0 });
+      return true;
+    }
+  } else if (club.manager !== null && board.confidence < B.fireAt && settled) sack(state, club);
+  return false;
 }
 
 /** Performansın karşılığı olan itibar: beklentinin her basamak üstü/altı kulüp itibarının %2'si. */
@@ -287,7 +352,8 @@ export function boardSeasonEnd(state: GameState): boolean {
     if (pos === 0) continue;
     const isUser = club.id === state.user.clubId;
     // Lig, kupa, kıta kupası ve bütçe ayrı ayrı değerlendirilir; güvene toplamı işlenir.
-    const league = clamp(Math.round((board.target - pos) * B.seasonPerPlace), -B.seasonMax, B.seasonMax);
+    const zone = seasonZone(state, state.comps[club.comp]!, club.id, pos);
+    const league = leagueSeasonDelta(board.target, pos, zone);
     const cup = winners.has(club.id) ? B.cupBonus : 0;
     const europe = europeResult(state, club);
     const budget = isUser && !state.user.fired ? budgetResult(state, club) : null;
@@ -298,12 +364,12 @@ export function boardSeasonEnd(state: GameState): boolean {
       const user = state.user;
       user.rep = clamp(Math.round(user.rep + (earned - user.rep) * B.repDrift), 1, 10000);
       if (!user.fired) {
-        logBoard(state, club, BOARD_NOTE.leagueSeason, league, board.target, pos);
+        logBoard(state, club, BOARD_NOTE.leagueSeason, league, board.target, pos, zone);
         if (europe) logBoard(state, club, BOARD_NOTE.europe, europe.delta, europe.goalStage, europe.reachedStage, europe.startKind * 10 + europe.finalKind);
         if (cup !== 0) logBoard(state, club, BOARD_NOTE.cup, cup, winners.get(club.id)!);
         if (budget) logBoard(state, club, BOARD_NOTE.budget, budget.delta, budget.status, budget.pct);
         addInboxItem(state, 'inbox.boardReview', {
-          target: board.target, pos, league, cupBonus: cup, euro: europe ? 1 : 0, europe: europe ? europe.delta : 0,
+          target: board.target, pos, zone, league, cupBonus: cup, euro: europe ? 1 : 0, europe: europe ? europe.delta : 0,
           euroCup: europe ? europe.startKind : -1, goal: europe ? europe.goalStage : 0, reached: europe ? europe.reachedStage : 0,
           endCup: europe ? europe.finalKind : -1, budget: budget ? budget.delta : 0, status: budget ? budget.status : -1,
           pct: budget ? budget.pct : 0, total: delta, confidence: board.confidence,

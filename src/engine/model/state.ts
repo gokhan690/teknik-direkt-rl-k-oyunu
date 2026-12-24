@@ -393,6 +393,11 @@ export interface Player {
   listed: boolean;
   /** Kiralık listesinde mi. */
   forLoan: boolean;
+  /**
+   * Şema 20: kullanıcı oyuncusuna "satılık değil" dedi (yalnız değerinin belirgin üstünde bonservis teklifi gelir). Satış listesiyle birlikte
+   * olmaz; işaret yoksa alan yoktur.
+   */
+  keep?: boolean;
   loan: Loan | null;
   pre: PreContract | null;
   /** Bireysel antrenman odağı: 0 yok, 1 teknik, 2 zihinsel, 3 fiziksel. */
@@ -575,6 +580,10 @@ export interface ClubFinance {
   transferBudget: Money;
   /** Haftalık maaş bütçesi. */
   wageBudget: Money;
+  /** Bu sezon transfer bütçesinden maaş bütçesine kaydırılmış haftalık tutar (`wageBudget`'ın içindedir; bkz. `finance/budgetShift.ts`). */
+  wageShift: Money;
+  /** `wageShift`'in, kaydırma anında zaten var olan maaş bütçesi aşımını kapatan kısmı: yönetimin sezon sonu ölçüsünde sayılmaz. */
+  shiftCovered: Money;
   /** Bu sezonun kalemleri. */
   ledger: Ledger;
   /** Geçen sezonun kalemleri. */
@@ -804,8 +813,9 @@ export const MAX_BOARD_NOTES = 30;
 
 /**
  * Yönetimin güven değişimi gerekçesi. `kind`: 0 aylık lig değerlendirmesi, 1 sezon sonu lig, 2 sezon sonu kıta
- * kupası, 3 kupa şampiyonluğu, 4 sezon sonu bütçe, 5 basın açıklaması, 6 basında verilen söz, 7 maç önü iddiası.
- * `a`/`b`/`c` türe göre: lig (hedef sıra, gerçek sıra, 0), kıta kupası (beklenen aşama kodu, ulaşılan aşama kodu,
+ * kupası, 3 kupa şampiyonluğu, 4 sezon sonu bütçe, 5 basın açıklaması, 6 basında verilen söz, 7 maç önü iddiası,
+ * 8 ulusal kupada erken tur sürprizi (a: 0 alt ligden takıma elenildi, 1 üst ligden takım elendi).
+ * `a`/`b`/`c` türe göre: lig (hedef sıra, gerçek sıra, tehlike kodu `ZONE`), kıta kupası (beklenen aşama kodu, ulaşılan aşama kodu,
  * başlanan kupa türü × 10 + bitirilen kupa türü), kupa (kupa türü, 0, 0), bütçe (durum kodu, yüzde, 0), basın
  * (0, 0, 0), söz (1 tutuldu / 2 tutulmadı, 0, 0), iddia (1 kazanıldı / 0, 0, 0). Aşama kodları `cup.ts` tur
  * kodlarıdır; kupayı kazanmak `STAGE_WINNER`.
@@ -1136,8 +1146,13 @@ export interface Offer {
   rivals: RivalBid[];
   day: Day;
   status: OfferStatus;
-  /** V4: satıcının yanıt anındaki açılış talebi (gizli kabul sınırı değil); yanıt yoksa alan yok. */
+  /**
+   * V4: satıcının açılış talebi (gizli kabul sınırı değil): kullanıcının bonservis teklifinde teklif anında yazılır ve o teklif için
+   * verilmiş fiyat sözüdür (`transfer/pricing.ts quotedAsk`); yanıtta güncellenir.
+   */
   ask?: Money;
+  /** `ask` verildiğinde belgelenmiş talip sayısı: söz, yalnız sonradan çıkan talipler kadar yükselebilir. */
+  bids?: number;
   /** V4: satıcının yanıt gerekçeleri (`PRICE_REASONS` indeksleri, transfer/pricing.ts). */
   why?: number[];
   /**
@@ -1716,6 +1731,11 @@ export interface GameState {
   comps: Competition[];
   /** Bu sezonun maçları; güne, sonra kimliğe göre sıralı. */
   fixtures: Fixture[];
+  /**
+   * Bu sezonun hazırlık maçları (şema 20), güne göre sıralı; resmî fikstürden ayrı durur (bkz. `model/friendly.ts`). Kimlik
+   * `FRIENDLY_ID` + sıra, `comp` ve `cup` -1, `round` hazırlık turu. Sezon başında kurulur; eski kayıtta sonraki sezona dek boştur.
+   */
+  friendlies: Fixture[];
   transfers: TransferState;
   user: UserState;
   pending: Pending | null;

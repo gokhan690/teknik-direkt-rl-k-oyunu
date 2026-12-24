@@ -6,6 +6,7 @@
 import { SCOPE_COUNT } from '../player/stats';
 import { intlNationCount } from '../world/pack';
 import { ATTR_COUNT, HIDDEN_COUNT } from './attrs';
+import { FRIENDLY_ID, fixtureById, isFriendly } from './friendly';
 import { HABIT_COUNT, HABIT_MAX, habitsConflict } from './habits';
 import { EXTERNAL_OWNER, MAX_BOARD_NOTES, type GameState, type Player } from './state';
 
@@ -44,7 +45,7 @@ export function stateProblems(state: GameState, limit = 20): string[] {
       seen.add(id);
     }
     const fin = club.fin;
-    if (fin.debt < 0 || !Number.isInteger(fin.longDebt) || fin.longDebt < 0 || fin.seasonTickets < 0 || fin.seasonTickets > club.stadium || fin.ledger.length !== fin.prev.length) add(`kulüp ${i}: finans`);
+    if (fin.debt < 0 || !Number.isInteger(fin.longDebt) || fin.longDebt < 0 || !Number.isInteger(fin.wageShift) || fin.wageShift < 0 || !Number.isInteger(fin.shiftCovered) || fin.shiftCovered < 0 || fin.shiftCovered > fin.wageShift || fin.seasonTickets < 0 || fin.seasonTickets > club.stadium || fin.ledger.length !== fin.prev.length) add(`kulüp ${i}: finans`);
     if (fin.ticket < 0 || fin.ticket > 4 || fin.sponsor.amount < 0) add(`kulüp ${i}: bilet/sponsor`);
     if (club.training < 1 || club.training > 10 || club.youth < 1 || club.youth > 10 || club.projects.length > 3) add(`kulüp ${i}: tesis`);
     const r = club.regime;
@@ -126,6 +127,13 @@ export function stateProblems(state: GameState, limit = 20): string[] {
       else if (!undrawn && (!cup.clubs.includes(f.home) || !cup.clubs.includes(f.away))) add(`kupa fikstürü ${i}: katılımcı değil`);
     }
   });
+  let friendlyDay = 0;
+  state.friendlies.forEach((f, i) => {
+    if (f.id !== FRIENDLY_ID + i || !isFriendly(f)) add(`hazırlık maçı kimliği: ${f.id}`);
+    if (f.day < friendlyDay) add(`hazırlık maçı sırası: ${i}`);
+    friendlyDay = f.day;
+    if (!state.clubs[f.home] || !state.clubs[f.away] || f.home === f.away) add(`hazırlık maçı ${i}: başvuru`);
+  });
   const seats = new Set<number>();
   for (const m of state.managers) {
     if (m.id >= state.nextManagerId) add(`menajer kimliği: ${m.id}`);
@@ -174,6 +182,8 @@ export function stateProblems(state: GameState, limit = 20): string[] {
   for (const c of state.clubs) for (const p of [...c.u19, ...c.reserve]) if (!shapeOk(p)) add(`genç ${p.id}: özellik/kilo/alışkanlık`);
   for (const p of state.players) if (p.caps < 0 || p.intGoals < 0) add(`oyuncu ${p.id}: milli sayaç`);
   for (const p of state.players) if (!(p.away >= 0)) add(`oyuncu ${p.id}: milli izin`);
+  // Şema 20: "satılık değil" işareti yalnız doğru değeriyle durur, satış listesiyle birlikte olmaz.
+  for (const p of state.players) if (p.keep !== undefined && ((p.keep as unknown) !== true || p.listed)) add(`oyuncu ${p.id}: satılık değil işareti`);
   // Kart kuralları her yarışmanın (lig / kupa) o sezonki kuralıdır: eksik ya da bozuk olamaz.
   const badCards = (c: { redBan: number[]; wipeAfterTies: number } | undefined): boolean =>
     !c || c.redBan.length !== 2 || c.redBan.some((n) => !Number.isInteger(n) || n < 1) || !(c.wipeAfterTies >= 0);
@@ -197,7 +207,7 @@ export function stateProblems(state: GameState, limit = 20): string[] {
   for (const job of state.jobs) if (!state.clubs[job.club] || state.clubs[job.club]!.manager !== null) add(`iş ilanı: ${job.club}`);
   for (const id of state.user.offers) if (!state.clubs[id]) add(`iş teklifi: ${id}`);
   if (!state.clubs[state.user.clubId]) add('kullanıcı kulübü');
-  if (state.pending?.kind === 'match' && !state.fixtures[state.pending.fixture]) add('bekleyen maç');
+  if (state.pending?.kind === 'match' && !fixtureById(state, state.pending.fixture)) add('bekleyen maç');
   if (state.live !== null && state.pending?.kind !== 'match') add('canlı maç bekleyen maç olmadan');
   // Basın: gazeteci kimlikleri sıralı; sözler ve sorular var olan gazeteciye bağlı.
   const media = state.media;

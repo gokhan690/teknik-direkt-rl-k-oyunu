@@ -322,4 +322,7 @@ export function setBudgets(state: GameState, club: Club, fullSeason = false): vo
   // Önceden taban her zaman yük × 1,02 idi: küme düşen ya da geliri azalan kulübün yükü bütçenin tabanı olup taşınıyordu.
   const normal = bill <= target ? Math.max(target, bill * 1.02) : Math.max(target, bill * F.wageGlide);
   fin.wageBudget = roundMoney(fin.stress === 2 ? Math.min(normal, bill * F.crisisWage) : fin.stress === 1 ? Math.min(normal, bill) : normal);
+  // Geçen sezonun kaydırması yeni bütçelerle birlikte kapanır (`budgetShift.ts`).
+  fin.wageShift = 0;
+  fin.shiftCovered = 0;
 }

@@ -68,6 +68,7 @@ export function takeJob(state: GameState, clubId: number): void {
   // Kullanıcıya bağlı yarım işler eski kulüpte kalır: teklifler, kısa liste, gözlemci görevleri.
   state.transfers.offers = [];
   state.transfers.shortlist = [];
+  for (const p of state.players) delete p.keep;
   state.scouting.missions = [];
   state.scouting.reports = [];
   state.live = null;

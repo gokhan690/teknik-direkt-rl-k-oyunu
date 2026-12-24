@@ -24,8 +24,10 @@ interface Note {
 export function boardNoteText(t: TFunction, note: Note): string {
   switch (note.kind) {
     case 0:
-    case 1:
-      return t(`career.note.${note.kind}`, { target: note.a, pos: note.b });
+    case 1: {
+      const text = t(`career.note.${note.kind}`, { target: note.a, pos: note.b });
+      return note.c > 0 ? t('career.zoneNote', { text, zone: t(`career.zone.${note.c}`) }) : text;
+    }
     case 2: {
       const start = Math.floor(note.c / 10);
       const final = note.c % 10;
@@ -41,6 +43,8 @@ export function boardNoteText(t: TFunction, note: Note): string {
       return t(`career.note.6.${note.a === 1 ? 1 : 2}`);
     case 7:
       return t(`career.note.7.${note.a === 1 ? 1 : 0}`);
+    case 8:
+      return t(`career.note.8.${note.a === 1 ? 1 : 0}`);
     default:
       return t(`career.note.${note.kind}`);
   }
@@ -50,7 +54,7 @@ export function boardNoteText(t: TFunction, note: Note): string {
 export function boardReviewText(t: TFunction, p: Record<string, string | number>): string {
   const num = (key: string) => (typeof p[key] === 'number' ? (p[key] as number) : 0);
   const line = (text: string, delta: number) => `${t('career.noteLine', { text, delta: signed(delta) })}.`;
-  const parts = [line(boardNoteText(t, { kind: 1, a: num('target'), b: num('pos'), c: 0 }), num('league'))];
+  const parts = [line(boardNoteText(t, { kind: 1, a: num('target'), b: num('pos'), c: num('zone') }), num('league'))];
   if (num('euro') === 1) {
     parts.push(line(boardNoteText(t, { kind: 2, a: num('goal'), b: num('reached'), c: num('euroCup') * 10 + num('endCup') }), num('europe')));
   }

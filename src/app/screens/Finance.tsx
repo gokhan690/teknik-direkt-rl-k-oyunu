@@ -199,6 +199,62 @@ function Ledger({ view }: { view: FinanceView }) {
   );
 }
 
+/** Transfer bütçesinin bir kısmını maaş bütçesine kaydırma (ve kullanılmayan payı geri alma). */
+function BudgetShift({ view }: { view: FinanceView }) {
+  const { t } = useTranslation();
+  const cmd = useGame((s) => s.cmd);
+  const busy = useGame((s) => s.busy);
+  const { shift } = view;
+  const step = niceStep(shift.toWage);
+  const [wanted, setWanted] = useState(step * 2);
+  const amount = Math.min(wanted, shift.toWage);
+  const weekly = Math.floor(amount / shift.weeks);
+  const back = Math.min(Math.max(wanted, shift.weeks), shift.toTransfer);
+  const perWeek = (value: number) => t('finance.perWeek', { amount: formatMoney(t, value) });
+  const pct = view.expected > 0 ? Math.round(((view.wageBudget + weekly) * shift.weeks * 100) / view.expected) : 0;
+  return (
+    <section data-testid="budget-shift">
+      <SectionTitle>{t('finance.shift.title')}</SectionTitle>
+      <div className="overflow-hidden rounded-xl border border-line">
+        <Row label={t('finance.transferBudget')} value={<span data-testid="shift-budget">{formatMoney(t, view.transferBudget)}</span>} />
+        <Row label={t('finance.shift.room')} value={<span data-testid="shift-room">{perWeek(view.wageBudget - view.wageBill)}</span>} tone={view.wageBill > view.wageBudget ? 'text-danger' : ''} />
+        {shift.moved > 0 && <Row label={t('finance.shift.moved')} value={<span data-testid="shift-moved">{perWeek(shift.moved)}</span>} />}
+      </div>
+      {shift.frozen ? (
+        <p className="mt-2 text-[13px] text-warn" data-testid="shift-frozen">{t('finance.shift.frozen')}</p>
+      ) : (
+        <>
+          {shift.toWage > 0 ? (
+            <div className="mt-3">
+              <MoneyInput label={t('finance.shift.amount')} value={amount} onChange={(v) => setWanted(Math.min(v, shift.toWage))} step={step} min={step} testId="shift-amount" />
+              <p className="mt-2 text-center text-[14px] leading-snug font-semibold" data-testid="shift-rate">
+                {t('finance.shift.rate', { amount: formatMoney(t, amount), weekly: formatMoney(t, weekly) })}
+              </p>
+              {pct > view.wageRule && <p className="mt-1 text-[12px] leading-snug text-warn">{t('finance.shift.rule', { pct, limit: view.wageRule })}</p>}
+            </div>
+          ) : (
+            <p className="mt-2 text-[13px] text-muted">{t('finance.shift.none')}</p>
+          )}
+          <div className="mt-2 flex gap-2">
+            <Button block className="h-12" disabled={busy || weekly <= 0} onClick={() => void cmd('shiftBudget', { amount, back: false })} data-testid="shift-to-wage">
+              {t('finance.shift.toWage')}
+            </Button>
+            {shift.moved > 0 && (
+              <Button block className="h-12" disabled={busy || shift.toTransfer <= 0} onClick={() => void cmd('shiftBudget', { amount: back, back: true })} data-testid="shift-back">
+                {t('finance.shift.back', { amount: formatMoney(t, back) })}
+              </Button>
+            )}
+          </div>
+          <p className="mt-2 text-[12px] leading-snug text-muted">{t('finance.shift.hint', { weeks: shift.weeks })}</p>
+          {(shift.covered > 0 || view.wageBill > view.wageBudget) && (
+            <p className="mt-1 text-[12px] leading-snug text-warn" data-testid="shift-over">{t('finance.shift.over')}</p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
 function Decisions({ view }: { view: FinanceView }) {
   const { t } = useTranslation();
   const cmd = useGame((s) => s.cmd);
@@ -248,6 +304,7 @@ function Decisions({ view }: { view: FinanceView }) {
           </div>
         )}
       </section>
+      <BudgetShift view={view} />
       <section>
         <SectionTitle>{t('finance.loan')}</SectionTitle>
         <div className="overflow-hidden rounded-xl border border-line">

@@ -19,7 +19,7 @@ export function Scouting() {
   const [picking, setPicking] = useState(false);
   if (!view || !catalog) return <Loading />;
   const free = view.scouts - view.busy;
-  const label = (kind: number, name: string) => (kind <= 1 && name ? t(`scout.kindNamed.${kind}`, { name }) : t(`scout.kind.${kind}`));
+  const label = (kind: number, name: string, nation: string) => (kind <= 1 && name ? t(`scout.kindNamed.${kind}`, { name: nation ? t('scout.leagueOf', { name, nation }) : name }) : t(`scout.kind.${kind}`));
   const start = async (kind: number, target: number) => {
     if ((await cmd('startScouting', { kind, target })) !== undefined) setPicking(false);
   };
@@ -36,7 +36,7 @@ export function Scouting() {
             {view.missions.map((m) => (
               <li key={m.id} className="flex min-h-13 items-center gap-2 py-1.5 pr-1 pl-3" data-testid="scout-mission">
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px]">{label(m.kind, m.name)}</span>
+                  <span className="block truncate text-[15px]">{label(m.kind, m.name, m.nation)}</span>
                   <span className="block truncate text-[12px] text-muted">
                     {t('scout.missionLine', { date: formatDate(t, m.until), count: m.daysLeft })}
                     {m.kind !== 0 ? ` · ${t('scout.found', { count: m.found })}` : ''}
@@ -71,7 +71,7 @@ export function Scouting() {
             {view.reports.map((r) => (
               <div key={r.id} className="rounded-xl border border-line bg-surface" data-testid="scout-report">
                 <p className="flex items-baseline justify-between gap-2 px-3 pt-2 text-[13px]">
-                  <span className="min-w-0 truncate font-semibold">{label(r.kind, r.name)}</span>
+                  <span className="min-w-0 truncate font-semibold">{label(r.kind, r.name, r.nation)}</span>
                   <span className="shrink-0 text-[12px] text-muted">{formatDate(t, r.date)}</span>
                 </p>
                 {r.players.length === 0 ? (
@@ -110,7 +110,10 @@ export function Scouting() {
         <div className="flex flex-col gap-2 pb-2">
           {view.comps.map((c) => (
             <Button key={c.id} block className="h-12" onClick={() => void start(1, c.id)} data-testid="scout-comp">
-              {c.name}
+              <span className="min-w-0 leading-tight">
+                <span className="block truncate">{c.name}</span>
+                <span className="block truncate text-[12px] font-normal text-muted" data-testid="scout-comp-nation">{c.nation}</span>
+              </span>
             </Button>
           ))}
         </div>

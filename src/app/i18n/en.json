@@ -220,12 +220,13 @@
     "decisions": "Offers waiting for your decision: {{count}}",
     "expiring": "Contracts ending this season: {{count}}",
     "windowDays": "Transfer window closes in {{count}} days",
-    "windowLast": "Transfer window closes today"
+    "windowLast": "Transfer window closes today",
+    "leftOut": "{{name}} is not in the matchday squad. Rated {{ovr}} at {{pos}}, while {{xiName}} in your XI is {{xiOvr}}"
   },
   "squad": {
     "players": "Players",
     "tactic": "Tactics",
-    "summary": "{{count}} / {{total}} players · wages {{bill}} / {{budget}}",
+    "summary": "{{total}} players · wages {{bill}} / {{budget}}",
     "empty": "No players match this filter.",
     "columns": "Columns",
     "columnSet": {
@@ -265,7 +266,10 @@
       "0": "First eleven",
       "1": "Substitutes",
       "2": "Not in the matchday squad"
-    }
+    },
+    "summaryFiltered": "{{count}} match the filter ({{total}} in the squad) · wages {{bill}} / {{budget}}",
+    "onlyForeign": "Foreign players only",
+    "reserveNoDeal": "A reserve player can't be sold or loaned out. Promote him to the first team for transfer actions, or release him here."
   },
   "cols": {
     "pos": "Pos",
@@ -607,7 +611,8 @@
     "roleFit": "Role fit",
     "famLevel": {
       "0": "Unfamiliar position",
-      "1": "Not used to the position"
+      "1": "Not used to the position",
+      "2": "Natural position"
     },
     "flank": {
       "label": "Target flank",
@@ -696,7 +701,7 @@
         "trans": "Transition"
       },
       "phaseHint": {
-        "base": "The basic layout of the formation. Tap a player to see on the pitch where they go in attack and which zone they cover when the ball is lost.",
+        "base": "The basic layout of the formation. Tap a player to choose who plays there and in which role; where they go in attack and the zone they cover when the ball is lost are marked on the pitch.",
         "own": "Where the players go when we have the ball.",
         "opp": "Defensive positions when the opponent has the ball.",
         "trans": "The moment the ball is lost: runners are still upfield, those who track back are already in place."
@@ -799,7 +804,6 @@
       "variantShift": "Positions stay the same; {{count}} players shift sideways and their movement follows (narrow: cut inside, wide: hug the line). Position and role fit do not change.",
       "variantFitTitle": "Rating of the player in this place in the new position",
       "variantFit": "{{name}}: {{a}} → {{b}}",
-      "slotEdit": "Duty and player",
       "mirrorHint": "The plan is built around the strong flank: the full-back on that side overlaps, the other side keeps the balance.",
       "presetNote": "“This match” sets the set-up for the next match only; your tactic stays as it is.",
       "live": {
@@ -841,7 +845,11 @@
       "away": "Intl duty",
       "other": "Ineligible",
       "note": "Unavailable now: {{names}}. If not back for the match, someone else plays; the place in the eleven is kept."
-    }
+    },
+    "whoTab": "Replace with",
+    "settingsTab": "Role and settings",
+    "powerHere": "{{pos}} rating",
+    "current": "Current"
   },
   "problem": {
     "variant": "Invalid formation variant.",
@@ -888,8 +896,8 @@
     "wagePerWeek": "{{wage}} / week",
     "contractEnd": "Contract expires",
     "asking": "Asking price",
-    "wageDemand": "Wage demand",
-    "renewDemand": "Wage demand for a new contract",
+    "wageDemand": "Wage demand (bonuses included)",
+    "renewDemand": "Wage demand for a new contract (bonuses included)",
     "askBreakdown": "How the price is built",
     "askFactor": "×{{factor}}",
     "askToday": "Asked today",
@@ -911,12 +919,24 @@
       "policySell": "Club policy: sells at peak age",
       "policyKeep": "Club policy: keeps its stars",
       "homegrown": "Homegrown player",
-      "leaving": "Contract running down and he wants out: the club accepts close to his value"
+      "leaving": "Contract running down and he wants out: the club accepts close to his value",
+      "quoted": "Price held while your offer is open",
+      "thinSquad": "The squad cannot spare the player",
+      "loanNeeded": "The player is needed in the squad",
+      "loanNoPlay": "He would not play enough in your squad",
+      "loanFull": "The club cannot loan out any more players",
+      "loanShare": "Your share of the wage is too low",
+      "loanOption": "The option to buy is below the asking price",
+      "loanFee": "The loan fee is too low",
+      "loanWage": "Your wage budget or loan limit does not allow it",
+      "loanBudget": "Your transfer budget can't cover the loan fee",
+      "settling": "He has just joined his club"
     },
     "notForSale": {
       "thin": "Not for sale: the club's squad can't spare this player.",
       "noCover": "Not for sale: the club won't let this player go in this window.",
-      "academy": "Not for sale: the club will not let go of a young player it developed."
+      "academy": "Not for sale: the club will not let go of a young player it developed.",
+      "settling": "Not for sale: he has just joined his club."
     },
     "releaseCost": "Release cost",
     "freeAgent": "Free agent",
@@ -933,7 +953,7 @@
     "sendOffer": "Submit offer",
     "fee": "Transfer fee",
     "notInterested": "The player is not keen on your club; only a high wage would persuade him.",
-    "windowClosed": "The transfer window is closed; you can make an offer once it opens.",
+    "windowClosed": "The transfer window is closed: if you agree a fee, he joins on {{date}} and the money is paid that day. Loans can be discussed once the window opens.",
     "addShortlist": "Add to shortlist",
     "shortlisted": "Remove from shortlist",
     "compare": "Compare with one of my players",
@@ -954,7 +974,7 @@
     "buyOption": "Take up option ({{value}})",
     "preContract": "Pre-contract for next season",
     "offerKind": "Offer type",
-    "loanHint": "Loan until the end of the season. The lower your share of the wage, the less likely his club is to accept.",
+    "loanHint": "Loan until the end of the season. His club weighs the loan fee, the wage you cover and the option together.",
     "foreignFull": "Your foreign player limit is full; you cannot add this player to your squad.",
     "euroRegistration": {
       "1": "Your continental squad list is full: to play this player in the cup, someone has to come off the list.",
@@ -1088,8 +1108,8 @@
       "onLoan": "On loan; no offers until he returns.",
       "planned": "Already has a move agreed.",
       "cooldown": "Walked away from talks; not available for a while.",
-      "windowClosed": "Transfer window closed; offers open with it.",
-      "foreignFull": "Your foreign player limit is full.",
+      "windowClosed": "Not for sale; a loan can be discussed once the window opens.",
+      "foreignFull": "Your foreign player limit is full (those out on loan count too): selling one or sending one to the reserves makes room.",
       "notForSale": "Not for sale; his club won't loan him either.",
       "noOption": "On loan; no option to buy.",
       "budget": "Your transfer budget can't cover the option.",
@@ -1098,8 +1118,27 @@
       "loanOnly": "Not for sale; only a loan can be discussed.",
       "notInterested": "Not keen on your club; will want high wages.",
       "euro1": "Your continental squad list is full.",
-      "euro2": "Continental list closed; he can't play in the cup."
-    }
+      "euro2": "Continental list closed; he can't play in the cup.",
+      "refusesClub": "Won't join your club for now; he lowers his sights the longer he is without one.",
+      "closedJoin": "Window closed: if agreed, he joins on {{date}}.",
+      "foreignRoom": "Make room"
+    },
+    "keep": "Not for sale",
+    "setKeep": "Mark as not for sale",
+    "unkeep": "Remove the not-for-sale mark",
+    "keepHint": "A player marked as not for sale only gets offers well above his value. Putting him on the transfer list removes the mark.",
+    "settling": "He has just joined the club; no other club will bid for him until {{date}}.",
+    "settlingTheirs": "His club will not sell him until {{date}}.",
+    "refusesClub": "He won't join your club for now; he lowers his sights the longer he is without a club.",
+    "closedLapse": "His contract ends on {{end}}: if his club doesn't renew it he becomes a free agent and this deal falls through.",
+    "closedLoan": "The transfer window is closed: loans can only be discussed while it is open ({{date}}).",
+    "foreignRoomHint": "Selling a foreign player or sending one to the reserves makes room; a foreign player out on loan still counts towards the limit.",
+    "gone": "Player not here",
+    "goneText": "This player is no longer at a club or among the free agents: he may have retired, left the countries in the game, or his old record closed when he changed squads.",
+    "goneReserve": "This player is on your reserve list. You can promote him from the Reserves section at the bottom of the Squad screen.",
+    "goneSquad": "Go to squad",
+    "demotedNotice": "{{name}} was sent to the reserves.",
+    "releasedNotice": "{{name}} was released."
   },
   "stat": {
     "apps": "Apps",
@@ -1176,13 +1215,15 @@
       "reactRisk": "This wage is {{ratio}} times the captain's: the dressing room may react.",
       "seasons": "Guaranteed by season"
     },
-    "demandRange": "Demand {{low}} – {{high}} per week (bonuses included; signs for at most {{high}} in this role).",
+    "demandRange": "Will ask for {{low}} – {{high}} a week (bonuses included).",
     "relCut": "Relegation clause",
     "relCutNone": "None",
     "relCutOption": "-{{pct}}%",
     "relCutValue": "Wage -{{pct}}% if the club is relegated",
     "lineRelCut": "-{{pct}}% on relegation",
-    "relCutHint": "If the club drops a division the wage (bonuses included) falls by this share. Agreed only at signing; the player asks for compensation based on the club's relegation risk or refuses."
+    "relCutHint": "If the club drops a division the wage (bonuses included) falls by this share. Agreed only at signing; the player asks for compensation based on the club's relegation risk or refuses.",
+    "rivalBeaten": "Other clubs at the table: {{count}}. The terms in the form beat their packages; if you go lower he may pick them.",
+    "rivalAhead": "Other clubs at the table: {{count}}. He leans towards them; even a higher wage and a bigger role may not be enough."
   },
   "transfers": {
     "tab": {
@@ -1669,7 +1710,21 @@
     "longPrincipal": "This month's principal",
     "longAdded": "Interest added to the debt",
     "longHint": "Annual interest {{rate}}%; the payment leaves the balance automatically each month and tightens the budgets. Yearly payments cannot exceed {{cap}}% of expected income. “Repay debt” reduces the bank loan first, then this debt.",
-    "longCapped": "Payments are at their ceiling: the monthly payment will not fall until the debt drops below {{amount}}. Paying early shrinks the debt but does not free up the budgets until then; that takes another {{left}}."
+    "longCapped": "Payments are at their ceiling: the monthly payment will not fall until the debt drops below {{amount}}. Paying early shrinks the debt but does not free up the budgets until then; that takes another {{left}}.",
+    "shift": {
+      "title": "Budget split: transfers → wages",
+      "room": "Unused wage room",
+      "moved": "Moved to wages this season",
+      "amount": "Transfer budget to move",
+      "rate": "{{amount}} transfer budget = {{weekly}} wages per week",
+      "toWage": "Move to wages",
+      "back": "Take back: {{amount}}",
+      "hint": "The balance does not change, only the budgets do. A year of wages counts as {{weeks}} weeks. You can take back only the part of the moved share that is still unused. Budgets are set again next season.",
+      "none": "There is no transfer budget left to move.",
+      "frozen": "Budgets are frozen because of financial pressure; nothing can be moved this season.",
+      "rule": "If the whole wage budget is used, wages reach {{pct}}% of expected income (limit {{limit}}%).",
+      "over": "If wages are already above the budget, moving money makes room for a new signing, but the board does not count the part that covers the overspend in its end-of-season review."
+    }
   },
   "ledger": {
     "tickets": "Tickets",
@@ -1753,7 +1808,8 @@
       "other": "{{out}} is unavailable, {{in}} starts instead."
     },
     "swapFix": "Open tactics",
-    "vacantUnknown": "The injured player's spot is empty."
+    "vacantUnknown": "The injured player's spot is empty.",
+    "friendlyNote": "Friendlies do not count for the table, statistics or suspensions. Players still tire and can get injured."
   },
   "matchStat": {
     "possession": "Possession",
@@ -1800,7 +1856,11 @@
       "missed": "Missed",
       "note": "The players who finished the match took the kicks. The shootout score is not added to the match score."
     },
-    "rotation": "Rotation outcome"
+    "rotation": "Rotation outcome",
+    "friendly": {
+      "title": "Effect on players",
+      "note": "Friendlies do not count for the table, statistics or suspensions. Match sharpness rises a little and can reach {{cap}} at most in pre-season; condition drops and recovers within a few days. An injured player must recover as after any match."
+    }
   },
   "season": {
     "title": "Season review",
@@ -2226,11 +2286,11 @@
       "body": "{{club}} want a total of {{fee}} for {{player}}. You can accept the counter-offer, change the terms or withdraw your offer."
     },
     "offerRejected": {
-      "title": "Offer rejected",
+      "title": "{{player}}: offer rejected",
       "body": "{{club}} have rejected your offer for {{player}}."
     },
     "offerExpired": {
-      "title": "Offer expired",
+      "title": "{{player}}: offer expired",
       "body": "The open offer for {{player}} lapsed without a conclusion."
     },
     "medicalFailed": {
@@ -2299,11 +2359,11 @@
     },
     "windowOpen": {
       "title": "Transfer window open",
-      "body": "The {{window}} transfer window has opened. You can negotiate transfer fees with clubs."
+      "body": "The {{window}} transfer window has opened. Players you agree a fee for now join without waiting, and loans can be discussed."
     },
     "windowClosed": {
       "title": "Transfer window closed",
-      "body": "The {{window}} transfer window has closed. Until the next one opens, you can only sign free agents."
+      "body": "The {{window}} transfer window has closed. Free agents join as soon as they sign. Players you agree a fee for join on the first day of the next window. Loans can be discussed once the window opens."
     },
     "loanedOut": {
       "title": "{{player}} loaned out",
@@ -2562,7 +2622,7 @@
       "body": "{{club}} have offered {{fee}} for {{player}}. The transfer window closes in {{days}} days. The offers screen shows who would play instead."
     },
     "offerRejectedNoCover": {
-      "title": "Offer rejected",
+      "title": "{{player}}: offer rejected",
       "body": "{{club}} rejected your offer for {{player}}: they have no one to play instead and cannot sign a replacement with {{days}} days left in the window."
     },
     "offerCounteredNoCover": {
@@ -2651,11 +2711,31 @@
     },
     "windowClosing": {
       "title": "Transfer window closing soon",
-      "body": "The {{window}} window closes on {{date}}. Finish your signings, sales and loans before then; after that, only free agents can join."
+      "body": "The {{window}} window closes on {{date}}. Finish loans and any transfer you want to use right away before then. After that, players bought for a fee join on the first day of the next window; only free agents join at once."
     },
     "offerRejectedStar": {
-      "title": "Offer rejected",
+      "title": "{{player}}: offer rejected",
       "body": "{{club}} rejected your offer for {{player}}: they won't sell their best players in the winter window."
+    },
+    "offerPriceUp": {
+      "title": "{{player}}: asking price has gone up",
+      "body": "Another club came in for {{player}} after your offer. {{club}} raised the asking price from {{askWas}} to {{askNow}} and now want {{fee}} in total."
+    },
+    "loanRejected": {
+      "title": "{{player}}: loan offer rejected",
+      "body": "{{club}} rejected your loan offer for {{player}}. Reason: {{grounds}}."
+    },
+    "loanFellThrough": {
+      "title": "{{player}}: loan fell through",
+      "body": "{{club}} were ready to accept your offer for {{player}}, but the loan could not go through. Reason: {{grounds}}."
+    },
+    "loanCounteredFee": {
+      "title": "{{player}}: counter-offer for the loan",
+      "body": "{{club}} want a loan fee of {{fee}} and {{share}}% of the wage for {{player}}. Reason: {{grounds}}. You can reply from the offers screen."
+    },
+    "loanOfferReceivedFee": {
+      "title": "Loan offer for {{player}}",
+      "body": "{{club}} want to loan {{player}} until the end of the season; they will pay a loan fee of {{fee}} and {{share}}% of the wage."
     }
   },
   "error": {
@@ -2688,7 +2768,7 @@
       "squadTooSmall": "The squad cannot be reduced any further.",
       "substitution": "This substitution cannot be made.",
       "tactic": "Invalid tactics.",
-      "windowClosed": "The transfer window is closed.",
+      "windowClosed": "The transfer window is closed: loans can only be discussed while it is open.",
       "cooldown": "The player does not want to talk again for a while.",
       "onLoan": "This cannot be done for a player on loan.",
       "preSigned": "The player has signed a pre-contract with another club.",
@@ -2763,7 +2843,10 @@
       "moves": "The dated-moves list in the calibration layer is invalid.",
       "movesTooMany": "The calibration layer has too many dated moves.",
       "sure": "The playing-time record in the calibration layer is invalid.",
-      "births": "The birth dates in the calibration layer are invalid."
+      "births": "The birth dates in the calibration layer are invalid.",
+      "notInterested": "He won't join your club for now.",
+      "budgetFrozen": "Budgets are frozen because of financial pressure.",
+      "shiftUsed": "The wage room you moved is in use; it cannot be taken back."
     },
     "pack": {
       "invalid": "Invalid data pack ({{path}})."
@@ -2831,7 +2914,10 @@
       "buyLow": "This player is not expected to be sold on for much: the share will barely lower the club's asking price.",
       "sell": "A {{share}}% share costs the buyer about {{value}}: they will expect that much off the up-front fee. If the player is sold on, {{share}}% of the fee comes to you.",
       "sellLow": "This player is not expected to be sold on for much: adding a share will barely change the offer."
-    }
+    },
+    "laterHint": "Clubs value instalments less than cash, so the total rises a little in a package with instalments.",
+    "loanWage": "Weekly wage {{wage}}. You pay {{pay}}.",
+    "loanWageTheirs": "Weekly wage {{wage}}. They pay {{pay}}, you pay {{rest}}."
   },
   "offerKind": {
     "transfer": "Transfer",
@@ -2921,7 +3007,8 @@
     "tooYoung": "Too young for first team",
     "squadFull": "First-team squad is full",
     "release": "Release from youth team",
-    "foreignFull": "Foreign player limit is full"
+    "foreignFull": "Foreign player limit is full",
+    "noDeal": "A youth player can't be sold or loaned out. Transfer actions open once he is promoted to the first team."
   },
   "scout": {
     "known": "Your knowledge of the player",
@@ -2948,7 +3035,8 @@
     "reports": "Reports",
     "noReports": "No reports yet.",
     "emptyReport": "No players to recommend.",
-    "pickLeague": "Which league should be scouted?"
+    "pickLeague": "Which league should be scouted?",
+    "leagueOf": "{{name}} ({{nation}})"
   },
   "cup": {
     "rules": {
@@ -3151,6 +3239,10 @@
       "7": {
         "0": "Your pre-match claim: the match was not won",
         "1": "Your pre-match claim: the match was won"
+      },
+      "8": {
+        "0": "Knocked out of the national cup by a lower-division side",
+        "1": "Knocked a higher-division side out of the national cup"
       }
     },
     "reachedIn": "{{stage}} ({{cup}})",
@@ -3166,7 +3258,17 @@
         "4": "Promises",
         "5": "Press"
       }
-    }
+    },
+    "danger": "Danger line",
+    "dangerReal": "Position {{from}} and below is the relegation zone",
+    "dangerBottom": "Position {{from}} and below costs confidence",
+    "zone": {
+      "1": "among the last places",
+      "2": "below the relegation line",
+      "3": "just above the relegation line"
+    },
+    "zoneNote": "{{text}} ({{zone}})",
+    "firstReview": "The first league review comes at the start of the week after at least {{matches}} matches; later ones come at the start of each month. Played: {{played}}."
   },
   "press": {
     "title": "Press conference",
@@ -4433,8 +4535,8 @@
       "2": "You would be exposed"
     },
     "notStarter": "Not in your best XI, so selling does not weaken it.",
-    "starter": "In your best XI ({{ovr}}). {{name}} ({{coverOvr}}) would come in and the XI drops by {{loss}} points.",
-    "noCover": "In your best XI ({{ovr}}) and nobody can play instead.",
+    "starter": "In your best XI: {{pos}}, rated {{ovr}} in this position. {{name}} would come in (rated {{coverOvr}} where he would play) and the XI drops by {{loss}} points.",
+    "noCover": "In your best XI: {{pos}}, rated {{ovr}} in this position. Nobody can play instead.",
     "days": "{{days}} days until the transfer window closes.",
     "closed": "The transfer window has closed.",
     "market": "On the market there are {{free}} free and {{listed}} listed players better than your cover.",
@@ -4547,7 +4649,8 @@
     "free": "Free agent: demand at {{pct}}%",
     "previous": "Previous contract {{wage}}/week",
     "rivals": "{{count}} rival packages, best {{wage}}/week",
-    "lines": "{{total}} guaranteed · {{contingent}} contingent · this season {{season}}"
+    "lines": "{{total}} guaranteed · {{contingent}} contingent · this season {{season}}",
+    "loose": "You do not know this player well: he may ask for a different wage in the talks."
   },
   "desk": {
     "title": "Transfer desk",
@@ -4590,7 +4693,8 @@
     "cost": "Cost to the club (with the expected contract)",
     "wageLoad": "Wage budget load (with bonuses and agent share)",
     "overWage": "This contract's load exceeds the room in the wage budget; it will not be accepted at the contract stage.",
-    "wageRange": "{{low}} – {{high}} / week"
+    "wageRange": "{{low}} – {{high}} / week",
+    "wageLoose": "You do not know this player well: he may ask for a different wage in the talks."
   },
   "rivalAnalysis": {
     "open": "Opponent analysis",
@@ -4840,8 +4944,10 @@
     "toggleAria": "{{name}}: {{state}}"
   },
   "fixtures": {
-    "postponedShort": "Postponed",
-    "postponedFrom": "Postponed; originally {{date}}"
+    "postponedShort": "New date",
+    "postponedFrom": "Moved to a new date; originally {{date}}",
+    "friendly": "Friendly",
+    "friendlyShort": "Friendly"
   },
   "transferWhy": {
     "1": "had no cover left at {{group}}",
@@ -4943,6 +5049,8 @@
     "youAsk": "You ask",
     "toOffer": "Back to the offer",
     "sellOnDue": "{{share}}% of this fee ({{amount}}) goes to {{club}} as a sell-on share.",
-    "sellOnWaived": "No sell-on share ({{share}}%) is due: {{club}}, who hold it, are buying him back. You keep the whole fee."
+    "sellOnWaived": "No sell-on share ({{share}}%) is due: {{club}}, who hold it, are buying him back. You keep the whole fee.",
+    "rejectKeep": "Reject and mark as not for sale",
+    "kept": "Offer rejected; {{name}} is now marked as not for sale."
   }
 }

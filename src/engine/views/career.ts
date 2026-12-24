@@ -2,7 +2,7 @@
 
 import { canTakeJob, openJobs } from '../career/jobs';
 import { BALANCE } from '../balance';
-import { BOARD_NOTE, europeReached, stageCode } from '../career/board';
+import { BOARD_NOTE, dangerZone, europeReached, stageCode, wageGoalOf } from '../career/board';
 import { continentalCupOf, isContinental } from '../comp/cup';
 import { wageBill } from '../finance/finance';
 import type { Club, GameState } from '../model/state';
@@ -39,7 +39,7 @@ export const BOARD_SOURCE = { league: 0, europe: 1, cup: 2, finance: 3, promises
 const SOURCE_OF: Record<number, number> = {
   [BOARD_NOTE.leagueMonth]: BOARD_SOURCE.league, [BOARD_NOTE.leagueSeason]: BOARD_SOURCE.league, [BOARD_NOTE.europe]: BOARD_SOURCE.europe,
   [BOARD_NOTE.cup]: BOARD_SOURCE.cup, [BOARD_NOTE.budget]: BOARD_SOURCE.finance, [BOARD_NOTE.pledge]: BOARD_SOURCE.promises,
-  [BOARD_NOTE.promise]: BOARD_SOURCE.promises, [BOARD_NOTE.press]: BOARD_SOURCE.press,
+  [BOARD_NOTE.promise]: BOARD_SOURCE.promises, [BOARD_NOTE.cupUpset]: BOARD_SOURCE.cup, [BOARD_NOTE.press]: BOARD_SOURCE.press,
 };
 
 /** Bir gerekçe başlığının saklanan kayıtlardaki toplamı. */
@@ -69,8 +69,12 @@ export interface CareerView {
     warned: boolean;
     /** Kıta kupası hedefi: kupa türü, beklenen aşama kodu ve şu ana kadar ulaşılan aşama (kupa türüyle); kupa yoksa null. */
     europe: { cup: number; goal: number; nowCup: number; now: number } | null;
-    /** Sezon başında tanınan haftalık maaş bütçesi ve bugünkü maaş faturası (bütçe bilinmiyorsa null). */
+    /** Sezon başında tanınan (sezon içinde kaydırılıp yeni maaşa giden payla) haftalık maaş bütçesi ve bugünkü maaş faturası (bütçe bilinmiyorsa null). */
     wages: { goal: number; bill: number } | null;
+    /** Tehlike bölgesinin ilk sırası; `real`: bu sıradan aşağısı küme düşer, değilse yalnız yönetimin güveni düşer. */
+    danger: { from: number; real: boolean } | null;
+    /** İlk aylık değerlendirme için oynanmış olması gereken en az lig maçı. */
+    firstAt: number;
     /** Güven değişimleri ve gerekçeleri, en yeni başta. */
     notes: BoardNoteView[];
     /**
@@ -93,7 +97,9 @@ function jobRow(state: GameState, club: Club): JobRow {
 
 export function careerView(state: GameState, limit = 12): CareerView {
   const club = state.clubs[state.user.clubId]!;
-  const table = state.comps[club.comp]!.table;
+  const comp = state.comps[club.comp]!;
+  const table = comp.table;
+  const danger = dangerZone(state, comp);
   const index = table.findIndex((r) => r.club === club.id);
   const c = club.board.confidence;
   const board = club.board;
@@ -122,7 +128,9 @@ export function careerView(state: GameState, limit = 12): CareerView {
       europe: start && now && board.euroGoal >= 0
         ? { cup: start.kind, goal: stageCode(start, board.euroGoal), nowCup: now.kind, now: stageCode(now, europeReached(now, club.id)) }
         : null,
-      wages: board.wageGoal > 0 ? { goal: board.wageGoal, bill: wageBill(state, club) } : null,
+      wages: board.wageGoal > 0 ? { goal: wageGoalOf(state, club), bill: wageBill(state, club) } : null,
+      danger: danger.size > 0 ? { from: comp.clubs.length - danger.size + 1, real: danger.real } : null,
+      firstAt: B.minGames,
       notes,
       sources,
       since: board.notes.length > 0 ? dateView(board.notes[0]!.day) : null,

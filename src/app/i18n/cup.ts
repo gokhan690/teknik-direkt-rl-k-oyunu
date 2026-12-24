@@ -43,13 +43,15 @@ export function cupRuleDiff(t: TFunction, row: { key: string; variant: string; g
 }
 
 interface Meta {
+  friendly?: boolean;
   comp: string;
   round: number;
   cup: { kind: number; nationName: string; left: number; leg?: number; first?: number[] } | null;
 }
 
-/** Maçın üst bilgisi: "Lig · 5. hafta", "Kupa · Çeyrek final" ya da "Kupa · Çeyrek final · rövanş (ilk maç 1–2)". */
+/** Maçın üst bilgisi: "Hazırlık maçı", "Lig · 5. hafta", "Kupa · Çeyrek final" ya da "Kupa · Çeyrek final · rövanş (ilk maç 1–2)". */
 export function matchMeta(t: TFunction, fx: Meta): string {
+  if (fx.friendly) return t('fixtures.friendly');
   if (!fx.cup) return t('home.nextMeta', { comp: fx.comp, round: fx.round });
   const base = `${cupName(t, fx.cup)} · ${cupStage(t, fx.cup.left)}`;
   if (fx.cup.leg === 1) return `${base} · ${t('cup.leg.first')}`;

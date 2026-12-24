@@ -23,7 +23,7 @@ import { facilitiesView as facilitiesView_i, type FacilitiesView } from '../view
 import { scoutingView as scoutingView_i, trainingView as trainingView_i, youthView as youthView_i, type ScoutingView, type TrainingView, type YouthView } from '../views/staff';
 import { expiringView as expiringView_i, type ExpiringView } from '../views/expiring';
 import { financeView as financeView_i, offersView as offersView_i, type FinanceView, type OffersView } from '../views/money';
-import { playerView as playerView_i, searchView as searchView_i, squadView as squadView_i, type PlayerView, type SearchArgs, type SearchView, type SquadView } from '../views/squad';
+import { playerPageView as playerPageView_i, playerView as playerView_i, searchView as searchView_i, squadView as squadView_i, type PlayerPageView, type PlayerView, type SearchArgs, type SearchView, type SquadView } from '../views/squad';
 import { catalogView as catalogView_i, planPreviewView as planPreviewView_i, tacticView as tacticView_i, type CatalogView, type TacticView } from '../views/tacticView';
 import type { PlanPreview } from '../tactics/plans';
 import { contractCostView as contractCostView_i, wageInfoView as wageInfoView_i, type ContractCostArgs, type ContractCostView, type WageInfoView } from '../views/wages';
@@ -67,6 +67,7 @@ const financeView = financeView_i;
 const offersView = offersView_i;
 const expiringView = expiringView_i;
 const playerView = playerView_i;
+const playerPageView = playerPageView_i;
 const searchView = searchView_i;
 const squadView = squadView_i;
 const catalogView = catalogView_i;
@@ -99,6 +100,8 @@ export interface Queries {
   catalog: { args: NoArgs; result: CatalogView };
   squad: { args: { clubId?: number }; result: SquadView };
   player: { args: { id: number }; result: PlayerView };
+  /** Oyuncu ekranı: `player` ile aynı görünüm, ama oyuncu dünyada yoksa hata yerine `view: null`. */
+  playerPage: { args: { id: number }; result: PlayerPageView };
   search: { args: SearchArgs; result: SearchView };
   /** Teklif ekranının canlı maliyet satırları (V4): şartlar her değiştiğinde sorulur. */
   contractCost: { args: ContractCostArgs; result: ContractCostView | null };
@@ -149,7 +152,7 @@ export type QueryResult<K extends QueryType> = Queries[K]['result'];
 export type QueryResults = { [K in QueryType]: Queries[K]['result'] };
 
 export const QUERY_TYPES: readonly QueryType[] = [
-  'shell', 'home', 'inbox', 'debug', 'dataInfo', 'catalog', 'squad', 'player', 'search', 'contractCost', 'wageInfo', 'compare', 'postMatch', 'desk', 'tactic', 'planPreview', 'table', 'fixtures', 'stats',
+  'shell', 'home', 'inbox', 'debug', 'dataInfo', 'catalog', 'squad', 'player', 'playerPage', 'search', 'contractCost', 'wageInfo', 'compare', 'postMatch', 'desk', 'tactic', 'planPreview', 'table', 'fixtures', 'stats',
   'cups', 'cup', 'club', 'career', 'press', 'media', 'brief', 'rivalAnalysis', 'dynamics', 'personnel', 'intl', 'records', 'news', 'offers', 'expiring', 'finance', 'facilities', 'training', 'youth', 'scouting', 'match', 'report', 'seasonSummary',
 ];
 
@@ -185,6 +188,8 @@ export function runQuery(state: GameState, type: QueryType, rawArgs: unknown = {
       return squadView(state, (a as AnyArgs['squad']).clubId);
     case 'player':
       return playerView(state, (a as AnyArgs['player']).id);
+    case 'playerPage':
+      return playerPageView(state, (a as AnyArgs['playerPage']).id);
     case 'search':
       return searchView(state, a as AnyArgs['search']);
     case 'contractCost':

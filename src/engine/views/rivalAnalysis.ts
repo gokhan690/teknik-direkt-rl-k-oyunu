@@ -25,6 +25,7 @@ import { BALANCE } from '../balance';
 import { analysisDepth } from '../career/observe';
 import { answerOf, MEMO } from '../career/coachStyle';
 import { REACT } from '../match/reading';
+import { nextMatchOf } from '../model/friendly';
 import type { Club, CoachMemo, Fixture, GameState, Tactic } from '../model/state';
 import { assistantSkill } from '../staff/staff';
 import { findPlayer } from '../world/lookup';
@@ -677,7 +678,7 @@ function candidates(state: GameState, user: Club, opp: Club): { list: Candidate[
 /** Kullanıcının sıradaki maçının rakip analizi; sıradaki maç yoksa ya da rakip belli değilse null. Durumu değiştirmez. */
 export function rivalAnalysisView(state: GameState): RivalAnalysisView | null {
   const id = state.user.clubId;
-  const fixture = state.fixtures.find((f) => !f.played && (f.home === id || f.away === id));
+  const fixture = nextMatchOf(state, id);
   if (!fixture || fixture.home < 0 || fixture.away < 0) return null;
   const user = state.clubs[id]!;
   const opp = state.clubs[fixture.home === id ? fixture.away : fixture.home]!;

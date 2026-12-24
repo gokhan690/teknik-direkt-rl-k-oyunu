@@ -40,12 +40,15 @@ interface DealFormProps {
   hint?: string;
   /** Üstteki üç sayının yerine geçer (gelen teklife karşı teklifte: onların teklifi, isteğimiz, değer). */
   facts?: (terms: DealTerms) => DealFact[];
-  /** Kulübün şimdi istediği toplam (karşı teklif geldiyse); verilmezse masadaki açılış talebi yazılır. */
-  ask?: number;
+  /** Kiralamada oyuncunun haftalık maaşı: seçilen payla kimin ne ödeyeceği yazılır (`theirs`: maaş payını karşı kulüp öder). */
+  wage?: number;
+  theirs?: boolean;
   /** Sattığımız oyuncuda satış payının alıcının gözündeki karşılığı; alımda aynı tablo transfer masasından gelir. */
   sellOnCost?: readonly SellOnRow[];
   submitLabel: string;
   onSubmit: (terms: DealTerms) => void;
+  /** Bu tür teklif şu an hiç gönderilemiyorsa nedeni (çevrilmiş metin): düğme kapalıdır, neden üstünde yazar. */
+  stop?: string;
   /**
    * Gönder düğmesinin üstünde, o anki şartlarla çizilen ek blok (ör. transfer masası). Blok, paket gönderilemiyorsa
    * nedenini (çevrilmiş metin) `setBlocked` ile bildirir; düğme o zaman kapalıdır ve neden altında yazar.
@@ -94,10 +97,11 @@ function SellOnHint({ rows, share, value, selling }: { rows: readonly SellOnRow[
 }
 
 /** Bonservis ya da kiralama şartları: peşinat, taksit, sonraki satış payı, maç bonusu / maaş payı, opsiyon. */
-export function DealForm({ kind, initial, value, hint, facts, ask, sellOnCost, submitLabel, onSubmit, footer }: DealFormProps) {
+export function DealForm({ kind, initial, value, hint, facts, wage, theirs = false, sellOnCost, submitLabel, onSubmit, stop, footer }: DealFormProps) {
   const { t } = useTranslation();
   const [terms, setTerms] = useState<DealTerms>(initial);
-  const [blocked, setBlocked] = useState<string | null>(null);
+  const [refusal, setBlocked] = useState<string | null>(null);
+  const blocked = stop ?? refusal;
   const [summary, setSummary] = useState<DealSummary | null>(null);
   const [extras, setExtras] = useState(initial.later > 0 || initial.sellOn > 0 || initial.bonus > 0);
   const step = niceStep(Math.max(value, initial.fee));
@@ -110,7 +114,7 @@ export function DealForm({ kind, initial, value, hint, facts, ask, sellOnCost, s
     ? facts(terms)
     : kind === 'transfer' && footer
       ? [
-        { key: 'ask', label: t('deal.sumAsk'), value: ask !== undefined ? money(ask) : summary ? money(summary.ask) : '…' },
+        { key: 'ask', label: t('deal.sumAsk'), value: summary ? money(summary.ask) : '…' },
         { key: 'give', label: t('deal.sumGive'), value: money(terms.fee + terms.later) },
         { key: 'left', label: t('deal.sumLeft'), value: summary ? money(summary.left) : '…', tone: summary && summary.left < 0 ? 'text-danger' : '' },
       ]
@@ -162,6 +166,7 @@ export function DealForm({ kind, initial, value, hint, facts, ask, sellOnCost, s
                 onChange={(months) => set({ months })}
                 options={MONTHS.map((count) => ({ value: count, label: t('deal.monthCount', { count }) }))}
               />
+              {top && !facts && <p className="mt-1 text-[12px] leading-snug text-muted">{t('deal.laterHint')}</p>}
             </div>
           )}
           <div>
@@ -191,6 +196,13 @@ export function DealForm({ kind, initial, value, hint, facts, ask, sellOnCost, s
               onChange={(share) => set({ share })}
               options={SHARES.map((share) => ({ value: share, label: t('deal.percent', { share }) }))}
             />
+            {wage !== undefined && (
+              <p className="mt-1 text-[13px] leading-snug" data-testid="loan-wage">
+                {t(theirs ? 'deal.loanWageTheirs' : 'deal.loanWage', {
+                  wage: formatMoney(t, wage), pay: formatMoney(t, Math.round((wage * terms.share) / 100)), rest: formatMoney(t, wage - Math.round((wage * terms.share) / 100)),
+                })}
+              </p>
+            )}
           </div>
           <MoneyInput label={t('deal.option')} value={terms.option} onChange={(option) => set({ option })} step={step} />
         </>

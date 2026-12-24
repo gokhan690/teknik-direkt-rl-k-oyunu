@@ -21,6 +21,8 @@ import { finishUserMatch, loadPreset, savePreset, setUserPlan, startUserMatch, u
 let base: string;
 beforeAll(() => {
   const g = newGame('maclik-kadro', 3);
+  // Hazırlık maçı sakatlıkları kurguya karışmasın: kadro ilk maça eksiksiz gelir.
+  g.friendlies = [];
   playToFirstMatch(g);
   base = JSON.stringify(serializeGame(g));
 }, 120_000);

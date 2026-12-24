@@ -25,6 +25,7 @@
  * kazanılınca ilk pasın hedefi, arkaya ilk koşan) yazılıdır; son test bunu 282 birleşimde denetler.
  */
 import { afterAll, describe, expect, it } from 'vitest';
+import { fixtureById } from '../../src/engine/model/friendly';
 import type { GameState, Tactic } from '../../src/engine/model/state';
 import { nextDisc } from '../../src/engine/player/stats';
 import { deserializeGame, serializeGame } from '../../src/engine/save/save';
@@ -86,7 +87,7 @@ function finish(g: GameState, c: Combo, saved: Tactic): void {
   const club = g.clubs[g.user.clubId]!;
   expect(club.tactic, label).toEqual(saved);
   expect(g.pending?.kind, label).toBe('match');
-  const fixture = g.fixtures[(g.pending as { fixture: number }).fixture]!;
+  const fixture = fixtureById(g, (g.pending as { fixture: number }).fixture)!;
   const side = userSide(g, fixture);
   // Sahadaki şekil: maç, kaydedilen yerleşim, roller, görevler, talimatlar ve oyuncularla başlar.
   const ms = startUserMatch(g);

@@ -15,6 +15,7 @@ import { ageOn } from '../core/gameDate';
 import { managerOf } from '../career/managers';
 import { expectedIncome, wageBill } from '../finance/finance';
 import { EngineError } from '../model/errors';
+import { clubMatches, isFriendly } from '../model/friendly';
 import type { ClubSeasonLine, Fixture, GameState, Player, PlayerStats, SeasonAward } from '../model/state';
 import { leagueClubs, leagueStats } from '../player/stats';
 import { FORMATIONS } from '../tactics/formations';
@@ -181,13 +182,15 @@ export interface FixtureView {
   ag: number;
   /** Ertelenen lig maçının asıl günü (V4.1 / D9.4); ertelenmediyse null. */
   orig: DateView | null;
+  /** Hazırlık maçı (`comp` ve `cup` boştur). */
+  friendly: boolean;
 }
 
 export function fixtureView(state: GameState, f: Fixture): FixtureView {
   return {
     id: f.id, comp: state.comps[f.comp]?.short ?? '', cup: cupTag(state, f), round: f.round, date: dateView(f.day),
     home: clubRef(state.clubs[f.home]!), away: clubRef(state.clubs[f.away]!), played: f.played, hg: f.hg, ag: f.ag,
-    orig: f.orig !== undefined ? dateView(f.orig) : null,
+    orig: f.orig !== undefined ? dateView(f.orig) : null, friendly: isFriendly(f),
   };
 }
 
@@ -231,7 +234,7 @@ export function fixturesView(state: GameState, args: FixturesArgs): FixturesView
   }
   const club = state.clubs[args.clubId ?? state.user.clubId];
   if (!club) throw new EngineError('game.badCommand', { reason: 'noClub' });
-  const list = state.fixtures.filter((f) => f.home === club.id || f.away === club.id).map((f) => fixtureView(state, f));
+  const list = clubMatches(state, club.id).map((f) => fixtureView(state, f));
   return {
     club: clubRef(club), comp: compRef(state, club.comp), comps, round: 0, rounds: state.comps[club.comp]!.rounds, list,
     userClub: state.user.clubId,
@@ -388,7 +391,7 @@ export function clubView(state: GameState, clubId?: number): ClubView {
   const manager = managerOf(state, club);
   const squad = squadOf(state, club);
   const comp = state.comps[club.comp]!;
-  const mine = state.fixtures.filter((f) => f.home === club.id || f.away === club.id);
+  const mine = clubMatches(state, club.id);
   const top = squad.map((p) => playerRow(state, p)).sort((a, b) => b.ovr - a.ovr || a.id - b.id).slice(0, 5);
   return {
     club: clubRef(club),

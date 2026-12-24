@@ -20,12 +20,14 @@
 import { BALANCE as BALANCE_i } from '../balance';
 import { A as A_i, H as H_i } from '../model/attrs';
 import type { Club, GameState, Player } from '../model/state';
+import { arrivedOn as arrivedOn_i } from './deals';
 
 // İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
 // bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
 const BALANCE = BALANCE_i;
 const A = A_i;
 const H = H_i;
+const arrivedOn = arrivedOn_i;
 
 const PE = BALANCE.personality;
 
@@ -43,7 +45,7 @@ export function bigMatchForm(p: Player): number {
  */
 export function settling(state: GameState, p: Player, club: Club | null): number {
   if (!club || p.nation === club.nation) return 0;
-  const days = state.today - p.joined;
+  const days = state.today - arrivedOn(p);
   return days >= PE.settleDays ? 0 : 1 - days / PE.settleDays;
 }
 

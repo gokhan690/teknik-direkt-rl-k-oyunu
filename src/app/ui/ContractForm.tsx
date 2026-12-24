@@ -14,8 +14,8 @@ interface ContractFormProps {
   /** Oyuncunun beklediği haftalık karşılık (bilgi satırı; tahminde üst uç). */
   demand: number;
   /**
-   * Görüşme öncesi tahmin (W1b): taban ve rol başına üst uç (`SquadRole` sırası). Verilirse bilgi satırı aralık olarak
-   * gösterilir ve seçilen role göre güncellenir (masa ve süzgeçle aynı hesap).
+   * Görüşme öncesi beklenti (W1b): ilk talebinin alt ucu ve rol başına talebi (`SquadRole` sırası). Alt uç talepten
+   * küçükse bilgi satırı aralık olarak gösterilir; satır seçilen role göre güncellenir (masa ve süzgeçle aynı hesap).
    */
   low?: number;
   byRole?: readonly number[];
@@ -26,6 +26,8 @@ interface ContractFormProps {
   onAccepted: () => void;
   /** Oyuncu masadan kalktığında (form kapatılır). */
   onWalkedAway?: () => void;
+  /** Masadaki rakip kulüp sayısı ve başlangıç şartlarının onları geçip geçmediği (`PlayerView.market.rival`). */
+  rival?: { clubs: number; beats: boolean } | null;
   /** Canlı maliyet satırları için oyuncu ve (varsa) kullanıcının teklifi; verilmezse satırlar gösterilmez. */
   cost?: { player: number; offer?: number };
 }
@@ -52,7 +54,7 @@ export function TermsLine({ terms }: { terms: ContractTerms }) {
  * Sözleşme görüşmesi: maaş, süre, kadro rolü ve ek maddeler. Oyuncu kabul etmezse karşı talebi ve kalan
  * sabrı gösterilir; sabır biterse masadan kalkar.
  */
-export function ContractForm({ initial, demand, low, byRole, value, submitLabel, onSubmit, onAccepted, onWalkedAway, cost }: ContractFormProps) {
+export function ContractForm({ initial, demand, low, byRole, value, submitLabel, onSubmit, onAccepted, onWalkedAway, rival, cost }: ContractFormProps) {
   const { t } = useTranslation();
   const [terms, setTerms] = useState<ContractTerms>(initial);
   const [extras, setExtras] = useState(initial.signing > 0 || initial.goalBonus > 0 || initial.clause > 0);
@@ -64,6 +66,8 @@ export function ContractForm({ initial, demand, low, byRole, value, submitLabel,
     if (answer && !answer.accepted) refusedRef.current?.scrollIntoView({ block: 'center' });
   }, [answer]);
   const wageStep = niceStep(demand);
+  // Seçilen rolde söyleyeceği talep; aralığın alt ucu aynı oranla kayar.
+  const asked = byRole?.[terms.role] ?? demand;
   const set = (patch: Partial<ContractTerms>) => setTerms((current) => ({ ...current, ...patch }));
 
   const submit = async () => {
@@ -80,13 +84,15 @@ export function ContractForm({ initial, demand, low, byRole, value, submitLabel,
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted" data-testid="contract-demand">
-        {low !== undefined
-          ? t('contract.demandRange', {
-              low: formatMoney(t, Math.min(low, byRole?.[terms.role] ?? demand)),
-              high: formatMoney(t, byRole?.[terms.role] ?? demand),
-            })
-          : t('contract.demand', { wage: formatMoney(t, demand) })}
+        {low !== undefined && low < demand
+          ? t('contract.demandRange', { low: formatMoney(t, Math.round((asked * low) / demand)), high: formatMoney(t, asked) })
+          : t('contract.demand', { wage: formatMoney(t, asked) })}
       </p>
+      {rival && (
+        <p className="text-sm" data-testid="contract-rival">
+          {t(rival.beats ? 'contract.rivalBeaten' : 'contract.rivalAhead', { count: rival.clubs })}
+        </p>
+      )}
       <MoneyInput label={t('contract.wage')} value={terms.wage} onChange={(wage) => set({ wage })} step={wageStep} min={wageStep} testId="contract-wage" />
       <div>
         <p className="mb-1 text-[13px] text-muted">{t('contract.years')}</p>

@@ -14,7 +14,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { DEFAULT_PACK, fakeNamePack } from '../../src/engine';
 import { clubKey } from '../../src/engine/datapack/localCalibration';
 import { packKeys } from '../../src/engine/datapack/schema';
-import { closeDecision } from './karar';
+import { closeDecision, openPending } from './karar';
 
 const MARK = 'Zq';
 const rev = (text: string): string => [...text].reverse().join('');
@@ -194,8 +194,7 @@ async function dayStep(page: Page): Promise<'match' | 'other'> {
   if (id === 'season-next') return 'other';
   const label = ((await button.textContent()) ?? '').trim();
   if (label !== 'Devam et') {
-    await button.click();
-    await page.waitForTimeout(300);
+    await openPending(page);
     return 'other';
   }
   const before = await page.getByTestId('today').textContent();

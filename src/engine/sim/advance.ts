@@ -15,7 +15,7 @@ import { monthAward as monthAward_i } from '../career/records';
 import { intlDay as intlDay_i } from '../intl/intl';
 import { coachFactor as coachFactor_i, ensureStaff as ensureStaff_i, physioFactor as physioFactor_i } from '../staff/staff';
 import { BALANCE as BALANCE_i } from '../balance';
-import { boardMonth as boardMonth_i, fillVacancies as fillVacancies_i } from '../career/managers';
+import { boardFirst as boardFirst_i, boardMonth as boardMonth_i, fillVacancies as fillVacancies_i } from '../career/managers';
 import { expirePress as expirePress_i, openPress as openPress_i } from '../career/press';
 import { fixtureIsActive as fixtureIsActive_i, refreshEuroLists as refreshEuroLists_i } from '../comp/cup';
 import { SEASON_KICKOFF as SEASON_KICKOFF_i } from '../comp/schedule';
@@ -44,6 +44,7 @@ import { payInstallments as payInstallments_i } from '../transfer/deal';
 import { fullName as fullName_i } from '../transfer/market';
 import { windowDaysLeft as windowDaysLeft_i } from '../transfer/readiness';
 import { addInboxItem as addInboxItem_i } from './inbox';
+import { playFriendlies } from './friendly';
 import { fixturesOn as fixturesOn_i, simulateFixture as simulateFixture_i } from './matchday';
 import { popDueEvent as popDueEvent_i, PRIORITY as PRIORITY_i, scheduleEvent as scheduleEvent_i } from './queue';
 import { quickFixture as quickFixture_i } from './quick';
@@ -61,6 +62,7 @@ const coachFactor = coachFactor_i;
 const ensureStaff = ensureStaff_i;
 const physioFactor = physioFactor_i;
 const BALANCE = BALANCE_i;
+const boardFirst = boardFirst_i;
 const boardMonth = boardMonth_i;
 const fillVacancies = fillVacancies_i;
 const expirePress = expirePress_i;
@@ -271,7 +273,7 @@ function handleEvent(state: GameState, event: ScheduledEvent): StopReason | null
     case 'week':
       weekly(state);
       scheduleEvent(state, event.day + 7, 'week', PRIORITY.weekly);
-      return null;
+      return boardFirst(state) ? 'inbox' : null;
     case 'month': {
       monthlyFinance(state);
       payInstallments(state);
@@ -354,6 +356,8 @@ function runDay(state: GameState, onMatch?: (match: MatchState, fixture: Fixture
       }
     }
   }
+  // Hazırlık maçları kulübün resmî maçıyla aynı güne düşmez (`comp/friendlies.ts`).
+  if (playFriendlies(state)) stop = 'match';
   intlDay(state);
   return stop;
 }

@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Duty, Tactic, TacticPlayerView } from '../../engine';
-import { useGame, useQuery } from '../store';
+import { useGame, useQuery, useStale } from '../store';
 import { Chip, OvrBadge, ovrTier, pctClass, PosTag } from '../ui/badges';
 import { Button } from '../ui/Button';
+import { CandidateHead, CandidateRow } from '../ui/CandidateRow';
 import { CloseIcon } from '../ui/icons';
 import { Pitch } from '../ui/Pitch';
+import { spreadSpots } from '../ui/pitchSpread';
 import { ActorList, ConflictList, HabitNoteList, PhaseOverlay, PhaseSwitch, phaseSpot, PlanGrid, SlotPlanInfo, type Phase } from '../ui/PlanParts';
 import { PlanSheet } from '../ui/PlanSheet';
 import { layoutSlots, planStatusText, presetText, shapeName, variantDiff, variantName } from '../ui/planText';
@@ -58,10 +60,12 @@ export function Tactics() {
   const { t } = useTranslation();
   const view = useQuery('tactic');
   const catalog = useQuery('catalog');
+  const stale = useStale('tactic');
   const cmd = useGame((s) => s.cmd);
   const busy = useGame((s) => s.busy);
   const live = useGame((s) => s.shell?.live === true);
   const [slotIndex, setSlotIndex] = useState<number | null>(null);
+  const [slotTab, setSlotTab] = useState<'who' | 'settings'>('who');
   const [selected, setSelected] = useState<number | null>(null);
   const [phase, setPhase] = useState<Phase>('base');
   const [benchOpen, setBenchOpen] = useState(false);
@@ -81,19 +85,20 @@ export function Tactics() {
     if (!s) return '';
     return `${name(s.player === null ? undefined : byId.get(s.player))} (${t(`pos.${catalog.positions[s.pos]!}`)})`;
   };
-  // İlk dokunuş oyuncuyu seçer (sahada hücum hedefi ve kapattığı bölge görünür); ikinci dokunuş görev ve oyuncu seçimini açar.
+  // Dokununca alt sayfa "yerine kim" listesiyle açılır; sayfa kapanınca oyuncunun hücum hedefi ve kapattığı bölge sahada görünür kalır.
   const tapSlot = (i: number) => {
-    if (selected === i) setSlotIndex(i);
-    else setSelected(i);
+    setSelected(i);
+    setSlotTab('who');
+    setSlotIndex(i);
   };
   const oneOff = panel.oneOff;
   const twin = formation.twin >= 0 ? catalog.formations[formation.twin] : undefined;
-  const picked = selected === null ? null : (tactic.slots[selected] ?? null);
-  const pickedPlayer = picked && picked.player !== null ? byId.get(picked.player) : undefined;
 
   const slot = slotIndex === null ? null : tactic.slots[slotIndex]!;
   const slotFit = slotIndex === null ? undefined : view.fits[slotIndex];
   const candidates = slot ? [...players].sort((a, b) => b.posOvr[slot.pos]! - a.posOvr[slot.pos]! || a.id - b.id) : [];
+  // Faz görünümünde oyuncular iç içe girer: okunabilsin diye çizimde azıcık ayrılırlar.
+  const phaseAt = phase === 'base' ? null : spreadSpots(tactic.slots.map((_, i) => phaseSpot(panel, phase, i)!));
   const inEleven = new Set(tactic.slots.map((s) => s.player));
   const onBench = new Set(tactic.bench);
   const reserves = players.filter((p) => !inEleven.has(p.id) && !onBench.has(p.id)).sort((a, b) => b.posOvr[b.bestPos]! - a.posOvr[a.bestPos]! || a.id - b.id);
@@ -122,7 +127,7 @@ export function Tactics() {
   };
 
   return (
-    <div className="flex flex-col gap-4 p-3" data-testid="tactics">
+    <div className="flex flex-col gap-4 p-3" data-testid="tactics" aria-busy={stale}>
       {live && <p className="rounded-xl border border-warn/50 bg-warn/10 px-3 py-2 text-sm text-warn">{t('tactic.liveNote')}</p>}
       {errors.length > 0 && (
         <div className="rounded-xl border border-danger/50 bg-danger/10 px-3 py-2 text-sm text-danger" role="alert" data-testid="tactic-problems">
@@ -174,7 +179,7 @@ export function Tactics() {
             const p = s.player === null ? undefined : byId.get(s.player);
             const ovr = p ? p.posOvr[s.pos]! : 0;
             const misfit = p ? (view.fits[i]?.fam ?? 2) : 2;
-            const at = phaseSpot(panel, phase, i);
+            const at = phaseAt?.[i];
             const isSel = selected === i;
             const out = p && !p.available ? missingKey(p) : null;
             return {
@@ -197,21 +202,22 @@ export function Tactics() {
                   >
                     {p ? ovr : '?'}
                     {s.lock === 1 && <span className="absolute -top-1 -right-1 size-3 rounded-full border border-bg bg-warn" aria-hidden="true" data-testid="slot-locked" />}
+                    {/* Mevki (oynayamıyorsa nedeni) dairenin üst kenarında durur: adın altında olsa arkadaki oyuncunun dairesi örterdi. */}
+                    {out ? (
+                      <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded bg-warn px-1 text-[10px] leading-3.5 font-semibold whitespace-nowrap text-bg" data-testid="slot-missing">
+                        {t(`tactic.missing.${out}`)}
+                      </span>
+                    ) : (
+                      <span
+                        className={`absolute -top-2 left-1/2 -translate-x-1/2 rounded bg-bg/90 px-1 text-[10px] leading-3.5 font-semibold whitespace-nowrap ${misfit === 0 ? 'text-danger' : misfit === 1 ? 'text-warn' : 'text-white/80'}`}
+                        data-testid={misfit < 2 ? 'slot-misfit' : 'slot-pos'}
+                      >
+                        {t(`pos.${catalog.positions[s.pos]!}`)}
+                        {misfit < 2 ? ' !' : ''}
+                      </span>
+                    )}
                   </span>
                   <span className="max-w-full truncate rounded bg-bg/70 px-1 text-[11px] leading-4">{p ? p.last : t('tactic.emptySlot')}</span>
-                  {out ? (
-                    <span className="max-w-full truncate rounded bg-warn px-1 text-[10px] leading-3.5 font-semibold text-bg" data-testid="slot-missing">
-                      {t(`tactic.missing.${out}`)}
-                    </span>
-                  ) : (
-                    <span
-                      className={`text-[9px] leading-3 ${misfit === 0 ? 'font-bold text-danger' : misfit === 1 ? 'text-warn' : 'text-white/60'}`}
-                      data-testid={misfit < 2 ? 'slot-misfit' : undefined}
-                    >
-                      {t(`pos.${catalog.positions[s.pos]!}`)}
-                      {misfit < 2 ? ' !' : ''}
-                    </span>
-                  )}
                 </button>
               ),
             };
@@ -224,33 +230,6 @@ export function Tactics() {
         )}
         <PhaseSwitch value={phase} onChange={setPhase} />
         <p className="text-[12px] leading-snug text-muted">{t(`tactic.plan.phaseHint.${phase}`)}</p>
-        {picked && selected !== null && (
-          <div className="flex flex-col gap-2 rounded-xl border border-accent/50 bg-surface p-3" data-testid="slot-info">
-            <div className="flex items-center gap-2">
-              <PosTag pos={catalog.positions[picked.pos]!} line={catalog.posLine[picked.pos]!} />
-              <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{name(pickedPlayer)}</span>
-              <span className="max-w-[45%] shrink-0 truncate text-[12px] text-muted">
-                {t(`role.${catalog.roles[picked.role]!.key}`)} · {t(`duty.${picked.duty}`)}
-              </span>
-            </div>
-            <SlotPlanInfo panel={panel} slot={selected} />
-            <div className="flex gap-2">
-              <Button className="min-w-0 flex-1" disabled={live} onClick={() => setSlotIndex(selected)} data-testid="slot-edit">
-                {t('tactic.plan.slotEdit')}
-              </Button>
-              {selected > 0 && (
-                <Button
-                  className="shrink-0"
-                  disabled={live || busy}
-                  onClick={() => void cmd('setLock', { slot: selected, lock: picked.lock !== 1 }, { quiet: true })}
-                  data-testid="slot-lock-toggle"
-                >
-                  {t(picked.lock === 1 ? 'tactic.plan.unlock' : 'tactic.plan.lock')}
-                </Button>
-              )}
-            </div>
-          </div>
-        )}
         {twin && (
           <p className="rounded-lg bg-surface-2 px-3 py-2 text-[13px] leading-snug" data-testid="plan-twin">
             {t('tactic.plan.twin', { a: formation.key, b: twin.key })}
@@ -593,112 +572,59 @@ export function Tactics() {
       >
         {slot && slotIndex !== null && (
           <div className="flex flex-col gap-3 pb-2">
-            <label>
-              <span className="mb-1 block text-[13px] text-muted">{t('tactic.role')}</span>
-              <select
-                className={selectClass}
-                value={slot.role}
-                data-testid="role"
-                onChange={(e) => {
-                  const next = clone(tactic);
-                  next.slots[slotIndex]!.role = Number(e.target.value);
-                  apply(next);
-                }}
-              >
-                {catalog.rolesByPos[slot.pos]!.map((role) => (
-                  <option key={role} value={role}>
-                    {t(`role.${catalog.roles[role]!.key}`)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {slot.player !== null && slotFit && (
-              <div className="flex items-center justify-between rounded-xl border border-line bg-surface px-3 py-2 text-[14px]" data-testid="role-fit">
-                <span className="text-muted">{t('tactic.roleFit')}</span>
-                <span className="flex items-center gap-2">
-                  {slotFit.fam < 2 && <span className={slotFit.fam === 0 ? 'text-danger' : 'text-warn'}>{t(`tactic.famLevel.${slotFit.fam}`)}</span>}
-                  <OvrBadge value={slotFit.role} />
+            <div className="flex items-center gap-2" data-testid="slot-info">
+              <PosTag pos={catalog.positions[slot.pos]!} line={catalog.posLine[slot.pos]!} />
+              <span className="min-w-0 flex-1 leading-tight">
+                <span className="block truncate text-[15px] font-semibold">{name(slot.player === null ? undefined : byId.get(slot.player))}</span>
+                <span className="block truncate text-[12px] text-muted">
+                  {t(`role.${catalog.roles[slot.role]!.key}`)} · {t(`duty.${slot.duty}`)}
                 </span>
-              </div>
-            )}
-            <div>
-              <p className="mb-1 text-[13px] text-muted">{t('tactic.duty')}</p>
-              <Segment
-                label={t('tactic.duty')}
-                value={slot.duty}
-                onChange={(value) => {
-                  const next = clone(tactic);
-                  next.slots[slotIndex]!.duty = value as Duty;
-                  apply(next);
-                }}
-                options={[0, 1, 2].map((value) => ({ value, label: t(`duty.${value}`) }))}
-              />
-            </div>
-            {slotIndex > 0 &&
-              INS.map((key, k) => (
-                <div key={key}>
-                  <p className="mb-1 text-[13px] text-muted">{t(`tactic.ins.${key}`)}</p>
-                  <Segment
-                    label={t(`tactic.ins.${key}`)}
-                    value={slot.ins[k] ?? 1}
-                    testId={`ins-${key}`}
-                    onChange={(value) => {
-                      const next = clone(tactic);
-                      next.slots[slotIndex]!.ins[k] = value;
-                      apply(next);
-                    }}
-                    options={[0, 1, 2].map((value) => ({ value, label: t(`tactic.insLevel.${value}`) }))}
-                  />
-                </div>
-              ))}
-            {slotIndex > 0 && (
-              <section className="flex flex-col gap-3" data-testid="slot-moves">
-                <p className="text-[13px] font-semibold">{t('tactic.plan.mv.title')}</p>
-                {MV.map((key, k) => (
-                  <div key={key}>
-                    <p className="mb-1 text-[13px] text-muted">{t(`tactic.plan.mv.${key}`)}</p>
-                    <Segment
-                      label={t(`tactic.plan.mv.${key}`)}
-                      value={slot.mv[k] ?? 1}
-                      testId={`mv-${key}`}
-                      onChange={(value) => {
-                        const next = clone(tactic);
-                        next.slots[slotIndex]!.mv[k] = value;
-                        apply(next);
-                      }}
-                      options={[0, 1, 2].map((value) => ({ value, label: t(`tactic.plan.mv.${key}Level.${value}`) }))}
-                    />
-                  </div>
-                ))}
-                <SlotPlanInfo panel={panel} slot={slotIndex} />
+              </span>
+              {slotIndex > 0 && (
                 <Button
-                  disabled={busy}
+                  className="shrink-0 px-2 text-[13px]"
+                  disabled={live || busy}
                   onClick={() => void cmd('setLock', { slot: slotIndex, lock: slot.lock !== 1 }, { quiet: true })}
-                  data-testid="slot-lock"
+                  data-testid="slot-lock-toggle"
                 >
                   {t(slot.lock === 1 ? 'tactic.plan.unlock' : 'tactic.plan.lock')}
                 </Button>
-                {slot.lock === 1 && <p className="text-[12px] leading-snug text-warn">{t('tactic.plan.locked')}</p>}
-              </section>
-            )}
-            <p className="text-[13px] text-muted">{t('tactic.pickPlayer')}</p>
-            <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
-              {candidates.map((p) => {
-                const current = slot.player === p.id;
-                return (
-                  <li key={p.id}>
-                    <button
-                      type="button"
-                      disabled={current}
-                      onClick={() => assign(slotIndex, p.id)}
-                      className={`flex min-h-12 w-full items-center gap-2 px-3 text-left active:bg-surface-2 ${current ? 'bg-accent/10' : ''}`}
-                      data-testid="slot-candidate"
-                    >
-                      <PosTag pos={catalog.positions[p.bestPos]!} line={catalog.posLine[p.bestPos]!} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[15px]">{name(p)}</span>
-                        <span className="flex gap-1">
-                          {inEleven.has(p.id) && <Chip tone="accent">{t('squad.xi')}</Chip>}
+              )}
+            </div>
+            <div role="tablist" aria-label={t('tactic.pickPlayer')} className="flex gap-1 rounded-xl bg-surface-2 p-1">
+              {(['who', 'settings'] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="tab"
+                  aria-selected={slotTab === value}
+                  onClick={() => setSlotTab(value)}
+                  className={`min-h-11 min-w-0 flex-1 rounded-lg px-1 text-[14px] ${slotTab === value ? 'bg-accent font-semibold text-on-accent' : 'text-ink active:bg-line'}`}
+                  data-testid={value === 'who' ? 'slot-who' : 'slot-edit'}
+                >
+                  {t(`tactic.${value}Tab`)}
+                </button>
+              ))}
+            </div>
+            {slotTab === 'who' ? (
+              <div>
+                <CandidateHead pos={slot.pos} catalog={catalog} />
+                <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line" data-testid="slot-candidates">
+                  {candidates.map((p) => (
+                    <CandidateRow
+                      key={p.id}
+                      name={name(p)}
+                      bestPos={p.bestPos}
+                      fam={p.fam[slot.pos]!}
+                      cond={p.cond}
+                      ovr={p.posOvr[slot.pos]!}
+                      catalog={catalog}
+                      current={slot.player === p.id}
+                      onPick={() => assign(slotIndex, p.id)}
+                      testId="slot-candidate"
+                      chips={
+                        <>
+                          {slot.player === p.id ? <Chip tone="accent">{t('tactic.current')}</Chip> : inEleven.has(p.id) && <Chip tone="accent">{t('squad.xi')}</Chip>}
                           {onBench.has(p.id) && <Chip>{t('squad.bench')}</Chip>}
                           {p.injury && <Chip tone="danger">{t('player.injuredDays', { count: p.injury.days })}</Chip>}
                           {p.away > 0 && <Chip tone="warn">{t('player.awayDays', { count: p.away })}</Chip>}
@@ -706,15 +632,104 @@ export function Tactics() {
                           {p.blocks.filter((b) => b === 'notEligible' || b.startsWith('euro')).map((b) => (
                             <Chip key={b} tone="danger">{t(`tactic.blockShort.${b}`)}</Chip>
                           ))}
-                        </span>
-                      </span>
-                      <span className={`text-[13px] tabular-nums ${pctClass(p.cond)}`}>{p.cond}</span>
-                      <OvrBadge value={p.posOvr[slot.pos]!} />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+                        </>
+                      }
+                    />
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <>
+                <SlotPlanInfo panel={panel} slot={slotIndex} />
+                <label>
+                  <span className="mb-1 block text-[13px] text-muted">{t('tactic.role')}</span>
+                  <select
+                    className={selectClass}
+                    value={slot.role}
+                    data-testid="role"
+                    onChange={(e) => {
+                      const next = clone(tactic);
+                      next.slots[slotIndex]!.role = Number(e.target.value);
+                      apply(next);
+                    }}
+                  >
+                    {catalog.rolesByPos[slot.pos]!.map((role) => (
+                      <option key={role} value={role}>
+                        {t(`role.${catalog.roles[role]!.key}`)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {slot.player !== null && slotFit && (
+                  <div className="flex items-center justify-between rounded-xl border border-line bg-surface px-3 py-2 text-[14px]" data-testid="role-fit">
+                    <span className="text-muted">{t('tactic.roleFit')}</span>
+                    <span className="flex items-center gap-2">
+                      {slotFit.fam < 2 && <span className={slotFit.fam === 0 ? 'text-danger' : 'text-warn'}>{t(`tactic.famLevel.${slotFit.fam}`)}</span>}
+                      <OvrBadge value={slotFit.role} />
+                    </span>
+                  </div>
+                )}
+                <div>
+                  <p className="mb-1 text-[13px] text-muted">{t('tactic.duty')}</p>
+                  <Segment
+                    label={t('tactic.duty')}
+                    value={slot.duty}
+                    onChange={(value) => {
+                      const next = clone(tactic);
+                      next.slots[slotIndex]!.duty = value as Duty;
+                      apply(next);
+                    }}
+                    options={[0, 1, 2].map((value) => ({ value, label: t(`duty.${value}`) }))}
+                  />
+                </div>
+                {slotIndex > 0 &&
+                  INS.map((key, k) => (
+                    <div key={key}>
+                      <p className="mb-1 text-[13px] text-muted">{t(`tactic.ins.${key}`)}</p>
+                      <Segment
+                        label={t(`tactic.ins.${key}`)}
+                        value={slot.ins[k] ?? 1}
+                        testId={`ins-${key}`}
+                        onChange={(value) => {
+                          const next = clone(tactic);
+                          next.slots[slotIndex]!.ins[k] = value;
+                          apply(next);
+                        }}
+                        options={[0, 1, 2].map((value) => ({ value, label: t(`tactic.insLevel.${value}`) }))}
+                      />
+                    </div>
+                  ))}
+                {slotIndex > 0 && (
+                  <section className="flex flex-col gap-3" data-testid="slot-moves">
+                    <p className="text-[13px] font-semibold">{t('tactic.plan.mv.title')}</p>
+                    {MV.map((key, k) => (
+                      <div key={key}>
+                        <p className="mb-1 text-[13px] text-muted">{t(`tactic.plan.mv.${key}`)}</p>
+                        <Segment
+                          label={t(`tactic.plan.mv.${key}`)}
+                          value={slot.mv[k] ?? 1}
+                          testId={`mv-${key}`}
+                          onChange={(value) => {
+                            const next = clone(tactic);
+                            next.slots[slotIndex]!.mv[k] = value;
+                            apply(next);
+                          }}
+                          options={[0, 1, 2].map((value) => ({ value, label: t(`tactic.plan.mv.${key}Level.${value}`) }))}
+                        />
+                      </div>
+                    ))}
+                    <Button
+                      disabled={busy}
+                      onClick={() => void cmd('setLock', { slot: slotIndex, lock: slot.lock !== 1 }, { quiet: true })}
+                      data-testid="slot-lock"
+                    >
+                      {t(slot.lock === 1 ? 'tactic.plan.unlock' : 'tactic.plan.lock')}
+                    </Button>
+                    {slot.lock === 1 && <p className="text-[12px] leading-snug text-warn">{t('tactic.plan.locked')}</p>}
+                  </section>
+                )}
+              </>
+            )}
           </div>
         )}
       </Sheet>

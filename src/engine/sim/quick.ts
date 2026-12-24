@@ -22,6 +22,7 @@ import { earn as earn_i, L as L_i, spend as spend_i } from '../finance/ledger';
 import { attendance as attendance_i, matchdayIncome as matchdayIncome_i } from '../finance/tickets';
 import { penSideOfPlayers as penSideOfPlayers_i } from '../match/shootout';
 import { A as A_i, H as H_i, P as P_i, POS_LINE as POS_LINE_i } from '../model/attrs';
+import { isFriendly } from '../model/friendly';
 import type { Club, Fixture, GameState, Player, PlayerStats, Tactic } from '../model/state';
 import { injuryDays as injuryDays_i, pickInjuryKind as pickInjuryKind_i, relapseFactor as relapseFactor_i } from '../player/injury';
 import { bigMatchForm as bigMatchForm_i } from '../player/personality';
@@ -877,7 +878,7 @@ export function quickMatch(state: GameState, fixture: Fixture, rng: Rng): { matc
   const rest = new Map<Player, number>();
   for (const [side, club] of [[h, home], [a, away]] as const) {
     for (const p of [...side.eleven, ...side.bench]) {
-      const k = restRisk(state, club.id, p, state.today);
+      const k = restRisk(state, club.id, p, state.today) * (isFriendly(fixture) ? BALANCE.friendly.injury : 1);
       if (k !== 1) rest.set(p, k);
     }
   }

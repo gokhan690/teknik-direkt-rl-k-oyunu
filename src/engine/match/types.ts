@@ -531,4 +531,9 @@ export interface MatchReport {
    * kullanıcının maçında yazılır; eski kayıtta ve sayaçsız süren maçta alan yoktur.
    */
   keeper?: [number[], number[]];
+  /**
+   * Yalnızca hazırlık maçında: kullanıcının oynayan oyuncuları, beşliler hâlinde [oyuncu, maç hazırlığı önce, sonra,
+   * kondisyon önce, sonra]. Resmî maçta alan yoktur.
+   */
+  prep?: number[];
 }

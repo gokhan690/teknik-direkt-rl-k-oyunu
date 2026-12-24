@@ -297,7 +297,7 @@ function IncomingCard({ offer, onCounter, onResult }: { offer: OfferView; onCoun
       onClick={() => navigate(`/game/player/${offer.player}`)}
       data-testid="incoming-offer"
     >
-      <OvrBadge value={offer.ovr} />
+      <OvrBadge value={offer.ovr} hi={offer.ovrHi} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-medium">{offer.playerName}</span>
         <span className="block truncate text-[12px] text-muted">
@@ -320,7 +320,7 @@ function OfferCard({ offer, onContract, onTerms, onMedical }: OfferCardProps) {
   return (
     <div className={`rounded-xl border border-line bg-surface p-3 ${open ? '' : 'opacity-60'}`} data-testid="outgoing-offer">
       <button type="button" className="flex min-h-11 w-full items-center gap-2 text-left" onClick={() => navigate(`/game/player/${offer.player}`)}>
-        <OvrBadge value={offer.ovr} />
+        <OvrBadge value={offer.ovr} hi={offer.ovrHi} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15px] font-medium">{offer.playerName}</span>
           <span className="flex items-center gap-1.5 text-[12px] text-muted">
@@ -358,6 +358,11 @@ function OfferCard({ offer, onContract, onTerms, onMedical }: OfferCardProps) {
             </p>
           )}
         </div>
+      )}
+      {offer.kind === 'loan' && offer.why.length > 0 && (
+        <p className="mt-0.5 text-[12px] leading-snug text-muted" data-testid="offer-why">
+          {t('transfers.whyLabel')} {offer.why.map((key) => t(`player.askPart.${key}`)).join(' · ')}
+        </p>
       )}
       {open && offer.medical && offer.medical.result > 0 && !offer.report && (
         <p className={`mt-1 text-[12px] ${offer.medical.passes ? 'text-warn' : 'text-danger'}`} data-testid="offer-medical">
@@ -487,7 +492,7 @@ function Offers() {
             {view.planned.map((m) => (
               <li key={m.id} className="rounded-xl border border-line bg-surface p-3" data-testid="planned-move">
                 <button type="button" className="flex min-h-11 w-full items-center gap-2 text-left" onClick={() => navigate(`/game/player/${m.player}`)}>
-                  <OvrBadge value={m.ovr} />
+                  <OvrBadge value={m.ovr} hi={m.ovrHi} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] font-medium">{m.name}</span>
                     <span className="block truncate text-[12px] text-muted">
@@ -564,7 +569,7 @@ function Offers() {
             {view.loanedOut.map((p) => (
               <li key={p.id}>
                 <button type="button" className="flex min-h-12 w-full items-center gap-2 px-3 text-left active:bg-surface-2" onClick={() => navigate(`/game/player/${p.id}`)}>
-                  <OvrBadge value={p.ovr} />
+                  <OvrBadge value={p.ovr} hi={p.ovrHi} />
                   <span className="min-w-0 flex-1 truncate text-[15px]">
                     {joinName(p.first, p.last)}
                   </span>
@@ -584,10 +589,11 @@ function Offers() {
         {contract && target?.market ? (
           <ContractForm
             key={contract.id}
-            initial={contract.talks?.ask ?? target.market.ask}
+            initial={target.market.rival?.ask ?? contract.talks?.ask ?? target.market.ask}
             demand={target.market.wageDemand}
             low={contract.talks ? undefined : target.market.wageLow}
             byRole={contract.talks ? undefined : target.market.byRole}
+            rival={target.market.rival}
             value={target.value}
             submitLabel={t('contract.propose')}
             onSubmit={(next) => cmd('proposeContract', { offerId: contract.id, terms: next }, { quiet: true })}
@@ -612,7 +618,7 @@ function Offers() {
             kind={terms.kind === 'loan' ? 'loan' : 'transfer'}
             initial={terms.counter ?? terms.terms}
             value={terms.value}
-            ask={terms.counter ? terms.counter.fee + terms.counter.later : undefined}
+            wage={terms.kind === 'loan' ? terms.wage : undefined}
             submitLabel={t('player.sendOffer')}
             onSubmit={(next) => void onTerms(next)}
             footer={terms.kind === 'transfer' ? (next, setBlocked) => <TransferDesk player={terms.player} terms={next} offer={terms.id} onBlocked={setBlocked} /> : undefined}

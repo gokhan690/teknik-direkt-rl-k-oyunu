@@ -8,6 +8,7 @@ import { rotationOf, type RotationOption } from '../career/rotation';
 import { returnLegOf } from '../comp/cup';
 import { travelClass, travelLoad } from '../comp/travel';
 import { BALANCE } from '../balance';
+import { nextMatchOf } from '../model/friendly';
 import type { GameState } from '../model/state';
 import { findPlayer } from '../world/lookup';
 import { clubRef, fullName, type ClubRef } from './common';
@@ -142,7 +143,7 @@ export interface TravelBrief {
 
 function travelBrief(state: GameState): TravelBrief | null {
   const id = state.user.clubId;
-  const fixture = state.fixtures.find((f) => !f.played && (f.home === id || f.away === id));
+  const fixture = nextMatchOf(state, id);
   if (!fixture || fixture.home < 0 || fixture.away < 0) return null;
   const cond = travelLoad(state, fixture, id);
   if (cond <= 0) return null;
@@ -152,7 +153,7 @@ function travelBrief(state: GameState): TravelBrief | null {
 
 function legBrief(state: GameState): LegBrief | null {
   const id = state.user.clubId;
-  const fixture = state.fixtures.find((f) => !f.played && (f.home === id || f.away === id));
+  const fixture = nextMatchOf(state, id);
   if (!fixture || fixture.cup < 0) return null;
   const leg = returnLegOf(state, fixture, id);
   if (!leg) return null;

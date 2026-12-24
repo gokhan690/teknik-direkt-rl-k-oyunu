@@ -46,6 +46,10 @@ export function Home() {
     // Oynayamayanın yerini maçta motor doldurur: bu yalnız hatırlatmadır.
     alerts.push({ key: `p-${problem}`, text: t(`problem.${problem}`), to: '/game/squad?tab=tactic', tone: problem === 'unavailable' ? 'text-warn' : 'text-danger' });
   }
+  if (home.leftOut) {
+    const { name, ovr, pos, xiName, xiOvr } = home.leftOut;
+    alerts.push({ key: 'left-out', text: t('home.leftOut', { name, ovr, pos: t(`pos.${pos}`), xiName, xiOvr }), to: '/game/squad?tab=tactic', tone: 'text-warn' });
+  }
   if (shell.decisions > 0) alerts.push({ key: 'offers', text: t('home.decisions', { count: shell.decisions }), to: '/game/transfers?tab=offers', tone: 'text-warn' });
   if (home.expiring > 0) alerts.push({ key: 'expiring', text: t('home.expiring', { count: home.expiring }), to: '/game/expiring', tone: 'text-warn' });
   if (home.windowDays >= 0 && home.windowDays <= WINDOW_WARN) {

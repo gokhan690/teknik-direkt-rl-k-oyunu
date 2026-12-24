@@ -106,6 +106,7 @@ describe('kayıtlı transfer: son gün as stopere gelen teklif', () => {
     for (const p of squadOf(g, club)) {
       p.susp = p.susp.map(() => 0);
       p.suspRed = p.suspRed.map(() => 0); // kırmızı kart payı cezanın parçasıdır: ceza silinince o da silinir
+      p.injury = null; // sakatlığa da bağlı kalmasın: sakat as stoper de ilk 11'e girmez (hazırlık maçında sakatlanabilir)
     }
     // Sahne o günkü teklif kutusuna da bağlı kalmasın: kullanıcı bekleyen gelen teklifleri reddetmiş. (YZ, bekleyen iki
     // teklif varken son gün teklifi yapmaz; birleşik dünyada 60. günde iki teklif bekliyordu.)
@@ -240,6 +241,8 @@ describe('kayıtlı transfer: satıcı kendi yedeğine bakar', () => {
 
     // Yedeği hazır satıcının talebinin biraz üstü: ona yeter, açıkta kalacak satıcıya yetmez.
     const bid = Math.round(readyAsk * 1.06);
+    // Satıcı o gün serbest bir yıldız imzalayıp oyuncunun kadrodaki yerini değiştirmesin (YZ kulüpleri değerli serbestleri ilk günden alır).
+    exposed.seller.fin.wageBudget = 0;
     const offer = makeOffer(exposed.g, exposed.target.id, bid);
     advance(exposed.g, { maxDays: 1 });
     expect(offer.status).toBe('countered');

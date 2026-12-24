@@ -6,6 +6,7 @@ import { isIncome, LEDGER_KEYS } from '../finance/ledger';
 import { COACH, ENTRY, EV, OUTCOME, SHOT } from '../match/types';
 import { ATTR_GROUPS, ATTR_KEYS, DISPLAY_INJURY, HIDDEN_KEYS, POS_COUNT, POS_KEYS, POS_LINE, POS_NATURAL } from '../model/attrs';
 import { HABIT_KEYS } from '../model/habits';
+import { fixtureById } from '../model/friendly';
 import type { GameState, Tactic } from '../model/state';
 import { INJURIES } from '../player/injury';
 import { ratingAt } from '../player/rating';
@@ -114,6 +115,8 @@ export interface TacticPlayerView {
   last: string;
   /** POS sırasıyla o mevkideki genel güç 1..99. */
   posOvr: number[];
+  /** POS sırasıyla mevkiye uygunluk: 0 yabancı, 1 idare eder, 2 doğal (`TacticView.fits` ile aynı ölçü). */
+  fam: number[];
   bestPos: number;
   cond: number;
   sharp: number;
@@ -261,7 +264,7 @@ export function planPreviewView(state: GameState, args: { plan: number; mirror?:
   if (args.inMatch) {
     const ms = state.live;
     if (ms === null) return null;
-    const fixture = state.fixtures[ms.fixture]!;
+    const fixture = fixtureById(state, ms.fixture)!;
     tactic = ms.teams[fixture.home === state.user.clubId ? 0 : 1]!.tactic;
   }
   if (!Number.isInteger(args.plan) || args.plan < 0 || args.plan >= PLAN_KEYS.length) return null;
@@ -315,6 +318,11 @@ export function swapViews(state: GameState, disc: number): LineupSwapView[] {
   return lineupSwaps(state, state.clubs[state.user.clubId]!, disc).map((s) => ({ out: s.out, outName: name(s.out), in: s.in, inName: name(s.in), reason: s.reason }));
 }
 
+/** Mevki yatkınlığı (0..20) → uygunluk: 0 yabancı, 1 idare eder, 2 doğal. */
+export function famLevel(fam: number): number {
+  return fam >= POS_NATURAL ? 2 : fam >= POS_PLAYABLE ? 1 : 0;
+}
+
 export function tacticPlayers(state: GameState, clubId: number): TacticPlayerView[] {
   const club = state.clubs[clubId]!;
   const disc = nextDisc(state, clubId);
@@ -326,8 +334,8 @@ export function tacticPlayers(state: GameState, clubId: number): TacticPlayerVie
       if (posOvr[pos]! > posOvr[best]!) best = pos;
     }
     return {
-      id: p.id, first: p.first, last: p.last, posOvr, bestPos: best, cond: p.cond, sharp: p.sharp, morale: p.morale,
-      injury: injuryView(state, p), away: awayDays(state, p), susp: p.susp[disc]!, available: canPlay(state, club, p, disc),
+      id: p.id, first: p.first, last: p.last, posOvr, fam: p.pos.map(famLevel), bestPos: best, cond: p.cond, sharp: p.sharp, morale: p.morale,
+      injury: injuryView(state, p), away: awayDays(state, p), susp: p.susp[disc] ?? 0, available: canPlay(state, club, p, disc),
       blocks: blockReasons(state, club, p, disc),
     };
   });
@@ -352,8 +360,7 @@ export function tacticView(state: GameState): TacticView {
       if (!p || keys.length === 0) return { role: 0, fam: 2 };
       let sum = 0;
       for (const k of keys) sum += p.attrs[k]!;
-      const fam = p.pos[slot.pos]!;
-      return { role: toOverall(sum / keys.length), fam: fam >= POS_NATURAL ? 2 : fam >= POS_PLAYABLE ? 1 : 0 };
+      return { role: toOverall(sum / keys.length), fam: famLevel(p.pos[slot.pos]!) };
     }),
     presets: [0, 1, 2].map((i) => {
       const preset = state.user.presets[i];

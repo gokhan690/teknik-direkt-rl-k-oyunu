@@ -83,7 +83,7 @@ export function WageSummary({ playerId }: { playerId: number }) {
   const info: WageInfoView | null | undefined = useQuery('wageInfo', { id: playerId });
   if (!info) return null;
   const perWeek = (value: number) => t('player.wagePerWeek', { wage: formatMoney(t, value) });
-  // Sözleşme formundaki beklentiyle aynı aralık: alt uç ortalama kişilikte taban (tek başına "en az" demek değildir), üst uçla imzalar.
+  // Sözleşme formundaki beklentiyle aynı aralık: ilk talebinin alt ucu (tek başına "en az" demek değildir) ve üst ucu.
   const demandText = ({ weekly, high }: { weekly: number; high: number }) =>
     weekly < high ? t('player.wagePerWeek', { wage: `${formatMoney(t, weekly)} – ${formatMoney(t, high)}` }) : perWeek(high);
   const c = info.current;
@@ -99,6 +99,7 @@ export function WageSummary({ playerId }: { playerId: number }) {
       {info.demand && (
         <>
           <Fact label={t(info.demand.renewal ? 'wage.renewDemand' : 'wage.demand')} value={demandText(info.demand)} testId="wage-demand" />
+          {info.demand.loose && <p className="text-[12px] text-muted" data-testid="wage-loose">{t('wage.loose')}</p>}
           {info.demand.previous !== null && <p className="text-[12px] text-muted">{t('wage.previous', { wage: formatMoney(t, info.demand.previous) })}</p>}
           {info.demand.free && info.demand.freeFactor < 100 && <p className="text-[12px] text-muted">{t('wage.free', { pct: info.demand.freeFactor })}</p>}
           {info.demand.rivalBest !== null && (

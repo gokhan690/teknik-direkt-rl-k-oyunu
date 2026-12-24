@@ -7,6 +7,7 @@
  */
 
 import { BALANCE } from '../balance';
+import { isFriendly } from '../model/friendly';
 import type { ClubId, Fixture, GameState, Player } from '../model/state';
 import { isContinental, isNeutral } from './cup';
 
@@ -36,6 +37,8 @@ export function nationsNear(a: string, b: string): boolean {
 
 /** Kulübün bu maç için yolculuk sınıfı (`TRAVEL`). */
 export function travelClass(state: GameState, fixture: Fixture, clubId: ClubId): number {
+  // Hazırlık maçında yolculuk yükü yoktur.
+  if (isFriendly(fixture)) return TRAVEL.none;
   const cup = fixture.cup >= 0 ? state.cups[fixture.cup] : undefined;
   // Tarafsız sahadaki kıta kupası finaline iki takım da yolculuk eder (saha bilinmediği için yakın sınıf).
   if (cup && isContinental(cup) && isNeutral(state, fixture)) return TRAVEL.near;

@@ -272,11 +272,16 @@ describe('EngineHost — kayıt', () => {
     expect(slots).toHaveLength(1);
     expect(slots[0]).toMatchObject({ id: AUTOSAVE_SLOT_ID, kind: 'auto', date: { day: 8 } });
     expect(pushes.filter((p) => p.kind === 'slotsChanged')).toEqual([{ kind: 'slotsChanged', autosaved: true }]);
+    // Araya giren ilk hazırlık maçı (11 Temmuz) bitince kaydedilir.
+    expect(await cmd('advance', { maxDays: 6 })).toMatchObject({ daysAdvanced: 3, stop: 'match' });
+    expect(pushes.filter((p) => p.kind === 'slotsChanged')).toHaveLength(1);
+    await cmd('matchFinish', {});
+    expect(pushes.filter((p) => p.kind === 'slotsChanged')).toHaveLength(2);
     // Sayaç son kayıttan başlar: sonraki kayıt yine bir hafta sonra.
     await cmd('advance', { maxDays: 6 });
-    expect(pushes.filter((p) => p.kind === 'slotsChanged')).toHaveLength(1);
-    await cmd('advance', { maxDays: 1 });
     expect(pushes.filter((p) => p.kind === 'slotsChanged')).toHaveLength(2);
+    await cmd('advance', { maxDays: 1 });
+    expect(pushes.filter((p) => p.kind === 'slotsChanged')).toHaveLength(3);
   });
 
   it('bilinmeyen yuva için hata döner; silme listeden düşürür', async () => {

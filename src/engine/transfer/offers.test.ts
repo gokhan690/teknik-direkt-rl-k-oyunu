@@ -15,6 +15,7 @@ import {
   acceptCounter, counterOffer, makeOffer, openRenewal, proposeContract, releaseCost, releaseOwnPlayer, renewContract,
   resolveOffers, respondOffer, reviseOffer, setForLoan, setListed, simpleTerms, toggleShortlist, withdrawOffer,
 } from './offers';
+import { sellerStance } from './pricing';
 
 const T = BALANCE.transfer;
 
@@ -191,7 +192,8 @@ describe('kiralama ve ön anlaşma', () => {
     const club = g.clubs[g.user.clubId]!;
     const seller = g.clubs[target.clubId!]!;
     target.forLoan = true;
-    const option = askingPrice(g, target);
+    // Ekranda yazan istenen bedel (`askingPrice` yalnız talebin tabanıdır).
+    const option = sellerStance(g, target, club)!.opening;
     const offer = makeOffer(g, target.id, { kind: 'loan', terms: { share: 100, option } });
     expect(offer).toMatchObject({ kind: 'loan', status: 'pending' });
     advance(g, { maxDays: 1 });

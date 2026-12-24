@@ -84,7 +84,7 @@ export { setEuroList } from './comp/cup';
 export { setLeagueList } from './comp/lists';
 export {
   acceptCounter, counterOffer, extendByOption, makeOffer, openRenewal, proposeContract, releaseOwnPlayer, renewContract, respondOffer,
-  reviseOffer, setForLoan, setListed, simpleTerms, toggleShortlist, withdrawOffer, type CounterResult, type OfferInput,
+  reviseOffer, setForLoan, setKeep, setListed, simpleTerms, toggleShortlist, withdrawOffer, type CounterResult, type OfferInput,
   MED_CHOICE, medicalDecision, type MedicalOutcome,
 } from './transfer/offers';
 export { MED_FINDING, MED_FLAG } from './transfer/medical';
@@ -96,7 +96,7 @@ export type {
 export type { DataInfoView, DataSourceRef, PlayerBioView, PlayerDataView } from './views/data';
 export type { HomeView, InboxItemView, ShellView } from './views/home';
 export type { ExpiringRow, ExpiringView } from './views/expiring';
-export type { MatchPlayerView, MatchView, ReportView } from './views/matchView';
+export type { MatchPlayerView, MatchView, PrepRowView, ReportView } from './views/matchView';
 export type {
   ChangeView, ClaimView, CoverMoveView, DiagnosisView, EntryView, FlankView, SetPieceView, SpanView,
 } from './views/diagnosis';
@@ -112,9 +112,9 @@ export { demoteUserToReserve, promoteUserReserve, releaseUserReserve } from './y
 export type { FinanceView, OffersView, OfferView, PlannedMoveView, TransferRecordView } from './views/money';
 export { cancelPlannedMove } from './transfer/planned';
 export { CENSUS_MISSING, censusPreview, type CensusGroup, type CensusMissing, type CensusSplit, type CensusView } from './views/census';
-export { chooseSponsor, repayLoan, setTicketPrice, startUserProject, takeLoan } from './finance/commands';
+export { chooseSponsor, repayLoan, setTicketPrice, shiftBudget, startUserProject, takeLoan } from './finance/commands';
 export type { DealAction, DealActionView, DealBlock } from './views/dealAction';
-export type { HistoryLineView, PlayerView, SearchArgs, SearchView, SquadView, ValueWhyView } from './views/squad';
+export type { HistoryLineView, PlayerPageView, PlayerView, SearchArgs, SearchView, SquadView, ValueWhyView } from './views/squad';
 export type { ContractCostArgs, ContractCostView, CostLinesView, DisclosedWageView, WageInfoView } from './views/wages';
 export type {
   CompareArgs, CompareCandidate, CompareCost, CompareMove, ComparePlayerView, CompareReason, CompareSlotOption, CompareView,

@@ -3,6 +3,7 @@
 import { BALANCE } from '../balance';
 import { EngineError } from '../model/errors';
 import type { Club, GameState } from '../model/state';
+import { moveBudget, SHIFT_WEEKS, shiftLimits } from './budgetShift';
 import { canUpgrade, isRunning, PROJECT_KINDS, startProject, upgradeCost } from './facilities';
 import { debtLimit, expectedIncome } from './finance';
 import { earn, L, spend } from './ledger';
@@ -65,4 +66,18 @@ export function startUserProject(state: GameState, kind: number): void {
   const e = expectedIncome(state, club);
   if (upgradeCost(club, kind, e) > club.fin.balance) bad('cash');
   startProject(state, club, kind, e);
+}
+
+/**
+ * Transfer bütçesinden maaş bütçesine (`back` ise geri) kaydırma. `amount` transfer bütçesi tutarıdır; haftalık karşılığı bir yıla
+ * (52 hafta) bölünür ve tam sayıya iner, transfer bütçesinden yalnız tam karşılığı düşer.
+ */
+export function shiftBudget(state: GameState, value: number, back = false): void {
+  const club = userClub(state);
+  const weekly = Math.floor(amountOf(value) / SHIFT_WEEKS);
+  const limits = shiftLimits(state, club);
+  if (limits.frozen) bad('budgetFrozen');
+  if (weekly <= 0) bad('amount');
+  if (weekly > (back ? limits.toTransfer : limits.toWage)) bad(back ? 'shiftUsed' : 'budget');
+  moveBudget(state, club, back ? -weekly : weekly);
 }

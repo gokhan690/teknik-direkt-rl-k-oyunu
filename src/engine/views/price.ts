@@ -20,7 +20,7 @@ export interface AskView {
   /** Satıcının bugün kullanıcıya açılış talebi. */
   price: number;
   /** Satılık değil: 'thin' kadrosu vermeye yetmez, 'noCover' dönem kapanırken yerine adam bulamaz, 'academy' altyapı kulübü kendi yetiştirdiği genci vermez; yoksa null. */
-  notForSale: 'thin' | 'noCover' | 'academy' | null;
+  notForSale: 'thin' | 'noCover' | 'academy' | 'settling' | null;
   /** Bağlayan serbest kalma bedeli (peşin ödenirse satıcı reddedemez); yoksa 0. */
   clause: number;
 }

@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 import type { CatalogView, InboxItemView } from '../../engine';
 import { boardReviewText, signed } from './board';
 import { cupName, cupStage } from './cup';
-import { formatMoney } from './format';
+import { currentLocale, formatMoney } from './format';
 
 /**
  * YZ transfer kararının gerekçe metni (V4.1 / C8.2; kodlar motordaki `transfer/squadPlan.ts WHY`). `param` alımda mevki
@@ -17,7 +17,7 @@ export function transferWhyText(t: TFunction, code: number, param: number): stri
 /** Motorun gönderdiği ham parametreleri (tutar, sakatlık türü, dönem) okunur metne çevirir. */
 export function inboxParams(t: TFunction, item: Pick<InboxItemView, 'params'>, catalog: CatalogView | undefined): Record<string, string | number> {
   const out: Record<string, string | number> = { ...item.params };
-  for (const key of ['fee', 'balance', 'amount'] as const) {
+  for (const key of ['fee', 'balance', 'amount', 'askWas', 'askNow'] as const) {
     const value = out[key];
     if (typeof value === 'number') out[key] = formatMoney(t, value);
   }
@@ -45,6 +45,8 @@ export function inboxParams(t: TFunction, item: Pick<InboxItemView, 'params'>, c
   }
   // Basın önünde verilen açık söz: türü, sözün kendisi olarak yazılır.
   if (typeof out.vow === 'number') out.vow = t(`press.vow.kind.${out.vow}`, { player: out.player, n: out.n });
+  // Kiralama yanıtının nedeni (motordaki gerekçe anahtarı).
+  if (typeof out.grounds === 'string') out.grounds = t(`player.askPart.${out.grounds}`).toLocaleLowerCase(currentLocale());
   if (typeof out.cause === 'number') out.cause = t(`transfers.moveFail.${out.cause}`);
   // YZ transferinin gerekçesi (V4.1 / C8.2): alan kulübün nedeni ve satan kulübün nedeni.
   if (typeof out.rb === 'number' && typeof out.rs === 'number') {

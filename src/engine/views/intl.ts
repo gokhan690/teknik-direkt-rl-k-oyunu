@@ -29,7 +29,9 @@ export interface IntlSquadRow {
   id: number;
   name: string;
   pos: number;
+  /** Genel güç; az tanınan oyuncuda `ovr`–`ovrHi` aralığı. */
   ovr: number;
+  ovrHi: number;
   club: ClubRef | null;
   caps: number;
   goals: number;
@@ -66,7 +68,7 @@ export function intlView(state: GameState, nationArg?: number): IntlView {
   const squad = callUp(state, nation).map((p) => {
     const row = playerRow(state, p);
     return {
-      id: p.id, name: joinName(p.first, p.last), pos: row.positions[0]!, ovr: row.ovr, club: p.clubId === null ? null : clubRef(state.clubs[p.clubId]!),
+      id: p.id, name: joinName(p.first, p.last), pos: row.positions[0]!, ovr: row.ovr, ovrHi: row.ovrHi, club: p.clubId === null ? null : clubRef(state.clubs[p.clubId]!),
       caps: p.caps, goals: p.intGoals, mine: p.clubId === user,
     };
   });

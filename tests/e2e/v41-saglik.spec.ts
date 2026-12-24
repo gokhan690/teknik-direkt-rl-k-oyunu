@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { closeDecision } from './karar';
+import { acceptCounterOffer, closeDecision, offerListed } from './karar';
 
 /**
  * V4.1 / D10.2: kullanıcının alımında sağlık kontrolü (360×740). Teklif kabul edilir, oyuncuyla şartlar uzlaşır; muayenede
@@ -64,6 +64,11 @@ test('V4.1 sağlık kontrolü: şartlar uzlaşınca muayene, rapor kartta, vazge
     if ((await page.locator('h1').first().locator('xpath=following-sibling::p').textContent())?.trim() === 'Serbest oyuncu') continue;
     const url = page.url();
     await page.getByTestId('tab-deal').click();
+    // Satılık olmayan ya da kirada olan oyuncuda düğme kapalıdır ve nedeni yazar: sıradaki oyuncuya bakılır.
+    if (await page.getByTestId('make-offer').isDisabled()) {
+      await expect(page.getByTestId('player-action-reason')).not.toBeEmpty();
+      continue;
+    }
     await page.getByTestId('make-offer').click();
     const desk = page.getByTestId('desk');
     await expect(desk.getByTestId('desk-budget-left')).toBeVisible();
@@ -79,10 +84,20 @@ test('V4.1 sağlık kontrolü: şartlar uzlaşınca muayene, rapor kartta, vazge
     await page.getByTestId('make-offer').click();
     const desk = page.getByTestId('desk');
     await expect(desk.getByTestId('desk-budget-left')).toBeVisible();
+    // Masa Worker'da hesaplanır: kalan bütçe ancak takvimdeki peşinat formdakine eşitlenince okunur (v4-zincir.spec.ts ile aynı).
+    const settled = async (): Promise<void> => {
+      const fee = ((await page.getByTestId('offer-fee').textContent()) ?? '').trim();
+      await expect(desk.getByTestId('desk-calendar-row').first()).toContainText(fee);
+    };
     for (let i = 0; i < raise; i++) await page.getByTestId('offer-fee-plus').click();
-    for (let i = 0; i < raise && negative(await desk.getByTestId('desk-budget-left').textContent()); i++) await page.getByTestId('offer-fee-minus').click();
+    await settled();
+    for (let i = 0; i < raise + 3 && negative(await desk.getByTestId('desk-budget-left').textContent()); i++) {
+      await page.getByTestId('offer-fee-minus').click();
+      await settled();
+    }
     await page.getByTestId('offer-submit').click();
     await expect(page).toHaveURL(/tab=offers/);
+    await offerListed(page);
   };
   await offer(2);
 
@@ -97,7 +112,7 @@ test('V4.1 sağlık kontrolü: şartlar uzlaşınca muayene, rapor kartta, vazge
       break;
     }
     if ((await card.getByTestId('counter-accept').count()) > 0) {
-      await card.getByTestId('counter-accept').click();
+      await acceptCounterOffer(card);
       continue;
     }
     if ((await card.getByTestId('offer-withdraw').count()) === 0) await offer(4 + 2 * i);

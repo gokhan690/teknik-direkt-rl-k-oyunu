@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { closeDecision } from './karar';
+import { closeDecision, openPending } from './karar';
 
 /**
  * Oyuncu ekranının sabit transfer çubuğu (kullanıcı isteği: "transfer seçeneği oyuncuya girdiğimizde her sayfada olsun"):
@@ -77,7 +77,7 @@ async function step(page: Page): Promise<void> {
     return;
   }
   if (((await button.textContent()) ?? '').trim() !== 'Devam et') {
-    await button.click();
+    await openPending(page);
     await expect(page.getByTestId('match-start')).toBeVisible({ timeout: 30_000 });
     return;
   }
@@ -168,30 +168,62 @@ test('kendi oyuncusu: yenileme ve transfer işlemleri her sekmeden tek dokunuşl
   await expect(page.getByTestId('toggle-for-loan')).toHaveText('Kiralık listesinden çıkar');
 });
 
-test('transfer dönemi kapalıyken düğme gizlenmez: devre dışıdır ve nedeni üç sekmede de yazar', async ({ page }) => {
+test('transfer dönemi kapalıyken bonservis konuşulur ve katılma günü yazar; kiralama kapalıdır ve nedeni yazar', async ({ page }) => {
   test.setTimeout(420_000);
   await startGame(page, 'Çubuk', 'CUBUK-3');
   const closed = page.locator('header').getByText('Dönem kapalı');
   for (let i = 0; i < 150 && (await closed.count()) === 0; i++) await step(page);
   await expect(closed).toBeVisible();
 
+  const offer = page.getByTestId('make-offer');
   const reason = page.getByTestId('player-action-reason');
+  const join = page.getByTestId('player-action-join');
   let found = false;
   for (let row = 0; row < 10 && !found; row++) {
     await openRival(page, row);
-    if ((await page.getByTestId('make-offer').count()) === 0) continue;
-    // Serbest oyuncuyla dönem kapalıyken de anlaşılır; kulüplü oyuncuda düğme her durumda kapalıdır.
-    if (((await page.getByTestId('make-offer').textContent()) ?? '').includes('Sözleşme')) continue;
-    await expect(page.getByTestId('make-offer')).toBeDisabled();
-    found = (await reason.getAttribute('data-reason')) === 'windowClosed';
+    if ((await offer.count()) === 0) continue;
+    // Serbest oyuncuyla sözleşme konuşulur, katılma günü beklenmez.
+    if (((await offer.textContent()) ?? '').includes('Sözleşme')) {
+      await expect(join).toHaveCount(0);
+      continue;
+    }
+    // Kapalı düğme hâlâ gizlenmez, nedeni yazar; açık düğmenin altında katılma günü yazar.
+    found = await offer.isEnabled();
+    if (found) await expect(join).toBeVisible();
+    else await expect(reason).not.toBeEmpty();
   }
-  expect(found, 'yalnız dönem yüzünden kapalı oyuncu').toBe(true);
+  expect(found, 'dönem kapalıyken bonservisi konuşulan oyuncu').toBe(true);
+  // Yaz dönemi kapandı: sıradaki dönem kışın ilk günü açılır.
+  const day = /1 Ocak \d{4}/;
   for (const tab of TABS) {
     await page.getByTestId(`tab-${tab}`).click();
     await measure(page);
-    await expect(page.getByTestId('make-offer')).toBeDisabled();
-    await expect(page.getByTestId('make-offer')).toBeInViewport({ ratio: 1 });
-    await expect(reason).toBeInViewport({ ratio: 1 });
-    await expect(reason).toContainText('Transfer dönemi kapalı');
+    await expect(offer).toBeEnabled();
+    await expect(offer).toBeInViewport({ ratio: 1 });
+    await expect(join).toBeInViewport({ ratio: 1 });
+    await expect(join).toContainText('Dönem kapalı');
+    await expect(join).toContainText(day);
   }
+  await expect(page.getByTestId('window-closed')).toContainText(day);
+
+  await offer.click();
+  await expect(page.getByTestId('desk')).toBeVisible();
+  await expect(page.getByRole('dialog')).toContainText(day);
+  await page.getByTestId('offer-kind').getByRole('radio', { name: 'Kiralama' }).click();
+  await expect(page.getByTestId('offer-submit')).toBeDisabled();
+  await expect(page.getByTestId('offer-blocked')).toContainText('Transfer dönemi kapalı');
+  await expect(page.getByTestId('offer-blocked')).toContainText(day);
+  await page.getByTestId('offer-kind').getByRole('radio', { name: 'Bonservis' }).click();
+  // İstenen bedel kulübün bütçesini aşıyorsa teklif bütçeye indirilir: gönderimi kapatan dönem değil, yalnız bütçedir.
+  await expect(page.getByTestId('desk').getByTestId('desk-budget-left')).toBeVisible();
+  const less = page.getByTestId('offer-fee').locator('xpath=..').getByRole('button', { name: 'Çok azalt' });
+  for (let i = 0; i < 80 && (await page.getByTestId('offer-submit').isDisabled()); i++) {
+    await expect(page.getByTestId('offer-blocked')).not.toContainText('dönem');
+    await less.click();
+  }
+  await expect(page.getByTestId('offer-submit')).toBeEnabled();
+  await page.getByTestId('offer-submit').click();
+  await expect(page).toHaveURL(/tab=offers/);
+  await expect(page.getByTestId('outgoing-offer')).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });

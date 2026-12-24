@@ -45,6 +45,7 @@ import { reserveFill, reserveNewSeason } from '../youth/reserve';
 import { applyEuropeReputation as applyEuropeReputation_i, bindCupFixtures as bindCupFixtures_i, buildCups as buildCups_i, cupSummaries as cupSummaries_i, hasRelPlayoff as hasRelPlayoff_i, playoffCupOf as playoffCupOf_i, relPlayoffPair as relPlayoffPair_i, updateCoefficients as updateCoefficients_i } from './cup';
 import { refreshLeagueRules as refreshLeagueRules_i } from './rules';
 import { doubleRoundRobin as doubleRoundRobin_i, lightRoundRobin as lightRoundRobin_i, roundDays as roundDays_i, spreadDays as spreadDays_i } from './schedule';
+import { scheduleFriendlies } from './friendlies';
 import { createTable as createTable_i } from './table';
 import { applyCeilings as applyCeilings_i, driftIdentities as driftIdentities_i, noteSeasonTrade as noteSeasonTrade_i } from '../transfer/economy';
 import { aiRenewal } from '../transfer/renewal';
@@ -176,6 +177,7 @@ export function scheduleFixtures(state: GameState): void {
   state.fixtures = fixtures;
   bindCupFixtures(state);
   setEuropeGoals(state);
+  scheduleFriendlies(state);
 }
 
 /** Sezonun takvim olaylarını kuyruğa koyar: transfer dönemleri, sezon sonu, yeni sezon. */
@@ -451,7 +453,7 @@ function expireContracts(state: GameState, rng: Rng): void {
         // V4.1 / P1c: oyuncunun tarafı da sorulur (huzursuz ya da kulübünü aşmış hırslı oyuncu büyük kulübün ücretini
         // ister; karşılanamazsa yenilemez) ve veteran eski maaşının tabanını taşımaz (`transfer/renewal.ts`).
         level ??= squadLevel(squad);
-        const decision = aiRenewal(state, club, p, { wanted: true, years, role: p.contract.role, budgetAlways: false, level, allowOption: false });
+        const decision = aiRenewal(state, club, p, { wanted: true, years, budgetAlways: false, level, allowOption: false });
         if (!decision.terms) {
           releasePlayer(state, p);
           continue;

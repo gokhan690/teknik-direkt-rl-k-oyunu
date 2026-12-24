@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../balance';
 import { deriveRng } from '../core/rng';
 import type { MatchState } from '../match/types';
+import { fixtureById } from '../model/friendly';
 import type { Fixture, GameState } from '../model/state';
 import { advance } from '../sim/advance';
 import { nearContinental, prepareLineup, simulateFixture } from '../sim/matchday';
@@ -167,7 +168,7 @@ describe('deplasman yolculuğu: uzaklık sınıfı ve yük', () => {
     for (let day = 0; day < 200 && shown < 2; day++) {
       const result = advance(g, { maxDays: 1 });
       if (result.stop === 'match' && g.pending?.kind === 'match') {
-        const f = g.fixtures[g.pending.fixture]!;
+        const f = fixtureById(g, g.pending.fixture)!;
         const view = briefView(g).travel;
         const load = travelLoad(g, f, g.user.clubId);
         if (load > 0) {
@@ -230,9 +231,9 @@ describe('kıta kupası haftası: bedel ve YZ rotasyonu', () => {
   });
 
   it('ölçüm: hafta içi kıta maçından sonraki lig maçında 11 daha yorgundur ve daha çok değişir; iki maç aynı güne düşmez', () => {
-    const a = measure('d9-yol-1');
-    const b = measure('d9-yol-2');
-    const rows = [...a.rows, ...b.rows];
+    // Dört sezon başı: iki tohumda kıta maçı sonrası yalnız 22 + 26 maç kalıyor, içeri–dışarı farkı gürültüye karışıyordu.
+    const runs = [1, 2, 3, 4].map((k) => measure(`d9-yol-${k}`));
+    const rows = runs.flatMap((m) => m.rows);
     const stat = (kind: number) => {
       const list = rows.filter((r) => r.kind === kind);
       const avg = (f: (r: Row) => number) => list.reduce((sum, r) => sum + f(r), 0) / Math.max(1, list.length);
@@ -254,6 +255,6 @@ describe('kıta kupası haftası: bedel ve YZ rotasyonu', () => {
     expect(away.changes).toBeGreaterThan(rested.changes + 1.2);
     expect(away.changes).toBeGreaterThanOrEqual(home.changes);
     // Takvim: bir kulübün iki maçı arasında en az iki gün vardır (aynı gün iki maç yok).
-    expect(Math.min(a.minGap, b.minGap)).toBeGreaterThanOrEqual(2);
+    expect(Math.min(...runs.map((m) => m.minGap))).toBeGreaterThanOrEqual(2);
   }, 240_000);
 });

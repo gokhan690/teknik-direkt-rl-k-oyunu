@@ -151,7 +151,9 @@ export interface TeamTalkOutcome {
 function userFixture(state: GameState): { fixture: Fixture; phase: number } | null {
   const user = state.user.clubId;
   if (state.pending?.kind === 'match') {
-    const fixture = state.fixtures[state.pending.fixture]!;
+    // Hazırlık maçı bu listede yoktur: takım konuşması ve moral etkisi yalnızca resmî maçta vardır.
+    const fixture = state.fixtures[state.pending.fixture];
+    if (!fixture) return null;
     const ms = state.live;
     if (ms === null || ms.period === 0) return { fixture, phase: TALK_PHASE.pre };
     if (ms.period === 2) return { fixture, phase: TALK_PHASE.half };

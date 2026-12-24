@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PACK, fakeNamePack, type DebugView, type PressOutcome, type ShellView, type SquadView } from '../engine';
+import { DEFAULT_PACK, fakeNamePack, type DebugView, type HomeView, type PressOutcome, type ShellView, type SquadView } from '../engine';
 import { EngineHost, NAMED_RESULTS } from './host';
 import { DexieNameStore, MemoryNameStore, type NameStore } from './nameStore';
 import { DexieSaveStore } from './persistence';
@@ -185,7 +185,10 @@ describe('EngineHost — yerel isim paketi', () => {
       await h.cmd('newGame', { seed: 'basin-isim', managerName: 'Ayşe', clubId: 5 });
       for (let i = 0; i < 40; i++) {
         const res = await h.cmd('advance', { maxDays: 30 });
-        if (res.stop === 'match') break;
+        if (res.stop !== 'match') continue;
+        // Hazırlık maçından sonra basın toplantısı yoktur: ilk resmî maçta durulur.
+        if (!(await h.query<HomeView>('home')).next!.friendly) break;
+        await h.cmd('matchFinish', {});
       }
       await h.cmd('matchStart', {});
       for (let k = 0; k < 40; k++) {

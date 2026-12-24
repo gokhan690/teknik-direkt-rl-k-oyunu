@@ -27,11 +27,11 @@ describe('YZ menajerler', () => {
     expect(stateProblems(state, 5)).toEqual([]);
   });
 
-  it('beklenti ligdeki itibar sırasıdır', () => {
+  it('beklenti ligdeki itibar sırasıdır; son üç sıranın kulüplerinden de bölgenin üstü beklenir', () => {
     const state = newGame('beklenti', 0);
     for (const comp of state.comps) {
       const targets = comp.clubs.map((id) => state.clubs[id]!.board.target).sort((a, b) => a - b);
-      expect(targets).toEqual(comp.clubs.map((_, i) => i + 1));
+      expect(targets).toEqual(comp.clubs.map((_, i) => Math.min(i + 1, comp.clubs.length - 3)));
       const best = comp.clubs.reduce((a, b) => (state.clubs[b]!.rep > state.clubs[a]!.rep ? b : a));
       expect(state.clubs[best]!.board.target).toBe(1);
     }

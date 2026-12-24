@@ -241,7 +241,9 @@ describe('sorgular', () => {
     expect(runQuery(game, 'table', { comp: 1 })).toMatchObject({ promoted: 2, playoff: 4, h2h: true });
 
     const mine = runQuery(game, 'fixtures', {});
-    expect(mine.list).toHaveLength(34);
+    // 34 lig maçı + dört hazırlık maçı.
+    expect(mine.list).toHaveLength(38);
+    expect(mine.list.filter((f) => f.friendly)).toHaveLength(4);
     expect(mine.list.every((f) => f.home.id === 8 || f.away.id === 8)).toBe(true);
     const round = runQuery(game, 'fixtures', { comp: 0, round: 1 });
     expect(round.list).toHaveLength(9);

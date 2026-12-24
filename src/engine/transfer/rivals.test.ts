@@ -319,6 +319,8 @@ describe('kullanıcının teklifinde rakip talip', () => {
     const rival = g.comps[club.comp]!.clubs.map((id) => g.clubs[id]!).filter((c) => c.id !== club.id).sort((a, b) => b.rep - a.rep)[0]!;
     rival.fin.wageBudget = wageBill(g, rival) * 3;
     const p = g.players.find((x) => x.clubId === null)!;
+    // Bir süredir kulüpsüz: orta sıra kulübe de açık (yeni serbest kalan bu düzeyde oyuncu masaya oturmazdı).
+    p.joined = g.today - 90;
     p.nation = club.nation;
     p.ca = Math.round(squadAverage(squadOf(g, rival))) + 2;
     p.pa = p.ca;

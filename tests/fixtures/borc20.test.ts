@@ -33,13 +33,22 @@ describe('v19 → v20 (uzun vadeli borç)', () => {
       const fin = { ...(c.fin as Raw) };
       expect(fin.longDebt).toBe(0);
       delete fin.longDebt;
+      // Transfer bütçesinden maaşa kaydırılan tutar da v20'nin alanıdır (`budgetShift.ts`): 0 gelir.
+      expect(fin.wageShift).toBe(0);
+      delete fin.wageShift;
+      expect(fin.shiftCovered).toBe(0);
+      delete fin.shiftCovered;
       // Defterler sondan iki 0 ile uzar, var olan tutarlar yerinde kalır.
       for (const key of ['ledger', 'prev']) {
         const list = fin[key] as number[];
         expect(list.slice(-2)).toEqual([0, 0]);
         fin[key] = list.slice(0, -2);
       }
-      expect({ ...c, fin: i === 0 ? { ...fin, ownerNote: note } : fin }).toEqual(input[i]);
+      // Süren sezonun hedefi tehlike bölgesinde kalamaz (`kucukKulup.test.ts`): öbür hedefler aynıdır.
+      const comp = (envelope.chunks.comps as Raw[]).find((x) => x.id === c.comp)!;
+      const was = (input[i] as Raw).board as Raw;
+      expect((c.board as Raw).target).toBe(Math.min(was.target as number, (comp.clubs as number[]).length - 1));
+      expect({ ...c, board: { ...(c.board as Raw), target: was.target }, fin: i === 0 ? { ...fin, ownerNote: note } : fin }).toEqual(input[i]);
     });
     for (const key of Object.keys(envelope.chunks)) if (key !== 'clubs') expect(out[key]).toBe(envelope.chunks[key]);
   });

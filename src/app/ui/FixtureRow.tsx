@@ -55,6 +55,12 @@ export function FixtureRow({ fixture, userClub, onClick }: { fixture: FixtureVie
             <span className="sr-only">{t('fixtures.postponedFrom', { date: formatShortDate(t, fixture.orig) })}</span>
           </span>
         )}
+        {fixture.friendly && (
+          <span className="max-w-full truncate text-[10px] text-muted" data-testid="fixture-friendly">
+            <span aria-hidden="true">{t('fixtures.friendlyShort')}</span>
+            <span className="sr-only">{t('fixtures.friendly')}</span>
+          </span>
+        )}
         {fixture.cup && (
           <span className="max-w-full truncate text-[10px] text-muted" data-testid="fixture-cup">
             {fixture.cup.pens.length === 2

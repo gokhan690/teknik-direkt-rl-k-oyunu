@@ -5,6 +5,7 @@ import { ageOn } from '../core/gameDate';
 import { clubMood, mainConcern, moodFactors, moodTarget, type MoodFactor } from '../dynamics/dynamics';
 import { suggestTone, talkTopics, teamTalkContext, teamTalkPhase, TEAM_TONES } from '../dynamics/talks';
 import type { GameState } from '../model/state';
+import { arrivedOn } from '../player/deals';
 import { bestPosition } from '../player/rating';
 import { joinName } from './common';
 
@@ -69,7 +70,7 @@ export function dynamicsView(state: GameState): DynamicsView {
     const p = byId.get(id)!;
     const factors = moodFactors(state, mood, p);
     const age = ageOn(p.birth, state.today);
-    const days = state.today - p.joined;
+    const days = state.today - arrivedOn(p);
     sum += p.morale;
     if (p.wantAway || p.morale < 40) unhappy++;
     if (p.promise) promises++;

@@ -63,7 +63,7 @@ export interface DeskView {
   ask: number;
   reasons: PriceReason[];
   /** Satılık değil ('thin' kadro, 'noCover' yerine adam yok); satılıksa null. */
-  notForSale: 'thin' | 'noCover' | 'academy' | null;
+  notForSale: 'thin' | 'noCover' | 'academy' | 'settling' | null;
   /** Bağlayan serbest kalma bedeli; yoksa 0. */
   clause: number;
   /** Paket: nominal toplam (peşinat + taksitler), koşullu ek (bonus), sonraki satış payı (%). */
@@ -105,6 +105,8 @@ export interface DeskView {
     /** W1b: görüşme açılmadıysa tahminin aralığı (haftalık karşılık, `signingEstimate`); görüşmede null. */
     low: number | null;
     high: number | null;
+    /** Oyuncu az tanınıyor: görüşmede söyleyeceği talep aralığın dışına çıkabilir. */
+    loose: boolean;
     /**
      * Bu şartların maaş bütçesine haftalık yükü (ücret + menajer payı + beklenen primler); sözleşme kuralı ve YZ aynı
      * yüke bakar (transfer/acquisition.ts).
@@ -208,7 +210,7 @@ export function deskView(state: GameState, args: DeskArgs): DeskView | null {
     sellOnTable: sellOnTable(p.value, stance.resale),
     calendar,
     budget: { now: budgetNow, reserved, otherOffers, use, left: budgetNow - use, leftAll: budgetNow - use - otherOffers, fits: use <= budgetNow },
-    wage: { weekly: contract.wage, low: est ? est.low : null, high: est ? est.high : null, load, room, left: room - load, fits: load <= room, fromOffer },
+    wage: { weekly: contract.wage, low: est ? est.low : null, high: est ? est.high : null, loose: est !== null && !est.firm, load, room, left: room - load, fits: load <= room, fromOffer },
     cost: cost
       ? { thisSeason: cost.thisSeason, annual: cost.annual, total: cost.total, contingent: cost.contingent }
       : { thisSeason: 0, annual: 0, total: 0, contingent: 0 },

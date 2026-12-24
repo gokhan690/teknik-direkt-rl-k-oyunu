@@ -10,7 +10,7 @@ import { advance } from '../sim/advance';
 import { markInboxRead } from '../sim/inbox';
 import { hashGame } from '../sim/queries';
 import { finishUserMatch, startUserMatch, stepUserMatch } from '../sim/userMatch';
-import { newGame, play, playUntilSeason } from '../testkit';
+import { newGame, play, playToFirstMatch, playUntilSeason } from '../testkit';
 import { cashDeal } from '../transfer/deal';
 import { simpleTerms } from '../transfer/offers';
 import {
@@ -494,7 +494,7 @@ describe('migration zinciri', () => {
   it('v14 kaydı: süren maç ve son maç raporu yeni alanlarla açılır, maç kaldığı yerden biter', () => {
     // Maç ortasında alınmış bir kaydı v14 biçimine geri çevir: yeni alanlar yok, sayaç dizisi kısa.
     const g = newGame('kayıt-v14', 2);
-    while (g.pending === null) advance(g, { maxDays: 30 });
+    playToFirstMatch(g);
     const ms = startUserMatch(g);
     stepUserMatch(g, 1500);
     const rivalXg = [ms.teams[1].stats.xg, ms.teams[0].stats.xg];

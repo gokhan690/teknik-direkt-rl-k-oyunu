@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { KITA_KUPALARI } from './gomuluAdlar';
-import { closeDecision } from './karar';
+import { closeDecision, openPending } from './karar';
 
 const SHOTS = process.env.E2E_SCREENSHOT_DIR;
 
@@ -60,18 +60,24 @@ async function step(page: Page): Promise<Stop> {
   const label = ((await button.textContent()) ?? '').trim();
   if (label !== 'Devam et') {
     // Bekleyen maç ya da sezon özeti: düğme o ekrana götürür.
-    await button.click();
-    await expect(page).toHaveURL(/\/game\/(match|season)/);
+    await openPending(page);
     return 'day';
   }
   await advance(page);
   return 'day';
 }
 
-/** İlk maça kadar ilerler ve maç öncesi ekranında durur. */
+/** İlk resmî maça kadar ilerler (hazırlık maçları hızlı sonuçla geçilir) ve maç öncesi ekranında durur. */
 async function toFirstMatch(page: Page): Promise<void> {
-  for (let i = 0; i < 40; i++) {
-    if ((await mainButton(page).getAttribute('data-testid')) === 'match-start') return;
+  for (let i = 0; i < 60; i++) {
+    if ((await mainButton(page).getAttribute('data-testid')) === 'match-start') {
+      await expect(page.getByTestId('pre-match')).toBeVisible();
+      if ((await page.getByTestId('friendly-note').count()) === 0) return;
+    } else if (((await mainButton(page).textContent()) ?? '').trim() !== 'Devam et') {
+      // Maç günü, uygulama maç ekranına geçiyor: dönüşüm beklenir; yoksa `step` resmî maçı da oynardı (v41-kita.spec.ts ile aynı).
+      await expect(mainButton(page)).toHaveAttribute('data-testid', 'match-start');
+      continue;
+    }
     await step(page);
   }
   throw new Error('maç gününe ulaşılamadı');
@@ -163,7 +169,8 @@ test('yeni oyun → kulüp seç → kaydet → yenile → yükle: durum birebir 
 });
 
 test('aynı tohum + aynı kararlar ayrı bir cihazda aynı durum özetini verir', async ({ browser }) => {
-  test.setTimeout(120_000);
+  // Üç ayrı oyun, her birinde ilk resmî maçtan önce dört hazırlık maçı da oynanır.
+  test.setTimeout(180_000);
   const play = async (seed: string): Promise<string> => {
     const context = await browser.newContext();
     const page = await context.newPage();
@@ -380,7 +387,7 @@ test('taktik ve transfer: diziliş değişir, serbest oyuncu kadroya katılır',
   await expect(page.getByTestId('tactic-problems')).toHaveCount(0);
 
   await page.getByTestId('tab-players').click();
-  await expect(page.getByTestId('squad-summary')).toContainText('26 / 26 oyuncu');
+  await expect(page.getByTestId('squad-summary')).toHaveText(/^26 oyuncu/);
 
   // Serbest oyuncu: bonservis yok, doğrudan sözleşme. Küçük kulübün maaş bütçesi değeri yüksek serbestlere
   // yetmez; bütçeye uyanlar süzülür.
@@ -418,7 +425,7 @@ test('taktik ve transfer: diziliş değişir, serbest oyuncu kadroya katılır',
   await page.getByTestId('lists-part').getByRole('radio', { name: 'Geçmiş' }).click();
   await expect(page.getByTestId('transfer-history').locator('li')).not.toHaveCount(0);
   await page.getByRole('link', { name: 'Kadro' }).click();
-  await expect(page.getByTestId('squad-summary')).toContainText('27 / 27 oyuncu');
+  await expect(page.getByTestId('squad-summary')).toHaveText(/^27 oyuncu/);
 
   // Kulüplü oyuncu: teklif türü ve şartlar seçilir; kiralama teklifi tekliflerde görünür.
   // Gerçek kadrolarda yabancı kontenjanı dolu başlayabilir: teklif yerli oyuncuya yapılır.
@@ -450,9 +457,9 @@ test('antrenman, altyapı ve gözlem: düzen değişir, genç A takıma çıkar,
   await page.getByRole('link', { name: 'Kadro' }).click();
   // Başlangıç kadrosu gerçek kadrodan gelir (V3: kulübe göre değişir); genç çıkınca bir artar.
   await expect(page.getByTestId('squad-summary')).toContainText('oyuncu');
-  const before = /(\d+) \/ (\d+) oyuncu/.exec((await page.getByTestId('squad-summary').textContent()) ?? '');
+  const before = /^(\d+) oyuncu/.exec((await page.getByTestId('squad-summary').textContent()) ?? '');
   expect(before).not.toBeNull();
-  const [squadNow, squadOf] = [Number(before![1]), Number(before![2])];
+  const squadNow = Number(before![1]);
   await page.getByTestId('tab-training').click();
   await expect(page.getByTestId('training-effects')).toContainText('%100');
   await page.getByTestId('training-intensity').getByRole('radio', { name: 'Ağır' }).click();
@@ -489,7 +496,7 @@ test('antrenman, altyapı ve gözlem: düzen değişir, genç A takıma çıkar,
   await expect(page).toHaveURL(/\/game\/player\/\d+/);
   await expect(page.getByTestId('player-focus')).toBeVisible();
   await page.getByRole('link', { name: 'Kadro' }).click();
-  await expect(page.getByTestId('squad-summary')).toContainText(`${squadNow + 1} / ${squadOf + 1} oyuncu`);
+  await expect(page.getByTestId('squad-summary')).toHaveText(new RegExp(`^${squadNow + 1} oyuncu`));
   await page.getByTestId('tab-youth').click();
   await expect(page.getByTestId('youth-row')).toHaveCount(11);
 
@@ -519,7 +526,13 @@ test('antrenman, altyapı ve gözlem: düzen değişir, genç A takıma çıkar,
 
   // Görevler bitince rapor yazılır.
   for (let i = 0; i < 16 && (await page.getByTestId('scout-report').count()) < 2; i++) {
+    // Araya giren hazırlık maçında ilk adım maç önü ekranına götürür; maç aynı turda oynanır (v41-kita.spec.ts ile aynı).
+    const pendingMatch = ((await mainButton(page).textContent()) ?? '').trim() !== 'Devam et';
     await step(page);
+    if (pendingMatch) {
+      await expect(mainButton(page)).toHaveAttribute('data-testid', 'match-start');
+      await step(page);
+    }
     await page.getByRole('link', { name: 'Transfer' }).click();
     await page.getByTestId('tab-scout').click();
     await expect(page.getByTestId('scouting')).toBeVisible();
@@ -626,15 +639,24 @@ test('tam sezon: 34 hafta oynanır, sezon özeti gelir, yeni sezon başlar', asy
   // hedefi (1.) tutturamadı, güven 24'e düştü ve 24 Mayıs'ta kovuldu.
   await startGame(page, 'Sezon', 'TAM-SEZON', 1);
 
+  // Hazırlık maçı sayısı kulübün ilk resmî maçına bağlıdır (3 ya da 4): fikstürden okunur, aralık buna göre kurulur.
+  await page.getByRole('link', { name: 'Müsabaka' }).click();
+  await page.getByTestId('tab-fixtures').click();
+  await expect(page.getByTestId('fixture-row').first()).toBeVisible();
+  const friendlies = await page.getByTestId('fixture-friendly').count();
+  expect(friendlies).toBeGreaterThanOrEqual(3);
+  expect(friendlies).toBeLessThanOrEqual(4);
+  await page.getByRole('link', { name: 'Ana Sayfa' }).click();
+
   let matches = 0;
   for (let i = 0; i < 400; i++) {
     const stop = await step(page);
     if (stop === 'match') matches++;
     if (stop === 'season') break;
   }
-  // 34 lig maçı + kupa maçları (en az bir tur, en çok altı).
-  expect(matches).toBeGreaterThanOrEqual(35);
-  expect(matches).toBeLessThanOrEqual(40);
+  // 34 lig maçı + kupa maçları (en az bir tur, en çok altı) + hazırlık maçları.
+  expect(matches).toBeGreaterThanOrEqual(35 + friendlies);
+  expect(matches).toBeLessThanOrEqual(40 + friendlies);
 
   await expect(page.getByTestId('season-summary')).toBeVisible();
   await expect(page.getByTestId('season-user')).toBeVisible();
@@ -710,10 +732,14 @@ test('kupalar: müsabaka seçici ligleri ve kupaları listeler; kıta kupasını
   test.setTimeout(240_000);
   // Altı ülkeli dünya, en güçlü kulüp: süper kupa ve kıta kupasına katılır.
   await startGame(page, 'Kupa', 'E2E-KUPA', 0, 'all');
-  await expect(page.getByTestId('next-match')).toContainText('Türkiye Süper Kupası · Final');
+  // Sıradaki maç hazırlık maçıdır; süper kupa ilk resmî maç olarak fikstürde durur.
+  await expect(page.getByTestId('next-match')).toContainText('Hazırlık maçı');
   await shot(page, '60-super-kupa-ana-sayfa');
 
   await page.getByRole('link', { name: 'Müsabaka' }).click();
+  await page.getByTestId('tab-fixtures').click();
+  await expect(page.getByTestId('fixture-row').filter({ hasText: 'Süper Kupa' })).toHaveCount(1);
+  await page.getByTestId('tab-table').click();
   await page.getByTestId('comp-picker').click();
   // Altı ülkenin ikişer ligi + kıta havuzundaki 27 ülkenin birinci ligi.
   await expect(page.getByTestId('comp-option')).toHaveCount(39);
@@ -757,6 +783,12 @@ test('kupalar: müsabaka seçici ligleri ve kupaları listeler; kıta kupasını
   await page.getByTestId('comp-picker').click();
   await page.getByTestId('comp-option').first().click();
   await expect(page.getByTestId('league-table').locator('li')).toHaveCount(18);
+
+  // Hazırlık maçları geçilince sıradaki maç süper kupadır: kupa ve tur, ana ekranda ve maç önünde yazar.
+  await toFirstMatch(page);
+  await expect(page.getByTestId('pre-match')).toContainText('Türkiye Süper Kupası · Final');
+  await page.getByRole('link', { name: 'Ana Sayfa' }).click();
+  await expect(page.getByTestId('next-match')).toContainText('Türkiye Süper Kupası · Final');
 
   // B9: ön elemeler ağustosta biter, lig aşamasının kurası çekilir ve kıta listesi kurulur. Eylül'e kadar oynanır;
   // liste telefonda açılır, oyuncu listeye alınıp çıkarılabilir.

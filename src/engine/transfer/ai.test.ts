@@ -118,6 +118,7 @@ describe('zorunlu satış derinliği', () => {
     const g = newGame('zorunlu-derin');
     expect(g.transfers.window).not.toBe(0);
     for (const p of g.players) p.joined -= 60; // yeni katılan satılmaz kuralı bu testin konusu değil
+    g.meta.startDay -= 60; // bekleme en erken kariyer başından sayılır (`marketTenure`)
     let sold = 0;
     for (const club of g.clubs.filter((c) => c.id !== g.user.clubId).slice(0, 12)) {
       const squad = squadOf(g, club).filter((p) => p.loan === null && g.today - p.joined >= 30).sort((a, b) => b.value - a.value || a.id - b.id);

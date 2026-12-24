@@ -83,12 +83,13 @@ describe('§12 — oyuncu konumları motorun yerleşiminden: 4-3-3 Atak ile Röl
     }
   });
 
-  it('aynı ilk yarıyı oynayan iki kopyada, ikinci yarıda Atak daha çok ceza sahası girişi ve koşu yapar (20 maç toplamı)', () => {
+  it('aynı ilk yarıyı oynayan iki kopyada, ikinci yarıda Atak daha çok ceza sahası girişi ve koşu yapar (40 maç toplamı)', () => {
     let entriesA = 0;
     let entriesH = 0;
     let wideA = 0;
     let wideH = 0;
-    for (let i = 0; i < 20; i++) {
+    // Örnek 40 maç: 20'lik dilimde fark kadrolara göre 0 ile 60 giriş arasında oynuyor (100 maçta 842'ye 634).
+    for (let i = 0; i < 40; i++) {
       const g = liveGame(`sahne-ikinci-${i}`);
       for (let guard = 0; guard < 20 && g.live!.period < 2; guard++) stepUserMatch(g, 600);
       userMatchShape(g, F433, 0);
@@ -107,8 +108,8 @@ describe('§12 — oyuncu konumları motorun yerleşiminden: 4-3-3 Atak ile Röl
     expect(entriesA).toBeGreaterThan(entriesH);
     expect(wideA).toBeGreaterThanOrEqual(wideH);
     // Süre (V4.1 / P1a): 20 yeni oyun + ilk maça kadar ilerleme + tam durum kopyası. Tek başına, yük ortalaması ~3 olan
-    // 4 çekirdekte 9,3 sn (iki kopyayla 12,3 sn); birleşik koşuda yük altında 30–37 sn'ye çıkıp varsayılan 30 sn'yi aşıyordu.
-  }, 60_000);
+    // 4 çekirdekte 9,3 sn (iki kopyayla 12,3 sn); birleşik koşuda yük altında 30–37 sn'ye çıkıp varsayılan 30 sn'yi aşıyordu. Örnek 40 maça çıkınca sınır da iki katı.
+  }, 120_000);
 });
 
 describe('§12 — kritik anlarda konum kaydı', () => {

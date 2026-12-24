@@ -7,7 +7,7 @@
 import {
   acceptCounter, acknowledgeSeasonEnd, censusPreview, answerPress, talkToPlayer, teamTalk, hireStaff, fireStaff, loadPreset, savePreset, takeJob, advance, autoPickUserLineup, chooseRotation, counterOffer, createGame, dateView, deserializeGame, EngineError,
   finishUserMatch, extendByOption, makeOffer, DEFAULT_PACK, packStats, markInboxRead, previewClubs, previewWorld, proposeContract, medicalDecision, releaseOwnPlayer, renewContract,
-  cancelScouting, chooseSponsor, demoteUserToReserve, promoteUserReserve, releaseUserReserve, promoteUserYouth, releaseUserYouth, repayLoan, setPlayerFocus, setPlayerHabit, setPlayerRetrain, setTraining, startScouting, respondOffer, reviseOffer, runQuery, serializeGame, setForLoan, setListed, setTicketPrice, startUserProject, takeLoan, setEuroList, setLeagueList, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
+  cancelScouting, chooseSponsor, demoteUserToReserve, promoteUserReserve, releaseUserReserve, promoteUserYouth, releaseUserYouth, repayLoan, setPlayerFocus, setPlayerHabit, setPlayerRetrain, setTraining, startScouting, respondOffer, reviseOffer, runQuery, serializeGame, setForLoan, setKeep, setListed, setTicketPrice, shiftBudget, startUserProject, takeLoan, setEuroList, setLeagueList, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
   userMatchTactic, userSubstitute, withdrawOffer, cancelPlannedMove, parseLocalLayer, START_YEAR, NameBook, NamePackError, validateNamePack, namePackForStorage, DEFAULT_PACK_ID,
   clearUserOneOff, fixUserPlan, setUserLock, setUserMirror, setUserPlan, setUserVariant, undoUserTactic, userMatchCover, userMatchPlan, userMatchShape, type GameState, type NamePack, type NamePackCounts, type SaveEnvelope,
 } from '../engine';
@@ -496,6 +496,8 @@ export class EngineHost {
         return this.mutate((g) => counterOffer(g, request.args.offerId, request.args.terms));
       case 'setListed':
         return this.mutate((g) => setListed(g, request.args.playerId, request.args.listed)) ?? null;
+      case 'setKeep':
+        return this.mutate((g) => setKeep(g, request.args.playerId, request.args.on)) ?? null;
       case 'setForLoan':
         return this.mutate((g) => setForLoan(g, request.args.playerId, request.args.on)) ?? null;
       case 'setTicketPrice':
@@ -506,6 +508,8 @@ export class EngineHost {
         return this.mutate((g) => takeLoan(g, request.args.amount)) ?? null;
       case 'repayLoan':
         return this.mutate((g) => repayLoan(g, request.args.amount)) ?? null;
+      case 'shiftBudget':
+        return this.mutate((g) => shiftBudget(g, request.args.amount, request.args.back)) ?? null;
       case 'startProject':
         return this.mutate((g) => startUserProject(g, request.args.kind)) ?? null;
       case 'setTraining':
