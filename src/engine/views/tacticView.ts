@@ -15,6 +15,7 @@ import {
   actorsOf, buildPlan, PLAN_KEYS, planConflicts, planStatus, previewPlan, type PlanActors, type PlanConflict, type PlanPreview,
 } from '../tactics/plans';
 import { slotShape } from '../tactics/shape';
+import { GROUP_OF_POS } from '../player/groups';
 import { ROLES, ROLES_BY_POS } from '../tactics/roles';
 import { cloneTactic, tacticProblems, type TacticProblem } from '../tactics/tactic';
 import { lineupSwaps, type SwapReason } from '../sim/matchday';
@@ -37,6 +38,8 @@ export interface CatalogView {
   positions: string[];
   /** Mevkinin hattı: 0 kaleci, 1 savunma, 2 orta saha, 3 hücum. */
   posLine: number[];
+  /** Mevkinin grubu (`GROUP_OF_POS`): 0 kaleci, 1 stoper, 2 bek, 3 merkez orta saha, 4 kanat, 5 forvet. */
+  posGroup: number[];
   /**
    * Dizilişler. `variants`: varyantlar ([0] temel yerleşim; `code` varsa ekranda o gösterilir, ör. "6-8-8").
    * `twin`: yerleşimi bu dizilişe çok benzeyen başka bir diziliş (yoksa -1); ekran benzerliği açıkça söyler.
@@ -78,6 +81,7 @@ export function catalogView(): CatalogView {
     invertedAttrs: [DISPLAY_INJURY],
     positions: [...POS_KEYS],
     posLine: [...POS_LINE],
+    posGroup: [...GROUP_OF_POS],
     formations: FORMATIONS.map((f) => ({
       key: f.key,
       slots: f.slots.map((s) => ({ ...s })),

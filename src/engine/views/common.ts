@@ -3,7 +3,7 @@
 import { ageOn, toYmd, weekdayOf, type Day, type Weekday, type Ymd } from '../core/gameDate';
 import { H } from '../model/attrs';
 import type { Club, GameState, Player } from '../model/state';
-import { bestPosition, naturalPositions, ratingAt } from '../player/rating';
+import { bestPosition, naturalPositions, otherPositions, ratingAt } from '../player/rating';
 import { shownOverall } from '../player/scale';
 import { activeBan } from '../player/stats';
 import { estimatePa } from '../transfer/insight';
@@ -80,6 +80,8 @@ export interface PlayerRow {
   nation: string;
   /** Doğal mevkiler (POS indeksleri), en iyisi başta. */
   positions: number[];
+  /** Asıl mevkisi (`positions[0]`) dışında oynayabildiği mevkiler, yatkınlık sırasıyla (doğal olanlar dahil). */
+  also: number[];
   /** Kullanıcının oyuncu hakkındaki bilgisi 0..100. */
   known: number;
   /** En iyi mevkideki genel güç 1..99; az tanınan oyuncuda `ovr`–`ovrHi` aralığı. */
@@ -154,6 +156,7 @@ export function playerRow(state: GameState, p: Player): PlayerRow {
     age: ageOn(p.birth, state.today),
     nation: state.nations[p.nation]?.code ?? '',
     positions: [best, ...naturals],
+    also: otherPositions(p.pos, best),
     known: knownOf(state, p),
     ovr,
     ovrHi,

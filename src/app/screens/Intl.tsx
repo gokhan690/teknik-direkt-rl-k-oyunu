@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { IntlFixtureView } from '../../engine';
@@ -6,6 +5,7 @@ import { formatShortDate } from '../i18n/format';
 import { useQuery } from '../store';
 import { OvrBadge, PosTag } from '../ui/badges';
 import { Loading, SectionTitle } from '../ui/SubHeader';
+import { useReturnState } from '../ui/useReturn';
 
 type Part = 'table' | 'fixtures' | 'squad';
 const PARTS: readonly Part[] = ['table', 'fixtures', 'squad'];
@@ -14,8 +14,8 @@ const PARTS: readonly Part[] = ['table', 'fixtures', 'squad'];
 export function Intl() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [part, setPart] = useState<Part>('table');
-  const [nation, setNation] = useState<number | undefined>(undefined);
+  const [part, setPart] = useReturnState<Part>('intl/part', 'table');
+  const [nation, setNation] = useReturnState<number | undefined>('intl/nation', undefined);
   const view = useQuery('intl', { nation });
   const catalog = useQuery('catalog');
   if (!view || !catalog) return <Loading />;

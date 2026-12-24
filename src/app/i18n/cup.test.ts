@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { TFunction } from 'i18next';
-import { cupName, cupShort } from './cup';
+import { cupName, cupRuleDiff, cupShort } from './cup';
 import { setRealCupNames } from './realNames';
 
 const t = ((key: string, opts?: { nation?: string }) => (opts?.nation !== undefined ? `${key}:${opts.nation}` : key)) as unknown as TFunction;
@@ -18,5 +18,14 @@ describe('kupa adı ve kısa etiketi: gerçek isim modu', () => {
     expect(cupShort(t, 2)).toBe('Zq Kıta');
     expect(cupShort(t, 1)).toBe('cup.short.1');
     expect(cupShort(t, 3)).toBe('cup.short.3');
+  });
+});
+
+describe('kupa kuralının gerçekten farkı', () => {
+  it('yalnız farklı uygulanan başlıkta cümle var; değer metni farkı zaten söylüyorsa yinelenmez', () => {
+    expect(cupRuleDiff(t, { key: 'tie', variant: 'goalDiff', game: 1 })).toBe('cup.rules.diff.tie');
+    expect(cupRuleDiff(t, { key: 'tie', variant: 'goalDiff', game: 0 })).toBeNull();
+    expect(cupRuleDiff(t, { key: 'tie', variant: 'goalDiff', game: 2 })).toBeNull();
+    expect(cupRuleDiff(t, { key: 'access', variant: 'ranking', game: 1 })).toBeNull();
   });
 });

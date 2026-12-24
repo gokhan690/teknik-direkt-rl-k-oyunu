@@ -30,6 +30,18 @@ export function cupStage(t: TFunction, left: number): string {
   return STAGES.has(left) ? t(`cup.stage.${left}`) : t('cup.stage.other');
 }
 
+/** Oyundaki uygulaması gerçeğinden farklı kupa kuralı: başlık → çeşit → fark cümlesi. */
+const RULE_DIFF: Record<string, Record<string, string>> = { format: { knockout: 'semi' }, access: { rankingPre: 'qual' }, tie: { goalDiff: 'tie' } };
+
+/**
+ * Kupa kural satırının "gerçekten farkı" cümlesi; fark yoksa (`game` 1 değilse) null. `access.ranking` satırının değer
+ * metni farkı zaten söyler ("ara eleme turları oyunda yoktur"), ikinci kez yazılmaz.
+ */
+export function cupRuleDiff(t: TFunction, row: { key: string; variant: string; game: number }): string | null {
+  const key = row.game === 1 ? RULE_DIFF[row.key]?.[row.variant] : undefined;
+  return key === undefined ? null : t(`cup.rules.diff.${key}`);
+}
+
 interface Meta {
   comp: string;
   round: number;

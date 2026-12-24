@@ -5,7 +5,7 @@
 
 import { dataEpoch as dataEpoch_i } from '../core/dataEpoch';
 import { BALANCE as BALANCE_i } from '../balance';
-import { POS_COUNT as POS_COUNT_i, POS_MAX as POS_MAX_i, POS_NATURAL as POS_NATURAL_i, POS_WEIGHTS as POS_WEIGHTS_i, POS_WEIGHT_SUMS as POS_WEIGHT_SUMS_i } from '../model/attrs';
+import { POS_COMPETENT, POS_COUNT as POS_COUNT_i, POS_MAX as POS_MAX_i, POS_NATURAL as POS_NATURAL_i, POS_WEIGHTS as POS_WEIGHTS_i, POS_WEIGHT_SUMS as POS_WEIGHT_SUMS_i } from '../model/attrs';
 
 // İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
 // bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
@@ -178,6 +178,13 @@ export function naturalPositions(posFam: readonly number[]): number[] {
     out.push(best);
   }
   return out;
+}
+
+/** Asıl mevki dışında oynayabildiği mevkiler (yatkınlık ≥ POS_COMPETENT): yatkınlığı yüksek olan önce, eşitlikte POS sırası. */
+export function otherPositions(posFam: readonly number[], best: number): number[] {
+  const out: number[] = [];
+  for (let p = 0; p < POS_COUNT; p++) if (p !== best && posFam[p]! >= POS_COMPETENT) out.push(p);
+  return out.sort((a, b) => posFam[b]! - posFam[a]! || a - b);
 }
 
 /** Mevcut yetenek: en iyi doğal mevkideki mevki puanı (1..200). */

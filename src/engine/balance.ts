@@ -1965,9 +1965,34 @@ export const BALANCE = {
     maxRounds: 3,
     /** Satıcının gözünde taksitin değeri: 12 aya kadar / daha uzun vadede. */
     laterWorth: [0.9, 0.8],
-    /** Satıcının gözünde koşullu maddelerin değeri: bonus tutarının ve (sonraki satış payı × oyuncu değeri)nin payı. */
+    /** Satıcının gözünde maç sayısı bonusunun değeri (tutarın payı). */
     bonusWorth: 0.5,
-    sellOnWorth: 0.3,
+    /**
+     * Sonraki satış payının değeri (`transfer/sellOn.ts`): pay × bugünkü değer × beklenen sonraki satış (bugünkü değere oran).
+     * Önceden her oyuncuda sabit 0,3'tü: 19 yaşındaki yetenekle 33 yaşındaki oyuncunun payı aynı ediyordu.
+     * Ölçüm (altı ülke, 7 sezon, 1.585 bedelli transfer; alan kulübün aynı oyuncuyu sonraki bedelli satışı): satılma payı ≤19 yaş
+     * 0,50 · 20–21 0,58 · 22–23 0,58 · 24–26 0,46 (yılda %10 iskontoyla 0,41 · 0,47 · 0,46 · 0,39); satıldığı günkü bedel / alındığı
+     * günkü değer 1,60 · 1,45 · 1,31 · 1,14 · 27–29 yaş 0,91.
+     * - `chance`: 16 yaşından başlayarak yaşa göre bedelli satılma beklentisi (iskontolu ve iskontosuz ölçümün arası). 27 yaş ve üstü ayrıca
+     *   ölçüldü (beş koşu, 5–7 sezon, 4.901 bedelli alım; sonraki bedelli satış / alındığı günkü değer, yılda %10 iskontolu): 27 yaş 0,31 ·
+     *   28 0,36 · 29 0,48 · 30–32 0,44 · 33 0,29 · 34 0,16 · 35+ 0,04. 27–29 yaş bu ölçüme oturur; 30–34 yaşta ölçümün üçte biri
+     *   ile yarısı arası sayılır (35+ zaten sıfıra yakın): orada payın bedeli neredeyse düşürmemesi istenen davranıştır.
+     * - `growthBase` + `growthPerCa` × algılanan gelişim açığı (CA): satıldığı günkü bedelin bugünkü değere oranı, en çok `growthMax`.
+     * - `sizeWeight`, `sizeRange`: alıcı satıcıdan büyüdükçe oyuncunun yeniden satılması seyrekleşir (ölçüm: ≤23 yaş 0,54'e karşı
+     *   0,68; 24–29 yaş 0,27'ye karşı 0,50); çarpan = 1 − ağırlık × (alıcının itibarı / satıcınınki − 1).
+     * - `damp`: belirsizlik indirimi ve kötüye kullanım sınırı; p payının ederi p × (1 − damp × p). Payı alacak kulüp satışı zorlayamaz: yüksek
+     *   payla ucuza alan kulüp oyuncuyu hiç satmayabilir. (YZ kulübünün satma kararı paya bakmaz; bu katsayı ondan ölçülmedi.) Pay %50'ye
+     *   kadar hep artar ama en çok 0,3 × beklenen satış eder: hiçbir oyuncuda bedelden değerin %37'sinden fazlası düşmez.
+     */
+    sellOn: {
+      chance: [0.55, 0.55, 0.55, 0.55, 0.55, 0.55, 0.53, 0.5, 0.46, 0.42, 0.38, 0.37, 0.35, 0.32, 0.2, 0.18, 0.16, 0.13, 0.08, 0.04],
+      growthBase: 0.85,
+      growthPerCa: 0.035,
+      growthMax: 2,
+      sizeWeight: 0.25,
+      sizeRange: [0.85, 1.1],
+      damp: 0.8,
+    },
     /** Satıcı, istediği bedelin en az bu payını peşin ister. */
     minUpfront: 0.35,
     /** Taksitli tutarın alıcının transfer bütçesinden düşülen payı. */

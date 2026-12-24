@@ -7,6 +7,7 @@ import { Button } from '../ui/Button';
 import { MoneyInput, niceStep } from '../ui/MoneyInput';
 import { Loading, SectionTitle } from '../ui/SubHeader';
 import { Segment } from '../ui/Tabs';
+import { useReturnState } from '../ui/useReturn';
 
 type Part = 'summary' | 'ledger' | 'decisions';
 const PARTS: readonly Part[] = ['summary', 'ledger', 'decisions'];
@@ -128,6 +129,29 @@ function Owner({ view }: { view: FinanceView }) {
   );
 }
 
+/** Sonraki satış payları: bu sezon alınan ve ödenen tutar, süren alacak ve borç maddeleri. */
+function SellOn({ view }: { view: FinanceView }) {
+  const { t } = useTranslation();
+  const { received, paid, open } = view.sellOn;
+  if (received === 0 && paid === 0 && open.length === 0) return null;
+  return (
+    <div className="mt-3" data-testid="finance-sellon">
+      <SectionTitle>{t('finance.sellOn.title')}</SectionTitle>
+      <div className="overflow-hidden rounded-xl border border-line">
+        {received > 0 && <Row label={t('finance.sellOn.received')} value={formatMoney(t, received)} tone="text-good" />}
+        {paid > 0 && <Row label={t('finance.sellOn.paid')} value={formatMoney(t, paid)} tone="text-danger" />}
+        {open.map((row) => (
+          <Row
+            key={`${row.player}-${row.club.id}-${row.mine}`}
+            label={row.name}
+            value={t(row.mine ? 'finance.sellOn.mine' : 'finance.sellOn.owed', { share: row.share, club: row.club.name })}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Ledger({ view }: { view: FinanceView }) {
   const { t } = useTranslation();
   const catalog = useQuery('catalog');
@@ -162,6 +186,7 @@ function Ledger({ view }: { view: FinanceView }) {
         {total(t('finance.net'), view.income - view.expense, view.prevIncome - view.prevExpense)}
       </div>
       <p className="mt-2 text-[12px] text-muted">{t('finance.expected', { amount: formatMoney(t, view.expected) })}</p>
+      <SellOn view={view} />
     </section>
   );
 }
@@ -243,7 +268,7 @@ function Decisions({ view }: { view: FinanceView }) {
 export function Finance() {
   const { t } = useTranslation();
   const view = useQuery('finance');
-  const [part, setPart] = useState<Part>('summary');
+  const [part, setPart] = useReturnState<Part>('finance/part', 'summary');
   if (!view) return <Loading />;
   return (
     <div className="flex flex-col gap-4 p-3" data-testid="finance">

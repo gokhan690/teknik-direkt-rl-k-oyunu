@@ -11,6 +11,7 @@ import type { AdvanceResult, QueryArgs, QueryResult, QueryType, ShellView } from
 import type { CommandName, Commands, ExportedSave, NameMode, NamesInfo, SlotInfo, StartVariant } from '../../worker/protocol';
 import { EngineRequestError, type EngineClient } from '../bridge/engineClient';
 import { setRealCupNames } from '../i18n/realNames';
+import { resetKept } from './kept';
 
 export interface UiError {
   code: string;
@@ -143,6 +144,7 @@ export function createGameStore(engine: () => EngineClient): StoreApi<GameStoreS
 
     const clearGame = () => {
       inFlight.clear();
+      resetKept();
       set({ shell: null, cache: {}, version: get().version + 1 });
     };
 
@@ -204,6 +206,7 @@ export function createGameStore(engine: () => EngineClient): StoreApi<GameStoreS
       async newGame(seed, managerName, clubId, nations, active, pack, background, light, realCalendar, start) {
         const ok = await run(async (client) => {
           await client.command('newGame', { seed, managerName, clubId, nations, active, pack, background, light, realCalendar, ...(start === undefined ? {} : { start }) });
+          resetKept();
           set({ cache: {} });
           await refreshShell();
           return true;
@@ -222,6 +225,7 @@ export function createGameStore(engine: () => EngineClient): StoreApi<GameStoreS
       async loadGame(slotId) {
         const ok = await run(async (client) => {
           await client.command('loadGame', { slotId });
+          resetKept();
           set({ cache: {} });
           await refreshShell();
           return true;

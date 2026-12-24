@@ -30,11 +30,6 @@ function Row({ label, a, b, testId }: { label: string; a: ReactNode; b: ReactNod
   );
 }
 
-/** Sezon etiketi: 2025 → "2025/26". */
-function seasonLabel(season: number): string {
-  return `${season}/${String((season + 1) % 100).padStart(2, '0')}`;
-}
-
 /** Paketten gelen geçen sezon lig satırı: "maç / gol" (gol bilinmiyorsa "?"); yoksa "?". */
 function prevCell(t: TFunction, p: ComparePlayerView): string {
   if (!p.prev) return t('compare.unknown');
@@ -116,17 +111,6 @@ function Result({ view }: { view: CompareView & { b: ComparePlayerView } }) {
         <Row testId="compare-row-cost" label={t('compare.rows.cost')} a={<span className="text-[12px]">{costCell(a)}</span>} b={<span className="text-[12px]">{costCell(b)}</span>} />
       </div>
       <p className="text-[11px] leading-snug text-muted">{t('compare.fitHint')}</p>
-      {a.prev || b.prev ? (
-        <div className="flex flex-col gap-1 text-[11px] leading-snug text-muted" data-testid="compare-prev-source">
-          {[a, b].map((p) =>
-            p.prev ? (
-              <p key={p.id}>
-                {t(p.prev.mins === null ? 'compare.prevSource' : 'compare.prevSourceMins', { name: p.last, season: seasonLabel(p.prev.season), source: p.prev.source, date: p.prev.date })}
-              </p>
-            ) : null,
-          )}
-        </div>
-      ) : null}
       <div className="flex flex-col gap-1 text-[11px] leading-snug text-muted" data-testid="compare-cost-parts">
         {[a, b].map((p) =>
           p.cost ? (

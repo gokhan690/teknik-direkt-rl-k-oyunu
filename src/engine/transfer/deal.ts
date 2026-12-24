@@ -8,6 +8,8 @@ import { BALANCE as BALANCE_i } from '../balance';
 import { fromYmd as fromYmd_i } from '../core/gameDate';
 import { earn as earn_i, L as L_i, spend as spend_i } from '../finance/ledger';
 import type { DealTerms, GameState, OfferKind, Player, TransferPayment } from '../model/state';
+import { addInboxItem as addInboxItem_i } from '../sim/inbox';
+import { findPlayer as findPlayer_i } from '../world/lookup';
 import { saleReinvestShare as saleReinvestShare_i } from './identity';
 
 // İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
@@ -18,6 +20,8 @@ const earn = earn_i;
 const L = L_i;
 const spend = spend_i;
 const saleReinvestShare = saleReinvestShare_i;
+const addInboxItem = addInboxItem_i;
+const findPlayer = findPlayer_i;
 
 const T = BALANCE.transfer;
 
@@ -73,20 +77,30 @@ export function cleanDeal(terms: DealTerms): DealTerms {
   };
 }
 
-/** Peşinat dışındaki maddelerin satıcının gözündeki değeri. */
-export function extrasValue(terms: DealTerms, playerValue: number): number {
+/**
+ * Sonraki satış payının (%) bugünkü değeri: oyuncunun beklenen sonraki satış bedelinden (`playerValue` × `rate`, bkz.
+ * `sellOn.ts resaleRate`) düşen pay. Payı alan kulüp satışı zorlayamaz: pay büyüdükçe bu belirsizlik
+ * daha ağır sayılır, değeri orantısından az artar.
+ */
+export function sellOnValue(share: number, playerValue: number, rate: number): number {
+  const p = share / 100;
+  return p * (1 - T.sellOn.damp * p) * playerValue * rate;
+}
+
+/** Peşinat dışındaki maddelerin satıcının gözündeki değeri; `rate`: beklenen sonraki satış (`sellOn.ts resaleRate`). */
+export function extrasValue(terms: DealTerms, playerValue: number, rate: number): number {
   const later = terms.later * (terms.months <= 12 ? T.laterWorth[0] : T.laterWorth[1]);
-  return later + terms.bonus * T.bonusWorth + (terms.sellOn / 100) * playerValue * T.sellOnWorth;
+  return later + terms.bonus * T.bonusWorth + sellOnValue(terms.sellOn, playerValue, rate);
 }
 
 /** Anlaşmanın satıcının gözündeki toplam değeri. */
-export function dealValue(terms: DealTerms, playerValue: number): number {
-  return terms.fee + extrasValue(terms, playerValue);
+export function dealValue(terms: DealTerms, playerValue: number, rate: number): number {
+  return terms.fee + extrasValue(terms, playerValue, rate);
 }
 
-/** Anlaşmanın alıcıya en yüksek maliyeti (koşullu maddeler gerçekleşirse). */
-export function dealCost(terms: DealTerms, playerValue: number): number {
-  return terms.fee + terms.later + terms.bonus * T.bonusWorth + (terms.sellOn / 100) * playerValue * T.sellOnWorth;
+/** Anlaşmanın alıcıya beklenen maliyeti; satış payı satıcının saydığı değerle aynıdır. */
+export function dealCost(terms: DealTerms, playerValue: number, rate: number): number {
+  return terms.fee + terms.later + terms.bonus * T.bonusWorth + sellOnValue(terms.sellOn, playerValue, rate);
 }
 
 /** Anlaşmanın alıcının transfer bütçesinden düşülen tutarı. */
@@ -157,15 +171,28 @@ export function settleDeal(state: GameState, player: Player, buyerId: number, se
   }
 }
 
-/** Oyuncu `sellerId` kulübünden `total` bedelle satılırken: eski kulübünün satış payı ödenir. */
-export function paySellOn(state: GameState, playerId: number, sellerId: number, total: number): number {
+/**
+ * Oyuncu `sellerId` kulübünden `total` bedelle satılırken: eski kulübünün satış payı ödenir. Kullanıcının kulübü alıyor ya da
+ * ödüyorsa gelen kutusuna yazılır (tutar aynı gün kasaya işler).
+ *
+ * Pay yalnız başka kulübe satışta doğar: `buyer` payın sahibiyse (oyuncusunu geri alıyorsa) ödenmez ve madde düşer. Yoksa oyuncusunu
+ * yüksek payla satıp hemen geri alan kulüp bedelin yarısını kendinden geri alırdı (ölçüldü: %50 payla sat-geri al, oyuncu değerinin
+ * %15'i kadar net kasa kazancı bırakıyordu).
+ */
+export function paySellOn(state: GameState, playerId: number, sellerId: number, total: number, buyer: number | null = null): number {
   let paid = 0;
   for (const c of state.transfers.clauses) {
-    if (c.kind !== CLAUSE_SELL_ON || c.player !== playerId || c.payer !== sellerId) continue;
+    if (c.kind !== CLAUSE_SELL_ON || c.player !== playerId || c.payer !== sellerId || c.to === buyer) continue;
     const amount = Math.round((total * c.value) / 100);
     if (amount <= 0) continue;
     payClub(state, sellerId, c.to, PAY.sellOn, amount, playerId);
     paid += amount;
+    const user = state.user.clubId;
+    if (c.to !== user && sellerId !== user) continue;
+    const p = findPlayer(state, playerId);
+    const params = { player: p ? `${p.first} ${p.last}`.trim() : '', share: c.value, fee: amount };
+    if (c.to === user) addInboxItem(state, 'inbox.sellOnReceived', { ...params, club: state.clubs[sellerId]!.name }, { t: 'finance', id: 0 });
+    else addInboxItem(state, 'inbox.sellOnPaid', { ...params, club: state.clubs[c.to]!.name }, { t: 'finance', id: 0 });
   }
   return paid;
 }
@@ -175,6 +202,21 @@ export function dropClauses(state: GameState, playerId: number, payer: number | 
   const list = state.transfers.clauses;
   if (list.length === 0) return;
   state.transfers.clauses = list.filter((c) => c.player !== playerId || (payer !== null && c.payer !== payer));
+}
+
+/** Oyuncunun kimliği değişti (rezervden A takıma yeni kimlikle döner): maddeleri ve süren taksitleri yeni kimliğe taşınır. */
+export function renameInDeals(state: GameState, oldId: number, newId: number): void {
+  for (const c of state.transfers.clauses) if (c.player === oldId) c.player = newId;
+  for (const inst of state.transfers.installments) if (inst.player === oldId) inst.player = newId;
+}
+
+/** Oyuncunun sahibi `owner` kulübünden sonraki satışına bağlı paylar: payı alacak kulüp ve yüzde. */
+export function sellOnClauses(state: GameState, playerId: number, owner: number): { to: number; share: number }[] {
+  const out: { to: number; share: number }[] = [];
+  for (const c of state.transfers.clauses) {
+    if (c.kind === CLAUSE_SELL_ON && c.player === playerId && c.payer === owner) out.push({ to: c.to, share: c.value });
+  }
+  return out;
 }
 
 /** Oyuncu kulübünde bir maça çıktı: maç sayısı bonusu dolduysa ödenir. */

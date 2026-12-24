@@ -4,7 +4,7 @@ import { closeDecision } from './karar';
 /**
  * V4.1 ekranları (D11.5), 360×740, normal kullanıcı yolundan: rakip kartı ve tamamlanan rakip analizi, İngiltere
  * ligi kayıt listesi ve lig kural sayfası, transfer masasının engelli durumu ve maaş yükü satırı, kulübün son
- * gelenleri, oyuncu ekranındaki profil kaynağı etiketi, karşılaştırmanın geçen sezon / dakika satırı. Her ekranda
+ * gelenleri, oyuncu ekranındaki rol tipi (kaynak etiketi olmadan), karşılaştırmanın geçen sezon / dakika satırı. Her ekranda
  * `scrollWidth ≤ 360`; varsayılan dil Türkçe, son test İngilizce. Kıta kupası, Taktik nedenleri ve ertelenen maçlar
  * `v41-kita.spec.ts` içindedir; yeni oyun sayım kutusu `v4-sayim.spec.ts` içindedir.
  */
@@ -88,7 +88,7 @@ async function openAnalysis(page: Page, home: string): Promise<Locator> {
   return sheet;
 }
 
-test('rakip kartı ve rakip analizi: dayanak, ölçülen/ölçülmeyen bedel, diğer bulgular, kayıtlarda olmayanlar', async ({ page }) => {
+test('rakip kartı ve rakip analizi: dayanak, önlemin bedeli, diğer bulgular, kayıtlarda olmayanlar', async ({ page }) => {
   test.setTimeout(240_000);
   await startGame(page, 'Analiz', 'V41-RAKIP');
 
@@ -114,8 +114,9 @@ test('rakip kartı ve rakip analizi: dayanak, ölçülen/ölçülmeyen bedel, di
     const row = findings.nth(i);
     await expect(row.getByTestId('rival-finding-obs')).toHaveText(/Dayanak: .*\d+/);
     const risk = row.getByTestId('rival-risk');
-    await expect(row.getByTestId('rival-risk-basis')).toHaveText(/\(motor katsayısı\)|\(büyüklüğü ölçülmedi\)/);
-    // Sayısal bedel yalnızca katsayıdan: ölçülen bedelde sayı var, ölçülmeyende yok.
+    // Bedelin cümlesi durur; hesabın iç dayanağı (katsayı, ölçüm) yazılmaz. Büyüklüğü bilinen bedelde sayı var.
+    await expect(risk).toHaveText(/\S+: \S+/);
+    await expect(risk).not.toContainText(/katsayı|ölçülmedi/i);
     if ((await risk.getAttribute('data-measured')) === '1') await expect(risk).toContainText(/\d/);
     // Tek ayara bağlanan önlemde "uygula" düğmesi, bağlanmayanda elle ayarlama notu.
     await expect(row.locator('[data-testid="rival-apply"], [data-testid="rival-manual"]')).toHaveCount(1);
@@ -155,7 +156,7 @@ test('rakip kartı ve rakip analizi: dayanak, ölçülen/ölçülmeyen bedel, di
   await noOverflow(page, 'rakip kartı');
 });
 
-test('İngiltere ligi: kayıt listesi (kota, yetişmiş işareti, erişilebilir düğmeler) ve kaynaklı / tahmin kural sayfası', async ({ page }) => {
+test('İngiltere ligi: kayıt listesi (kota, yetişmiş işareti, erişilebilir düğmeler) ve lig kural sayfası', async ({ page }) => {
   test.setTimeout(120_000);
   await startGame(page, 'Liste', 'V41-LISTE', 0, /^İngiltere$/);
   // Kayıt listeleri günlük eşitlemede kurulur (comp/lists.ts): ilk gün geçince liste vardır.
@@ -179,13 +180,19 @@ test('İngiltere ligi: kayıt listesi (kota, yetişmiş işareti, erişilebilir 
   const rules = page.getByTestId('rules-sheet');
   await expect(rules).toBeVisible();
   await expect(rules.getByTestId('rule-row')).toHaveCount(8);
-  for (const status of await rules.getByTestId('rule-status').allTextContents()) expect(status).toMatch(/^(Kaynaklı|Tahmin|Ulaşılamadı)$/);
-  await expect(rules.getByTestId('rule-source')).toBeVisible();
+  // Kuralın kaynağı ve kesinliği yazılmaz.
+  await expect(rules.getByTestId('rule-status')).toHaveCount(0);
+  await expect(rules.getByTestId('rule-source')).toHaveCount(0);
+  await expect(rules).not.toContainText(/kaynak|tahmin/i);
+  // Listesi uygulanan ligde liste kuralı yazar (eskiden "ayrı kayıt listesi oyunda yok" diyordu); not gerçek kuraldan farkı söyler.
+  await expect(rules).toContainText('en az 8 yer yetişmiş oyuncularındır');
+  await expect(rules).not.toContainText('kayıt listesi oyunda yok');
+  await expect(rules.getByTestId('rule-notes')).toContainText('kendi ülkesinde yetişmiş sayılır');
   await noOverflow(page, 'lig kural sayfası');
   await expectSheetTargets(page, 'lig kural sayfası');
   await page.keyboard.press('Escape');
 
-  // Taktik ekranı: listede olmayan oyuncu varsa nedeni yazılı, kapanmış dönemde "son gün tahmindir" notu.
+  // Taktik ekranı: listede olmayan oyuncu varsa nedeni yazılı; "son gün tahmindir" notu yok.
   await page.getByRole('link', { name: 'Kadro' }).click();
   await page.getByTestId('tab-tactic').click();
   await expect(page.getByTestId('tactics')).toBeVisible();
@@ -196,6 +203,7 @@ test('İngiltere ligi: kayıt listesi (kota, yetişmiş işareti, erişilebilir 
     await expect(page.getByTestId('blocked-row').first()).toBeVisible();
     await expect(page.getByTestId('blocked-reason').first()).not.toBeEmpty();
   }
+  await expect(page.getByTestId('blocked-deadline-guess')).toHaveCount(0);
   await noOverflow(page, 'taktik · oynayamayanlar');
 });
 
@@ -249,25 +257,25 @@ test('transfer masası: maaş yükü satırı, bütçe aşılınca teklif düğm
   await noOverflow(page, 'kulüp · son gelenler');
 });
 
-test('oyuncu ekranında profil kaynağı etiketi; karşılaştırmada dakika ve geçen sezon satırı', async ({ page }) => {
+test('oyuncu ekranında rol tipi kaynak etiketi olmadan; karşılaştırmada dakika ve geçen sezon satırı', async ({ page }) => {
   await startGame(page, 'Kaynak', 'V41-KAYNAK');
 
   await page.getByRole('link', { name: 'Kadro' }).click();
   await page.getByTestId('player-row').nth(3).click();
   await expect(page.getByTestId('player-attrs')).toBeVisible();
-  const label = page.getByTestId('player-archetype-label');
-  await expect(label).toBeVisible();
-  await expect(label).toHaveAttribute('data-label', /\S+/);
-  await expect(label).not.toBeEmpty();
-  await noOverflow(page, 'oyuncu · profil kaynağı');
+  await expect(page.getByTestId('player-archetype-name')).toBeVisible();
+  await expect(page.getByTestId('player-archetype-name')).not.toBeEmpty();
+  await expect(page.getByTestId('player-archetype-label')).toHaveCount(0);
+  await noOverflow(page, 'oyuncu · rol tipi');
 
   await page.getByTestId('compare-role-open').click();
   await page.getByTestId('compare-pick').first().click();
   await expect(page.getByTestId('compare-result')).toBeVisible();
   const mins = page.getByTestId('compare-row-mins-last');
   await expect(mins).toBeVisible();
-  // Geçen sezon (lig) satırı yalnızca paket kaydı varsa çıkar ve kaynağını yazar; yoksa dakika "bilinmiyor" ya da sayıdır.
-  if ((await page.getByTestId('compare-row-prev').count()) > 0) await expect(page.getByTestId('compare-prev-source')).toBeVisible();
+  // Geçen sezon (lig) satırı yalnızca paket kaydı varsa çıkar, kaynağını yazmaz; yoksa dakika "bilinmiyor" ya da sayıdır.
+  await expect(page.getByTestId('compare-prev-source')).toHaveCount(0);
+  if ((await page.getByTestId('compare-row-prev').count()) > 0) await expect(page.getByTestId('compare-row-prev')).toContainText(/\d/);
   else await expect(mins).toContainText(/Bilinmiyor|bilinmiyor|\?|\d/);
   await noOverflow(page, 'karşılaştırma');
 });
@@ -290,7 +298,8 @@ test('İngilizce: rakip analizi, kural sayfası ve transfer masası taşmadan a�
   expect(played).toBeGreaterThan(0);
   const sheet = await openAnalysis(page, 'Home');
   if ((await sheet.getByTestId('rival-finding').count()) > 0) {
-    await expect(sheet.getByTestId('rival-risk-basis').first()).toHaveText(/\(engine coefficient\)|\(size not measured\)/);
+    await expect(sheet.getByTestId('rival-risk').first()).toHaveText(/\S+: \S+/);
+    await expect(sheet).not.toContainText(/coefficient|not measured/i);
   }
   await sheet.getByTestId('rival-unavailable').locator('summary').click();
   await noOverflow(page, 'opponent analysis (en)');
@@ -300,7 +309,8 @@ test('İngilizce: rakip analizi, kural sayfası ve transfer masası taşmadan a�
   await page.getByRole('link', { name: 'Comps' }).click();
   await page.getByTestId('rules-open').click();
   await expect(page.getByTestId('rules-sheet')).toBeVisible();
-  for (const status of await page.getByTestId('rule-status').allTextContents()) expect(status).not.toMatch(/Kaynaklı|Tahmin/);
+  await expect(page.getByTestId('rule-status')).toHaveCount(0);
+  await expect(page.getByTestId('rules-sheet')).not.toContainText(/source|estimate|guess/i);
   await noOverflow(page, 'rules sheet (en)');
   await page.keyboard.press('Escape');
 
@@ -308,9 +318,18 @@ test('İngilizce: rakip analizi, kural sayfası ve transfer masası taşmadan a�
   await page.getByTestId('search-filter').click();
   await page.getByTestId('filter-origin').getByRole('radio', { name: 'Home' }).click();
   await page.getByRole('button', { name: 'Apply' }).click();
-  await page.getByTestId('player-row').first().click();
-  await page.getByTestId('tab-deal').click();
-  await page.getByTestId('make-offer').click();
+  // Satılık olmayan ya da kiradaki oyuncuda düğme kapalıdır ve nedeni yazar: teklif yapılabilen ilk oyuncuya girilir.
+  const offer = page.getByTestId('make-offer');
+  for (let row = 0; row < 10; row++) {
+    await page.getByTestId('player-row').nth(row).click();
+    await page.getByTestId('tab-deal').click();
+    await expect(offer).toBeVisible();
+    if (await offer.isEnabled()) break;
+    await expect(page.getByTestId('player-action-reason')).not.toBeEmpty();
+    await noOverflow(page, 'player bar (en)');
+    await page.goBack();
+  }
+  await offer.click();
   await expect(page.getByTestId('desk-wage-load')).toBeVisible();
   await noOverflow(page, 'transfer desk (en)');
 });

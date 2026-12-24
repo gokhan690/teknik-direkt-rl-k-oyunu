@@ -54,3 +54,39 @@ test('transfer masası: başka kulübün oyuncusuna teklif hazırlarken değer, 
 
   await expectNoHorizontalScroll(page);
 });
+
+test('sonraki satış payı: genç oyuncuda pay seçilince karşılığı yazılır, masadaki oran yükselir; kaldırılınca eski hâline döner', async ({ page }) => {
+  await startGame(page, 'Pay', 'MASA-1');
+  await page.getByRole('link', { name: 'Transfer' }).click();
+  await page.getByTestId('search-filter').click();
+  await page.getByTestId('filter-origin').getByRole('radio', { name: 'Yerli' }).click();
+  await page.getByRole('radio', { name: '≤21' }).click();
+  await page.getByRole('button', { name: 'Uygula' }).click();
+  await page.getByTestId('player-row').first().click();
+  await page.getByTestId('tab-deal').click();
+  await page.getByTestId('make-offer').click();
+
+  const desk = page.getByTestId('desk');
+  const vsAsk = desk.getByTestId('desk-vs-ask');
+  await expect(vsAsk).toContainText(/\d/);
+  const pct = async () => Number(/%\s*(\d+)/.exec((await vsAsk.textContent()) ?? '')?.[1]);
+  const plainText = (await vsAsk.textContent()) ?? '';
+  const plain = await pct();
+  await page.getByTestId('offer-extras').click();
+  const hint = page.getByTestId('sellon-hint');
+  // Pay seçilmeden %10 örneği yazılır; seçilince seçilen payın karşılığı yazılır.
+  await expect(hint).toContainText('%10');
+  await expect(desk.getByTestId('desk-sellon')).toHaveCount(0);
+
+  const share = (name: string) => page.getByTestId('offer-sellon').getByRole('radio', { name, exact: true }).click();
+  await share('%20');
+  await expect(hint).toContainText('%20');
+  await expect(hint).toContainText('€');
+  await expect(desk.getByTestId('desk-sellon')).toContainText('%20');
+  await expect.poll(pct).toBeGreaterThan(plain);
+  await expectNoHorizontalScroll(page);
+
+  await share('Yok');
+  await expect(vsAsk).toHaveText(plainText);
+  await expect(desk.getByTestId('desk-sellon')).toHaveCount(0);
+});

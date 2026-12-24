@@ -113,6 +113,7 @@ export type { FinanceView, OffersView, OfferView, PlannedMoveView, TransferRecor
 export { cancelPlannedMove } from './transfer/planned';
 export { CENSUS_MISSING, censusPreview, type CensusGroup, type CensusMissing, type CensusSplit, type CensusView } from './views/census';
 export { chooseSponsor, repayLoan, setTicketPrice, startUserProject, takeLoan } from './finance/commands';
+export type { DealAction, DealActionView, DealBlock } from './views/dealAction';
 export type { HistoryLineView, PlayerView, SearchArgs, SearchView, SquadView, ValueWhyView } from './views/squad';
 export type { ContractCostArgs, ContractCostView, CostLinesView, DisclosedWageView, WageInfoView } from './views/wages';
 export type {
@@ -120,6 +121,8 @@ export type {
 } from './views/compare';
 export type { PostMatchCount, PostMatchFinding, PostMatchView } from './views/postMatch';
 export type { DeskArgs, DeskPayment, DeskView } from './views/desk';
+export type { SellOnRow } from './transfer/sellOn';
+export type { SellOnClauseView, SellOnLedgerView, SellOnOpenView } from './views/sellOn';
 export type { CatalogView, HabitNote, PitchSpot, PlanPanelView, PresetPlanView, TacticPlayerView, TacticView } from './views/tacticView';
 export type { BlockReason } from './views/eligibility';
 export { PLAN, PLAN_COUNT, PLAN_KEYS } from './tactics/plans';

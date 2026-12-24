@@ -5,6 +5,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { DealTerms, OfferView, SearchArgs } from '../../engine';
 import { formatMoney, formatShortDate } from '../i18n/format';
 import { useGame, useQuery } from '../store';
+import { useKept } from '../store/kept';
 import { Chip, ClubBadge, OvrBadge } from '../ui/badges';
 import { Button } from '../ui/Button';
 import { CheckRow } from '../ui/CheckRow';
@@ -12,7 +13,10 @@ import { ContractForm, TermsLine } from '../ui/ContractForm';
 import { DealForm, DealLine } from '../ui/DealForm';
 import { CounterForm, OfferDecision, type DecisionResult } from '../ui/OfferDecision';
 import { TransferDesk } from '../ui/TransferDesk';
+import { CloseIcon } from '../ui/icons';
 import { COLUMN_SETS, PlayerList, type ColumnSet } from '../ui/PlayerList';
+import { FilterStrip } from '../ui/FilterStrip';
+import { ANY_POSITION, PlayableMore, PositionFilter, positionText, type PositionPick } from '../ui/PositionFilter';
 import { joinName } from '../ui/ShortName';
 import { Sheet } from '../ui/Sheet';
 import { Loading, SectionTitle } from '../ui/SubHeader';
@@ -24,7 +28,6 @@ const TABS: readonly Tab[] = ['search', 'scout', 'offers', 'lists'];
 const SCOPES = ['all', 'listed', 'free'] as const;
 const ORIGINS = ['all', 'home', 'foreign'] as const;
 const SORTS = ['ovr', 'pot', 'value', 'age'] as const;
-const GROUPS = [-1, 0, 1, 2, 3, 4, 5] as const;
 const AGES = [0, 21, 24, 28, 32] as const;
 const OVRS = [0, 60, 70, 80, 85] as const;
 
@@ -33,15 +36,26 @@ const inputClass =
 
 const STATUS_TONE = { pending: 'muted', countered: 'warn', agreed: 'good', rejected: 'danger', done: 'good', withdrawn: 'muted' } as const;
 
+interface SearchFilters {
+  scope: string;
+  origin: string;
+  sort: string;
+  pos: PositionPick;
+  maxAge: number;
+  minOvr: number;
+  affordable: boolean;
+}
+
+const NO_FILTERS: SearchFilters = { scope: 'all', origin: 'all', sort: 'ovr', pos: ANY_POSITION, maxAge: 0, minOvr: 0, affordable: false };
+
+/** Oyuncu araması. Metin, süzgeçler, sıralama ve sütun seti kariyer oturumu boyunca durur (`store/kept.ts`). */
 function Search() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const catalog = useQuery('catalog');
-  const [text, setText] = useState('');
-  const [filters, setFilters] = useState<{ scope: string; origin: string; sort: string; group: number; maxAge: number; minOvr: number; affordable: boolean }>({
-    scope: 'all', origin: 'all', sort: 'ovr', group: -1, maxAge: 0, minOvr: 0, affordable: false,
-  });
-  const [columns, setColumns] = useState<ColumnSet>('general');
+  const [text, setText] = useKept('search/text', '');
+  const [filters, setFilters] = useKept('search/filters', NO_FILTERS);
+  const [columns, setColumns] = useKept<ColumnSet>('search/columns', 'general');
   const [open, setOpen] = useState(false);
   const money = useQuery('offers');
   const budget = money?.transferBudget ?? 0;
@@ -49,13 +63,33 @@ function Search() {
 
   const args: SearchArgs = { scope: filters.scope, sort: filters.sort, limit: 60 };
   if (text.trim().length >= 2) args.text = text.trim();
-  if (filters.group >= 0) args.group = filters.group;
+  if (filters.pos.positions.length > 0) {
+    args.positions = [...filters.pos.positions];
+    if (filters.pos.playable) args.playable = true;
+  }
   if (filters.maxAge > 0) args.maxAge = filters.maxAge;
   if (filters.minOvr > 0) args.minOvr = filters.minOvr;
   if (filters.affordable) args.affordable = true;
   if (filters.origin !== 'all') args.origin = filters.origin;
   const result = useQuery('search', args);
-  const active = filters.scope !== 'all' || filters.origin !== 'all' || filters.sort !== 'ovr' || filters.group >= 0 || filters.maxAge > 0 || filters.minOvr > 0 || filters.affordable;
+  // Liste sonuna kadar göründüyse aynı mevkide oynayabilen kaç oyuncu daha olduğu da sorulur (liste sonundaki düğme).
+  const allShown = result !== undefined && result.total <= result.rows.length;
+  const wider = useQuery('search', { ...args, playable: true, limit: 1 }, allShown && args.positions !== undefined && args.playable !== true);
+  // Süzgeç ekrandan çıkınca da durduğundan kaç ölçütün açık olduğu düğmede yazar.
+  const active = [
+    filters.scope !== 'all', filters.origin !== 'all', filters.sort !== 'ovr', filters.pos.positions.length > 0, filters.maxAge > 0, filters.minOvr > 0, filters.affordable,
+  ].filter(Boolean).length;
+
+  // Şerit süzgeç sayfasındaki ölçütleri yazar; uzayabilen mevki listesi sondadır, kesilirse yalnız o kesilir. "Bütçeme uyan" tek başınaysa kendi düğmesinde zaten görünür: şerit açılmaz.
+  const parts = [
+    filters.scope !== 'all' && t(`transfers.scopes.${filters.scope}`),
+    filters.origin !== 'all' && t(`transfers.origins.${filters.origin}`),
+    filters.maxAge > 0 && `${t('transfers.sorts.age')} ≤${filters.maxAge}`,
+    filters.minOvr > 0 && `${t('transfers.sorts.ovr')} ${filters.minOvr}+`,
+    filters.sort !== 'ovr' && t('posFilter.sortOf', { sort: t(`transfers.sorts.${filters.sort}`) }),
+    catalog && positionText(t, catalog, filters.pos),
+  ].filter((part) => typeof part === 'string');
+  if (parts.length > 0 && filters.affordable) parts.unshift(t('transfers.affordableChip'));
 
   // Kapalı başlar: bütçeye uyanlar süzülünce liste yaşlı oyunculara kayıyor.
   const chip = (
@@ -73,20 +107,34 @@ function Search() {
   return (
     <>
       <div className="flex gap-2 px-3 pt-3">
-        <input
-          className={`${inputClass} min-w-0 flex-1`}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={t('transfers.searchPlaceholder')}
-          aria-label={t('transfers.searchPlaceholder')}
-          enterKeyHint="search"
-          autoComplete="off"
-          data-testid="search-text"
-        />
-        <Button className={`shrink-0 px-3 ${active ? 'border-accent text-accent' : ''}`} onClick={() => setOpen(true)} data-testid="search-filter">
-          {t('common.filter')}
+        <div className="relative min-w-0 flex-1">
+          <input
+            className={`${inputClass} ${text !== '' ? 'pr-11' : ''}`}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={t('transfers.searchPlaceholder')}
+            aria-label={t('transfers.searchPlaceholder')}
+            enterKeyHint="search"
+            autoComplete="off"
+            data-testid="search-text"
+          />
+          {text !== '' && (
+            <button
+              type="button"
+              aria-label={t('transfers.clearSearch')}
+              onClick={() => setText('')}
+              className="absolute inset-y-0 right-0 flex size-11 items-center justify-center text-muted"
+              data-testid="search-clear"
+            >
+              <CloseIcon />
+            </button>
+          )}
+        </div>
+        <Button className={`shrink-0 px-3 ${active > 0 ? 'border-accent text-accent' : ''}`} onClick={() => setOpen(true)} data-testid="search-filter">
+          {active > 0 ? t('common.filterCount', { count: active }) : t('common.filter')}
         </Button>
       </div>
+      <FilterStrip parts={parts} onOpen={() => setOpen(true)} onClear={() => setFilters(NO_FILTERS)} />
       <div className="px-3 pt-2">
         <Segment
           label={t('squad.columns')}
@@ -117,6 +165,7 @@ function Search() {
             empty={t('transfers.noResults')}
             onSelect={(row) => navigate(`/game/player/${row.id}`)}
           />
+          {wider && <PlayableMore count={wider.total - result.total} pick={filters.pos} onChange={(pos) => setFilters({ ...filters, pos })} />}
         </>
       )}
       <Sheet open={open} title={t('transfers.filterTitle')} onClose={() => setOpen(false)}>
@@ -140,21 +189,7 @@ function Search() {
               testId="filter-origin"
             />
           </div>
-          <div>
-            <p className="mb-1.5 text-sm text-muted">{t('transfers.group')}</p>
-            <div className="grid grid-cols-4 gap-1.5">
-              {GROUPS.map((value) => (
-                <Button
-                  key={value}
-                  variant={filters.group === value ? 'primary' : 'secondary'}
-                  className="px-1 text-[13px]"
-                  onClick={() => setFilters({ ...filters, group: value })}
-                >
-                  {t(`transfers.groups.${value < 0 ? 'all' : value}`)}
-                </Button>
-              ))}
-            </div>
-          </div>
+          {catalog && <PositionFilter catalog={catalog} value={filters.pos} onChange={(pos) => setFilters({ ...filters, pos })} />}
           <div>
             <p className="mb-1.5 text-sm text-muted">{t('transfers.maxAge')}</p>
             <Segment
@@ -185,9 +220,14 @@ function Search() {
           <CheckRow checked={filters.affordable} onChange={(affordable) => setFilters({ ...filters, affordable })} testId="only-affordable">
             {t('transfers.affordable', { budget: formatMoney(t, budget), wage: formatMoney(t, Math.max(0, wageRoom)) })}
           </CheckRow>
-          <Button variant="primary" block className="h-12" onClick={() => setOpen(false)}>
-            {t('common.apply')}
-          </Button>
+          <div className="flex gap-2">
+            <Button className="h-12 shrink-0 text-[15px]" disabled={active === 0} onClick={() => setFilters(NO_FILTERS)} data-testid="filter-clear">
+              {t('common.clearFilter')}
+            </Button>
+            <Button variant="primary" block className="h-12" onClick={() => setOpen(false)}>
+              {t('common.apply')}
+            </Button>
+          </div>
         </div>
       </Sheet>
     </>
@@ -457,7 +497,6 @@ function Offers() {
                   </span>
                   <span className="shrink-0 text-right text-[13px] tabular-nums">
                     {m.fee === null ? t('transfers.planned.feeLater') : m.kind === 'loan' ? t('transfers.planned.loan') : formatMoney(t, m.fee)}
-                    {m.est && <span className="block text-[11px] text-warn" data-testid="planned-est">{t('transfers.planned.est')}</span>}
                   </span>
                 </button>
                 <dl className="mt-2 grid grid-cols-3 gap-2 text-[12px]">
@@ -476,7 +515,6 @@ function Offers() {
                     </dd>
                   </div>
                 </dl>
-                {m.origin === 1 && <p className="mt-1 text-[11px] text-muted">{t('transfers.planned.real')}</p>}
                 {m.cancellable && (
                   <Button block className="mt-2" onClick={() => void cmd('cancelMove', { moveId: m.id })} data-testid="planned-cancel">
                     {t('transfers.planned.cancel')}
@@ -590,7 +628,7 @@ function Shortlist() {
   const navigate = useNavigate();
   const view = useQuery('offers');
   const catalog = useQuery('catalog');
-  const [columns, setColumns] = useState<ColumnSet>('general');
+  const [columns, setColumns] = useKept<ColumnSet>('shortlist/columns', 'general');
   if (!view || !catalog) return <Loading />;
   return (
     <>
@@ -641,7 +679,7 @@ function History() {
 /** Takip listesi ve sezonun gerçekleşen işlemleri. */
 function Lists() {
   const { t } = useTranslation();
-  const [part, setPart] = useState<'shortlist' | 'history'>('shortlist');
+  const [part, setPart] = useKept<'shortlist' | 'history'>('lists/part', 'shortlist');
   return (
     <>
       <div className="px-3 pt-3 pb-1">

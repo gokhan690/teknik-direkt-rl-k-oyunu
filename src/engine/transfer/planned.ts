@@ -26,7 +26,7 @@ import { toGameMoney as toGameMoney_i } from '../world/packData';
 import { isoDay as isoDay_i } from '../world/startRoster';
 import { sourcedTerms } from './layerMoves';
 import { standardTerms as standardTerms_i } from './contract';
-import { budgetCost as budgetCost_i, cashDeal as cashDeal_i, dropClauses as dropClauses_i, PAY as PAY_i, payClub as payClub_i } from './deal';
+import { budgetCost as budgetCost_i, cashDeal as cashDeal_i, dropClauses as dropClauses_i, PAY as PAY_i, payClub as payClub_i, paySellOn as paySellOn_i } from './deal';
 import { closeOffersFor as closeOffersFor_i, detachFromClub as detachFromClub_i, endLoan as endLoan_i, executeTransfer as executeTransfer_i, fullName as fullName_i, hasForeignRoom as hasForeignRoom_i, loansIn as loansIn_i, releasePlayer as releasePlayer_i, startLoan as startLoan_i } from './market';
 import { ownerOf as ownerOf_i } from './owner';
 
@@ -54,6 +54,7 @@ const hasForeignRoom = hasForeignRoom_i;
 const loansIn = loansIn_i;
 const startLoan = startLoan_i;
 const dropClauses = dropClauses_i;
+const paySellOn = paySellOn_i;
 const PAY = PAY_i;
 const payClub = payClub_i;
 const detachFromClub = detachFromClub_i;
@@ -234,6 +235,7 @@ function runActMove(state: GameState, move: PlannedMove, player: Player): boolea
   }
   const fee = move.feeAtJoin ? roundMoney(valueOf(state, player)) : move.deal.fee;
   payClub(state, null, move.from, PAY.abroad, fee, player.id);
+  paySellOn(state, player.id, move.from, fee);
   state.transfers.history.push({ day: state.today, player: player.id, name: fullName(player), from: move.from, to: null, fee, kind: 'transfer' });
   detachFromClub(state, player);
   dropClauses(state, player.id, move.from);

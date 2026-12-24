@@ -250,5 +250,6 @@ describe('rövanş: rakip ilk maça uyum sağlar', () => {
     expect((on.turn - on.stay) * 4).toBeLessThan((silent.turn - silent.stay) * 3);
     // Rövanş dersi (maç önü kanat kapatma) tepkilerden bağımsız olarak işler.
     expect(on.lesson).toBeLessThan(on.none * 0.9);
-  }, 480_000);
+    // Süre sınırı 8 → 15 dk (kullanıcı onayı, 22 Aralık 2026): yavaş CI makinesinde 510 sn sürdü; iddialar ve tohumlar aynı.
+  }, 900_000);
 });

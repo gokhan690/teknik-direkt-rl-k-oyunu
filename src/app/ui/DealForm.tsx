@@ -1,6 +1,6 @@
 import { createContext, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { DealTerms } from '../../engine';
+import type { DealTerms, SellOnRow } from '../../engine';
 import { formatMoney } from '../i18n/format';
 import { Button } from './Button';
 import { ChevronIcon } from './icons';
@@ -16,10 +16,11 @@ export const STICKY_FOOT =
 
 export type DealKind = 'transfer' | 'loan';
 
-/** Transfer masasının forma bildirdiği iki sayı: kulübün talebi ve bu paketten sonra kalan bütçe. */
+/** Transfer masasının forma bildirdikleri: kulübün talebi, bu paketten sonra kalan bütçe ve satış payının karşılığı. */
 export interface DealSummary {
   ask: number;
   left: number;
+  sellOn: readonly SellOnRow[];
 }
 export const DealSummaryContext = createContext<((summary: DealSummary) => void) | null>(null);
 
@@ -41,6 +42,8 @@ interface DealFormProps {
   facts?: (terms: DealTerms) => DealFact[];
   /** Kulübün şimdi istediği toplam (karşı teklif geldiyse); verilmezse masadaki açılış talebi yazılır. */
   ask?: number;
+  /** Sattığımız oyuncuda satış payının alıcının gözündeki karşılığı; alımda aynı tablo transfer masasından gelir. */
+  sellOnCost?: readonly SellOnRow[];
   submitLabel: string;
   onSubmit: (terms: DealTerms) => void;
   /**
@@ -72,8 +75,26 @@ export function DealLine({ terms, kind }: { terms: DealTerms; kind: string }) {
   return <>{parts.filter((part) => part !== '').join(' · ')}</>;
 }
 
+/** Payın bedeldeki karşılığı değerin bu payının altındaysa (yaşlı oyuncu) tutar yerine "neredeyse etkisiz" yazılır. */
+const SELL_ON_LOW = 0.03;
+
+/** Satış payı seçiminin altındaki tek cümle: seçilen payı karşı tarafın kaç para saydığı (seçim 0 ise %10 örneği). */
+function SellOnHint({ rows, share, value, selling }: { rows: readonly SellOnRow[]; share: number; value: number; selling: boolean }) {
+  const { t } = useTranslation();
+  const amount = (s: number) => rows.find((row) => row.share === s)?.amount ?? 0;
+  if (rows.length === 0) return null;
+  const side = selling ? 'sell' : 'buy';
+  const low = amount(20) < value * SELL_ON_LOW;
+  const shown = share > 0 ? share : 10;
+  return (
+    <p className="mt-1 text-[12px] leading-snug text-muted" data-testid="sellon-hint">
+      {low ? t(`deal.sellOnHint.${side}Low`) : t(`deal.sellOnHint.${side}`, { share: shown, value: formatMoney(t, amount(shown)) })}
+    </p>
+  );
+}
+
 /** Bonservis ya da kiralama şartları: peşinat, taksit, sonraki satış payı, maç bonusu / maaş payı, opsiyon. */
-export function DealForm({ kind, initial, value, hint, facts, ask, submitLabel, onSubmit, footer }: DealFormProps) {
+export function DealForm({ kind, initial, value, hint, facts, ask, sellOnCost, submitLabel, onSubmit, footer }: DealFormProps) {
   const { t } = useTranslation();
   const [terms, setTerms] = useState<DealTerms>(initial);
   const [blocked, setBlocked] = useState<string | null>(null);
@@ -150,7 +171,9 @@ export function DealForm({ kind, initial, value, hint, facts, ask, submitLabel, 
               value={terms.sellOn}
               onChange={(sellOn) => set({ sellOn })}
               options={SELL_ON.map((share) => ({ value: share, label: share === 0 ? t('deal.none') : t('deal.percent', { share }) }))}
+              testId="offer-sellon"
             />
+            <SellOnHint rows={sellOnCost ?? summary?.sellOn ?? []} share={terms.sellOn} value={value} selling={sellOnCost !== undefined} />
           </div>
           <MoneyInput label={t('deal.bonus')} value={terms.bonus} onChange={(bonus) => set({ bonus })} step={step} />
             </>

@@ -15,9 +15,6 @@ import { Finance } from './Finance';
 type Tab = 'overview' | 'career' | 'finance' | 'facilities' | 'game';
 const TABS: readonly Tab[] = ['overview', 'career', 'finance', 'facilities', 'game'];
 
-/** Payın yüzdesi (bir ondalık). */
-const pct = (part: number, whole: number): number => (whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0);
-
 function Game() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -80,41 +77,8 @@ function Game() {
           />
           <ListRow title={t('club.data.packPlayers')} trailing={data?.packPlayers ?? '…'} />
           <ListRow title={t('club.data.generated')} trailing={data?.generated ?? '…'} />
-          <ListRow title={t('club.data.verified')} trailing={<span data-testid="data-verified">{data ? t('club.data.percent', { value: data.verifiedPct }) : '…'}</span>} />
-          <ListRow title={t('club.data.deals')} trailing={data ? t('club.data.dealsValue', { verified: data.deals, estimate: data.dealsUnverified }) : '…'} />
         </ListCard>
-        {data?.measure && (
-          <div className="mt-3" data-testid="data-measure">
-            <ListCard>
-              <ListRow title={t('club.data.shareOfficial')} trailing={<span data-testid="data-share-official">{t('club.data.percent', { value: pct(data.measure.official, data.measure.cells) })}</span>} />
-              <ListRow title={t('club.data.sharePress')} trailing={<span data-testid="data-share-press">{t('club.data.percent', { value: pct(data.measure.press, data.measure.cells) })}</span>} />
-              <ListRow title={t('club.data.shareEstimate')} trailing={<span data-testid="data-share-estimate">{t('club.data.percent', { value: pct(data.measure.estimate, data.measure.cells) })}</span>} />
-              <ListRow title={t('club.data.disclosedEnds')} trailing={<span data-testid="data-disclosed-ends">{data.measure.contractEnds}</span>} />
-              <ListRow title={t('club.data.disclosedWages')} trailing={<span data-testid="data-disclosed-wages">{data.measure.wages}</span>} />
-              <ListRow
-                title={t('club.data.derivedWages')}
-                trailing={<span data-testid="data-derived-wages">{data.measure.labels.find((r) => r.field === 'wage')?.counts[data.labels.indexOf('derived')] ?? 0}</span>}
-              />
-              <ListRow
-                title={t('club.data.measuredAttrs')}
-                trailing={<span data-testid="data-measured-attrs">{t('club.data.measuredAttrsValue', { direct: data.measure.directAttrs, computed: data.measure.computedAttrs })}</span>}
-              />
-            </ListCard>
-            <p className="mt-2 text-xs text-muted">{t('club.data.shareHint')}</p>
-            <SectionTitle>{t('club.data.labelCounts')}</SectionTitle>
-            <ListCard>
-              {data.measure.labels.map((row) => (
-                <ListRow
-                  key={row.field}
-                  title={row.field.startsWith('attrs.') ? t('player.data.labels.group', { group: t(`attrGroup.${row.field.slice(6)}`) }) : t(`player.data.labels.field.${row.field}`)}
-                  subtitle={<span className="block text-xs">{t('club.data.labelCountsRow', Object.fromEntries(data.labels.map((label, i) => [label, row.counts[i] ?? 0])))}</span>}
-                />
-              ))}
-            </ListCard>
-          </div>
-        )}
-        {data && !data.measure && <p className="mt-2 text-xs text-muted" data-testid="data-measure-none">{t('club.data.measureNone')}</p>}
-        <p className="mt-2 text-xs text-muted">{t(data && data.verifiedPct === 0 ? 'club.data.hintNone' : 'club.data.hint')}</p>
+        <p className="mt-2 text-xs text-muted">{t('club.data.hint')}</p>
         {data && (
           <div className="mt-4" data-testid="data-census">
             <SectionTitle>{t('club.data.census.title')}</SectionTitle>
@@ -133,27 +97,12 @@ function Game() {
                     <span className="block text-xs">
                       <span className="block">{t('club.data.coverageRow', { matched: c.matched, listed: c.listed, missing: c.missing, generated: c.generated })}</span>
                       <span className="block">{t(c.missingByLine.X > 0 ? 'club.data.coverageMissingOther' : 'club.data.coverageMissing', c.missingByLine)}</span>
-                      <span className="block">{t('club.data.coverageDeals', { wages: c.wages, ends: c.ends, estimates: c.estimates })}</span>
                     </span>
                   }
                 />
               ))}
             </ListCard>
-            {data.coverage.clubs[0]?.date && (
-              <p className="mt-2 text-xs text-muted">
-                {t(data.coverage.clubs[0].atStart ? 'club.data.coverageDateStart' : 'club.data.coverageDate', { date: data.coverage.clubs[0].date })}
-              </p>
-            )}
           </div>
-        )}
-        {data && (
-          <p className="mt-2 text-xs text-muted" data-testid="data-coverage-none">
-            {data.coverage.none
-              .map((n) => t('club.data.coverageNone', { name: n.name }))
-              .concat(data.coverage.press.map((n) => t('club.data.coveragePress', { name: n.name })))
-              .concat(t('club.data.coverageEurope'))
-              .join(' ')}
-          </p>
         )}
       </section>
       <section>

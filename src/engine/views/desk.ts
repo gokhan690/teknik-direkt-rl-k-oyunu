@@ -19,12 +19,13 @@
 
 import { fromYmd, toYmd, type Day } from '../core/gameDate';
 import type { ContractTerms, DealTerms, GameState, Offer } from '../model/state';
-import { valueBandOf } from '../player/value';
+import { roundMoney, valueBandOf } from '../player/value';
 import { signingEstimate, validTerms } from '../transfer/contract';
 import { offerBlock, type OfferBlock } from '../transfer/acquisition';
 import { termsCost } from '../transfer/contractCost';
 import { BALANCE } from '../balance';
-import { budgetCost, cleanDeal, installmentSchedule, validDeal } from '../transfer/deal';
+import { budgetCost, cleanDeal, installmentSchedule, sellOnValue, validDeal } from '../transfer/deal';
+import { sellOnTable, type SellOnRow } from '../transfer/sellOn';
 import { nextWindowDay } from '../transfer/planned';
 import { PRICE_REASONS, reasonCodes, sellerStance, type PriceReason } from '../transfer/pricing';
 import { findPlayer } from '../world/lookup';
@@ -70,14 +71,18 @@ export interface DeskView {
     total: number;
     conditional: number;
     sellOn: number;
+    /** Satış payının kulübün gözündeki bugünkü karşılığı (görünür tahmin, `transfer/sellOn.ts`); pay yoksa 0. */
+    sellOnWorth: number;
     /** İmza günü ödenecek tutar (peşinat) ve o gün. */
     dueNow: number;
     dueDate: DateView;
     /** Anlaşma dönem kapalıyken yapılırsa oyuncu bir sonraki dönemin ilk günü katılır (planlı geçiş). */
     planned: boolean;
-    /** Paketin açılış talebine oranı (yüzde, nominal toplam). */
+    /** Paketin açılış talebine oranı (yüzde): nominal toplam + satış payının karşılığı. */
     vsAsk: number;
   };
+  /** Pay seçeneklerinin karşılığı (onar onar): form, seçilen payın kaç para ettiğini buradan yazar. */
+  sellOnTable: SellOnRow[];
   calendar: DeskPayment[];
   budget: {
     /** Bugünkü transfer bütçesi (planlı alımlara ayrılan düşülmüş). */
@@ -165,6 +170,7 @@ export function deskView(state: GameState, args: DeskArgs): DeskView | null {
   const signDay = nextWindowDay(state);
   const calendar = deskCalendar(terms, signDay);
   const total = terms.fee + terms.later;
+  const sellOnWorth = roundMoney(sellOnValue(terms.sellOn, p.value, stance.resale));
 
   let reserved = 0;
   for (const m of state.transfers.moves) if (m.to === club.id) reserved += m.reserved;
@@ -196,9 +202,10 @@ export function deskView(state: GameState, args: DeskArgs): DeskView | null {
     notForSale: stance.refuse,
     clause: stance.clause,
     package: {
-      total, conditional: terms.bonus, sellOn: terms.sellOn, dueNow: terms.fee, dueDate: dateView(signDay), planned: signDay > state.today,
-      vsAsk: stance.opening > 0 ? Math.round((total * 100) / stance.opening) : 0,
+      total, conditional: terms.bonus, sellOn: terms.sellOn, sellOnWorth, dueNow: terms.fee, dueDate: dateView(signDay), planned: signDay > state.today,
+      vsAsk: stance.opening > 0 ? Math.round(((total + sellOnWorth) * 100) / stance.opening) : 0,
     },
+    sellOnTable: sellOnTable(p.value, stance.resale),
     calendar,
     budget: { now: budgetNow, reserved, otherOffers, use, left: budgetNow - use, leftAll: budgetNow - use - otherOffers, fits: use <= budgetNow },
     wage: { weekly: contract.wage, low: est ? est.low : null, high: est ? est.high : null, load, room, left: room - load, fits: load <= room, fromOffer },

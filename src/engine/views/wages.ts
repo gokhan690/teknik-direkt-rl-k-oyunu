@@ -160,7 +160,12 @@ export interface WageInfoView {
   estimate: number | null;
   /** Yeni sözleşme talebi (kullanıcının kulübü; kendi oyuncusunda yenileme talebi). */
   demand: {
+    /**
+     * Beklenen aralık (`signingEstimate`, sözleşme formuyla aynı): `weekly` kişilik ortalama sayılınca taban, `high` ilk
+     * turda kesin imzaladığı haftalık karşılık. `weekly` tek başına "kabul edeceği en az ücret" değildir.
+     */
     weekly: number;
+    high: number;
     ask: ContractTerms;
     renewal: boolean;
     /** Kulüpsüz oyuncu ve talebine uygulanan çarpan (×100). */
@@ -229,7 +234,7 @@ export function wageInfoView(state: GameState, playerId: number | undefined): Wa
   for (const r of rivals) rivalBest = Math.max(rivalBest ?? 0, Math.round(weeklyEquivalent(p, r.terms)));
   const wages = squadWages(state, userClub, p.id);
   const demand: WageInfoView['demand'] = {
-    weekly, ask, renewal: owned, free: p.clubId === null, freeFactor: Math.round(freeAgentFactor(state, p) * 100), previous: c ? c.wage : null,
+    weekly, high: Math.max(weekly, est.high), ask, renewal: owned, free: p.clubId === null, freeFactor: Math.round(freeAgentFactor(state, p) * 100), previous: c ? c.wage : null,
     rivals: rivals.length, rivalBest, wageRank: wageRankOf(wages, ask.wage), squadSize: wages.length,
   };
   const fee = offer && offer.kind === 'transfer' ? offer.terms : null;

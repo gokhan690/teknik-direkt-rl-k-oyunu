@@ -129,6 +129,16 @@ export function OfferDecision({ offer, onCounter, onResult, onSending, onLeave, 
           <DealLine terms={offer.terms} kind={offer.kind} />
         </p>
       )}
+      {offer.sellOnDue.map((due) => (
+        <p key={due.club.id} className="text-[13px] leading-snug text-warn" data-testid="offer-sellon-due">
+          {t('decision.sellOnDue', { share: due.share, amount: formatMoney(t, due.amount), club: due.club.name })}
+        </p>
+      ))}
+      {offer.sellOnWaived > 0 && (
+        <p className="text-[13px] leading-snug text-muted" data-testid="offer-sellon-waived">
+          {t('decision.sellOnWaived', { share: offer.sellOnWaived, club })}
+        </p>
+      )}
       {offer.cover && (
         <div className="rounded-lg bg-surface-2 p-2 text-[12px] leading-snug" data-testid="offer-cover">
           <p className={`text-[13px] font-semibold ${['text-good', 'text-warn', 'text-danger'][offer.cover.level] ?? ''}`}>
@@ -203,6 +213,7 @@ export function CounterForm({ offer, onResult, onSending }: {
       kind={loan ? 'loan' : 'transfer'}
       initial={offer.terms}
       value={offer.value}
+      sellOnCost={loan ? undefined : offer.sellOnTable}
       facts={
         loan
           ? undefined

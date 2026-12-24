@@ -1,0 +1,69 @@
+/**
+ * Oyuncu ekranının sabit işlem çubuğu: bu oyuncuda bugün hangi transfer işlemi var ve düğme kapalıysa neden. Nedenler
+ * komutların kendi kurallarından okunur (`makeOffer`, `openRenewal`, `setListed`); arayüz tahmin yürütmez. Bir oyuncunun
+ * birden çok engeli olabilir: `blocks` en kalıcı olandan başlar, çubuk ilkini yazar.
+ */
+
+import { BALANCE } from '../balance';
+import type { GameState, Player } from '../model/state';
+import { inCooldown } from '../transfer/acquisition';
+import { hasForeignRoom, isWindowOpen, loansIn, ownerOf } from '../transfer/market';
+import { loanRefused } from '../transfer/offers';
+import { isPlanned } from '../transfer/planned';
+
+/**
+ * 'offer' kulüplü oyuncuya teklif, 'contract' serbest oyuncuya sözleşme, 'view' süren teklif ya da bekleyen geçiş, 'option'
+ * kiraladığımız oyuncunun satın alma opsiyonu, 'renew' kendi oyuncumuzla yenileme (yanında satış/kiralık listesi işlemleri).
+ */
+export type DealAction = 'offer' | 'contract' | 'view' | 'option' | 'renew';
+
+/**
+ * Düğmenin kapalı olma nedeni: 'onLoan' başka kulüpte kiralık, 'planned' bekleyen geçiş anlaşması var, 'cooldown'
+ * masadan kalktı, 'windowClosed' dönem kapalı, 'foreignFull' yabancı sınırı dolu, 'notForSale' kulübü ne satıyor ne kiraya
+ * veriyor, 'noOption' opsiyonsuz kiralık, 'budget' opsiyon bedeli bütçeyi aşıyor, 'loanedOut' kendi oyuncumuz kirada,
+ * 'preSigned' kendi oyuncumuz başka kulüple ön anlaşma imzaladı.
+ */
+export type DealBlock =
+  | 'onLoan' | 'planned' | 'cooldown' | 'windowClosed' | 'foreignFull' | 'notForSale' | 'noOption' | 'budget' | 'loanedOut' | 'preSigned';
+
+export interface DealActionView {
+  action: DealAction;
+  /** Ana düğmeyi kapatan nedenler (boş = basılabilir). */
+  blocks: DealBlock[];
+  /** Gelecek sezon için ön anlaşma düğmesi: yapılabiliyorsa engelleri (boş = basılabilir), söz konusu değilse null. */
+  pre: DealBlock[] | null;
+  /** Kendi oyuncumuza gelen, yanıt bekleyen teklifler (id). */
+  incoming: number[];
+}
+
+/** `refused`: satıcının bonservis talebi modeli bu oyuncuyu satmıyor (`askView`); `canPre`: ön anlaşma süresi geldi. */
+export function dealActionView(state: GameState, p: Player, offerId: number, refused: boolean, canPre: boolean): DealActionView {
+  const club = state.clubs[state.user.clubId]!;
+  const view = (action: DealAction, blocks: DealBlock[] = [], pre: DealBlock[] | null = null): DealActionView => ({ action, blocks, pre, incoming: [] });
+  const cooldown: DealBlock[] = inCooldown(state, p.id, club.id) ? ['cooldown'] : [];
+
+  if (ownerOf(p) === club.id) {
+    if (p.loan) return view('renew', ['loanedOut']);
+    const incoming = state.transfers.offers.filter((o) => o.player === p.id && o.to === club.id && o.from !== club.id && o.status === 'pending').map((o) => o.id);
+    return { ...view('renew', [...(p.pre ? (['preSigned'] as const) : []), ...cooldown]), incoming };
+  }
+  if (offerId > 0 || state.transfers.moves.some((m) => m.player === p.id && m.to === club.id)) return view('view');
+  if (p.clubId === club.id) {
+    const option = p.loan?.option ?? 0;
+    if (option <= 0) return view('option', ['noOption']);
+    return view('option', [...cooldown, ...(option > club.fin.transferBudget ? (['budget'] as const) : [])]);
+  }
+
+  const foreign: DealBlock[] = hasForeignRoom(state, club, p) ? [] : ['foreignFull'];
+  if (p.clubId === null) return view('contract', [...cooldown, ...foreign]);
+  const blocks: DealBlock[] = [];
+  if (p.loan) blocks.push('onLoan');
+  if (isPlanned(state, p.id)) blocks.push('planned');
+  blocks.push(...cooldown);
+  // Dönem kapalıyken yeni teklif bu ekrandan açılmaz (motor bonservisi gelecek döneme planlayabilir; kiralama her durumda kapalıdır).
+  if (!isWindowOpen(state)) blocks.push('windowClosed');
+  blocks.push(...foreign);
+  // Satılık olmayan oyuncu kiralanabiliyorsa düğme açık kalır; iki yol da kapalıysa her teklif reddedilir.
+  if (refused && (loansIn(state, club) >= BALANCE.transfer.loansIn || loanRefused(state, p, state.clubs[p.clubId]!, club))) blocks.push('notForSale');
+  return view('offer', blocks, canPre ? [...cooldown, ...foreign] : null);
+}

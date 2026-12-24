@@ -71,7 +71,7 @@ function calendarLines(t: ReturnType<typeof useTranslation>['t'], rows: DeskPaym
 }
 
 /**
- * Transfer masası (V4): bonservis paketi hazırlanırken tahmini değer, kulübün talebi ve gerekçeleri, paket, ödeme
+ * Transfer masası (V4): bonservis paketi hazırlanırken piyasa değeri, kulübün talebi ve gerekçeleri, paket, ödeme
  * takvimi, kalan bütçe ve maliyet. Paket değiştikçe (kısa gecikmeyle) Worker'a `desk` sorgusu atılır; yeni yanıt
  * gelene kadar önceki görünüm kalır. Satıcının gizli kabul sınırı görünümde yoktur.
  */
@@ -95,9 +95,10 @@ export function TransferDesk({ player, terms, offer, onBlocked }: { player: numb
   const report = useContext(DealSummaryContext);
   const ask = desk?.ask;
   const left = desk?.budget.left;
+  const sellOn = desk?.sellOnTable;
   useEffect(() => {
-    if (report && ask !== undefined && left !== undefined) report({ ask, left });
-  }, [report, ask, left]);
+    if (report && ask !== undefined && left !== undefined && sellOn !== undefined) report({ ask, left, sellOn });
+  }, [report, ask, left, sellOn]);
   if (!desk) return null;
   const money = (v: number) => formatMoney(t, v);
   const tone = (v: number) => (v < 0 ? 'text-danger' : 'text-tier-3');
@@ -130,11 +131,13 @@ export function TransferDesk({ player, terms, offer, onBlocked }: { player: numb
       <Section title={t('desk.package')}>
         <Row label={t('desk.total')} value={money(desk.package.total)} strong />
         <p className={`text-right text-[12px] tabular-nums ${vsTone}`} data-testid="desk-vs-ask">
-          {t('desk.vsAsk', { pct: desk.package.vsAsk })}
+          {t(desk.package.sellOnWorth > 0 ? 'desk.vsAskSellOn' : 'desk.vsAsk', { pct: desk.package.vsAsk })}
         </p>
         <Row label={t('desk.dueNow')} value={money(desk.package.dueNow)} testId="desk-due-now" />
         {desk.package.conditional > 0 && <Row label={t('desk.conditional')} value={money(desk.package.conditional)} />}
-        {desk.package.sellOn > 0 && <p className="py-0.5 text-[12px] text-muted">{t('desk.sellOn', { share: desk.package.sellOn })}</p>}
+        {desk.package.sellOn > 0 && (
+          <Row label={t('desk.sellOn', { share: desk.package.sellOn })} value={t('desk.sellOnWorth', { value: money(desk.package.sellOnWorth) })} testId="desk-sellon" />
+        )}
         {desk.package.planned && (
           <p className="py-0.5 text-[12px] text-muted">{t('desk.planned', { date: formatDate(t, desk.package.dueDate) })}</p>
         )}

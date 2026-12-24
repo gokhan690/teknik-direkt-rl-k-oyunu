@@ -32,12 +32,13 @@ import type { Club, DealTerms, GameState, Player } from '../model/state';
 import { GROUP_MIN as GROUP_MIN_i, groupCounts as groupCounts_i, groupOf as groupOf_i, rankInSquad as rankInSquad_i } from '../player/groups';
 import { roundMoney as roundMoney_i } from '../player/value';
 import { squadOf as squadOf_i } from '../world/lookup';
-import { budgetCost as budgetCost_i } from './deal';
+import { budgetCost as budgetCost_i, sellOnValue as sellOnValue_i } from './deal';
 import { identOf as identOf_i, sellerPolicy as sellerPolicy_i, TRANSFER_ID as TRANSFER_ID_i } from './identity';
 import { watchKnow as watchKnow_i } from './insight';
 import { ownerOf as ownerOf_i } from './owner';
 import { replacementReadiness as replacementReadiness_i, type Readiness } from './readiness';
 import { canPay as canPay_i, deferRoom as deferRoom_i, spendable as spendable_i } from './rivals';
+import { resaleRate as resaleRate_i } from './sellOn';
 
 const TRANSFER_ID = TRANSFER_ID_i;
 
@@ -60,6 +61,8 @@ const replacementReadiness = replacementReadiness_i;
 const canPay = canPay_i;
 const deferRoom = deferRoom_i;
 const spendable = spendable_i;
+const sellOnValue = sellOnValue_i;
+const resaleRate = resaleRate_i;
 
 const T = BALANCE.transfer;
 const E = BALANCE.economy;
@@ -103,6 +106,8 @@ export interface SellerStance {
   /** Satıcının gözünde taksitin değeri: [12 aya kadar, daha uzun] ve istediği en az peşin pay. */
   laterWorth: [number, number];
   minUpfront: number;
+  /** Bu alıcıdan beklenen sonraki satışın bugünkü değere oranı (`sellOn.ts`): satış payının değeri buradan çıkar. */
+  resale: number;
   /** Belgelenmiş gerçek talip sayısı (alıcı hariç). */
   bidders: number;
   /** Satıcının yedek hazırlığı (readiness.ts): 0 hazır, 1 riskli, 2 açıkta; hesaplanmadıysa (dar kadro, kullanıcı) −1. */
@@ -322,14 +327,14 @@ export function sellerStance(state: GameState, player: Player, buyer: Club | nul
   return {
     seller: seller.id, value, parts, opening, notes, refuse, clause, cashNeed: need,
     laterWorth: need ? [T.laterWorth[0] * P.cashLater, T.laterWorth[1] * P.cashLater] : [T.laterWorth[0], T.laterWorth[1]],
-    minUpfront: need ? Math.max(T.minUpfront, P.cashUpfront) : T.minUpfront, bidders, coverLevel: ready ? ready.level : -1,
+    minUpfront: need ? Math.max(T.minUpfront, P.cashUpfront) : T.minUpfront, resale: resaleRate(state, player, seller, buyer), bidders, coverLevel: ready ? ready.level : -1,
   };
 }
 
 /** Paketin satıcının gözündeki değeri (nakit ihtiyacındaki satıcı vadeli parayı daha az sayar). */
 export function packageWorth(stance: SellerStance, terms: DealTerms, playerValue: number): number {
   const later = terms.later * (terms.months <= 12 ? stance.laterWorth[0] : stance.laterWorth[1]);
-  return terms.fee + later + terms.bonus * T.bonusWorth + (terms.sellOn / 100) * playerValue * T.sellOnWorth;
+  return terms.fee + later + terms.bonus * T.bonusWorth + sellOnValue(terms.sellOn, playerValue, stance.resale);
 }
 
 /**
@@ -399,8 +404,9 @@ export function aiPackage(
   if (judgeDeal(stance, first, playerValue, u).verdict === 'accept') return first;
   const raise = 1 + P.aiRaise;
   const better = { ...first, fee: roundMoneyUp(first.fee * raise), later: roundMoneyUp(first.later * raise) };
-  // V4.1 / P1c: artırım alıcının ödemeye razı olduğu bedeli (`economy.ts willingToPay`, vadeli kısım bugünkü değeriyle) aşamaz.
-  if (better.fee + better.later * T.laterWorth[better.months <= 12 ? 0 : 1]! > cap) return null;
+  // V4.1 / P1c: artırım alıcının ödemeye razı olduğu bedeli (`economy.ts willingToPay`, vadeli kısım ve satış payı bugünkü
+  // değeriyle) aşamaz.
+  if (better.fee + better.later * T.laterWorth[better.months <= 12 ? 0 : 1]! + sellOnValue(better.sellOn, playerValue, stance.resale) > cap) return null;
   if (!canPay(state, buyer, better) || judgeDeal(stance, better, playerValue, u).verdict !== 'accept') return null;
   return better;
 }

@@ -42,28 +42,31 @@ describe('YZ kararlarında potansiyel: gizli PA okunmaz', () => {
   it('algılanan potansiyel nüfus düzeyinde yanlısız: her yaş kovasında ortalama hata (algılanan − gerçek) ±2,5 CA içinde (başlangıç ve üç sezon sonra)', () => {
     // Ölçü yalnız testte gerçek PA'ya bakar; motor yolu PA'yı okumaz. Önsel (`insight.paPrior`) yaşa göre nüfus ortalamasıdır:
     // bireysel sapma kalır (gerçekçi), ama sistematik düşük / yüksek tahmin olmaz (önceki ölçüm: gençte −10, 22–27 yaşta −3…−6).
-    const g = newGame('denge-2026');
-    const start = g.season;
+    // Ortalama dört dünyanın oyuncuları birlikte sayılarak alınır: tek dünyada 16–18 yaş ~110 oyuncudur ve ortalaması dünyadan dünyaya
+    // −0,1 ile +2,8 arasında oynar (12 tohum), yani tek tohum yanlılığı değil o dünyanın çekilişini ölçer. Sınır aynı: 2,5.
+    const worlds = ['denge-2026', 'yan-1', 'yan-2', 'yan-3'].map((seed) => newGame(seed));
     const buckets = [[16, 18], [19, 21], [22, 24], [25, 27], [28, 45]] as const;
     for (const ahead of [0, 3]) {
-      if (ahead > 0) playUntilSeason(g, start + ahead);
       const sums = buckets.map(() => ({ n: 0, sum: 0 }));
-      for (const p of g.players) {
-        if (p.clubId === null || p.clubId === g.user.clubId) continue;
-        const club = g.clubs[p.clubId]!;
-        const age = ageOn(p.birth, g.today);
-        const k = buckets.findIndex(([lo, hi]) => age >= lo && age <= hi);
-        if (k < 0) continue;
-        sums[k]!.n++;
-        sums[k]!.sum += perceivedPotential(g, club, p) - p.pa;
+      for (const g of worlds) {
+        if (ahead > 0) playUntilSeason(g, g.season + ahead);
+        for (const p of g.players) {
+          if (p.clubId === null || p.clubId === g.user.clubId) continue;
+          const club = g.clubs[p.clubId]!;
+          const age = ageOn(p.birth, g.today);
+          const k = buckets.findIndex(([lo, hi]) => age >= lo && age <= hi);
+          if (k < 0) continue;
+          sums[k]!.n++;
+          sums[k]!.sum += perceivedPotential(g, club, p) - p.pa;
+        }
       }
       buckets.forEach(([lo, hi], k) => {
         const { n, sum } = sums[k]!;
-        if (n < 30) return; // dünya başında 16–18 yaşta ~15 oyuncu var: ortalama anlamsız
+        if (n < 30 * worlds.length) return; // dünya başında 16–18 yaşta dünya başına ~15 oyuncu var: ortalama anlamsız
         expect(Math.abs(sum / n), `yaş ${lo}–${hi}, +${ahead} sezon (n=${n})`).toBeLessThanOrEqual(2.5);
       });
     }
-  });
+  }, 300_000);
 
   it('algılanan potansiyel bireyleri ayırır: gerçek açıkla yaş etkisi çıkarılınca anlamlı pozitif sıra ilişkisi, ama gizli tahminden (estimatePa) zayıf', () => {
     // Ölçü yalnız testte gerçek PA'ya bakar. Önsel yaşa bağlıdır; bireyi ayıran gözlenebilir kanıt gelişim hızıdır (caLog) ve

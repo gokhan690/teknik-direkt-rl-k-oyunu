@@ -289,9 +289,6 @@ export function Tactics() {
                       {t(`tactic.block.${b}`)}
                     </p>
                   ))}
-                  {p.blocks.some((b) => b === 'euroLate' || b === 'euroClosed' || b === 'leagueClosed') && (
-                    <p className="text-[11px] leading-snug text-muted" data-testid="blocked-deadline-guess">{t('tactic.block.deadlineGuess')}</p>
-                  )}
                   {(inEleven.has(p.id) || onBench.has(p.id)) && <p className="text-[12px] leading-snug text-muted">{t('tactic.blocked.inSquad')}</p>}
                 </li>
               ))}

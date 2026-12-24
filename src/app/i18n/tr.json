@@ -14,6 +14,9 @@
     "load": "Yükle",
     "apply": "Uygula",
     "filter": "Filtre",
+    "filterCount": "Filtre · {{count}}",
+    "clearFilter": "Filtreyi temizle",
+    "clear": "Temizle",
     "loading": "Yükleniyor…",
     "working": "Çalışıyor…",
     "dismiss": "Kapat",
@@ -77,7 +80,7 @@
     "census": {
       "pickClub": "Kulüp seçince bu dünyanın futbolcu sayımı gösterilir.",
       "loading": "Dünya kuruluyor, futbolcular sayılıyor…",
-      "summary": "Paketteki {{pack}} adlı futbolcudan {{inWorld}} tanesi dünyada · toplam {{total}} futbolcu",
+      "summary": "{{pack}} adlı futbolcudan {{inWorld}} tanesi dünyada · toplam {{total}} futbolcu",
       "open": "Ayrıntı",
       "hint": "Sayım, seçtiğin kulüp ve dünya seçenekleriyle kurulan dünyadan; oyunu başlatınca Kulüp → Oyun ekranındaki sayımla aynıdır."
     },
@@ -85,7 +88,7 @@
     "startJuly": "1 Temmuz 2026",
     "startCurrent": "2026/27 güncel kadro",
     "startLocalHint": "Oyuncu özellikleri bu bilgisayardaki yerel veriyle ayarlanır. Kariyer 1 Temmuz 2026'da başlar.",
-    "startCurrentHint": "Oyuncular 2026/27 kulüplerinde başlar, özellikleri güncel verilere göre ayarlanır. Kariyer yine 1 Temmuz 2026'da başlar.",
+    "startCurrentHint": "Oyuncular 2026/27 kulüplerinde ve güncel güçleriyle başlar. Kariyer yine 1 Temmuz 2026'da başlar.",
     "layerError": {
       "sure": "Yerel katman geçersiz ({{kip}}): oynama kanıtı sınır dışı{{who}}. Katmanı veri aracıyla yeniden üretin.",
       "kip-uyusmuyor": "Yerel katman geçersiz ({{kip}}): katman başka bir başlangıç kipi için üretilmiş. Katmanı veri aracıyla yeniden üretin.",
@@ -117,7 +120,14 @@
     "storageRequest": "Kalıcı depolama iste",
     "storageUsed": "Kullanılan alan: {{used}}",
     "about": "Hakkında",
-    "aboutText": "Bütün kulüpler, oyuncular ve ligler kurgudur; tohumdan üretilir.",
+    "aboutText": "Tek oyunculu, internetsiz oynanan futbol menajerlik oyunu.",
+    "data": {
+      "title": "Veri ve lisans",
+      "text": "Kadro, kariyer ve kural bilgilerinin bir bölümü herkese açık kaynaklardan derlenip oyuna uyarlandı: federasyon kayıtları, KAP bildirimleri, kulüp duyuruları, basın haberleri ve çevrimiçi ansiklopedi. Geri kalanını oyun kendi üretir ya da tahmin eder.",
+      "licence": "Vikipedi içeriği Creative Commons Atıf-BenzerPaylaşım 4.0 (CC BY-SA 4.0) lisansıyla, Vikiveri içeriği CC0 ile kullanılır; bilgiler kısaltılıp uyarlanmıştır. Vikipedi yazarlarına teşekkürler.",
+      "link": "Lisans metnini aç",
+      "wiki": "Vikipedi'yi aç"
+    },
     "languageName": {
       "tr": "Türkçe",
       "en": "English"
@@ -233,14 +243,6 @@
       "wage": "Maaş",
       "cond": "Kondisyon",
       "goals": "Gol"
-    },
-    "line": "Hat",
-    "lines": {
-      "all": "Tümü",
-      "0": "Kaleci",
-      "1": "Defans",
-      "2": "Orta",
-      "3": "Hücum"
     },
     "onlyFit": "Yalnızca oynayabilecek olanlar",
     "xi": "İlk 11",
@@ -391,6 +393,23 @@
     "AMR": "Sağ açık",
     "ST": "Santrfor"
   },
+  "posFilter": {
+    "title": "Mevki",
+    "quick": "Hızlı seçim",
+    "all": "Hepsi",
+    "group": {
+      "2": "Bekler",
+      "3": "Orta saha",
+      "4": "Kanatlar"
+    },
+    "match": "Hangi mevkisine bakılsın",
+    "main": "Yalnız asıl mevkisi",
+    "playable": "Oynayabildikleri de",
+    "playableMore": "Oynayabilen {{count}} oyuncuyu da göster",
+    "playableOf": "{{list}} (oynayabilenler de)",
+    "sortOf": "Sıra: {{sort}}",
+    "also": "Oynayabilir: {{list}}"
+  },
   "role": {
     "keeper": "Kaleci",
     "sweeperKeeper": "Libero kaleci",
@@ -472,8 +491,7 @@
       "leagueOff": "Lig kayıt listesinde değil. Listede yer var: kupa ve lig ekranındaki lig listesinden ekleyebilirsin.",
       "leagueFull": "Lig kayıt listesinde değil ve liste dolu: önce listeden bir oyuncu çıkarmalısın.",
       "leagueLocal": "Lig kayıt listesinde değil ve eklenirse yetişmiş oyuncu kotası bozulur.",
-      "leagueClosed": "Lig kayıt listesinde değil ve liste kapalı: transfer dönemi açılınca listeye alınabilir. Ligde oynayamaz, kupalarda oynayabilir.",
-      "deadlineGuess": "Tahmin: kayıt son günü oyunun takvimidir (lig aşamasının ilk maçı, 1 Eylül, 1 Şubat); gerçek son gün okunamadı."
+      "leagueClosed": "Lig kayıt listesinde değil ve liste kapalı: transfer dönemi açılınca listeye alınabilir. Ligde oynayamaz, kupalarda oynayabilir."
     },
     "blockShort": {
       "injured": "Sakat",
@@ -864,7 +882,7 @@
     "form": "Son maç notları",
     "history": "Geçmiş sezonlar",
     "noHistory": "Henüz geçmiş sezon kaydı yok.",
-    "value": "Piyasa tahmini",
+    "value": "Piyasa değeri",
     "wage": "Maaş",
     "wagePerWeek": "{{wage}} / hafta",
     "contractEnd": "Sözleşme bitişi",
@@ -913,7 +931,6 @@
     "viewOffer": "Teklifi gör",
     "sendOffer": "Teklifi gönder",
     "fee": "Bonservis bedeli",
-    "offerHint": "Piyasa tahmini {{value}}. Kulübü yaklaşık {{asking}} istiyor.",
     "notInterested": "Oyuncu kulübüne sıcak bakmıyor; ancak yüksek maaşla ikna olur.",
     "windowClosed": "Transfer dönemi kapalı; teklif dönem açılınca yapılabilir.",
     "addShortlist": "Takip listesine ekle",
@@ -927,6 +944,8 @@
     "onLoanExternal": "Kiralık · sahibi kulüp kariyerde yok",
     "preTo": "Ön anlaşma · {{club}}",
     "loanUntil": "Kiralama bitişi",
+    "sellOnOut": "Satarsan bedelin %{{share}} kadarını alır",
+    "sellOnIn": "Başka kulübe satılırsa bedelin %{{share}} kadarı sana gelir",
     "cooldown": "Oyuncu son görüşmede masadan kalktı; bir süre görüşmeyecek.",
     "preLeaving": "Oyuncu {{club}} ile ön anlaşma imzaladı; sezon sonunda ayrılacak.",
     "listLoan": "Kiralık listesine koy",
@@ -953,7 +972,7 @@
     "valueRange": "{{lo}} – {{hi}}",
     "deals": "Gerçekleşen işlemler",
     "dealNone": "Serbest",
-    "dealEstimate": "(tahmin {{value}})",
+    "dealEstimate": "(değeri {{value}})",
     "dealParts": {
       "upfront": "peşin {{amount}}",
       "later": "{{count}} taksitte {{amount}}",
@@ -972,92 +991,16 @@
     "comparables": "Emsal transferler",
     "comparableRow": "{{name}} ({{age}})",
     "data": {
-      "title": "Veri künyesi",
-      "verified": "doğrulandı",
-      "estimate": "Tahmin:",
-      "source": "{{source}} · {{date}}",
-      "sid": "Kaynak kimliği {{sid}}",
-      "kind": {
-        "kap": "KAP bildirimi",
-        "club": "kulüp açıklaması",
-        "federation": "federasyon kaydı",
-        "provider": "veri sağlayıcı",
-        "press": "basın haberi",
-        "estimate": "tahmin",
-        "unreached": "ulaşılamadı"
-      },
-      "terms": {
-        "end": "Sözleşme bitişi",
-        "wage": "Ücret",
-        "verified": "doğrulandı",
-        "estimate": "tahmin (kulübün bütçesi, rol ve emsallere göre)",
-        "endEstimate": "tahmin",
-        "career": "kariyerde imzalandı"
-      },
-      "field": {
-        "name": "Ad",
-        "born": "Doğum yılı",
-        "nat": "Uyruk",
-        "pos": "Mevki",
-        "height": "Boy",
-        "weight": "Kilo",
-        "foot": "Ayak",
-        "club": "Kulüp"
-      },
-      "dealVerified": "Açıklanan sözleşme",
-      "dealEstimate": "Sözleşme (tahmin, doğrulanmadı)",
       "wage": "Yıllık ücret",
+      "dealPast": "Önceki sözleşmesi",
+      "dealTitle": "Sözleşme ayrıntıları",
       "signing": "İmza parası",
       "bonus": "Yıllık azami bonus",
       "net": "net",
       "gross": "brüt",
       "until": "Bitiş yılı",
       "option": "Uzatma opsiyonu",
-      "hint": "Doğrulanmayan her alan tahmindir. Yetenek puanları, potansiyel ve piyasa değeri her zaman oyunun kendi tahminidir.",
       "optionYears": "+{{count}} yıl",
-      "birthday": "Doğum günü ({{date}}). Yalnızca doğum yılı biliniyor; ay ve gün bir kez üretildi.",
-      "measured": "Ölçülmüş özellikler: {{list}}. Öbür özellikler genel güçten ve mevkiden üretilen profil tahminidir.",
-      "measuredMark": "Veri paketinde ölçülmüş değer",
-      "labels": {
-        "title": "Verinin kaynağı (alan alan)",
-        "hint": "Etiket, değerin nereden geldiğini söyler. Kariyer içinde gelişen özelliklerde başlangıç değerini anlatır. Gözlemcinin oyuncuyu ne kadar tanıdığı ayrı bir bilgidir.",
-        "generated": "Bu oyuncuyu oyun üretti: bütün alanları model tahminidir.",
-        "group": "{{group}} özellikler",
-        "label": {
-          "disclosed": "Açıklanmış",
-          "computed": "İstatistikten hesaplandı",
-          "editor": "Editör tahmini",
-          "model": "Model tahmini",
-          "unknown": "Bilinmiyor",
-          "cited": "Yönü kaynakta yazılı (sayı tahmin)",
-          "derived": "Dönüştürüldü / varsayımla (tahmin)"
-        },
-        "count": {
-          "disclosed": "{{count}} açıklanmış",
-          "computed": "{{count}} istatistikten",
-          "editor": "{{count}} editör",
-          "model": "{{count}} model",
-          "unknown": "{{count}} bilinmiyor",
-          "cited": "{{count}} yönü kaynakta",
-          "derived": "{{count}} dönüştürülmüş"
-        },
-        "field": {
-          "club": "Kulüp",
-          "born": "Doğum yılı",
-          "birthday": "Doğum günü",
-          "nat": "Uyruk",
-          "pos": "Mevki",
-          "height": "Boy",
-          "weight": "Kilo",
-          "foot": "Ayak",
-          "contractEnd": "Sözleşme bitişi",
-          "wage": "Ücret",
-          "potential": "Potansiyel tahmini",
-          "clause": "Serbest kalma bedeli"
-        }
-      },
-      "attrsEstimated": "Özellikler. Tek tek ölçülmedi; genel güçten ve mevkiden üretilen profil.",
-      "unstated": "net/brüt belirtilmemiş",
       "wageWeek": "Haftalık ücret",
       "wages": "Sezon ücretleri",
       "seasonWage": "{{season}}: {{wage}}",
@@ -1069,25 +1012,6 @@
       "agentFee": "Menajer ücreti",
       "agentPct": "%{{value}} (brüt ücret üzerinden)",
       "fee": "Bonservis",
-      "cost": "Bütçe maliyeti (tahmin)",
-      "costMethod": {
-        "gross": "{{amount}}/hafta · brüt, kurla çevrildi",
-        "netGrossUp": "{{amount}}/hafta · netten brüte tahmin",
-        "unstated": "{{amount}}/hafta · tutar brüt sayıldı",
-        "noRate": "{{amount}}/hafta",
-        "none": "{{amount}}/hafta"
-      },
-      "costApplied": "Oyundaki ücret (açıklanan tutardan)",
-      "costEstimate": "Oyundaki bütçe maliyeti (tahmin)",
-      "perWeek": "{{amount}} / hafta",
-      "costHint": "Açıklanan tutar net/belirtilmemiş ya da para biriminin kuru bilinmiyor; oyun onu aynen çevirmez, kulübün bütçesine yazılan ücret ayrı bir tahmindir.",
-      "rate": "Kur (maliyet hesabında)",
-      "rateValue": "1 € = {{rate}} {{cur}} · kur tarihi {{date}}",
-      "rateUndated": "1 € = {{rate}} {{cur}} · kur tarihi bilinmiyor",
-      "seasonDisclosed": "{{season}} için açıklanan ücret",
-      "notInForce": "Bu açıklama oyuncunun önceki sözleşmesine aittir. Oyuncu sonradan yeni bir sözleşme imzaladı; yürürlükteki ücret ve şartlar yukarıdaki sözleşme bölümündedir, bu açıklamadaki tarife uygulanmaz.",
-      "press": "Basın teyidi",
-      "pressHint": "Ansiklopedide aynen geçiyor; resmî kaynakla doğrulanmadı.",
       "bio": {
         "title": "Biyografi",
         "no": "Forma no",
@@ -1100,29 +1024,14 @@
         "yearsOpen": "{{from}}–",
         "apps": "{{apps}} maç · {{goals}} gol",
         "loan": "kiralık",
-        "otherClub": "pakette olmayan kulüp",
-        "sinceEst": "{{value}} (günü bilinmiyor; kariyer başında kulüpte sayıldı — tahmin)"
-      },
-      "citedMark": "Kaynaktaki oyun tarzı metni bu yönü yazıyor; sayı yine tahmindir",
-      "cited": "Yönü kaynakta yazılı, sayı tahmin: {{list}}",
-      "citedStrong": "{{attr}} (güçlü)",
-      "citedWeak": "{{attr}} (zayıf)",
-      "record": "{{kind}} · kayıt {{id}} · parmak izi {{fp}}",
-      "basisTitle": "Ücret dayanağı",
-      "basis": {
-        "exactGross": "kesin brüt (avro)",
-        "converted": "brüt, kurla çevrildi",
-        "netAssumed": "net, brüte varsayımla çevrildi",
-        "unspecified": "net/brüt belirtilmemiş, brüt varsayıldı"
-      },
-      "costHintConverted": "Açıklanan brüt tutar başka para biriminde: oyundaki ücret kurla çevrilmiş tahmindir."
+        "otherClub": "başka bir kulüp"
+      }
     },
     "rating": {
       "overall": "Genel güç ({{pos}})",
       "observe": "Gözlem",
-      "exact": "kesin",
+      "exact": "tam",
       "range": "{{lo}}–{{hi}} arası · bilgi %{{known}}",
-      "pack": "Veri paketindeki puan",
       "roles": "Rol uyumu",
       "hint": "Genel güç 1–99, özellikler 1–20 gösterilir ve bütün liglerde aynı ölçektedir. Genel güç, asıl mevkinin önem verdiği özelliklerin ağırlıklı ortalamasıdır: ortalama 10 ise 65, 15 ise 85. Mevki uyumu ve rol uyumu ayrı gösterilir."
     },
@@ -1138,30 +1047,9 @@
     "arch": {
       "title": "Rol tipi",
       "none": "Belirgin bir rol tipi yok",
-      "source": "Alışkanlıkların dayanağı",
-      "changed": "Başlangıç profili antrenmanla değişti.",
-      "conf": {
-        "2": "orta güven",
-        "3": "yüksek güven"
-      },
-      "ev": {
-        "foot": "ayak kaydı",
-        "pos": "mevki kaydı",
-        "height": "boy kaydı",
-        "stats": "maç istatistiği",
-        "style": "oyun tarzı değerlendirmesi",
-        "text": "kaynaktaki oyun tarzı metni"
-      },
-      "label": {
-        "cited": "Kaynakta belgelendi",
-        "computed": "İstatistikten hesaplandı",
-        "editor": "Editör tahmini",
-        "model": "Tohumdan üretildi (model tahmini)"
-      },
-      "cited": "{{high}}/{{total}} alışkanlık yüksek güvenli · {{cites}} kaynak sürümü",
-      "citedLine": "Kaynak, çizgisinde kalan kaleci olduğunu yazıyor · {{cites}} kaynak sürümü"
+      "changed": "Başlangıç profili antrenmanla değişti."
     },
-    "askBand": "Tahmin aralığı",
+    "askBand": "Değer aralığı",
     "askBandValue": "{{low}} – {{high}}",
     "askClause": "Serbest kalma bedeli peşin ödenirse kulüp reddedemez: {{fee}}",
     "valueWhy": {
@@ -1169,7 +1057,6 @@
       "season": "{{season}} sezon başı → bugün: {{from}} → {{to}}",
       "none": "Sezon başından beri değişmedi.",
       "other": "Diğer",
-      "estimate": "Değer oyunun piyasa tahminidir; gerçek bir kaynaktan gelmez.",
       "reason": {
         "development": "Yaş ve gelişim",
         "form": "Form",
@@ -1190,7 +1077,28 @@
     "loanOut": "Oyuncu kirada; dönmeden teklif yapılamaz.",
     "known": "Oyuncu bilgin",
     "clubShort": "Kulübü",
-    "notForSaleShort": "Satılık değil"
+    "notForSaleShort": "Satılık değil",
+    "transferActions": "Transfer işlemleri",
+    "preShort": "Ön anlaşma",
+    "buyOptionNone": "Satın al",
+    "incomingOffers": "Gelen teklifleri gör ({{count}})",
+    "noIncoming": "Bu oyuncu için yanıt bekleyen teklif yok.",
+    "bar": {
+      "onLoan": "Oyuncu kirada; dönmeden teklif yapılamaz.",
+      "planned": "Bekleyen bir geçiş anlaşması var.",
+      "cooldown": "Masadan kalktı; bir süre görüşmeyecek.",
+      "windowClosed": "Transfer dönemi kapalı; açılınca teklif yapılır.",
+      "foreignFull": "Yabancı oyuncu sınırın dolu.",
+      "notForSale": "Satılık değil; kulübü kiralık da vermiyor.",
+      "noOption": "Kiralık; satın alma opsiyonu yok.",
+      "budget": "Transfer bütçen opsiyon bedeline yetmiyor.",
+      "loanedOut": "Kirada; dönene kadar işlem yapılamaz.",
+      "preSigned": "Ön anlaşma imzaladı; sezon sonunda ayrılacak.",
+      "loanOnly": "Satılık değil; yalnız kiralama konuşulabilir.",
+      "notInterested": "Kulübüne sıcak bakmıyor; yüksek maaş ister.",
+      "euro1": "Kıta kupası listen dolu.",
+      "euro2": "Kıta kupası listen kapalı; kupada oynayamaz."
+    }
   },
   "stat": {
     "apps": "Maç",
@@ -1233,8 +1141,6 @@
     "optionYears": "+{{count}} yıl",
     "useOption": "Opsiyonu kullan (+{{count}} yıl)",
     "optionHint": "Opsiyonu kullanırsan aynı sözleşme {{count}} yıl uzar: ücret ve primler değişmez, yeni imza parası ödenmez.",
-    "fromDisclosure": "Ücret açıklanan sözleşmeden gelir; bütçeye uydurmak için değiştirilmez.",
-    "bonusEstimate": "Maç başı ücret ve gol bonusu açıklanmadı: oyunun tahminidir.",
     "extras": "Ek maddeler (imza parası, bonus, serbest kalma)",
     "asks": "Oyuncunun talebi:",
     "patience": "Oyuncunun kalan sabrı: {{count}} öneri.",
@@ -1269,8 +1175,7 @@
       "reactRisk": "Bu ücret kaptanın {{ratio}} katı: soyunma odasında tepki görebilir.",
       "seasons": "Sezonlara göre garanti"
     },
-    "demandRange": "Tahmini beklenti haftada {{low}} – {{high}} (bonuslar dahil; bu rolde en çok {{high}} ile imzalar).",
-    "fromDisclosureDerived": "Ücret, açıklanan tutardan kurla ya da varsayımla çevrilmiştir (tahmin); bütçeye uydurmak için değiştirilmez.",
+    "demandRange": "Beklentisi haftada {{low}} – {{high}} (bonuslar dahil; bu rolde en çok {{high}} ile imzalar).",
     "relCut": "Küme düşme maddesi",
     "relCutNone": "Yok",
     "relCutOption": "-%{{pct}}",
@@ -1289,6 +1194,7 @@
     "wageRoom": "Maaş payı",
     "window": "Transfer dönemi",
     "searchPlaceholder": "Oyuncu adı ara",
+    "clearSearch": "Aramayı sil",
     "windowClosedShort": "dönem kapalı",
     "noResults": "Bu aramaya uyan oyuncu yok.",
     "filterTitle": "Arama filtresi",
@@ -1298,7 +1204,6 @@
       "listed": "Satılık",
       "free": "Serbest"
     },
-    "group": "Mevki",
     "groups": {
       "all": "Tümü",
       "0": "Kaleci",
@@ -1381,11 +1286,9 @@
       "agreed": "Anlaşma",
       "join": "Katılış",
       "eligible": "Oynama hakkı",
-      "est": "tahmin",
       "feeLater": "bedel o gün",
       "loan": "kiralık",
       "free": "Serbest",
-      "real": "Gerçek takvimden: kaynaktaki tarihli geçiş.",
       "cancel": "Vazgeç",
       "side": {
         "1": "bize geliyor",
@@ -1480,9 +1383,9 @@
       "3": "Puan eşitliğinde önce genel averaja, sonra aralarındaki maçların puanına ve averajına, ardından atılan gole bakılır."
     },
     "rules": {
-      "open": "Lig kuralları ve kaynakları",
+      "open": "Lig kuralları",
       "title": "{{comp}} kuralları",
-      "hint": "Bu sezon oyunda geçerli kurallar. Her başlığın yanında kuralın kaynaktan doğrulanıp doğrulanmadığı yazar; tahmin, kaynak gösterilemeyen oyun varsayımıdır.",
+      "hint": "Bu sezon geçerli kurallar.",
       "none": "Yok",
       "clubs": "{{count}} kulüp",
       "head": {
@@ -1495,17 +1398,13 @@
         "list": "Kayıt listesi",
         "bans": "Kart cezası"
       },
-      "status": {
-        "sourced": "Kaynaklı",
-        "guess": "Tahmin",
-        "unreached": "Ulaşılamadı"
-      },
       "foreignValue": "Kadroda en çok {{count}} yabancı oyuncu.",
       "relPlayoffValue": "Son düşme sırasındaki kulüp, alt ligin son yükselme sırasındaki kulüple çift maç oynar; kazanan gelecek sezon bu ligde yer alır.",
       "playoffVsUpperValue": "Son yükselme sırasındaki kulüp, üst ligin son düşme sırasındaki kulübüyle çift maç oynar; kazanan gelecek sezon üst ligde yer alır.",
       "foreignNone": "Yabancı oyuncu sınırı yok.",
       "subsValue": "Maçta {{subs}} değişiklik, kulübede {{bench}} yedek.",
       "listValue": "Kadroda en çok {{count}} oyuncu. Lige ayrı kayıt listesi oyunda yok.",
+      "listRegValue": "Kadroda en çok {{count}} oyuncu. Lig kayıt listesine 21 yaş üstü en çok {{max}} oyuncu yazılır; en az {{local}} yer yetişmiş oyuncularındır.",
       "bansValue": "{{count}} sarı kart 1 maç ceza getirir. Kartlar ve cezalar yalnızca bu müsabakada sayılır.",
       "redValue": "İkinci sarıdan kırmızı {{second}} maç, doğrudan kırmızı {{direct}} maç ceza getirir.",
       "carryYes": "Sezon bitince sarı kart birikimi silinir; çekilmemiş kırmızı kart cezası yeni sezona taşınır.",
@@ -1518,15 +1417,13 @@
         "tiePlayoff": "Gerçekte şampiyonluk ve son düşme yeri eşitliğinde play-off maçı oynanır; oyunda zincirin devamına bakılır.",
         "tieFairPlay": "Gerçek zincirin sonundaki centilmenlik puanı ve play-off oyunda yok.",
         "tieAway": "Gerçek zincirdeki deplasman golü ve play-off oyunda yok.",
-        "nonEu": "Gerçekte sınır AB dışı oyuncular içindir; kaynak gösterilemediği için oyundaki sayı tahmindir.",
+        "nonEu": "Gerçekte sınır yalnız AB dışı oyuncular içindir; oyunda başka ülkeden olan her oyuncu yabancı sayılır.",
         "homegrown": "Gerçekte yabancı sınırı yerine kulüpte yetişmiş oyuncu kotası vardır; oyunda uygulanmaz.",
-        "foreign14": "Gerçekte (TFF, 2026-27) A takım listesine Türkiye A Millî Takımı'nda oynama hakkı olmayan en çok 14 oyuncu yazılır; bunların en az 4'ü 1 Ocak 2003 ve sonrasında doğmuş olmalıdır (10+4). Millî takıma uygun çifte vatandaşlar yabancı sayılmaz; paketteki kadrolarda yalnızca bir uyruk bulunduğundan bu oyuncular yabancı görünür, bu yüzden oyunda 16 uygulanır ve yaş koşulu aranmaz.",
+        "foreign14": "Gerçekte A takım listesine yabancı sayılan en çok 14 oyuncu yazılır; bunların en az 4'ü 1 Ocak 2003 ve sonrasında doğmuş olmalıdır (10+4). Gerçekte millî takıma uygun çifte uyruklular yabancı sayılmaz. Oyunda oyuncunun yalnız ilk uyruğuna bakılır, bu yüzden çifte uyruklular da yabancı sayılabilir; sınır buna göre 16'dır ve yaş koşulu aranmaz.",
         "bansSeries": "Gerçekte sarı kart cezası sezonun belli haftalarına kadar sayılır; oyunda bütün sezon aynı sınır geçerlidir.",
         "relPlayoffPath": "Gerçekte alt ligin 3-5. sıradaki kulüpleri önce kendi aralarında oynar, kazanan düşme play-off'una çıkar; oyunda alt ligin üçüncüsü doğrudan çıkar. Gerçekte ilk maç alt lig kulübünün sahasındadır; oyunda üst lig kulübünün.",
-        "homegrownApplied": "Lig kayıt listesi uygulanır: 21 yaş üstü en çok 25 oyuncu, en az 8'i yetişmiş (kaynaklı kural). Basitleştirildi: kariyer öncesi geçmiş bilinmediğinden bazı oyuncuların yetişme durumu tahmindir."
-      },
-      "source": "Kaynak: {{source}} · {{date}}",
-      "noSource": "Bu lig için kaynak gösterilemedi; bütün başlıklar oyun varsayımıdır."
+        "homegrownApplied": "Gerçekte yetişmiş sayılmak için 21 yaşına kadar en az 3 yıl o ülkenin kulüplerinde oynamış olmak gerekir, uyruğa bakılmaz. Oyunda kariyerin başından önceki yıllar için oyuncu kendi ülkesinde yetişmiş sayılır."
+      }
     },
     "inHandNote": "* Ertelenmiş maçı var (eksik maç).",
     "inHand": "Ertelenmiş {{count}} maçı var (eksik maç)."
@@ -1627,64 +1524,41 @@
     "players": "Oyuncu sayısı",
     "hashHint": "Aynı tohum ve aynı kararlar her cihazda aynı özeti verir.",
     "data": {
-      "title": "Veri paketi",
+      "title": "Oyun verisi",
       "version": "Sürüm",
       "versionDate": "{{version}} · {{date}}",
-      "packPlayers": "Paketten gelen oyuncu",
-      "generated": "Oyunun ürettiği oyuncu",
-      "verified": "Doğrulanmış alan oranı",
-      "percent": "%{{value}}",
-      "deals": "Açıklanan sözleşme",
-      "dealsValue": "{{verified}} doğrulanmış · {{estimate}} tahmin",
-      "shareOfficial": "Resmî kaynaklı alan (federasyon, KAP, kulüp)",
-      "sharePress": "Basın / ansiklopedi teyitli (resmî değil)",
-      "shareEstimate": "Tahmin (editör ya da model)",
-      "shareHint": "Resmî pay yalnızca federasyon, KAP, kulüp ve lisanslı sağlayıcı kaynaklı alanlardır. Basın ve ansiklopedi teyidi resmî sayılmaz; ikisinin toplamı resmî oran olarak okunmamalıdır.",
-      "disclosedEnds": "Açıklanmış sözleşme bitişi",
-      "disclosedWages": "Açıklanmış ücret (kesin brüt)",
-      "measuredAttrs": "Özelliği ölçülmüş oyuncu",
-      "measuredAttrsValue": "{{direct}} doğrudan · {{computed}} istatistikten",
-      "labelCounts": "Alan alan etiket sayıları",
-      "labelCountsRow": "{{disclosed}} açıklanmış · {{computed}} istatistikten · {{editor}} editör · {{cited}} yönü kaynakta · {{model}} model · {{unknown}} bilinmiyor · {{derived}} dönüştürülmüş",
-      "measureNone": "Bu kariyerin başladığı veri paketi artık elde değil: etiket sayıları hesaplanamıyor.",
+      "packPlayers": "Adlı oyuncu",
+      "generated": "Diğer oyuncular",
       "hint": "Bu kariyer başladığı veri sürümüyle sürer; sonraki veri güncellemeleri yalnızca yeni kariyerlere uygulanır.",
-      "hintNone": "Bu pakette resmî kaynakla doğrulanmış alan yok: bütün oyuncu bilgileri tahmindir. Kariyer başladığı veri sürümüyle sürer; güncellemeler yalnızca yeni kariyerlere uygulanır.",
-      "gen": "Tahmin üretimi",
+      "gen": "Oyuncu üretimi",
       "genValue": "sürüm {{gen}} · her kariyerde aynı",
       "genLegacy": "eski kayıt · bu kariyere özgü",
       "coverage": "Kadro kapsamı",
-      "coverageRow": "{{matched}}/{{listed}} eşleşti · {{missing}} eksik · {{generated}} üretildi",
+      "coverageRow": "{{matched}}/{{listed}} oyuncu kadroda · {{missing}} eksik · {{generated}} başka oyuncu",
       "coverageMissing": "Eksik: K {{G}} · D {{D}} · O {{M}} · F {{F}}",
       "coverageMissingOther": "Eksik: K {{G}} · D {{D}} · O {{M}} · F {{F}} · mevkisi yok {{X}}",
-      "coverageDeals": "{{wages}} doğrulanmış ücret · {{ends}} bilinen bitiş · {{estimates}} tahmin",
-      "coverageDate": "Kaynak {{date}} günü okundu; başlangıç (1 Temmuz) görüntüsü değil.",
-      "coverageDateStart": "Kaynak {{date}} tarihli.",
-      "coverageNone": "{{name}}: doğrulanmış kaynak yok, bütün kadrolar tahmin.",
-      "coveragePress": "{{name}}: kadrolar basın kaynağıyla (ansiklopedi) karşılaştırıldı; doğrulanmamış, güçler tahmin.",
-      "coverageEurope": "Avrupa kupalarındaki öteki kulüpler: kadrolar basın kaynağından, güçler tahmin.",
       "census": {
         "title": "Dünya sayımı",
-        "pack": "Paketteki adlı futbolcu",
+        "pack": "Adlı futbolcu",
         "inWorld": "Bu dünyada olan adlı futbolcu",
         "club": "A takım kadroları",
         "u19": "U19 kadroları",
         "free": "Serbest oyuncular",
-        "split": "paketten {{named}} · üretilen {{generated}}",
+        "split": "adlı {{named}} · diğer {{generated}}",
         "loans": "Kiralık oynayanlar",
         "loansHint": "Yalnız oynadıkları kulüpte sayılır; toplama ikinci kez eklenmez.",
         "surplus": "Geçici kadro fazlası",
         "surplusHint": "Plan {{plan}} oyuncu · {{clubs}} kulüp aşıyor · en çok +{{max}}. Tescil sayımından ayrıdır.",
         "total": "Toplam futbolcu",
-        "outTitle": "Dünyada olmayan paket kaydı",
-        "outHint": "Nedenleri aşağıda; paket = dünyada olan + olmayan.",
+        "outTitle": "Bu dünyada olmayan adlı futbolcu",
+        "outHint": "Nedenleri aşağıda; adlı = dünyada olan + olmayan.",
         "missing": {
           "0": "Ülkesi ya da havuzu yüklü değil",
-          "1": "Plana sığmayan tahminli ekleme",
-          "2": "Eski kulübü pakette yok",
+          "1": "Kadro planına sığmayan",
+          "2": "Eski kulübü oyunda yok",
           "3": "Başlangıçtan sonra ayrıldı"
         }
-      },
-      "derivedWages": "Dönüştürülmüş / varsayımlı ücret"
+      }
     }
   },
   "finance": {
@@ -1701,6 +1575,13 @@
     "expense": "Toplam gider",
     "net": "Net",
     "expected": "Bu sezon beklenen gelir: {{amount}}",
+    "sellOn": {
+      "title": "Sonraki satış payları",
+      "received": "Bu sezon gelen pay",
+      "paid": "Bu sezon ödenen pay",
+      "mine": "Satılırsa %{{share}} sana gelir · {{club}}",
+      "owed": "Satarsan %{{share}} gider · {{club}}"
+    },
     "installmentsOwed": "Ödenecek taksitler",
     "installmentsDue": "Alınacak taksitler",
     "netPosition": "Net konum (kasa − borç − ödenecek + alınacak taksit)",
@@ -2303,6 +2184,14 @@
     "playerSold": {
       "title": "{{player}} satıldı",
       "body": "{{player}}, {{fee}} karşılığında {{club}} kulübüne transfer oldu."
+    },
+    "sellOnReceived": {
+      "title": "Satış payı geldi: {{fee}}",
+      "body": "{{club}}, eski oyuncun {{player}} için yaptığı satıştan sözleşmedeki %{{share}} payını ödedi. {{fee}} kasana girdi."
+    },
+    "sellOnPaid": {
+      "title": "Satış payı ödendi: {{fee}}",
+      "body": "{{player}} satışından {{club}} kulübüne sözleşmedeki %{{share}} pay ödendi. {{fee}} kasandan çıktı."
     },
     "playerSigned": {
       "title": "{{player}} imzayı attı",
@@ -2908,7 +2797,13 @@
     "extras": "Ek şartlar (taksit, satış payı, bonus)",
     "sumAsk": "Kulüp istiyor",
     "sumGive": "Sen veriyorsun",
-    "sumLeft": "Kalan bütçe"
+    "sumLeft": "Kalan bütçe",
+    "sellOnHint": {
+      "buy": "%{{share}} pay kulüp için yaklaşık {{value}} eder: peşinatı o kadar düşürebilirsin. Oyuncuyu satarsan bedelin %{{share}} kadarı onlara gider.",
+      "buyLow": "Bu oyuncunun yeniden iyi bedele satılması beklenmiyor: pay, kulübün istediği bedeli neredeyse düşürmez.",
+      "sell": "%{{share}} pay alıcı için yaklaşık {{value}} eder: peşinatta o kadar indirim bekler. Oyuncu yeniden satılırsa bedelin %{{share}} kadarı sana gelir.",
+      "sellLow": "Bu oyuncunun yeniden iyi bedele satılması beklenmiyor: payı eklemek teklifi neredeyse değiştirmez."
+    }
   },
   "offerKind": {
     "transfer": "Bonservis",
@@ -3029,11 +2924,14 @@
   },
   "cup": {
     "rules": {
-      "open": "Kupa kuralları ve kaynakları",
+      "open": "Kupa kuralları",
+      "diff": {
+        "semi": "Gerçekten farkı: gerçekte yarı final iki maçlıdır; oyunda her tur tek maçtır.",
+        "qual": "Gerçekten farkı: gerçekte ön eleme dört turdur ve şampiyonlar ile lig sırasından gelenler ayrı yollardan oynar; oyunda lig sırasından gelenler yalnız play-off turunu oynar.",
+        "tie": "Gerçekten farkı: gerçekte eşitlik bozulmazsa başka ölçütlere de bakılır; oyunda bu üçü uygulanır."
+      },
       "title": "{{cup}}: kurallar",
-      "hint": "Bu sezon oyunda geçerli kurallar. Her başlığın yanında kuralın kaynaktan doğrulanıp doğrulanmadığı yazar. Veri paketinde kupalar için kaynak kaydı yok: kaynağı gösterilemeyen başlık oyun varsayımıdır ve \"Tahmin\" olarak işaretlenir.",
-      "noSource": "Kaynak gösterilmedi: bütün başlıklar oyun varsayımıdır.",
-      "source": "Kaynak: {{source}} ({{date}})",
+      "hint": "Bu sezon geçerli kurallar.",
       "head": {
         "format": "Biçim",
         "access": "Katılım",
@@ -3098,10 +2996,7 @@
         "pre": "{{cup}}: play-off'tan önce {{count}} ön tur, toplam {{ties}} eşleşme.",
         "quick": "{{cup}}: kurası çekilen {{total}} maçın {{quick}} tanesi kadrolu maç motoru yerine hızlı benzetimle oynanır (iki kulüp de yalnızca kıta kupasında görünen ülkelerden).",
         "simulatedPre": "Üst kupanın lig yolu ile orta ve alt kupanın ön eleme turları tek play-off turuna sıkıştırılmıştır: oyunda maç olarak yalnızca yukarıdaki turlar oynanır, oynanmayan maç gelir getirmez."
-      },
-      "hintSourced": "Bu sezon oyunda geçerli kurallar. Her başlığın yanında kuralın kaynaktan doğrulanıp doğrulanmadığı yazar; kaynaklı başlığın altında nötr kaynak kimliği, okunduğu gün ve sezon görünür. Kaynağı gösterilemeyen başlık oyun varsayımıdır ve \"Tahmin\" olarak işaretlenir.",
-      "sourceRow": "Kaynak: {{source}} · okundu {{date}} · {{season}} sezonu",
-      "simplified": "oyunda bilerek basitleştirildi"
+      }
     },
     "name": {
       "0": "{{nation}} Kupası",
@@ -3233,7 +3128,7 @@
     "reachedIn": "{{stage}} ({{cup}})",
     "noteLine": "{{text}} ({{delta}})",
     "sources": {
-      "since": "Güven değişimlerinin kaynağı ({{date}} tarihinden bu yana)",
+      "since": "Güveni değiştiren başlıklar ({{date}} tarihinden bu yana)",
       "count": "{{count}} kayıt",
       "name": {
         "0": "Lig hedefi",
@@ -4357,7 +4252,7 @@
       "hide": "Tabloyu gizle",
       "row": "şimdi %{{cond}} · oynarsa %{{plays}} · dinlenirse %{{rests}}",
       "cover": "Yerine: {{name}} ({{gap}} puan düşük)",
-      "note": "Sonraki maçın değerleri tahmindir: 90 dakika oynadığı ve tempoyu değiştirmediğin varsayılır.",
+      "note": "Sonraki maçın değerleri, oyuncu 90 dakika oynar ve tempoyu değiştirmezsen geçerlidir.",
       "adviceTitle": "Yardımcı antrenörün notu",
       "noLoad": "As oyuncularından kimse son günlerde ağır maç oynamadı; yük dengeli.",
       "load": "{{name}}: son maçını {{since}} gün önce oynadı. Bunda da oynarsa {{span}} günde {{run}}. maçı olur.",
@@ -4387,13 +4282,13 @@
     "payoff": {
       "title": "Rotasyonun karşılığı",
       "intro": "{{first}} maçındaki kadro kararın {{second}} maçında ({{us}}–{{them}}) şöyle döndü:",
-      "rested": "Dinlendirdiğin {{count}} as oyuncu bu maça ortalama %{{cond}} kondisyonla girdi; oynasalardı tahmin %{{ifPlayed}} idi.",
+      "rested": "Dinlendirdiğin {{count}} as oyuncu bu maça ortalama %{{cond}} kondisyonla girdi; oynasalardı %{{ifPlayed}} olacaktı.",
       "played": "İlk maçta oynattığın {{count}} as oyuncu bu maça ortalama %{{cond}} kondisyonla girdi.",
       "rating": "Puan ortalaması {{rating}} ({{count}} oyuncu).",
       "none": "İlk maçta as oyuncularından kimseyi dinlendirmedin.",
       "rowRested": "İlk maçta dinlendi",
       "rowPlayed": "İlk maçta {{mins}} dk oynadı",
-      "rowCond": "bu maça %{{cond}} ile girdi (tahmin %{{forecast}}, öbür yol %{{other}})",
+      "rowCond": "bu maça %{{cond}} ile girdi (beklenen %{{forecast}}, öbür yol %{{other}})",
       "rowGone": "kadroda değildi",
       "rowMins": "{{mins}} dk"
     },
@@ -4612,52 +4507,23 @@
   },
   "wage": {
     "title": "Ücret özeti",
-    "disclosed": "Kaynakta açıklanan tutar",
-    "estimated": "Tahmini mevcut ücret",
-    "inGame": "Oyundaki sözleşme",
-    "demand": "Yeni sözleşme talebi (tahmin)",
-    "renewDemand": "Yenileme talebi (tahmin)",
+    "estimated": "Emsal ücret",
+    "inGame": "Haftalık ücret",
+    "demand": "Yeni sözleşme talebi",
+    "renewDemand": "Yenileme talebi",
     "currentCost": "Mevcut sözleşmenin kalan maliyeti",
     "demandCost": "Talep kabul edilirse kulübe maliyet",
-    "unknown": "bilinmiyor",
     "none": "sözleşmesi yok",
-    "basisDisclosed": "açıklanmış",
-    "basisEstimate": "model tahmini",
-    "net": "net",
-    "gross": "brüt",
-    "unstated": "net/brüt belirtilmemiş",
-    "perWeek": "haftalık",
-    "perYear": "yıllık",
-    "rate": "kur {{rate}} {{cur}} ({{date}})",
-    "rateUndated": "kur {{rate}} {{cur}} (tarihsiz)",
-    "rateMissing": "kur bilinmiyor",
-    "weeklyGross": "oyunda {{wage}}/hafta brüt",
     "signing": "İmza parası",
     "bonuses": "Maç ücreti / gol primi",
-    "steps": "Kademeli ücret",
     "free": "Kulüpsüz: talep %{{pct}}",
     "previous": "Önceki sözleşme {{wage}}/hafta",
     "rivals": "{{count}} rakip paket, en iyisi {{wage}}/hafta",
-    "lines": "{{total}} garanti · {{contingent}} olası · bu sezon {{season}}",
-    "unverified": "kaynak doğrulanmamış",
-    "basisDerived": "kaynaktan dönüştürüldü (tahmin)",
-    "sourceSeason": "{{season}} sezonu",
-    "inGameDerived": "Oyundaki karşılığı (dönüştürülmüş / varsayımla)",
-    "inGameExact": "Oyundaki karşılığı (kesin brüt)",
-    "estimateTag": "tahmin",
-    "assume": {
-      "title": "Uygulanan varsayımlar",
-      "exact": "Varsayım yok: avro ve brüt yazılı tutar, yalnız haftaya bölündü.",
-      "converted": "Kur: 1 € = {{rate}} {{cur}}, kur tarihi {{date}}.",
-      "convertedUndated": "Kur: 1 € = {{rate}} {{cur}}, kur tarihi bilinmiyor.",
-      "noRate": "Kur bulunamadı: tutar çevrilemedi, oyundaki ücret model tahminidir.",
-      "net": "Kaynak net yazıyor: brüt, %{{pct}} vergi varsayımıyla hesaplandı.",
-      "unspecified": "Kaynak net/brüt yazmıyor: tutar brüt sayıldı (varsayım)."
-    }
+    "lines": "{{total}} garanti · {{contingent}} olası · bu sezon {{season}}"
   },
   "desk": {
     "title": "Transfer masası",
-    "value": "Tahmini değer",
+    "value": "Piyasa değeri",
     "band": "{{lo}} – {{hi}}",
     "ask": "Kulübün talebi",
     "why": "Pazarlık gerekçeleri",
@@ -4666,6 +4532,8 @@
     "vsAsk": "Talebe oranı: %{{pct}}",
     "conditional": "Koşullu ek",
     "sellOn": "Sonraki satıştan pay: %{{share}}",
+    "sellOnWorth": "yaklaşık {{value}} eder",
+    "vsAskSellOn": "Satış payıyla birlikte talebe oranı: %{{pct}}",
     "dueNow": "İmzada ödenecek",
     "planned": "Dönem kapalı: oyuncu {{date}} günü katılır; peşinat o gün ödenir.",
     "calendar": "Ödeme takvimi",
@@ -4801,8 +4669,6 @@
     "sources": "Bakılan: dakikası bilinen {{detailed}} maç, gol türü kayıtlı {{typed}} maç, saha notlu {{notes}} maç, izlenen {{shown}} maç.",
     "measureAdvice": "Olası önlem (tek bir ayar değil):",
     "manual": "Bu önlem tek bir ayara bağlanmıyor; istersen Kadro ve Taktik ekranından kendin ayarla.",
-    "riskCoef": "(motor katsayısı)",
-    "riskUnmeasured": "(büyüklüğü ölçülmedi)",
     "moreOpen": "Diğer bulgular ({{count}})",
     "moreTitle": "Diğer bulgular: {{club}}",
     "moreIntro": "Eşiği geçen ama ilk üçe girmeyen bulgular; sıralama aynı (sapma × kanıt × taktiğine göre önem).",
@@ -4838,7 +4704,7 @@
       "now": "Bu sezon dakika / maç",
       "conf": "İstatistik güveni",
       "cost": "Yıllık maliyet",
-      "prevLeague": "Geçen sezon lig maç / gol (kaynaktan)"
+      "prevLeague": "Geçen sezon lig maç / gol"
     },
     "unknown": "?",
     "pm": "{{value}}%",
@@ -4882,9 +4748,7 @@
       "same": "Genel gücü yüksek aday plana da daha iyi uyuyor.",
       "equal": "İki adayın plana uyumu eşit."
     },
-    "uncertain": "Gözlem aralıkları örtüşüyor: sıralama kesin değil.",
-    "prevSource": "{{name}}, {{season}}: {{source}} ({{date}}). Dakika kaynakta yok; tahmin edilmedi.",
-    "prevSourceMins": "{{name}}, {{season}}: {{source}} ({{date}})."
+    "uncertain": "Gözlem aralıkları örtüşüyor: sıralama kesin değil."
   },
   "postMatch": {
     "title": "Maç sonu analizi",
@@ -4940,12 +4804,11 @@
     "leagueHintClosed": "Lig listesi şu an kapalı; transfer dönemi açılınca değişir. Listede olmayanlardan yalnızca {{year}} ve sonrasında doğmuş olanlar ligde oynayabilir.",
     "quota": "Yetişmiş oyuncu: kulüpte {{club}}, ülkede {{assoc}}. Kural: en az {{local}} yetişmiş yer, en az {{clubMin}} tanesi kulüpte yetişmiş; eksik yetişmiş yer boş kalır. Bu bileşimle en çok {{cap}} oyuncu yazılabilir.",
     "quotaNoClub": "Yetişmiş oyuncu: {{assoc}} ülkede, {{club}} kulüpte. Kural: en az {{local}} yetişmiş yer; eksik yetişmiş yer boş kalır. Bu bileşimle en çok {{cap}} oyuncu yazılabilir.",
-    "estNote": "~ işaretli oyuncuların kariyer öncesi geçmişi bilinmiyor; yetişme durumu tahmindir.",
     "trainedShort": {
       "1": "ÜY",
       "2": "KY"
     },
-    "legend": "KY: kulüpte yetişmiş, ÜY: ülkede yetişmiş (15–21 yaş arasında en az 3 yıl). ~ tahmin.",
+    "legend": "KY: kulüpte yetişmiş, ÜY: ülkede yetişmiş (15–21 yaş arasında en az 3 yıl).",
     "toggleAria": "{{name}}: {{state}}"
   },
   "fixtures": {
@@ -5050,6 +4913,8 @@
     "none": "Kararını bekleyen iş yok.",
     "theyGive": "Onlar veriyor",
     "youAsk": "Sen istiyorsun",
-    "toOffer": "Teklife dön"
+    "toOffer": "Teklife dön",
+    "sellOnDue": "Bu bedelin %{{share}} kadarı ({{amount}}) satış payı olarak {{club}} kulübüne gider.",
+    "sellOnWaived": "Satış payı (%{{share}}) ödenmez: payın sahibi {{club}} oyuncuyu kendisi alıyor. Bedelin tamamı sende kalır."
   }
 }

@@ -2,7 +2,7 @@
 
 import { ageOn } from '../core/gameDate';
 import { EngineError } from '../model/errors';
-import { POS_COUNT } from '../model/attrs';
+import { POS_COMPETENT, POS_COUNT } from '../model/attrs';
 import { BALANCE } from '../balance';
 import { continentalCupOf, euroListOpen } from '../comp/cup';
 import { wageBill } from '../finance/finance';
@@ -28,6 +28,8 @@ import { playerDataView, playerLabelsView, type PlayerDataView, type PlayerLabel
 import type { DataLabel } from '../datapack/provenance';
 import { archetypeOf } from '../player/archetypes';
 import { askView, type AskView } from './price';
+import { sellOnDues, type SellOnClauseView } from './sellOn';
+import { dealActionView, type DealActionView } from './dealAction';
 import { fogFor } from './fog';
 import { band as traitBand, personalityValues } from '../player/personality';
 
@@ -136,6 +138,8 @@ export interface PlayerView {
   /** POS sırasıyla o mevkideki genel güç 1..99. */
   posOvr: number[];
   bestPos: number;
+  /** Asıl mevkisi dışında oynayabildiği mevkiler, yatkınlık sırasıyla (`PlayerRow.also`). */
+  also: number[];
   /**
    * Asıl mevkinin rollerine uygunluk 1..99 (rolün kilit özelliklerinin ortalaması, genel güçle aynı ölçekte;
    * en uygun rol başta). Genel güç mevkiye, bu ise role bakar: aynı genel güçte iki oyuncu ayrı rollere uyar.
@@ -189,6 +193,8 @@ export interface PlayerView {
   valueWhy: ValueWhyView | null;
   /** Gerçekleşen kulüp değişiklikleri, en yenisi başta: ödenen bedel ve o günkü piyasa tahmini. */
   deals: DealView[];
+  /** Bugünkü sahibinden sonraki satışında başka kulübe gidecek paylar (yalnız kullanıcının kulübü taraf olduğunda). */
+  sellOn: SellOnClauseView[];
   /** Bu sezonun emsalleri: aynı mevki grubunda, yakın yaş ve güçte bonservisli transferler (en çok 3). */
   comparables: { name: string; age: number; fee: number; day: DateView }[];
   /** Veri künyesi: hangi alan doğrulanmış, hangisi tahmin; açıklanan sözleşme. Üretilen oyuncuda null. */
@@ -233,6 +239,8 @@ export interface PlayerView {
   shortlisted: boolean;
   /** Kullanıcının bu oyuncu için süren teklifi (yoksa 0). */
   offerId: number;
+  /** Oyuncu ekranının işlem çubuğu: bugün hangi transfer işlemi var, düğme kapalıysa neden. */
+  deal: DealActionView;
   /** Transfer bilgileri (kendi oyuncusu değilse). */
   market: {
     asking: number;
@@ -309,6 +317,14 @@ function comparablesOf(state: GameState, p: Player, ovr: number): PlayerView['co
   return found;
 }
 
+/** Oyuncunun sonraki satışına bağlı paylar: kendi oyuncumuzda ödeyeceğimiz, eski oyuncumuzda alacağımız. */
+function sellOnOf(state: GameState, p: Player, user: number): SellOnClauseView[] {
+  const owner = ownerOf(p);
+  if (owner === null) return [];
+  const dues = sellOnDues(state, p.id, owner);
+  return owner === user ? dues : dues.filter((d) => d.club.id === user);
+}
+
 export function playerView(state: GameState, id: number): PlayerView {
   const p = findPlayer(state, id);
   if (!p) throw new EngineError('game.badCommand', { reason: 'noPlayer' });
@@ -341,6 +357,8 @@ export function playerView(state: GameState, id: number): PlayerView {
   const offer = state.transfers.offers.find(
     (o) => o.player === id && o.from === userClub.id && o.kind !== 'renew' && (o.status === 'pending' || o.status === 'countered' || o.status === 'agreed'),
   );
+  const price = owned ? null : askView(state, p);
+  const canPre = c !== null && p.clubId !== null && p.loan === null && p.pre === null && c.option === 0 && c.end - state.today <= BALANCE.transfer.preContractDays;
   return {
     id: p.id,
     first: p.first,
@@ -363,6 +381,7 @@ export function playerView(state: GameState, id: number): PlayerView {
     positions: [...p.pos],
     posOvr,
     bestPos: row.positions[0]!,
+    also: row.also,
     habits: own || row.known >= BALANCE.habit.knownToSee ? [...p.habits] : null,
     habitTrain: own && p.habitTrain ? { ...p.habitTrain, progress: Math.floor(p.habitTrain.progress) } : null,
     profile: own || row.known >= BALANCE.habit.knownToSee ? profileView(p, row.positions[0]!) : null,
@@ -399,6 +418,7 @@ export function playerView(state: GameState, id: number): PlayerView {
         upfront: d.fee - d.later, later: d.later, months: d.months, bonus: d.bonus, sellOn: d.sellOn,
       }))
       .reverse(),
+    sellOn: sellOnOf(state, p, userClub.id),
     comparables: comparablesOf(state, p, toOverall(ratingAt(p.attrs, p.pos, bestPosition(p.attrs, p.pos)))),
     data: playerDataView(p, state),
     labels: playerLabelsView(p, state),
@@ -425,12 +445,13 @@ export function playerView(state: GameState, id: number): PlayerView {
     history: p.history.map((h) => ({ ...h, club: clubRefById(state, h.clubId)?.name ?? '' })).reverse(),
     shortlisted: state.transfers.shortlist.includes(id),
     offerId: offer?.id ?? 0,
+    deal: dealActionView(state, p, offer?.id ?? 0, price?.notForSale != null, canPre),
     market: owned
       ? null
       : {
           // Görünen "kulübün istediği" satıcının kullanıcıya açılış talebidir (V4 fiyat modeli); satıcısı yoksa durağan talep.
-          asking: askView(state, p)?.price ?? askingPrice(state, p),
-          price: askView(state, p),
+          asking: price?.price ?? askingPrice(state, p),
+          price,
           // Görüşme öncesi tahmin (saklı kişilik ortalama sayılır; gerçek taban görüşmede ortaya çıkar, R1b-K1).
           // W1b: masa ve süzgeçle aynı tahmin (`signingEstimate`): taban (kişilik ortalama) ve üst uç; formun başlangıcı üst uç.
           wageDemand: signing!.high,
@@ -439,7 +460,7 @@ export function playerView(state: GameState, id: number): PlayerView {
           byRole: ROLE_LIST.map((r) => signingEstimate(state, p, userClub, r).high),
           interested: isInterested(state, p, userClub),
           windowOpen: isWindowOpen(state),
-          canPre: c !== null && p.loan === null && p.pre === null && c.option === 0 && c.end - state.today <= BALANCE.transfer.preContractDays,
+          canPre,
           cooldown,
           foreignFull: !hasForeignRoom(state, userClub, p),
           euro: euroRegistration(state, userClub, p),
@@ -464,6 +485,10 @@ export interface SearchArgs {
   text?: string;
   /** Mevki grubu: 0 kaleci, 1 stoper, 2 bek, 3 merkez orta saha, 4 kanat, 5 forvet. */
   group?: number;
+  /** Tek tek mevkiler (POS indeksleri): asıl mevkisi bunlardan biri olanlar. Boş ya da yoksa süzülmez. */
+  positions?: number[];
+  /** `positions` ile: oynayabildiği mevkiler de sayılır (yatkınlık ≥ POS_COMPETENT). */
+  playable?: boolean;
   maxAge?: number;
   minOvr?: number;
   maxValue?: number;
@@ -502,6 +527,11 @@ function matchesText(p: Player, text: string): boolean {
   return false;
 }
 
+/** Asıl mevkisi (`playable` ise oynayabildiği mevkilerden biri) aranan mevkilerin içinde mi. */
+function playsAt(p: Player, wanted: readonly number[], playable: boolean): boolean {
+  return wanted.includes(bestPosition(p.attrs, p.pos)) || (playable && wanted.some((pos) => (p.pos[pos] ?? 0) >= POS_COMPETENT));
+}
+
 export function searchView(state: GameState, args: SearchArgs): SearchView {
   const user = state.user.clubId;
   const text = args.text ? fold(args.text.trim()) : '';
@@ -510,6 +540,7 @@ export function searchView(state: GameState, args: SearchArgs): SearchView {
   const home = club.nation;
   // Satıcının kayıtlı talip sayımı için izleme dizini bir kez kurulur (her aday için kulüpler taranmaz).
   const watchers = args.affordable ? watcherIndex(state) : undefined;
+  const wanted = args.positions && args.positions.length > 0 ? args.positions : null;
   const matches: Player[] = [];
   for (const p of state.players) {
     if (p.clubId === user) continue;
@@ -520,6 +551,7 @@ export function searchView(state: GameState, args: SearchArgs): SearchView {
     if (args.origin === 'foreign' && p.nation === home) continue;
     if (args.maxValue !== undefined && p.value > args.maxValue) continue;
     if (args.maxAge !== undefined && ageOn(p.birth, state.today) > args.maxAge) continue;
+    if (wanted && !playsAt(p, wanted, args.playable === true)) continue;
     if (text.length > 0 && !matchesText(p, text)) continue;
     // Pahalı denetim en sonda: transfer masasıyla aynı maliyet hesabı.
     if (args.affordable) {

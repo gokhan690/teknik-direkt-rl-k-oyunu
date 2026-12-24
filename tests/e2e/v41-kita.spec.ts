@@ -3,8 +3,8 @@ import { KITA_KUPALARI } from './gomuluAdlar';
 import { closeDecision } from './karar';
 
 /**
- * V4.1 kıta kupası ve takvim ekranları (D11.5), 360×740, normal kullanıcı yolundan: kupa kural sayfası (satır başına
- * kaynak / "Tahmin" durumu) ve ön eleme kapsamı, lig aşamasından sonra kıta kayıt listesi ve Taktik ekranındaki
+ * V4.1 kıta kupası ve takvim ekranları (D11.5), 360×740, normal kullanıcı yolundan: kupa kural sayfası (kaynak ve
+ * "Tahmin" yazısı olmadan) ve ön eleme kapsamı, lig aşamasından sonra kıta kayıt listesi ve Taktik ekranındaki
  * kıta listesi notu, ertelenen lig maçlarının puan tablosunda, fikstürde ve (kullanıcının maçıysa) gelen kutusunda
  * görünmesi. Altı ülkeli dünya, en güçlü kulüp (smoke.spec.ts kupa testiyle aynı başlangıç).
  */
@@ -60,17 +60,16 @@ test('kıta kupası: kural sayfası ve kapsam, kıta listesi, Taktik notu, ertel
   test.setTimeout(420_000);
   await startGame(page, 'Kıta', 'E2E-KUPA');
 
-  // Kupa kural sayfası: her satırın durumu (Kaynaklı / Tahmin / Ulaşılamadı), kaynaklı satırda kaynak ve okuma günü,
-  // ön eleme kapsamı.
+  // Kupa kural sayfası: başlıklar ve ön eleme kapsamı; kuralın kaynağı, okuma günü ve kesinliği yazılmaz.
   await openCup(page, KITA_KUPALARI[0]!);
   await page.getByTestId('cup-rules-open').click();
   const sheet = page.getByTestId('cup-rules-sheet');
   await expect(sheet).toBeVisible();
   expect(await sheet.getByTestId('cup-rule-row').count()).toBeGreaterThan(0);
-  const statuses = await sheet.getByTestId('cup-rule-status').allTextContents();
-  for (const s of statuses) expect(s).toMatch(/^(Kaynaklı|Tahmin|Ulaşılamadı)$/);
-  if (statuses.includes('Kaynaklı')) await expect(sheet.getByTestId('cup-rule-row-source').first()).toBeVisible();
-  await expect(sheet.getByTestId('cup-rule-source')).toBeVisible();
+  for (const id of ['cup-rule-status', 'cup-rule-row-source', 'cup-rule-source']) await expect(sheet.getByTestId(id)).toHaveCount(0);
+  await expect(sheet).not.toContainText(/kaynak|tahmin|okundu/i);
+  // Oyunun gerçekten farklı uyguladığı başlıkta kısa fark cümlesi durur.
+  await expect(sheet.locator('[data-testid="cup-rule-diff"][data-rule="tie"]')).toContainText('Gerçekten farkı');
   await expect(sheet.getByTestId('cup-coverage')).toBeVisible();
   expect(await sheet.getByTestId('cup-coverage-cup').count()).toBeGreaterThan(0);
   await noOverflow(page, 'kupa kural sayfası');

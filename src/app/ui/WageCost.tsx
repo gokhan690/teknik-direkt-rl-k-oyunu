@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ContractCostView, ContractTerms, CostLinesView, WageInfoView } from '../../engine';
-import { formatDisclosed, formatMoney, formatNumber } from '../i18n/format';
+import { formatMoney, formatNumber } from '../i18n/format';
 import { useQuery } from '../store';
 
 function Line({ label, value, testId, strong = false }: { label: string; value: string; testId: string; strong?: boolean }) {
@@ -67,7 +67,7 @@ export function ContractCostBox({ player, offer, terms }: { player: number; offe
   );
 }
 
-/** Etiket solda, değer sağda; uzun değer (açıklanmış tutar, kur, kaynak) satır içinde kırılır, yatay taşmaz. */
+/** Etiket solda, değer sağda; uzun değer satır içinde kırılır, yatay taşmaz. */
 function Fact({ label, value, testId }: { label: string; value: string; testId?: string }) {
   return (
     <div className="flex items-baseline justify-between gap-2 py-1 text-sm" data-testid={testId}>
@@ -77,69 +77,28 @@ function Fact({ label, value, testId }: { label: string; value: string; testId?:
   );
 }
 
-/** Oyuncu ekranı: dört ücret niceliği. Bilinmeyen kalem "bilinmiyor" yazılır, sıfır yazılmaz. */
+/** Oyuncu ekranı: bugünkü ücret, emsal, talep ve kulübe maliyet. Bilinmeyen kalemin satırı hiç çizilmez, sıfır yazılmaz. */
 export function WageSummary({ playerId }: { playerId: number }) {
   const { t } = useTranslation();
   const info: WageInfoView | null | undefined = useQuery('wageInfo', { id: playerId });
   if (!info) return null;
-  const unknown = t('wage.unknown');
   const perWeek = (value: number) => t('player.wagePerWeek', { wage: formatMoney(t, value) });
-  const d = info.disclosed;
-  const basis = d ? t(d.net === null ? 'wage.unstated' : d.net ? 'wage.net' : 'wage.gross') : '';
-  const seasonOf = (y: number) => `${y}/${String((y + 1) % 100).padStart(2, '0')}`;
-  // Kaynağın kendi tutarı: aynen, açıklandığı para biriminde ve net/brüt ifadesiyle (dönüştürme ve varsayım burada yok).
-  const disclosedValue = d && d.amount !== null
-    ? [
-        `${formatDisclosed(d.amount, d.cur)} · ${t(d.per === 'week' ? 'wage.perWeek' : 'wage.perYear')} · ${basis}`,
-        d.amountSeason !== null ? t('wage.sourceSeason', { season: seasonOf(d.amountSeason) }) : '',
-        d.verified ? '' : t('wage.unverified'),
-      ].filter((part) => part !== '').join(' · ')
-    : unknown;
-  // Uygulanan varsayımlar: kur ve kur tarihi, net → brüt payı, belirtilmemiş; yalnız kesin brüt avroda varsayım yoktur.
-  const assumptions: string[] = [];
-  if (d && d.amount !== null) {
-    const b = d.basis;
-    if (b.exactGross) assumptions.push(t('wage.assume.exact'));
-    if (b.converted) {
-      assumptions.push(
-        d.rate !== null ? t(d.rateDate ? 'wage.assume.converted' : 'wage.assume.convertedUndated', { rate: formatNumber(d.rate, 4), cur: d.cur, date: d.rateDate ?? '' }) : t('wage.assume.noRate'),
-      );
-    }
-    if (b.netAssumed) assumptions.push(t('wage.assume.net', { pct: d.netTaxPct }));
-    if (b.unspecified) assumptions.push(t('wage.assume.unspecified'));
-  }
+  // Sözleşme formundaki beklentiyle aynı aralık: alt uç ortalama kişilikte taban (tek başına "en az" demek değildir), üst uçla imzalar.
+  const demandText = ({ weekly, high }: { weekly: number; high: number }) =>
+    weekly < high ? t('player.wagePerWeek', { wage: `${formatMoney(t, weekly)} – ${formatMoney(t, high)}` }) : perWeek(high);
   const c = info.current;
   const costText = (cost: CostLinesView) =>
     t('wage.lines', { total: formatMoney(t, cost.total), contingent: formatMoney(t, cost.contingent), season: formatMoney(t, cost.thisSeason) });
   return (
     <div className="rounded-xl border border-line bg-surface px-3 py-2" data-testid="wage-summary">
       <div className="text-[11px] uppercase tracking-wide text-muted">{t('wage.title')}</div>
-      <Fact label={t('wage.disclosed')} value={disclosedValue} testId="wage-disclosed" />
-      {d && d.amount !== null && (
-        <Fact label={t('wage.signing')} value={d.signing !== null ? formatDisclosed(d.signing, d.cur) : unknown} testId="wage-disclosed-signing" />
-      )}
-      {assumptions.length > 0 && (
-        <div className="py-1 text-[12px] text-muted" data-testid="wage-assumptions" data-basis={d?.basis.kind}>
-          <div>{t('wage.assume.title')}</div>
-          {assumptions.map((line) => <p key={line}>{line}</p>)}
-        </div>
-      )}
-      <Fact
-        label={t(c?.basis === 'disclosed' ? 'wage.inGameExact' : c?.basis === 'derived' ? 'wage.inGameDerived' : 'wage.inGame')}
-        value={c ? `${perWeek(c.weekly)} · ${t(c.basis === 'disclosed' ? 'wage.basisDisclosed' : c.basis === 'derived' ? 'wage.basisDerived' : 'wage.basisEstimate')}` : t('wage.none')}
-        testId="wage-current"
-      />
-      {c && (
-        <Fact
-          label={t('wage.bonuses')}
-          value={`${formatMoney(t, c.appFee)} / ${formatMoney(t, c.goalBonus)} · ${t(c.bonusBasis === 'disclosed' ? 'wage.basisDisclosed' : c.bonusBasis === 'derived' ? 'wage.basisDerived' : 'wage.basisEstimate')}`}
-        />
-      )}
-      {c && <Fact label={t('wage.signing')} value={c.signing !== null ? formatMoney(t, c.signing) : unknown} testId="wage-current-signing" />}
-      <Fact label={t('wage.estimated')} value={info.estimate !== null ? perWeek(info.estimate) : unknown} testId="wage-estimate" />
+      <Fact label={t('wage.inGame')} value={c ? perWeek(c.weekly) : t('wage.none')} testId="wage-current" />
+      {c && <Fact label={t('wage.bonuses')} value={`${formatMoney(t, c.appFee)} / ${formatMoney(t, c.goalBonus)}`} />}
+      {c && c.signing !== null && <Fact label={t('wage.signing')} value={formatMoney(t, c.signing)} testId="wage-current-signing" />}
+      {info.estimate !== null && <Fact label={t('wage.estimated')} value={perWeek(info.estimate)} testId="wage-estimate" />}
       {info.demand && (
         <>
-          <Fact label={t(info.demand.renewal ? 'wage.renewDemand' : 'wage.demand')} value={perWeek(info.demand.weekly)} testId="wage-demand" />
+          <Fact label={t(info.demand.renewal ? 'wage.renewDemand' : 'wage.demand')} value={demandText(info.demand)} testId="wage-demand" />
           {info.demand.previous !== null && <p className="text-[12px] text-muted">{t('wage.previous', { wage: formatMoney(t, info.demand.previous) })}</p>}
           {info.demand.free && info.demand.freeFactor < 100 && <p className="text-[12px] text-muted">{t('wage.free', { pct: info.demand.freeFactor })}</p>}
           {info.demand.rivalBest !== null && (
@@ -147,7 +106,7 @@ export function WageSummary({ playerId }: { playerId: number }) {
           )}
         </>
       )}
-      <Fact label={t('wage.currentCost')} value={info.currentCost ? costText(info.currentCost) : unknown} testId="wage-current-cost" />
+      {info.currentCost && <Fact label={t('wage.currentCost')} value={costText(info.currentCost)} testId="wage-current-cost" />}
       {info.demandCost && <Fact label={t('wage.demandCost')} value={costText(info.demandCost)} testId="wage-demand-cost" />}
     </div>
   );

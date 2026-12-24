@@ -28,6 +28,7 @@ import { askingPrice as askingPrice_i, executeTransfer as executeTransfer_i, ful
 import { attachRivals as attachRivals_i, beatingTerms as beatingTerms_i, canPay as canPay_i, chooseAmong as chooseAmong_i, liveRivals as liveRivals_i, rivalSigns as rivalSigns_i } from './rivals';
 import { MEDICAL as MEDICAL_i, medicalOf as medicalOf_i, medicalPasses as medicalPasses_i, medicalReport as medicalReport_i, MED_FINDING as MED_FINDING_i } from './medical';
 import { packageWorth as packageWorth_i, reserveOf as reserveOf_i } from './pricing';
+import { resaleRate as resaleRate_i } from './sellOn';
 import { userWageRoom as userWageRoom_i, wageLoadOf as wageLoadOf_i } from './acquisition';
 
 // İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
@@ -91,6 +92,7 @@ const medicalReport = medicalReport_i;
 const MED_FINDING = MED_FINDING_i;
 const packageWorth = packageWorth_i;
 const reserveOf = reserveOf_i;
+const resaleRate = resaleRate_i;
 const userWageRoom = userWageRoom_i;
 const wageLoadOf = wageLoadOf_i;
 
@@ -187,15 +189,20 @@ function canBorrow(state: GameState, club: Club, player: Player, terms: DealTerm
   return wageBill(state, club) + wage <= club.fin.wageBudget && terms.fee <= Math.max(club.fin.transferBudget, 0);
 }
 
-function respondLoan(state: GameState, offer: Offer, player: Player, seller: Club): void {
-  const u = deriveRng(state.meta.seed, 'offer', offer.id, offer.rounds).float();
-  const buyer = state.clubs[offer.from]!;
-  const ref = { t: 'offer', id: offer.id };
+/** Kulüp bu oyuncuyu hiçbir şartla kiraya vermez mi: gözden çıkmamış, alıcıda oynamayacak, kadro yetmiyor ya da kiralık sınırı dolu. */
+export function loanRefused(state: GameState, player: Player, seller: Club, buyer: Club): boolean {
   const age = ageOn(player.birth, state.today);
   const rank = rankInSquad(squadOf(state, seller), player);
   const willing = player.forLoan || player.listed || (age <= 23 && rank >= 14) || rank >= 20;
   const wouldPlay = player.forLoan || rankInSquad(squadOf(state, buyer), player) < 18;
-  if (!willing || !wouldPlay || sellerThin(state, seller, player) || seller.loanedOut.length >= T.loansOut) {
+  return !willing || !wouldPlay || sellerThin(state, seller, player) || seller.loanedOut.length >= T.loansOut;
+}
+
+function respondLoan(state: GameState, offer: Offer, player: Player, seller: Club): void {
+  const u = deriveRng(state.meta.seed, 'offer', offer.id, offer.rounds).float();
+  const buyer = state.clubs[offer.from]!;
+  const ref = { t: 'offer', id: offer.id };
+  if (loanRefused(state, player, seller, buyer)) {
     offer.status = 'rejected';
     addInboxItem(state, 'inbox.offerRejected', { player: fullName(player), club: seller.name }, ref);
     return;
@@ -613,12 +620,14 @@ export function counterOffer(state: GameState, offerId: number, input: Partial<D
     return 'withdrawn';
   }
   const max = player.value * (T.aiMaxBase + T.aiMaxSpread * u);
-  if (dealCost(terms, player.value) <= max && budgetCost(terms) <= budget) {
+  // Alıcı satış payını satıcıyla aynı beklentiyle tartar (`sellOn.ts`): pay isteyen kullanıcı bedelden o kadar indirir.
+  const resale = resaleRate(state, player, userClub(state), buyer);
+  if (dealCost(terms, player.value, resale) <= max && budgetCost(terms) <= budget) {
     offer.terms = terms;
     completeIncoming(state, offer);
     return 'accepted';
   }
-  const current = dealCost(offer.terms, player.value);
+  const current = dealCost(offer.terms, player.value, resale);
   const raise = Math.min(max - current, budget - budgetCost(offer.terms)) * 0.6;
   if (offer.rounds >= T.maxRounds || raise < current * 0.02) {
     offer.status = 'withdrawn';

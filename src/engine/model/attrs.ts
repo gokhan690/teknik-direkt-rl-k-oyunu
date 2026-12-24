@@ -147,6 +147,8 @@ export const P = {
 
 /** Mevki yatkınlığı 0..20; bu değer ve üstü "doğal mevki" sayılır. */
 export const POS_NATURAL = 18;
+/** Bu değer ve üstü "oynayabilir" sayılır (oyuncu ekranının dili, mevki süzgeci ve listelerdeki öteki mevkiler). */
+export const POS_COMPETENT = 14;
 export const POS_MAX = 20;
 
 /** Mevkinin hattı: 0 kaleci, 1 savunma, 2 orta saha, 3 hücum. Kadro dengesi ve listeleme için. */

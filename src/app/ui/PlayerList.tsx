@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CatalogView, PlayerRow } from '../../engine';
 import { formatMoney, formatNumber, formatRating } from '../i18n/format';
-import { Chip, OvrBadge, pctClass, PosTag } from './badges';
+import { Chip, OvrBadge, pctClass, PosCell } from './badges';
 import { ShortName } from './ShortName';
 
 /** Seçilebilir sütun setleri: her biri addan sonra en çok üç, kendi kadromuzun genel setinde dört dar sütun gösterir (yatay kaydırma yok). */
@@ -75,7 +75,7 @@ interface PlayerListProps {
   empty: string;
 }
 
-/** Oyuncu listesi: mevki · ad · seçili sütun seti. Satıra dokununca detay açılır. */
+/** Oyuncu listesi: mevki (altında oynayabildiği öteki mevkiler) · ad · seçili sütun seti. Satıra dokununca detay açılır. */
 export function PlayerList({ rows, catalog, columns, onSelect, showClub = false, showLineup = false, grouped = false, empty }: PlayerListProps) {
   const { t } = useTranslation();
   const cols = usePlayerColumns(columns, showClub, showLineup);
@@ -83,8 +83,8 @@ export function PlayerList({ rows, catalog, columns, onSelect, showClub = false,
   if (rows.length === 0) return <p className="px-4 py-8 text-center text-muted">{empty}</p>;
   return (
     <div className="@container" data-testid="player-list">
-      <div className={`flex h-8 items-center border-b border-line bg-bg px-3 text-[11px] text-muted ${showLineup ? 'gap-1.5' : 'gap-2'}`}>
-        <span className="w-10 shrink-0">{t('cols.pos')}</span>
+      <div className={`flex h-8 items-center border-b border-line bg-bg pr-3 pl-2 text-[11px] text-muted ${showLineup ? 'gap-1.5' : 'gap-2'}`}>
+        <span className="w-12 shrink-0 text-center">{t('cols.pos')}</span>
         <span className="min-w-0 flex-1">{t('cols.name')}</span>
         {cols.map((c) => (
           <span key={c.key} className={`${c.width} shrink-0 text-center ${c.hide ? HIDE[c.hide] : ''}`}>
@@ -94,7 +94,6 @@ export function PlayerList({ rows, catalog, columns, onSelect, showClub = false,
       </div>
       <ul className="divide-y divide-line">
         {rows.map((row, i) => {
-          const pos = row.positions[0]!;
           const chip = showLineup && !grouped && row.lineup < 2;
           // İkinci satır yalnız yazacak bir şey varsa açılır: ekrana daha çok oyuncu sığar.
           const note = showClub || chip || row.injury !== null || row.away > 0 || row.susp > 0 || row.listed;
@@ -110,10 +109,10 @@ export function PlayerList({ rows, catalog, columns, onSelect, showClub = false,
               <button
                 type="button"
                 onClick={() => onSelect(row)}
-                className={`flex w-full items-center px-3 text-left active:bg-surface-2 ${showLineup ? 'min-h-11 gap-1.5 py-1' : 'min-h-13 gap-2 py-1.5'}`}
+                className={`flex w-full items-center pr-3 pl-2 text-left active:bg-surface-2 ${showLineup ? 'min-h-11 gap-1.5 py-1' : 'min-h-13 gap-2 py-1.5'}`}
                 data-testid="player-row"
               >
-                <PosTag pos={catalog.positions[pos]!} line={catalog.posLine[pos]!} />
+                <PosCell pos={row.positions[0]!} also={row.also} catalog={catalog} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px]">
                     <ShortName first={row.first} last={row.last} />

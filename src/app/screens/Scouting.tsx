@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { formatDate } from '../i18n/format';
 import { useGame, useQuery } from '../store';
-import { OvrBadge, PosTag } from '../ui/badges';
+import { OvrBadge, PosCell } from '../ui/badges';
 import { Button } from '../ui/Button';
 import { Sheet } from '../ui/Sheet';
 import { ShortName } from '../ui/ShortName';
@@ -86,7 +86,7 @@ export function Scouting() {
                           className="flex min-h-12 w-full items-center gap-2 px-3 py-1.5 text-left active:bg-surface-2"
                           data-testid="scout-report-player"
                         >
-                          <PosTag pos={catalog.positions[p.positions[0]!]!} line={catalog.posLine[p.positions[0]!]!} />
+                          <PosCell pos={p.positions[0]!} also={p.also} catalog={catalog} />
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-[15px]">
                               <ShortName first={p.first} last={p.last} />

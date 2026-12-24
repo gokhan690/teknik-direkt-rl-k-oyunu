@@ -1,11 +1,12 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useGame, useQuery } from '../store';
+import { useKept } from '../store/kept';
 import { ClubOverview } from '../ui/ClubOverview';
 import { COLUMN_SETS, PlayerList, type ColumnSet } from '../ui/PlayerList';
 import { Loading, SubHeader } from '../ui/SubHeader';
 import { Segment, Tabs } from '../ui/Tabs';
+import { useReturnState } from '../ui/useReturn';
 
 /** Başka bir kulübün sayfası: özet ve kadro. */
 export function ClubInfo() {
@@ -15,8 +16,8 @@ export function ClubInfo() {
   const userClub = useGame((s) => s.shell?.club.id ?? -1);
   const view = useQuery('club', { id }, Number.isInteger(id));
   const catalog = useQuery('catalog');
-  const [tab, setTab] = useState<'overview' | 'squad'>('overview');
-  const [columns, setColumns] = useState<ColumnSet>('general');
+  const [tab, setTab] = useReturnState<'overview' | 'squad'>('club/tab', 'overview');
+  const [columns, setColumns] = useKept<ColumnSet>('club/columns', 'general');
   const squad = useQuery('squad', { clubId: id }, tab === 'squad' && Number.isInteger(id));
 
   return (

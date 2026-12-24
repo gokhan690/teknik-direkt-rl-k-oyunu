@@ -4,10 +4,13 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { PlayerRow } from '../../engine';
 import { formatMoney } from '../i18n/format';
 import { useGame, useQuery } from '../store';
+import { useKept } from '../store/kept';
 import { Button } from '../ui/Button';
 import { CheckRow } from '../ui/CheckRow';
 import { ChevronIcon } from '../ui/icons';
 import { COLUMN_SETS, PlayerList, type ColumnSet } from '../ui/PlayerList';
+import { FilterStrip } from '../ui/FilterStrip';
+import { ANY_POSITION, fitsPositions, PlayableMore, PositionFilter, positionText, type PositionPick } from '../ui/PositionFilter';
 import { Sheet } from '../ui/Sheet';
 import { Loading } from '../ui/SubHeader';
 import { Segment, Tabs } from '../ui/Tabs';
@@ -22,7 +25,14 @@ type SquadTab = (typeof SQUAD_TABS)[number];
 const SORTS = ['lineup', 'ovr', 'age', 'value', 'wage', 'cond', 'goals'] as const;
 type Sort = (typeof SORTS)[number];
 
-const LINES = [-1, 0, 1, 2, 3] as const;
+/** Kadro süzgeci ve sıralaması; oyuncuya girip dönünce de durur (`store/kept.ts`). */
+interface SquadFilters {
+  sort: Sort;
+  pos: PositionPick;
+  onlyFit: boolean;
+}
+
+const NO_FILTERS: SquadFilters = { sort: 'lineup', pos: ANY_POSITION, onlyFit: false };
 
 function sortRows(rows: PlayerRow[], sort: Sort): PlayerRow[] {
   if (sort === 'lineup') return rows;
@@ -55,23 +65,33 @@ export function Squad() {
   const squad = useQuery('squad', {});
   const catalog = useQuery('catalog');
   const expiring = useQuery('expiring', {}, tab === 'players');
-  const [columns, setColumns] = useState<ColumnSet>('general');
-  const [sort, setSort] = useState<Sort>('lineup');
-  const [line, setLine] = useState<number>(-1);
-  const [onlyFit, setOnlyFit] = useState(false);
+  const [columns, setColumns] = useKept<ColumnSet>('squad/columns', 'general');
+  const [filters, setFilters] = useKept('squad/filters', NO_FILTERS);
+  const { sort, pos, onlyFit } = filters;
   const [filterOpen, setFilterOpen] = useState(false);
   const cmd = useGame((s) => s.cmd);
   const [reserveOpen, setReserveOpen] = useState<number | null>(null);
 
-  const rows = useMemo(() => {
-    if (!squad || !catalog) return [];
-    const filtered = squad.players.filter(
-      (p) => (line < 0 || catalog.posLine[p.positions[0]!] === line) && (!onlyFit || (p.injury === null && p.susp === 0)),
-    );
-    return sortRows(filtered, sort);
-  }, [squad, catalog, sort, line, onlyFit]);
+  // Süzgeç ve sıralama ekrandaki iki listeye birden uygulanır: A takım ve altındaki rezerv.
+  const { rows, reserve, more } = useMemo(() => {
+    if (!squad) return { rows: [], reserve: [], more: 0 };
+    const pick = (list: PlayerRow[], by: PositionPick) => list.filter((p) => fitsPositions(p, by) && (!onlyFit || (p.injury === null && p.susp === 0)));
+    const main = pick(squad.players, pos);
+    const second = pick(squad.reserveList, pos);
+    const wide: PositionPick = { ...pos, playable: true };
+    return {
+      rows: sortRows(main, sort),
+      reserve: sortRows(second, sort),
+      more: pick(squad.players, wide).length + pick(squad.reserveList, wide).length - main.length - second.length,
+    };
+  }, [squad, sort, pos, onlyFit]);
 
-  const filterActive = sort !== 'lineup' || line >= 0 || onlyFit;
+  const active = [sort !== 'lineup', pos.positions.length > 0, onlyFit].filter(Boolean).length;
+  const parts = [
+    sort !== 'lineup' && t('posFilter.sortOf', { sort: t(`squad.sort.${sort}`) }),
+    onlyFit && t('squad.onlyFit'),
+    catalog && positionText(t, catalog, pos),
+  ].filter((part) => typeof part === 'string');
 
   return (
     <div className="flex min-h-full flex-col">
@@ -108,10 +128,11 @@ export function Squad() {
                 <span data-testid="squad-surplus"> · {t('squad.surplus', { plan: squad.plan, count: squad.surplus })}</span>
               )}
             </p>
-            <Button className={`shrink-0 px-3 ${filterActive ? 'border-accent text-accent' : ''}`} onClick={() => setFilterOpen(true)} data-testid="open-filter">
-              {t('common.filter')}
+            <Button className={`shrink-0 px-3 ${active > 0 ? 'border-accent text-accent' : ''}`} onClick={() => setFilterOpen(true)} data-testid="open-filter">
+              {active > 0 ? t('common.filterCount', { count: active }) : t('common.filter')}
             </Button>
           </div>
+          <FilterStrip parts={parts} onOpen={() => setFilterOpen(true)} onClear={() => setFilters(NO_FILTERS)} />
           <div className="px-3 py-2">
             <Segment
               label={t('squad.columns')}
@@ -146,12 +167,13 @@ export function Squad() {
             empty={t('squad.empty')}
             onSelect={(row) => navigate(`/game/player/${row.id}`)}
           />
-          {squad.reserveList.length > 0 && (
+          <PlayableMore count={more} pick={pos} onChange={(next) => setFilters({ ...filters, pos: next })} />
+          {reserve.length > 0 && (
             <section className="px-3 pb-3" data-testid="squad-reserve">
-              <h3 className="px-1 pb-1 pt-3 text-[13px] font-semibold text-muted">{t('squad.reserveTitle', { count: squad.reserveList.length })}</h3>
+              <h3 className="px-1 pb-1 pt-3 text-[13px] font-semibold text-muted">{t('squad.reserveTitle', { count: reserve.length })}</h3>
               <p className="px-1 pb-2 text-[12px] leading-snug text-muted">{t('squad.reserveHint')}</p>
               <PlayerList
-                rows={squad.reserveList}
+                rows={reserve}
                 catalog={catalog}
                 columns={columns}
                 empty=""
@@ -159,7 +181,7 @@ export function Squad() {
               />
             </section>
           )}
-          <Sheet open={reserveOpen !== null} title={t('squad.reserveTitle', { count: squad.reserveList.length })} onClose={() => setReserveOpen(null)}>
+          <Sheet open={reserveOpen !== null} title={t('squad.reserveTitle', { count: reserve.length })} onClose={() => setReserveOpen(null)}>
             <div className="flex flex-col gap-3 pb-2" data-testid="reserve-sheet">
               <p className="text-[14px]">{squad.reserveList.find((p) => p.id === reserveOpen)?.first} {squad.reserveList.find((p) => p.id === reserveOpen)?.last}</p>
               <Button
@@ -196,7 +218,7 @@ export function Squad() {
                     <Button
                       key={value}
                       variant={sort === value ? 'primary' : 'secondary'}
-                      onClick={() => setSort(value)}
+                      onClick={() => setFilters({ ...filters, sort: value })}
                       data-testid={`sort-${value}`}
                     >
                       {t(`squad.sort.${value}`)}
@@ -204,21 +226,18 @@ export function Squad() {
                   ))}
                 </div>
               </div>
-              <div>
-                <p className="mb-1.5 text-sm text-muted">{t('squad.line')}</p>
-                <Segment
-                  label={t('squad.line')}
-                  value={line}
-                  onChange={setLine}
-                  options={LINES.map((value) => ({ value, label: t(`squad.lines.${value < 0 ? 'all' : value}`) }))}
-                />
-              </div>
-              <CheckRow checked={onlyFit} onChange={setOnlyFit} testId="only-fit">
+              <PositionFilter catalog={catalog} value={pos} onChange={(next) => setFilters({ ...filters, pos: next })} />
+              <CheckRow checked={onlyFit} onChange={(next) => setFilters({ ...filters, onlyFit: next })} testId="only-fit">
                 {t('squad.onlyFit')}
               </CheckRow>
-              <Button variant="primary" block className="h-12" onClick={() => setFilterOpen(false)}>
-                {t('common.apply')}
-              </Button>
+              <div className="flex gap-2">
+                <Button className="h-12 shrink-0 text-[15px]" disabled={active === 0} onClick={() => setFilters(NO_FILTERS)} data-testid="filter-clear">
+                  {t('common.clearFilter')}
+                </Button>
+                <Button variant="primary" block className="h-12" onClick={() => setFilterOpen(false)}>
+                  {t('common.apply')}
+                </Button>
+              </div>
             </div>
           </Sheet>
         </>

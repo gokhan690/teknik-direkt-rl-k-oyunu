@@ -31,12 +31,12 @@ describe('anlaşma şartları', () => {
     const cash = cashDeal(1_000_000);
     const spread = { ...cashDeal(400_000), later: 600_000, months: 12 };
     const long = { ...spread, months: 24 };
-    expect(dealValue(cash, 1_000_000)).toBe(1_000_000);
-    expect(dealValue(spread, 1_000_000)).toBeLessThan(1_000_000);
-    expect(dealValue(long, 1_000_000)).toBeLessThan(dealValue(spread, 1_000_000));
-    expect(dealCost(spread, 1_000_000)).toBe(1_000_000);
+    expect(dealValue(cash, 1_000_000, 0.5)).toBe(1_000_000);
+    expect(dealValue(spread, 1_000_000, 0.5)).toBeLessThan(1_000_000);
+    expect(dealValue(long, 1_000_000, 0.5)).toBeLessThan(dealValue(spread, 1_000_000, 0.5));
+    expect(dealCost(spread, 1_000_000, 0.5)).toBe(1_000_000);
     expect(budgetCost(spread)).toBe(400_000 + 600_000 * T.laterBudgetShare);
-    expect(dealValue({ ...cash, sellOn: 20, bonus: 100_000 }, 1_000_000)).toBe(1_000_000 + 100_000 * T.bonusWorth + 200_000 * T.sellOnWorth);
+    expect(dealValue({ ...cash, sellOn: 20, bonus: 100_000 }, 1_000_000, 0.5)).toBe(1_000_000 + 100_000 * T.bonusWorth + 200_000 * (1 - 0.2 * T.sellOn.damp) * 0.5);
   });
 });
 

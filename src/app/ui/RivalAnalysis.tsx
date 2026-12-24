@@ -35,7 +35,7 @@ function obsText(t: TFunction, f: RivalFinding): string {
   return t(`rivalAnalysis.obs.${key}`, { matches: formatNumber(f.matches), events: formatNumber(f.events) });
 }
 
-/** Önlemin bedeli: motor katsayısından sayıysa onu, değilse "büyüklüğü ölçülmedi" der. */
+/** Önlemin bedeli: büyüklüğü biliniyorsa sayısıyla, bilinmiyorsa yalnız sözle. */
 function riskText(t: TFunction, f: RivalFinding): string {
   const params: Record<string, string> = {};
   for (const [k, v] of Object.entries(f.risk.params)) {
@@ -89,10 +89,7 @@ function FindingCard({ view, f, suggested, canApply, onApply }: FindingCardProps
         <span className="block text-muted">{t(`rivalAnalysis.measure.${f.measure.key}`)}</span>
       </p>
       <p className="text-[12px]" data-testid="rival-risk" data-measured={f.risk.measured ? 1 : 0}>
-        <span className="font-medium text-warn">{t('rivalAnalysis.riskLine')}</span> {riskText(t, f)}{' '}
-        <span className="text-muted" data-testid="rival-risk-basis">
-          {f.risk.measured ? t('rivalAnalysis.riskCoef') : t('rivalAnalysis.riskUnmeasured')}
-        </span>
+        <span className="font-medium text-warn">{t('rivalAnalysis.riskLine')}</span> {riskText(t, f)}
       </p>
       {field !== null ? (
         <Button

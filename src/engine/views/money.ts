@@ -9,6 +9,8 @@ import { ledgerExpense, ledgerIncome } from '../finance/ledger';
 import type { ContractTerms, DealTerms, GameState, Offer, OwnerNote, Sponsor, Talks, TransferRecord } from '../model/state';
 import { careerGoal } from '../transfer/choice';
 import { installmentTotals } from '../transfer/deal';
+import { resaleRate, sellOnTable, type SellOnRow } from '../transfer/sellOn';
+import { sellOnDues, sellOnLedger, sellOnWaived, type SellOnClauseView, type SellOnLedgerView } from './sellOn';
 import { isWindowOpen, loansIn } from '../transfer/market';
 import { replacementReadiness } from '../transfer/readiness';
 import { PRICE_REASONS, type PriceReason } from '../transfer/pricing';
@@ -84,6 +86,12 @@ export interface OfferView {
    * 8 yaş yıpranması); `share` bedelin forma başı ödemeye çevrilecek payı (yüzde); `restructured` bu yol denendi.
    */
   report: { finding: number; flags: number; share: number; restructured: boolean } | null;
+  /** Gelen bonservis teklifinde: bu bedelden eski kulübe gidecek satış payı (yoksa boş). */
+  sellOnDue: SellOnClauseView[];
+  /** Gelen bonservis teklifini satış payının sahibi yaptıysa ödenmeyecek payın yüzdesi (yoksa 0). */
+  sellOnWaived: number;
+  /** Gelen bonservis teklifinde: isteyeceğimiz payın alıcının gözündeki karşılığı (onar onar); diğerlerinde boş. */
+  sellOnTable: SellOnRow[];
 }
 
 export interface TransferRecordView extends Omit<TransferRecord, 'from' | 'to' | 'day'> {
@@ -180,6 +188,9 @@ function offerView(state: GameState, offer: Offer, outgoing: boolean): OfferView
         share: Math.round(BALANCE.transfer.medicalUser.restructure[Math.max(1, Math.min(3, offer.med[0]!)) - 1]! * 100),
       }
       : null,
+    sellOnDue: outgoing || offer.kind !== 'transfer' ? [] : sellOnDues(state, p.id, state.user.clubId, offer.terms.fee + offer.terms.later, offer.from),
+    sellOnWaived: outgoing || offer.kind !== 'transfer' ? 0 : sellOnWaived(state, p.id, state.user.clubId, offer.from),
+    sellOnTable: outgoing || offer.kind !== 'transfer' ? [] : sellOnTable(p.value, resaleRate(state, p, state.clubs[state.user.clubId]!, state.clubs[offer.from]!)),
   };
 }
 
@@ -276,6 +287,8 @@ export interface FinanceView {
   /** Kalan transfer taksitleri: ödenecek ve alınacak. */
   installmentsOwed: number;
   installmentsDue: number;
+  /** Sonraki satış payları: bu sezon alınan ve ödenen, süren maddeler (bizim alacaklarımız ve borçlu olduklarımız). */
+  sellOn: SellOnLedgerView;
   /**
    * Net konum: kasa − kredi borcu − ödenecek taksitler + alınacak taksitler. Mali denge kasanın tek başına
    * bugünkü (ya da sezon başındaki) tutarından değil bundan okunur; sahibin kararı da taksitleri hesaba katar.
@@ -336,6 +349,7 @@ export function financeView(state: GameState): FinanceView {
     prevExpense: ledgerExpense(fin.prev),
     installmentsOwed: installments.owed,
     installmentsDue: installments.due,
+    sellOn: sellOnLedger(state),
     netPosition: Math.round(fin.balance - fin.debt - installments.owed + installments.due),
     ticket: fin.ticket,
     ticketPrices: F.ticketPrice.map((_, level) => Math.round(seatPrice(state, { ...club, fin: { ...fin, ticket: level } }, expected))),

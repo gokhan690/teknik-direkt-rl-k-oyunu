@@ -269,7 +269,9 @@ function canSell(state: GameState, player: Player): boolean {
 }
 
 /** YZ alıcının satıcıya önereceği şartlar: çoğunlukla peşin; genç oyuncuda satış payı, dar bütçede taksit. */
-function aiDeal(state: GameState, rng: Rng, buyer: Club, seller: Club, player: Player, price: number, age: number, single = Infinity): DealTerms | null {
+function aiDeal(
+  state: GameState, rng: Rng, buyer: Club, seller: Club, player: Player, price: number, age: number, resale: number, single = Infinity,
+): DealTerms | null {
   // V4.1 / T2: kulübünü aşan oyuncunun tek alım tavanını peşin aşan bedeli sözleşme yıllarına yayılır (tavan yıllık
   // taahhüttür).
   if (price > single) {
@@ -281,7 +283,7 @@ function aiDeal(state: GameState, rng: Rng, buyer: Club, seller: Club, player: P
   if (age <= 23 && seller.rep < buyer.rep * 0.9 && rng.float() < 0.5) {
     const sellOn = rng.int(1, 2) * 10;
     terms = { ...terms, sellOn };
-    terms.fee = roundMoney(Math.max(price * T.minUpfront, price - extrasValue(terms, player.value)));
+    terms.fee = roundMoney(Math.max(price * T.minUpfront, price - extrasValue(terms, player.value, resale)));
   }
   if (canPay(state, buyer, terms)) return terms;
   // Peşin ödeyemiyorsa yarısını bir yıla yayar (satıcı vadeli parayı daha değersiz sayar); vade de gelecek
@@ -787,7 +789,7 @@ function aiBuyBody(state: GameState, rng: Rng, club: Club): boolean {
     willingToPay(state, buyer, target, buyer === club ? urgency : { ...urgency, shortage: false }),
     buyer === club ? groupMax : groupCap(state, buyer, need.group),
   );
-  const deal = aiDeal(state, rng, buyer, seller, target, Math.min(stance.opening, willing), age, ceiling);
+  const deal = aiDeal(state, rng, buyer, seller, target, Math.min(stance.opening, willing), age, stance.resale, ceiling);
   if (!deal) return false;
   const agreed = aiPackage(state, buyer, stance, deal, target.value, deriveRng(state.meta.seed, 'aiAsk', target.id, state.today).float(), willing);
   if (!agreed) return false;

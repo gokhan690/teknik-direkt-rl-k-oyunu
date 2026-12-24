@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { CompRef, CupRef, CupRoundView, CupTieView, CupView, RegListView, StatLine, TableRowView, TableView } from '../../engine';
-import { cupName, cupStage } from '../i18n/cup';
+import { cupName, cupRuleDiff, cupStage } from '../i18n/cup';
 import { currentLocale, formatMoney, formatRating, formatShortDate } from '../i18n/format';
 import { Intl } from './Intl';
 import { useGame, useQuery } from '../store';
@@ -13,6 +13,7 @@ import { Sheet } from '../ui/Sheet';
 import { Loading } from '../ui/SubHeader';
 import { Segment, Tabs } from '../ui/Tabs';
 import { joinName } from '../ui/ShortName';
+import { useReturnState } from '../ui/useReturn';
 
 type Tab = 'table' | 'fixtures' | 'stats' | 'intl';
 const STAT_KINDS = ['goals', 'assists', 'ratings', 'cleanSheets', 'cards'] as const;
@@ -165,7 +166,6 @@ function RegList({ list }: { list: RegListView }) {
       {list.local > 0 && (
         <p className={`px-3 pt-1 text-[12px] leading-snug ${list.count > list.cap ? 'text-danger' : 'text-muted'}`} data-testid="reg-quota">
           {t(list.clubMin > 0 ? 'reg.quota' : 'reg.quotaNoClub', { club: list.clubTrained, assoc: list.assocTrained, local: list.local, clubMin: list.clubMin, cap: list.cap })}
-          {list.players.some((p) => p.est) && ` ${t('reg.estNote')}`}
         </p>
       )}
       {open && (
@@ -179,7 +179,6 @@ function RegList({ list }: { list: RegListView }) {
                 {list.local > 0 && p.trained > 0 && (
                   <span className="ml-1 text-[11px] text-sky" data-testid="reg-trained">
                     {t(`reg.trainedShort.${p.trained}`)}
-                    {p.est && '~'}
                   </span>
                 )}
               </span>
@@ -273,7 +272,7 @@ function CoverageBlock({ coverage }: { coverage: NonNullable<CupView['rules']['c
   );
 }
 
-/** Kupanın o sezonki kuralları: her başlığın oyundaki değeri ve kaynak durumu (kaynak kaydı yoksa hepsi tahmin). */
+/** Kupanın o sezonki kuralları: her başlığın oyundaki değeri. */
 function CupRulesSheet({ view, open, onClose }: { view: CupView; open: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const name = cupName(t, view.cup);
@@ -302,32 +301,20 @@ function CupRulesSheet({ view, open, onClose }: { view: CupView; open: boolean; 
   return (
     <Sheet open={open} title={t('cup.rules.title', { cup: name })} onClose={onClose}>
       <div className="flex flex-col gap-3 pb-2" data-testid="cup-rules-sheet">
-        <p className="text-[12px] leading-snug text-muted">{t('cup.rules.hintSourced')}</p>
+        <p className="text-[12px] leading-snug text-muted">{t('cup.rules.hint')}</p>
         <ul className="flex flex-col divide-y divide-line">
-          {view.rules.rows.map((row) => {
-            const status = Math.min(2, Math.max(0, row.status));
-            return (
-              <li key={row.key} className="py-2" data-testid="cup-rule-row">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="min-w-0 text-[13px] font-semibold">{t(`cup.rules.head.${row.key}`)}</span>
-                  <span className={`shrink-0 text-[11px] font-semibold ${RULE_STATUS_CLASS[status]}`} data-testid="cup-rule-status">
-                    {t(`competition.rules.status.${RULE_STATUS[status]}`)}
-                  </span>
-                </div>
-                <p className="text-[13px] leading-snug text-muted">{text(row)}</p>
-                {row.source !== '' && (
-                  <p className="text-[11px] leading-snug text-muted" data-testid="cup-rule-row-source">
-                    {t('cup.rules.sourceRow', { source: row.source, date: row.read, season: `${row.season}/${String((row.season + 1) % 100).padStart(2, '0')}` })}
-                    {row.game === 1 && ` · ${t('cup.rules.simplified')}`}
-                  </p>
-                )}
-              </li>
-            );
-          })}
+          {view.rules.rows.map((row) => (
+            <li key={row.key} className="py-2" data-testid="cup-rule-row">
+              <p className="text-[13px] font-semibold">{t(`cup.rules.head.${row.key}`)}</p>
+              <p className="text-[13px] leading-snug text-muted">{text(row)}</p>
+              {cupRuleDiff(t, row) !== null && (
+                <p className="pt-0.5 text-[12px] leading-snug text-muted" data-testid="cup-rule-diff" data-rule={row.key}>
+                  {cupRuleDiff(t, row)}
+                </p>
+              )}
+            </li>
+          ))}
         </ul>
-        <p className="text-[12px] leading-snug text-muted" data-testid="cup-rule-source">
-          {view.rules.source ? t('cup.rules.source', { source: view.rules.source, date: view.rules.date }) : t('cup.rules.noSource')}
-        </p>
         {view.rules.coverage && <CoverageBlock coverage={view.rules.coverage} />}
       </div>
     </Sheet>
@@ -423,10 +410,7 @@ function CupScreen({ id, onComp }: { id: number; onComp: (id: number) => void })
   );
 }
 
-const RULE_STATUS = ['sourced', 'guess', 'unreached'] as const;
-const RULE_STATUS_CLASS = ['text-good', 'text-warn', 'text-danger'] as const;
-
-/** Ligin o sezonki kuralları: her başlığın oyundaki değeri ve kaynaktan doğrulanıp doğrulanmadığı. */
+/** Ligin o sezonki kuralları: her başlığın oyundaki değeri. */
 function RulesSheet({ view, open, onClose }: { view: TableView; open: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const r = view.rules;
@@ -440,7 +424,7 @@ function RulesSheet({ view, open, onClose }: { view: TableView; open: boolean; o
     ['playoff', view.relPlayoff > 0 ? t('competition.rules.relPlayoffValue') : view.playoffVsUpper ? t('competition.rules.playoffVsUpperValue') : clubs(view.playoff)],
     ['foreign', r.foreign > 0 ? t('competition.rules.foreignValue', { count: r.foreign }) : t('competition.rules.foreignNone')],
     ['subs', t('competition.rules.subsValue', { subs: r.subs, bench: r.bench })],
-    ['list', t('competition.rules.listValue', { count: r.squadMax })],
+    ['list', r.regList ? t('competition.rules.listRegValue', { count: r.squadMax, max: r.regList.max, local: r.regList.local }) : t('competition.rules.listValue', { count: r.squadMax })],
     ['bans', `${t('competition.rules.bansValue', { count: r.yellowLimit })} ${t('competition.rules.redValue', { second: r.redBan[0], direct: r.redBan[1] })} ${t(r.carryRed ? 'competition.rules.carryYes' : 'competition.rules.carryNo')}`],
   ];
   return (
@@ -448,20 +432,12 @@ function RulesSheet({ view, open, onClose }: { view: TableView; open: boolean; o
       <div className="flex flex-col gap-3 pb-2" data-testid="rules-sheet">
         <p className="text-[12px] leading-snug text-muted">{t('competition.rules.hint')}</p>
         <ul className="flex flex-col divide-y divide-line">
-          {rows.map(([key, value], i) => {
-            const status = Math.min(2, Math.max(0, r.status[i] ?? 1));
-            return (
-              <li key={key} className="py-2" data-testid="rule-row">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="min-w-0 text-[13px] font-semibold">{t(`competition.rules.head.${key}`)}</span>
-                  <span className={`shrink-0 text-[11px] font-semibold ${RULE_STATUS_CLASS[status]}`} data-testid="rule-status">
-                    {t(`competition.rules.status.${RULE_STATUS[status]}`)}
-                  </span>
-                </div>
-                <p className="text-[13px] leading-snug text-muted">{value}</p>
-              </li>
-            );
-          })}
+          {rows.map(([key, value]) => (
+            <li key={key} className="py-2" data-testid="rule-row">
+              <p className="text-[13px] font-semibold">{t(`competition.rules.head.${key}`)}</p>
+              <p className="text-[13px] leading-snug text-muted">{value}</p>
+            </li>
+          ))}
         </ul>
         {(r.notes.length > 0 || (r.realClubs > 0 && r.realClubs !== view.rows.length)) && (
           <div data-testid="rule-notes">
@@ -476,9 +452,6 @@ function RulesSheet({ view, open, onClose }: { view: TableView; open: boolean; o
             </ul>
           </div>
         )}
-        <p className="text-[12px] leading-snug text-muted" data-testid="rule-source">
-          {r.source ? t('competition.rules.source', { source: r.source, date: r.date }) : t('competition.rules.noSource')}
-        </p>
       </div>
     </Sheet>
   );
@@ -608,8 +581,8 @@ function Table({ comp, onComp }: { comp: number | undefined; onComp: (id: number
 
 function Fixtures({ comp, onComp }: { comp: number | undefined; onComp: (id: number) => void }) {
   const { t } = useTranslation();
-  const [mode, setMode] = useState<'club' | 'round'>('club');
-  const [round, setRound] = useState<number | null>(null);
+  const [mode, setMode] = useReturnState<'club' | 'round'>('fixtures/mode', 'club');
+  const [round, setRound] = useReturnState<number | null>('fixtures/round', null);
   const mine = useQuery('fixtures', {}, mode === 'club');
   const table = useQuery('table', comp === undefined ? {} : { comp }, mode === 'round');
   const compId = table?.comp.id;
@@ -673,7 +646,7 @@ function Stats({ comp, onComp }: { comp: number | undefined; onComp: (id: number
   const { t } = useTranslation();
   const navigate = useNavigate();
   const view = useQuery('stats', comp === undefined ? {} : { comp });
-  const [kind, setKind] = useState<StatKind>('goals');
+  const [kind, setKind] = useReturnState<StatKind>('stats/kind', 'goals');
   if (!view) return <Loading />;
   const lines: StatLine[] = view[kind];
   return (
@@ -710,8 +683,8 @@ function Stats({ comp, onComp }: { comp: number | undefined; onComp: (id: number
 export function Competition() {
   const { t } = useTranslation();
   const [params] = useSearchParams();
-  const [tab, setTab] = useState<Tab>(params.get('tab') === 'intl' ? 'intl' : 'table');
-  const [comp, setComp] = useState<number | undefined>(undefined);
+  const [tab, setTab] = useReturnState<Tab>('comp/tab', params.get('tab') === 'intl' ? 'intl' : 'table');
+  const [comp, setComp] = useReturnState<number | undefined>('comp/id', undefined);
   const cup = params.get('cup');
   if (cup !== null && /^\d+$/.test(cup)) {
     return (

@@ -21,7 +21,8 @@ import { playerOf as playerOf_i, removePlayers as removePlayers_i, squadOf as sq
 import { packNation as packNation_i } from '../world/pack';
 import { makeContract as makeContract_i, standardTerms as standardTerms_i } from './contract';
 import { withRelClause as withRelClause_i } from './relClause';
-import { cashDeal as cashDeal_i, dropClauses as dropClauses_i, PAY as PAY_i, payClub as payClub_i, paySellOn as paySellOn_i, settleDeal as settleDeal_i } from './deal';
+import { cashDeal as cashDeal_i, dropClauses as dropClauses_i, PAY as PAY_i, payClub as payClub_i, paySellOn as paySellOn_i, sellOnValue as sellOnValue_i, settleDeal as settleDeal_i } from './deal';
+import { resaleRate as resaleRate_i } from './sellOn';
 import { ownerOf as ownerOf_i } from './owner';
 import { applyWageReaction as applyWageReaction_i } from './wageReaction';
 
@@ -60,6 +61,8 @@ const PAY = PAY_i;
 const payClub = payClub_i;
 const paySellOn = paySellOn_i;
 const settleDeal = settleDeal_i;
+const sellOnValue = sellOnValue_i;
+const resaleRate = resaleRate_i;
 const ownerOf = ownerOf_i;
 const applyWageReaction = applyWageReaction_i;
 
@@ -200,10 +203,12 @@ export function executeTransfer(state: GameState, player: Player, to: Club, deal
   if (state.world.light.includes(to.nation)) noteLightArrival(state);
   const total = fromId === null ? abroad : deal.fee + deal.later;
   const estimate = player.value;
-  if (fromId !== null) feedHeat(state, player, total);
+  // Emsal bedel: satış payı karşılığı bedelden düşülen tutar da ödenen fiyatın parçasıdır (yoksa paylı satışlar değerleri aşağı çeker).
+  const share = fromId !== null && deal.sellOn > 0 ? sellOnValue(deal.sellOn, player.value, resaleRate(state, player, state.clubs[fromId]!, to)) : 0;
+  if (fromId !== null) feedHeat(state, player, total + share);
   if (fromId !== null) {
     detachFromClub(state, player);
-    paySellOn(state, player.id, fromId, total);
+    paySellOn(state, player.id, fromId, total, to.id);
     dropClauses(state, player.id, fromId);
     settleDeal(state, player, to.id, fromId, deal, option ? PAY.option : PAY.down);
     // Krizdeki kulübün maaş bütçesi yükün altında kalır (bkz. finance.ts `setBudgets`): sezon içindeki zorunlu satış

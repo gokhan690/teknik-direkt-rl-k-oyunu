@@ -14,6 +14,9 @@
     "load": "Load",
     "apply": "Apply",
     "filter": "Filter",
+    "filterCount": "Filter · {{count}}",
+    "clearFilter": "Clear filters",
+    "clear": "Clear",
     "loading": "Loading…",
     "working": "Working…",
     "dismiss": "Dismiss",
@@ -77,7 +80,7 @@
     "census": {
       "pickClub": "Pick a club to see this world's player census.",
       "loading": "Building the world and counting players…",
-      "summary": "{{inWorld}} of {{pack}} named pack players in this world · {{total}} players in total",
+      "summary": "{{inWorld}} of {{pack}} named players in this world · {{total}} players in total",
       "open": "Details",
       "hint": "Counted from the world built with your club and world options; once the game starts it matches the census on Club → Game."
     },
@@ -85,7 +88,7 @@
     "startJuly": "1 July 2026",
     "startCurrent": "2026/27 current squads",
     "startLocalHint": "Player attributes are adjusted with the local data on this computer. The career starts on 1 July 2026.",
-    "startCurrentHint": "Players start at their 2026/27 clubs, with attributes adjusted to current data. The career still starts on 1 July 2026.",
+    "startCurrentHint": "Players start at their 2026/27 clubs with their current ability. The career still starts on 1 July 2026.",
     "layerError": {
       "sure": "Local layer invalid ({{kip}}): playing-time evidence out of range{{who}}. Regenerate the layer with the data tool.",
       "kip-uyusmuyor": "Local layer invalid ({{kip}}): the layer was built for a different start mode. Regenerate the layer with the data tool.",
@@ -117,7 +120,14 @@
     "storageRequest": "Request persistent storage",
     "storageUsed": "Space used: {{used}}",
     "about": "About",
-    "aboutText": "All clubs, players and leagues are fictional and generated from the seed.",
+    "aboutText": "A single-player football management game you can play offline.",
+    "data": {
+      "title": "Data and licence",
+      "text": "Some of the squad, career and rule details were compiled from public sources and adapted for the game: federation records, stock exchange (KAP) filings, club announcements, press reports and an online encyclopedia. The game generates or estimates the rest.",
+      "licence": "Wikipedia content is used under Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0) and Wikidata content under CC0; the details were shortened and adapted. Thanks to the authors of Wikipedia.",
+      "link": "Open the licence text",
+      "wiki": "Open Wikipedia"
+    },
     "languageName": {
       "tr": "Türkçe",
       "en": "English"
@@ -233,14 +243,6 @@
       "wage": "Wage",
       "cond": "Condition",
       "goals": "Goals"
-    },
-    "line": "Line",
-    "lines": {
-      "all": "All",
-      "0": "Keeper",
-      "1": "Defence",
-      "2": "Midfield",
-      "3": "Attack"
     },
     "onlyFit": "Available players only",
     "xi": "First XI",
@@ -391,6 +393,23 @@
     "AMR": "Right winger",
     "ST": "Striker"
   },
+  "posFilter": {
+    "title": "Position",
+    "quick": "Quick pick",
+    "all": "All",
+    "group": {
+      "2": "Full backs",
+      "3": "Midfield",
+      "4": "Wingers"
+    },
+    "match": "Which positions count",
+    "main": "Main position only",
+    "playable": "Any he can play",
+    "playableMore": "Also show {{count}} who can play there",
+    "playableOf": "{{list}} (or can play there)",
+    "sortOf": "Sort: {{sort}}",
+    "also": "Can play: {{list}}"
+  },
   "role": {
     "keeper": "Goalkeeper",
     "sweeperKeeper": "Sweeper keeper",
@@ -472,8 +491,7 @@
       "leagueOff": "Not on the league squad list. There is room: add him from the league list on the competition screen.",
       "leagueFull": "Not on the league squad list and the list is full: remove a player first.",
       "leagueLocal": "Not on the league squad list, and adding him would break the home-grown quota.",
-      "leagueClosed": "Not on the league squad list and the list is closed: he can be registered when the transfer window opens. He cannot play in the league but can play in the cups.",
-      "deadlineGuess": "Estimate: the registration deadline is the game's calendar (first league-phase match, 1 September, 1 February); the real deadline could not be read."
+      "leagueClosed": "Not on the league squad list and the list is closed: he can be registered when the transfer window opens. He cannot play in the league but can play in the cups."
     },
     "blockShort": {
       "injured": "Injured",
@@ -864,7 +882,7 @@
     "form": "Recent match ratings",
     "history": "Past seasons",
     "noHistory": "No past seasons on record yet.",
-    "value": "Market estimate",
+    "value": "Market value",
     "wage": "Wage",
     "wagePerWeek": "{{wage}} / week",
     "contractEnd": "Contract expires",
@@ -913,7 +931,6 @@
     "viewOffer": "View offer",
     "sendOffer": "Submit offer",
     "fee": "Transfer fee",
-    "offerHint": "Market estimate {{value}}. His club wants around {{asking}}.",
     "notInterested": "The player is not keen on your club; only a high wage would persuade him.",
     "windowClosed": "The transfer window is closed; you can make an offer once it opens.",
     "addShortlist": "Add to shortlist",
@@ -927,6 +944,8 @@
     "onLoanExternal": "On loan · owner not in this career",
     "preTo": "Pre-contract · {{club}}",
     "loanUntil": "Loan ends",
+    "sellOnOut": "Gets {{share}}% of the fee if you sell",
+    "sellOnIn": "{{share}}% of the fee comes to you if sold to another club",
     "cooldown": "The player walked away from the last talks; he won't negotiate for a while.",
     "preLeaving": "The player has signed a pre-contract with {{club}} and will leave at the end of the season.",
     "listLoan": "Add to loan list",
@@ -953,7 +972,7 @@
     "valueRange": "{{lo}} – {{hi}}",
     "deals": "Completed deals",
     "dealNone": "Free agent",
-    "dealEstimate": "(estimate {{value}})",
+    "dealEstimate": "(value {{value}})",
     "dealParts": {
       "upfront": "{{amount}} up front",
       "later": "{{amount}} in monthly instalments ({{count}})",
@@ -972,92 +991,16 @@
     "comparables": "Comparable transfers",
     "comparableRow": "{{name}} ({{age}})",
     "data": {
-      "title": "Data record",
-      "verified": "verified",
-      "estimate": "Estimate:",
-      "source": "{{source}} · {{date}}",
-      "sid": "Source id {{sid}}",
-      "kind": {
-        "kap": "public disclosure notice",
-        "club": "club announcement",
-        "federation": "federation record",
-        "provider": "data provider",
-        "press": "press report",
-        "estimate": "estimate",
-        "unreached": "not reached"
-      },
-      "terms": {
-        "end": "Contract end",
-        "wage": "Wage",
-        "verified": "verified",
-        "estimate": "estimate (from club budget, role and comparables)",
-        "endEstimate": "estimate",
-        "career": "signed in this career"
-      },
-      "field": {
-        "name": "Name",
-        "born": "Birth year",
-        "nat": "Nationality",
-        "pos": "Position",
-        "height": "Height",
-        "weight": "Weight",
-        "foot": "Foot",
-        "club": "Club"
-      },
-      "dealVerified": "Disclosed contract",
-      "dealEstimate": "Contract (estimate, not verified)",
       "wage": "Annual wage",
+      "dealPast": "Previous contract",
+      "dealTitle": "Contract details",
       "signing": "Signing fee",
       "bonus": "Maximum annual bonus",
       "net": "net",
       "gross": "gross",
       "until": "End year",
       "option": "Extension option",
-      "hint": "Every field that is not verified is an estimate. Ability ratings, potential and market value are always the game's own estimate.",
       "optionYears": "+{{count}} yr",
-      "birthday": "Birthday ({{date}}). Only the birth year is known; month and day were generated once.",
-      "measured": "Measured attributes: {{list}}. The other attributes are a profile estimated from overall and position.",
-      "measuredMark": "Measured value from the data pack",
-      "labels": {
-        "title": "Where each value comes from",
-        "hint": "The label says where a value came from. For attributes that develop during the career it describes the starting value. How well your scouts know the player is separate information.",
-        "generated": "This player was generated by the game: every field is a model estimate.",
-        "group": "{{group}} attributes",
-        "label": {
-          "disclosed": "Disclosed",
-          "computed": "Computed from statistics",
-          "editor": "Editor estimate",
-          "model": "Model estimate",
-          "unknown": "Unknown",
-          "cited": "Direction from a cited source (number estimated)",
-          "derived": "Converted / assumed (estimate)"
-        },
-        "count": {
-          "disclosed": "{{count}} disclosed",
-          "computed": "{{count}} from statistics",
-          "editor": "{{count}} editor",
-          "model": "{{count}} model",
-          "unknown": "{{count}} unknown",
-          "cited": "{{count}} cited direction",
-          "derived": "{{count}} converted"
-        },
-        "field": {
-          "club": "Club",
-          "born": "Birth year",
-          "birthday": "Birthday",
-          "nat": "Nationality",
-          "pos": "Position",
-          "height": "Height",
-          "weight": "Weight",
-          "foot": "Foot",
-          "contractEnd": "Contract end",
-          "wage": "Wage",
-          "potential": "Potential estimate",
-          "clause": "Release clause"
-        }
-      },
-      "attrsEstimated": "Attributes. Not measured one by one; a profile generated from overall and position.",
-      "unstated": "net/gross not stated",
       "wageWeek": "Weekly wage",
       "wages": "Season wages",
       "seasonWage": "{{season}}: {{wage}}",
@@ -1069,25 +1012,6 @@
       "agentFee": "Agent fee",
       "agentPct": "{{value}}% of gross wage",
       "fee": "Transfer fee",
-      "cost": "Budget cost (estimate)",
-      "costMethod": {
-        "gross": "{{amount}}/week · gross, converted at rate",
-        "netGrossUp": "{{amount}}/week · gross estimated from net",
-        "unstated": "{{amount}}/week · amount taken as gross",
-        "noRate": "{{amount}}/week",
-        "none": "{{amount}}/week"
-      },
-      "costApplied": "In-game wage (from disclosed amount)",
-      "costEstimate": "In-game budget cost (estimate)",
-      "perWeek": "{{amount}} / week",
-      "costHint": "The disclosed amount is net/unspecified or its exchange rate is unknown, so the game does not convert it as is; the wage charged to the club budget is a separate estimate.",
-      "rate": "Exchange rate (used for the cost)",
-      "rateValue": "€1 = {{rate}} {{cur}} · rate date {{date}}",
-      "rateUndated": "€1 = {{rate}} {{cur}} · rate date unknown",
-      "seasonDisclosed": "Disclosed wage for {{season}}",
-      "notInForce": "This disclosure belongs to the player's previous contract. The player has since signed a new one; the wage and terms in force are in the contract section above, and the schedule in this disclosure no longer applies.",
-      "press": "Press confirmation",
-      "pressHint": "Matches the encyclopedia; not verified by an official source.",
       "bio": {
         "title": "Biography",
         "no": "Shirt number",
@@ -1100,29 +1024,14 @@
         "yearsOpen": "{{from}}–",
         "apps": "{{apps}} apps · {{goals}} goals",
         "loan": "loan",
-        "otherClub": "club outside the pack",
-        "sinceEst": "{{value}} (day unknown; counted at the club at career start — estimate)"
-      },
-      "citedMark": "A cited playing-style text states this direction; the number is still an estimate",
-      "cited": "Direction stated in a cited source, number estimated: {{list}}",
-      "citedStrong": "{{attr}} (strength)",
-      "citedWeak": "{{attr}} (weakness)",
-      "record": "{{kind}} · record {{id}} · fingerprint {{fp}}",
-      "basisTitle": "Wage basis",
-      "basis": {
-        "exactGross": "exact gross (euro)",
-        "converted": "gross, converted at a rate",
-        "netAssumed": "net, converted to gross by assumption",
-        "unspecified": "net/gross not stated, assumed gross"
-      },
-      "costHintConverted": "The disclosed gross amount is in another currency: the in-game wage is an estimate converted at a rate."
+        "otherClub": "another club"
+      }
     },
     "rating": {
       "overall": "Overall ({{pos}})",
       "observe": "Observation",
-      "exact": "exact",
+      "exact": "full",
       "range": "between {{lo}} and {{hi}} · knowledge {{known}}%",
-      "pack": "Rating in the data pack",
       "roles": "Role fit",
       "hint": "Overall is shown 1–99 and attributes 1–20, on the same scale in every league. Overall is the weighted average of the attributes the main position values: an average of 10 gives 65, 15 gives 85. Position fit and role fit are shown separately."
     },
@@ -1138,30 +1047,9 @@
     "arch": {
       "title": "Role type",
       "none": "No distinct role type",
-      "source": "Basis of the habits",
-      "changed": "The starting profile has changed through training.",
-      "conf": {
-        "2": "medium confidence",
-        "3": "high confidence"
-      },
-      "ev": {
-        "foot": "recorded foot",
-        "pos": "recorded position",
-        "height": "recorded height",
-        "stats": "match statistics",
-        "style": "playing-style assessment",
-        "text": "playing-style text in the cited source"
-      },
-      "label": {
-        "cited": "Documented in a cited source",
-        "computed": "Computed from statistics",
-        "editor": "Editor estimate",
-        "model": "Generated from seed (model estimate)"
-      },
-      "cited": "{{high}}/{{total}} habits high confidence · {{cites}} source revision(s)",
-      "citedLine": "The source says the keeper stays on the line · {{cites}} source revision(s)"
+      "changed": "The starting profile has changed through training."
     },
-    "askBand": "Estimate range",
+    "askBand": "Value range",
     "askBandValue": "{{low}} – {{high}}",
     "askClause": "If the release clause is paid up front the club cannot refuse: {{fee}}",
     "valueWhy": {
@@ -1169,7 +1057,6 @@
       "season": "Start of {{season}} → today: {{from}} → {{to}}",
       "none": "Unchanged since the start of the season.",
       "other": "Other",
-      "estimate": "The value is the game's market estimate, not a sourced figure.",
       "reason": {
         "development": "Age and development",
         "form": "Form",
@@ -1190,7 +1077,28 @@
     "loanOut": "The player is on loan; no offers until the loan ends.",
     "known": "Your knowledge",
     "clubShort": "Club",
-    "notForSaleShort": "Not for sale"
+    "notForSaleShort": "Not for sale",
+    "transferActions": "Transfer actions",
+    "preShort": "Pre-contract",
+    "buyOptionNone": "Buy",
+    "incomingOffers": "See incoming offers ({{count}})",
+    "noIncoming": "No offers are waiting for this player.",
+    "bar": {
+      "onLoan": "On loan; no offers until he returns.",
+      "planned": "Already has a move agreed.",
+      "cooldown": "Walked away from talks; not available for a while.",
+      "windowClosed": "Transfer window closed; offers open with it.",
+      "foreignFull": "Your foreign player limit is full.",
+      "notForSale": "Not for sale; his club won't loan him either.",
+      "noOption": "On loan; no option to buy.",
+      "budget": "Your transfer budget can't cover the option.",
+      "loanedOut": "Out on loan; nothing can be done until he returns.",
+      "preSigned": "Signed a pre-contract; leaves at season's end.",
+      "loanOnly": "Not for sale; only a loan can be discussed.",
+      "notInterested": "Not keen on your club; will want high wages.",
+      "euro1": "Your continental squad list is full.",
+      "euro2": "Continental list closed; he can't play in the cup."
+    }
   },
   "stat": {
     "apps": "Apps",
@@ -1233,8 +1141,6 @@
     "optionYears": "+{{count}} yr",
     "useOption": "Use the option (+{{count}} yr)",
     "optionHint": "Using the option extends the same contract by {{count}} yr: wage and bonuses stay as they are and no new signing-on fee is paid.",
-    "fromDisclosure": "The wage comes from the disclosed contract; it is never changed to fit a budget.",
-    "bonusEstimate": "Appearance fee and goal bonus were not disclosed: they are the game's estimate.",
     "extras": "Extra clauses (signing-on fee, bonuses, release clause)",
     "asks": "The player asks for:",
     "patience": "Proposals left before the player loses patience: {{count}}.",
@@ -1269,8 +1175,7 @@
       "reactRisk": "This wage is {{ratio}} times the captain's: the dressing room may react.",
       "seasons": "Guaranteed by season"
     },
-    "demandRange": "Estimated demand {{low}} – {{high}} per week (bonuses included; signs for at most {{high}} in this role).",
-    "fromDisclosureDerived": "The wage is converted from the disclosed amount by rate or assumption (estimate); it is never changed to fit a budget.",
+    "demandRange": "Demand {{low}} – {{high}} per week (bonuses included; signs for at most {{high}} in this role).",
     "relCut": "Relegation clause",
     "relCutNone": "None",
     "relCutOption": "-{{pct}}%",
@@ -1289,6 +1194,7 @@
     "wageRoom": "Wage room",
     "window": "Transfer window",
     "searchPlaceholder": "Search by player name",
+    "clearSearch": "Clear search",
     "windowClosedShort": "window closed",
     "noResults": "No players match this search.",
     "filterTitle": "Search filter",
@@ -1298,7 +1204,6 @@
       "listed": "Listed",
       "free": "Free"
     },
-    "group": "Position",
     "groups": {
       "all": "All",
       "0": "Keeper",
@@ -1381,11 +1286,9 @@
       "agreed": "Agreed",
       "join": "Joins",
       "eligible": "Eligible",
-      "est": "estimate",
       "feeLater": "fee on the day",
       "loan": "loan",
       "free": "Free agent",
-      "real": "From the real calendar: a dated move in the source.",
       "cancel": "Call off",
       "side": {
         "1": "joining us",
@@ -1480,9 +1383,9 @@
       "3": "Teams level on points are separated by goal difference, then points and goal difference in the matches between them, then goals scored."
     },
     "rules": {
-      "open": "League rules and sources",
+      "open": "League rules",
       "title": "{{comp}} rules",
-      "hint": "The rules in force in the game this season. Each line says whether the rule was checked against a source; a guess is a game default with no source.",
+      "hint": "The rules in force this season.",
       "none": "None",
       "clubs": "{{count}} clubs",
       "head": {
@@ -1495,17 +1398,13 @@
         "list": "Registration list",
         "bans": "Card suspensions"
       },
-      "status": {
-        "sourced": "Sourced",
-        "guess": "Guess",
-        "unreached": "Unreachable"
-      },
       "foreignValue": "At most {{count}} foreign players in the squad.",
       "relPlayoffValue": "The club in the last relegation place plays a two-legged tie against the club in the lower league's last promotion place; the winner plays in this league next season.",
       "playoffVsUpperValue": "The club in the last promotion place plays a two-legged tie against the club in the upper league's last relegation place; the winner plays in the upper league next season.",
       "foreignNone": "No foreign player limit.",
       "subsValue": "{{subs}} substitutions per match, {{bench}} players on the bench.",
       "listValue": "At most {{count}} players in the squad. The game has no separate league registration list.",
+      "listRegValue": "At most {{count}} players in the squad. The league squad list takes at most {{max}} players over 21; at least {{local}} places are for home-grown players.",
       "bansValue": "{{count}} yellow cards bring a 1-match ban. Cards and bans count in this competition only.",
       "redValue": "A red card for two yellows brings a {{second}}-match ban, a straight red {{direct}} matches.",
       "carryYes": "At season end the yellow card count is cleared; an unserved red card ban carries over to the new season.",
@@ -1518,15 +1417,13 @@
         "tiePlayoff": "In reality a play-off match decides a tie for the title or the last relegation place; the game uses the rest of the chain.",
         "tieFairPlay": "The fair-play points and play-off at the end of the real chain are not in the game.",
         "tieAway": "The away goals and play-off in the real chain are not in the game.",
-        "nonEu": "In reality the limit is on non-EU players; no source was found, so the number in the game is a guess.",
+        "nonEu": "In reality the limit is on non-EU players only; in the game every player from another country counts as foreign.",
         "homegrown": "In reality there is a home-grown quota instead of a foreign limit; the game does not apply it.",
-        "foreign14": "In reality (TFF, 2026-27) at most 14 players not eligible for the Türkiye senior national team can be on the first-team list, and at least 4 of them must be born on or after 1 January 2003 (10+4). Dual nationals eligible for the national team do not count as foreign; the pack's squads carry a single nationality, so they appear foreign, which is why the game applies 16 and no age condition.",
+        "foreign14": "In reality at most 14 players counted as foreign can be on the first-team list, and at least 4 of them must be born on or after 1 January 2003 (10+4). In reality dual nationals eligible for the national team do not count as foreign. The game looks only at a player's first nationality, so dual nationals may count as foreign too; that is why the limit is 16, with no age condition.",
         "bansSeries": "In reality yellow-card bans are counted up to set matchweeks; the game uses one limit all season.",
         "relPlayoffPath": "In reality the lower league's 3rd to 5th placed clubs play each other first and the winner goes to the relegation play-off; in the game the lower league's third-placed club goes straight in. In reality the first leg is at the lower-league club; in the game it is at the upper-league club.",
-        "homegrownApplied": "The league squad list applies: at most 25 players over 21, at least 8 home-grown (sourced rule). Simplified: some players' home-grown status is an estimate because their pre-career history is unknown."
-      },
-      "source": "Source: {{source}} · {{date}}",
-      "noSource": "No source was found for this league; every line is a game default."
+        "homegrownApplied": "In reality a player is home-grown after at least 3 years at that country's clubs up to the age of 21, whatever his nationality. In the game a player counts as trained in his own country for the years before the career starts."
+      }
     },
     "inHandNote": "* Has a postponed match (match in hand).",
     "inHand": "{{count}} postponed match(es) in hand."
@@ -1627,64 +1524,41 @@
     "players": "Number of players",
     "hashHint": "The same seed and the same decisions give the same hash on every device.",
     "data": {
-      "title": "Data pack",
+      "title": "Game data",
       "version": "Version",
       "versionDate": "{{version}} · {{date}}",
-      "packPlayers": "Players from the pack",
-      "generated": "Players generated by the game",
-      "verified": "Verified field share",
-      "percent": "{{value}}%",
-      "deals": "Disclosed contracts",
-      "dealsValue": "{{verified}} verified · {{estimate}} estimate",
-      "shareOfficial": "Official-source fields (federation, KAP, club)",
-      "sharePress": "Press / encyclopedia confirmed (not official)",
-      "shareEstimate": "Estimate (editor or model)",
-      "shareHint": "The official share covers only fields sourced from a federation, KAP, a club or a licensed provider. Press and encyclopedia confirmation is not official; the sum of the two must not be read as an official rate.",
-      "disclosedEnds": "Disclosed contract ends",
-      "disclosedWages": "Disclosed wages (exact gross)",
-      "measuredAttrs": "Players with measured attributes",
-      "measuredAttrsValue": "{{direct}} direct · {{computed}} from statistics",
-      "labelCounts": "Label counts by field",
-      "labelCountsRow": "{{disclosed}} disclosed · {{computed}} from statistics · {{editor}} editor · {{cited}} cited direction · {{model}} model · {{unknown}} unknown · {{derived}} converted",
-      "measureNone": "The data pack this career started from is no longer available: label counts cannot be computed.",
+      "packPlayers": "Named players",
+      "generated": "Other players",
       "hint": "This career stays on the data version it started with; later data updates apply to new careers only.",
-      "hintNone": "No field in this pack is verified against an official source: all player details are estimates. The career stays on the data version it started with; updates apply to new careers only.",
-      "gen": "Estimate generation",
+      "gen": "Player generation",
       "genValue": "version {{gen}} · same in every career",
       "genLegacy": "older save · specific to this career",
       "coverage": "Squad coverage",
-      "coverageRow": "{{matched}}/{{listed}} matched · {{missing}} missing · {{generated}} generated",
+      "coverageRow": "{{matched}}/{{listed}} players in the squad · {{missing}} missing · {{generated}} other players",
       "coverageMissing": "Missing: GK {{G}} · D {{D}} · M {{M}} · F {{F}}",
       "coverageMissingOther": "Missing: GK {{G}} · D {{D}} · M {{M}} · F {{F}} · no position {{X}}",
-      "coverageDeals": "{{wages}} verified wages · {{ends}} known end dates · {{estimates}} estimated",
-      "coverageDate": "Source read on {{date}}; not a start-of-career (1 July) snapshot.",
-      "coverageDateStart": "Source dated {{date}}.",
-      "coverageNone": "{{name}}: no verified source, all squads are estimates.",
-      "coveragePress": "{{name}}: squads checked against a press source (encyclopedia); unverified, ratings estimated.",
-      "coverageEurope": "Other clubs in the European cups: squads from a press source, ratings estimated.",
       "census": {
         "title": "World census",
-        "pack": "Named players in the pack",
+        "pack": "Named players",
         "inWorld": "Named players in this world",
         "club": "Senior squads",
         "u19": "U19 squads",
         "free": "Free agents",
-        "split": "from pack {{named}} · generated {{generated}}",
+        "split": "named {{named}} · other {{generated}}",
         "loans": "Players on loan",
         "loansHint": "Counted only at the club they play for; never added twice.",
         "surplus": "Temporary squad surplus",
         "surplusHint": "Plan {{plan}} players · {{clubs}} clubs above · at most +{{max}}. Separate from registration counts.",
         "total": "Total players",
-        "outTitle": "Pack records not in the world",
-        "outHint": "Reasons below; pack = in this world + not in it.",
+        "outTitle": "Named players not in this world",
+        "outHint": "Reasons below; named = in this world + not in it.",
         "missing": {
           "0": "Nation or pool not loaded",
-          "1": "Estimate over the squad plan",
-          "2": "Former club not in the pack",
+          "1": "Over the squad plan",
+          "2": "Former club not in the game",
           "3": "Left after the start"
         }
-      },
-      "derivedWages": "Converted / assumed wage"
+      }
     }
   },
   "finance": {
@@ -1701,6 +1575,13 @@
     "expense": "Total expenditure",
     "net": "Net",
     "expected": "Expected income this season: {{amount}}",
+    "sellOn": {
+      "title": "Sell-on shares",
+      "received": "Received this season",
+      "paid": "Paid this season",
+      "mine": "{{share}}% to you if sold · {{club}}",
+      "owed": "{{share}}% owed if you sell · {{club}}"
+    },
     "installmentsOwed": "Instalments to pay",
     "installmentsDue": "Instalments to receive",
     "netPosition": "Net position (cash − debt − instalments owed + due)",
@@ -2303,6 +2184,14 @@
     "playerSold": {
       "title": "{{player}} sold",
       "body": "{{player}} has moved to {{club}} for {{fee}}."
+    },
+    "sellOnReceived": {
+      "title": "Sell-on share received: {{fee}}",
+      "body": "{{club}} sold your former player {{player}} and paid the agreed {{share}}% share. {{fee}} has been added to your balance."
+    },
+    "sellOnPaid": {
+      "title": "Sell-on share paid: {{fee}}",
+      "body": "The agreed {{share}}% share of the {{player}} sale was paid to {{club}}. {{fee}} has left your balance."
     },
     "playerSigned": {
       "title": "{{player}} has signed",
@@ -2908,7 +2797,13 @@
     "extras": "Extra terms (instalments, sell-on, bonus)",
     "sumAsk": "Club asks",
     "sumGive": "You offer",
-    "sumLeft": "Budget left"
+    "sumLeft": "Budget left",
+    "sellOnHint": {
+      "buy": "A {{share}}% share is worth about {{value}} to the club: you can lower the up-front fee by that much. If you sell the player, {{share}}% of the fee goes to them.",
+      "buyLow": "This player is not expected to be sold on for much: the share will barely lower the club's asking price.",
+      "sell": "A {{share}}% share costs the buyer about {{value}}: they will expect that much off the up-front fee. If the player is sold on, {{share}}% of the fee comes to you.",
+      "sellLow": "This player is not expected to be sold on for much: adding a share will barely change the offer."
+    }
   },
   "offerKind": {
     "transfer": "Transfer",
@@ -3029,11 +2924,14 @@
   },
   "cup": {
     "rules": {
-      "open": "Cup rules and sources",
+      "open": "Cup rules",
+      "diff": {
+        "semi": "Differs from reality: the real semi-final is played over two legs; in the game every round is a single match.",
+        "qual": "Differs from reality: real qualifying has four rounds, with separate paths for champions and for clubs entering by league position; in the game the latter play only the play-off round.",
+        "tie": "Differs from reality: in reality further criteria are used if teams are still level; the game uses these three."
+      },
       "title": "{{cup}}: rules",
-      "hint": "The rules in force in the game this season. Each heading shows whether the rule is verified from a source. The data pack has no source record for cups: a heading without a source is a game assumption and is marked \"Estimate\".",
-      "noSource": "No source given: every heading is a game assumption.",
-      "source": "Source: {{source}} ({{date}})",
+      "hint": "The rules in force this season.",
       "head": {
         "format": "Format",
         "access": "Access",
@@ -3098,10 +2996,7 @@
         "pre": "{{cup}}: {{count}} qualifying rounds before the play-off, {{ties}} ties in total.",
         "quick": "{{cup}}: {{quick}} of the {{total}} drawn matches are played by quick simulation instead of the full match engine (both clubs come from countries seen only in continental cups).",
         "simulatedPre": "The top cup's league path and the middle and lower cups' qualifying rounds are squeezed into a single play-off round: only the rounds above are played as matches, and unplayed matches earn nothing."
-      },
-      "hintSourced": "The rules in force in the game this season. Each heading shows whether the rule is verified from a source; a sourced heading shows its neutral source id, the date it was read and the season. A heading without a source is a game assumption and is marked \"Estimate\".",
-      "sourceRow": "Source: {{source}} · read {{date}} · season {{season}}",
-      "simplified": "deliberately simplified in the game"
+      }
     },
     "name": {
       "0": "{{nation}} Cup",
@@ -3233,7 +3128,7 @@
     "reachedIn": "{{stage}} ({{cup}})",
     "noteLine": "{{text}} ({{delta}})",
     "sources": {
-      "since": "Where confidence changes came from (since {{date}})",
+      "since": "What changed confidence (since {{date}})",
       "count": "Records: {{count}}",
       "name": {
         "0": "League target",
@@ -4357,7 +4252,7 @@
       "hide": "Hide table",
       "row": "now {{cond}}% · if he plays {{plays}}% · if he rests {{rests}}%",
       "cover": "Cover: {{name}} ({{gap}} points lower)",
-      "note": "Next-match values are estimates: they assume 90 minutes played and an unchanged tempo.",
+      "note": "Next-match values apply if the player plays 90 minutes and you keep the tempo unchanged.",
       "adviceTitle": "Assistant manager's note",
       "noLoad": "None of your first-choice players has played a heavy match in recent days; the load is balanced.",
       "load": "{{name}}: played his last match {{since}} days ago. If he plays this one too it is match no. {{run}} in {{span}} days.",
@@ -4387,13 +4282,13 @@
     "payoff": {
       "title": "What the rotation gave you",
       "intro": "Your selection for {{first}} played out like this in {{second}} ({{us}}–{{them}}):",
-      "rested": "The {{count}} first-choice players you rested started this match at {{cond}}% condition on average; the forecast had they played was {{ifPlayed}}%.",
+      "rested": "The {{count}} first-choice players you rested started this match at {{cond}}% condition on average; had they played it would have been {{ifPlayed}}%.",
       "played": "The {{count}} first-choice players you used in the first match started this one at {{cond}}% on average.",
       "rating": "Average rating {{rating}} ({{count}} players).",
       "none": "You rested none of your first-choice players in the first match.",
       "rowRested": "Rested in the first match",
       "rowPlayed": "Played {{mins}} min in the first match",
-      "rowCond": "started this one at {{cond}}% (forecast {{forecast}}%, other path {{other}}%)",
+      "rowCond": "started this one at {{cond}}% (expected {{forecast}}%, other path {{other}}%)",
       "rowGone": "not in the squad",
       "rowMins": "{{mins}} min"
     },
@@ -4612,52 +4507,23 @@
   },
   "wage": {
     "title": "Wage summary",
-    "disclosed": "Amount stated by the source",
-    "estimated": "Estimated current wage",
-    "inGame": "Contract in the game",
-    "demand": "New contract demand (estimate)",
-    "renewDemand": "Renewal demand (estimate)",
+    "estimated": "Comparable wage",
+    "inGame": "Weekly wage",
+    "demand": "New contract demand",
+    "renewDemand": "Renewal demand",
     "currentCost": "Remaining cost of the current contract",
     "demandCost": "Cost to the club if the demand is met",
-    "unknown": "unknown",
     "none": "no contract",
-    "basisDisclosed": "disclosed",
-    "basisEstimate": "model estimate",
-    "net": "net",
-    "gross": "gross",
-    "unstated": "net/gross not stated",
-    "perWeek": "weekly",
-    "perYear": "yearly",
-    "rate": "rate {{rate}} {{cur}} ({{date}})",
-    "rateUndated": "rate {{rate}} {{cur}} (undated)",
-    "rateMissing": "rate unknown",
-    "weeklyGross": "in game {{wage}}/week gross",
     "signing": "Signing fee",
     "bonuses": "Appearance fee / goal bonus",
-    "steps": "Stepped wage",
     "free": "Free agent: demand at {{pct}}%",
     "previous": "Previous contract {{wage}}/week",
     "rivals": "{{count}} rival packages, best {{wage}}/week",
-    "lines": "{{total}} guaranteed · {{contingent}} contingent · this season {{season}}",
-    "unverified": "source not verified",
-    "basisDerived": "converted from source (estimate)",
-    "sourceSeason": "{{season}} season",
-    "inGameDerived": "In-game equivalent (converted / assumed)",
-    "inGameExact": "In-game equivalent (exact gross)",
-    "estimateTag": "estimate",
-    "assume": {
-      "title": "Assumptions applied",
-      "exact": "No assumption: stated in euros and gross, only divided into weeks.",
-      "converted": "Rate: 1 EUR = {{rate}} {{cur}}, rate date {{date}}.",
-      "convertedUndated": "Rate: 1 EUR = {{rate}} {{cur}}, rate date unknown.",
-      "noRate": "No rate found: the amount could not be converted, the in-game wage is a model estimate.",
-      "net": "The source states net: gross was computed with a {{pct}}% tax assumption.",
-      "unspecified": "The source does not say net or gross: the amount was treated as gross (assumption)."
-    }
+    "lines": "{{total}} guaranteed · {{contingent}} contingent · this season {{season}}"
   },
   "desk": {
     "title": "Transfer desk",
-    "value": "Estimated value",
+    "value": "Market value",
     "band": "{{lo}} – {{hi}}",
     "ask": "Club's asking price",
     "why": "Negotiation reasons",
@@ -4666,6 +4532,8 @@
     "vsAsk": "Of asking price: {{pct}}%",
     "conditional": "Conditional extra",
     "sellOn": "Sell-on share: {{share}}%",
+    "sellOnWorth": "worth about {{value}}",
+    "vsAskSellOn": "Of asking price, sell-on included: {{pct}}%",
     "dueNow": "Due on signing",
     "planned": "Window closed: the player joins on {{date}}; the down payment is due that day.",
     "calendar": "Payment schedule",
@@ -4801,8 +4669,6 @@
     "sources": "Looked at: {{detailed}} matches with goal minutes, {{typed}} with goal types, {{notes}} with pitch notes, {{shown}} watched.",
     "measureAdvice": "Possible measure (not a single setting):",
     "manual": "This measure is not a single setting; if you want it, set it yourself on the Squad and Tactics screens.",
-    "riskCoef": "(engine coefficient)",
-    "riskUnmeasured": "(size not measured)",
     "moreOpen": "Other findings ({{count}})",
     "moreTitle": "Other findings: {{club}}",
     "moreIntro": "Findings above the threshold that did not make the top three; same ranking (deviation × evidence × relevance to your tactics).",
@@ -4838,7 +4704,7 @@
       "now": "Minutes / apps this season",
       "conf": "Statistics confidence",
       "cost": "Yearly cost",
-      "prevLeague": "Last season league apps / goals (sourced)"
+      "prevLeague": "Last season league apps / goals"
     },
     "unknown": "?",
     "pm": "{{value}}%",
@@ -4882,9 +4748,7 @@
       "same": "The higher-rated player also fits the plan better.",
       "equal": "Both fit the plan equally."
     },
-    "uncertain": "Scouting ranges overlap: the order is not certain.",
-    "prevSource": "{{name}}, {{season}}: {{source}} ({{date}}). Minutes are not in the source and are not estimated.",
-    "prevSourceMins": "{{name}}, {{season}}: {{source}} ({{date}})."
+    "uncertain": "Scouting ranges overlap: the order is not certain."
   },
   "postMatch": {
     "title": "Post-match analysis",
@@ -4940,12 +4804,11 @@
     "leagueHintClosed": "The league list is closed now; it changes when the transfer window opens. Of the unlisted players only those born in {{year}} or later can play in the league.",
     "quota": "Home-grown players: {{club}} club-trained, {{assoc}} association-trained. Rule: at least {{local}} home-grown places, at least {{clubMin}} of them club-trained; a missing home-grown place stays empty. With this mix at most {{cap}} players can be registered.",
     "quotaNoClub": "Home-grown players: {{assoc}} association-trained, {{club}} club-trained. Rule: at least {{local}} home-grown places; a missing home-grown place stays empty. With this mix at most {{cap}} players can be registered.",
-    "estNote": "Players marked ~ have an unknown pre-career history; their home-grown status is an estimate.",
     "trainedShort": {
       "1": "AT",
       "2": "CT"
     },
-    "legend": "CT: club-trained, AT: association-trained (at least 3 years between ages 15 and 21). ~ estimate.",
+    "legend": "CT: club-trained, AT: association-trained (at least 3 years between ages 15 and 21).",
     "toggleAria": "{{name}}: {{state}}"
   },
   "fixtures": {
@@ -5050,6 +4913,8 @@
     "none": "Nothing is waiting for your decision.",
     "theyGive": "They offer",
     "youAsk": "You ask",
-    "toOffer": "Back to the offer"
+    "toOffer": "Back to the offer",
+    "sellOnDue": "{{share}}% of this fee ({{amount}}) goes to {{club}} as a sell-on share.",
+    "sellOnWaived": "No sell-on share ({{share}}%) is due: {{club}}, who hold it, are buying him back. You keep the whole fee."
   }
 }

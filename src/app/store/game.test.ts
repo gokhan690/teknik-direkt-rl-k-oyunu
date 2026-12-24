@@ -7,6 +7,7 @@ import { DexieSaveStore } from '../../worker/persistence';
 import type { Request, WorkerMessage } from '../../worker/protocol';
 import { EngineClient, type WorkerPort } from '../bridge/engineClient';
 import { createGameStore, queryKey } from './game';
+import { keep, keepScroll, keptScroll, keptStore } from './kept';
 
 let dbCounter = 0;
 
@@ -141,6 +142,30 @@ describe('oyun deposu (arayüz ↔ köprü ↔ motor sunucusu uçtan uca)', () =
     await store.getState().closeGame();
     await store.getState().refreshSlots();
     expect(store.getState().slots.map((s) => s.kind)).toEqual(['auto']);
+  });
+
+  it('ekranların hatırladıkları kariyer boyunca durur; yeni kariyer, kayıt yükleme ve menüye dönüş boşaltır', async () => {
+    const store = setup();
+    const fill = () => {
+      keep('search/text', 'ab');
+      keepScroll('/game/transfers', 300);
+    };
+    const empty = () => Object.keys(keptStore.getState().values).length === 0 && keptScroll('/game/transfers') === 0;
+    fill();
+    await store.getState().newGame('depo', 'Ece', 0);
+    expect(empty()).toBe(true);
+    fill();
+    const slot = (await store.getState().saveGame())!;
+    await store.getState().advance();
+    expect(empty()).toBe(false);
+    // Yüklenemeyen kayıt açık kariyerin süzgecine dokunmaz.
+    expect(await store.getState().loadGame('yok')).toBe(false);
+    expect(empty()).toBe(false);
+    expect(await store.getState().loadGame(slot.id)).toBe(true);
+    expect(empty()).toBe(true);
+    fill();
+    await store.getState().closeGame();
+    expect(empty()).toBe(true);
   });
 
   it('dışa aktar → sil → içe aktar', async () => {

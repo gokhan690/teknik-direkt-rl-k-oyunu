@@ -92,6 +92,8 @@ async function expectNoHorizontalScroll(page: Page): Promise<void> {
 
 /** Görünen bütün düğme ve bağlantılar en az 44×44 px olmalı. */
 async function expectTouchTargets(page: Page, where: string): Promise<void> {
+  // Alt sayfanın açılış animasyonu sürerken ölçülen kutu kayan nokta yuvarlamasıyla 43,9999 px çıkabiliyor (v41-madde ile aynı): önce animasyon biter.
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => null))));
   const small = await page.evaluate(() =>
     [...document.querySelectorAll('button, a, select, input:not([type="file"])')]
       .map((el) => ({ rect: el.getBoundingClientRect(), text: (el.textContent ?? '').trim().slice(0, 30) || el.getAttribute('aria-label') || el.tagName }))
@@ -422,6 +424,8 @@ test('taktik ve transfer: diziliş değişir, serbest oyuncu kadroya katılır',
   // Gerçek kadrolarda yabancı kontenjanı dolu başlayabilir: teklif yerli oyuncuya yapılır.
   await page.getByRole('link', { name: 'Transfer' }).click();
   await page.getByTestId('search-filter').click();
+  // Süzgeç ekrandan çıkınca durur: önceki aramanın "Serbest" ve bütçe ölçütleri temizlenir.
+  await page.getByTestId('filter-clear').click();
   await page.getByTestId('filter-origin').getByRole('radio', { name: 'Yerli' }).click();
   await page.getByRole('button', { name: 'Uygula' }).click();
   await page.getByTestId('player-row').first().click();
@@ -958,7 +962,7 @@ test('ayarlar ve editör: İngilizce, yazı boyutu, renk paleti, rehber; düzenl
   await shot(page, '85-ingilizce-kadro');
 });
 
-test('yalnız kendi ülkem + kıta kupası rakipleri: kıta kupaları kurulur; lig kuralları kaynak durumuyla görünür', async ({ page }) => {
+test('yalnız kendi ülkem + kıta kupası rakipleri: kıta kupaları kurulur; lig kuralları görünür', async ({ page }) => {
   await page.goto('./');
   await page.getByTestId('menu-new').click();
   await page.getByTestId('manager-name').fill('Avrupa');
@@ -983,11 +987,12 @@ test('yalnız kendi ülkem + kıta kupası rakipleri: kıta kupaları kurulur; l
   await page.getByTestId('rules-open').click();
   await expect(page.getByTestId('rules-sheet')).toBeVisible();
   await expect(page.getByTestId('rule-row')).toHaveCount(8);
-  await expect(page.getByTestId('rule-row').nth(0).getByTestId('rule-status')).toHaveText('Kaynaklı');
   await expect(page.getByTestId('rule-row').nth(4)).toContainText('en çok 16 yabancı');
-  await expect(page.getByTestId('rule-row').nth(4).getByTestId('rule-status')).toHaveText('Tahmin');
   await expect(page.getByTestId('rule-notes')).toContainText('en çok 14 oyuncu yazılır');
-  await expect(page.getByTestId('rule-source')).toContainText('Kaynak:');
+  // Kuralın nereden alındığı ve ne kadar kesin olduğu yazılmaz.
+  await expect(page.getByTestId('rule-status')).toHaveCount(0);
+  await expect(page.getByTestId('rule-source')).toHaveCount(0);
+  await expect(page.getByTestId('rules-sheet')).not.toContainText(/kaynak|tahmin/i);
   await expectNoHorizontalScroll(page);
   await shot(page, '91-lig-kurallari');
   await page.getByRole('button', { name: 'Kapat' }).click();

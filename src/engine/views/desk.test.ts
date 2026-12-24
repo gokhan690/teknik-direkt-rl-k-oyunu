@@ -220,7 +220,7 @@ describe('transfer masası: gizli kabul sınırı sızmaz', () => {
     const va = runQuery(a, 'desk', { player: p.id, terms, offer: oa.id })!;
     const vb = runQuery(b, 'desk', { player: p.id, terms, offer: ob.id })!;
     expect(JSON.stringify(va)).toBe(JSON.stringify(vb));
-    expect(Object.keys(va).sort()).toEqual(['ask', 'band', 'blocked', 'budget', 'calendar', 'clause', 'cost', 'notForSale', 'package', 'player', 'reasons', 'value', 'wage']);
+    expect(Object.keys(va).sort()).toEqual(['ask', 'band', 'blocked', 'budget', 'calendar', 'clause', 'cost', 'notForSale', 'package', 'player', 'reasons', 'sellOnTable', 'value', 'wage']);
   });
 });
 

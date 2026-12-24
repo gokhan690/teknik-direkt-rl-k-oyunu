@@ -4,7 +4,7 @@ import { BALANCE } from '../balance';
 import { compareRows } from '../comp/table';
 import { ageOn, fromYmd } from '../core/gameDate';
 import type { GameState, Player } from '../model/state';
-import { bestPosition, naturalPositions, ratingAt } from '../player/rating';
+import { bestPosition, naturalPositions, otherPositions, ratingAt } from '../player/rating';
 import { learnableHabits, retrainable } from '../player/training';
 import { scoutCount } from '../scout/scouting';
 import { hasSquadPlace } from '../transfer/market';
@@ -91,6 +91,8 @@ export interface YouthRow {
   last: string;
   age: number;
   positions: number[];
+  /** Asıl mevkisi dışında oynayabildiği mevkiler (`PlayerRow.also` ile aynı kural). */
+  also: number[];
   ovr: number;
   pot: number;
   focus: number;
@@ -123,6 +125,7 @@ function youthRow(state: GameState, p: Player, nextSeason: number): YouthRow {
     last: p.last,
     age,
     positions: [best, ...naturalPositions(p.pos).filter((x) => x !== best)],
+    also: otherPositions(p.pos, best),
     ovr: toOverall(ratingAt(p.attrs, p.pos, best)),
     pot: toStars(estimatePa(state, state.clubs[state.user.clubId]!, p)),
     focus: p.focus,

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useGame, useQuery } from '../store';
-import { AttrBadge, Chip, ClubBadge, OvrBadge, PosTag, Stars } from '../ui/badges';
+import { useKept } from '../store/kept';
+import { AttrBadge, Chip, ClubBadge, OvrBadge, PosCell, PosTag, Stars } from '../ui/badges';
 import { Button } from '../ui/Button';
 import { Sheet } from '../ui/Sheet';
 import { joinName, ShortName } from '../ui/ShortName';
@@ -16,7 +17,7 @@ export function Youth() {
   const view = useQuery('youth');
   const catalog = useQuery('catalog');
   const cmd = useGame((s) => s.cmd);
-  const [part, setPart] = useState<'players' | 'table'>('players');
+  const [part, setPart] = useKept<'players' | 'table'>('youth/part', 'players');
   const [openId, setOpenId] = useState<number | null>(null);
   if (!view || !catalog) return <Loading />;
   const player = view.players.find((p) => p.id === openId);
@@ -61,7 +62,7 @@ export function Youth() {
                   className="flex min-h-13 w-full items-center gap-2 px-3 py-1.5 text-left active:bg-surface-2"
                   data-testid="youth-row"
                 >
-                  <PosTag pos={catalog.positions[p.positions[0]!]!} line={catalog.posLine[p.positions[0]!]!} />
+                  <PosCell pos={p.positions[0]!} also={p.also} catalog={catalog} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px]">
                       <ShortName first={p.first} last={p.last} />
@@ -100,7 +101,7 @@ export function Youth() {
           <div className="flex flex-col gap-3 pb-2" data-testid="youth-sheet">
             <div className="flex items-center gap-2">
               <span className="flex min-w-0 flex-1 flex-wrap gap-1">
-                {player.positions.slice(0, 4).map((pos) => (
+                {[player.positions[0]!, ...player.also].map((pos) => (
                   <PosTag key={pos} pos={catalog.positions[pos]!} line={catalog.posLine[pos]!} />
                 ))}
               </span>

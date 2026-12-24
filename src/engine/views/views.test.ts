@@ -5,7 +5,9 @@ import { finishUserMatch, startUserMatch, stepUserMatch } from '../sim/userMatch
 import { CUP } from '../comp/cup';
 import { newGame, play, playToFirstMatch, playUntilSeason } from '../testkit';
 import { wageBill } from '../finance/finance';
+import { P, POS_COMPETENT } from '../model/attrs';
 import type { Player } from '../model/state';
+import { bestPosition } from '../player/rating';
 import { userAcquisition } from '../transfer/acquisition';
 import { askedYears } from '../transfer/contract';
 import { makeOffer, toggleShortlist } from '../transfer/offers';
@@ -122,6 +124,48 @@ describe('sorgular', () => {
     expect(runQuery(game, 'search', { text: 'zzzzqq' }).total).toBe(0);
   });
 
+  it('arama: tek tek mevki; çoklu seçim, yalnız asıl mevki ya da oynayabildikleri', () => {
+    const others = game.players.filter((p) => p.clubId !== 8);
+    const best = new Map(others.map((p) => [p.id, bestPosition(p.attrs, p.pos)]));
+    // Beklenen sayı sorgudan bağımsız, oyuncu kayıtlarından sayılır.
+    const count = (ok: (p: Player) => boolean) => others.filter(ok).length;
+    for (let pos = 0; pos < 14; pos++) {
+      const main = runQuery(game, 'search', { positions: [pos], limit: 100 });
+      expect(main.total, `mevki ${pos}`).toBe(count((p) => best.get(p.id) === pos));
+      expect(main.rows.every((r) => r.positions[0] === pos)).toBe(true);
+      const any = runQuery(game, 'search', { positions: [pos], playable: true, limit: 100 });
+      expect(any.total, `mevki ${pos}, oynayabildikleri`).toBe(count((p) => best.get(p.id) === pos || p.pos[pos]! >= POS_COMPETENT));
+      expect(any.rows.every((r) => r.positions[0] === pos || r.also.includes(pos))).toBe(true);
+    }
+    // Sol ve sağ taraf ayrıdır; çoklu seçim birleşimdir, sıra ve öteki süzgeçler değişmez.
+    const left = runQuery(game, 'search', { positions: [P.DL] });
+    const right = runQuery(game, 'search', { positions: [P.DR] });
+    const both = runQuery(game, 'search', { positions: [P.DL, P.DR] });
+    expect(left.total).toBeGreaterThan(0);
+    expect(right.total).toBeGreaterThan(0);
+    expect(both.total).toBe(left.total + right.total);
+    expect(runQuery(game, 'search', { positions: [P.DR, P.DL] })).toEqual(both);
+    const young = runQuery(game, 'search', { positions: [P.DL, P.DR], maxAge: 22, sort: 'age', limit: 100 });
+    expect(young.total).toBe(count((p) => (best.get(p.id) === P.DL || best.get(p.id) === P.DR) && runQuery(game, 'player', { id: p.id }).age <= 22));
+    // Boş liste süzmez; `playable` tek başına etkisizdir.
+    expect(runQuery(game, 'search', { positions: [] }).total).toBe(others.length);
+    expect(runQuery(game, 'search', { playable: true }).total).toBe(others.length);
+  });
+
+  it('satırdaki öteki mevkiler: asıl mevki yinelenmez, yatkınlık sırasında, oyuncu ekranıyla aynı', () => {
+    const { rows } = runQuery(game, 'search', { limit: 100 });
+    expect(rows.some((r) => r.also.length > 0)).toBe(true);
+    for (const r of rows) {
+      const fam = game.players.find((p) => p.id === r.id)!.pos;
+      expect(r.also).not.toContain(r.positions[0]);
+      expect(r.also.every((pos) => fam[pos]! >= POS_COMPETENT)).toBe(true);
+      for (let i = 1; i < r.also.length; i++) expect(fam[r.also[i]!]!).toBeLessThanOrEqual(fam[r.also[i - 1]!]!);
+      // Doğal mevkilerin hepsi görünür.
+      expect(r.positions.slice(1).every((pos) => r.also.includes(pos))).toBe(true);
+    }
+    expect(runQuery(game, 'player', { id: rows[0]!.id }).also).toEqual(rows[0]!.also);
+  });
+
   it('arama: "bütçeme uyanlar" transfer masasıyla aynı maliyeti süzer: satıcının talebi, ücret yükü, satılık olma', () => {
     // V4.1 (B5.3): süzgeç masa ile aynı hesabı kullanır (`userAcquisition`): bonservis satıcının kullanıcıya açılış talebi
     // (serbest oyuncuda yok), ücret açılış sözleşme talebinin görünür tahmininin maaş bütçesine haftalık yükü. Maaş
@@ -177,6 +221,7 @@ describe('sorgular', () => {
     const catalog = runQuery(game, 'catalog');
     expect(catalog.attrs).toHaveLength(54);
     expect(catalog.positions).toHaveLength(14);
+    expect(catalog.posGroup).toHaveLength(14);
     expect(catalog.formations.length).toBeGreaterThanOrEqual(9);
     expect(catalog.roles.length).toBe(21);
     expect(catalog.rolesByPos).toHaveLength(14);

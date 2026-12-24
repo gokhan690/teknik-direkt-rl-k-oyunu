@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { GameState } from '../model/state';
 import { runQuery } from '../sim/queries';
 import { newGame } from '../testkit';
-import { simpleTerms } from '../transfer/offers';
+import { weeklyEquivalent } from '../transfer/contract';
+import { renewContract, simpleTerms } from '../transfer/offers';
 import { squadOf } from '../world/lookup';
 
 const g: GameState = newGame('ucret-gorunum', 0);
@@ -100,5 +101,29 @@ describe('oyuncunun dört ücret niceliği', () => {
     const info = runQuery(g, 'wageInfo', { id: own.id })!;
     expect(info.demand!.renewal).toBe(true);
     expect(info.demand!.previous).toBe(own.contract!.wage);
+  });
+
+  it('talep aralıktır: uçları sözleşme formuyla aynı; üst uçla ilk turda imzalar, alt uç tek başına yetmez', () => {
+    const ids = g.players.filter((p) => p.clubId === club.id && p.contract && p.loan === null).map((p) => p.id).slice(0, 8);
+    expect(ids.length).toBe(8);
+    let lowRefused = 0;
+    for (const id of ids) {
+      const demand = runQuery(g, 'wageInfo', { id })!.demand!;
+      const form = runQuery(g, 'player', { id }).renewal!;
+      expect([demand.weekly, demand.high]).toEqual([form.wageLow, form.demand]);
+      expect(demand.weekly).toBeLessThan(demand.high);
+      for (const low of [false, true]) {
+        const trial = newGame('ucret-gorunum', 0);
+        trial.clubs[club.id]!.fin.wageBudget = 1e9;
+        const p = trial.players.find((x) => x.id === id)!;
+        const terms = { ...demand.ask, steps: [] };
+        if (low) terms.wage = Math.max(1, Math.round(terms.wage + demand.weekly - weeklyEquivalent(p, terms)));
+        const reply = renewContract(trial, id, terms);
+        if (low) lowRefused += reply.accepted ? 0 : 1;
+        else expect(reply.accepted, `oyuncu ${id}`).toBe(true);
+      }
+    }
+    // Alt uç "kabul edeceği en az ücret" diye yazılamaz: o ücretle ilk teklif çoğunlukla reddedilir.
+    expect(lowRefused).toBeGreaterThan(ids.length / 2);
   });
 });

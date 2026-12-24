@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import type { CatalogView, ExpiringRow } from '../../engine';
 import { formatDate, formatMoney } from '../i18n/format';
 import { useGame, useQuery } from '../store';
-import { Chip, OvrBadge, PosTag } from '../ui/badges';
+import { Chip, OvrBadge, PosCell } from '../ui/badges';
 import { Button } from '../ui/Button';
 import { ContractForm } from '../ui/ContractForm';
 import { Sheet } from '../ui/Sheet';
@@ -87,7 +87,6 @@ function Row({ row, catalog, loaned, onRenew, onOption, onRelease }: {
   const navigate = useNavigate();
   const busy = useGame((s) => s.busy);
   const p = row.player;
-  const pos = p.positions[0]!;
   const open = !row.leaving && !loaned;
   const note = row.leaving ? 'leaving' : loaned ? 'loaned' : row.cooldown ? 'cooldown' : null;
   return (
@@ -98,7 +97,7 @@ function Row({ row, catalog, loaned, onRenew, onOption, onRelease }: {
         className="flex min-h-14 w-full items-center gap-2 px-3 pt-2 text-left active:bg-surface-2"
         data-testid="expiring-player"
       >
-        <PosTag pos={catalog.positions[pos]!} line={catalog.posLine[pos]!} />
+        <PosCell pos={p.positions[0]!} also={p.also} catalog={catalog} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15px] font-semibold">{joinName(p.first, p.last)}</span>
           <span className="line-clamp-2 text-[12px] leading-tight text-muted">{t(loaned ? 'expiring.aboutLoaned' : 'expiring.about', { age: p.age, role: t(`squadRole.${row.role}`), rank: row.rank })}</span>

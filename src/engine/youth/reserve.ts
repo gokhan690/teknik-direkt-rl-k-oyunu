@@ -26,6 +26,7 @@ import { bestPosition } from '../player/rating';
 import { P } from '../model/attrs';
 import { valueOf } from '../player/value';
 import { addInboxItem } from '../sim/inbox';
+import { dropClauses, renameInDeals } from '../transfer/deal';
 import { aiPotential } from '../transfer/insight';
 import { detachFromClub, fullName, hasSquadPlace } from '../transfer/market';
 import { addPlayer, removePlayers, squadOf } from '../world/lookup';
@@ -50,7 +51,10 @@ export function reserveWages(club: Club): number {
 /** Rezervden A takıma çıkarır: yeni kimlik (kimlikler `players` içinde artan kalır), sözleşme ve `data.key` korunur. */
 export function promoteReserve(state: GameState, club: Club, player: Player): Player {
   club.reserve = club.reserve.filter((p) => p !== player);
+  // Sonraki satış payı ve maç bonusu oyuncunun eski kimliğine yazılıdır; rezerve inip çıkmak maddeyi düşürmez.
+  const oldId = player.id;
   player.id = state.nextPlayerId++;
+  renameInDeals(state, oldId, player.id);
   player.clubId = club.id;
   player.known = club.id === state.user.clubId ? 100 : player.known;
   addPlayer(state, player);
@@ -75,6 +79,7 @@ export function demoteToReserve(state: GameState, club: Club, player: Player): v
 export function releaseReserve(state: GameState, club: Club, player: Player, kind: 'release' | 'retire' = 'release'): void {
   club.reserve = club.reserve.filter((p) => p !== player);
   state.transfers.history.push({ day: state.today, player: player.id, name: fullName(player), from: club.id, to: null, fee: 0, kind });
+  dropClauses(state, player.id, null);
   if (kind === 'retire') return;
   player.id = state.nextPlayerId++;
   player.clubId = null;

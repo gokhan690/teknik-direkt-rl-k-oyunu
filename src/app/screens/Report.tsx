@@ -12,6 +12,7 @@ import { Loading, SubHeader } from '../ui/SubHeader';
 import { Segment, Tabs } from '../ui/Tabs';
 import { TeamTalk } from '../ui/TeamTalk';
 import { TieNote } from '../ui/TieNote';
+import { useReturnState } from '../ui/useReturn';
 import { PayoffCard } from '../ui/MatchBrief';
 import { ChangeList } from '../ui/PlanParts';
 import { changeLines } from '../ui/planText';
@@ -23,8 +24,8 @@ export function Report() {
   const navigate = useNavigate();
   const report = useQuery('report');
   const catalog = useQuery('catalog');
-  const [tab, setTab] = useState<'summary' | 'stats' | 'diag' | 'ratings'>('summary');
-  const [side, setSide] = useState<number | null>(null);
+  const [tab, setTab] = useReturnState<'summary' | 'stats' | 'diag' | 'ratings'>('report/tab', 'summary');
+  const [side, setSide] = useReturnState<number | null>('report/side', null);
   // Uzun analizler kapalı satırlarda durur; içeriği olmayan satır hiç gösterilmez.
   const [open, setOpen] = useState<'plans' | 'analysis' | 'rotation' | null>(null);
   const toggle = (id: 'plans' | 'analysis' | 'rotation') => setOpen(open === id ? null : id);

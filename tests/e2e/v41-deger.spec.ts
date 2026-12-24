@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-/** V4.1 (W1): oyuncu ekranının sözleşme sekmesinde "değer neden değişti" bloğu ve tahmin etiketi (360×740). */
+/** V4.1 (W1): oyuncu ekranının sözleşme sekmesinde "değer neden değişti" bloğu (360×740); değerin tahmin olduğu yazılmaz. */
 
 /** Yeni oyun: ad + tohum → kulüp seçimi → yalnızca kendi ülkesi → oyun (smoke.spec.ts ile aynı yol). */
 async function startGame(page: Page, name: string, seed: string, club = 4): Promise<void> {
@@ -17,7 +17,7 @@ async function startGame(page: Page, name: string, seed: string, club = 4): Prom
   await expect(page.getByTestId('manager')).toHaveText(name);
 }
 
-test('oyuncu → sözleşme sekmesi: değer, değer açıklaması ve tahmin etiketi görünür; yatay taşma yok', async ({ page }) => {
+test('oyuncu → sözleşme sekmesi: değer ve değer açıklaması görünür, tahmin etiketi yok; yatay taşma yok', async ({ page }) => {
   test.setTimeout(120_000);
   await startGame(page, 'Değer', 'V41-DEGER');
   await page.getByRole('link', { name: 'Kadro' }).click();
@@ -29,6 +29,7 @@ test('oyuncu → sözleşme sekmesi: değer, değer açıklaması ve tahmin etik
   // Yeni oyunda değer sezon başındaki kayıtla aynıdır: dayanak satırı ve "değişmedi" yazar.
   await expect(page.getByTestId('player-value-why-basis')).toBeVisible();
   await expect(why).toContainText('değişmedi');
-  await expect(page.getByTestId('player-value-estimate')).toBeVisible();
+  await expect(page.getByTestId('player-value-estimate')).toHaveCount(0);
+  await expect(why).not.toContainText(/tahmin|kaynak/i);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });

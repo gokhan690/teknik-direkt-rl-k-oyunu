@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { cupName } from '../i18n/cup';
@@ -8,6 +7,7 @@ import { usePrimaryAction } from '../store/ui';
 import { ClubBadge } from '../ui/badges';
 import { TrophyIcon } from '../ui/icons';
 import { Loading, SectionTitle, SubHeader } from '../ui/SubHeader';
+import { useReturnState } from '../ui/useReturn';
 
 /** Sezon özeti: şampiyonlar, yükselen ve düşenler, ödüller. Sezon sonunda yeni sezona buradan geçilir. */
 export function Season() {
@@ -15,7 +15,7 @@ export function Season() {
   const navigate = useNavigate();
   const pending = useGame((s) => s.shell?.pending === 'seasonEnd');
   const cmd = useGame((s) => s.cmd);
-  const [season, setSeason] = useState<number | null>(null);
+  const [season, setSeason] = useReturnState<number | null>('season/year', null);
   const view = useQuery('seasonSummary', season === null ? {} : { season });
 
   usePrimaryAction(

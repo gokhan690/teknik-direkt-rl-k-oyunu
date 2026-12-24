@@ -9,6 +9,7 @@ import { clubTheme } from '../ui/clubTheme';
 import { ContinueBar } from '../ui/ContinueBar';
 import { ClubIcon, HomeIcon, SquadIcon, TransferIcon, TrophyIcon } from '../ui/icons';
 import { TabBar, type TabItem } from '../ui/TabBar';
+import { useScrollMemory } from '../ui/useReturn';
 
 /**
  * Kulübün renkleri oyun açıkken `#root`a yazılır (alt sayfalar da oradadır); oyundan çıkınca ya da kulüp değişince geri alınır.
@@ -54,12 +55,9 @@ export function GameLayout() {
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, [autosave]);
 
-  // Ekran değişince içerik en baştan başlar; aynı ekranın sekmeleri arasında konum korunur.
   const { pathname } = useLocation();
   const mainRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    mainRef.current?.scrollTo(0, 0);
-  }, [pathname]);
+  useScrollMemory(mainRef, shell !== null);
 
   if (!shell) return <Navigate to="/" replace />;
   // Canlı maçta üst başlık gizlenir: yer sahaya ve anlatıma kalır (alt şeritler yerinde durur).

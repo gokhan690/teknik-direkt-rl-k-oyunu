@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ClubRef } from '../../engine';
+import type { CatalogView, ClubRef } from '../../engine';
 
 /** Özellik değerinin (1..20) beş kademeli rengi: sayı + renk birlikte okunur. */
 export function attrTier(value: number): number {
@@ -134,6 +134,28 @@ export function PosTag({ pos, line }: { pos: string; line: number }) {
   return (
     <span className={`inline-flex h-6 w-10 shrink-0 items-center justify-center rounded border text-[11px] font-semibold ${color}`}>
       {t(`pos.${pos}`)}
+    </span>
+  );
+}
+
+/**
+ * Liste satırının mevki sütunu: asıl mevkinin etiketi, altında oynayabildiği öteki mevkilerin kısa adları. Satırı
+ * uzatmaz; ekran okuyucu tam adları okur. Sütun başlığı da aynı genişliktedir (`w-12`).
+ */
+export function PosCell({ pos, also, catalog }: { pos: number; also: readonly number[]; catalog: CatalogView }) {
+  const { t } = useTranslation();
+  const key = (p: number) => catalog.positions[p]!;
+  return (
+    <span className="flex w-12 shrink-0 flex-col items-center gap-0.5" data-testid="pos-cell">
+      <PosTag pos={key(pos)} line={catalog.posLine[pos]!} />
+      {also.length > 0 && (
+        <>
+          <span className="text-center text-[10px] leading-[11px] text-muted" aria-hidden="true" data-testid="pos-also">
+            {also.map((p) => t(`pos.${key(p)}`)).join(' ')}
+          </span>
+          <span className="sr-only">{t('posFilter.also', { list: also.map((p) => t(`posName.${key(p)}`)).join(', ') })}</span>
+        </>
+      )}
     </span>
   );
 }

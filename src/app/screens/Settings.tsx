@@ -9,11 +9,16 @@ import { ListCard, ListRow } from '../ui/ListRow';
 import { Screen } from '../ui/Screen';
 import { Segment } from '../ui/Tabs';
 
+/** Ansiklopedi içeriğinin lisansı atıf ister: uygulamada kaynak ve lisans yalnız bu sayfada yazar. Bağlantılar arayüz dilindedir. */
+const licenceUrl = (lang: string) => `https://creativecommons.org/licenses/by-sa/4.0/deed.${lang}`;
+const wikiUrl = (lang: string) => `https://${lang}.wikipedia.org/`;
+
 type Persistence = 'on' | 'off' | 'unknown';
 
 export function Settings() {
   const { t, i18n } = useTranslation();
   const prefs = usePrefs((p) => p);
+  const webLang = i18n.language.startsWith('en') ? 'en' : 'tr';
   const [persistence, setPersistence] = useState<Persistence>('unknown');
   const [used, setUsed] = useState<number | null>(null);
 
@@ -112,6 +117,20 @@ export function Settings() {
           <div className="rounded-xl border border-line bg-surface p-3 text-sm">
             <p>{t('settings.aboutText')}</p>
             <p className="mt-1 text-muted">{t('app.versionBuild', { version: __APP_VERSION__, build: __APP_BUILD__ })}</p>
+          </div>
+        </section>
+
+        <section data-testid="settings-data">
+          <h2 className="mb-2 text-sm font-semibold text-muted">{t('settings.data.title')}</h2>
+          <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-3 text-sm">
+            <p>{t('settings.data.text')}</p>
+            <p className="text-muted">{t('settings.data.licence')}</p>
+            <a className="flex min-h-11 items-center underline" href={licenceUrl(webLang)} target="_blank" rel="noreferrer" data-testid="settings-licence-link">
+              {t('settings.data.link')}
+            </a>
+            <a className="flex min-h-11 items-center underline" href={wikiUrl(webLang)} target="_blank" rel="noreferrer" data-testid="settings-wiki-link">
+              {t('settings.data.wiki')}
+            </a>
           </div>
         </section>
       </div>
