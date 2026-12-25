@@ -14,7 +14,7 @@ import { clamp } from '../core/detMath';
 import { ageOn, daysInMonth, fromYmd, type Day } from '../core/gameDate';
 import { deriveRng, type Rng } from '../core/rng';
 import { PACK_POSITIONS, type PackLine, type PackSquadPlayer } from '../datapack/schema';
-import type { LayerBirth } from '../datapack/localCalibration';
+import type { LayerBirth, LayerBody } from '../datapack/localCalibration';
 import { A, ATTR_COUNT, ATTR_KEYS, ATTR_MAX, ATTR_MIN, P, POS_NATURAL } from '../model/attrs';
 import type { Player } from '../model/state';
 import { assemblePlayer, fitToTarget, generateAttrs, generateHidden, generatePositions, heightRange, leftFootChance, rollWeight } from '../player/generate';
@@ -27,16 +27,20 @@ import { posGroup, pulledValue, refSeasonFor, statEvidence } from '../datapack/s
 import { onlyCountLines, packSeasons } from '../datapack/seasonStats';
 import { priorRecordOf } from '../player/priorRecord';
 import { citedAttrs, packCited } from '../datapack/citedTraits';
+import { leagueApps } from './regulars';
 
 /**
  * Adlı oyuncuların tahminî alanlarının üretim sürümü. Tahmin yöntemi değiştiğinde artırılır.
  * 2 (V3): 54 özellik (şema 18), alışkanlık ve kilo tahmini.
+ * 3: özellik profili (`NamedShape`): yönlerin uzantısı, yaş profili, küçük rastgele sapma. Akışların kökü 2'de kalır: mevki, sözleşme,
+ *    gizli özellikler ve gelişim profili değişmez, yalnız özellik dağılımı değişir.
  */
-export const PACK_GEN = 2;
+export const PACK_GEN = 3;
+const STREAM_GEN = 2;
 
 /** Tahmin akışlarının kökü: kariyer tohumu yerine kullanılır. */
 export function packSeed(): string {
-  return `paket:${PACK_GEN}`;
+  return `paket:${STREAM_GEN}`;
 }
 
 /** Oyuncunun bir alan grubu için kalıcı akışı (her grup ayrı akış: birine veri gelmesi ötekileri kaydırmaz). */
@@ -52,6 +56,28 @@ const TRAIT_ATTRS: Readonly<Record<string, readonly number[]>> = {
   strength: [A.strength], positioning: [A.positioning], aggression: [A.aggression], reflexes: [A.reflexes],
   handling: [A.handling], oneonones: [A.oneOnOnes], aerial: [A.aerial], distribution: [A.distribution],
 };
+
+/**
+ * Güçlü ya da zayıf bir özelliğin doğal uzantıları (yarım etki, `NamedShape.softPlus/softMinus`). Asıl özellikten türer, yani hem listedeki
+ * sözcükler hem kaynakta yazılı yönler için aynıdır. Yeni özellik iddiası değil, tutarlılık: iyi top kapan kayarak da kapar.
+ */
+const EXTENSIONS: Readonly<Partial<Record<number, readonly number[]>>> = {
+  [A.finishing]: [A.shotPower, A.penalties, A.offTheBall], [A.longShots]: [A.shotPower], [A.passing]: [A.longPassing, A.throughBalls, A.vision],
+  [A.crossing]: [A.corners], [A.dribbling]: [A.ballControl, A.flair, A.technique, A.balance], [A.firstTouch]: [A.ballControl, A.technique],
+  [A.technique]: [A.ballControl, A.firstTouch], [A.tackling]: [A.slidingTackle, A.anticipation], [A.marking]: [A.concentration],
+  [A.heading]: [A.jumping], [A.setPieces]: [A.corners, A.penalties], [A.vision]: [A.throughBalls, A.longPassing],
+  [A.workRate]: [A.teamwork, A.determination], [A.stamina]: [A.naturalFitness], [A.strength]: [A.physicality, A.balance],
+  [A.positioning]: [A.anticipation, A.concentration, A.discipline], [A.aggression]: [A.bravery, A.physicality],
+  [A.reflexes]: [A.penaltySaving], [A.oneOnOnes]: [A.rushingOut], [A.aerial]: [A.commandCrosses], [A.handling]: [A.commandCrosses],
+  [A.pace]: [A.acceleration], [A.acceleration]: [A.pace], [A.distribution]: [A.footwork], [A.gkPositioning]: [A.positioning],
+};
+
+/** `list` özelliklerinin uzantıları; asıl listelerdeki (iki yön) özellikler alınmaz. */
+function extensions(list: readonly number[], hints: { plus: readonly number[]; minus: readonly number[] }): number[] {
+  const out: number[] = [];
+  for (const a of list) for (const b of EXTENSIONS[a] ?? []) if (!hints.plus.includes(b) && !hints.minus.includes(b) && !out.includes(b)) out.push(b);
+  return out;
+}
 
 export function traitAttrs(words: readonly string[] | undefined): number[] {
   const out: number[] = [];
@@ -89,25 +115,54 @@ const LINE_POSITIONS: Readonly<Record<PackLine, readonly number[]>> = {
   F: [P.ST, P.ST, P.ST, P.AML, P.AMR, P.AMC],
 };
 
-/** Adlı oyuncunun asıl mevkisi: pakette verilmişse o, verilmemişse hattından kalıcı bir seçim. Kulübe bağlı değildir. */
-export function namedPosition(entry: PackSquadPlayer, key: string): number {
+/** Katmandaki mevki kaydı oyuncuya uygulanabilir mi: kaleci ile saha oyuncusu birbirine çevrilmez. */
+function placeFits(entry: PackSquadPlayer, place: readonly number[] | undefined): place is readonly number[] {
+  return place !== undefined && (entry.pos === 'G') === (place[0] === P.GK);
+}
+
+/**
+ * Adlı oyuncunun asıl mevkisi: yerel katmanda kaydı varsa o (`place`, `LocalCalibration.places`), yoksa pakette verilen, o da yoksa hattından
+ * kalıcı bir seçim. Kulübe bağlı değildir.
+ */
+export function namedPosition(entry: PackSquadPlayer, key: string, place?: readonly number[]): number {
+  if (placeFits(entry, place)) return place[0]!;
   if (entry.p !== undefined) return PACK_POSITIONS.indexOf(entry.p);
   return stream(key, 'asil-mevki').pick(LINE_POSITIONS[entry.pos]);
 }
 
 /**
- * Adlı oyuncunun doğum günü. Yıl paketten gelir (yoksa başlangıç yılına göre bir kez üretilir); ay ve gün pakette
- * yoksa yıl içinde kalıcı bir gün seçilir (tahmin). Yaş her zaman bu tarihten ve bugünden hesaplanır.
- * `layer`: yerel katmandaki doğum tarihi; yalnız pakette doğum yılı olmayan oyuncuda kullanılır.
+ * Adlı oyuncunun doğum günü. Yıl paketten gelir (yoksa başlangıç yılına göre bir kez üretilir); ay ve gün pakette yoksa yıl içinde
+ * kalıcı bir gün seçilir (tahmin). Yaş her zaman bu tarihten ve bugünden hesaplanır.
+ * `layer`: yerel katmandaki doğum tarihi; pakette TAM tarih yoksa kullanılır (pakette yalnız yıl varsa yılın da yerine geçer). Sonradan
+ * doğrulanan tarih (`LayerBirth.late`) paketteki tam tarihin de yerine geçer. null: güncel kadro katmanı var ama oyuncunun tarihi bilinmiyor
+ * (`BALANCE.world.guessAge`); verilmezse paketin ilk tahmini (`firstGuessAge`).
  */
-export function namedBirth(entry: PackSquadPlayer, key: string, startYear: number, layer?: LayerBirth): Day {
+export function namedBirth(entry: PackSquadPlayer, key: string, startYear: number, layer?: LayerBirth | null): Day {
+  const known = layer?.late === true || entry.born === undefined || entry.bd === undefined ? layer : undefined;
+  return birthDay(key, startYear, known?.born ?? entry.born, known?.bd ?? entry.bd, layer === undefined ? BALANCE.world.firstGuessAge : BALANCE.world.guessAge);
+}
+
+/**
+ * Potansiyelin hesaplandığı doğum günü. Sonradan bulunan tarih (`LayerBirth.late`) ve yaş tahmininin değişmesi yalnız yaşı düzeltir:
+ * oyuncunun potansiyeli, yaşı öğrenildi diye kendiliğinden yükselmez ya da düşmez (`BALANCE.world.firstGuessAge`).
+ */
+function potentialBirth(entry: PackSquadPlayer, key: string, startYear: number, layer?: LayerBirth | null): Day {
+  const known = entry.born === undefined ? firstBirth(layer) : undefined;
+  return birthDay(key, startYear, known?.born ?? entry.born, known?.bd ?? entry.bd, BALANCE.world.firstGuessAge);
+}
+
+/** Katmanın potansiyel için geçerli (ilk) doğum tarihi; yalnız sonradan bulunmuşsa yok. */
+function firstBirth(layer: LayerBirth | null | undefined): { born: number; bd: string } | undefined {
+  return (layer?.late === true ? layer.first : layer) ?? undefined;
+}
+
+/** Yılı `guess` dağılımından, günü yıl içinden seçer; bilinen yıl ve gün seçimin yerine geçer. Seçim oyuncunun kendi akışındandır. */
+function birthDay(key: string, startYear: number, born: number | undefined, bd: string | undefined, guess: { mean: number; sd: number; min: number; max: number }): Day {
   const rng = stream(key, 'dogum');
   const month = rng.int(1, 12);
   const dom = rng.int(1, 28);
-  const guessAge = clamp(Math.round(rng.normal(26, 4)), 17, 36);
-  const known = entry.born === undefined ? layer : undefined;
-  const year = clamp(entry.born ?? known?.born ?? startYear - guessAge, startYear - 45, startYear - 15);
-  const bd = known?.bd ?? entry.bd;
+  const guessAge = clamp(Math.round(rng.normal(guess.mean, guess.sd)), guess.min, guess.max);
+  const year = clamp(born ?? startYear - guessAge, startYear - 45, startYear - 15);
   if (bd !== undefined) {
     const m = Number(bd.slice(0, 2));
     // 29 Şubat: yıl sınıra çekildiyse ve artık değilse 28 Şubat.
@@ -127,8 +182,12 @@ export interface NamedSpec {
    * Güç verilmişse kullanılmaz.
    */
   levelCa: number;
-  /** Yerel katmandaki doğum tarihi (varsa; `namedBirth`). */
-  birth?: LayerBirth | undefined;
+  /** Yerel katmandaki doğum tarihi; null ve verilmemiş hâli `namedBirth`te. */
+  birth?: LayerBirth | null | undefined;
+  /** Yerel katmandaki mevkiler (varsa): asıl mevki ve yan mevkiler; paketteki `p` ve `alt` yerine geçer. */
+  place?: readonly number[] | undefined;
+  /** Yerel katmandaki ayak ve boy (varsa): ayak paketteki bilginin yerine geçer, boy yalnız pakette yoksa kullanılır. */
+  body?: LayerBody | undefined;
   /** Gücü kişisel kanıta dayanmayan oyuncunun (`clubRoleEstimate` ya da `idleEstimate`) başlangıç yeteneğinin tavanı; verilmezse tavan yok. */
   capCa?: number | undefined;
 }
@@ -136,17 +195,6 @@ export interface NamedSpec {
 /** Yalnız kulüp ve rol dayanaklı güç tahmini: oyuncunun kendisine ait hiçbir kanıt (yaş, maç, milli takım) yoktur. */
 export function clubRoleEstimate(entry: PackSquadPlayer): boolean {
   return entry.est !== undefined && entry.est.by.length > 0 && entry.est.by.every((b) => b === 'club' || b === 'role');
-}
-
-/** `season` sezonunun lig maçı toplamı; satırı ya da maç sayısı olmayan sezon null'dır (bilinmiyor, "oynamadı" değil). */
-function leagueApps(entry: PackSquadPlayer, season: number): number | null {
-  let sum: number | null = null;
-  for (const row of packSeasons(entry)) {
-    if (row.season !== season || !/^lig\d*$/.test(row.comp)) continue;
-    if (row.m.apps === undefined) return null;
-    sum = (sum ?? 0) + row.m.apps;
-  }
-  return sum;
 }
 
 /**
@@ -189,7 +237,8 @@ export function packStartCa(entry: PackSquadPlayer, ovr: number, age: number, st
 /** Paket kaydından oyuncu üretir. Aynı kayıt + aynı kimlik + aynı başlangıç günü = aynı oyuncu (id dışında). */
 export function createNamedPlayer(entry: PackSquadPlayer, key: string, spec: NamedSpec): NamedPlayer {
   const W = BALANCE.world;
-  const pos = namedPosition(entry, key);
+  const pos = namedPosition(entry, key, spec.place);
+  const alts = placeFits(entry, spec.place) ? spec.place.slice(1) : (entry.alt ?? []).map((c) => PACK_POSITIONS.indexOf(c)).filter((q) => q >= 0);
   const birth = namedBirth(entry, key, spec.startYear, spec.birth);
   const age = ageOn(birth, spec.today);
 
@@ -198,29 +247,30 @@ export function createNamedPlayer(entry: PackSquadPlayer, key: string, spec: Nam
   const youngGrowth = level.range(1.5, 6);
   const extraGrowth = level.range(0, 8);
   const lateGrowth = level.range(0, 5);
-  let target: number;
-  let growth: number;
-  // Potansiyel tavandan ÖNCEKİ düzeyden gelir: tavan yalnız başlangıç gücünü indirir, PA'ya dokunmaz.
-  let start: number | undefined;
-  if (entry.ovr !== undefined) {
-    // Paket gücü ortak ölçekle doğrudan yeteneğe çevrilir: lig ve kulüp dönüşüme girmez.
-    const made = packStartCa(entry, entry.ovr, age, spec.startYear, entry.born !== undefined || spec.birth !== undefined, spec.capCa);
-    target = made.level;
-    start = made.start;
-    growth = entry.pot !== undefined ? Math.max(0, Math.round(ovrToCa(entry.pot)) - target) : age <= 23 ? (24 - age) * youngGrowth + extraGrowth : age <= 26 ? lateGrowth : 0;
-  } else {
+  /** `at` yaşındaki oyuncunun başlangıç gücü ve potansiyeli. Potansiyel tavandan ÖNCEKİ düzeyden gelir: tavan yalnız gücü indirir. */
+  const planAt = (at: number, birthKnown: boolean): { start: number; pa: number } => {
+    const growth = at <= 23 ? (24 - at) * youngGrowth + extraGrowth : at <= 26 ? lateGrowth : 0;
+    if (entry.ovr !== undefined) {
+      // Paket gücü ortak ölçekle doğrudan yeteneğe çevrilir: lig ve kulüp dönüşüme girmez.
+      const made = packStartCa(entry, entry.ovr, at, spec.startYear, birthKnown, spec.capCa);
+      return { start: made.start, pa: made.level + (entry.pot !== undefined ? Math.max(0, Math.round(ovrToCa(entry.pot)) - made.level) : growth) };
+    }
     const peak = spec.levelCa + levelNoise;
-    target = Math.round(age >= 32 ? peak - (age - 31) * 1.5 : age <= 20 ? peak - (21 - age) * 1.5 : peak);
-    growth = age <= 23 ? (24 - age) * youngGrowth + extraGrowth : age <= 26 ? lateGrowth : 0;
-  }
-  target = clamp(target, 15, 195);
-  const pa = target + growth;
-  if (start !== undefined) target = start;
+    const level = clamp(Math.round(at >= 32 ? peak - (at - 31) * 1.5 : at <= 20 ? peak - (21 - at) * 1.5 : peak), 15, 195);
+    return { start: level, pa: level + growth };
+  };
+  const target = planAt(age, entry.born !== undefined || !!spec.birth).start;
+  const paAge = ageOn(potentialBirth(entry, key, spec.startYear, spec.birth), spec.today);
+  const pa = Math.max(target, planAt(paAge, entry.born !== undefined || firstBirth(spec.birth) !== undefined).pa);
 
   const hidden = generateHidden(stream(key, 'gizli'));
 
   const hints = hintAttrs(entry);
-  const attrs = generateAttrs(stream(key, 'ozellik'), pos, target, hints.plus, hints.minus);
+  // Bir uzantı iki yönden birden geliyorsa (ör. güçlü pas, zayıf görüş) hiçbiri işlemez.
+  const up = extensions(hints.plus, hints);
+  const down = extensions(hints.minus, hints);
+  const shape = { softPlus: up.filter((a) => !down.includes(a)), softMinus: down.filter((a) => !up.includes(a)), age, also: alts };
+  const attrs = generateAttrs(stream(key, 'ozellik'), pos, target, hints.plus, hints.minus, shape);
   // Pakette ölçülmüş özellik aynen alınır; genel hedef yalnızca ölçülmemiş (tahminî) özelliklerle tutturulur.
   // İstatistikten çıkan değer profil tahminini güveni kadar çeker; yeterli dakikası olan ölçüm sayılır.
   let locked: boolean[] | null = null;
@@ -253,10 +303,7 @@ export function createNamedPlayer(entry: PackSquadPlayer, key: string, spec: Nam
     }
   }
   const posFam = generatePositions(stream(key, 'mevki'), pos, hidden[7]!);
-  for (const code of entry.alt ?? []) {
-    const alt = PACK_POSITIONS.indexOf(code);
-    if (alt >= 0 && alt !== pos) posFam[alt] = Math.max(posFam[alt]!, POS_NATURAL);
-  }
+  for (const alt of alts) if (alt !== pos) posFam[alt] = Math.max(posFam[alt]!, POS_NATURAL);
   fitToTarget(attrs, posFam, target, locked);
 
   const body = stream(key, 'beden');
@@ -264,10 +311,11 @@ export function createNamedPlayer(entry: PackSquadPlayer, key: string, spec: Nam
   const [hMin, hMax] = heightRange(pos);
   const rolledHeight = body.int(hMin, hMax);
   const leftChance = leftFootChance(pos);
-  const foot: 0 | 1 | 2 = entry.foot !== undefined ? (entry.foot === 'L' ? 1 : entry.foot === 'B' ? 2 : 0) : footRoll < 0.07 ? 2 : footRoll < 0.07 + leftChance ? 1 : 0;
+  const packFoot: 0 | 1 | 2 | undefined = entry.foot === undefined ? undefined : entry.foot === 'L' ? 1 : entry.foot === 'B' ? 2 : 0;
+  const foot: 0 | 1 | 2 = spec.body?.foot ?? packFoot ?? (footRoll < 0.07 ? 2 : footRoll < 0.07 + leftChance ? 1 : 0);
 
   const player = assemblePlayer({
-    id: spec.id, first: entry.first, last: entry.last, nation: spec.nation, birth, foot, height: entry.h ?? rolledHeight, weight: 0,
+    id: spec.id, first: entry.first, last: entry.last, nation: spec.nation, birth, foot, height: entry.h ?? spec.body?.height ?? rolledHeight, weight: 0,
     attrs, pos: posFam, hidden, pa, today: spec.today,
   });
 

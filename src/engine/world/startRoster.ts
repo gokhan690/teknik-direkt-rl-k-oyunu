@@ -4,12 +4,14 @@
  * - eski kulübü paketteyse orada başlar (kadro planını aşan adlı oyuncuları dünya üretimi `worldRoster` ile keser),
  * - serbest geldiyse kendi ülkesinin serbest oyuncularına girer,
  * - eski kulübü pakette değilse (yurt dışındaki yüklenmemiş bir kulüp) başlangıç dünyasında yer almaz.
- * Başlangıçta yürüyen kiralık (`loan`, açıklandığı gün başlangıçtan önce ve bitişi sonra) sahibi kulübe bağlanır.
+ * Başlangıçta yürüyen kiralık (`loan`, açıklandığı gün başlangıçtan önce ve bitişi sonra) sahibi kulübe bağlanır. Güncel kadro kipinde kadro
+ * kaynağın okunduğu günün kadrosudur: paketteki kulübünde başlayan oyuncunun sözleşme ve kiralık kaydı da o güne kadar geçerlidir (`recordDay`).
  */
 
 import { fromYmd, toYmd } from '../core/gameDate';
 import { packJoin, packSquadTeams, type DataPack, type PackLoan, type PackSquadPlayer } from '../datapack/schema';
-import type { LocalCalibration } from '../datapack/localCalibration';
+import { playerKey, type LocalCalibration } from '../datapack/localCalibration';
+import type { NamedPlayer } from './packPlayer';
 import type { Day } from '../core/gameDate';
 import { EXTERNAL_OWNER, type Club, type Player } from '../model/state';
 import { roundMoney } from '../player/value';
@@ -54,6 +56,16 @@ export interface StartRoster {
   youth: Map<string, PackSquadPlayer[]>;
   /** Yerel kalibrasyon katmanı (yalnız yeni oyun kurulurken; `datapack/localCalibration.ts`). Yoksa dünya üretimi değişmez. */
   calibration?: LocalCalibration;
+  /**
+   * Kadro günü bilinen güncel kipte (`LocalCalibration.asOf`): o gün, paketteki kulübünde başlayan oyuncular ve kulüp anahtarı → paket kulübünün
+   * adı (`localRoster.ts` doldurur). Yoksa kayıtlar başlangıç gününe göre okunur.
+   */
+  current?: { asOf: string; home: ReadonlySet<PackSquadPlayer>; clubs: ReadonlyMap<string, string> };
+  /**
+   * Güncel kadro kipinde kadro kesiminden önce üretilmiş adlı oyuncular (`worldgen.ts worldRoster`): kesim ve kadro sırası paket gücüne göre değil,
+   * katmanla düzeltilmiş son güce göredir. Dünya üretimi aynı nesneyi kullanır (iki kez üretilmez); `market` üretildiği pazar düzeyidir.
+   */
+  made?: Map<PackSquadPlayer, { named: NamedPlayer; market: number }>;
 }
 
 export function isoDay(day: Day): string {
@@ -106,6 +118,28 @@ export function startRoster(pack: DataPack, startDay: Day): StartRoster {
 /** Başlangıçta yürüyen kiralığın kaydı (oyuncu kiralayan kulüpte üretildikten sonra çağrılır). */
 export function startLoanActive(loan: PackLoan | undefined, asOf: string, today: Day): boolean {
   return loan !== undefined && loan.date <= asOf && fromYmd(loan.until, 6, 30) > today;
+}
+
+/**
+ * Oyuncunun paketteki sözleşme ve kiralık kaydının hangi güne kadar açıklanmışsa sayılacağı. Kadro günü bilinen güncel kipte o gün; oyuncu orada
+ * paketteki kulübünden başka kulüpteyse kayıt o kulübe ait değildir (boş metin: hiçbir kayıt sayılmaz). Öteki kiplerde kariyerin ilk günü.
+ */
+export function recordDay(roster: StartRoster, entry: PackSquadPlayer): string {
+  if (!roster.current) return roster.asOf;
+  return roster.current.home.has(entry) ? roster.current.asOf : '';
+}
+
+/**
+ * Oyuncunun kariyer başında yürüyen kiralığı (`packId`: paket kimliği); yoksa null. Paketin geçerli kaydı (`recordDay`) önce gelir, çünkü bedelini ve
+ * satın alma opsiyonunu da taşır; sahibi yazmıyorsa katmandaki sahip eklenir. Paket kaydı yoksa katmanın kiralığı (`LocalCalibration.loans`) geçerlidir.
+ */
+export function startLoanOf(roster: StartRoster, entry: PackSquadPlayer, packId: string, today: Day): PackLoan | null {
+  const own = startLoanActive(entry.loan, recordDay(roster, entry), today) ? entry.loan! : null;
+  const layer = roster.current ? roster.calibration?.loans?.get(playerKey(packId)) : undefined;
+  if (layer === undefined || fromYmd(layer.until, 6, 30) <= today) return own;
+  const owner = layer.owner === null ? undefined : roster.current!.clubs.get(layer.owner);
+  if (own) return own.owner === undefined && owner !== undefined ? { ...own, owner } : own;
+  return { until: layer.until, ...(owner === undefined ? {} : { owner }), src: 'kadro', date: roster.current!.asOf };
 }
 
 /**

@@ -19,7 +19,7 @@ import { pick, runPairs, SEEDS, verdict, type Arm, type PairStat, type Verdict }
 
 const OUT = process.env.SENARYO_RAPOR;
 const PER_SEED = Number(process.env.SENARYO_MAC ?? (OUT ? 200 : 30));
-const PER_SEED_GK = Number(process.env.SENARYO_MAC ?? (OUT ? 200 : 60));
+const PER_SEED_GK = Number(process.env.SENARYO_MAC ?? (OUT ? 200 : 240)); // 24 Aralık: 60 → 240 (tohumlar ve ölçüt aynı): 60'ta sınırda kalıyordu (−0,027 ± 0,028)
 /**
  * Aşırtma satırı tohum başına eşli maç: olağan koşuda da tam denetimin örneklemi (400; üç tohumda 1200 çift, sessiz
  * makinede ~7 sn). Aşırtma seyrek olaydır (maç başına ~0,25–0,5): 120 maçlık olağan örneklemde birincil ölçü bile sınırdaydı.

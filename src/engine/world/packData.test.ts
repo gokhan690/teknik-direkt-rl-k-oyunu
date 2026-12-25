@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PACK } from '../datapack/defaultPack';
 import {
-  isVerifiedSource, packCoverage, packDataInfo, packKeys, packRules, validatePack, type DataPack, type PackSquadPlayer, type PackTeam,
+  isVerifiedSource, packCoverage, packDataInfo, packJoin, packKeys, packRules, validatePack, type DataPack, type PackSquadPlayer, type PackTeam,
 } from '../datapack/schema';
 import { EngineError } from '../model/errors';
 import type { GameState, Player } from '../model/state';
 import { stateProblems } from '../model/integrity';
 import { deserializeGame, serializeGame } from '../save/save';
-import { createGame } from '../sim/newGame';
+import { createGame, START_YEAR } from '../sim/newGame';
 import { runQuery } from '../sim/queries';
 import { play, stripSourced } from '../testkit';
 import { toYmd } from '../core/gameDate';
@@ -59,7 +59,7 @@ function sourced(): { pack: Raw; a: PackSquadPlayer; b: PackSquadPlayer } {
 
 describe('veri paketi: sürüm, kaynak ve kimlik', () => {
   it('yerleşik paket sürümlü ve tarihlidir; doğrulanmış alanlar yalnız kaynağa bağlanan Süper Lig oyuncularındadır', () => {
-    expect(packDataInfo(DEFAULT_PACK)).toEqual({ version: '2026.12.6', date: '2026-12-13' });
+    expect(packDataInfo(DEFAULT_PACK)).toEqual({ version: '2026.12.8', date: '2026-12-25' });
     const cover = packCoverage(DEFAULT_PACK);
     expect(cover.players).toBeGreaterThan(5000);
     // 2026.12: 74 oyuncu kulüp sitesine bağlı, 61 kulübü doğrulanmış, 31 KAP sözleşmesi. 2026.12.1: federasyon kişi
@@ -68,6 +68,8 @@ describe('veri paketi: sürüm, kaynak ve kimlik', () => {
     // KAP'tan 20 sözleşme. 2026.12.4: yalnız kulüp + rol dayanaklı 1189 güç tahmini kulübün paket düzeyine bağlandı
     // (doğrulanmış alan değişmedi). 2026.12.5: kaynaklı oyuncunun kaynaksız ikizi olan 54 kayıt çıkarıldı.
     // 2026.12.6: federasyon kaydından 215 doğum tarihi eklendi (kimlikler aynı). Sayılar veri girişiyle artar, azalmaz.
+    // 2026.12.7: iki kez yazılmış 11 kayıt ile hiçbir kaynağı olmayan bir kayıt çıkarıldı, kadro listelerinden 54 oyuncu eklendi.
+    // 2026.12.8: federasyon, lig yönetimi ve kulüp kadro listelerinden oyunda olmayan oyuncular eklendi.
     const at = (field: string) => ['name', 'born', 'nat', 'pos', 'height', 'weight', 'foot', 'club'].indexOf(field);
     expect(cover.verified[at('pos')]).toBe(74);
     expect(cover.verified[at('club')]).toBeGreaterThanOrEqual(520);
@@ -126,6 +128,17 @@ describe('veri paketi: sürüm, kaynak ve kimlik', () => {
     expect(pathOf(dup)).not.toBe('');
   });
 
+  it('kiralık, oyuncunun kulübe geldiği günden önce başlamaz (yoksa oyuncu güncel kadroda eski kulübünde kalır)', () => {
+    let known = 0;
+    for (const [entry, key] of packKeys(DEFAULT_PACK)) {
+      const day = entry.loan ? packJoin(entry, START_YEAR).date : null;
+      if (day === null) continue;
+      known++;
+      expect(entry.loan!.date >= day, key).toBe(true);
+    }
+    expect(known).toBeGreaterThan(100);
+  });
+
   it('kapsam: doğrulanmış ve yalnızca kaynak gösterilmiş kayıtlar ayrı sayılır', () => {
     const cover = packCoverage(sourced().pack);
     const at = (field: string) => ['name', 'born', 'nat', 'pos', 'height', 'weight', 'foot', 'club'].indexOf(field);
@@ -154,7 +167,7 @@ describe('veri paketi: kariyere uygulanışı', () => {
     expect(g.players.some((x) => x.data === null)).toBe(true);
     expect(stateProblems(g)).toEqual([]);
     const info = runQuery(g, 'dataInfo', {});
-    expect(info.version).toBe('2026.12.6');
+    expect(info.version).toBe('2026.12.8');
     expect(info.packPlayers + info.generated).toBe(g.players.length + g.clubs.reduce((n, c) => n + c.reserve.length, 0));
     expect(info.verifiedPct).toBeGreaterThan(0);
   });
@@ -181,6 +194,28 @@ describe('veri paketi: kariyere uygulanışı', () => {
     // Kaynaksız oyuncuda (üretilen) künye yoktur.
     const generated = g6.players.find((x) => x.data === null)!;
     expect(runQuery(g6, 'player', { id: generated.id }).data).toBeNull();
+  });
+
+  it('kariyer tablosu: kariyerin ilk sezonunda başlayan satırın maç ve gol sayısı verilmez (o sezon oyunda oynanır), eskiler aynen durur', () => {
+    const g = start(undefined);
+    const keys = packKeys(DEFAULT_PACK);
+    let bu = 0;
+    let eski = 0;
+    for (const entry of DEFAULT_PACK.nations[0]!.leagues.flatMap((l) => l.teams ?? []).flatMap((t) => t.players)) {
+      if (!entry.car?.some((c) => c.y >= START_YEAR && c.a !== undefined)) continue;
+      const p = g.players.find((x) => x.data?.key === keys.get(entry));
+      const career = p && runQuery(g, 'player', { id: p.id }).data?.bio?.career;
+      if (!career) continue;
+      expect(career).toHaveLength(entry.car.length);
+      entry.car.forEach((c, i) => {
+        const ilk = c.y >= START_YEAR;
+        expect(career[i]).toMatchObject({ from: c.y, loan: c.l === 1, apps: ilk ? null : c.a ?? null, goals: ilk ? null : c.g ?? null });
+        if (ilk) bu++;
+        else eski++;
+      });
+    }
+    expect(bu).toBeGreaterThan(20);
+    expect(eski).toBeGreaterThan(50);
   });
 
   it('doğrulanmış açıklama sözleşmeye işlenir; doğrulanmayan yalnızca tahmin olarak görünür', () => {

@@ -10,6 +10,7 @@ import { roundMoney } from './player/value';
 import { advance, type StopReason } from './sim/advance';
 import { createGame } from './sim/newGame';
 import { acknowledgeSeasonEnd, finishUserMatch } from './sim/userMatch';
+import { applyCeilings } from './transfer/economy';
 
 export function newGame(seed = 'test', clubId = 0): GameState {
   return createGame({ seed, managerName: 'Test Menajer', clubId });
@@ -26,6 +27,8 @@ export function newDebtFreeGame(seed = 'test', clubId = 0): GameState {
     club.fin.longDebt = 0;
     club.fin.transferBudget = roundMoney(expectedIncome(state, club) * BALANCE.finance.transferBudgetShare);
   }
+  // Oyun kurulurken YZ kulüplerine uygulanan kimlik tavanı, borcun daralttığı bütçe geri verilince yeniden uygulanır.
+  applyCeilings(state);
   return state;
 }
 

@@ -32,7 +32,8 @@ const S = BALANCE.sim;
 
 /** Maçın bir oyuncudaki izi. `clock`: maç hazırlığı kazancında sayılan dakika, `mins`: istatistik dakikası (ağır maç eşiği). */
 function applyLoad(state: GameState, p: Player, cond: number, clock: number, mins: number): void {
-  p.cond = Math.max(1, Math.round(cond));
+  // Kısa süre oynayan da en az bir puan yorulur (yuvarlama kaybı silmesin; hızlı motorla aynı kural).
+  p.cond = Math.max(1, Math.min(p.cond - 1, Math.round(cond)));
   if (mins >= S.heavyMins) p.played = state.today;
   if (p.sharp < S.prepCap) p.sharp = Math.min(S.prepCap, p.sharp + Math.round((F.sharp * S.sharpGain * Math.min(90, clock)) / 90));
 }

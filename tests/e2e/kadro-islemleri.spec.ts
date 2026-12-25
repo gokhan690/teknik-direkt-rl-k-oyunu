@@ -184,7 +184,8 @@ test('maçta değişiklik: adayın o mevkideki gücü ve uygunluğu yazar, saha 
 
 test('yabancı sınırı doluyken "Yer aç" Kadro ekranını yabancı süzgeciyle açar', async ({ page }) => {
   test.setTimeout(240_000);
-  await startGame(page, 'Kadro', 'KADRO-4', 1);
+  // Listenin 4. kulübü 16 yabancıyla başlar; 2. kulüpte A takımın yabancı sayısı 16'dan 15'e indiği için sınır artık dolu değildir.
+  await startGame(page, 'Kadro', 'KADRO-4', 3);
   const full = async (): Promise<boolean> => {
     await page.getByRole('link', { name: 'Transfer', exact: true }).click();
     await page.getByTestId('search-filter').click();

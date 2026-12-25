@@ -20,9 +20,16 @@ async function startSmall(page: Page): Promise<void> {
   await expect(page.getByTestId('manager')).toHaveText('Bütçe', { timeout: 60_000 });
 }
 
-/** Aramadaki satırlar (yerli serbest oyuncular, yalnız bütçeye uyanlar). */
+/**
+ * Aramadaki satırlar (yerli serbest oyuncular, yalnız bütçeye uyanlar). Boş maaş payı en ucuz oyuncunun ücretinin altına inince liste
+ * boşalır: o zaman ekran bunu açıkça yazar ve sonuç boş dizidir.
+ */
 async function affordable(page: Page): Promise<string[]> {
-  await expect(page.getByTestId('player-row').first()).toContainText('Serbest oyuncu');
+  const row = page.getByTestId('player-row').first();
+  const empty = page.getByText('Bu aramaya uyan oyuncu yok.');
+  await expect(row.or(empty).first()).toBeVisible();
+  if (await empty.isVisible()) return [];
+  await expect(row).toContainText('Serbest oyuncu');
   return page.getByTestId('player-row').evaluateAll((rows) => rows.map((r) => r.textContent ?? ''));
 }
 

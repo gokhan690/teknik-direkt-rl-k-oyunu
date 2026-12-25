@@ -771,9 +771,10 @@ function unique(values: string[], path: string): void {
 const LINES: readonly string[] = ['G', 'D', 'M', 'F'];
 /**
  * Bir kulübün paketteki en fazla adlı oyuncusu: gerçek A takım kadroları 25–34 kişi arasındadır (kiralıkla gelenler
- * dahil). Kadro bundan büyükse kalanı oyunda yoktur; küçükse eksik kısmı üretilir.
+ * dahil); kadro dışında kalanlar, kirada olanlar ve altyapıdan çıkanlarla birkaç kulüp 40'ı geçer. Kadro bundan büyükse
+ * kalanı oyunda yoktur; küçükse eksik kısmı üretilir.
  */
-export const PACK_SQUAD_MAX = 40;
+export const PACK_SQUAD_MAX = 45;
 const KEY = /^[a-z0-9][a-z0-9:._-]*$/;
 /** Kaynak kimliği: `alan:numara` (alan küçük harf, numara harf/rakam). */
 const SID = /^[a-z][a-z0-9]*:[A-Za-z0-9][A-Za-z0-9._-]*$/;

@@ -18,7 +18,7 @@ import { europeShape, type EuropeShape } from '../comp/cup';
 import { syncRegistrations } from '../comp/lists';
 import { fromYmd } from '../core/gameDate';
 import { DEFAULT_PACK } from '../datapack/defaultPack';
-import { parseLocalLayer, type LocalCalibration } from '../datapack/localCalibration';
+import { parseLocalLayer, playerKey, type LocalCalibration } from '../datapack/localCalibration';
 import { isSourced, packDataInfo, packRules, packView, validatePack, type DataPack, type PackNation } from '../datapack/schema';
 import { BALANCE } from '../balance';
 import { EngineError } from '../model/errors';
@@ -26,7 +26,7 @@ import { DEFAULT_PACK_ID, type GameState } from '../model/state';
 import { PACK_GEN } from '../world/packPlayer';
 import { generateWorld, type World } from '../world/worldgen';
 import { addInboxItem } from './inbox';
-import { markValues, marketContext, marketValue } from '../player/value';
+import { markValues, marketContext, marketValue, setWorth } from '../player/value';
 
 export interface NewGameOptions {
   seed: string;
@@ -309,7 +309,7 @@ export function createGame(options: NewGameOptions): GameState {
     comps: world.comps,
     fixtures: [],
     friendlies: [],
-    transfers: { window: 1, offers: [], nextOfferId: 1, history: [], shortlist: [], installments: [], clauses: [], heat: [1, 1, 1, 1, 1, 1], moves: [], nextMoveId: 1, light: [] },
+    transfers: { window: 1, offers: [], nextOfferId: 1, history: [], shortlist: [], installments: [], clauses: [], heat: [1, 1, 1, 1, 1, 1], moves: [], nextMoveId: 1, light: [], leagues: calibration?.level ? 2 : 1 },
     user: { clubId, rep: world.clubs[clubId]!.rep, since: startDay, fired: false, offers: [], presets: [null, null, null], undo: [], oneOff: null, history: [], trainLog: [], rotation: [] },
     managers: [],
     nextManagerId: 1,
@@ -361,7 +361,20 @@ export function createGame(options: NewGameOptions): GameState {
   // V4.1 (W1): başlangıç değerleri tam bağlamla (lig → ülke → dünya emsali, kulüp düzeyi) kurulur ve değer geçmişinin
   // ilk kaydı yazılır.
   const market = marketContext(state);
+  // Güncel piyasa değeri bilinen oyuncu tam o değerle başlar: formülle arasındaki oran oyuncuya yazılır (rezerv ve gençler dahil).
+  // Değeri bilinmeyen kanıtsız oyuncunun beklenen oranı üretimde yazılmıştır (`calibratePlayer`).
+  if (calibration?.worth) {
+    const list = [state.players, ...state.clubs.flatMap((c) => [c.u19, c.reserve])];
+    for (const group of list) for (const p of group) {
+      const w = p.data ? calibration.worth.get(playerKey(p.data.key)) : undefined;
+      if (w) setWorth(p, w.value, state.today, market);
+    }
+  }
   for (const p of state.players) p.value = marketValue(p, state.today, market);
+  for (const c of state.clubs) {
+    for (const p of c.u19) p.value = marketValue(p, state.today, market);
+    for (const p of c.reserve) p.value = marketValue(p, state.today, market);
+  }
   markValues(state, market);
   const club = state.clubs[clubId]!;
   addInboxItem(state, 'inbox.welcome', { manager: managerName, club: club.name }, { t: 'club', id: club.id });

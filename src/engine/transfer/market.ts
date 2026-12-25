@@ -116,7 +116,8 @@ export function askingPrice(state: GameState, player: Player): number {
 }
 
 /**
- * Emsal: ödenen bonservis, oyuncunun mevki grubundaki piyasa çarpanını bedel / tahmin oranına doğru iter. Tek bir uç
+ * Emsal: ödenen bonservis, oyuncunun mevki grubundaki piyasa çarpanını bedel / tahmin oranına doğru iter (üstel ortalama:
+ * çarpan en çok son satışların oranına varır, küçük bir sapma üst üste birikmez). Tek bir uç
  * bedel grubu sürükleyemez: oran `pricing.heatClip` aralığına kırpılır, adım `heatAlpha` ile sınırlıdır ve az emsalli
  * grup değerlemede bütün grupların ortalamasına yaklaşır (bkz. player/value.ts `comparableHeat`).
  */
@@ -126,7 +127,7 @@ export function feedHeat(state: GameState, player: Player, fee: number): void {
   const group = groupOfPlayer(player);
   const clip = T.pricing.heatClip;
   const ratio = clamp(fee / (player.value * E.feeNorm), clip[0]!, clip[1]!);
-  heat[group] = clamp(heat[group]! * (1 + E.heatAlpha * (ratio - 1)), E.heatRange[0]!, E.heatRange[1]!);
+  heat[group] = clamp(heat[group]! + E.heatAlpha * (ratio - heat[group]!), E.heatRange[0]!, E.heatRange[1]!);
   const counts = (state.transfers.heatN ??= heat.map(() => 0));
   counts[group] = (counts[group] ?? 0) + 1;
   // V4.1 (B4.2): satıcının ligi ve ülkesi kapsamında da aynı oran (değerlemede lig → ülke → dünya).
@@ -170,12 +171,15 @@ export function detachFromClub(state: GameState, player: Player): void {
   player.talked = 0;
 }
 
+/** Gerçekleşen işlemi yazar. Kulüp değişikliğinde değerden ÖNCE çağrılır: değer, ayrıldığı ligin piyasa payını işlem kaydından okur (`value.ts leagueShare`). */
 function record(
   state: GameState, player: Player, from: number | null, to: number | null, fee: number, kind: TransferKind, value = player.value,
   terms?: DealTerms,
 ): void {
   state.transfers.history.push({ day: state.today, player: player.id, name: fullName(player), from, to, fee, kind });
-  if (kind === 'transfer' || kind === 'free' || kind === 'loan') pushDeal(state, player, from, to, fee, kind, value, kind === 'transfer' ? terms : undefined);
+  if (kind === 'transfer' || kind === 'free' || kind === 'loan' || kind === 'release') {
+    pushDeal(state, player, from, to, fee, kind, value, kind === 'transfer' ? terms : undefined);
+  }
   if (kind === 'transfer' && fee >= BALANCE.news.feeMin && from !== null && to !== null) {
     addNews(state, 'news.transfer', { player: fullName(player), from: state.clubs[from]!.name, to: state.clubs[to]!.name, fee }, { t: 'player', id: player.id });
   }
@@ -240,8 +244,8 @@ export function executeTransfer(state: GameState, player: Player, to: Club, deal
   player.wantAway = false;
   player.talked = 0;
   player.morale = Math.max(player.morale, 65);
-  player.value = valueOf(state, player);
   record(state, player, fromId, to.id, total, fromId === null && abroad === 0 ? 'free' : 'transfer', estimate, deal);
+  player.value = valueOf(state, player);
   closeOffersFor(state, player.id);
   state.transfers.shortlist = state.transfers.shortlist.filter((id) => id !== player.id);
   if (fromId === user) {
@@ -288,8 +292,8 @@ export function releasePlayer(state: GameState, player: Player, kind: TransferKi
   player.listed = false;
   player.forLoan = false;
   delete player.keep;
-  player.value = valueOf(state, player);
   record(state, player, fromId, null, 0, kind);
+  player.value = valueOf(state, player);
   closeOffersFor(state, player.id);
 }
 
@@ -432,6 +436,8 @@ export function completePreContract(state: GameState, player: Player): boolean {
     detachFromClub(state, player);
     dropClauses(state, player.id, null);
     player.contract = null;
+    // Sözleşmesi biten oyuncunun eski kulübü işlem kaydında kalır (değeri eski liginin payından yeni lige geçer).
+    pushDeal(state, player, fromId, null, 0, 'release');
     if (fromId === state.user.clubId) {
       addInboxItem(state, 'inbox.preContractLeft', { player: fullName(player), club: club.name }, { t: 'club', id: club.id });
     }

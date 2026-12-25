@@ -27,7 +27,7 @@ import { rateOf, wageSteps } from '../world/dealCost';
 import { playerDataOf } from '../world/packData';
 
 export const SAVE_FORMAT = 'tdsave';
-export const SCHEMA_VERSION = 20;
+export const SCHEMA_VERSION = 21;
 /** Açılabilen en eski şema sürümü. Daha eskisi `save.tooOld` ile reddedilir (v1 = Faz 0 iskeleti). */
 export const MIN_SUPPORTED_VERSION = 2;
 
@@ -1008,7 +1008,17 @@ function v19to20(chunks: SaveChunks): SaveChunks {
   };
 }
 
-export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14, v14to15, v15to16, v16to17, v17to18, v18to19, v19to20];
+/**
+ * v20 → v21 (gerçek piyasa değerleri): oyuncuya isteğe bağlı kendi piyasa payı (`Player.worth`) ve dünyaya lig piyasa payı işareti
+ * (`transfers.leagues`) eklendi. İkisi de yalnız kariyer kurulurken yazılır: süren kariyerde alanlar yok kalır, lig payı uygulanmaz.
+ * Yaş eğrisi ve mevki çarpanı (`balance.ts`) ise bütün kariyerlerde yenidir: eski kayıtta değerler ilk haftalık güncellemede yeni eğriye
+ * geçer (yarım sezonluk bir kariyerde ölçülen ortanca: 33 yaş ve üstünde +%43, 27–29 yaşta −%8, 23 yaş ve altında aynı).
+ */
+function v20to21(chunks: Record<string, unknown>): Record<string, unknown> {
+  return chunks;
+}
+
+export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14, v14to15, v15to16, v16to17, v17to18, v18to19, v19to20, v20to21];
 
 function deepCopy<T>(value: T): T {
   return canonicalParse(canonicalStringify(value)) as T;

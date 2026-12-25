@@ -18,14 +18,18 @@
  */
 
 import { BALANCE } from '../balance';
-import { clamp } from '../core/detMath';
-import { ageOn, daysInMonth, type Day } from '../core/gameDate';
+import { clamp, exp, ln } from '../core/detMath';
+import { ageOn, daysInMonth, fromYmd, type Day } from '../core/gameDate';
 import { groupOf } from '../player/groups';
 import { EngineError } from '../model/errors';
 import { ATTR_KEYS, ATTR_MAX, ATTR_MIN } from '../model/attrs';
 import type { Player } from '../model/state';
+import { fitToTarget } from '../player/generate';
+import { leagueShiftCa, levelTarget, startPotential } from '../player/levelStep';
 import { computeCa } from '../player/rating';
+import { plainValue, rawOf } from '../player/value';
 import { sha256Hex } from '../core/sha256';
+import { PACK_POSITIONS } from './schema';
 
 export const LAYER_VERSION = 1;
 /** Katmanın kip adları: 1 Temmuz 2026 başlangıcı (yalnız 2025/26 ve öncesi veri) ve 2026/27 güncel kadro. */
@@ -49,10 +53,33 @@ export function clubKey(nationCode: string, clubName: string): string {
   return `k${sha256Hex(`${nationCode}|${clubName}`).slice(0, 16)}`;
 }
 
-/** Katmandaki doğum tarihi: yıl ve "AA-GG". */
+/**
+ * Katmandaki doğum tarihi: yıl ve "AA-GG". `late`: potansiyel verildikten sonra bulundu ya da doğrulandı (`dogumEk`): yaşı paketteki tam tarihin
+ * yerine de geçerek düzeltir, potansiyele dokunmaz. `first`: aynı oyuncunun `dogum` bölümündeki ilk tarihi (potansiyel ondan hesaplanır).
+ */
 export interface LayerBirth {
   readonly born: number;
   readonly bd: string;
+  readonly late?: true;
+  readonly first?: { readonly born: number; readonly bd: string };
+}
+
+/** Katmandaki beden bilgisi: ayak (0 sağ, 1 sol, 2 çift) ve boy (cm). Bilinmeyen alan yazılmaz; en az biri vardır. */
+export interface LayerBody {
+  readonly foot?: 0 | 1 | 2;
+  readonly height?: number;
+}
+
+/** Katmandaki kiralık: sahibi (kulüp anahtarı; null = oyun dünyasının dışında) ve 30 Haziran'da biteceği yıl. */
+export interface LayerLoan {
+  readonly owner: string | null;
+  readonly until: number;
+}
+
+/** Katmandaki güncel piyasa değeri: avro tam sayı ve değerin günü (ISO). */
+export interface LayerWorth {
+  readonly value: number;
+  readonly day: string;
 }
 
 export interface LocalCalibration {
@@ -67,12 +94,54 @@ export interface LocalCalibration {
    */
   sure: ReadonlyMap<string, readonly number[]> | null;
   /**
-   * İsteğe bağlı doğum tarihleri (`dogum`; alan yoksa null): oyuncu anahtarı → yıl ve "AA-GG". Yalnız paketinde doğum yılı OLMAYAN oyuncuda
-   * kullanılır (`world/packPlayer.ts namedBirth`); paketteki tarihin yerine geçmez. Doğrulanmış sayılmaz: künyede tahmin olarak kalır.
+   * İsteğe bağlı doğum tarihleri (`dogum`; alan yoksa null): oyuncu anahtarı → yıl ve "AA-GG". Yalnız paketinde TAM doğum tarihi olmayan
+   * oyuncuda kullanılır (`world/packPlayer.ts namedBirth`): pakette yalnız yıl varsa o da bu tarihe uyar; gün ve ayı olan paket tarihinin
+   * yerine geçmez. Doğrulanmış sayılmaz: künyede tahmin olarak kalır. `dogumEk` sonradan bulunan ya da doğrulanan tarihlerdir (`LayerBirth.late`):
+   * paketteki tam tarihin ve `dogum`un yerine geçer ama yalnız yaşı düzeltir, potansiyele dokunmaz.
    */
   births: ReadonlyMap<string, LayerBirth> | null;
+  /**
+   * İsteğe bağlı güncel piyasa değerleri (`deger`: `[değer, "YYYY-AA-GG"]`; alan yoksa null): oyuncu anahtarı → avro tam sayı ve değerin günü.
+   * Oyuncu yeni kariyere bu değerle başlar (`player/value.ts setWorth`); gücü bu değerle açıkça çelişen oyuncunun gücü `powerFromValue`
+   * kuralıyla düzeltilir. Tarih yalnız kaydın güncelliği içindir, ekranda yazmaz.
+   */
+  worth: ReadonlyMap<string, LayerWorth> | null;
+  /**
+   * İsteğe bağlı ESKİ piyasa değerleri (`eski`; biçimi `deger` ile aynı; alan yoksa null): güncel değeri bulunamayan oyuncunun geçmiş sezondan
+   * kalan değeri. Oyuncu tam bu değerle değil, onun kendi beklentisiyle harmanıyla başlar (`calibratePlayer`, `BALANCE.valueModel.past`).
+   */
+  past: ReadonlyMap<string, LayerWorth> | null;
+  /**
+   * İsteğe bağlı sürmekte olan sezon (`mac`; alan yoksa null): oyuncu anahtarı → şimdiki kulübünde bu sezonki lig maçı. Paketteki sezon
+   * satırından yenidir; kadro kesimi ve güç kuralları önce bunu okur (`world/regulars.ts`).
+   */
+  apps: ReadonlyMap<string, number> | null;
+  /**
+   * İsteğe bağlı mevkiler (`mevki`: "AML AMR ST"; alan yoksa null): oyuncu anahtarı → asıl mevki ve en çok iki yan mevki (`PACK_POSITIONS`
+   * indeksleri). Paketteki mevkinin yerine geçer (`world/packPlayer.ts`); kaleci saha oyuncusu, saha oyuncusu kaleci yapılmaz.
+   */
+  places: ReadonlyMap<string, readonly number[]> | null;
   /** Yalnız güncel kipte: oyuncu anahtarı → kulüp anahtarı (`k…` ya da `ülke|ad`) ya da null (oyun dünyasının dışına gitti). */
   squad: ReadonlyMap<string, string | null> | null;
+  /**
+   * Yalnız güncel kipte, isteğe bağlı: kadro tablosunun günü (`gun`, ISO; yoksa null). Paketin bu güne kadar açıklanmış sözleşme ve kiralık
+   * kayıtları, paketteki kulübünde başlayan oyuncuda geçerlidir (`world/startRoster.ts recordDay`); yoksa yalnız 1 Temmuz'a kadar olanlar.
+   */
+  asOf: string | null;
+  /**
+   * Yalnız güncel kipte, isteğe bağlı sözleşme bitişleri (`sozlesme`): oyuncu anahtarı → 30 Haziran'da biteceği yıl. Yalnız bitişi değiştirir, ücrete
+   * dokunmaz; kiralık oyuncuda sahibiyle olan sözleşmedir.
+   */
+  ends: ReadonlyMap<string, number> | null;
+  /** Yalnız güncel kipte, isteğe bağlı kiralıklar (`kira`: `[sahibinin kulüp anahtarı | null, bitiş yılı]`): oyuncu bugünkü kulübünde kiralıktır. */
+  loans: ReadonlyMap<string, LayerLoan> | null;
+  /** İsteğe bağlı ayak ve boy (`beden`: "L", "185", "R185"): ayak paketteki bilginin yerine geçer, boy yalnız pakette yoksa kullanılır. */
+  body: ReadonlyMap<string, LayerBody> | null;
+  /**
+   * İsteğe bağlı düzey adımı (`guc`; alan yoksa null ve adım hiç işlemez): oyuncu anahtarı → tek tek incelenmiş oyuncunun hedef gücü (CA). Bölümde
+   * olmayan oyuncunun gücü `BALANCE.levelStep` formülüyle ligine, yaşına ve değerine göre düzelir (`calibratePlayer`).
+   */
+  level: ReadonlyMap<string, number> | null;
   /**
    * Ayrı, isteğe bağlı EDİTÖR KULÜP AYARI (`kulupAyari` bölümü; API kalibrasyonundan bağımsız): oyuncu anahtarı → düz
    * { flat: [özellik indeksi, artış, …], pa: PA artışı (0 = yok) } (artış 1..`MAX_ADJUST_STEP`; isteğe bağlı `paArtisi` (YALNIZ açık seçenekle; varsayılan PA korunur): yalnız ayarlanan oyuncunun PA artışı, 1..`MAX_ADJUST_PA`, en çok gereken kadar, ham 10..200 ölçeğinde; ekran ölçeğinde artış/10). API kalibrasyonundan SONRA
@@ -86,7 +155,7 @@ export interface LocalCalibration {
    */
   moves: readonly LayerMove[] | null;
   /** Denetim için sayılar. */
-  counts: { players: number; attrs: number; sure: number; squad: number; skipped: number; adjustPaIgnored: number; moves: number; movesSkipped: number; movesIgnoredCurrent: number };
+  counts: { players: number; attrs: number; sure: number; squad: number; skipped: number; adjustPaIgnored: number; moves: number; movesSkipped: number; movesIgnoredCurrent: number; worth: number };
 }
 
 /** Katmandaki tarihli işlem türleri: kalıcı transfer, kiralık, kiralıktan dönüş, serbest kalma (sözleşme bitişi / hedefsiz çıkış). */
@@ -260,6 +329,73 @@ function parseBirth(v: unknown, startYear: number): LayerBirth | null {
   return { born, bd: `${m[2]}-${m[3]}` };
 }
 
+/** Katmanda kabul edilen piyasa değeri aralığı (avro). */
+const WORTH_MIN = 5_000;
+const WORTH_MAX = 400_000_000;
+
+/** `[değer, "YYYY-AA-GG"]` → piyasa değeri; tam sayı olmayan, aralık dışı ya da takvimde olmayan günlü kayıt null döner. */
+function parseWorth(v: unknown): LayerWorth | null {
+  if (!Array.isArray(v) || v.length !== 2) return null;
+  const [value, day] = v as [unknown, unknown];
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < WORTH_MIN || value > WORTH_MAX) return null;
+  return typeof day === 'string' && validDay(day) ? { value, day } : null;
+}
+
+/** Katmandaki "YYYY-AA-GG" metninin oyun günü. */
+export function dayOf(day: string): Day {
+  return fromYmd(Number(day.slice(0, 4)), Number(day.slice(5, 7)), Number(day.slice(8, 10)));
+}
+
+/** Katmanda kabul edilen en çok sezonluk lig maçı. */
+const APPS_MAX = 60;
+/** Sözleşme bitişi ve kiralık en çok bu kadar yıl sonrasına kadar kabul edilir. */
+const END_YEARS_MAX = 12;
+const HEIGHT_MIN = 150;
+const HEIGHT_MAX = 215;
+
+/** Kariyer başladıktan sonraki bir yıl (sözleşme ya da kiralık bitişi); değilse null. */
+function parseEnd(v: unknown, startYear: number): number | null {
+  return typeof v === 'number' && Number.isInteger(v) && v > startYear && v <= startYear + END_YEARS_MAX ? v : null;
+}
+
+/** `[kulüp anahtarı | null, yıl]` → kiralık; biçimi bozuk kayıt null döner. */
+function parseLoan(v: unknown, startYear: number): LayerLoan | null {
+  if (!Array.isArray(v) || v.length !== 2) return null;
+  const owner = clubRef(v[0]);
+  const until = parseEnd(v[1], startYear);
+  return owner === undefined || until === null ? null : { owner, until };
+}
+
+/** "L", "185", "R185" → ayak ve/veya boy; boş, biçimi bozuk ya da sınır dışı kayıt null döner. */
+function parseBody(v: unknown): LayerBody | null {
+  const m = typeof v === 'string' && v !== '' ? /^([RLB])?(\d{3})?$/.exec(v) : null;
+  if (m === null) return null;
+  const height = m[2] === undefined ? undefined : Number(m[2]);
+  if (height !== undefined && (height < HEIGHT_MIN || height > HEIGHT_MAX)) return null;
+  return { ...(m[1] === undefined ? {} : { foot: m[1] === 'L' ? 1 : m[1] === 'B' ? 2 : 0 }), ...(height === undefined ? {} : { height }) };
+}
+
+/** "AML AMR ST" → mevki indeksleri: 1–3 farklı mevki, kaleci yalnız tek başına; biçimi bozuk kayıt null döner. */
+function parsePlaces(v: unknown): readonly number[] | null {
+  if (typeof v !== 'string') return null;
+  const out = v.split(' ').map((code) => PACK_POSITIONS.indexOf(code));
+  if (out.length > 3 || out.includes(-1) || new Set(out).size !== out.length) return null;
+  return out.length > 1 && out.includes(PACK_POSITIONS.indexOf('GK')) ? null : out;
+}
+
+/** İsteğe bağlı `anahtar → kayıt` bölümü: geçersiz tek kayıt atlanır (`onSkip`), bölüm yoksa ya da geçerli kaydı kalmazsa null. */
+function parseSection<T>(raw: unknown, reason: string, parse: (v: unknown) => T | null, onSkip: () => void): Map<string, T> | null {
+  if (raw === undefined) return null;
+  if (!isRecord(raw)) return bad(reason);
+  const out = new Map<string, T>();
+  for (const key of Object.keys(raw).sort()) {
+    const v = parse(raw[key]);
+    if (!PLAYER_KEY.test(key) || v === null) onSkip();
+    else out.set(key, v);
+  }
+  return out.size > 0 ? out : null;
+}
+
 export function parseLocalLayer(raw: unknown, startYear: number): LocalCalibration {
   if (!isRecord(raw)) return bad('notObject');
   if (raw.surum !== LAYER_VERSION) return bad('version');
@@ -302,17 +438,29 @@ export function parseLocalLayer(raw: unknown, startYear: number): LocalCalibrati
     attrs += flat.length / 2;
   }
 
-  let births: Map<string, LayerBirth> | null = null;
-  if (raw.dogum !== undefined) {
-    if (!isRecord(raw.dogum)) return bad('births');
-    births = new Map();
-    for (const key of Object.keys(raw.dogum).sort()) {
-      const birth = parseBirth(raw.dogum[key], startYear);
-      if (!PLAYER_KEY.test(key) || birth === null) skipped++;
-      else births.set(key, birth);
-    }
-    if (births.size === 0) births = null;
+  const skip = (): void => { skipped++; };
+  const early = parseSection(raw.dogum, 'births', (v) => parseBirth(v, startYear), skip);
+  const late = parseSection(raw.dogumEk, 'births', (v): LayerBirth | null => {
+    const b = parseBirth(v, startYear);
+    return b && { ...b, late: true };
+  }, skip);
+  const births = new Map<string, LayerBirth>(late ?? []);
+  for (const [key, b] of early ?? []) {
+    const fix = births.get(key);
+    births.set(key, fix ? { ...fix, first: b } : b);
   }
+  const worth = parseSection(raw.deger, 'worth', parseWorth, skip);
+  const past = parseSection(raw.eski, 'past', parseWorth, skip);
+  const apps = parseSection(raw.mac, 'apps', (v) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= APPS_MAX ? v : null), skip);
+  const places = parseSection(raw.mevki, 'places', parsePlaces, skip);
+  const body = parseSection(raw.beden, 'body', parseBody, skip);
+  const level = parseSection(raw.guc, 'level', (v) => (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 200 ? v : null), skip);
+  // Kadro günü, sözleşme bitişleri ve kiralıklar bugünkü kulübe aittir: 1 Temmuz kipinde okunmaz.
+  const current = kip === 'guncel-2026-27';
+  if (current && raw.gun !== undefined && !(typeof raw.gun === 'string' && validDay(raw.gun))) return bad('asOf');
+  const asOf = current && raw.gun !== undefined ? (raw.gun as string) : null;
+  const ends = current ? parseSection(raw.sozlesme, 'ends', (v) => parseEnd(v, startYear), skip) : null;
+  const loans = current ? parseSection(raw.kira, 'loans', (v) => parseLoan(v, startYear), skip) : null;
 
   let squad: Map<string, string | null> | null = null;
   if (kip === 'guncel-2026-27' && raw.kadro !== undefined) {
@@ -359,9 +507,45 @@ export function parseLocalLayer(raw: unknown, startYear: number): LocalCalibrati
     for (const [key, ev] of sure) parts.push(`${key}~${ev.join(',')}`);
   }
   // Doğum tarihleri yalnız varsa özete girer: alan yokken özet (ve durum özeti) eskisiyle bit bit aynıdır.
-  if (births) {
+  if (births.size > 0) {
     parts.push('D');
-    for (const [key, b] of births) parts.push(`${key}=${b.born}-${b.bd}`);
+    for (const [key, b] of births) parts.push(`${key}=${b.born}-${b.bd}${b.late ? '+' : ''}${b.first ? `<${b.first.born}-${b.first.bd}` : ''}`);
+  }
+  // Piyasa değerleri yalnız varsa özete girer: alan yokken özet (ve durum özeti) eskisiyle bit bit aynıdır.
+  if (worth) {
+    parts.push('V');
+    for (const [key, w] of worth) parts.push(`${key}=${w.value}@${w.day}`);
+  }
+  // Eski değerler, bu sezonun maçları ve mevkiler de yalnız varsa özete girer.
+  if (past) {
+    parts.push('E');
+    for (const [key, w] of past) parts.push(`${key}=${w.value}@${w.day}`);
+  }
+  if (apps) {
+    parts.push('O');
+    for (const [key, n] of apps) parts.push(`${key}=${n}`);
+  }
+  if (places) {
+    parts.push('P');
+    for (const [key, list] of places) parts.push(`${key}=${list.join(',')}`);
+  }
+  // Kadro günü, sözleşme bitişleri, kiralıklar, beden ve düzey adımı da yalnız varsa özete girer.
+  if (asOf !== null) parts.push('G', asOf);
+  if (ends) {
+    parts.push('C');
+    for (const [key, year] of ends) parts.push(`${key}=${year}`);
+  }
+  if (loans) {
+    parts.push('L');
+    for (const [key, l] of loans) parts.push(`${key}=${l.owner ?? ''}@${l.until}`);
+  }
+  if (body) {
+    parts.push('B');
+    for (const [key, b] of body) parts.push(`${key}=${b.foot ?? ''}/${b.height ?? ''}`);
+  }
+  if (level) {
+    parts.push('N');
+    for (const [key, ca] of level) parts.push(`${key}=${ca}`);
   }
   // Tarihli işlemler yalnız varsa özete girer: alan yokken özet (ve durum özeti) eskisiyle bit bit aynıdır.
   if (moves) {
@@ -370,8 +554,9 @@ export function parseLocalLayer(raw: unknown, startYear: number): LocalCalibrati
   }
   const digest = sha256Hex(parts.join(';')).slice(0, 16);
   return {
-    kip, digest, players, sure: sure.size > 0 ? sure : null, births, squad, adjust, moves,
-    counts: { players: players.size, attrs, sure: sure.size, squad: squad?.size ?? 0, skipped, adjustPaIgnored: parsedAdjust.paIgnored, moves: moves?.length ?? 0, movesSkipped, movesIgnoredCurrent },
+    kip, digest, players, sure: sure.size > 0 ? sure : null, births: births.size > 0 ? births : null, worth, past, apps, places, squad, asOf, ends, loans, body, level,
+    adjust, moves,
+    counts: { players: players.size, attrs, sure: sure.size, squad: squad?.size ?? 0, skipped, adjustPaIgnored: parsedAdjust.paIgnored, moves: moves?.length ?? 0, movesSkipped, movesIgnoredCurrent, worth: worth?.size ?? 0 },
   };
 }
 
@@ -477,16 +662,97 @@ export function performanceFactor(sure: readonly number[]): number {
   return 1000 + Math.floor(((performance - P.perfNeutral) * P.perfSwing) / 500);
 }
 
+/** Oyuncunun güç kanıtı (`calibratePlayer`): paket kaydından ve bu sezonun maçlarından. */
+export interface PowerFacts {
+  /** Paket gücünün dayanağı: `hand` elle yazılmış, `club` yalnız kulüp + rol tahmini, `record` oyuncunun kendi kaydına dayanan tahmin. */
+  basis: 'hand' | 'club' | 'record';
+  /** Bu sezonun lig maçı (bilinmiyorsa null). */
+  apps: number | null;
+  /** Kulübün düzeyi × liginin TAM piyasa payı (`market` hafif ligde payın yalnız `valuePower.light` kadarını taşır). */
+  fullMarket: number;
+  /** Kulübün ligi: ülke kodu + kademe ("TUR2"), hafif ülkede ülke kodu + "h"; serbest oyuncuda boş. */
+  league: string;
+}
+
+/** Ne gerçek değeri ne ölçülmüş özelliği olan tahminî oyuncunun beklenen gücü (CA; `BALANCE.valuePower.doubt`). Tahminden yüksek olmaz. */
+export function typicalCa(basis: 'club' | 'record', ca: number, age: number, keeper: boolean): number {
+  const D = BALANCE.valuePower.doubt;
+  let group = 0;
+  while (group < D.ages.length && age > D.ages[group]!) group++;
+  const at = D[basis][keeper ? 1 : 0]![group]!;
+  return Math.min(ca, basis === 'club' ? at + D.slope * ca : ca - at);
+}
+
+/**
+ * Güç–değer kuralı (`BALANCE.valuePower`): gerçek piyasa değeri, oyuncunun yaşına, mevkisine, gücüne ve kulübünün düzeyine göre beklenen
+ * değerden bandın dışında sapıyorsa güç tahmini hatalı sayılır ve sapmanın bandı aşan kısmının `share` payı kadar düzeltilir. Bant ve pay
+ * oyuncunun kendi kanıtına bağlıdır: gücü yalnız kulübünden tahmin edilen oyuncuda dar bant ve yüksek pay, ölçülmüş özelliği çok olanda
+ * geniş bant ve düşük pay. Dönen değer yeni hedef CA'dır (kural işlemiyorsa bugünkü CA). Potansiyel (PA) değişmez, güç PA'yı aşmaz ve artış
+ * küçük bir tavanla sınırlıdır; tek istisna gücü oyuncunun kendi kaydından gelmeyen oyuncudur (`facts.basis`: elle yazılmış ya da yalnız
+ * kulübünden tahmin edilmiş): değeri gücünün çok üstündeyse hedef PA'yı aşabilir, PA'yı `calibratePlayer` yalnız o kadar yükseltir.
+ * `market`: kulübün düzeyi × liginin piyasa payı.
+ */
+export function powerFromValue(player: Player, worth: number, today: Day, market: number, measured: number, facts?: PowerFacts): number {
+  return powerFromGap(player, ln(Math.max(1, rawOf(worth)) / Math.max(1, plainValue(player, today, market))), ageOn(player.birth, today), measured, facts);
+}
+
+/** Güç kuralı bu oyuncuda PA'yı (yalnız gereken kadar) yükseltebilir mi: gücü kendi kaydına dayanmıyor. */
+function mayLift(facts: PowerFacts | undefined): boolean {
+  return facts !== undefined && facts.basis !== 'record';
+}
+
+/** `powerFromValue`nun hesabı: `gap` = ln(gerçek ya da beklenen değer ÷ gücün söylediği değer). */
+function powerFromGap(player: Player, gap: number, age: number, measured: number, facts?: PowerFacts): number {
+  const V = BALANCE.valuePower;
+  const k = measured < V.few ? 0 : measured < V.many ? 1 : 2;
+  const steps = (band: number, share: number): number => Math.max(0, Math.round(((Math.abs(gap) - ln(band)) * share) / BALANCE.player.valueGrowth));
+  if (gap < 0) {
+    // Usta oyuncunun düşük değeri tek başına güç hatası sayılmaz (kalan kariyeri kısadır): yalnız çok düşükse ve düzenli oynadığı bilinmiyorsa iner.
+    const veteran = age >= V.dropAge;
+    if (veteran && (facts === undefined || (facts.apps !== null && facts.apps >= V.veteran.apps))) return player.ca;
+    const step = steps(veteran ? Math.max(V.veteran.band, V.band[k]!) : V.band[k]!, V.share[k]!);
+    return step === 0 ? player.ca : Math.min(player.ca, Math.max(V.floor, player.ca - Math.min(step, V.maxDrop)));
+  }
+  const within = age < V.riseAge ? player.ca : Math.max(player.ca, Math.min(Math.floor(player.pa), player.ca + Math.min(steps(V.band[k]!, V.share[k]!), V.maxRise)));
+  if (!mayLift(facts)) return within;
+  return Math.max(within, player.ca + Math.min(steps(V.lift.band, V.lift.share), V.lift.maxRise));
+}
+
+/**
+ * Güncel değeri bilinmeyen oyuncunun beklenen gücü (CA). Tahminî ve ölçülmemiş oyuncuda benzerlerinin ortancası (`typicalCa`; kulübünde düzenli
+ * oynayan kulüp + rol tahmini dışında); eski değeri biliniyorsa o değerin söylediği güce, değerin yaşına göre sönen payla yaklaşır.
+ */
+function expectedCa(player: Player, today: Day, market: number, measured: boolean, facts: PowerFacts, old: LayerWorth | undefined): number {
+  const T = BALANCE.valueModel.past;
+  const ca = player.ca;
+  const plays = facts.apps !== null && facts.apps >= BALANCE.valuePower.veteran.apps;
+  const doubt = !measured && facts.basis !== 'hand' && !(facts.basis === 'club' && plays);
+  const base = doubt ? typicalCa(facts.basis as 'club' | 'record', ca, ageOn(player.birth, today), groupOf(player) === 0) : ca;
+  if (old === undefined) return base;
+  const told = ca + ln(Math.max(1, rawOf(old.value)) / Math.max(1, plainValue(player, today, market))) / BALANCE.player.valueGrowth;
+  return base + T.share * exp((-T.decay * Math.max(0, today - dayOf(old.day))) / 365.25) * (told - base);
+}
+
 /**
  * Adlı oyuncuya katman adaylarını uygular (paket kimliği `packId`). Özellik dizisi yeni bir dizi olarak atanır; CA yeniden
  * hesaplanır; kimlik, mevki yatkınlığı ve gizli özellikler değişmez. PA yalnız ≤23 yaşta güçlü kanıtla yükselir (`potentialPlan`;
- * `today` yoksa yaş bilinmez ve PA sabit kalır). Katmanda kaydı olmayan oyuncuya dokunulmaz.
+ * `today` yoksa yaş bilinmez ve PA sabit kalır). Katmanda kaydı olmayan oyuncuya dokunulmaz. `market`: kulübün düzeyi × liginin piyasa payı
+ * (`powerFromValue`); güncel piyasa değeri olan oyuncunun açıkça çelişen gücü editör ayarından önce bununla düzeltilir. `facts` verilirse
+ * (dünya üretimi) değeri bilinmeyen kanıtsız oyuncu da benzerlerinin beklenen değerine göre düzeltilir ve o değerle başlar (`expectedCa`,
+ * `player.worth`); değer bölümü olmayan katmanda bu kural işlemez. Katmanda güç bölümü varsa (`cal.level`) editör ayarından önce düzey adımı
+ * uygulanır (`player/levelStep.ts`): tek tek incelenmiş oyuncu kendi hedefini, öbürleri liginin payını ve formülü alır; en sonda potansiyel
+ * yaşa ve değere göre olağan aralığına çekilir (`startPotential`).
  */
-export function calibratePlayer(player: Player, packId: string, cal: LocalCalibration, today?: Day): CalibrationResult | null {
+export function calibratePlayer(player: Player, packId: string, cal: LocalCalibration, today?: Day, market = 1, facts?: PowerFacts): CalibrationResult | null {
   const key = playerKey(packId);
   const flat = cal.players.get(key);
   const adj = cal.adjust?.get(key);
-  if (flat === undefined && adj === undefined) return null;
+  const worth = today === undefined ? undefined : cal.worth?.get(key);
+  const unknown = worth === undefined && today !== undefined && facts !== undefined && cal.worth !== null;
+  /** Ligi olmayan (serbest) oyuncuda formül işlemez; tek tek verilmiş güç hedefi yine uygulanır. */
+  const levelled = cal.level !== null && today !== undefined && facts !== undefined;
+  const level = levelled && (facts.league !== '' || cal.level!.has(key));
+  if (flat === undefined && adj === undefined && worth === undefined && !unknown && !levelled) return null;
   let changed = 0;
   let share = 1000;
   if (flat !== undefined) {
@@ -504,6 +770,37 @@ export function calibratePlayer(player: Player, packId: string, cal: LocalCalibr
     share = r.share;
     player.pa = plan.pa; // asla düşmez; ≥24 yaşta ve zayıf kanıtta aynı
   }
+  const measured = flat === undefined ? 0 : flat.length / 2;
+  const settle = (target: number, free: boolean): void => {
+    if (target === player.ca) return;
+    const old = player.attrs;
+    const next = old.slice();
+    fitToTarget(next, player.pos, target);
+    const ca = computeCa(next, player.pos);
+    if (ca > player.pa && ca > player.ca && !free) return;
+    for (let i = 0; i < next.length; i++) if (next[i] !== old[i]) changed++;
+    player.attrs = next;
+    player.ca = ca;
+    if (player.ca > player.pa) player.pa = player.ca; // PA yalnız gereken kadar
+  };
+  /** Değeri bilinmeyen oyuncunun benzerlerinden çıkan başlangıç değeri; gücü sonradan değişse de bu değerle başlar. */
+  let guessed: number | null = null;
+  if (worth !== undefined) settle(powerFromValue(player, worth.value, today!, market, measured, facts), mayLift(facts));
+  else if (unknown) {
+    const expected = expectedCa(player, today, market, measured > 0, facts, cal.past?.get(key));
+    if (expected !== player.ca) {
+      const gap = (expected - player.ca) * BALANCE.player.valueGrowth;
+      guessed = plainValue(player, today, market) * exp(gap);
+      settle(powerFromGap(player, gap, ageOn(player.birth, today), measured, facts), mayLift(facts));
+    }
+  }
+  if (level) {
+    // Düzey adımı: potansiyel yalnız ligin payı kadar kayar (gelişme payı korunur); gücün geri kalanı onu yalnız aşarsa ve o kadar yükseltir.
+    const pa = player.pa + (facts.league === '' ? 0 : leagueShiftCa(facts.league));
+    settle(cal.level!.get(key) ?? levelTarget(player.ca, ageOn(player.birth, today), worth?.value, facts.league), true);
+    player.pa = Math.min(ATTR_MAX, Math.max(player.ca, pa));
+  }
+  if (guessed !== null) player.worth = [Math.round(1000 * ln(guessed / Math.max(1, plainValue(player, today!, facts!.fullMarket)))), player.ca];
   // Editör kulüp ayarı API kalibrasyonundan SONRA, kalibre değerlerin üstüne eklenir; ayrı bir PA payıyla (CA ≤ PA) sınırlanır.
   if (adj !== undefined) {
     const at = (old: readonly number[], sh: number): number[] => {
@@ -520,6 +817,10 @@ export function calibratePlayer(player: Player, packId: string, cal: LocalCalibr
     const r = applyCapped(player, at, limit);
     if (player.ca > player.pa) player.pa = player.ca; // yalnız gereken kadar (limit ≥ CA)
     changed += r.changed;
+  }
+  // Potansiyel en son, kesinleşen güce göre olağan aralığına çekilir (düzey adımıyla kurulan dünyada; serbest oyuncu dahil).
+  if (levelled) {
+    player.pa = startPotential(player.ca, player.pa, ageOn(player.birth, today), worth?.value ?? guessed ?? plainValue(player, today, facts.fullMarket), worth !== undefined);
   }
   return { changed, share };
 }

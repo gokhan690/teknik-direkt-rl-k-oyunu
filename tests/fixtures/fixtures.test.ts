@@ -181,6 +181,8 @@ function buildSample(): GameState {
   mine[3]!.listed = false;
   mine[3]!.keep = true;
   countered.bids = 1;
+  // Şema v21: oyuncunun kendi piyasa payı (lig payının işareti `transfers.leagues` yeni oyunda yazılır).
+  mine[4]!.worth = [-350, mine[4]!.ca];
   const reporter = game.media.journalists[0]!;
   game.media.stories.push({
     id: game.media.nextDeskId++, player: others[0]!.id, dir: 0, club: 0, offer: countered.id, loan: false, stage: 2, was: 1, path: 7,

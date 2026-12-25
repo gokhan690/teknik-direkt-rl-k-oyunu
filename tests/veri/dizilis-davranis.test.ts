@@ -147,7 +147,8 @@ const PRINT: readonly MKey[] = ['stShot', 'amShot', 'wingShot', 'midShot', 'stTo
  * 5-3-2 ve 4-1-3-2 hiçbir ölçüde güven aralığını sıfırdan ayıramıyordu (örneklem gücü); iddia ve eşik aynıdır.
  */
 const PAIRS = FULL ? 600 : 16;
-const FAMILY_PAIRS = FULL ? 600 : 96;
+/** 96 maçta en yakın aile (4-1-3-2) aralığın kıyısındaydı; ölçüt aynı, örnek büyük (600 maçta da ayrışır). */
+const FAMILY_PAIRS = FULL ? 600 : 240;
 const EXAMPLE_PAIRS = FULL ? 600 : 64;
 const pairLab = FULL ? shapeWorld('c7-esli', 4, 8) : lab;
 const rowCache = new Map<string, number[][]>();
@@ -562,7 +563,7 @@ describe(`C7 varyantlar: 25 varyant temel yerleşimden tabloda ve sahada ayrıl�
         if (label === '3-1-4-2/narrow') {
           // Arkasında bek olmayan dar kenar top rakipteyken geri üçlünün yanına iner: daha çok top kapar. Sabit eşikli
           // nokta tahmini (40 maçta 1,475 < 1,5) yerine maç başına eşleştirilmiş fark; güven aralığı sıfırın üstünde olmalı.
-          const d = stepPaired(runs(f, 0, PLAN.balanced), runs(f, v, PLAN.balanced), (s) => tallyOf(s, slots).def);
+          const d = stepPaired(runs(f, 0, PLAN.balanced, 40), runs(f, v, PLAN.balanced, 40), (s) => tallyOf(s, slots).def);
           expect(d.lo, `${label} top kapma + pas arası: ${signed(d.diff, 2)} [${fmt(d.lo, 2)}; ${fmt(d.hi, 2)}], n = ${d.n}`).toBeGreaterThan(0);
           rows.push([label, who, `Top kapma + pas arası (maç başına, eşli, n = ${d.n})`, fmt(d.meanA, 1), fmt(d.meanB, 1), `${signed(d.diff, 1)} [${fmt(d.lo, 1)}; ${fmt(d.hi, 1)}]`]);
         }

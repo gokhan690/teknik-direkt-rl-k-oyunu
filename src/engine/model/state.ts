@@ -459,6 +459,11 @@ export interface Player {
    * GÖZLENEN gelişim hızını okur (gizli potansiyeli değil). Kariyer başında tek öğedir (geçmiş bilinmiyor).
    */
   caLog?: number[];
+  /**
+   * Oyuncunun kendi piyasa payı: [1000 × ln(gerçek değer / formül), payın yazıldığı günkü CA]. Yalnız kariyer başında, güncel piyasa
+   * değeri bilinen oyuncuya yazılır; değer hesabına çarpan olarak girer (`player/value.ts ownShare`). Alanı olmayan oyuncuda pay 1'dir.
+   */
+  worth?: number[];
 }
 
 /** Alışkanlık antrenmanı: kazandırılmak (`learn`) ya da bıraktırılmak istenen alışkanlık ve ilerlemesi (0..100). */
@@ -1271,6 +1276,12 @@ export interface TransferState {
   heatCompN?: number[];
   heatNat?: number[];
   heatNatN?: number[];
+  /**
+   * 1: değerlemede liglerin piyasa payı uygulanır (`player/value.ts leagueShare`; şema 21 ve sonrası kariyerler). 2: aynısı, güçleri düzey
+   * adımından geçmiş dünyada (`player/levelStep.ts`; güncel kadroyla açılan kariyer): lig payı o güçlerin tablosundan okunur, ligi oynanmayan
+   * ülkenin kulübünün hedef düzeyi liginin payı kadar kayar. Daha eski kariyerde alan yoktur: süren oyunda değerler bir haftada sıçramaz.
+   */
+  leagues?: number;
   /** V4.1: oyuncuların değer kaydının (`Player.vh`) yazıldığı gün; yoksa kayıt açıklanmaz. */
   vhDay?: Day;
   /** V4.1: oyuncu sakatlık kayıtlarının (`Player.inj`) bağlı olduğu sezon; yoksa kayıt yok sayılır, ilk sakatlıkta yazılır. */

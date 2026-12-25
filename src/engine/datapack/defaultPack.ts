@@ -19,8 +19,8 @@ export const DEFAULT_PACK: DataPack = {
  "version": 2,
  "id": "default",
  "name": "Varsayılan paket",
- "dataVersion": "2026.12.6",
- "dataDate": "2026-12-13",
+ "dataVersion": "2026.12.8",
+ "dataDate": "2026-12-25",
  "sources": [
   {
    "id": "derleme",
@@ -896,13 +896,6 @@ export const DEFAULT_PACK: DataPack = {
    "ref": "KAP 1647021"
   },
   {
-   "id": "borc-de-3437350",
-   "name": "Vikipedi (de): kulüp maddesinin mali tablosu",
-   "kind": "press",
-   "url": "https://de.wikipedia.org/w/index.php?curid=3437350",
-   "date": "2026-12-22"
-  },
-  {
    "id": "borc-de-47691",
    "name": "Vikipedi (de): kulüp maddesinin mali tablosu",
    "kind": "press",
@@ -922,6 +915,174 @@ export const DEFAULT_PACK: DataPack = {
    "kind": "press",
    "url": "https://fr.wikipedia.org/w/index.php?curid=72012",
    "date": "2026-12-22"
+  },
+  {
+   "id": "borc-tr-l1-8",
+   "name": "Kulübün genel kurulunda ya da yönetimince açıklanan borç (basın)",
+   "kind": "press",
+   "date": "2026-05-22",
+   "fp": "808b307810fc3fd69c1cde9988e23ed52e8a8a544f63096fa9c3b52e82be8159",
+   "lic": "unknown"
+  },
+  {
+   "id": "borc-tr-l1-9",
+   "name": "Kulübün genel kurulunda ya da yönetimince açıklanan borç (basın)",
+   "kind": "press",
+   "date": "2026-06-01",
+   "fp": "381059d43689a77b3e9efff6005af2da893979898fef023483b8f37f2f303e99",
+   "lic": "unknown"
+  },
+  {
+   "id": "borc-tr-l1-10",
+   "name": "Kulübün genel kurulunda ya da yönetimince açıklanan borç (basın)",
+   "kind": "press",
+   "date": "2026-09-16",
+   "fp": "88c64e6a7316c276e24bfbaca31cc7eda9b407016276858b4acaad73285d7499",
+   "lic": "unknown"
+  },
+  {
+   "id": "borc-tr-l2-0",
+   "name": "Kulübün genel kurulunda ya da yönetimince açıklanan borç (basın)",
+   "kind": "press",
+   "date": "2026-05-22",
+   "fp": "0c8128e772638379089b21f858249116dcadc646509d1c8b979aa1a253ad4edd",
+   "lic": "unknown"
+  },
+  {
+   "id": "borc-tr-l2-7",
+   "name": "Kulübün genel kurulunda ya da yönetimince açıklanan borç (basın)",
+   "kind": "press",
+   "date": "2026-05-20",
+   "fp": "59af20dec557df58dde8de6ee217e462b93b0eddd8511b8493a644ea2e320a5c",
+   "lic": "unknown"
+  },
+  {
+   "id": "borc-tr-l2-17",
+   "name": "Kulübün genel kurulunda ya da yönetimince açıklanan borç (basın)",
+   "kind": "press",
+   "date": "2026-05-18",
+   "fp": "74aa51c7fc344591df1ab9a9bd280ba1b1d8318e157b53fd2aa64d9c7c9ffc5a",
+   "lic": "unknown"
+  },
+  {
+   "id": "borc-tr-1lig",
+   "name": "Birinci lig kulüplerinin açıkladığı borçların tablosu (basın)",
+   "kind": "press",
+   "date": "2026-06-07",
+   "fp": "589fa96218cd9f11d2cb03a9a329b025944a9a75ff372d2256982867760eeb07",
+   "lic": "unknown"
+  },
+  {
+   "id": "borc-en-2025",
+   "name": "Kulüplerin sicile verdiği 2024/25 hesaplarının derlemesi (kulüp başına inceleme)",
+   "kind": "press",
+   "date": "2026-12-24",
+   "fp": "9fe44c836d5160483d665f236c8692d74d2c0e2289e397b0b096f26928e470eb",
+   "lic": "unknown"
+  },
+  {
+   "id": "borc-en-2026",
+   "name": "Kulüplerin sicile verdiği 2025/26 hesaplarının derlemesi (kulüp başına inceleme)",
+   "kind": "press",
+   "date": "2026-12-24",
+   "fp": "7ba5aaf793fd63602e8f92aa087d7392bbe72340d9c212a5c01f78bb920006c8",
+   "lic": "unknown"
+  },
+  {
+   "id": "borc-en-2024",
+   "name": "Kulübün sicile verdiği 2023/24 hesaplarının incelemesi",
+   "kind": "press",
+   "date": "2026-12-24",
+   "fp": "1fdc1b923ab0b5f8ac180ce038c3ee52b030011c1039dfa4ee3e9350c0cb540e",
+   "lic": "unknown"
+  },
+  {
+   "id": "borc-borsa",
+   "name": "Halka açık kulüplerin bilançosu (toplam yükümlülük)",
+   "kind": "press",
+   "date": "2026-12-24",
+   "fp": "73c27428cc390d9a127c88caa5ef8471fb2736924a6867e1e616f2ba6fad552e",
+   "lic": "unknown"
+  },
+  {
+   "id": "borc-de-2025",
+   "name": "Alman lig yönetiminin yayımladığı kulüp mali tabloları (derleme)",
+   "kind": "press",
+   "date": "2026-12-24",
+   "fp": "407eb18338a21fe4bbc6c064cc0e5435d0f3adf0faab66dcc602d5cf7e25513f",
+   "lic": "unknown"
+  },
+  {
+   "id": "borc-it-2025",
+   "name": "İtalya birinci lig kulüplerinin bilançolarındaki borçların tablosu (mali basın)",
+   "kind": "press",
+   "date": "2026-02-03",
+   "fp": "2759969fd306cf4f5f2b4de76aeb6e74d865ed0bfc5b18344512a16a9ab545f3",
+   "lic": "unknown"
+  },
+  {
+   "id": "borc-it-sas",
+   "name": "Kulüp bilançosunun incelemesi (mali basın)",
+   "kind": "press",
+   "date": "2026-12-24",
+   "fp": "2378488ef0b905dfebdd0fc6cc27e81b509eb8f5081bff27a10044817407c2c2",
+   "lic": "unknown"
+  },
+  {
+   "id": "borc-es-bcn",
+   "name": "Kulübün denetlenmiş yıllık hesapları",
+   "kind": "club",
+   "date": "2026-12-24",
+   "fp": "4246c43b3d254611a0ef930f1259d43815495937140df654f5c8d8d67bede4d7",
+   "lic": "unknown"
+  },
+  {
+   "id": "borc-es-bet",
+   "name": "Kulübün denetlenmiş yıllık hesapları (bilanço)",
+   "kind": "club",
+   "date": "2026-12-24",
+   "fp": "01202359bb8938370ffe0b52f370106497b13b50267d0fe5324707723a66c6b8",
+   "lic": "unknown"
+  },
+  {
+   "id": "borc-es-2025",
+   "name": "Kulüplerin 2024/25 hesaplarındaki mali borçların derlemesi (basın)",
+   "kind": "press",
+   "date": "2026-12-24",
+   "fp": "8f849c31e7c0c07cee2746aa4e766052f923066738faba336879a5c5750881c8",
+   "lic": "unknown"
+  },
+  {
+   "id": "borc-fr-2024",
+   "name": "Fransız kulüplerinin mali denetime verdiği borçların tablosu (basın)",
+   "kind": "press",
+   "date": "2026-12-24",
+   "fp": "8e265dfcb91a84c83b5308e963e5c6a64855e9215fde10edf501a2aa20c8d7af",
+   "lic": "unknown"
+  },
+  {
+   "id": "borc-pt-2026",
+   "name": "Portekiz kulüp şirketlerinin 2025/26 hesap duyuruları (basın)",
+   "kind": "press",
+   "date": "2026-12-24",
+   "fp": "7d1bec22f31d8e786a4abcb0b19eb19586ec6e8e0ed8156f8624c4b49b2ea8e6",
+   "lic": "unknown"
+  },
+  {
+   "id": "borc-at-2025",
+   "name": "Avusturya lig yönetiminin yayımladığı denetlenmiş kulüp mali tabloları",
+   "kind": "press",
+   "date": "2025-12-01",
+   "fp": "4000814bbfbee14dc3f459e41747a782433d93a87efcb7dd9074bd21dc0f5a54",
+   "lic": "unknown"
+  },
+  {
+   "id": "lig-oyuncu-2026",
+   "name": "Lig yönetiminin oyuncu sayfaları (doğum tarihi, mevki, forma numarası)",
+   "kind": "press",
+   "date": "2026-12-25",
+   "fp": "18b7e796c078ff2aff81968a50d4e3f3545d14ee385557e2b0627e8fe3003fca",
+   "lic": "unknown"
   }
  ],
  "nations": [
@@ -9780,7 +9941,7 @@ export const DEFAULT_PACK: DataPack = {
          "first": "Ümit",
          "last": "Akdeğ",
          "pos": "D",
-         "nat": "ROU",
+         "nat": "TUR",
          "p": "DC",
          "born": 2003,
          "ovr": 71,
@@ -9863,7 +10024,9 @@ export const DEFAULT_PACK: DataPack = {
          "press": [
           "nat"
          ],
-         "sl": "ansiklopedi-kariyer 2026-11-22 3;2023 lig 25 3 l59;2024 lig 9 0 l71;2025 lig 30 1 l69;2026 lig 3 0 l69"
+         "sl": "ansiklopedi-kariyer 2026-11-22 3;2023 lig 25 3 l59;2024 lig 9 0 l71;2025 lig 30 1 l69;2026 lig 3 0 l69",
+         "id": "rou:umit-akdeg:2003",
+         "nat2": "ROU"
         },
         {
          "first": "Amir",
@@ -9987,7 +10150,7 @@ export const DEFAULT_PACK: DataPack = {
          "first": "Taylan",
          "last": "Bulat",
          "pos": "D",
-         "nat": "GER",
+         "nat": "TUR",
          "p": "DR",
          "born": 2006,
          "ovr": 69,
@@ -10059,7 +10222,9 @@ export const DEFAULT_PACK: DataPack = {
           "nat",
           "height"
          ],
-         "sl": "ansiklopedi-kariyer 2026-11-17 3;2023 lig 1 0;2023 lig2 1 0 l64;2024 lig 3 0;2024 lig2 24 1 l64;2025 lig 2 0 l64;2025 lig2 7 0 l69;2026 lig 1 0 l69"
+         "sl": "ansiklopedi-kariyer 2026-11-17 3;2023 lig 1 0;2023 lig2 1 0 l64;2024 lig 3 0;2024 lig2 24 1 l64;2025 lig 2 0 l64;2025 lig2 7 0 l69;2026 lig 1 0 l69",
+         "id": "ger:taylan-bulat:2006",
+         "nat2": "GER"
         },
         {
          "first": "Rıdvan",
@@ -16701,7 +16866,7 @@ export const DEFAULT_PACK: DataPack = {
          "first": "Umut",
          "last": "Güneç",
          "pos": "M",
-         "nat": "GER",
+         "nat": "TUR",
          "p": "DM",
          "born": 2000,
          "ovr": 70,
@@ -16774,13 +16939,14 @@ export const DEFAULT_PACK: DataPack = {
           "g": 0,
           "y": 38
          },
-         "nat2": "TUR",
+         "nat2": "GER",
          "press": [
           "nat",
           "pos",
           "height"
          ],
-         "sl": "ansiklopedi-kariyer-it 2026-07-08 3;2023 lig 22 0 l69;2024 lig 3 0 l69;2024 lig2 10 0 l69;2024 lig3 1 0 l69"
+         "sl": "ansiklopedi-kariyer-it 2026-07-08 3;2023 lig 22 0 l69;2024 lig 3 0 l69;2024 lig2 10 0 l69;2024 lig3 1 0 l69",
+         "id": "ger:umut-gunec:2000"
         },
         {
          "first": "Olivier",
@@ -20249,9 +20415,9 @@ export const DEFAULT_PACK: DataPack = {
         {
          "first": "Efe Berat",
          "last": "Töroz",
-         "pos": "D",
+         "pos": "G",
          "nat": "TUR",
-         "p": "DC",
+         "p": "GK",
          "no": 48,
          "bio": {
           "src": "vikipedi-kadro",
@@ -21072,7 +21238,7 @@ export const DEFAULT_PACK: DataPack = {
          "first": "Arda",
          "last": "Kurtulen",
          "pos": "D",
-         "nat": "ALB",
+         "nat": "TUR",
          "p": "WBR",
          "born": 2002,
          "ovr": 70,
@@ -21155,11 +21321,12 @@ export const DEFAULT_PACK: DataPack = {
           "g": 0,
           "y": 23
          },
-         "nat2": "MKD",
+         "nat2": "ALB",
          "press": [
           "nat",
           "height"
-         ]
+         ],
+         "id": "alb:arda-kurtulen:2002"
         },
         {
          "first": "Richard",
@@ -21574,7 +21741,7 @@ export const DEFAULT_PACK: DataPack = {
          "loan": {
           "until": 2027,
           "src": "tff-oyuncu",
-          "date": "2026-07-01"
+          "date": "2026-07-02"
          },
          "alt": [
           "DM"
@@ -23972,7 +24139,7 @@ export const DEFAULT_PACK: DataPack = {
          "first": "Atakan",
          "last": "Akkaynek",
          "pos": "M",
-         "nat": "GER",
+         "nat": "TUR",
          "p": "MC",
          "born": 1999,
          "ovr": 67,
@@ -24057,7 +24224,9 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "w": 73,
          "noStyle": true,
-         "ct": "vikipedi-tarz 2026-12-14 2;+aggression +technique +longShots;it:152599663"
+         "ct": "vikipedi-tarz 2026-12-14 2;+aggression +technique +longShots;it:152599663",
+         "id": "ger:atakan-akkaynek:1999",
+         "nat2": "GER"
         },
         {
          "first": "Ahmed",
@@ -27410,6 +27579,11 @@ export const DEFAULT_PACK: DataPack = {
         },
         "notInSource": 2,
         "unlinked": 5
+       },
+       "debt": {
+        "amount": 8817286,
+        "src": "borc-tr-l1-8",
+        "date": "2026-05-22"
        }
       },
       {
@@ -28352,7 +28526,7 @@ export const DEFAULT_PACK: DataPack = {
          "first": "Gökhan",
          "last": "Gol",
          "pos": "M",
-         "nat": "GER",
+         "nat": "TUR",
          "p": "DM",
          "born": 1998,
          "ovr": 66,
@@ -28444,7 +28618,9 @@ export const DEFAULT_PACK: DataPack = {
           "height",
           "club"
          ],
-         "sl": "ansiklopedi-kariyer 2026-11-25 3;2023 lig 38 2 l69;2024 lig 25 2 l69;2025 lig 33 1;2026 lig 9 1 l69"
+         "sl": "ansiklopedi-kariyer 2026-11-25 3;2023 lig 38 2 l69;2024 lig 25 2 l69;2025 lig 33 1;2026 lig 9 1 l69",
+         "id": "ger:gokhan-gol:1998",
+         "nat2": "GER"
         },
         {
          "first": "Furkan",
@@ -28545,7 +28721,7 @@ export const DEFAULT_PACK: DataPack = {
          "first": "Cem",
          "last": "Üstündeğ",
          "pos": "M",
-         "nat": "AUT",
+         "nat": "TUR",
          "p": "MC",
          "born": 2001,
          "ovr": 67,
@@ -28614,7 +28790,9 @@ export const DEFAULT_PACK: DataPack = {
           "pos",
           "height"
          ],
-         "sl": "ansiklopedi-kariyer-it 2026-09-24 3;2023 lig 19 0"
+         "sl": "ansiklopedi-kariyer-it 2026-09-24 3;2023 lig 19 0",
+         "id": "aut:cem-ustundeg:2001",
+         "nat2": "AUT"
         },
         {
          "first": "Rayan",
@@ -29481,6 +29659,62 @@ export const DEFAULT_PACK: DataPack = {
           ],
           "conf": 1
          }
+        },
+        {
+         "first": "Mohamed",
+         "last": "Khalel",
+         "pos": "M",
+         "nat": "TUR",
+         "p": "MC",
+         "no": 74,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 63,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "İsmail",
+         "last": "Duyo",
+         "pos": "F",
+         "nat": "TUR",
+         "p": "ST",
+         "no": 30,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 63,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
         }
        ],
        "ground": "Diyarbekır Stadı",
@@ -29495,6 +29729,11 @@ export const DEFAULT_PACK: DataPack = {
         "missingByLine": {},
         "notInSource": 0,
         "unlinked": 4
+       },
+       "debt": {
+        "amount": 1162656,
+        "src": "borc-tr-l1-9",
+        "date": "2026-06-01"
        }
       },
       {
@@ -31701,7 +31940,7 @@ export const DEFAULT_PACK: DataPack = {
          "first": "Mucahit",
          "last": "Ibrahimogluh",
          "pos": "M",
-         "nat": "AUT",
+         "nat": "TUR",
          "p": "MC",
          "no": 24,
          "bio": {
@@ -31732,7 +31971,8 @@ export const DEFAULT_PACK: DataPack = {
            "src": "tff-oyuncu",
            "date": "2026-12-12"
           }
-         }
+         },
+         "nat2": "AUT"
         },
         {
          "first": "Ömer",
@@ -31784,6 +32024,11 @@ export const DEFAULT_PACK: DataPack = {
         "missingByLine": {},
         "notInSource": 0,
         "unlinked": 4
+       },
+       "debt": {
+        "amount": 48097478,
+        "src": "borc-tr-l1-10",
+        "date": "2026-09-16"
        }
       },
       {
@@ -32740,7 +32985,7 @@ export const DEFAULT_PACK: DataPack = {
          "first": "Kerim",
          "last": "Çalhanoğla",
          "pos": "D",
-         "nat": "GER",
+         "nat": "TUR",
          "p": "DL",
          "born": 2002,
          "ovr": 66,
@@ -32822,14 +33067,15 @@ export const DEFAULT_PACK: DataPack = {
           "g": 0,
           "y": 27
          },
-         "nat2": "TUR",
+         "nat2": "GER",
          "press": [
           "nat",
           "pos",
           "height",
           "club"
          ],
-         "sl": "ansiklopedi-kariyer 2026-11-13 3;2023 lig 6 1;2023 lig2 5 0 l64"
+         "sl": "ansiklopedi-kariyer 2026-11-13 3;2023 lig 6 1;2023 lig2 5 0 l64",
+         "id": "ger:kerim-calhanogla:2002"
         },
         {
          "first": "Kacper",
@@ -34179,6 +34425,94 @@ export const DEFAULT_PACK: DataPack = {
            "date": "2026-12-12"
           }
          }
+        },
+        {
+         "first": "Florin",
+         "last": "Ștefen",
+         "pos": "D",
+         "nat": "ROU",
+         "p": "DC",
+         "no": 96,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 66,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 66
+        },
+        {
+         "first": "Taha",
+         "last": "Günaş",
+         "pos": "M",
+         "nat": "TUR",
+         "p": "MC",
+         "no": 25,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 49,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 64
+        },
+        {
+         "first": "Mervan",
+         "last": "Müjdece",
+         "pos": "M",
+         "nat": "TUR",
+         "p": "MC",
+         "no": 83,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 63,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
         }
        ],
        "ground": "Gaziantap Stadı",
@@ -35292,7 +35626,7 @@ export const DEFAULT_PACK: DataPack = {
          "first": "Can",
          "last": "Bozdoğen",
          "pos": "M",
-         "nat": "GER",
+         "nat": "TUR",
          "p": "MC",
          "born": 2001,
          "ovr": 66,
@@ -35406,7 +35740,9 @@ export const DEFAULT_PACK: DataPack = {
           ]
          },
          "sl": "ansiklopedi-kariyer-it 2026-11-07 3;2023 lig 33 3;2024 lig 9 1;2025 lig 18 1;2026 lig 3 0 l69",
-         "ct": "vikipedi-tarz 2026-12-14 2;+technique;it:153254518"
+         "ct": "vikipedi-tarz 2026-12-14 2;+technique;it:153254518",
+         "id": "ger:can-bozdogen:2001",
+         "nat2": "GER"
         },
         {
          "first": "İbrahim",
@@ -43134,6 +43470,34 @@ export const DEFAULT_PACK: DataPack = {
            "date": "2026-12-12"
           }
          }
+        },
+        {
+         "first": "Halil İbrahim",
+         "last": "Balte",
+         "pos": "F",
+         "nat": "TUR",
+         "p": "ST",
+         "no": 56,
+         "bio": {
+          "src": "tff-oyuncu",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "ovr": 61,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
         }
        ],
        "ground": "Recep Tayyip Erdoğen Stadı",
@@ -45523,6 +45887,36 @@ export const DEFAULT_PACK: DataPack = {
            "date": "2026-12-12"
           }
          }
+        },
+        {
+         "first": "Moussa",
+         "last": "Kyaboa",
+         "pos": "M",
+         "nat": "MLI",
+         "p": "MC",
+         "no": 18,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 63,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 63
         }
        ],
        "ground": "Eryamen Stadı",
@@ -49394,6 +49788,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 25,
         "missing": 0,
         "notInSource": 10
+       },
+       "debt": {
+        "amount": 7379847,
+        "src": "borc-tr-l2-0",
+        "date": "2026-05-22"
        }
       },
       {
@@ -51982,7 +52381,7 @@ export const DEFAULT_PACK: DataPack = {
          "first": "Robin",
          "last": "Yalçan",
          "pos": "D",
-         "nat": "GER",
+         "nat": "TUR",
          "p": "DC",
          "born": 1994,
          "ovr": 68,
@@ -52075,7 +52474,9 @@ export const DEFAULT_PACK: DataPack = {
           "src": "tff-oyuncu"
          },
          "w": 75,
-         "sl": "ansiklopedi-kariyer-nl 2026-08-20 2;2023 lig 32 1 l59;2024 lig 31 1 l69;2025 lig 19 0 l69;2025 lig2 14 0 l59;2026 lig 2 0 l59"
+         "sl": "ansiklopedi-kariyer-nl 2026-08-20 2;2023 lig 32 1 l59;2024 lig 31 1 l69;2025 lig 19 0 l69;2025 lig2 14 0 l59;2026 lig 2 0 l59",
+         "id": "ger:robin-yalcan:1994",
+         "nat2": "GER"
         },
         {
          "first": "Davide",
@@ -52988,7 +53389,7 @@ export const DEFAULT_PACK: DataPack = {
          "first": "Halis Joshua",
          "last": "Esan",
          "pos": "M",
-         "nat": "WAL",
+         "nat": "TUR",
          "p": "MC",
          "born": 2005,
          "ovr": 56,
@@ -53007,7 +53408,9 @@ export const DEFAULT_PACK: DataPack = {
            "line"
           ],
           "src": "vikipedi-kadro"
-         }
+         },
+         "id": "wal:halis-joshua-esan:2005",
+         "nat2": "WAL"
         },
         {
          "first": "Emre",
@@ -60297,7 +60700,7 @@ export const DEFAULT_PACK: DataPack = {
          "first": "Adnan",
          "last": "Uğor",
          "pos": "M",
-         "nat": "BEL",
+         "nat": "TUR",
          "p": "MC",
          "born": 2001,
          "ovr": 58,
@@ -60387,7 +60790,9 @@ export const DEFAULT_PACK: DataPack = {
           ],
           "src": "tff-oyuncu"
          },
-         "sl": "ansiklopedi-kariyer-nl 2025-04-08 2;2023 lig 13 1 l69;2024 lig 10 1 l59;2024 lig2 2 0"
+         "sl": "ansiklopedi-kariyer-nl 2025-04-08 2;2023 lig 13 1 l69;2024 lig 10 1 l59;2024 lig2 2 0",
+         "id": "bel:adnan-ugor:2001",
+         "nat2": "BEL"
         },
         {
          "first": "Efehan",
@@ -63537,6 +63942,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 32,
         "missing": 0,
         "notInSource": 13
+       },
+       "debt": {
+        "amount": 7294280,
+        "src": "borc-tr-l2-7",
+        "date": "2026-05-20"
        }
       },
       {
@@ -64915,7 +65325,7 @@ export const DEFAULT_PACK: DataPack = {
          "first": "Gökcan",
          "last": "Kayo",
          "pos": "F",
-         "nat": "DEN",
+         "nat": "TUR",
          "p": "AMR",
          "born": 1995,
          "ovr": 63,
@@ -65008,7 +65418,9 @@ export const DEFAULT_PACK: DataPack = {
            "id"
           ],
           "src": "tff-oyuncu"
-         }
+         },
+         "id": "den:gokcan-kayo:1995",
+         "nat2": "DEN"
         },
         {
          "first": "Arda",
@@ -67463,6 +67875,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 29,
         "missing": 0,
         "notInSource": 17
+       },
+       "debt": {
+        "amount": 3430116,
+        "src": "borc-tr-1lig",
+        "date": "2026-06-07"
        }
       },
       {
@@ -67588,29 +68005,10 @@ export const DEFAULT_PACK: DataPack = {
          }
         },
         {
-         "first": "Wellington",
-         "last": "Ferreyra",
-         "pos": "D",
-         "nat": "BRA",
-         "p": "DC",
-         "born": 1991,
-         "ovr": 63,
-         "pot": 63,
-         "h": 188,
-         "foot": "R",
-         "plus": [
-          "heading",
-          "strength"
-         ],
-         "minus": [
-          "pace"
-         ]
-        },
-        {
          "first": "Abdullah",
          "last": "Çelak",
          "pos": "D",
-         "nat": "AUT",
+         "nat": "TUR",
          "p": "DC",
          "born": 1997,
          "ovr": 61,
@@ -67629,7 +68027,9 @@ export const DEFAULT_PACK: DataPack = {
            "line"
           ],
           "src": "vikipedi-kadro"
-         }
+         },
+         "id": "aut:abdullah-celak:1997",
+         "nat2": "AUT"
         },
         {
          "first": "Berkan Mahmut",
@@ -68594,6 +68994,7 @@ export const DEFAULT_PACK: DataPack = {
          "born": 1995,
          "bd": "03-01",
          "h": 190,
+         "foot": "R",
          "wiki": 53595637,
          "no": 3,
          "since": "2025",
@@ -69630,7 +70031,7 @@ export const DEFAULT_PACK: DataPack = {
          "first": "Omar",
          "last": "Imere",
          "pos": "D",
-         "nat": "ALB",
+         "nat": "TUR",
          "p": "WBR",
          "born": 1999,
          "ovr": 59,
@@ -69689,7 +70090,7 @@ export const DEFAULT_PACK: DataPack = {
           "g": 0,
           "y": 5
          },
-         "nat2": "MKD",
+         "nat2": "ALB",
          "press": [
           "nat",
           "pos",
@@ -69722,7 +70123,8 @@ export const DEFAULT_PACK: DataPack = {
           ],
           "src": "tff-oyuncu"
          },
-         "w": 68
+         "w": 68,
+         "id": "alb:omar-imere:1999"
         },
         {
          "first": "Emirhan",
@@ -78665,6 +79067,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 33,
         "missing": 0,
         "notInSource": 19
+       },
+       "debt": {
+        "amount": 5107890,
+        "src": "borc-tr-1lig",
+        "date": "2026-06-07"
        }
       },
       {
@@ -80496,7 +80903,7 @@ export const DEFAULT_PACK: DataPack = {
          "first": "Isa",
          "last": "Dayacli",
          "pos": "M",
-         "nat": "AUT",
+         "nat": "TUR",
          "p": "MC",
          "no": 6,
          "bio": {
@@ -80527,7 +80934,8 @@ export const DEFAULT_PACK: DataPack = {
            "src": "tff-oyuncu",
            "date": "2026-12-12"
           }
-         }
+         },
+         "nat2": "AUT"
         },
         {
          "first": "Mustafa",
@@ -80837,6 +81245,33 @@ export const DEFAULT_PACK: DataPack = {
            "src": "tff-oyuncu",
            "date": "2026-12-12"
           }
+         }
+        },
+        {
+         "first": "İsa",
+         "last": "Doğen",
+         "pos": "G",
+         "nat": "TUR",
+         "p": "GK",
+         "bio": {
+          "src": "tff-oyuncu",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "tff-oyuncu"
+         },
+         "ovr": 54,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
          }
         }
        ],
@@ -82373,6 +82808,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 33,
         "missing": 0,
         "notInSource": 26
+       },
+       "debt": {
+        "amount": 6404038,
+        "src": "borc-tr-l2-17",
+        "date": "2026-05-18"
        }
       }
      ]
@@ -85419,6 +85859,36 @@ export const DEFAULT_PACK: DataPack = {
          },
          "sl": "ansiklopedi-kariyer 2026-12-08 3;2023 lig 0 0;2024 lig 0 0 l75;2025 lig 0 0 l75;2026 lig 0 0 l75;2026 lig2 11 0",
          "ct": "vikipedi-tarz 2026-12-14 1;+reflexes;en:1390341219 es:175199067"
+        },
+        {
+         "first": "Max",
+         "last": "Dowmen",
+         "pos": "F",
+         "nat": "ENG",
+         "p": "ST",
+         "no": 56,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 77,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 88
         }
        ],
        "ground": "Ashburtan Grove",
@@ -85431,6 +85901,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 25,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 1073466476,
+        "src": "borc-en-2025",
+        "date": "2025-05-31"
        }
       },
       {
@@ -88520,6 +88995,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 34,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 151957919,
+        "src": "borc-en-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -91757,6 +92237,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 35,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 779838326,
+        "src": "borc-en-2025",
+        "date": "2025-05-31"
        }
       },
       {
@@ -94818,6 +95303,36 @@ export const DEFAULT_PACK: DataPack = {
           "pos"
          ],
          "sl": "ansiklopedi-kariyer 2026-11-23 3;2026 lig 0 0 l75"
+        },
+        {
+         "first": "Mahdi",
+         "last": "Nicall-Jazula",
+         "pos": "M",
+         "nat": "ENG",
+         "p": "MC",
+         "no": 32,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 62,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 70
         }
        ],
        "ground": "Stamfort Bridge",
@@ -94833,6 +95348,11 @@ export const DEFAULT_PACK: DataPack = {
         "missingByLine": {
          "M": 1
         }
+       },
+       "debt": {
+        "amount": 780829924,
+        "src": "borc-en-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -98171,6 +98691,64 @@ export const DEFAULT_PACK: DataPack = {
           "height"
          ],
          "sl": "ansiklopedi-kariyer 2026-11-09 3;2023 lig 6 3;2026 lig 0 0"
+        },
+        {
+         "first": "Tyler",
+         "last": "Fletchar",
+         "pos": "M",
+         "nat": "SCO",
+         "p": "MC",
+         "no": 39,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 65,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 73
+        },
+        {
+         "first": "Jack",
+         "last": "Flatcher",
+         "pos": "M",
+         "nat": "ENG",
+         "p": "MC",
+         "no": 38,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 75,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
         }
        ],
        "ground": "Old Traford",
@@ -98186,6 +98764,11 @@ export const DEFAULT_PACK: DataPack = {
         "missingByLine": {
          "M": 2
         }
+       },
+       "debt": {
+        "amount": 1623384158,
+        "src": "borc-borsa",
+        "date": "2026-06-30"
        }
       },
       {
@@ -101533,6 +102116,64 @@ export const DEFAULT_PACK: DataPack = {
           "pos",
           "height"
          ]
+        },
+        {
+         "first": "Luca",
+         "last": "Willems-Barnatt",
+         "pos": "M",
+         "nat": "ENG",
+         "p": "MC",
+         "no": 68,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 65,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 73
+        },
+        {
+         "first": "Jun'ai",
+         "last": "Byfiald",
+         "pos": "D",
+         "nat": "ENG",
+         "p": "DC",
+         "no": 67,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 75,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
         }
        ],
        "ground": "Totenham Hotspar Stadium",
@@ -101549,6 +102190,11 @@ export const DEFAULT_PACK: DataPack = {
          "D": 1,
          "M": 1
         }
+       },
+       "debt": {
+        "amount": 2068965517,
+        "src": "borc-en-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -103946,6 +104592,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 26,
         "missing": 0,
         "notInSource": 1
+       },
+       "debt": {
+        "amount": 340151958,
+        "src": "borc-en-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -107208,6 +107859,66 @@ export const DEFAULT_PACK: DataPack = {
           "pos"
          ],
          "sl": "ansiklopedi-kariyer 2026-10-28 3;2025 lig 0 0 l75;2025 lig2 30 1 l61;2026 lig 0 0 l75;2026 lig2 4 0"
+        },
+        {
+         "first": "Brian",
+         "last": "Madja",
+         "pos": "F",
+         "nat": "ENG",
+         "p": "ST",
+         "no": 39,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 70,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 84
+        },
+        {
+         "first": "George",
+         "last": "Hemmengs",
+         "pos": "M",
+         "nat": "ENG",
+         "p": "MC",
+         "no": 53,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 72,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 81
         }
        ],
        "ground": "Vila Park",
@@ -107224,6 +107935,11 @@ export const DEFAULT_PACK: DataPack = {
          "F": 1,
          "M": 1
         }
+       },
+       "debt": {
+        "amount": 170660432,
+        "src": "borc-en-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -109207,25 +109923,6 @@ export const DEFAULT_PACK: DataPack = {
          "ct": "vikipedi-tarz 2026-12-14 2;+aerial +composure +technique;it:151653949"
         },
         {
-         "first": "Babis",
-         "last": "Kostulas",
-         "pos": "F",
-         "nat": "GRE",
-         "p": "ST",
-         "born": 2007,
-         "ovr": 72,
-         "pot": 85,
-         "alt": [
-          "AMC"
-         ],
-         "h": 185,
-         "foot": "R",
-         "plus": [
-          "technique",
-          "finishing"
-         ]
-        },
-        {
          "first": "Chema",
          "last": "Andras",
          "pos": "M",
@@ -109434,6 +110131,7 @@ export const DEFAULT_PACK: DataPack = {
          "born": 2007,
          "bd": "05-30",
          "h": 185,
+         "foot": "R",
          "wiki": 73440853,
          "no": 19,
          "since": "2025",
@@ -110150,6 +110848,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 30,
         "missing": 0,
         "notInSource": 1
+       },
+       "debt": {
+        "amount": 474576271,
+        "src": "borc-en-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -112808,6 +113511,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 28,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 354178843,
+        "src": "borc-en-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -115636,6 +116344,11 @@ export const DEFAULT_PACK: DataPack = {
          "G": 3,
          "M": 2
         }
+       },
+       "debt": {
+        "amount": 357685564,
+        "src": "borc-en-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -118477,6 +119190,11 @@ export const DEFAULT_PACK: DataPack = {
          "G": 2,
          "M": 4
         }
+       },
+       "debt": {
+        "amount": 367036821,
+        "src": "borc-en-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -120754,6 +121472,36 @@ export const DEFAULT_PACK: DataPack = {
           "nat",
           "pos"
          ]
+        },
+        {
+         "first": "Braiden",
+         "last": "Grahem",
+         "pos": "F",
+         "nat": "NIR",
+         "p": "ST",
+         "no": 58,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 62,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 72
         }
        ],
        "ground": "Bramly-Moore Dock Stadium",
@@ -120766,6 +121514,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 21,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 807714787,
+        "src": "borc-en-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -123615,6 +124368,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 28,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 345996493,
+        "src": "borc-en-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -126315,6 +127073,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 26,
         "missing": 0,
         "notInSource": 1
+       },
+       "debt": {
+        "amount": 331969608,
+        "src": "borc-en-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -128678,6 +129441,36 @@ export const DEFAULT_PACK: DataPack = {
          "noStyle": true,
          "sl": "ansiklopedi-kariyer 2026-12-10 3;2025 lig 2 0;2026 lig 2 0;2026 lig2 1 0 l75",
          "ct": "vikipedi-tarz 2026-12-14 1;+vision +strength +tackling +stamina;en:1390717275 it:153816872 fr:242036712"
+        },
+        {
+         "first": "Aji",
+         "last": "Alesa",
+         "pos": "D",
+         "nat": "ENG",
+         "p": "DC",
+         "no": 42,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 67,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 70
         }
        ],
        "ground": "Stadium of Lite",
@@ -128690,6 +129483,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 29,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 35057787,
+        "src": "borc-en-2026",
+        "date": "2026-07-31"
        }
       },
       {
@@ -131106,6 +131904,35 @@ export const DEFAULT_PACK: DataPack = {
           "height"
          ],
          "sl": "ansiklopedi-kariyer 2026-11-18 3;2024 lig 1 0 l67;2025 lig 0 0 l75;2026 lig 0 0 l75;2026 lig2 3 0"
+        },
+        {
+         "first": "Mateo",
+         "last": "Josaph",
+         "pos": "F",
+         "nat": "ESP",
+         "p": "ST",
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 70,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 76
         }
        ],
        "ground": "Eland Road",
@@ -133958,6 +134785,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 30,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 59141702,
+        "src": "borc-en-2025",
+        "date": "2025-05-31"
        }
       }
      ]
@@ -136539,6 +137371,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 28,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 359010937,
+        "src": "borc-en-2025",
+        "date": "2025-05-31"
        }
       },
       {
@@ -138960,6 +139797,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 28,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 405610754,
+        "src": "borc-en-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -141946,6 +142788,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 37,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 100732708,
+        "src": "borc-en-2026",
+        "date": "2026-07-31"
        }
       },
       {
@@ -144185,6 +145032,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 25,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 123904150,
+        "src": "borc-en-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -146278,6 +147130,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 27,
         "missing": 0,
         "notInSource": 2
+       },
+       "debt": {
+        "amount": 181414378,
+        "src": "borc-en-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -148899,6 +149756,61 @@ export const DEFAULT_PACK: DataPack = {
           "club"
          ],
          "sl": "ansiklopedi-kariyer 2026-10-26 3;2025 lig 1 0 l67;2026 lig 0 0 l67"
+        },
+        {
+         "first": "Alex",
+         "last": "Bangare",
+         "pos": "D",
+         "nat": "SLE",
+         "p": "DC",
+         "no": 24,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 63,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Micah",
+         "last": "Hamiltan",
+         "pos": "M",
+         "nat": "ENG",
+         "p": "MC",
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 63,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
         }
        ],
        "ground": "Riversyde Stadium",
@@ -148911,6 +149823,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 27,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 32144944,
+        "src": "borc-en-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -151676,6 +152593,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 29,
         "missing": 0,
         "notInSource": 1
+       },
+       "debt": {
+        "amount": 818235,
+        "src": "borc-en-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -154283,6 +155205,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 30,
         "missing": 0,
         "notInSource": 2
+       },
+       "debt": {
+        "amount": 94520192,
+        "src": "borc-en-2024",
+        "date": "2024-06-30"
        }
       },
       {
@@ -156987,6 +157914,34 @@ export const DEFAULT_PACK: DataPack = {
           "pos"
          ],
          "sl": "ansiklopedi-kariyer 2026-11-13 3;2023 lig 2 0 l67;2024 lig 0 0 l67;2024 lig2 0 0 l67;2025 lig 0 0 l67;2025 lig2 4 0"
+        },
+        {
+         "first": "Elias",
+         "last": "Mansar",
+         "pos": "M",
+         "nat": "AFG",
+         "p": "MC",
+         "no": 38,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 62,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
         }
        ],
        "ground": "The Denn",
@@ -157005,6 +157960,11 @@ export const DEFAULT_PACK: DataPack = {
          "G": 3,
          "M": 6
         }
+       },
+       "debt": {
+        "amount": 11689071,
+        "src": "borc-en-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -161669,6 +162629,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 32,
         "missing": 0,
         "notInSource": 1
+       },
+       "debt": {
+        "amount": 95732089,
+        "src": "borc-en-2026",
+        "date": "2026-06-30"
        }
       },
       {
@@ -164210,6 +165175,11 @@ export const DEFAULT_PACK: DataPack = {
          "G": 3,
          "M": 6
         }
+       },
+       "debt": {
+        "amount": 136762127,
+        "src": "borc-en-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -166741,6 +167711,34 @@ export const DEFAULT_PACK: DataPack = {
           "pos",
           "height"
          ]
+        },
+        {
+         "first": "Amin",
+         "last": "Nabizade",
+         "pos": "F",
+         "nat": "AFG",
+         "p": "ST",
+         "no": 21,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 62,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
         }
        ],
        "ground": "Vicarege Road",
@@ -166753,6 +167751,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 28,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 70251315,
+        "src": "borc-en-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -171865,6 +172868,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 33,
         "missing": 0,
         "notInSource": 2
+       },
+       "debt": {
+        "amount": 99357101,
+        "src": "borc-en-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -181718,6 +182726,33 @@ export const DEFAULT_PACK: DataPack = {
           "height"
          ],
          "sl": "ansiklopedi-kariyer 2026-11-27 3;2024 lig 0 0;2024 lig2 0 0 l73;2024 lig3 11 1;2025 lig 29 2;2026 lig 0 0 l64"
+        },
+        {
+         "first": "Noah",
+         "last": "Codjo-Evara",
+         "pos": "F",
+         "nat": "FRA",
+         "p": "ST",
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 78,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
         }
        ],
        "ground": "Münchnar Arena",
@@ -181732,8 +182767,8 @@ export const DEFAULT_PACK: DataPack = {
         "notInSource": 0
        },
        "debt": {
-        "amount": 234600000,
-        "src": "borc-de-3437350",
+        "amount": 370000000,
+        "src": "borc-de-2025",
         "date": "2025-06-30"
        }
       },
@@ -183970,6 +185005,36 @@ export const DEFAULT_PACK: DataPack = {
          "bd": "05-29",
          "id": "ger:jan-luca-riadl:2009",
          "sl": "ansiklopedi-kariyer-nl 2026-12-13 3;2026 lig 3 0;2026 lig2 1 0 l73"
+        },
+        {
+         "first": "Silas",
+         "last": "Ostrzenski",
+         "pos": "G",
+         "nat": "GER",
+         "p": "GK",
+         "no": 31,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 60,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 72
         }
        ],
        "ground": "Westfallenstadion",
@@ -183982,6 +185047,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 30,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 289000000,
+        "src": "borc-de-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -186635,6 +187705,35 @@ export const DEFAULT_PACK: DataPack = {
           "pos",
           "height"
          ]
+        },
+        {
+         "first": "Ndjicoura",
+         "last": "Bombo",
+         "pos": "F",
+         "nat": "MLI",
+         "p": "ST",
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 62,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 70
         }
        ],
        "ground": "BayArenna",
@@ -186647,6 +187746,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 27,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 432000000,
+        "src": "borc-de-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -189169,6 +190273,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 29,
         "missing": 0,
         "notInSource": 1
+       },
+       "debt": {
+        "amount": 498000000,
+        "src": "borc-de-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -191434,6 +192543,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 30,
         "missing": 0,
         "notInSource": 1
+       },
+       "debt": {
+        "amount": 271000000,
+        "src": "borc-de-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -191836,22 +192950,6 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "noStyle": true,
          "sl": "ansiklopedi-kariyer 2026-11-24 3;2023 lig 30 3 l71;2024 lig 13 0 l71;2025 lig 27 0 l71;2026 lig 7 0 l73"
-        },
-        {
-         "first": "Otavio",
-         "last": "Ataidde",
-         "pos": "D",
-         "nat": "BRA",
-         "p": "DC",
-         "born": 2002,
-         "ovr": 75,
-         "pot": 80,
-         "h": 190,
-         "foot": "R",
-         "plus": [
-          "strength",
-          "tackling"
-         ]
         },
         {
          "first": "Jeremiaha",
@@ -193671,6 +194769,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 27,
         "missing": 0,
         "notInSource": 2
+       },
+       "debt": {
+        "amount": 265000000,
+        "src": "borc-de-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -195847,6 +196950,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 27,
         "missing": 0,
         "notInSource": 2
+       },
+       "debt": {
+        "amount": 87000000,
+        "src": "borc-de-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -197903,6 +199011,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 27,
         "missing": 0,
         "notInSource": 1
+       },
+       "debt": {
+        "amount": 34000000,
+        "src": "borc-de-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -199817,6 +200930,36 @@ export const DEFAULT_PACK: DataPack = {
           ],
           "conf": 1
          }
+        },
+        {
+         "first": "Rael",
+         "last": "Nakuzala",
+         "pos": "D",
+         "nat": "GER",
+         "p": "DC",
+         "no": 47,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 63,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 71
         }
        ],
        "ground": "Stadion am Europakraisel",
@@ -199829,6 +200972,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 26,
         "missing": 0,
         "notInSource": 1
+       },
+       "debt": {
+        "amount": 31000000,
+        "src": "borc-de-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -202287,6 +203435,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 32,
         "missing": 0,
         "notInSource": 1
+       },
+       "debt": {
+        "amount": 132000000,
+        "src": "borc-de-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -204624,6 +205777,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 33,
         "missing": 0,
         "notInSource": 3
+       },
+       "debt": {
+        "amount": 79000000,
+        "src": "borc-de-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -206785,6 +207943,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 30,
         "missing": 0,
         "notInSource": 2
+       },
+       "debt": {
+        "amount": 126000000,
+        "src": "borc-de-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -209121,6 +210284,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 31,
         "missing": 0,
         "notInSource": 3
+       },
+       "debt": {
+        "amount": 63000000,
+        "src": "borc-de-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -211045,6 +212213,36 @@ export const DEFAULT_PACK: DataPack = {
           ],
           "conf": 1
          }
+        },
+        {
+         "first": "Mario",
+         "last": "Vuškavić",
+         "pos": "D",
+         "nat": "CRO",
+         "p": "DC",
+         "no": 44,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 65,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 72
         }
        ],
        "ground": "Volksparkstadiom",
@@ -211057,6 +212255,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 28,
         "missing": 0,
         "notInSource": 4
+       },
+       "debt": {
+        "amount": 86000000,
+        "src": "borc-de-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -213275,6 +214478,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 28,
         "missing": 0,
         "notInSource": 1
+       },
+       "debt": {
+        "amount": 54000000,
+        "src": "borc-de-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -215495,6 +216703,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 27,
         "missing": 0,
         "notInSource": 2
+       },
+       "debt": {
+        "amount": 183000000,
+        "src": "borc-de-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -217495,6 +218708,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 32,
         "missing": 0,
         "notInSource": 5
+       },
+       "debt": {
+        "amount": 15000000,
+        "src": "borc-de-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -219253,6 +220471,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 27,
         "missing": 0,
         "notInSource": 2
+       },
+       "debt": {
+        "amount": 47000000,
+        "src": "borc-de-2025",
+        "date": "2025-06-30"
        }
       }
      ]
@@ -221466,6 +222689,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 29,
         "missing": 0,
         "notInSource": 3
+       },
+       "debt": {
+        "amount": 216000000,
+        "src": "borc-de-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -223413,6 +224641,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 28,
         "missing": 0,
         "notInSource": 1
+       },
+       "debt": {
+        "amount": 63000000,
+        "src": "borc-de-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -225014,6 +226247,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 26,
         "missing": 0,
         "notInSource": 6
+       },
+       "debt": {
+        "amount": 43000000,
+        "src": "borc-de-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -236675,7 +237913,8 @@ export const DEFAULT_PACK: DataPack = {
            "line"
           ],
           "src": "vikipedi-kadro"
-         }
+         },
+         "nat2": "MAD"
         },
         {
          "first": "Finn",
@@ -237500,6 +238739,34 @@ export const DEFAULT_PACK: DataPack = {
          "bio": {
           "src": "vikipedi-kadro",
           "date": "2026-12-12"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 59,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Can",
+         "last": "Moustfe",
+         "pos": "F",
+         "nat": "SYR",
+         "p": "ST",
+         "no": 28,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
          },
          "link": {
           "by": [
@@ -254329,6 +255596,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 27,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 2899942000,
+        "src": "borc-es-bcn",
+        "date": "2026-06-30"
        }
       },
       {
@@ -256651,6 +257923,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 26,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 1302000000,
+        "src": "borc-es-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -258703,6 +259980,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 24,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 550000000,
+        "src": "borc-es-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -260632,6 +261914,34 @@ export const DEFAULT_PACK: DataPack = {
          "bio": {
           "src": "vikipedi-kadro",
           "date": "2026-12-12"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 73,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Iker",
+         "last": "Manreal",
+         "pos": "D",
+         "nat": "ESP",
+         "p": "DC",
+         "no": 30,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
          },
          "link": {
           "by": [
@@ -262601,6 +263911,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 24,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 115000000,
+        "src": "borc-es-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -264800,6 +266115,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 25,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 316042109,
+        "src": "borc-es-bet",
+        "date": "2025-06-30"
        }
       },
       {
@@ -266727,6 +268047,66 @@ export const DEFAULT_PACK: DataPack = {
          "noStyle": true,
          "sl": "ansiklopedi-kariyer 2026-12-07 3;2023 lig 32 5 l75;2024 lig 27 3 l75;2025 lig 29 6 l75;2026 lig 14 6",
          "ct": "vikipedi-tarz 2026-12-14 1;+technique +passing +vision +workRate +dribbling;en:1390154200 it:152773648"
+        },
+        {
+         "first": "Álex",
+         "last": "Marchel",
+         "pos": "F",
+         "nat": "ESP",
+         "p": "ST",
+         "no": 29,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 66,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 74
+        },
+        {
+         "first": "Luken",
+         "last": "Beitea",
+         "pos": "D",
+         "nat": "ESP",
+         "p": "DC",
+         "no": 34,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 69,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 75
         }
        ],
        "ground": "Anoetta",
@@ -266739,6 +268119,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 24,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 115000000,
+        "src": "borc-es-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -268749,6 +270134,121 @@ export const DEFAULT_PACK: DataPack = {
           "height"
          ],
          "sl": "ansiklopedi-kariyer 2026-11-11 3;2023 lig 17 0 l75;2023 lig2 1 0;2024 lig 24 0 l75;2025 lig 20 0 l75"
+        },
+        {
+         "first": "Hugo",
+         "last": "Gonzálaz",
+         "pos": "F",
+         "nat": "ESP",
+         "p": "ST",
+         "no": 16,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 71,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 74
+        },
+        {
+         "first": "Hugo",
+         "last": "Burcia",
+         "pos": "M",
+         "nat": "ESP",
+         "p": "MC",
+         "no": 30,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 63,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 71
+        },
+        {
+         "first": "Andrés",
+         "last": "Antañén",
+         "pos": "M",
+         "nat": "ESP",
+         "p": "MC",
+         "bio": {
+          "src": "lig-oyuncu-2026",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "lig-oyuncu-2026"
+         },
+         "ovr": 70,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Stefan",
+         "last": "Bajčatić",
+         "pos": "M",
+         "nat": "ESP",
+         "p": "MC",
+         "no": 29,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 70,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
         }
        ],
        "ground": "Balaidoz",
@@ -268761,6 +270261,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 25,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 51000000,
+        "src": "borc-es-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -270798,6 +272303,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 26,
         "missing": 0,
         "notInSource": 1
+       },
+       "debt": {
+        "amount": 294000000,
+        "src": "borc-en-2026",
+        "date": "2026-06-30"
        }
       },
       {
@@ -272760,6 +274270,96 @@ export const DEFAULT_PACK: DataPack = {
           "height"
          ],
          "sl": "ansiklopedi-kariyer 2026-11-12 3;2023 lig 3 0 l75;2023 lig2 17 3"
+        },
+        {
+         "first": "Aarón",
+         "last": "Mayal",
+         "pos": "M",
+         "nat": "ESP",
+         "p": "MC",
+         "no": 33,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 67,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 78
+        },
+        {
+         "first": "David",
+         "last": "Otorba",
+         "pos": "F",
+         "nat": "ESP",
+         "p": "ST",
+         "no": 27,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 66,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 76
+        },
+        {
+         "first": "Iker",
+         "last": "Cordaba",
+         "pos": "D",
+         "nat": "ESP",
+         "p": "DC",
+         "no": 36,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 65,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 73
         }
        ],
        "ground": "Mestaya",
@@ -272772,6 +274372,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 26,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 195000000,
+        "src": "borc-es-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -274547,6 +276152,34 @@ export const DEFAULT_PACK: DataPack = {
          "noStyle": true,
          "sl": "ansiklopedi-kariyer 2026-11-12 3;2023 lig 23 3 l64",
          "ct": "vikipedi-tarz 2026-12-14 1;+vision +firstTouch +anticipation;it:151447582"
+        },
+        {
+         "first": "Alejandro",
+         "last": "Santiaga",
+         "pos": "M",
+         "nat": "ESP",
+         "p": "MC",
+         "no": 36,
+         "bio": {
+          "src": "lig-oyuncu-2026",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "lig-oyuncu-2026"
+         },
+         "ovr": 69,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
         }
        ],
        "ground": "Cornella-El Pratt",
@@ -276733,6 +278366,35 @@ export const DEFAULT_PACK: DataPack = {
           "pos",
           "height"
          ]
+        },
+        {
+         "first": "Raúl",
+         "last": "de Tomes",
+         "pos": "F",
+         "nat": "ESP",
+         "p": "ST",
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 68,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 69
         }
        ],
        "ground": "Vallekas",
@@ -278326,6 +279988,36 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "w": 77,
          "sl": "ansiklopedi-kariyer 2026-11-13 3;2023 lig 28 1 l75;2024 lig 35 3 l75;2025 lig 23 0 l75"
+        },
+        {
+         "first": "Unai",
+         "last": "Santas",
+         "pos": "D",
+         "nat": "ESP",
+         "p": "DC",
+         "no": 35,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 65,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 73
         }
        ],
        "ground": "El Saddar",
@@ -278338,6 +280030,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 24,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 58000000,
+        "src": "borc-es-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -282655,6 +284352,36 @@ export const DEFAULT_PACK: DataPack = {
           "pos",
           "height"
          ]
+        },
+        {
+         "first": "Alberto",
+         "last": "Risca",
+         "pos": "M",
+         "nat": "ESP",
+         "p": "MC",
+         "no": 28,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 65,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 73
         }
        ],
        "ground": "Coliseun",
@@ -282667,6 +284394,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 24,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 70000000,
+        "src": "borc-es-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -284527,6 +286259,34 @@ export const DEFAULT_PACK: DataPack = {
           ],
           "conf": 1
          }
+        },
+        {
+         "first": "Lander",
+         "last": "Pinillas",
+         "pos": "M",
+         "nat": "ESP",
+         "p": "MC",
+         "no": 28,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 68,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
         }
        ],
        "ground": "Mendizorrotsa",
@@ -284539,6 +286299,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 27,
         "missing": 0,
         "notInSource": 1
+       },
+       "debt": {
+        "amount": 77000000,
+        "src": "borc-es-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -288584,6 +290349,36 @@ export const DEFAULT_PACK: DataPack = {
           ]
          },
          "ct": "vikipedi-tarz 2026-12-14 1;+crossing +dribbling +longShots +technique +positioning +freeKicks;it:153631987 de:255618755"
+        },
+        {
+         "first": "Noé",
+         "last": "Carrilla",
+         "pos": "M",
+         "nat": "ESP",
+         "p": "MC",
+         "no": 37,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 63,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 73
         }
        ],
        "ground": "Riasor",
@@ -290578,6 +292373,62 @@ export const DEFAULT_PACK: DataPack = {
           "pos",
           "height"
          ]
+        },
+        {
+         "first": "Lass",
+         "last": "Kouroume",
+         "pos": "M",
+         "nat": "GUI",
+         "p": "MC",
+         "no": 29,
+         "bio": {
+          "src": "lig-oyuncu-2026",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "lig-oyuncu-2026"
+         },
+         "ovr": 65,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Gabriel",
+         "last": "Misehauy",
+         "pos": "M",
+         "nat": "NED",
+         "p": "MC",
+         "no": 27,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 65,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
         }
        ],
        "ground": "Estadi Montilivy",
@@ -290590,6 +292441,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 25,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 27000000,
+        "src": "borc-es-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -292696,6 +294552,62 @@ export const DEFAULT_PACK: DataPack = {
           "club"
          ],
          "sl": "ansiklopedi-kariyer 2026-11-13 3;2023 lig 6 1;2023 lig2 13 0 l61;2024 lig 5 0;2024 lig2 2 0 l71;2025 lig 7 3;2025 lig2 4 0 l71;2026 lig 1 0 l64"
+        },
+        {
+         "first": "Miguel",
+         "last": "Calatayed",
+         "pos": "D",
+         "nat": "ESP",
+         "p": "DC",
+         "no": 34,
+         "bio": {
+          "src": "lig-oyuncu-2026",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "lig-oyuncu-2026"
+         },
+         "ovr": 64,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Luis",
+         "last": "Orejuelo",
+         "pos": "D",
+         "nat": "ESP",
+         "p": "DC",
+         "no": 29,
+         "bio": {
+          "src": "lig-oyuncu-2026",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "lig-oyuncu-2026"
+         },
+         "ovr": 64,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
         }
        ],
        "ground": "Estadi Son Moiks",
@@ -292708,6 +294620,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 27,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 32000000,
+        "src": "borc-es-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -294622,6 +296539,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 25,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 27000000,
+        "src": "borc-es-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -296529,6 +298451,34 @@ export const DEFAULT_PACK: DataPack = {
           "height",
           "club"
          ]
+        },
+        {
+         "first": "Enzo",
+         "last": "Péraz",
+         "pos": "M",
+         "nat": "ESP",
+         "p": "MC",
+         "no": 32,
+         "bio": {
+          "src": "lig-oyuncu-2026",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "lig-oyuncu-2026"
+         },
+         "ovr": 62,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
         }
        ],
        "ground": "Estadio Karlos Tartiere",
@@ -298451,6 +300401,34 @@ export const DEFAULT_PACK: DataPack = {
           "pos",
           "club"
          ]
+        },
+        {
+         "first": "Adrián",
+         "last": "Vázquaz",
+         "pos": "D",
+         "nat": "ESP",
+         "p": "DC",
+         "no": 44,
+         "bio": {
+          "src": "lig-oyuncu-2026",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "lig-oyuncu-2026"
+         },
+         "ovr": 61,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
         }
        ],
        "ground": "Estadio Gran Kanaria",
@@ -298463,6 +300441,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 30,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 36000000,
+        "src": "borc-es-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -299936,6 +301919,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 24,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 19000000,
+        "src": "borc-es-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -304038,6 +306026,33 @@ export const DEFAULT_PACK: DataPack = {
           "pos",
           "height"
          ]
+        },
+        {
+         "first": "Suleiman",
+         "last": "El Haddade",
+         "pos": "F",
+         "nat": "ESP",
+         "p": "ST",
+         "bio": {
+          "src": "derleme",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "derleme"
+         },
+         "ovr": 60,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
         }
        ],
        "ground": "Estadio de Butarke",
@@ -305659,6 +307674,118 @@ export const DEFAULT_PACK: DataPack = {
           "pos",
           "height"
          ]
+        },
+        {
+         "first": "Enol",
+         "last": "Prendas",
+         "pos": "M",
+         "nat": "ESP",
+         "p": "MC",
+         "no": 27,
+         "bio": {
+          "src": "lig-oyuncu-2026",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "lig-oyuncu-2026"
+         },
+         "ovr": 60,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Diego",
+         "last": "Matabuana",
+         "pos": "M",
+         "nat": "ESP",
+         "p": "MC",
+         "no": 34,
+         "bio": {
+          "src": "lig-oyuncu-2026",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "lig-oyuncu-2026"
+         },
+         "ovr": 60,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Bruno",
+         "last": "Rubia",
+         "pos": "M",
+         "nat": "ESP",
+         "p": "MC",
+         "no": 36,
+         "bio": {
+          "src": "lig-oyuncu-2026",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "lig-oyuncu-2026"
+         },
+         "ovr": 60,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Miguel",
+         "last": "Conda",
+         "pos": "F",
+         "nat": "ESP",
+         "p": "ST",
+         "no": 28,
+         "bio": {
+          "src": "lig-oyuncu-2026",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "lig-oyuncu-2026"
+         },
+         "ovr": 60,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
         }
        ],
        "ground": "Estadio El Molinonn",
@@ -306184,22 +308311,6 @@ export const DEFAULT_PACK: DataPack = {
           "club"
          ],
          "w": 77
-        },
-        {
-         "first": "Alvaro",
-         "last": "Triley",
-         "pos": "D",
-         "nat": "ESP",
-         "p": "DR",
-         "born": 2003,
-         "ovr": 65,
-         "pot": 69,
-         "h": 175,
-         "foot": "R",
-         "plus": [
-          "pace",
-          "crossing"
-         ]
         },
         {
          "first": "Homam",
@@ -307816,6 +309927,7 @@ export const DEFAULT_PACK: DataPack = {
          "born": 2003,
          "bd": "05-19",
          "h": 185,
+         "foot": "R",
          "wiki": 47738357,
          "no": 2,
          "since": "2026-06-02",
@@ -311726,6 +313838,62 @@ export const DEFAULT_PACK: DataPack = {
           ],
           "conf": 1
          }
+        },
+        {
+         "first": "Noah",
+         "last": "Ukwuaje",
+         "pos": "D",
+         "nat": "FRA",
+         "p": "DC",
+         "no": 31,
+         "bio": {
+          "src": "lig-oyuncu-2026",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "lig-oyuncu-2026"
+         },
+         "ovr": 59,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Manuel",
+         "last": "Rivara",
+         "pos": "D",
+         "nat": "ESP",
+         "p": "DC",
+         "no": 33,
+         "bio": {
+          "src": "lig-oyuncu-2026",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "lig-oyuncu-2026"
+         },
+         "ovr": 59,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
         }
        ],
        "ground": "Nuevo Mirandila",
@@ -311738,6 +313906,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 28,
         "missing": 0,
         "notInSource": 1
+       },
+       "debt": {
+        "amount": 40000000,
+        "src": "borc-es-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -318682,6 +320855,34 @@ export const DEFAULT_PACK: DataPack = {
           "height",
           "club"
          ]
+        },
+        {
+         "first": "Jesús",
+         "last": "de Migual",
+         "pos": "F",
+         "nat": "ESP",
+         "p": "ST",
+         "no": 9,
+         "bio": {
+          "src": "lig-oyuncu-2026",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "lig-oyuncu-2026"
+         },
+         "ovr": 57,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
         }
        ],
        "ground": "Heliodoro Rodrigues Lopes",
@@ -321514,18 +323715,6 @@ export const DEFAULT_PACK: DataPack = {
          "sl": "ansiklopedi-kariyer 2026-11-10 3;2023 lig 15 2 l64"
         },
         {
-         "first": "Redru",
-         "last": "Rodrigues",
-         "pos": "D",
-         "nat": "ESP",
-         "p": "DL",
-         "born": 1991,
-         "ovr": 61,
-         "pot": 61,
-         "h": 177,
-         "foot": "L"
-        },
-        {
          "first": "Yann",
          "last": "Bodigger",
          "pos": "M",
@@ -322548,6 +324737,7 @@ export const DEFAULT_PACK: DataPack = {
          "born": 1997,
          "bd": "06-23",
          "h": 183,
+         "foot": "L",
          "wiki": 55636474,
          "no": 16,
          "since": "2023",
@@ -322916,6 +325106,62 @@ export const DEFAULT_PACK: DataPack = {
           "pos",
           "club"
          ]
+        },
+        {
+         "first": "Abraham",
+         "last": "Buano",
+         "pos": "M",
+         "nat": "ESP",
+         "p": "MC",
+         "no": 28,
+         "bio": {
+          "src": "lig-oyuncu-2026",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "lig-oyuncu-2026"
+         },
+         "ovr": 57,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Salvi",
+         "last": "Sánchaz",
+         "pos": "M",
+         "nat": "ESP",
+         "p": "MC",
+         "no": 25,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 57,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
         }
        ],
        "ground": "Estadio Alfonso Murubbe",
@@ -326254,6 +328500,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 24,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 660026473,
+        "src": "borc-it-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -329384,6 +331635,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 27,
         "missing": 0,
         "notInSource": 1
+       },
+       "debt": {
+        "amount": 299671966,
+        "src": "borc-it-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -332658,6 +334914,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 29,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 748440000,
+        "src": "borc-borsa",
+        "date": "2026-06-30"
        }
       },
       {
@@ -335001,6 +337262,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 25,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 611089317,
+        "src": "borc-it-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -337925,6 +340191,63 @@ export const DEFAULT_PACK: DataPack = {
           "height"
          ],
          "sl": "ansiklopedi-kariyer 2026-11-26 3;2023 lig 0 0 l74;2024 lig 2 0;2025 lig 29 2"
+        },
+        {
+         "first": "Warren",
+         "last": "Bonda",
+         "pos": "M",
+         "nat": "COD",
+         "p": "MC",
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 71,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 76
+        },
+        {
+         "first": "Silvano",
+         "last": "Vas",
+         "pos": "M",
+         "nat": "NED",
+         "p": "MC",
+         "no": 55,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 75,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
         }
        ],
        "ground": "San Sira",
@@ -337937,6 +340260,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 27,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 391292000,
+        "src": "borc-it-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -340419,6 +342747,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 25,
         "missing": 0,
         "notInSource": 1
+       },
+       "debt": {
+        "amount": 269504000,
+        "src": "borc-it-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -343042,6 +345375,34 @@ export const DEFAULT_PACK: DataPack = {
           "height"
          ],
          "sl": "ansiklopedi-kariyer 2026-11-23 3;2023 lig 31 9;2024 lig 2 0 l74"
+        },
+        {
+         "first": "Cristiano",
+         "last": "De Paola",
+         "pos": "D",
+         "nat": "ITA",
+         "p": "DC",
+         "no": 55,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 73,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
         }
        ],
        "ground": "Giuseppe Sinigaglio",
@@ -343054,6 +345415,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 27,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 129886388,
+        "src": "borc-it-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -345403,6 +347769,65 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "w": 74,
          "sl": "ansiklopedi-kariyer 2026-11-17 3;2025 lig 3 0 l74;2026 lig 7 1 l74"
+        },
+        {
+         "first": "Federico",
+         "last": "Crocci",
+         "pos": "F",
+         "nat": "ITA",
+         "p": "ST",
+         "no": 70,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 65,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 73
+        },
+        {
+         "first": "Riccardo",
+         "last": "Sottel",
+         "pos": "F",
+         "nat": "ITA",
+         "p": "ST",
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 70,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 71
         }
        ],
        "ground": "Artemio Franci",
@@ -345415,6 +347840,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 23,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 125302679,
+        "src": "borc-it-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -348237,6 +350667,65 @@ export const DEFAULT_PACK: DataPack = {
           ],
           "conf": 1
          }
+        },
+        {
+         "first": "Mohamed",
+         "last": "Faras",
+         "pos": "D",
+         "nat": "ALG",
+         "p": "DC",
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 67,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 68
+        },
+        {
+         "first": "Ricardo",
+         "last": "Borden",
+         "pos": "D",
+         "nat": "BRA",
+         "p": "DC",
+         "no": 33,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 57,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 72
         }
        ],
        "ground": "Olimpiko di Roma",
@@ -348249,6 +350738,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 31,
         "missing": 0,
         "notInSource": 3
+       },
+       "debt": {
+        "amount": 303470549,
+        "src": "borc-it-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -350928,6 +353422,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 28,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 156125922,
+        "src": "borc-it-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -353401,6 +355900,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 29,
         "missing": 0,
         "notInSource": 2
+       },
+       "debt": {
+        "amount": 129994603,
+        "src": "borc-it-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -356321,6 +358825,35 @@ export const DEFAULT_PACK: DataPack = {
           ],
           "conf": 1
          }
+        },
+        {
+         "first": "Edoardo",
+         "last": "Pieragnala",
+         "pos": "D",
+         "nat": "ITA",
+         "p": "DC",
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 70,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 73
         }
        ],
        "ground": "Citta del Tricolora",
@@ -356333,6 +358866,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 33,
         "missing": 0,
         "notInSource": 2
+       },
+       "debt": {
+        "amount": 101400000,
+        "src": "borc-it-sas",
+        "date": "2025-12-31"
        }
       },
       {
@@ -358917,6 +361455,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 28,
         "missing": 0,
         "notInSource": 1
+       },
+       "debt": {
+        "amount": 132818536,
+        "src": "borc-it-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -361760,6 +364303,156 @@ export const DEFAULT_PACK: DataPack = {
           "club"
          ],
          "sl": "ansiklopedi-kariyer 2026-10-29 3;2025 lig 1 0 l74"
+        },
+        {
+         "first": "Robinho",
+         "last": "Juniar",
+         "pos": "F",
+         "nat": "BRA",
+         "p": "ST",
+         "no": 21,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 67,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 78
+        },
+        {
+         "first": "Marcelo",
+         "last": "Vas",
+         "pos": "D",
+         "nat": "GNB",
+         "p": "DC",
+         "no": 85,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 57,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 69
+        },
+        {
+         "first": "Mamedi",
+         "last": "Doucoura",
+         "pos": "D",
+         "nat": "FRA",
+         "p": "DC",
+         "no": 74,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 58,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 70
+        },
+        {
+         "first": "Rendijs",
+         "last": "Mihelsans",
+         "pos": "G",
+         "nat": "LVA",
+         "p": "GK",
+         "no": 93,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 59,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 73
+        },
+        {
+         "first": "Lukas",
+         "last": "Klišas",
+         "pos": "D",
+         "nat": "LTU",
+         "p": "DC",
+         "no": 14,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 56,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 71
         }
        ],
        "ground": "Luigi Ferraras",
@@ -361772,6 +364465,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 28,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 283651044,
+        "src": "borc-it-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -364312,6 +367010,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 28,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 86663958,
+        "src": "borc-it-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -367016,6 +369719,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 31,
         "missing": 0,
         "notInSource": 3
+       },
+       "debt": {
+        "amount": 131412610,
+        "src": "borc-it-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -369506,6 +372214,35 @@ export const DEFAULT_PACK: DataPack = {
           ],
           "conf": 1
          }
+        },
+        {
+         "first": "Sebastian",
+         "last": "Espasito",
+         "pos": "D",
+         "nat": "AUS",
+         "p": "DC",
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 64,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 71
         }
        ],
        "ground": "Via del Maro",
@@ -369518,6 +372255,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 32,
         "missing": 0,
         "notInSource": 4
+       },
+       "debt": {
+        "amount": 56488115,
+        "src": "borc-it-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -372562,6 +375304,36 @@ export const DEFAULT_PACK: DataPack = {
           ],
           "conf": 1
          }
+        },
+        {
+         "first": "Lorenzo",
+         "last": "Berarde",
+         "pos": "M",
+         "nat": "ITA",
+         "p": "MC",
+         "no": 36,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 65,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 73
         }
        ],
        "ground": "Pier Luigi Penza",
@@ -372577,6 +375349,11 @@ export const DEFAULT_PACK: DataPack = {
         "missingByLine": {
          "M": 1
         }
+       },
+       "debt": {
+        "amount": 65287875,
+        "src": "borc-it-2025",
+        "date": "2025-06-30"
        }
       }
      ]
@@ -375074,6 +377851,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 32,
         "missing": 0,
         "notInSource": 6
+       },
+       "debt": {
+        "amount": 152185766,
+        "src": "borc-it-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -385420,6 +388202,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 25,
         "missing": 0,
         "notInSource": 7
+       },
+       "debt": {
+        "amount": 90058503,
+        "src": "borc-it-2025",
+        "date": "2025-06-30"
        }
       },
       {
@@ -389643,24 +392430,6 @@ export const DEFAULT_PACK: DataPack = {
          "sl": "ansiklopedi-kariyer 2026-11-13 3;2023 lig 8 0 l74"
         },
         {
-         "first": "Federico",
-         "last": "Cancellotto",
-         "pos": "D",
-         "nat": "ITA",
-         "p": "DR",
-         "born": 1992,
-         "ovr": 63,
-         "pot": 63,
-         "alt": [
-          "WBR"
-         ],
-         "h": 180,
-         "foot": "R",
-         "plus": [
-          "workrate"
-         ]
-        },
-        {
          "first": "Brando",
          "last": "Moruzzo",
          "pos": "D",
@@ -391077,6 +393846,7 @@ export const DEFAULT_PACK: DataPack = {
          "born": 1992,
          "bd": "05-22",
          "h": 185,
+         "foot": "R",
          "wiki": 41649291,
          "no": 29,
          "since": "2023",
@@ -391631,18 +394401,6 @@ export const DEFAULT_PACK: DataPack = {
          "w": 78
         },
         {
-         "first": "Edoardo",
-         "last": "Mariette",
-         "pos": "G",
-         "nat": "ITA",
-         "p": "GK",
-         "born": 2004,
-         "ovr": 58,
-         "pot": 65,
-         "h": 190,
-         "foot": "R"
-        },
-        {
          "first": "Matias",
          "last": "Antonino",
          "pos": "D",
@@ -391807,21 +394565,6 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "noStyle": true,
          "ct": "vikipedi-tarz 2026-12-14 1;+stamina +leadership;it:152231592"
-        },
-        {
-         "first": "Davide",
-         "last": "Verrengio",
-         "pos": "D",
-         "nat": "ITA",
-         "p": "DC",
-         "born": 2003,
-         "ovr": 62,
-         "pot": 66,
-         "alt": [
-          "DR"
-         ],
-         "h": 190,
-         "foot": "R"
         },
         {
          "first": "Antonio",
@@ -393198,6 +395941,7 @@ export const DEFAULT_PACK: DataPack = {
          "first": "Bruno",
          "last": "Verrengea",
          "pos": "D",
+         "foot": "R",
          "nat": "ITA",
          "p": "DC",
          "no": 26,
@@ -393226,6 +395970,7 @@ export const DEFAULT_PACK: DataPack = {
          "first": "Christian",
          "last": "Mariette",
          "pos": "G",
+         "foot": "R",
          "nat": "ITA",
          "p": "GK",
          "no": 1,
@@ -400838,30 +403583,6 @@ export const DEFAULT_PACK: DataPack = {
        ],
        "players": [
         {
-         "first": "Davide",
-         "last": "Boar",
-         "pos": "G",
-         "nat": "ITA",
-         "p": "GK",
-         "born": 2002,
-         "ovr": 61,
-         "pot": 65,
-         "h": 192,
-         "foot": "R"
-        },
-        {
-         "first": "Lorenzo",
-         "last": "Signorino",
-         "pos": "G",
-         "nat": "ITA",
-         "p": "GK",
-         "born": 2003,
-         "ovr": 58,
-         "pot": 63,
-         "h": 190,
-         "foot": "R"
-        },
-        {
          "first": "Marco",
          "last": "Bellic",
          "pos": "D",
@@ -402103,6 +404824,7 @@ export const DEFAULT_PACK: DataPack = {
          "born": 2002,
          "bd": "05-12",
          "h": 195,
+         "foot": "R",
          "wiki": 66069389,
          "no": 23,
          "since": "2025",
@@ -402214,6 +404936,7 @@ export const DEFAULT_PACK: DataPack = {
          "first": "Alessandro",
          "last": "Signorine",
          "pos": "G",
+         "foot": "R",
          "nat": "ITA",
          "p": "GK",
          "no": 16,
@@ -411077,6 +413800,35 @@ export const DEFAULT_PACK: DataPack = {
          },
          "sl": "ansiklopedi-kariyer 2026-12-05 3;2024 lig 0 0 l74;2025 lig 2 0 l71;2026 lig 13 0",
          "ct": "vikipedi-tarz 2026-12-14 1;+reflexes +positioning +commandOfArea;it:153816984"
+        },
+        {
+         "first": "David",
+         "last": "Bolly",
+         "pos": "D",
+         "nat": "FRA",
+         "p": "DC",
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 57,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 70
         }
        ],
        "ground": "Parc des Princez",
@@ -411089,6 +413841,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 24,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 1050303000,
+        "src": "borc-fr-2024",
+        "date": "2024-06-30"
        }
       },
       {
@@ -413338,6 +416095,96 @@ export const DEFAULT_PACK: DataPack = {
          },
          "sl": "ansiklopedi-kariyer 2026-12-14 3;2024 lig 9 1;2024 lig2 0 0 l71;2025 lig 8 4;2025 lig2 1 0 l71;2025 lig3 12 2 l61;2026 lig 0 0 l71;2026 lig2 14 2",
          "ct": "vikipedi-tarz 2026-12-14 1;+pace +finishing;fr:240520771"
+        },
+        {
+         "first": "Steeve",
+         "last": "Kengo",
+         "pos": "D",
+         "nat": "FRA",
+         "p": "DC",
+         "no": 37,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 63,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 73
+        },
+        {
+         "first": "Alejandro",
+         "last": "Gomas Rodrigaz",
+         "pos": "F",
+         "nat": "ENG",
+         "p": "ST",
+         "no": 32,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 64,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 72
+        },
+        {
+         "first": "Paul",
+         "last": "Akouokau",
+         "pos": "M",
+         "nat": "CIV",
+         "p": "MC",
+         "no": 4,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 66,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 68
         }
        ],
        "ground": "Parc Olympique Lyonnes",
@@ -415491,6 +418338,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 30,
         "missing": 0,
         "notInSource": 4
+       },
+       "debt": {
+        "amount": 322313000,
+        "src": "borc-fr-2024",
+        "date": "2024-06-30"
        }
       },
       {
@@ -419033,6 +421885,35 @@ export const DEFAULT_PACK: DataPack = {
          "w": 68,
          "noStyle": true,
          "ct": "vikipedi-tarz 2026-12-14 1;+tackling +anticipation +leadership +passing +strength +stamina +aerial;it:153069842 fr:242293236"
+        },
+        {
+         "first": "Tiago",
+         "last": "Marais",
+         "pos": "F",
+         "nat": "POR",
+         "p": "ST",
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 68,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 73
         }
        ],
        "ground": "Stade Pierre-Mauroi",
@@ -419045,6 +421926,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 25,
         "missing": 0,
         "notInSource": 0
+       },
+       "debt": {
+        "amount": 124680000,
+        "src": "borc-fr-2024",
+        "date": "2024-06-30"
        }
       },
       {
@@ -421240,6 +424126,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 29,
         "missing": 0,
         "notInSource": 1
+       },
+       "debt": {
+        "amount": 133120000,
+        "src": "borc-fr-2024",
+        "date": "2024-06-30"
        }
       },
       {
@@ -421950,18 +424841,6 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "noStyle": true,
          "sl": "ansiklopedi-kariyer-it 2026-12-03 3;2023 lig 16 0 l71;2023 lig2 10 0 l71;2024 lig 27 1 l71;2025 lig 33 1 l71;2026 lig 4 0 l71"
-        },
-        {
-         "first": "Mahamadou",
-         "last": "Nagide",
-         "pos": "D",
-         "nat": "CMR",
-         "p": "DL",
-         "born": 2005,
-         "ovr": 72,
-         "pot": 78,
-         "h": 178,
-         "foot": "L"
         },
         {
          "first": "Valentin",
@@ -423133,6 +426012,7 @@ export const DEFAULT_PACK: DataPack = {
          "born": 2005,
          "bd": "06-28",
          "h": 175,
+         "foot": "L",
          "wiki": 75454105,
          "no": 18,
          "since": "2023",
@@ -423214,6 +426094,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 26,
         "missing": 0,
         "notInSource": 2
+       },
+       "debt": {
+        "amount": 144488000,
+        "src": "borc-fr-2024",
+        "date": "2024-06-30"
        }
       },
       {
@@ -425726,21 +428611,6 @@ export const DEFAULT_PACK: DataPack = {
          "sl": "ansiklopedi-kariyer-it 2026-07-21 3;2023 lig 6 0;2024 lig 20 0;2025 lig 32 1;2026 lig 4 0"
         },
         {
-         "first": "Joaquín",
-         "last": "Osu",
-         "pos": "D",
-         "nat": "ESP",
-         "p": "DL",
-         "born": 2003,
-         "ovr": 70,
-         "pot": 74,
-         "alt": [
-          "WBL"
-         ],
-         "h": 183,
-         "foot": "L"
-        },
-        {
          "first": "Samir",
          "last": "El Mourabit",
          "pos": "M",
@@ -427340,6 +430210,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 30,
         "missing": 0,
         "notInSource": 2
+       },
+       "debt": {
+        "amount": 61280000,
+        "src": "borc-fr-2024",
+        "date": "2024-06-30"
        }
       },
       {
@@ -429440,6 +432315,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 29,
         "missing": 0,
         "notInSource": 2
+       },
+       "debt": {
+        "amount": 98190000,
+        "src": "borc-fr-2024",
+        "date": "2024-06-30"
        }
       },
       {
@@ -430876,6 +433756,36 @@ export const DEFAULT_PACK: DataPack = {
           ],
           "conf": 1
          }
+        },
+        {
+         "first": "Mark",
+         "last": "McKanzie",
+         "pos": "D",
+         "nat": "USA",
+         "p": "DC",
+         "no": 3,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 75,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 75
         }
        ],
        "ground": "Stadium de Toulouze",
@@ -430888,6 +433798,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 24,
         "missing": 0,
         "notInSource": 1
+       },
+       "debt": {
+        "amount": 46990000,
+        "src": "borc-fr-2024",
+        "date": "2024-06-30"
        }
       },
       {
@@ -432435,6 +435350,36 @@ export const DEFAULT_PACK: DataPack = {
           ],
           "conf": 1
          }
+        },
+        {
+         "first": "Ibrahim",
+         "last": "Kanta",
+         "pos": "F",
+         "nat": "FRA",
+         "p": "ST",
+         "no": 21,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 56,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 69
         }
        ],
        "ground": "Stade Francis-Le Bley",
@@ -432447,6 +435392,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 24,
         "missing": 0,
         "notInSource": 3
+       },
+       "debt": {
+        "amount": 24490000,
+        "src": "borc-fr-2024",
+        "date": "2024-06-30"
        }
       },
       {
@@ -436225,6 +439175,36 @@ export const DEFAULT_PACK: DataPack = {
           ],
           "conf": 1
          }
+        },
+        {
+         "first": "Mamoudou",
+         "last": "Cissokha",
+         "pos": "F",
+         "nat": "FRA",
+         "p": "ST",
+         "no": 44,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 57,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 71
         }
        ],
        "ground": "Stade Abbe-Deschamp",
@@ -436237,6 +439217,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 31,
         "missing": 0,
         "notInSource": 4
+       },
+       "debt": {
+        "amount": 19090000,
+        "src": "borc-fr-2024",
+        "date": "2024-06-30"
        }
       },
       {
@@ -438147,6 +441132,92 @@ export const DEFAULT_PACK: DataPack = {
           ],
           "conf": 1
          }
+        },
+        {
+         "first": "Lamine",
+         "last": "N'Diaya",
+         "pos": "D",
+         "nat": "SEN",
+         "p": "DC",
+         "no": 97,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 63,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 73
+        },
+        {
+         "first": "Mathéo",
+         "last": "Bodmar",
+         "pos": "M",
+         "nat": "FRA",
+         "p": "MC",
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 60,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 72
+        },
+        {
+         "first": "Hakim",
+         "last": "Dongopandja",
+         "pos": "F",
+         "nat": "FRA",
+         "p": "ST",
+         "bio": {
+          "src": "derleme",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "derleme"
+         },
+         "ovr": 63,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
         }
        ],
        "ground": "Stade Oceana",
@@ -438159,6 +441230,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 27,
         "missing": 0,
         "notInSource": 1
+       },
+       "debt": {
+        "amount": 35170000,
+        "src": "borc-fr-2024",
+        "date": "2024-06-30"
        }
       },
       {
@@ -439549,6 +442625,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 24,
         "missing": 0,
         "notInSource": 2
+       },
+       "debt": {
+        "amount": 20390000,
+        "src": "borc-fr-2024",
+        "date": "2024-06-30"
        }
       },
       {
@@ -443025,6 +446106,36 @@ export const DEFAULT_PACK: DataPack = {
           ],
           "conf": 1
          }
+        },
+        {
+         "first": "Amadou",
+         "last": "Diakita",
+         "pos": "F",
+         "nat": "FRA",
+         "p": "ST",
+         "no": 36,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-22"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 56,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "role"
+          ],
+          "conf": 1
+         },
+         "pot": 70
         }
        ],
        "ground": "Stade de l'Aubo",
@@ -444640,6 +447751,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 25,
         "missing": 0,
         "notInSource": 2
+       },
+       "debt": {
+        "amount": 32740000,
+        "src": "borc-fr-2024",
+        "date": "2024-06-30"
        }
       },
       {
@@ -446406,6 +449522,34 @@ export const DEFAULT_PACK: DataPack = {
           ],
           "conf": 1
          }
+        },
+        {
+         "first": "Patrik",
+         "last": "Carlgran",
+         "pos": "G",
+         "nat": "SWE",
+         "p": "GK",
+         "no": 30,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 62,
+         "est": {
+          "by": [
+           "club",
+           "role"
+          ],
+          "conf": 1
+         }
         }
        ],
        "ground": "Stade de la Beaujoine",
@@ -446418,6 +449562,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 27,
         "missing": 0,
         "notInSource": 4
+       },
+       "debt": {
+        "amount": 52760000,
+        "src": "borc-fr-2024",
+        "date": "2024-06-30"
        }
       },
       {
@@ -448081,6 +451230,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 30,
         "missing": 0,
         "notInSource": 8
+       },
+       "debt": {
+        "amount": 108310000,
+        "src": "borc-fr-2024",
+        "date": "2024-06-30"
        }
       },
       {
@@ -451460,6 +454614,11 @@ export const DEFAULT_PACK: DataPack = {
         "listed": 27,
         "missing": 0,
         "notInSource": 6
+       },
+       "debt": {
+        "amount": 35030000,
+        "src": "borc-fr-2024",
+        "date": "2024-06-30"
        }
       },
       {
@@ -480484,6 +483643,11 @@ export const DEFAULT_PACK: DataPack = {
        "listed": 28,
        "missing": 0,
        "notInSource": 0
+      },
+      "debt": {
+       "amount": 245760000,
+       "src": "borc-borsa",
+       "date": "2026-06-30"
       }
      },
      {
@@ -485373,6 +488537,34 @@ export const DEFAULT_PACK: DataPack = {
          "club"
         ],
         "sl": "ansiklopedi-kariyer 2026-11-21 3;2025 lig2 1 0 l75;2026 lig 4 0"
+       },
+       {
+        "first": "Sotiris",
+        "last": "Alexandropoulas",
+        "pos": "M",
+        "nat": "GRE",
+        "p": "MC",
+        "no": 52,
+        "bio": {
+         "src": "vikipedi-kadro",
+         "date": "2026-12-25"
+        },
+        "link": {
+         "by": [
+          "club",
+          "name",
+          "line"
+         ],
+         "src": "vikipedi-kadro"
+        },
+        "ovr": 75,
+        "est": {
+         "by": [
+          "club",
+          "role"
+         ],
+         "conf": 1
+        }
        }
       ],
       "squad": {
@@ -485381,6 +488573,11 @@ export const DEFAULT_PACK: DataPack = {
        "listed": 29,
        "missing": 0,
        "notInSource": 0
+      },
+      "debt": {
+       "amount": 651300000,
+       "src": "borc-pt-2026",
+       "date": "2026-06-30"
       }
      },
      {
@@ -487648,6 +490845,33 @@ export const DEFAULT_PACK: DataPack = {
         "bd": "02-02",
         "id": "por:joao-casta:0",
         "sl": "ansiklopedi-kariyer 2026-10-30 3;2023 lig 11 0;2024 lig 18 0;2024 lig2 14 0;2025 lig 1 0;2025 lig2 10 0"
+       },
+       {
+        "first": "Gabriel",
+        "last": "Veran",
+        "pos": "F",
+        "nat": "BRA",
+        "p": "ST",
+        "bio": {
+         "src": "vikipedi-kadro",
+         "date": "2026-12-25"
+        },
+        "link": {
+         "by": [
+          "club",
+          "name",
+          "line"
+         ],
+         "src": "vikipedi-kadro"
+        },
+        "ovr": 75,
+        "est": {
+         "by": [
+          "club",
+          "role"
+         ],
+         "conf": 1
+        }
        }
       ],
       "squad": {
@@ -487656,6 +490880,11 @@ export const DEFAULT_PACK: DataPack = {
        "listed": 29,
        "missing": 0,
        "notInSource": 0
+      },
+      "debt": {
+       "amount": 552700000,
+       "src": "borc-pt-2026",
+       "date": "2026-06-30"
       }
      },
      {
@@ -490327,6 +493556,11 @@ export const DEFAULT_PACK: DataPack = {
        "listed": 27,
        "missing": 0,
        "notInSource": 0
+      },
+      "debt": {
+       "amount": 513900000,
+       "src": "borc-pt-2026",
+       "date": "2026-06-30"
       }
      },
      {
@@ -492350,6 +495584,11 @@ export const DEFAULT_PACK: DataPack = {
        "listed": 27,
        "missing": 0,
        "notInSource": 0
+      },
+      "debt": {
+       "amount": 144042000,
+       "src": "borc-pt-2026",
+       "date": "2026-06-30"
       }
      },
      {
@@ -494194,6 +497433,34 @@ export const DEFAULT_PACK: DataPack = {
         "bio": {
          "src": "vikipedi-kadro",
          "date": "2026-12-12"
+        },
+        "link": {
+         "by": [
+          "club",
+          "name",
+          "line"
+         ],
+         "src": "vikipedi-kadro"
+        },
+        "ovr": 63,
+        "est": {
+         "by": [
+          "club",
+          "role"
+         ],
+         "conf": 1
+        }
+       },
+       {
+        "first": "Jorge",
+        "last": "Aguirra",
+        "pos": "F",
+        "nat": "CUB",
+        "p": "ST",
+        "no": 14,
+        "bio": {
+         "src": "vikipedi-kadro",
+         "date": "2026-12-25"
         },
         "link": {
          "by": [
@@ -502145,6 +505412,62 @@ export const DEFAULT_PACK: DataPack = {
         "bio": {
          "src": "vikipedi-kadro",
          "date": "2026-12-12"
+        },
+        "link": {
+         "by": [
+          "club",
+          "name",
+          "line"
+         ],
+         "src": "vikipedi-kadro"
+        },
+        "ovr": 69,
+        "est": {
+         "by": [
+          "club",
+          "role"
+         ],
+         "conf": 1
+        }
+       },
+       {
+        "first": "Matties",
+        "last": "Volckaart",
+        "pos": "D",
+        "nat": "BEL",
+        "p": "DC",
+        "no": 57,
+        "bio": {
+         "src": "vikipedi-kadro",
+         "date": "2026-12-25"
+        },
+        "link": {
+         "by": [
+          "club",
+          "name",
+          "line"
+         ],
+         "src": "vikipedi-kadro"
+        },
+        "ovr": 69,
+        "est": {
+         "by": [
+          "club",
+          "role"
+         ],
+         "conf": 1
+        }
+       },
+       {
+        "first": "Mamadou",
+        "last": "Dialla",
+        "pos": "D",
+        "nat": "SEN",
+        "p": "DC",
+        "no": 56,
+        "bio": {
+         "src": "vikipedi-kadro",
+         "date": "2026-12-25"
         },
         "link": {
          "by": [
@@ -515840,6 +519163,34 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "conf": 1
         }
+       },
+       {
+        "first": "Mohammad",
+        "last": "Mohebe",
+        "pos": "F",
+        "nat": "IRN",
+        "p": "ST",
+        "no": 9,
+        "bio": {
+         "src": "vikipedi-kadro",
+         "date": "2026-12-25"
+        },
+        "link": {
+         "by": [
+          "club",
+          "name",
+          "line"
+         ],
+         "src": "vikipedi-kadro"
+        },
+        "ovr": 67,
+        "est": {
+         "by": [
+          "club",
+          "role"
+         ],
+         "conf": 1
+        }
        }
       ],
       "squad": {
@@ -521856,6 +525207,34 @@ export const DEFAULT_PACK: DataPack = {
         "pos": "M",
         "nat": "SUI",
         "p": "MC",
+        "link": {
+         "by": [
+          "club",
+          "name",
+          "line"
+         ],
+         "src": "vikipedi-kadro"
+        },
+        "ovr": 70,
+        "est": {
+         "by": [
+          "club",
+          "role"
+         ],
+         "conf": 1
+        }
+       },
+       {
+        "first": "Kaio",
+        "last": "Eduarda",
+        "pos": "F",
+        "nat": "BRA",
+        "p": "ST",
+        "no": 46,
+        "bio": {
+         "src": "vikipedi-kadro",
+         "date": "2026-12-25"
+        },
         "link": {
          "by": [
           "club",
@@ -538958,6 +542337,11 @@ export const DEFAULT_PACK: DataPack = {
        "listed": 29,
        "missing": 0,
        "notInSource": 0
+      },
+      "debt": {
+       "amount": 117060039,
+       "src": "borc-borsa",
+       "date": "2026-06-30"
       }
      },
      {
@@ -541787,6 +545171,11 @@ export const DEFAULT_PACK: DataPack = {
        "listed": 33,
        "missing": 0,
        "notInSource": 0
+      },
+      "debt": {
+       "amount": 6962334,
+       "src": "borc-en-2026",
+       "date": "2026-06-30"
       }
      },
      {
@@ -548691,6 +552080,34 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "conf": 1
         }
+       },
+       {
+        "first": "Daniel",
+        "last": "Elfadle",
+        "pos": "D",
+        "nat": "LBY",
+        "p": "DC",
+        "no": 23,
+        "bio": {
+         "src": "vikipedi-kadro",
+         "date": "2026-12-25"
+        },
+        "link": {
+         "by": [
+          "club",
+          "name",
+          "line"
+         ],
+         "src": "vikipedi-kadro"
+        },
+        "ovr": 68,
+        "est": {
+         "by": [
+          "club",
+          "role"
+         ],
+         "conf": 1
+        }
        }
       ],
       "squad": {
@@ -548699,6 +552116,11 @@ export const DEFAULT_PACK: DataPack = {
        "listed": 28,
        "missing": 0,
        "notInSource": 4
+      },
+      "debt": {
+       "amount": 97162000,
+       "src": "borc-at-2025",
+       "date": "2025-06-30"
       }
      },
      {
@@ -550733,6 +554155,11 @@ export const DEFAULT_PACK: DataPack = {
        "listed": 28,
        "missing": 0,
        "notInSource": 2
+      },
+      "debt": {
+       "amount": 28993000,
+       "src": "borc-at-2025",
+       "date": "2025-06-30"
       }
      },
      {
@@ -553241,6 +556668,11 @@ export const DEFAULT_PACK: DataPack = {
        "listed": 30,
        "missing": 0,
        "notInSource": 3
+      },
+      "debt": {
+       "amount": 66565000,
+       "src": "borc-at-2025",
+       "date": "2025-06-30"
       }
      },
      {
@@ -554959,6 +558391,11 @@ export const DEFAULT_PACK: DataPack = {
        "listed": 30,
        "missing": 0,
        "notInSource": 8
+      },
+      "debt": {
+       "amount": 44360000,
+       "src": "borc-at-2025",
+       "date": "2025-06-30"
       }
      }
     ],
@@ -557018,6 +560455,62 @@ export const DEFAULT_PACK: DataPack = {
         "bio": {
          "src": "vikipedi-kadro",
          "date": "2026-12-12"
+        },
+        "link": {
+         "by": [
+          "club",
+          "name",
+          "line"
+         ],
+         "src": "vikipedi-kadro"
+        },
+        "ovr": 69,
+        "est": {
+         "by": [
+          "club",
+          "role"
+         ],
+         "conf": 1
+        }
+       },
+       {
+        "first": "Allahyar",
+        "last": "Sayyadmanash",
+        "pos": "F",
+        "nat": "IRN",
+        "p": "ST",
+        "no": 17,
+        "bio": {
+         "src": "vikipedi-kadro",
+         "date": "2026-12-25"
+        },
+        "link": {
+         "by": [
+          "club",
+          "name",
+          "line"
+         ],
+         "src": "vikipedi-kadro"
+        },
+        "ovr": 69,
+        "est": {
+         "by": [
+          "club",
+          "role"
+         ],
+         "conf": 1
+        }
+       },
+       {
+        "first": "Ali",
+        "last": "Gholizadah",
+        "pos": "F",
+        "nat": "IRN",
+        "p": "ST",
+        "no": 8,
+        "bio": {
+         "src": "vikipedi-kadro",
+         "date": "2026-12-25"
         },
         "link": {
          "by": [
@@ -568379,6 +571872,61 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "conf": 1
         }
+       },
+       {
+        "first": "Dimitrije",
+        "last": "Jankavić",
+        "pos": "M",
+        "nat": "SRB",
+        "p": "MC",
+        "no": 70,
+        "bio": {
+         "src": "vikipedi-kadro",
+         "date": "2026-12-25"
+        },
+        "link": {
+         "by": [
+          "club",
+          "name",
+          "line"
+         ],
+         "src": "vikipedi-kadro"
+        },
+        "ovr": 68,
+        "est": {
+         "by": [
+          "club",
+          "role"
+         ],
+         "conf": 1
+        }
+       },
+       {
+        "first": "Mihajlo",
+        "last": "Petkavić",
+        "pos": "M",
+        "nat": "SRB",
+        "p": "MC",
+        "bio": {
+         "src": "vikipedi-kadro",
+         "date": "2026-12-25"
+        },
+        "link": {
+         "by": [
+          "club",
+          "name",
+          "line"
+         ],
+         "src": "vikipedi-kadro"
+        },
+        "ovr": 68,
+        "est": {
+         "by": [
+          "club",
+          "role"
+         ],
+         "conf": 1
+        }
        }
       ],
       "squad": {
@@ -577600,6 +581148,61 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "conf": 1
         }
+       },
+       {
+        "first": "Hakim",
+        "last": "Sahaba",
+        "pos": "M",
+        "nat": "RWA",
+        "p": "MC",
+        "no": 80,
+        "bio": {
+         "src": "vikipedi-kadro",
+         "date": "2026-12-25"
+        },
+        "link": {
+         "by": [
+          "club",
+          "name",
+          "line"
+         ],
+         "src": "vikipedi-kadro"
+        },
+        "ovr": 70,
+        "est": {
+         "by": [
+          "club",
+          "role"
+         ],
+         "conf": 1
+        }
+       },
+       {
+        "first": "Frantzdy",
+        "last": "Pierrat",
+        "pos": "F",
+        "nat": "HAI",
+        "p": "ST",
+        "bio": {
+         "src": "vikipedi-kadro",
+         "date": "2026-12-25"
+        },
+        "link": {
+         "by": [
+          "club",
+          "name",
+          "line"
+         ],
+         "src": "vikipedi-kadro"
+        },
+        "ovr": 70,
+        "est": {
+         "by": [
+          "club",
+          "role"
+         ],
+         "conf": 1
+        }
        }
       ],
       "squad": {
@@ -581907,8 +585510,8 @@ export const DEFAULT_PACK: DataPack = {
         }
        },
        {
-        "first": "Giorgos Kozyrakis<ref",
-        "last": "name=\"GrandSportKozyrake",
+        "first": "Giorgos",
+        "last": "Kozyrakes",
         "pos": "D",
         "nat": "GRE",
         "p": "DC",
@@ -584898,6 +588501,33 @@ export const DEFAULT_PACK: DataPack = {
          "club"
         ],
         "sl": "ansiklopedi-kariyer 2026-10-30 3;2025 lig 3 0"
+       },
+       {
+        "first": "Moussa",
+        "last": "Sissoka",
+        "pos": "M",
+        "nat": "FRA",
+        "p": "MC",
+        "bio": {
+         "src": "vikipedi-kadro",
+         "date": "2026-12-25"
+        },
+        "link": {
+         "by": [
+          "club",
+          "name",
+          "line"
+         ],
+         "src": "vikipedi-kadro"
+        },
+        "ovr": 70,
+        "est": {
+         "by": [
+          "club",
+          "role"
+         ],
+         "conf": 1
+        }
        }
       ],
       "squad": {
@@ -593841,6 +597471,34 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "conf": 1
         }
+       },
+       {
+        "first": "Alexander",
+        "last": "Abrahemsson",
+        "pos": "D",
+        "nat": "SWE",
+        "p": "DC",
+        "no": 4,
+        "bio": {
+         "src": "vikipedi-kadro",
+         "date": "2026-12-25"
+        },
+        "link": {
+         "by": [
+          "club",
+          "name",
+          "line"
+         ],
+         "src": "vikipedi-kadro"
+        },
+        "ovr": 64,
+        "est": {
+         "by": [
+          "club",
+          "role"
+         ],
+         "conf": 1
+        }
        }
       ],
       "squad": {
@@ -600308,6 +603966,34 @@ export const DEFAULT_PACK: DataPack = {
         "bio": {
          "src": "vikipedi-kadro",
          "date": "2026-12-12"
+        },
+        "link": {
+         "by": [
+          "club",
+          "name",
+          "line"
+         ],
+         "src": "vikipedi-kadro"
+        },
+        "ovr": 70,
+        "est": {
+         "by": [
+          "club",
+          "role"
+         ],
+         "conf": 1
+        }
+       },
+       {
+        "first": "Merchas",
+        "last": "Dosky",
+        "pos": "D",
+        "nat": "IRQ",
+        "p": "DC",
+        "no": 14,
+        "bio": {
+         "src": "vikipedi-kadro",
+         "date": "2026-12-25"
         },
         "link": {
          "by": [
@@ -607947,6 +611633,34 @@ export const DEFAULT_PACK: DataPack = {
         "bio": {
          "src": "vikipedi-kadro",
          "date": "2026-12-12"
+        },
+        "link": {
+         "by": [
+          "club",
+          "name",
+          "line"
+         ],
+         "src": "vikipedi-kadro"
+        },
+        "ovr": 63,
+        "est": {
+         "by": [
+          "club",
+          "role"
+         ],
+         "conf": 1
+        }
+       },
+       {
+        "first": "Ammar",
+        "last": "Ramadon",
+        "pos": "F",
+        "nat": "SYR",
+        "p": "ST",
+        "no": 10,
+        "bio": {
+         "src": "vikipedi-kadro",
+         "date": "2026-12-25"
         },
         "link": {
          "by": [
@@ -620096,6 +623810,34 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "conf": 1
         }
+       },
+       {
+        "first": "Siyabonga",
+        "last": "Ngezona",
+        "pos": "D",
+        "nat": "RSA",
+        "p": "DC",
+        "no": 30,
+        "bio": {
+         "src": "vikipedi-kadro",
+         "date": "2026-12-25"
+        },
+        "link": {
+         "by": [
+          "club",
+          "name",
+          "line"
+         ],
+         "src": "vikipedi-kadro"
+        },
+        "ovr": 69,
+        "est": {
+         "by": [
+          "club",
+          "role"
+         ],
+         "conf": 1
+        }
        }
       ],
       "squad": {
@@ -622328,6 +626070,34 @@ export const DEFAULT_PACK: DataPack = {
         "bio": {
          "src": "vikipedi-kadro",
          "date": "2026-12-12"
+        },
+        "link": {
+         "by": [
+          "club",
+          "name",
+          "line"
+         ],
+         "src": "vikipedi-kadro"
+        },
+        "ovr": 66,
+        "est": {
+         "by": [
+          "club",
+          "role"
+         ],
+         "conf": 1
+        }
+       },
+       {
+        "first": "Ilija",
+        "last": "Mašec",
+        "pos": "D",
+        "nat": "BIH",
+        "p": "DC",
+        "no": 4,
+        "bio": {
+         "src": "vikipedi-kadro",
+         "date": "2026-12-25"
         },
         "link": {
          "by": [
@@ -628203,6 +631973,34 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "conf": 1
         }
+       },
+       {
+        "first": "Jaime",
+        "last": "Morena",
+        "pos": "F",
+        "nat": "NCA",
+        "p": "ST",
+        "no": 11,
+        "bio": {
+         "src": "vikipedi-kadro",
+         "date": "2026-12-25"
+        },
+        "link": {
+         "by": [
+          "club",
+          "name",
+          "line"
+         ],
+         "src": "vikipedi-kadro"
+        },
+        "ovr": 63,
+        "est": {
+         "by": [
+          "club",
+          "role"
+         ],
+         "conf": 1
+        }
        }
       ],
       "squad": {
@@ -630237,6 +634035,34 @@ export const DEFAULT_PACK: DataPack = {
         "bio": {
          "src": "vikipedi-kadro",
          "date": "2026-12-12"
+        },
+        "link": {
+         "by": [
+          "club",
+          "name",
+          "line"
+         ],
+         "src": "vikipedi-kadro"
+        },
+        "ovr": 64,
+        "est": {
+         "by": [
+          "club",
+          "role"
+         ],
+         "conf": 1
+        }
+       },
+       {
+        "first": "Mouhamed",
+        "last": "Guèya",
+        "pos": "M",
+        "nat": "SEN",
+        "p": "MC",
+        "no": 32,
+        "bio": {
+         "src": "vikipedi-kadro",
+         "date": "2026-12-25"
         },
         "link": {
          "by": [
@@ -635874,7 +639700,7 @@ export const DEFAULT_PACK: DataPack = {
         "first": "Pedrao",
         "last": "Pedraa",
         "pos": "D",
-        "nat": "ISR",
+        "nat": "BRA",
         "p": "DC",
         "born": 1997,
         "bd": "05-03",
@@ -635941,7 +639767,8 @@ export const DEFAULT_PACK: DataPack = {
          "born",
          "pos",
          "height"
-        ]
+        ],
+        "id": "isr:pedrao-pedraa:1997"
        },
        {
         "first": "Pedro",
@@ -636803,6 +640630,34 @@ export const DEFAULT_PACK: DataPack = {
         "bio": {
          "src": "vikipedi-kadro",
          "date": "2026-12-12"
+        },
+        "link": {
+         "by": [
+          "club",
+          "name",
+          "line"
+         ],
+         "src": "vikipedi-kadro"
+        },
+        "ovr": 67,
+        "est": {
+         "by": [
+          "club",
+          "role"
+         ],
+         "conf": 1
+        }
+       },
+       {
+        "first": "Navot",
+        "last": "Ratnar",
+        "pos": "M",
+        "nat": "ISR",
+        "p": "MC",
+        "no": 36,
+        "bio": {
+         "src": "vikipedi-kadro",
+         "date": "2026-12-25"
         },
         "link": {
          "by": [
@@ -640219,6 +644074,34 @@ export const DEFAULT_PACK: DataPack = {
          ],
          "conf": 1
         }
+       },
+       {
+        "first": "Joy-Lance",
+        "last": "Mickals",
+        "pos": "F",
+        "nat": "RWA",
+        "p": "ST",
+        "no": 20,
+        "bio": {
+         "src": "vikipedi-kadro",
+         "date": "2026-12-25"
+        },
+        "link": {
+         "by": [
+          "club",
+          "name",
+          "line"
+         ],
+         "src": "vikipedi-kadro"
+        },
+        "ovr": 64,
+        "est": {
+         "by": [
+          "club",
+          "role"
+         ],
+         "conf": 1
+        }
        }
       ],
       "squad": {
@@ -641891,6 +645774,62 @@ export const DEFAULT_PACK: DataPack = {
         "bio": {
          "src": "vikipedi-kadro",
          "date": "2026-12-12"
+        },
+        "link": {
+         "by": [
+          "club",
+          "name",
+          "line"
+         ],
+         "src": "vikipedi-kadro"
+        },
+        "ovr": 68,
+        "est": {
+         "by": [
+          "club",
+          "role"
+         ],
+         "conf": 1
+        }
+       },
+       {
+        "first": "Reda",
+        "last": "Khadre",
+        "pos": "M",
+        "nat": "LIB",
+        "p": "MC",
+        "no": 11,
+        "bio": {
+         "src": "vikipedi-kadro",
+         "date": "2026-12-25"
+        },
+        "link": {
+         "by": [
+          "club",
+          "name",
+          "line"
+         ],
+         "src": "vikipedi-kadro"
+        },
+        "ovr": 68,
+        "est": {
+         "by": [
+          "club",
+          "role"
+         ],
+         "conf": 1
+        }
+       },
+       {
+        "first": "Abbas",
+        "last": "Hüseynav",
+        "pos": "D",
+        "nat": "AZE",
+        "p": "DC",
+        "no": 30,
+        "bio": {
+         "src": "vikipedi-kadro",
+         "date": "2026-12-25"
         },
         "link": {
          "by": [
@@ -653183,6 +657122,34 @@ export const DEFAULT_PACK: DataPack = {
          "pos",
          "club"
         ]
+       },
+       {
+        "first": "Youssef",
+        "last": "Amyen",
+        "pos": "F",
+        "nat": "IRQ",
+        "p": "ST",
+        "no": 8,
+        "bio": {
+         "src": "vikipedi-kadro",
+         "date": "2026-12-25"
+        },
+        "link": {
+         "by": [
+          "club",
+          "name",
+          "line"
+         ],
+         "src": "vikipedi-kadro"
+        },
+        "ovr": 66,
+        "est": {
+         "by": [
+          "club",
+          "role"
+         ],
+         "conf": 1
+        }
        }
       ],
       "squad": {
@@ -662937,6 +666904,630 @@ export const DEFAULT_PACK: DataPack = {
     ],
     [
      "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "IRQ",
+   "name": "Irak",
+   "firstNames": [
+    "Ahmed",
+    "Ali",
+    "Hussein",
+    "Mustafa",
+    "Hassan",
+    "Karrar",
+    "Saad",
+    "Mohammed",
+    "Haidar",
+    "Abbas",
+    "Ibrahim",
+    "Omar",
+    "Yousif",
+    "Zaid",
+    "Sajjad",
+    "Murtadha",
+    "Alaa",
+    "Bashar",
+    "Amjad",
+    "Safaa",
+    "Dhurgham",
+    "Humam",
+    "Rebin",
+    "Osama"
+   ],
+   "lastNames": [
+    "Al-Saadi",
+    "Al-Jubouri",
+    "Al-Dulaimi",
+    "Al-Tamimi",
+    "Al-Obaidi",
+    "Al-Janabi",
+    "Al-Zubaidi",
+    "Al-Rubaie",
+    "Al-Bayati",
+    "Al-Mousawi",
+    "Al-Khafaji",
+    "Al-Maliki",
+    "Al-Hashimi",
+    "Al-Shammari",
+    "Kadhim",
+    "Jabbar",
+    "Abbas",
+    "Karim",
+    "Hadi",
+    "Salman",
+    "Mahdi",
+    "Jasim",
+    "Rashid",
+    "Khalaf",
+    "Hamid",
+    "Aziz",
+    "Barzani",
+    "Sabri"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#da291c"
+    ],
+    [
+     "#da291c",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "IRN",
+   "name": "İran",
+   "firstNames": [
+    "Ali",
+    "Reza",
+    "Mohammad",
+    "Mehdi",
+    "Hossein",
+    "Amir",
+    "Saeid",
+    "Majid",
+    "Omid",
+    "Vahid",
+    "Milad",
+    "Ramin",
+    "Karim",
+    "Alireza",
+    "Morteza",
+    "Mahdi",
+    "Saman",
+    "Siavash",
+    "Arman",
+    "Farshad",
+    "Kaveh",
+    "Behnam",
+    "Payam",
+    "Hamed"
+   ],
+   "lastNames": [
+    "Ahmadi",
+    "Mohammadi",
+    "Hosseini",
+    "Karimi",
+    "Rezaei",
+    "Moradi",
+    "Jafari",
+    "Rahimi",
+    "Ebrahimi",
+    "Hashemi",
+    "Mousavi",
+    "Kazemi",
+    "Sadeghi",
+    "Norouzi",
+    "Akbari",
+    "Zare",
+    "Ghasemi",
+    "Abbasi",
+    "Soltani",
+    "Shahbazi",
+    "Bagheri",
+    "Heidari",
+    "Amiri",
+    "Rostami",
+    "Salehi",
+    "Najafi",
+    "Yousefi",
+    "Kiani"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#239f40",
+     "#ffffff"
+    ],
+    [
+     "#ffffff",
+     "#239f40"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "LBY",
+   "name": "Libya",
+   "firstNames": [
+    "Ahmed",
+    "Mohamed",
+    "Ali",
+    "Omar",
+    "Salem",
+    "Faisal",
+    "Khaled",
+    "Abdullah",
+    "Mahmoud",
+    "Anas",
+    "Nasser",
+    "Taher",
+    "Walid",
+    "Akram",
+    "Motasem",
+    "Ibrahim",
+    "Younes",
+    "Rabia",
+    "Osama",
+    "Zakaria",
+    "Mustafa",
+    "Sanad",
+    "Muftah",
+    "Yousef"
+   ],
+   "lastNames": [
+    "Al-Zintani",
+    "El-Masri",
+    "Ben Omran",
+    "Al-Fitouri",
+    "Al-Shibani",
+    "Al-Gadi",
+    "El Megrahi",
+    "Al-Zwai",
+    "Al-Obeidi",
+    "El Maghrabi",
+    "Shalgam",
+    "Al-Tarhouni",
+    "Al-Majbri",
+    "Al-Senussi",
+    "El Ferjani",
+    "Al-Sharif",
+    "Al-Drissi",
+    "Al-Qadhi",
+    "El Barasi",
+    "Al-Awami",
+    "Swehli",
+    "Zlitni",
+    "Al-Misrati",
+    "Derbali",
+    "Al-Hasi",
+    "El Mabrouk",
+    "Bukhres",
+    "Al-Tawergi"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#000000",
+     "#239e46"
+    ],
+    [
+     "#239e46",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "RWA",
+   "name": "Ruanda",
+   "firstNames": [
+    "Eric",
+    "Jean",
+    "Patrick",
+    "Emmanuel",
+    "Olivier",
+    "Claude",
+    "Innocent",
+    "Fabrice",
+    "Kevin",
+    "Thierry",
+    "Yannick",
+    "Bonheur",
+    "Steve",
+    "Samuel",
+    "Ange",
+    "Aimable",
+    "Pascal",
+    "Gilbert",
+    "Didier",
+    "Fiston",
+    "Blaise",
+    "Heritier",
+    "Clement",
+    "Denis"
+   ],
+   "lastNames": [
+    "Niyonzima",
+    "Mugisha",
+    "Habimana",
+    "Ndayishimiye",
+    "Hakizimana",
+    "Nshimiyimana",
+    "Uwimana",
+    "Mukunzi",
+    "Bizimana",
+    "Manishimwe",
+    "Iradukunda",
+    "Tuyisenge",
+    "Nsabimana",
+    "Imanishimwe",
+    "Niyonsenga",
+    "Nkurunziza",
+    "Byiringiro",
+    "Muhire",
+    "Gakuru",
+    "Kayitare",
+    "Munyaneza",
+    "Rukundo",
+    "Ruzindana",
+    "Sibomana",
+    "Twizeyimana",
+    "Habyarimana",
+    "Karangwa",
+    "Ntaganda"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#00a1de",
+     "#fad201"
+    ],
+    [
+     "#20603d",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "SYR",
+   "name": "Suriye",
+   "firstNames": [
+    "Omar",
+    "Ahmad",
+    "Mohammad",
+    "Mahmoud",
+    "Firas",
+    "Khaled",
+    "Yousef",
+    "Ibrahim",
+    "Alaa",
+    "Thaer",
+    "Kamel",
+    "Amro",
+    "Moayad",
+    "Elias",
+    "Georges",
+    "Hamza",
+    "Nader",
+    "Rami",
+    "Samer",
+    "Tarek",
+    "Wael",
+    "Bassel",
+    "Fadi",
+    "Hadi"
+   ],
+   "lastNames": [
+    "Al-Halabi",
+    "Al-Shami",
+    "Al-Homsi",
+    "Haddad",
+    "Khoury",
+    "Najjar",
+    "Al-Ahmad",
+    "Al-Hamwi",
+    "Kassab",
+    "Sabbagh",
+    "Darwish",
+    "Al-Masri",
+    "Qassem",
+    "Hamdan",
+    "Al-Ajjan",
+    "Shahin",
+    "Nassar",
+    "Bitar",
+    "Mansour",
+    "Hallak",
+    "Sayegh",
+    "Turkmani",
+    "Daoud",
+    "Zein",
+    "Barakat",
+    "Al-Hariri",
+    "Kabbani",
+    "Sharaf"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#ffffff",
+     "#007a3d"
+    ],
+    [
+     "#007a3d",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "AFG",
+   "name": "Afganistan",
+   "firstNames": [
+    "Ahmad",
+    "Mohammad",
+    "Farhad",
+    "Hamid",
+    "Zaman",
+    "Omid",
+    "Sharif",
+    "Noor",
+    "Zubair",
+    "Masih",
+    "Haroon",
+    "Sulaiman",
+    "Balal",
+    "Jabar",
+    "Hashmat",
+    "Naseer",
+    "Rahim",
+    "Karim",
+    "Mustafa",
+    "Milad",
+    "Habib",
+    "Sayed",
+    "Waheed",
+    "Nawid"
+   ],
+   "lastNames": [
+    "Ahmadi",
+    "Amiri",
+    "Azizi",
+    "Haidari",
+    "Hosseini",
+    "Karimi",
+    "Mohammadi",
+    "Nazari",
+    "Noori",
+    "Popal",
+    "Rahimi",
+    "Rasuli",
+    "Sadat",
+    "Safi",
+    "Sharifi",
+    "Stanikzai",
+    "Wardak",
+    "Yousufzai",
+    "Zazai",
+    "Zadran",
+    "Barakzai",
+    "Faqiri",
+    "Habibi",
+    "Jalali",
+    "Latifi",
+    "Mangal",
+    "Niazi",
+    "Tokhi"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#d32011",
+     "#ffffff"
+    ],
+    [
+     "#000000",
+     "#ffffff"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "NCA",
+   "name": "Nikaragua",
+   "firstNames": [
+    "Juan",
+    "Carlos",
+    "José",
+    "Luis",
+    "Byron",
+    "Josué",
+    "Jason",
+    "Henry",
+    "Marlon",
+    "Oscar",
+    "Danny",
+    "Junior",
+    "Matías",
+    "Richard",
+    "Harold",
+    "Douglas",
+    "Rigoberto",
+    "Miguel",
+    "Francisco",
+    "Ulises",
+    "Camilo",
+    "Wilber",
+    "Denis",
+    "Félix"
+   ],
+   "lastNames": [
+    "Hernández",
+    "Quijano",
+    "Chavarría",
+    "Talavera",
+    "Rivas",
+    "Barrera",
+    "Arauz",
+    "Bonilla",
+    "Téllez",
+    "Acevedo",
+    "Coronel",
+    "Fletes",
+    "Medina",
+    "Ortega",
+    "Zeledón",
+    "Blandón",
+    "Centeno",
+    "Espinoza",
+    "Obando",
+    "Urbina",
+    "Gaitán",
+    "Lacayo",
+    "Mairena",
+    "Pineda",
+    "Sandino",
+    "Somarriba",
+    "Treminio",
+    "Vanegas"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#0067c6",
+     "#ffffff"
+    ],
+    [
+     "#ffffff",
+     "#0067c6"
+    ]
+   ],
+   "leagues": [],
+   "wealth": 1,
+   "foreignLimit": 0
+  },
+  {
+   "code": "CUB",
+   "name": "Küba",
+   "firstNames": [
+    "Yasmany",
+    "Yordan",
+    "Roberney",
+    "Maikel",
+    "Luis",
+    "Carlos",
+    "Dariel",
+    "Karel",
+    "Sandy",
+    "Yosel",
+    "Aniel",
+    "Jorge",
+    "Dairon",
+    "Orlando",
+    "Raico",
+    "Yunior",
+    "Daniel",
+    "Roberto",
+    "Andy",
+    "Rolando",
+    "Osvaldo",
+    "Leonel",
+    "Yoandy",
+    "Ernesto"
+   ],
+   "lastNames": [
+    "Hernández",
+    "Reyes",
+    "Corrales",
+    "Piedra",
+    "Morejón",
+    "Rodríguez",
+    "Calvo",
+    "Espino",
+    "Matos",
+    "Casanova",
+    "Fernández",
+    "Torres",
+    "Baquero",
+    "Vizcaíno",
+    "Urgellés",
+    "Savigne",
+    "Márquez",
+    "Peña",
+    "Valdés",
+    "Rizo",
+    "Cordovés",
+    "Machado",
+    "Fuentes",
+    "Montalvo",
+    "Quintana",
+    "Zamora",
+    "Bacallao",
+    "Despaigne"
+   ],
+   "blockedNames": [],
+   "cities": [],
+   "clubPatterns": [],
+   "clubWords": [],
+   "blockedClubs": [],
+   "colors": [
+    [
+     "#002a8f",
+     "#ffffff"
+    ],
+    [
+     "#cb1515",
      "#ffffff"
     ]
    ],

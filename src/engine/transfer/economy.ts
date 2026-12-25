@@ -23,6 +23,7 @@ import { expectedIncome as expectedIncome_i, wageBill as wageBill_i } from '../f
 import { L as L_i } from '../finance/ledger';
 import type { Club, GameState, Player } from '../model/state';
 import { createPlayer as createPlayer_i } from '../player/generate';
+import { lightShiftCa as lightShiftCa_i } from '../player/levelStep';
 import { pushDeal as pushDeal_i } from '../player/deals';
 import { roundMoney as roundMoney_i, valueOf as valueOf_i } from '../player/value';
 import { clubLevel as clubLevel_i, YOUTH_POSITIONS as YOUTH_POSITIONS_i } from '../youth/u19';
@@ -49,6 +50,7 @@ const expectedIncome = expectedIncome_i;
 const wageBill = wageBill_i;
 const L = L_i;
 const createPlayer = createPlayer_i;
+const lightShiftCa = lightShiftCa_i;
 const pushDeal = pushDeal_i;
 const roundMoney = roundMoney_i;
 const valueOf = valueOf_i;
@@ -215,10 +217,11 @@ export function driftIdentities(state: GameState): number {
 
 /**
  * Hafif kulübün hedef yetenek düzeyi: itibar karşılığı + `lightLift` (V4.1 / T2: başlangıç kadroları itibar karşılığının
- * ortalama ~5 CA üstündedir; hedef itibarın tam karşılığı olunca kulüpler on sezonda o farkı yitiriyordu).
+ * ortalama ~5 CA üstündedir; hedef itibarın tam karşılığı olunca kulüpler on sezonda o farkı yitiriyordu). Kadroları düzey
+ * adımıyla kurulmuş dünyada hedef de liginin payı kadar kayar (yoksa kulüpler kadroyu eski düzeye geri çekerdi).
  */
-function lightAnchor(club: Club): number {
-  return W.caBase + club.rep * W.caPerRep + CI.lightLift;
+function lightAnchor(state: GameState, club: Club): number {
+  return W.caBase + club.rep * W.caPerRep + (state.transfers.leagues === undefined ? CI.lightLift : CI.lightLiftMarket) + lightShiftCa(state, club);
 }
 
 /** Hafif kulübün dünya içinden karşılayamadığı ihtiyaç: kadro hedefin altındaysa eksik sayısı, düzeyi düşükse açığa göre. */
@@ -227,7 +230,7 @@ export function lightNeed(state: GameState, club: Club): number {
   if (squad.length >= BALANCE.transfer.squadMax && !CI.lightRoom) return 0;
   let need = Math.max(0, CI.lightTarget - squad.length);
   if (need === 0) {
-    const deficit = lightAnchor(club) - CI.lightBand - clubLevel(state, club);
+    const deficit = lightAnchor(state, club) - CI.lightBand - clubLevel(state, club);
     if (deficit > 0) need = 1 + Math.floor(deficit / CI.lightStep);
   }
   return Math.min(CI.lightMax, need);
@@ -263,7 +266,7 @@ export function lightImport(state: GameState, club: Club): number {
   const rng = deriveRng(state.meta.seed, 'hafif-takviye', `${state.season}-${club.id}-${state.today}`);
   const nation = packNation(state, club.nation);
   const squadLevel = clubLevel(state, club);
-  const anchor = lightAnchor(club);
+  const anchor = lightAnchor(state, club);
   // Kayma önlemi (C8): kadro düzeyi itibar karşılığını `lightBand` CA'dan fazla aşarsa takviye düzeyi fazlanın
   // `lightPull` katı kadar geri çekilir.
   const over = squadLevel - anchor - CI.lightBand;

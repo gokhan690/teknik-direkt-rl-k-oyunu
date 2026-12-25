@@ -587,13 +587,14 @@ describe('V4.1 / M1b maç önü seçim: bütün alan', () => {
         const opp = pool.find((c) => c.id !== club.id)!;
         const shown = opp.shown;
         let hit = '';
-        search: for (const adapt of [1, 5]) for (const passing of [1, 3]) for (const mentality of [1, 5]) for (let sf = 0; sf < FORMATIONS.length; sf++) {
-          Object.assign(m, { formation: fi, alt: fi, adapt, passing, mentality, risk: mentality });
+        search: for (const adapt of [1, 5]) for (const passing of [1, 3]) for (const mentality of [1, 5]) for (const risk of [mentality, 6 - mentality]) for (let sf = 0; sf < FORMATIONS.length; sf++) {
+          // Risk zihniyetten bağımsız bir huydur (hocalar öyle üretilir): önce aynı yönlüsü, sonra ters yönlüsü denenir.
+          Object.assign(m, { formation: fi, alt: fi, adapt, passing, mentality, risk });
           opp.shown = [];
           for (let i = 0; i < 6; i++) opp.shown.push(sf, 2, passing);
           const c = chooseShape(g2, club, opp, squadOf(g2, club), false);
           if (c.formation === fi && c.variant === vi) {
-            hit = `kulüp ${club.id}, uyum ${adapt}, pas ${passing}, zihniyet ${mentality}, rakip ${FORMATIONS[sf]!.key}`;
+            hit = `kulüp ${club.id}, uyum ${adapt}, pas ${passing}, zihniyet ${mentality}, risk ${risk}, rakip ${FORMATIONS[sf]!.key}`;
             break search;
           }
         }

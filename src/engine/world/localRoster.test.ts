@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../balance';
 import { DEFAULT_PACK } from '../datapack/defaultPack';
-import { clubKey, playerKey } from '../datapack/localCalibration';
+import { clubKey, parseLocalLayer, playerKey } from '../datapack/localCalibration';
+import { fromYmd } from '../core/gameDate';
 import { packKeys, packSquadTeams } from '../datapack/schema';
 import { stateProblems } from '../model/integrity';
-import type { GameState } from '../model/state';
+import { EXTERNAL_OWNER, type GameState } from '../model/state';
 import { hashGame } from '../sim/queries';
 import { createGame, START_YEAR } from '../sim/newGame';
+import { recordDay, startRoster } from './startRoster';
 
 // Katman UYDURMA: gerçek paket kimliklerinden test anında kurulur; ad ve gerçek veri yok.
 function squadLayer(kip: string, kadro: Record<string, string | null>, order: 'asc' | 'desc' = 'asc'): Record<string, unknown> {
@@ -125,6 +127,102 @@ describe('güncel kadro kipi (kadro tablosu)', () => {
       }
       expect(fill).toBeGreaterThan(0);
       expect(stateProblems(gn)).toEqual([]);
+    });
+  });
+
+  it('yabancı sınırı: bu sezon düzenli oynayan yabancı A takımdadır; rezerve, ilk 11 dışında kalan ve hiç oynamamış yabancı gider', () => {
+    const limit = DEFAULT_PACK.nations[0]!.foreignLimit;
+    const entries = new Map(packSquadTeams(DEFAULT_PACK.nations).flatMap((t) => t.players).map((p) => [packKeys(DEFAULT_PACK).get(p)!, p] as const));
+    const yabanci = (key: string | undefined): boolean => key !== undefined && (entries.get(key)?.nat ?? 'TUR') !== 'TUR' && !entries.get(key)!.loan;
+    let sinanan = 0;
+    for (const c of gn.clubs) {
+      const takim = namedOf(gn, c.id);
+      const disarida = c.reserve.filter((p) => yabanci(p.data?.key)).sort((x, y) => y.ca - x.ca)[0];
+      const yedek = takim.slice(BALANCE.world.regularCore).filter((p) => yabanci(p.data!.key));
+      if (!disarida || yedek.length === 0 || takim.filter((p) => p.nation !== c.nation).length < limit) continue;
+      if (disarida.ca < yedek.at(-1)!.ca - 10) continue; // çok zayıfsa oynadığı maç da yetmez (`regulars.ts` güç sınırı)
+      sinanan++;
+      const mac = { [playerKey(disarida.data!.key)]: 15, ...Object.fromEntries(yedek.map((p) => [playerKey(p.data!.key), 0])) };
+      const g = make({ ...squadLayer('guncel-2026-27', { [stayer.data!.key]: clubKey(code(g0, src), g0.clubs[src]!.name) }), mac });
+      const simdi = namedOf(g, c.id);
+      expect(simdi.map((p) => p.data!.key), c.name).toContain(disarida.data!.key);
+      expect(simdi.filter((p) => p.nation !== c.nation).length).toBeLessThanOrEqual(limit);
+      const giden = g.clubs[c.id]!.reserve.filter((p) => takim.some((q) => q.data!.key === p.data?.key));
+      expect(giden.every((p) => yedek.some((q) => q.data!.key === p.data!.key)), c.name).toBe(true);
+    }
+    expect(sinanan).toBeGreaterThan(0);
+  });
+
+  describe('kadro günü bilinen katman (`gun`): sözleşme bitişi, kiralık, ayak ve boy', () => {
+    const GUN = `${START_YEAR}-12-24`;
+    const keys = packKeys(DEFAULT_PACK);
+    const teams = packSquadTeams(DEFAULT_PACK.nations);
+    const entries = teams.flatMap((t) => t.players.map((p) => ({ p, key: keys.get(p)!, club: t.name })));
+    const byId = new Map(entries.map((e) => [e.key, e]));
+    // İki dünyada da (1 Temmuz ve güncel) paketteki kulübünde duran, kiralık olmayan oyuncular.
+    const temmuzda = new Set(namedOf(g0, dst).map((p) => p.data!.key));
+    const [uzayan, kiralik, disaridan, kalan] = namedOf(gn, dst)
+      .filter((p) => temmuzda.has(p.data!.key) && byId.get(p.data!.key)!.club === g0.clubs[dst]!.name && !byId.get(p.data!.key)!.p.loan);
+    const son = (y: number) => fromYmd(y, 6, 30);
+    const sahip = g0.clubs[src]!;
+    const layer = {
+      ...squadLayer('guncel-2026-27', { [stayer.data!.key]: clubKey(code(g0, src), sahip.name) }),
+      gun: GUN,
+      sozlesme: { [playerKey(uzayan!.data!.key)]: START_YEAR + 5, [playerKey(kiralik!.data!.key)]: START_YEAR + 4 },
+      kira: { [playerKey(kiralik!.data!.key)]: [clubKey(code(g0, src), sahip.name), START_YEAR + 1], [playerKey(disaridan!.data!.key)]: [null, START_YEAR + 1] },
+      beden: { [playerKey(uzayan!.data!.key)]: 'B' },
+    };
+    const ayak = parseLocalLayer(layer, START_YEAR).body!.get(playerKey(uzayan!.data!.key))!.foot;
+    const g = make(layer);
+    const oku = (w: GameState, id: string) => w.players.find((p) => p.data?.key === id)!;
+
+    it('bitişi bilinen sözleşme o yılın 30 Haziran\'ında biter; ayağı bilinen oyuncu o ayaklıdır', () => {
+      const p = oku(g, uzayan!.data!.key);
+      expect(p.contract!.end).toBe(son(START_YEAR + 5));
+      expect(p.foot).toBe(ayak);
+      expect(p.foot).not.toBe(uzayan!.foot);
+      expect(p.contract!.wage).toBeGreaterThan(0);
+    });
+
+    it('kiralık, sahibine bağlı başlar ve sözleşmesi sahibiyledir; sahibi oyunda olmayanın sözleşmesi kiralık dönemden önce bitmez', () => {
+      const a = oku(g, kiralik!.data!.key);
+      expect(a.clubId).toBe(dst);
+      expect(a.loan).toMatchObject({ from: src, owner: null, until: son(START_YEAR + 1), option: 0 });
+      expect(g.clubs[src]!.loanedOut).toContain(a.id);
+      expect(a.contract!.end).toBe(son(START_YEAR + 4));
+      const b = oku(g, disaridan!.data!.key);
+      expect(b.loan).toMatchObject({ from: EXTERNAL_OWNER, until: son(START_YEAR + 1) });
+      expect(b.contract!.end).toBeGreaterThanOrEqual(son(START_YEAR + 2));
+      expect(stateProblems(g)).toEqual([]);
+    });
+
+    it('katmanda satırı olmayan oyuncunun sözleşmesi, ayağı ve kulübü değişmez; `gun` yoksa bölümler sayılmaz', () => {
+      const p = oku(g, kalan!.data!.key);
+      const q = oku(gn, kalan!.data!.key);
+      expect([p.clubId, p.foot, p.loan, p.contract!.end]).toEqual([q.clubId, q.foot, q.loan, q.contract!.end]);
+      const temmuz = make({ ...layer, kip: 'temmuz-2026' });
+      const r = oku(temmuz, kiralik!.data!.key);
+      expect(r.loan).toBeNull();
+      expect(oku(temmuz, uzayan!.data!.key).contract!.end).toBe(oku(g0, uzayan!.data!.key).contract!.end);
+    });
+
+    it('paketin kendi kiralık kaydı geçerlidir; sahibi yazmıyorsa katmandaki sahip eklenir', () => {
+      const e = entries.find((x) => x.p.loan && x.p.loan.owner === undefined && x.p.loan.until > START_YEAR && g0.clubs.some((c) => c.nation === 0 && c.name === x.club && c.id !== src))!;
+      expect(e).toBeDefined();
+      const row = { [playerKey(e.key)]: { kulup: clubKey('TUR', e.club) } };
+      const once = make({ ...layer, kadro: row, kira: {} });
+      const sonra = make({ ...layer, kadro: row, kira: { [playerKey(e.key)]: [clubKey(code(g0, src), sahip.name), e.p.loan!.until] } });
+      expect(oku(once, e.key).loan!.from).toBe(EXTERNAL_OWNER);
+      expect(oku(sonra, e.key).loan).toMatchObject({ from: src, until: son(e.p.loan!.until), option: oku(once, e.key).loan!.option });
+    });
+
+    it('sözleşme kaydı, oyuncu paketteki kulübündeyse kadro gününe, başka kulüpteyse hiçbir güne, öteki kiplerde kariyerin ilk gününe göre okunur', () => {
+      const roster = startRoster(DEFAULT_PACK, fromYmd(START_YEAR, 7, 1));
+      const [x, y] = entries;
+      expect(recordDay(roster, x!.p)).toBe(`${START_YEAR}-07-01`);
+      roster.current = { asOf: GUN, home: new Set([x!.p]), clubs: new Map() };
+      expect(recordDay(roster, x!.p)).toBe(GUN);
+      expect(recordDay(roster, y!.p)).toBe('');
     });
   });
 });

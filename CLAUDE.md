@@ -51,7 +51,11 @@ Bir işi bitmiş saymadan önce `npm run check` yeşil olmalı; arayüze dokunul
 - Oyun paketindeki (`src/engine/datapack`) kulüp ve kadro adları gerçeklerine **benzetilmiş** adlardır: gerçek adın bir iki harfi
   değiştirilir, birebir gerçek ad yazılmaz (`validatePack` engel listeleriyle bunu zorlar).
 - Gerçek isimler ve 2026/27 güncel kadro oyunla birlikte gelir (kullanıcı kararı, 22 Aralık 2026), ama **yalnız iki dosyada** durur:
-  `src/worker/veri/isimler.json` ve `guncel-kadro.json` (üretici: `scripts/beta/gomulu-veri.mjs`; eksik adlar: `ad-tamamla.mjs`, yalnız kaynakta bulunan ad yazılır). İsimler yalnız gösterimde takas edilir; kurgusal
+  `src/worker/veri/isimler.json` ve `guncel-kadro.json`. Kadro dosyasının bölümleri: `gun` (kadronun günü), `kadro` (kulüp), `oyuncular` (ölçülmüş
+  özellikler), `deger` (güncel piyasa değeri ve günü), `eski` (yalnız eski değeri bulunan), `dogum`, `dogumEk` (sonradan bulunan ya da düzeltilen;
+  yalnız yaşı düzeltir), `mac` (bu sezonun lig maçı), `mevki`, `sozlesme` (bitiş yılı), `kira` (sahibi ve dönüşü), `beden` (ayak, boy),
+  `guc` (tek tek güç hedefi; bölüm varsa düzey adımı ve potansiyel aralığı işler, `player/levelStep.ts`), `kulupAyari`.
+  Üretici: `scripts/beta/gomulu-veri.mjs`; eksik adlar: `ad-tamamla.mjs`, yalnız kaynakta bulunan ad yazılır. İsimler yalnız gösterimde takas edilir; kurgusal
   isimlere geçilebilir. Başka hiçbir dosyaya gerçek ad, ham API yanıtı ya da API anahtarı yazılmaz (`tests/boundary`, `tests/veri/dist-katman.test.ts`).
 - Arma ve forma kullanılmaz; yetenekler, yaşlar ve sonradan gelen bütün oyuncular (altyapı, serbestler) tohumdan üretilir.
 - Motor kullanıcıya dönük metin üretmez: olaylar ve gelen kutusu `anahtar + parametre` taşır, çeviri

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../balance';
+import { DEFAULT_PACK } from '../datapack/defaultPack';
 import { expectedIncome } from '../finance/finance';
 import { L } from '../finance/ledger';
 import type { GameState } from '../model/state';
+import { leagueShiftCa, lightShiftCa } from '../player/levelStep';
 import { createGame } from '../sim/newGame';
 import { newGame } from '../testkit';
 import { squadOf } from '../world/lookup';
@@ -228,7 +230,7 @@ describe('hafif kıta kulübünün bedelli dış takviyesi (V4.1)', () => {
     expect(club.squad.length).toBe(BALANCE.transfer.squadMax);
     // İtibar karşılığı kadro düzeyinin 6 CA üstünde: açık var.
     const level = squadOf(g, club).sort((a, b) => b.ca - a.ca || a.id - b.id).slice(0, 16).reduce((s, p) => s + p.ca, 0) / 16;
-    club.rep = Math.round((level + 6 - BALANCE.world.caBase - CI.lightLift) / BALANCE.world.caPerRep);
+    club.rep = Math.round((level + 6 - BALANCE.world.caBase - CI.lightLiftMarket) / BALANCE.world.caPerRep);
     club.fin.transferBudget = 80_000_000;
     club.fin.balance = 100_000_000;
     club.fin.wageBudget = 10_000_000;
@@ -253,6 +255,26 @@ describe('hafif kıta kulübünün bedelli dış takviyesi (V4.1)', () => {
       expect(p.clubId).toBeNull();
       expect(p.ca).toBeLessThan(bestIn - CI.lightRoomGap);
     }
+  });
+
+  it('düzey payıyla kurulan dünyada (`transfers.leagues` 2) takviye çıpası ligin payı kadar kayar; öteki dünyalarda ve oynanan ligde kaymaz', () => {
+    const g = createGame({ seed: 't1-hafif', managerName: 'Test', clubId: 0, nations: [0, 1, 2, 3, 4, 5], active: [0], light: true });
+    const light = new Set(g.world.light);
+    // Payı en büyük olan ülkeden bir kulüp: kadrosu tam, düzeyi itibar karşılığında.
+    const code = (nation: number) => `${DEFAULT_PACK.nations[nation]!.code}h`;
+    const club = g.clubs.filter((c) => light.has(c.nation)).sort((a, b) => leagueShiftCa(code(a.nation)) - leagueShiftCa(code(b.nation)) || a.id - b.id)[0]!;
+    const shift = leagueShiftCa(code(club.nation));
+    expect(shift).toBeLessThan(-5);
+    const level = squadOf(g, club).sort((a, b) => b.ca - a.ca || a.id - b.id).slice(0, 16).reduce((s, p) => s + p.ca, 0) / 16;
+    club.rep = Math.round((level + CI.lightBand + 2 - BALANCE.world.caBase - CI.lightLiftMarket) / BALANCE.world.caPerRep);
+    expect(g.transfers.leagues).toBe(1);
+    expect(lightShiftCa(g, club)).toBe(0);
+    expect(lightNeed(g, club), 'düzey kaymamış dünyada açık var').toBeGreaterThan(0);
+    const moved = clone(g);
+    moved.transfers.leagues = 2;
+    expect(lightShiftCa(moved, moved.clubs[club.id]!)).toBe(shift);
+    expect(lightNeed(moved, moved.clubs[club.id]!), 'kadro ligin yeni düzeyinde: açık yok, kulüp eski düzeye geri çekilmez').toBe(0);
+    expect(lightShiftCa(moved, moved.clubs[0]!)).toBe(0);
   });
 
   it('ödeyemeyen kulüp almaz: oyuncu dünyaya girmez, kimlik tüketilmez', () => {

@@ -50,6 +50,18 @@ function others(g: GameState, id: number): unknown {
 }
 
 describe('uzun vadeli borç: ödeme planı', () => {
+  it('paketteki hiçbir gerçek borç kendiliğinden büyümez ve hiçbir kulübü bütçesiz başlatmaz', () => {
+    const g = createGame({ seed: 'paket-borc', managerName: 'Test', clubId: 0, nations: [0, 1, 2, 3, 4, 5] });
+    const owing = g.clubs.filter((c) => c.fin.longDebt > 0);
+    expect(owing.length).toBeGreaterThan(100);
+    for (const c of owing) {
+      const e = expectedIncome(g, c);
+      expect(c.fin.longDebt / e, c.short).toBeLessThan(F.longDebtCap / F.longDebtRate);
+      expect(longDebtDue(c.fin.longDebt, e).added, c.short).toBe(0);
+      expect(c.fin.transferBudget, c.short).toBeGreaterThan(0);
+    }
+  });
+
   it('borç yoksa her şey 0; olağan borçta yıllık yük borcun faiz + anapara payıdır', () => {
     expect(longDebtDue(0, E)).toEqual({ interest: 0, principal: 0, added: 0 });
     expect(longDebtYear(0, E)).toEqual({ interest: 0, principal: 0 });

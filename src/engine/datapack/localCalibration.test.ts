@@ -3,14 +3,18 @@ import { EngineError } from '../model/errors';
 import { stateProblems } from '../model/integrity';
 import { ATTR_KEYS, ATTR_MAX, ATTR_MIN } from '../model/attrs';
 import type { GameState, Player } from '../model/state';
+import { leagueShiftCa, levelTarget, startPotential } from '../player/levelStep';
 import { computeCa } from '../player/rating';
+import { caToOvr } from '../player/scale';
+import { plainValue } from '../player/value';
 import { deserializeGame, serializeGame } from '../save/save';
 import { hashGame } from '../sim/queries';
 import { createGame, START_YEAR } from '../sim/newGame';
 import { play } from '../testkit';
 import { BALANCE } from '../balance';
+import { exp } from '../core/detMath';
 import { ageOn } from '../core/gameDate';
-import { calibratePlayer, clubKey, evidenceStrength, MAX_SURE_SEASONS, parseLocalLayer, performanceFactor, playerKey, type CalibrationKip } from './localCalibration';
+import { calibratePlayer, clubKey, evidenceStrength, MAX_SURE_SEASONS, parseLocalLayer, performanceFactor, playerKey, powerFromValue, typicalCa, type CalibrationKip, type PowerFacts } from './localCalibration';
 
 // Katmanlar bu testte UYDURMA: gerçek paket kimliklerinden test anında kurulur; ad, gerçek veri ya da API verisi yoktur.
 type Cand = number | { deger: number; uygulanir: boolean; olcek?: string };
@@ -112,6 +116,16 @@ describe('parseLocalLayer: doğum tarihleri (`dogum`)', () => {
     expect(codeOf(() => parseLocalLayer({ ...layer('guncel-2026-27', {}, {}), dogum: [] }, START_YEAR))).toBe('game.invalidOptions:births');
   });
 
+  it('sonradan bulunan tarihler (`dogumEk`) işaretli okunur; iki bölümde de olan oyuncuda yaş için yenisi geçerlidir, ilki yanında kalır', () => {
+    const of = (extra: Record<string, unknown>) => parseLocalLayer({ ...layer('guncel-2026-27', {}, {}), ...extra }, START_YEAR);
+    const cal = of({ dogum: { [a]: '2007-11-05' }, dogumEk: { [a]: '2001-01-01', [b]: '2008-02-29', [c]: '2007-02-29' } });
+    expect([...cal.births!].sort()).toEqual([[a, { born: 2001, bd: '01-01', late: true, first: { born: 2007, bd: '11-05' } }], [b, { born: 2008, bd: '02-29', late: true }]].sort());
+    expect(cal.counts.skipped).toBe(1);
+    expect([...of({ dogumEk: { [b]: '2008-02-29' } }).births!]).toEqual([[b, { born: 2008, bd: '02-29', late: true }]]);
+    expect(of({ dogumEk: { [b]: '2008-02-29' } }).digest).not.toBe(of({ dogum: { [b]: '2008-02-29' } }).digest);
+    expect(codeOf(() => of({ dogumEk: 5 }))).toBe('game.invalidOptions:births');
+  });
+
   it('alan yokken ya da boşken özet değişmez; tarih değişince özet değişir', () => {
     const base = layer('guncel-2026-27', { [a]: { finishing: 100 } }, {});
     const digest = (dogum?: Record<string, string>) => parseLocalLayer(dogum ? { ...base, dogum } : base, START_YEAR).digest;
@@ -119,6 +133,155 @@ describe('parseLocalLayer: doğum tarihleri (`dogum`)', () => {
     expect(digest({})).toBe(digest());
     expect(digest({ [a]: '2007-11-05' })).not.toBe(digest());
     expect(digest({ [a]: '2007-11-05' })).not.toBe(digest({ [a]: '2007-11-06' }));
+  });
+});
+
+describe('parseLocalLayer: güncel piyasa değerleri (`deger`)', () => {
+  const [a, b, c, d, e] = ['x:a-b:0', 'x:c-d:0', 'x:e-f:0', 'x:g-h:0', 'x:i-j:0'].map(playerKey) as [string, string, string, string, string];
+  const base = layer('guncel-2026-27', { [a]: { finishing: 100 } }, {});
+
+  it('yalnız geçerli kayıt okunur: tam sayı olmayan, aralık dışı, günü bozuk değer ve bozuk anahtar atlanır', () => {
+    const cal = parseLocalLayer({ ...base, deger: { [b]: [15_000_000, '2026-12-20'], [a]: [400_000, '2026-05-28'], [c]: [1.5, '2026-05-28'], [d]: [900_000_000, '2026-05-28'], [e]: [500_000, '2026-02-30'], bozuk: [500_000, '2026-05-28'] } }, START_YEAR);
+    expect([...cal.worth!].sort()).toEqual([[a, { value: 400_000, day: '2026-05-28' }], [b, { value: 15_000_000, day: '2026-12-20' }]].sort());
+    expect(cal.counts).toMatchObject({ skipped: 4, worth: 2 });
+    expect(codeOf(() => parseLocalLayer({ ...base, deger: [] }, START_YEAR))).toBe('game.invalidOptions:worth');
+  });
+
+  it('alan yokken ya da boşken özet değişmez; değer değişince özet değişir', () => {
+    const digest = (deger?: Record<string, unknown>) => parseLocalLayer(deger ? { ...base, deger } : base, START_YEAR).digest;
+    expect(parseLocalLayer(base, START_YEAR).worth).toBeNull();
+    expect(digest({})).toBe(digest());
+    expect(digest({ [a]: [400_000, '2026-05-28'] })).not.toBe(digest());
+    expect(digest({ [a]: [400_000, '2026-05-28'] })).not.toBe(digest({ [a]: [450_000, '2026-05-28'] }));
+  });
+});
+
+describe('parseLocalLayer: eski değerler, bu sezonun maçları ve mevkiler (`eski`, `mac`, `mevki`)', () => {
+  const [a, b, c, d] = ['x:a-b:0', 'x:c-d:0', 'x:e-f:0', 'x:g-h:0'].map(playerKey) as [string, string, string, string];
+  const base = layer('guncel-2026-27', { [a]: { finishing: 100 } }, {});
+
+  it('yalnız geçerli satır okunur; bozuk satır atlanır ve sayılır', () => {
+    const eski = parseLocalLayer({ ...base, eski: { [a]: [900_000, '2024-06-01'], [b]: [900_000, 'haziran'] } }, START_YEAR);
+    expect([...eski.past!]).toEqual([[a, { value: 900_000, day: '2024-06-01' }]]);
+    const mac = parseLocalLayer({ ...base, mac: { [a]: 0, [b]: 17, [c]: -1, [d]: 2.5 } }, START_YEAR);
+    expect([...mac.apps!].sort()).toEqual([[a, 0], [b, 17]].sort());
+    const mevki = parseLocalLayer({ ...base, mevki: { [a]: 'AML AMR ST', [b]: 'GK', [c]: 'GK DC', [d]: 'DC DC' } }, START_YEAR);
+    expect([...mevki.places!].sort()).toEqual([[a, [10, 12, 13]], [b, [0]]].sort());
+    expect([eski.counts.skipped, mac.counts.skipped, mevki.counts.skipped]).toEqual([1, 2, 2]);
+    for (const ad of ['eski', 'mac', 'mevki']) expect(codeOf(() => parseLocalLayer({ ...base, [ad]: [] }, START_YEAR))).not.toBe('');
+  });
+
+  it('bölüm yokken ya da boşken özet değişmez; içerik değişince değişir', () => {
+    const digest = (ad?: string, v?: unknown) => parseLocalLayer(ad ? { ...base, [ad]: v } : base, START_YEAR).digest;
+    const rows: [string, unknown, unknown][] = [['eski', [900_000, '2024-06-01'], [900_000, '2024-06-02']], ['mac', 3, 4], ['mevki', 'AML AMR', 'AMR AML']];
+    const seen = new Set([digest()]);
+    for (const [ad, one, two] of rows) {
+      expect(digest(ad, {})).toBe(digest());
+      seen.add(digest(ad, { [a]: one }));
+      seen.add(digest(ad, { [a]: two }));
+    }
+    expect(seen.size).toBe(7);
+  });
+});
+
+describe('parseLocalLayer: kadro günü, sözleşme bitişleri, kiralıklar, beden ve güç (`gun`, `sozlesme`, `kira`, `beden`, `guc`)', () => {
+  const [a, b, c, d, e] = ['x:a-b:0', 'x:c-d:0', 'x:e-f:0', 'x:g-h:0', 'x:i-j:0'].map(playerKey) as [string, string, string, string, string];
+  const owner = clubKey('XXX', 'Deneme Kulubu');
+  const base = layer('guncel-2026-27', { [a]: { finishing: 100 } }, {});
+  const all = { gun: '2026-12-24', sozlesme: { [a]: 2027 }, kira: { [a]: [owner, 2027] }, beden: { [a]: 'L185' }, guc: { [a]: 120 } };
+
+  it('yalnız geçerli satır okunur; bozuk satır atlanır ve sayılır, bozuk bölüm ve gün katmanı reddeder', () => {
+    const of = (ad: string, v: unknown) => parseLocalLayer({ ...base, [ad]: v }, START_YEAR);
+    const ends = of('sozlesme', { [a]: 2027, [b]: START_YEAR + 12, [c]: START_YEAR, [d]: START_YEAR + 13, [e]: '2028' });
+    expect([...ends.ends!].sort()).toEqual([[a, 2027], [b, START_YEAR + 12]].sort());
+    const loans = of('kira', { [a]: [owner, 2027], [b]: [null, 2028], [c]: ['', 2027], [d]: [owner, START_YEAR], [e]: [owner] });
+    expect([...loans.loans!].sort()).toEqual([[a, { owner, until: 2027 }], [b, { owner: null, until: 2028 }]].sort());
+    const body = of('beden', { [a]: 'L', [b]: '185', [c]: 'B201', [d]: 'X180', [e]: '120' });
+    expect([...body.body!].sort()).toEqual([[a, { foot: 1 }], [b, { height: 185 }], [c, { foot: 2, height: 201 }]].sort());
+    const level = of('guc', { [a]: 120, [b]: 0, [c]: 201, [d]: 100.5 });
+    expect([...level.level!]).toEqual([[a, 120]]);
+    expect([ends, loans, body, level].map((x) => x.counts.skipped)).toEqual([3, 3, 2, 3]);
+    for (const [ad, code] of [['sozlesme', 'ends'], ['kira', 'loans'], ['beden', 'body'], ['guc', 'level'], ['gun', 'asOf']] as const) {
+      expect(codeOf(() => of(ad, []))).toBe(`game.invalidOptions:${code}`);
+    }
+    expect(codeOf(() => of('gun', '2026-02-30'))).toBe('game.invalidOptions:asOf');
+    expect(of('gun', '2026-12-24').asOf).toBe('2026-12-24');
+  });
+
+  it('bugünkü kulübe ait bölümler 1 Temmuz kipinde okunmaz', () => {
+    const cal = parseLocalLayer({ ...layer('temmuz-2026', { [a]: { finishing: 100 } }), ...all }, START_YEAR);
+    expect([cal.asOf, cal.ends, cal.loans]).toEqual([null, null, null]);
+  });
+
+  it('bölüm yokken ya da boşken özet değişmez; içerik değişince değişir', () => {
+    const digest = (extra: Record<string, unknown> = {}) => parseLocalLayer({ ...base, ...extra }, START_YEAR).digest;
+    const seen = new Set([digest()]);
+    for (const [ad, two] of [['sozlesme', 2028], ['kira', [null, 2027]], ['beden', 'R185'], ['guc', 121]] as const) {
+      expect(digest({ [ad]: {} })).toBe(digest());
+      seen.add(digest({ [ad]: all[ad] }));
+      seen.add(digest({ [ad]: { [a]: two } }));
+    }
+    seen.add(digest({ gun: '2026-12-24' }));
+    seen.add(digest({ gun: '2026-12-23' }));
+    expect(seen.size).toBe(11);
+  });
+});
+
+describe('güç–değer kuralı (`powerFromValue`)', () => {
+  const V = BALANCE.valuePower;
+  const g = make('guc-deger');
+  const base = named(g).find((p) => p.ca >= 110 && p.pa >= p.ca + 10 && ageOn(p.birth, g.today) >= 24 && ageOn(p.birth, g.today) <= 28)!;
+  /** Kuralın beklediği (nötr) değer. */
+  const fair = plainValue(base, g.today, 1);
+
+  it('beklenen değere yakın (bant içinde) ya da değeri bilinmeyen oyuncuya dokunmaz', () => {
+    for (const k of [1, V.band[0]! * 0.95, 1 / (V.band[0]! * 0.95)]) expect(powerFromValue(base, fair * k, g.today, 1, 0)).toBe(base.ca);
+    const p = clone(base);
+    expect(calibratePlayer(p, p.data!.key, parseLocalLayer(layer('guncel-2026-27', {}, {}), START_YEAR), g.today, 1)).toBeNull();
+    expect(p).toEqual(base);
+  });
+
+  it('çok ucuz oyuncunun gücü iner, çok pahalınınki PA içinde ve sınırlı çıkar; ölçülmüş özelliği çok olan daha az oynar', () => {
+    const drop = [0, 5, 20].map((n) => base.ca - powerFromValue(base, fair / 5, g.today, 1, n));
+    expect(drop[0]!).toBeGreaterThan(drop[1]!);
+    expect(drop[1]!).toBeGreaterThan(drop[2]!);
+    expect(drop[2]!).toBeGreaterThan(0);
+    expect(base.ca - powerFromValue(base, 10_000, g.today, 1, 0)).toBeLessThanOrEqual(V.maxDrop);
+    const up = powerFromValue(base, fair * 12, g.today, 1, 0);
+    expect(up).toBeGreaterThan(base.ca);
+    expect(up).toBeLessThanOrEqual(Math.min(base.pa, base.ca + V.maxRise));
+    // Tavandaki oyuncu yükselmez.
+    expect(powerFromValue({ ...base, pa: base.ca }, fair * 12, g.today, 1, 0)).toBe(base.ca);
+  });
+
+  it('genç oyuncu yükseltilmez, usta oyuncu düşük değeri yüzünden zayıflatılmaz', () => {
+    const aged = (years: number): Player => ({ ...clone(base), birth: g.today - Math.round((years + 0.5) * 365.25) });
+    const kid = aged(18);
+    expect(powerFromValue(kid, plainValue(kid, g.today, 1) * 12, g.today, 1, 0)).toBe(kid.ca);
+    const old = aged(V.dropAge + 2);
+    expect(powerFromValue(old, plainValue(old, g.today, 1) / 8, g.today, 1, 0)).toBe(old.ca);
+    const prime = aged(V.dropAge - 2);
+    expect(powerFromValue(prime, plainValue(prime, g.today, 1) / 8, g.today, 1, 0)).toBeLessThan(prime.ca);
+  });
+
+  it('kalibrasyonda: güç kurala göre değişir, PA ve kimlik değişmez; kulüp ayarı kuraldan sonra uygulanır', () => {
+    const key = playerKey(base.data!.key);
+    const deger = { [key]: [Math.max(5_000, Math.round(fair / 6)), '2026-12-01'] };
+    const cal = parseLocalLayer({ ...layer('guncel-2026-27', {}, {}), deger }, START_YEAR);
+    const p = clone(base);
+    calibratePlayer(p, p.data!.key, cal, g.today, 1);
+    const target = powerFromValue(base, cal.worth!.get(key)!.value, g.today, 1, 0);
+    expect(target).toBeLessThan(base.ca);
+    expect(Math.abs(p.ca - target)).toBeLessThanOrEqual(1);
+    expect(p.pa).toBe(base.pa);
+    expect(p.pos).toEqual(base.pos);
+    const both = clone(base);
+    calibratePlayer(both, both.data!.key, parseLocalLayer({ ...layer('guncel-2026-27', {}, {}), deger, kulupAyari: adjustSection({ [base.data!.key]: { passing: 10, vision: 10, decisions: 10 } }) }, START_YEAR), g.today, 1);
+    expect(both.ca).toBeGreaterThan(p.ca);
+    // Yaşı bilinmeyen (gün verilmeyen) çağrıda kural işlemez.
+    const noDay = clone(base);
+    calibratePlayer(noDay, noDay.data!.key, cal);
+    expect(noDay.ca).toBe(base.ca);
   });
 });
 
@@ -713,6 +876,185 @@ describe('eski kariyerler: katman yalnız yeni oyunda uygulanır', () => {
   });
 });
 
+describe('güç kanıtı (`PowerFacts`): gücün dayanağına göre kural', () => {
+  const V = BALANCE.valuePower;
+  const D = V.doubt;
+  const g = make('guc-kaniti');
+  const base = named(g).find((p) => p.ca >= 100 && p.ca <= 120 && Math.max(...p.pos.slice(1)) > p.pos[0]! && ageOn(p.birth, g.today) >= 24 && ageOn(p.birth, g.today) <= 28)!;
+  const facts = (basis: PowerFacts['basis'], apps: number | null = null): PowerFacts => ({ basis, apps, fullMarket: 1, league: 'TUR1' });
+  const aged = (years: number, extra: Partial<Player> = {}): Player => ({ ...clone(base), birth: g.today - Math.round((years + 0.5) * 365.25), ...extra });
+  const key = playerKey(base.data!.key);
+  const of = (sections: Record<string, unknown>) => parseLocalLayer({ ...layer('guncel-2026-27', {}, {}), deger: { [playerKey('x:baska-biri:0')]: [500_000, '2026-12-01'] }, ...sections }, START_YEAR);
+  const settle = (p: Player, sections: Record<string, unknown>, f?: PowerFacts): Player => {
+    calibratePlayer(p, p.data!.key, of(sections), g.today, 1, f);
+    return p;
+  };
+
+  it('kendi kaydına dayanmayan güç: çok yüksek değer gücü sınırlı yükseltir, PA yalnız gereken kadar artar', () => {
+    for (const basis of ['hand', 'club'] as const) {
+      const p = aged(26, { pa: base.ca });
+      const deger = { [key]: [Math.round(plainValue(p, g.today, 1) * 8), '2026-12-01'] };
+      settle(p, { deger }, facts(basis));
+      expect(p.ca).toBeGreaterThan(base.ca);
+      expect(p.ca - base.ca).toBeLessThanOrEqual(V.lift.maxRise + 1);
+      expect(p.pa).toBe(p.ca);
+      // Potansiyeli zaten yeten oyuncuda PA hiç oynamaz.
+      const room = aged(26, { pa: base.ca + 40 });
+      settle(room, { deger }, facts(basis));
+      expect(room.ca).toBeGreaterThan(base.ca);
+      expect(room.pa).toBe(base.ca + 40);
+    }
+  });
+
+  it('kaydı olan (ölçülmüş) güç PA içinde kalır; iki katın altındaki sapma kimsenin PA\'sını oynatmaz', () => {
+    const worth = plainValue(aged(26), g.today, 1);
+    const record = settle(aged(26, { pa: base.ca }), { deger: { [key]: [Math.round(worth * 8), '2026-12-01'] } }, facts('record'));
+    expect([record.ca, record.pa]).toEqual([base.ca, base.ca]);
+    const near = settle(aged(26, { pa: base.ca }), { deger: { [key]: [Math.round(worth * V.lift.band * 0.9), '2026-12-01'] } }, facts('hand'));
+    expect([near.ca, near.pa]).toEqual([base.ca, base.ca]);
+  });
+
+  it('usta oyuncu: düzenli oynuyorsa düşük değer gücünü indirmez; oynamıyorsa ancak değeri çok düşükse iner', () => {
+    const old = aged(V.dropAge + 2);
+    const low = (k: number, f: PowerFacts) => powerFromValue(old, plainValue(old, g.today, 1) * k, g.today, 1, 0, f);
+    expect(low(1 / 8, facts('record', V.veteran.apps))).toBe(old.ca);
+    expect(low(1 / 8, facts('record', V.veteran.apps - 1))).toBeLessThan(old.ca);
+    expect(low(1 / 8, facts('record', null))).toBeLessThan(old.ca);
+    expect(low(1 / (V.veteran.band * 0.95), facts('record', 0))).toBe(old.ca);
+  });
+
+  it('beklenen güç (`typicalCa`): yaş grubuna göre iner, tahminden yüksek olmaz; kulüp tahmininde kulübün düzeyi az sayılır', () => {
+    expect(typicalCa('record', 100, D.ages[0]!, false)).toBe(100 - D.record[0]![0]!);
+    expect(typicalCa('record', 100, D.ages[2]! + 1, true)).toBe(100 - D.record[1]![3]!);
+    expect(typicalCa('club', 110, D.ages[1]!, false)).toBe(D.club[0]![1]! + D.slope * 110);
+    expect(typicalCa('club', 60, 30, false)).toBe(60);
+    expect(typicalCa('club', 130, 18, false) - typicalCa('club', 110, 18, false)).toBeCloseTo(20 * D.slope, 6);
+  });
+
+  it('değeri ve ölçümü olmayan tahminî oyuncu benzerlerinin düzeyine iner ve o düzeyin değeriyle başlar; PA aynı kalır', () => {
+    const p = aged(20, { pa: base.ca + 30 });
+    const before = plainValue(p, g.today, 1);
+    settle(p, {}, facts('record'));
+    expect(p.ca).toBeLessThan(base.ca);
+    expect(p.pa).toBe(base.ca + 30);
+    expect(p.worth![1]).toBe(p.ca);
+    expect(plainValue(p, g.today, 1) * exp(p.worth![0]! / 1000)).toBeLessThan(before * 0.6);
+    // Gücü elle yazılmış, kulübünde düzenli oynayan ya da özelliği ölçülmüş oyuncu, değeri bilinmiyor diye inmez.
+    expect(settle(aged(20), {}, facts('hand')).ca).toBe(base.ca);
+    expect(settle(aged(20), {}, facts('club', V.veteran.apps)).ca).toBe(base.ca);
+    const flat = { oyuncular: { [key]: { ozellikler: { passing: { deger: base.attrs[2]!, uygulanir: true } } } } };
+    expect(settle(aged(20), flat, facts('record')).ca).toBe(base.ca);
+    // Değer bölümü olmayan katmanda (ve kanıt verilmeyen çağrıda) kural hiç işlemez.
+    const none = aged(20);
+    expect(calibratePlayer(none, none.data!.key, parseLocalLayer(layer('guncel-2026-27', {}, {}), START_YEAR), g.today, 1, facts('record'))).toBeNull();
+    expect(settle(aged(20), {}).ca).toBe(base.ca);
+  });
+
+  it('eski gerçek değer: beklentiyi kendi söylediğine yaklaştırır, eskidikçe az; oyuncu tam o değerle başlamaz', () => {
+    const start = aged(26, { pa: base.ca + 30 });
+    const low = Math.round(plainValue(start, g.today, 1) / 12);
+    const worthOf = (p: Player) => plainValue(p, g.today, 1) * exp((p.worth?.[0] ?? 0) / 1000);
+    const run = (day: string) => worthOf(settle(clone(start), { eski: { [key]: [low, day] } }, facts('hand')));
+    const fresh = run('2025-06-01');
+    const stale = run('2023-01-01');
+    expect(fresh).toBeLessThan(stale);
+    expect(stale).toBeLessThan(plainValue(start, g.today, 1));
+    expect(fresh).toBeGreaterThan(low);
+  });
+});
+
+describe('düzey adımı (`guc`): lig payı, formül ve tek tek hedefler', () => {
+  const L = BALANCE.levelStep;
+  const g = make('duzey-adimi');
+  const people = named(g).filter((p) => ageOn(p.birth, g.today) >= 24 && ageOn(p.birth, g.today) <= 30);
+  const near = (points: number) => people.reduce((best, p) => (Math.abs(caToOvr(p.ca) - points) < Math.abs(caToOvr(best.ca) - points) ? p : best));
+  const other = { [playerKey('x:baska-biri:0')]: 100 };
+  const run = (p: Player, league: string, sections: Record<string, unknown> = {}, basis: PowerFacts['basis'] = 'hand'): Player => {
+    const out = clone(p);
+    const cal = parseLocalLayer({ ...layer('guncel-2026-27', {}, {}), deger: { [playerKey('x:baska-biri:0')]: [500_000, '2026-12-01'] }, guc: other, ...sections }, START_YEAR);
+    calibratePlayer(out, out.data!.key, cal, g.today, 1, { basis, apps: null, fullMarket: 1, league });
+    return out;
+  };
+
+  it('bölüm yoksa adım işlemez; varsa oyuncu formülün hedefine gelir, kimliği ve mevkisi değişmez', () => {
+    const p = near(64);
+    expect(run(p, 'TUR2', { guc: undefined })).toEqual(p);
+    const q = run(p, 'TUR2');
+    const target = levelTarget(p.ca, ageOn(p.birth, g.today), undefined, 'TUR2');
+    expect(target).not.toBe(p.ca);
+    expect(Math.abs(q.ca - target)).toBeLessThanOrEqual(1);
+    expect([q.id, q.pos, q.birth, q.hidden]).toEqual([p.id, p.pos, p.birth, p.hidden]);
+    expect(q.ca).toBe(computeCa(q.attrs, q.pos));
+  });
+
+  it('potansiyel ligin payı kadar kayar, güç onu aşarsa onunla yükselir; güçten farkı yaş grubunun payını aşmaz', () => {
+    const base = near(64);
+    const room = (q: Player) => { const age = ageOn(q.birth, g.today); return L.potential.room[L.potential.ages.filter((a) => age > a).length]! * BALANCE.world.ovrSlope; };
+    for (const league of ['TUR2', 'ESP2', 'NEDh', 'TUR1']) {
+      const wide = run({ ...clone(base), pa: base.ca + 40 }, league);
+      expect(Math.abs(wide.pa - wide.ca - room(wide))).toBeLessThanOrEqual(0.5);
+      // Payın içinde kalan potansiyel yalnız lig payı kadar kayar.
+      const inside = run({ ...clone(base), pa: base.ca + 3 }, league, { guc: { [playerKey(base.data!.key)]: base.ca + leagueShiftCa(league) } });
+      expect(inside.pa).toBe(base.ca + 3 + leagueShiftCa(league));
+    }
+    // Gelişme payı olmayan oyuncu: güç yükselirse potansiyel ona eşit olur; inerse yaşının payına kadar yaklaşır.
+    const key = playerKey(base.data!.key);
+    const full = { ...clone(base), pa: base.ca };
+    const up = run(full, 'TUR1', { guc: { [key]: base.ca + 12 } });
+    expect(Math.abs(up.ca - base.ca - 12)).toBeLessThanOrEqual(1);
+    expect(up.pa).toBe(up.ca);
+    const down = run(full, 'TUR1', { guc: { [key]: base.ca - 12 } });
+    expect(Math.abs(down.ca - base.ca + 12)).toBeLessThanOrEqual(1);
+    expect(down.pa).toBeLessThanOrEqual(full.pa);
+    expect(down.pa - down.ca).toBeLessThan(room(down) + L.potential.min * BALANCE.world.ovrSlope);
+  });
+
+  it('genç oyuncunun potansiyeli gerçek değerinin aralığına gelir; bölüm yokken değişmez', () => {
+    const kid = named(g).find((p) => ageOn(p.birth, g.today) <= 20 && caToOvr(p.ca) < 66)!;
+    const key = playerKey(kid.data!.key);
+    const flat = { ...clone(kid), pa: kid.ca };
+    const deger = { [key]: [15_000_000, '2026-12-01'] };
+    const guc = { ...other, [key]: kid.ca };
+    const up = run(flat, 'TUR1', { deger, guc });
+    expect(up.pa - up.ca).toBeGreaterThan(20);
+    expect(up.pa).toBe(startPotential(up.ca, up.pa, ageOn(kid.birth, g.today), 15_000_000, true));
+    expect(run(flat, 'TUR1', { guc }).pa).toBe(kid.ca); // değeri bilinmeyenin potansiyeli yükselmez
+    expect(run({ ...clone(kid), pa: 200 }, 'TUR1', { guc: undefined }).pa).toBe(200);
+    // Ligi olmayan (serbest) oyuncunun gücü oynamaz ama potansiyeli aynı sınıra uyar.
+    const free = run({ ...clone(kid), pa: 200 }, '');
+    expect(free.ca).toBe(kid.ca);
+    expect(free.pa).toBeLessThan(200);
+  });
+
+  it('tek tek hedef formülün yerine geçer; ligi olmayan (serbest) oyuncuda yalnız o işler', () => {
+    const p = near(66);
+    const key = playerKey(p.data!.key);
+    expect(Math.abs(run(p, 'TUR1', { guc: { [key]: p.ca + 9 } }).ca - p.ca - 9)).toBeLessThanOrEqual(1);
+    expect(run(p, '').ca).toBe(p.ca);
+    expect(Math.abs(run(p, '', { guc: { [key]: p.ca + 9 } }).ca - p.ca - 9)).toBeLessThanOrEqual(1);
+  });
+
+  it('`fade` üstündeki yıldızın gücü üst ligde hiç oynamaz', () => {
+    const star = near(88);
+    expect(caToOvr(star.ca)).toBeGreaterThanOrEqual(L.fade[1]);
+    const deger = { [playerKey(star.data!.key)]: [3_000_000, '2026-12-01'] };
+    expect(run(star, 'ENG1').ca).toBe(star.ca);
+    // Değeri ne olursa olsun: değer kuralı ayrıdır ve adımdan önce işler, adım onun bıraktığı güce dokunmaz.
+    const plain = run(star, 'ENG1', { deger, guc: undefined });
+    if (caToOvr(plain.ca) >= L.fade[1]) expect(run(star, 'ENG1', { deger }).ca).toBe(plain.ca);
+  });
+
+  it('değeri bilinmeyen tahminî oyuncu, gücü adımla değişse de aynı değerle başlar', () => {
+    const p = near(68);
+    const worthOf = (q: Player) => plainValue(q, g.today, 1) * exp((q.worth?.[0] ?? 0) / 1000);
+    const off = run(p, 'TUR2', { guc: undefined }, 'record');
+    const on = run(p, 'TUR2', {}, 'record');
+    expect(on.ca).not.toBe(off.ca);
+    expect(on.worth![1]).toBe(on.ca);
+    expect(worthOf(on) / worthOf(off)).toBeCloseTo(1, 2);
+  });
+});
+
 // Editör kulüp ayarı (`kulupAyari` bölümü): API kalibrasyonundan AYRI, sonra uygulanan, yokken durum-nötr bölüm.
 // `pa`: açık seçenekle üretilen PA artışı (`paArtisi`); `eskiPa`: eski sürümün varsayılan alanı (`pa`; artık uygulanmaz).
 function adjustSection(plan: Record<string, Record<string, number>>, pa: Record<string, number> = {}, eskiPa: Record<string, number> = {}): Record<string, unknown> {
@@ -772,8 +1114,14 @@ describe('editör kulüp ayarı: ayrı bölüm', () => {
     expect(a.attrs[2]).toBe(100);
     expect(b.attrs[2]).toBe(109);
     // Ayarsız kalibrasyonlu oyuncular ve katmandaki diğer her oyuncu aynıdır.
+    // (Ücret tahmini kulübün ücret bütçesine bağlıdır: yalnız takım arkadaşlarının tahmini ücreti oynayabilir, özellikleri oynamaz.)
+    const unpaid = (p: Player) => ({ ...p, value: 0, contract: p.contract && { ...p.contract, wage: 0 } });
     both.players.forEach((p, i) => {
-      if (p.data?.key !== id) expect(JSON.stringify(p)).toBe(JSON.stringify(onlyCal.players[i]));
+      if (p.data?.key === id) return;
+      const o = onlyCal.players[i]!;
+      expect([p.attrs, p.ca, p.pa]).toEqual([o.attrs, o.ca, o.pa]);
+      if (o.clubId !== a.clubId) expect(JSON.stringify(p)).toBe(JSON.stringify(o));
+      else expect(unpaid(p)).toEqual(unpaid(o));
     });
   });
 

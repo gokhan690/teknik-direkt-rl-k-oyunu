@@ -59,7 +59,8 @@ export const BALANCE = {
     minutesMid: 0.42,
     minMatches: 6,
     /** Mevki grubuna göre çarpan: kaleci, stoper, bek, merkez orta saha, kanat, forvet. */
-    groupValue: [0.7, 0.93, 0.93, 1, 1.07, 1.14],
+    // Bilinen 106 oyuncunun güncel piyasa değeriyle ölçüldü: kaleci ~1,5 kat yüksek, merkez orta saha düşüktü (eski: 0.7, 0.93, 0.93, 1, 1.07, 1.14).
+    groupValue: [0.56, 0.93, 0.97, 1.1, 1.05, 1.12],
     /** Sözleşme: kalan süre `contractFull` günden azsa değer kademesiz düşer; bittiği gün `contractFloor` katına iner. */
     contractFloor: 0.5,
     contractFull: 730,
@@ -67,13 +68,14 @@ export const BALANCE = {
     /**
      * Emsal bedeller: her bonservisli transfer, mevki grubunun çarpanını ödenen bedel / piyasa tahmini oranına
      * doğru iter (`heatAlpha`), çarpan zamanla 1'e döner (`heatBack`). `feeNorm`: olağan satışta bedel / tahmin oranı.
-     * V3: `heatBack` 0,02 → 0,05. Bedel / tahmin oranı birkaç sezon sonra ~1,0-1,15'e oturunca (feeNorm'un altı) çarpan
-     * 0,02'lik dönüşle tabana (0,8) yapışıyor, değer medyanı yalnız bu yüzden %15-20 düşüyordu.
+     * V3: `heatBack` 0,02 → 0,05. `feeNorm` 1,37 → 1,17: güncel kadroyla iki dünyada üçer sezonda ~4.600 satışta ölçülen
+     * oranın ortalaması 1,15-1,18 (kırpılmış oranın 1 verdiği nokta). Eski değerde her olağan satış çarpanı aşağı itiyor,
+     * çarpan her dönem tabana (0,8) iniyor, gücü değişmeyen oyuncunun değeri yalnız bu yüzden yılda ~%10 düşüyordu.
      */
     heatAlpha: 0.06,
     heatBack: 0.05,
     heatRange: [0.8, 1.25],
-    feeNorm: 1.37,
+    feeNorm: 1.17,
     /** Tahmin aralığının yarı genişliği: taban, genç oyuncu (yaş ≤ youngAge) ve az süre (pay < 0,25 ya da veri yok) ekleri. */
     band: 0.08,
     bandYoung: 0.1,
@@ -109,6 +111,37 @@ export const BALANCE = {
      */
     parentShare: 0.55,
     childNoise: 0.8,
+    /**
+     * Adlı (paketteki) oyuncunun özellik profili (`generate.ts NamedShape`; paket üretim sürümü 3). Genel güç değişmez, yalnız dağılım:
+     *  - `noise`: rastgele sapmanın payı (hakkında bilgi olmayan yanı uçlara savurma; tam sapma bilinen oyuncuyu tanınmaz yapıyordu).
+     *  - `soft`: güçlü/zayıf yönün uzantısı olan özelliklere geçen pay (`boost` × bu; [şema 17, şema 18]: yeni özellik dayanağından zaten pay alır). `boost`: adlı oyuncuda `traitBoost` yerine geçer.
+     *  - Yaş: `oldFrom` üstündeki her yıl (en çok `oldSpan`; kaleci `keeperShift` geç) beden −`oldBody`, akıl +`oldMind`; `youngTo`
+     *    altındaki her yıl (en çok `youngSpan`) beden +`youngBody`, akıl −`youngMind`.
+     *  - `basicAttrs`, `basicGap`: saha oyuncusunun temel özellikleri genel gücünden bu kadar aşağıdaysa kalan fark yarıya iner.
+     *  - `pair`: ayrılmaz ikililer (hız–hızlanma ortalarına, kayarak müdahale top kapmaya) aradaki farkın bu payı kadar yaklaşır.
+     *  - `offRoleAttrs`, `offRole`: mevkisinde (ve doğal oynadığı öteki mevkilerde) ağırlığı olmayan uzmanlık özelliğinden düşülen puan.
+     */
+    namedShape: {
+      noise: 0.55,
+      boost: 28,
+      soft: [0.5, 0.2],
+      oldFrom: 29,
+      oldSpan: 8,
+      oldBody: 1.2,
+      oldMind: 1.6,
+      keeperShift: 3,
+      youngTo: 23,
+      youngSpan: 6,
+      youngBody: 0.8,
+      youngMind: 1.6,
+      basicGap: 16,
+      pair: 0.6,
+      offRole: 38,
+      offRoleAttrs: ['finishing', 'longShots', 'crossing', 'tackling', 'marking', 'heading', 'setPieces', 'slidingTackle', 'corners'],
+      basicAttrs: ['passing', 'firstTouch', 'ballControl', 'technique', 'decisions', 'composure', 'teamwork', 'workRate', 'concentration', 'bravery', 'determination', 'balance'],
+      bodyAttrs: ['pace', 'acceleration', 'stamina', 'agility', 'jumping', 'naturalFitness'],
+      mindAttrs: ['decisions', 'composure', 'positioning', 'teamwork', 'concentration', 'leadership', 'anticipation', 'discipline', 'pressure'],
+    },
     squadSize: 26,
     /** Güncel kadro kipinde üretilen dolgu oyuncusunun yetenek tavanı: kulübün bu sıradaki (güce göre) gerçek oyuncusu. */
     fillRankCurrent: 18,
@@ -117,6 +150,16 @@ export const BALANCE = {
      * 8.304 oyuncunun kulüp ilk 11 düzeyine ortanca uzaklığı (−36, −34, −26, −21) ile tahminin sabit uzaklığının (−18) farkı.
      */
     youngEstimateCut: [18, 16, 8, 3],
+    /**
+     * Güncel kadro dünyasında, doğum yılı hiçbir kaynakta bulunmayan adlı oyuncunun başlangıç yılına göre yaşı (normal dağılım). Ölçü: yılı
+     * pakette olmayıp sonradan bulunan 658 oyuncu (çoğu altyapıdan yeni çıkmış): başlangıçta ortalama 20,7 yaş, sapma 2,5; yıl farkı olarak ~0,5 fazlası.
+     */
+    guessAge: { mean: 21.2, sd: 2.6, min: 17, max: 30 },
+    /**
+     * Paketin ilk yaş tahmini: kadro katmanı olmayan dünyada yaş, HER dünyada potansiyel buradan gelir. Yaş sonradan düzelince (gerçek tarih
+     * ya da `guessAge`) potansiyel oynamaz (`packPlayer.ts potentialBirth`).
+     */
+    firstGuessAge: { mean: 26, sd: 4, min: 17, max: 36 },
     /**
      * Kişisel kanıtı olmayan (yalnız kulüp + rol) ya da kayıtlarına göre uzun süredir oynamayan tahmini oyuncu (`packPlayer.ts idleEstimate`)
      * kulübün paketteki bu sıradaki oyuncusundan güçlü başlayamaz; PA değişmez. `idleApps`: son iki sezon + sürmekte olan sezonun lig maçı
@@ -132,6 +175,24 @@ export const BALANCE = {
      * maça ve kayda sayılmaz ama sözleşmeli ve maaşlıdır. 0 = eski davranış (düşer).
      */
     startReserve: 1,
+    /**
+     * Güncel kadro kipi (`world/regulars.ts`): bu sezon en az `regularApps` lig maçı olan gerçek oyuncu, oynamayan (hiç, en çok `benchApps` maç ya
+     * da sezonu ve başka kanıtı bilinmeyen) en zayıf yedeğin yerine kadroya girer. En güçlü `regularCore` oyuncu çıkmaz. Az da olsa oynamış yedek
+     * `benchCost`, başka hattaki yedek `lineCost` CA daha güçlü sayılır (önce hiç oynamayan ve aynı hattaki çıkar); düzenli oynayanın maçının
+     * `benchShare`de biri kadar oynamış olan da az oynamış sayılır. Başka hattan ancak o hatta `lineMin`den (kaleci, savunma, orta saha, hücum)
+     * çok oyuncu varsa çıkar. Düzenli oynayandan `regularGap` + onun maç sayısı kadar CA'dan daha güçlü yedek yer vermez (uzun sakatlığı olan
+     * güçlü oyuncu). Yabancı sınırını aşan kulüpte ilk 11 ve düzenli oynayan yabancılar en son çıkar. `halfApps`: yarım sezonda oynanabilen en çok
+     * lig maçı; bu yıl başlayan kariyer satırında bundan fazlası varsa oyuncu ara transferde gelmiştir (`regulars.ts seasonApps`).
+     */
+    regularApps: 5,
+    halfApps: 18,
+    benchApps: 2,
+    benchShare: 3,
+    regularCore: 14,
+    benchCost: 10,
+    lineCost: 10,
+    lineMin: { G: 3, D: 8, M: 7, F: 5 },
+    regularGap: 25,
     /** YZ kulübünün rezerv listesinde sezon devrinden sonra tutacağı en çok oyuncu: ilk devirde, ikincide; sonra 0 (fazlası serbest kalır). */
     reserveKeep: [10, 4],
     /** Rezerv oyuncunun başlangıç maaşı, kadro kademesindeki emsalinin bu oranı (%): kadro dışı oyuncu yedek kademesi ücreti alır. */
@@ -938,13 +999,15 @@ export const BALANCE = {
     overdraftRate: 0.12,
     /**
      * Uzun vadeli (yapılandırılmış) borç: yıllık faiz ve yıllık anapara (borcun payı), yıllık ödemenin gelire bağlı üst sınırı
-     * ve en az anapara (beklenen gelirin payı). Bkz. `finance/longDebt.ts`. Paketteki tutar bilançodaki toplam yükümlülüktür:
+     * ve en az anapara (beklenen gelirin payı). Bkz. `finance/longDebt.ts`. Paketteki tutar çoğunlukla bilançodaki toplam
+     * yükümlülüktür (öteki tanımlar: `scripts/borc-lib.mjs`):
      * bileşenleri okunabilen beş bilançoda faizli kısım (banka kredisi, kiralama, ortak cari hesabı) toplamın ortalama %15'idir,
      * kalanı faizsiz ve dönen borçtur; faiz bu yüzden kredi faizinin (%7) o kadarıdır: %1. Üst sınır / faiz = 7: borç ancak
-     * gelirin 7 katını aşarsa kendiliğinden büyür (paketteki en ağır oran 3,1). Yük en çok gelirin %7'si: bütçe daralır.
+     * gelirin 7 katını aşarsa kendiliğinden büyür (paketteki en ağır oran 3,4). Yük en çok gelirin %7'si: bütçe daralır.
      * Ölçüm (kriz sezonu, bütün kulüpler): altı ülkeli dünyada sekiz borçlu kulüpte 5 sezonda 0. Avrupa geliri olmayan yalnız
      * Türkiye dünyasında 8-10 sezonluk sekiz tohumda borçlu 6, borçsuz 5: sayı yakındır ama borçlu büyük kulüplerin kasası
-     * yıllar içinde belirgin erir, orada kriz olasılığı vardır.
+     * yıllar içinde belirgin erir, orada kriz olasılığı vardır. Borçlu kulüp 8'den 131'e çıkınca (güncel kadro, aynı tohum, borçlu/
+     * borçsuz yan yana): altı ülke 3 sezon ve bütün kulüplerle Türkiye dünyası 5 sezon kriz 0, büyüyen borç 0; ortalama kasa %8-10 az.
      */
     longDebtRate: 0.01,
     longDebtRepay: 0.02,
@@ -1778,9 +1841,10 @@ export const BALANCE = {
     freeKickGoal: 0.031,
     /**
      * Golün asistli olma olasılığı (duran top golleri hariç akan oyun golleri için; tam motorda bütün gollerin
-     * 0,84'ü asistlidir: 0,84 / (1 − 0,106) ≈ 0,94).
+     * 0,84'ü asistlidir: 0,84 / (1 − 0,106) ≈ 0,94). 12 dünya × 300 fikstürlük yeni ölçümde tam motor 0,809, hızlı motor
+     * 0,842 veriyordu (fark önceki sürümde de vardı): 0,94 × 0,809 / 0,842 ≈ 0,90.
      */
-    assistRate: 0.94,
+    assistRate: 0.9,
     /**
      * İstatistiğe yazılan dakikaya eklenen uzatma dakikaları: [ilk yarının sonunda sahada olan, normal süreyi sahada
      * bitiren] (tam motorun ölçülen ortalaması 3,3 ve 4,1 dakika).
@@ -1961,11 +2025,12 @@ export const BALANCE = {
     u19Offset: -10,
     /**
      * Hafif kıta kulübünün sezonluk yurt içi takviyesi (`lightSignings`): sayı [en az, en çok], yaş aralığı, düzeyin
-     * (itibar düzeyi ya da daha yüksekse kadro düzeyi) kayması ve yayılımı.
+     * (itibar düzeyi ya da daha yüksekse kadro düzeyi) kayması ve yayılımı. Kayma 5 idi: küçük liglerde değerler gerçeğe indikten sonra
+     * (`valueModel.leagueMarket`) bedel artık güçlü adayı elemiyordu; gelenin düzeyi eskisiyle aynı kalsın diye 2.
      */
     lightSigns: [2, 3],
     lightSignAge: [21, 27],
-    lightSignShift: 5,
+    lightSignShift: 2,
     lightSignSpread: 6,
     /** A takıma çıkarılabilecek en küçük yaş; YZ en az bu yaştakileri çıkarır. */
     promoteAge: 16,
@@ -2734,6 +2799,8 @@ export const BALANCE = {
     lightPull: 0.5,
     /** V4.1 / T2: hafif kulübün hedef düzeyi itibar karşılığının bu kadar CA üstündedir (`economy.ts lightAnchor`). T3: 4,5 → 7 (YZ alım seçimi güçlenince dış çekim arttı; 10 denendi: havuzda 9 sezon düzey kayması −0,4 ama `youth/u19.test` "itibar düzeyine yakın" (±8) sınırına dayandı, kabul edilmedi; 7'de s1→s9 kayma −1,1…−1,6 CA kaldı). */
     lightLift: 7,
+    /** Lig piyasası olan (yeni) kariyerde aynı hedef: başlangıç kadroları güç–değer kuralıyla (`valuePower.light`) ~2 CA iner. */
+    lightLiftMarket: 5,
     /**
      * V4.1 / T1: kimliğin harcama ve satış tarafı (`transfer/economy.ts`). Diziler kimlik sırasıyla [geliştir-sat, yıldız,
      * yerli, düşük bütçe].
@@ -2829,7 +2896,7 @@ export const BALANCE = {
    * - `minutes`: süre hedefi (kulübün maçlarına oranla) rol sırasıyla [ilk 11, rotasyon, yedek]; gelecek vaat eden için
    *   altyapıya güvene göre (1..5) `prospectMinutes`.
    * - `renewMonths`: YZ kulübü planda tuttuğu oyuncunun bu sezon biten sözleşmesini bu aylarda (1 = ocak) yeniler;
-   *   `renewAge` ilk 11/rotasyon için yaş sınırı.
+   *   `renewAge` ilk 11/rotasyon için yaş sınırı; `renewAhead` ilk 11 oyuncusunun sözleşmesi bitişe kaç sezon daha varken yenilenir.
    * - `chanceNone` / `chanceWeakest`: planda ihtiyaç yoksa fırsat alımı yapılmama olasılığı ve fırsat alımının en zayıf
    *   ilk 11 mevkisine yönelme olasılığı (yoksa rastgele mevki).
    */
@@ -2852,6 +2919,7 @@ export const BALANCE = {
     prospectMinutes: [0.06, 0.1, 0.15, 0.22, 0.3],
     renewMonths: [1, 5],
     renewAge: 33,
+    renewAhead: 1,
     chanceNone: 0.35,
     chanceWeakest: 0.5,
     /** V4.1 / T2: YZ alımında her gün masaya gelen dünyanın en iyi (kulüplü) oyuncu sayısı (`ai.ts starRadar`). */
@@ -3002,6 +3070,12 @@ export const BALANCE = {
    *   değerin `explainMin` payından küçük katkılar "diğer"e.
    */
   valueModel: {
+    /**
+     * Yalnız eski piyasa değeri bilinen oyuncunun başlangıç değeri (`player/value.ts setPastWorth`): eski değerin payı = `share` × e^(−`decay` × yıl)
+     * (yıl: değerin tarihinden kariyerin başına). Ölçü: hem eski hem güncel değeri bilinen oyuncularda en az şaşan harman; pay 0,7 yıllık değerde
+     * 0,56, 1,2 yıllıkta 0,40, 2 yıllıkta 0,23, 3 yıllıkta 0,13 (güncel değerler kariyer başından ~yarım yıl sonrasındandır).
+     */
+    past: { share: 0.655, decay: 0.63 },
     scopeMin: 6,
     scopeShrink: 6,
     injSeasons: 3,
@@ -3013,6 +3087,35 @@ export const BALANCE = {
     levelRef: 250_000_000,
     levelExp: 0.05,
     levelRange: [0.85, 1.05],
+    /**
+     * Liglerin piyasa payı (`player/value.ts leagueMarketLn`): aynı yaş, mevki ve güçteki oyuncunun gerçek değerinin formüle ortanca
+     * oranı. 4.864 gerçek değerden (24 Aralık 2026) ülke ve kademe başına ölçüldü (dayanıklı uydurma; oyuncuların beşte biri yalnız
+     * sınama için ayrıldı) ve 0,05'e yuvarlandı. `light`: ölçümü olmayan hafif ülke. `settle`: transfer olan oyuncunun payının yeni lige
+     * yaklaşma hızı (yılda; 0,6 ≈ yılda farkın %45'i). `promise`: algılanan gelişme payının piyasada karşılık bulan bölümü (aynı ölçüm).
+     */
+    leagueMarket: {
+      table: {
+        ENG: [1.45, 1.35], ITA: [0.95, 1], FRA: [0.95, 0.85], GER: [0.8, 0.85], ESP: [0.7, 0.9], TUR: [0.7, 0.8],
+        POR: [0.5], UKR: [0.4], GRE: [0.4], CYP: [0.4], BUL: [0.4], NED: [0.38], SRB: [0.3], DEN: [0.3], BEL: [0.28], SVK: [0.27],
+        AUT: [0.26], CRO: [0.26], CZE: [0.26], NOR: [0.26], ROU: [0.26], SUI: [0.26], ARM: [0.26], LVA: [0.26], FIN: [0.25], BIH: [0.25],
+        SCO: [0.24], SWE: [0.24], AZE: [0.24], ISR: [0.24], HUN: [0.24], POL: [0.22], SVN: [0.2],
+      },
+      light: 0.25,
+      settle: 0.6,
+      promise: 0.75,
+      /** Aynı ölçüm, güçleri düzey adımından (`levelStep`) geçmiş dünyada: ikinci ligler güçlenince payları iner, küçük liglerinki artar. */
+      levelled: {
+        table: {
+          ENG: [1.28, 0.73], ITA: [0.87, 0.43], FRA: [0.75, 0.43], GER: [0.76, 0.45], ESP: [0.62, 0.36], TUR: [0.68, 0.55],
+          UKR: [0.78], POR: [0.7], NED: [0.63], AUT: [0.62], BEL: [0.57], GRE: [0.55], NOR: [0.55], CZE: [0.54], DEN: [0.54], SUI: [0.51], SWE: [0.5],
+          CYP: [0.48], SRB: [0.47], CRO: [0.46], BUL: [0.44], ROU: [0.43], AZE: [0.42], LVA: [0.41], ISR: [0.4], SCO: [0.4], SVK: [0.39], POL: [0.37],
+          ARM: [0.36], BIH: [0.36], HUN: [0.36], SVN: [0.35], FIN: [0.24],
+        },
+        light: 0.44,
+      },
+    },
+    /** Oyuncunun kendi piyasa payı (`Player.worth`), gücü kayıt günündekinin bu kadar CA üstüne çıkınca biter (doğrusal azalır). */
+    worthFade: 25,
     intlCaps: 30,
     intlMax: 0.06,
     explainMax: 4,
@@ -3051,10 +3154,10 @@ export const BALANCE = {
      *   bedellerin tahminden artığıdır; kıtlık tahminin içinde olduğundan artık çarpana kalmaz (çift sayım yok).
      */
     ageCurve: {
-      start: [31, 29.5, 27.5, 28, 27, 28.5],
-      // Beta: 30 yaş üstü değer piyasaya göre yaklaşık iki kat yüksekti (ör. 33 yaşında orta saha, aynı yetenekteki 27 yaşındakinin
-      // ~0,54'ü); düşüş dikleşti (~0,31). Eski eğri: [1, 0.96, 0.9, 0.8, 0.68, 0.55, 0.42, 0.32, 0.24, 0.18, 0.14, 0.1].
-      shape: [1, 0.86, 0.7, 0.54, 0.4, 0.29, 0.21, 0.15, 0.11, 0.08, 0.06, 0.045],
+      start: [28, 26.5, 26, 26, 25.5, 26],
+      // 4.864 gerçek değerden (24 Aralık 2026) uyduruldu: 32 yaşından sonrası piyasada bu kadar hızlı erimiyordu (35 yaşta 1,5, 37'de iki kat
+      // düşük kalıyordu). Önceki eğri: [1, 0.92, 0.82, 0.7, 0.57, 0.45, 0.35, 0.27, 0.2, 0.15, 0.11, 0.08, 0.06, 0.045].
+      shape: [1, 0.92, 0.84, 0.72, 0.58, 0.47, 0.4, 0.35, 0.29, 0.23, 0.19, 0.17, 0.15, 0.13],
     },
     resaleYears: 2,
     resaleShare: 0.3,
@@ -3159,6 +3262,94 @@ export const BALANCE = {
    *    (binde). Kanıt çarpanı = 1000 + (performans − `perfNeutral`) × `perfSwing` / 500 (yani ±%20); bilinmeyen reyting performansı
    *    `perfNeutral` sayar (çarpan tam 1000). Eşikler TASARIM VARSAYIMIDIR: gerçek reyting dağılımı (lig, mevki farkı) ölçülmedi.
    */
+  /**
+   * Güç–değer kuralı (`datapack/localCalibration.ts powerFromValue`; yalnız yeni kariyer, güncel piyasa değeri bilinen oyuncu). `few` / `many`:
+   * ölçülmüş özellik sayısı eşikleri (altında "kanıtsız", üstünde "iyi ölçülmüş"). `band`: beklenen değerden bu kata kadar sapma güç hatası
+   * sayılmaz (değerin kendi payı taşır); `share`: bandı aşan sapmanın güce giden payı. `maxDrop` / `maxRise`: en büyük iniş / artış (CA),
+   * `riseAge`: bundan genç oyuncu yükseltilmez (değeri potansiyelindendir, gücünden değil), `dropAge`: bu yaştan sonra düşük değer güç
+   * hatası sayılmaz (kalan kariyeri kısadır; hâlâ iyi oynayan usta oyuncu zayıflatılmaz), `floor`: inişin tabanı. `light`: ligi oynanmayan
+   * ülkede beklenen değere giren lig payının üssü (`valueModel.leagueMarket`): küçük ligde değerin düşüklüğünün yalnız bu kadarı ligin
+   * piyasasından, kalanı gücün fazla tahmin edilmesinden sayılır (kadro değerine göre bu kulüpler ~15 CA güçlü başlıyordu).
+   * `lift`: gücü kendi kaydından gelmeyen (elle yazılmış ya da yalnız kulübünden tahmin edilmiş) oyuncuda artış: değeri gücünün söylediğinin
+   * `band` katını aşıyorsa aşan kısmın `share` payı, en çok `maxRise` CA (6 puan); her yaşta. PA yalnız yeni gücün altında kalıyorsa ve yalnız o
+   * kadar yükselir (kullanıcı kararı, 24 Aralık 2026).
+   * `veteran`: `dropAge` ve üstünde, bu sezon `apps` maça çıktığı bilinmeyen oyuncu ancak değeri beklenenin `band`da birinden azsa iner.
+   * `doubt`: ne gerçek değeri ne ölçülmüş özelliği olan TAHMİNÎ oyuncunun beklenen gücü; değeri bilinen benzerlerinin ortancası (yaş grupları: en çok
+   * `ages`[0], [1], [2], üstü; önce saha oyuncusu, sonra kaleci). `club` (gücü yalnız kulübünden ve rolünden tahmin edilen): gerçek değer kulübün
+   * düzeyine çok az bağlı çıktı, beklenen güç = `club` + `slope` × tahmin (372 oyuncuda ayrılmış yarıda ortalama şaşma 24 → 9,7 CA). `record` (kişisel
+   * kayda dayanan tahmin): beklenen güç tahminden bu kadar düşük (563 oyuncu; 21 → 10,4 CA). Aynı güç–değer kuralı bu beklentiyle işler.
+   */
+  valuePower: {
+    lift: { band: 2, share: 0.6, maxRise: 15 },
+    veteran: { band: 3, apps: 5 },
+    doubt: { ages: [18, 20, 23], slope: 0.3, club: [[37, 36, 44, 57], [39, 45, 44, 55]], record: [[17, 22, 20, 19], [31, 31, 25, 18]] },
+    few: 1,
+    many: 10,
+    band: [1.5, 2, 2.5],
+    share: [0.85, 0.6, 0.4],
+    maxDrop: 35,
+    maxRise: 8,
+    riseAge: 21,
+    dropAge: 33,
+    floor: 55,
+    light: 0.3,
+  },
+  /**
+   * Düzey adımı (`player/levelStep.ts`; yalnız güncel kadroyla açılan yeni kariyer). Ölçü: 6.416 oyuncunun bugünkü gücü ile bağımsız bir güç
+   * sıralaması (25 Aralık 2026; o sıralamanın hiçbir oyuncu puanı oyunda yoktur, yalnız bu sabitler ondan uyduruldu). Ortalama sapma 2,8 → 1,7
+   * puan, dört puandan çok sapan oyuncu %28 → %7. Birim: ekrandaki güç puanı (1 puan = `world.ovrSlope` CA).
+   *  - `shift`: ligin bütün oyuncularına (ve potansiyellerine) eklenen pay; üst altı ligde 0, ölçümü olmayan ligde `other`.
+   *  - `base` + `league` + `age`[yaş grubu] + `power` × (güç − `pivot`) + (değeri biliniyorsa) `known` + `value`[yaş grubu] × ln(milyon €):
+   *    oyuncunun beklenen gücü. Yaş grupları: en çok `ages`[0], [1], … , üstü.
+   *  - `max`: beklenen güce doğru en büyük düzeltme. `fade`: bu güçten sonra düzeltme azalır, ikincisinin üstünde yapılmaz (yıldızların gücü
+   *    tek tek yazılmıştır). `min`: bundan küçük düzeltme yapılmaz.
+   *  - `potential` (`startPotential`): kariyer başındaki potansiyelin sınırları. Ölçü: 1.858 genç oyuncunun yaşı, gerçek değeri ve bağımsız bir
+   *    potansiyel sıralaması. En çok `youngMax` yaşındaki oyuncunun olağan potansiyeli = `base` + `age`[yaş − `from`] + `value`·x + `curve`·x² +
+   *    `slope`·x·(yaş − `pivot`), x = ln(milyon €, en az `least`). Değeri bilinen genç bunun en çok `below` altında ve `above` üstünde, değeri
+   *    bilinmeyen en çok `unknown` üstünde başlar. Daha büyük oyuncunun potansiyeli gücünü en çok `room`[yaş grubu] puan aşar (gruplar: `ages`).
+   */
+  levelStep: {
+    shift: {
+      TUR1: 0, ENG1: 0, ESP1: 0, ITA1: 0, GER1: 0, FRA1: 0,
+      TUR2: 2, ENG2: 2.6, ESP2: 3.9, ITA2: 3.6, GER2: 2.8, FRA2: 3.6,
+      AUTh: -4.3, AZEh: -1.9, BELh: -3.4, CROh: -2.7, CYPh: -0.9, CZEh: -3.9, DENh: -2.4, FINh: -0.1, GREh: -1.9, HUNh: -2.2, NEDh: -2.7,
+      NORh: -3.3, POLh: -2.2, PORh: -3, ROUh: -2.3, SCOh: -2.3, SUIh: -3.1, SWEh: -3.1, UKRh: -3.9,
+    },
+    other: -3.3,
+    base: 63.4,
+    pivot: 70,
+    league: {
+      TUR1: 0.1, ENG1: 1.9, ESP1: 2, ITA1: 0.9, GER1: 1.2, FRA1: 1.8,
+      TUR2: 0.4, ENG2: 1.8, ESP2: 3, ITA2: 2.5, GER2: 2, FRA2: 2,
+      AUTh: -1.7, AZEh: -0.1, BELh: -1, CROh: -0.8, CYPh: 0.1, CZEh: -1.2, DENh: -0.5, FINh: 0.1, GREh: 0.3, HUNh: -0.5, NEDh: -0.1,
+      NORh: -1.3, POLh: -0.4, PORh: 0.2, ROUh: -0.9, SCOh: 0.1, SUIh: -1.6, SWEh: -1.5, UKRh: -1.5,
+    },
+    ages: [19, 21, 24, 27, 30, 33],
+    age: [0, 0.6, 1.5, 2.2, 2.7, 4.4, 6.4],
+    power: 0.46,
+    known: 2.7,
+    value: [0.64, 1.08, 1.4, 1.58, 1.86, 2.14, 2.1],
+    max: 6,
+    fade: [76, 82],
+    min: 1,
+    potential: {
+      from: 16,
+      youngMax: 23,
+      base: 72.21,
+      age: [0, 1.1, 1.25, 1.58, 1.09, 0.11, -0.4, -0.96],
+      value: 2.36,
+      curve: 0.21,
+      slope: 0.04,
+      pivot: 20,
+      least: 0.05,
+      below: 2,
+      above: 5,
+      unknown: 6,
+      ages: [25, 27, 29, 31],
+      room: [6, 4, 3, 2, 1],
+      min: 1,
+    },
+  },
   calibPotential: {
     youngMax: 23,
     roomFromAge: 16,

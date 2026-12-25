@@ -8,7 +8,7 @@ import { stateProblems } from '../model/integrity';
 import type { GameState, Player } from '../model/state';
 import { deserializeGame, serializeGame } from '../save/save';
 import { runQuery } from '../sim/queries';
-import { newDebtFreeGame as newGame, play, playUntilSeason } from '../testkit';
+import { newDebtFreeGame as newGame, play } from '../testkit';
 import { userWageRoom } from '../transfer/acquisition';
 import { cashDeal } from '../transfer/deal';
 import { signingEstimate } from '../transfer/contract';
@@ -268,8 +268,13 @@ describe('YZ kulüpleri aynı kuralı kullanır', () => {
 
   it('bir sezonda kaydıran YZ kulübü görülür, durum tutarlı kalır, devirde kaydırma sıfırlanır', () => {
     const g = newGame('kaydir-sezon', 0);
-    playUntilSeason(g, g.season + 1);
-    expect(g.clubs.filter((c) => c.fin.wageShift > 0).length).toBe(0);
+    // Devirde yeni bütçelerle birlikte geçen sezonun kaydırmaları kapanır (aynı gün yeni bütçesiyle ilk kez kaydıran başka kulüp olabilir).
+    play(g, fromYmd(g.season + 1, 6, 30) - g.today);
+    const shifted = g.clubs.filter((c) => c.fin.wageShift > 0);
+    expect(shifted.length).toBeGreaterThan(0);
+    const season = g.season;
+    while (g.season === season) play(g, 1);
+    expect(shifted.filter((c) => c.fin.wageShift > 0).map((c) => c.name)).toEqual([]);
     // Yeni sezonun yaz dönemi: transfer günlerinde payı tükenen kulüp kaydırır.
     play(g, 75);
     const moved = g.clubs.filter((c) => c.fin.wageShift > 0);

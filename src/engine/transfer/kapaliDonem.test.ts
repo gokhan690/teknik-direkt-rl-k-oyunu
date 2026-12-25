@@ -314,6 +314,8 @@ describe('başka kulüple ön anlaşmalı oyuncu', () => {
     const state = newGame('kapali-on-dus', 3);
     playTo(state, fromYmd(2027, 6, 20));
     const user = state.clubs[state.user.clubId]!;
+    // Menajer sezon içinde kulüp değiştirmiş olabilir: yeni kulübünün o gelmeden yaptığı ön anlaşmalar bu senaryonun dışındadır.
+    for (const p of state.players) if (p.pre?.club === user.id) p.pre = null;
     const abroad = state.players.filter((p) => p.clubId !== null && p.clubId !== user.id && p.nation !== user.nation && !p.loan && !p.pre && p.contract);
     const [late, sold, old] = abroad as [Player, Player, Player];
     for (const p of [late, sold, old]) {

@@ -30,6 +30,10 @@ Faz 0 sonrası); her faz "kapanış kapısı"ndan geçer ve kısa bir durum notu
 | Telefonda gerçek isim ve güncel kadro (şema değişmedi) | kod ve testler bitti; kullanıcı onayıyla gönderildi; tam birim testi ve denge CI'da (bkz. "Telefonda gerçek isim") |
 | Oyunu toparlama: kadro ve adlar, güç/değer/maaş, oynanış, renkler (şema değişmedi) | tamamlandı; kullanıcı onayıyla gönderildi (`5ee16b8`) |
 | Transfer ekranları, gerçek borçlar, kadro ve sözleşme, hazırlık maçları, kapalı dönemde ön anlaşma (şema v20) | kod ve testler bitti; kapanış kapısı yerelde geçti (çok ülkeli dünyanın hafta süresi ölçütleri bu makinede yayındaki sürümle aynı düzeyde dışarıda; bkz. bölümün "Doğrulama"sı); kullanıcı onayıyla gönderildi (24 Aralık) |
+| Reyting dağılımı, piyasa değerinin erimesi, Avrupa ve Türk kulüp borçları (şema değişmedi) | kod ve testler bitti (çok ülkeli hafta süresi ölçütleri bu makinede dışarıda; bkz. bölümün "Doğrulama"sı); 25 Aralık'ta kullanıcı onayıyla gönderildi |
+| Bütün oyuncuların gerçek piyasa değeri, lig piyasası, güç–değer kuralı, iki büyük kulübün eşitlenmesi (şema v21) | kod ve testler bitti (çok ülkeli hafta süresi ölçütleri bu makinede dışarıda, yayındaki sürümle aynı hız); 25 Aralık'ta kullanıcı onayıyla gönderildi |
+| Kusurlu oyuncular, ikinci tarama: gerçek değerler, güç kuralları, kadrolar, kimlikler, eklenen 54 oyuncu (şema değişmedi) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; çok ülkeli hafta süresinin 5 ölçütü bu makinede dışarıda (yayındaki sürüm de aşıyor). 25 Aralık'ta bu durum bildirilerek kullanıcı onayıyla gönderildi |
+| Kusurlu oyuncular, üçüncü ve dördüncü tarama: düzey adımı, sözleşmeler, kiralıklar, teknik direktörler, potansiyel aralığı, bu sezonun kanıtı (şema değişmedi) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; çok ülkeli hafta süresinin 5 ölçütü bu makinede dışarıda (yayındaki sürüm de aşıyor). 25 Aralık'ta bu durum bildirilerek kullanıcı onayıyla gönderildi |
 
 ### Verilen kararlar (Faz 0 sonrası)
 
@@ -2216,6 +2220,242 @@ Hepsi birleşmiş son kodda, ana oturumda koşuldu (24 Aralık); ajan raporları
   beraberlik %24–25. Sayım: katmandaki 6.316 oyuncunun 6.310'u uygulandı (6'sı CA = PA sınırında değişmedi).
 - Kapalı dönem anlaşmaları (üç tohum, eylül–mart, her gün bütünlük denetimi): kullanıcının 18 anlaşmasının 18'i, YZ kulüplerinin 7 anlaşmasının 7'si katılma gününde gerçekleşti; planlı geçiş kalmadı.
 - Rövanş ölçümü (`returnLeg.test.ts`, 1.024 tohum) boş makinede süresinin içinde geçti.
+
+### Reyting dağılımı, piyasa değerinin erimesi, 131 kulübün borcu (kullanıcı isteği, 24 Aralık 2026) — şema değişmedi
+
+Kullanıcı istekleri: "Avrupa ve diğer Türk kulüplerin borçlarını da ekle"; "piyasa değerlerini hâlâ halledemedin, bilinen oyuncu kötü topçu olmuş, reytinglere bak".
+
+| İş | Kapsam | Durum |
+|---|---|---|
+| A1 | Adlı oyuncunun özellik profili | ✅ |
+| A2 | Piyasa değeri: mevki ve yaş eğrisi, talep çarpanı, erken yenileme | ✅ |
+| A3 | Gerçek borçlar: 8 → 131 kulüp | ✅ |
+| A4 | Yayındaki sürümde CI'da düşen ekran testi ve değişen testler | ✅ |
+
+#### A1 — reyting
+- Genel güç doğruydu, **dağılım** yanlıştı: hakkında bilgi olmayan özellikler tam rastgele sapmayla dolduruluyor, bilinen oyuncu tanınmaz oluyordu. `generate.ts NamedShape` (katsayılar `world.namedShape`):
+  sapma payı 0,55; güçlü/zayıf yön uzantısına da geçer (iyi top kapan sezer ve kayarak da kapar); yaşlı oyuncuda beden iner, akıl çıkar (bilinen hızı yaş yüzünden inmez); mevkisinde ve doğal ikinci
+  mevkisinde işe yaramayan uzmanlık düşer; temel özellikler genel güçten kopmaz; ayrılmaz ikililer (hız–hızlanma, top kapma–kayarak müdahale) birbirine yaklaşır.
+- Oyuncuya özel yama ve potansiyel değişikliği yok. Üretilmiş (adsız) oyuncu aynı kalır (dondurulmuş değer: `namedShape.test.ts`). Paket üretim sürümü 3; akışların kökü 2'de kaldığı için mevki, sözleşme,
+  gizli özellik ve gelişim profili aynıdır. Kadro katmanı yeni üreticiye çevrildi (yeni ön tahmin + eski ölçüm farkı).
+
+#### A2 — piyasa değeri
+- Başlangıç: bilinen 106 oyuncunun güncel piyasa değerine göre ortanca oran 1,10 → 1,04; kaleci 1,56 → 1,07 (`economy.groupValue`, `ageCurve`).
+- **Erime (kök neden):** talep çarpanı olağan satış oranını 1,37 sayıyordu; güncel kadroyla iki dünyada üçer sezonda ~4.600 satışta ölçülen oran 1,15–1,18. Her olağan satış bütün piyasayı aşağı
+  itiyor, çarpan her dönem tabana (0,80) iniyordu. `feeNorm` 1,17 oldu; ayrıca çarpan üst üste birikmek yerine son satışların oranına yaklaşıyor (`feedHeat`, `feedScopedHeat`). Çarpan şimdi 0,98–1,02.
+- İlk 11 oyuncusunun sözleşmesi son yıla bırakılmaz (`planRenewals`, `squadPlan.renewAhead`): aynı karar, aynı maaş bütçesi sınırı; ücreti düşüren ya da süreyi uzatmayan teklif yapılmaz.
+- Ölçüm (güncel kadro, aynı tohum, gücü ±2 içinde kalan oyuncu, bir yıl sonra ortanca değer, önce → sonra): 22–25 yaş ×0,89 → ×1,03; 26–29 yaş ×0,77 → ×0,91; 30–32 yaş ×0,66 → ×0,76. En değerli 200
+  oyuncudan bir yıl sonra son sözleşme yılına giren 36 → 10. Yaşın gücü düşürme hızı ölçüldü (30–32 yaşta yılda 1,1, 35–37 yaşta 4,5 CA) ve değiştirilmedi.
+
+#### A3 — borçlar
+- `scripts/borc-veri.json` 131 kulüp: İngiltere 30, Almanya 22, İtalya 20, Fransa 18, İspanya 18, Türkiye 12, Portekiz 4, Avusturya 4, İskoçya 2, Hollanda 1. Rakam ya sayfasında okundu ya iki kaynakta aynı çıktı.
+  Dört tanım (tercih sırasıyla): `toplam-yukumluluk` 57, `brut-borc` 51, `aciklanan-toplam-borc` 8, `finansal-borc` 15. Tanımlar ülkeden ülkeye farklı olduğu için kulüpler arası küçük farklar kıyas değildir.
+- Almanya'nın en büyük kulübünde ansiklopedi rakamı yerine lig yönetiminin tablosu kullanıldı (öteki Alman kulüpleriyle aynı ölçü). Kurlar Avrupa Merkez Bankası'nın dönem günü kurudur.
+- Yazılmayanlar: üst şirketin borcu (ör. stadyum ve tatil köyü de işleten şirket), kaynakları birbiriyle çelişen (Türkiye'de beş kulüp) ya da tarihi belirsiz rakam. 175 kulüp borçsuz başlar; Türkiye'de 24
+  (birinci ligde 11, ikinci ligde 13).
+- **Kaynağı sağlam olduğu hâlde yazılmayan tek kulüp: QP Rengers.** Borcu oyundaki gelirinin 4,2 katı; `longDebt.test.ts` paketteki en ağır oranı 3,5 ile sınırlar ve gelir yarıya inse bile borcun
+  küçülmesini ister (4,2 katta küçülmez). Eşik kendiliğinden gevşetilmedi, kulüp dışarıda bırakıldı; karar kullanıcıda.
+- Kaynak bağlantısında kulüp adı geçiyorsa adres yerine parmak izi (`fp`) yazılır. Oyun ekranında kaynak adı görünmez.
+- Etki (borçlu/borçsuz yan yana, güncel kadro): altı ülke 3 sezon ve Türkiye dünyası 5 sezon; kriz 0, büyüyen borç 0 (ölçüm QP Rengers listedeyken yapıldı), borçlu kulüplerde ortalama kasa %8–10 az, ilk transfer bütçesi 26,2 → 21,2 mn €. Para eklenmedi.
+- basitleştirildi: borç ayrıntısı (banka, ortak, transfer taksidi) ayrılmaz; tek tutar olarak aynı ödeme planına girer.
+- basitleştirildi: kaynağın yalnız sezonu verdiği kulüplerde hesap günü o ülkenin olağan yıl sonu (30 Haziran, İngiltere'de bazı kulüplerde 31 Mayıs) sayıldı.
+
+#### A4 — testler
+- CI'da düşen ekran testi (transfer çubuğu): teklif düğmesi şart değişince bir an etkinleşip kapanıyordu; form artık denetim bitene kadar düğmeyi kapalı tutar (`aria-busy`).
+- Bulunan ürün hataları: rakibin gizli kişiliği istenen bedele sızıyordu (`readiness.ts`), hazırlık maçı bazen yormuyordu (`friendly.ts`), hızlı motor asist payı tam motordan yüksekti (`assistRate` 0,94 → 0,90).
+- Yeni oyuncu dağılımıyla örneklemi yetmeyen dört test (motor ölçüldü, ölçüt ve eşikler aynı, tohum atılmadı; kullanıcıya bildirildi):
+  - `kovulma`: 24 → 72 tohum (aynı kuralın devamı). İlk 24'te koşulu sağlayan tohum 1'e inmişti, 72'de 13; hiçbirinde kural bozulmuyor. Oran eşikleri (%60, %50) aynı; "en az 3 tohum" koşulu da aynı sayıda kaldı, yani örneklem
+    üç katına çıktığı için **oran olarak daha kolay** (ölçülen 13/72 = %18; eski koşul 3/24 = %12,5).
+  - `senaryo` kaleci satırları: tohum başına 60 → 240 maç (60'ta −0,027 ± 0,028 ile sınırdaydı).
+  - `returnLeg` "tepkiler açık": 256 → 1024 tohum, komşu testle aynı. İlk maç dersi 1024'te 0,892 (sınır 0,9: **pay dar**), rakibin cevabı 0,36 (sınır 0,75). 14 MB'lık dünya her maçta kopyalanmadığı için
+    dosya ≈ 20 dk yerine ≈ 1 dk; maç başına sayılar 256 tohumda eskisiyle birebir aynı.
+  - `coachSignals`: "şut sayısı tepki doğurmaz" artık şişirilmemiş aynı maçla karşılaştırılır, 1 → 25 tohum (eski tohumda maçın kendisi başka bir tepki doğuruyordu).
+- `neutralSources`: parmak izli kaynak sayısı 15 → 35; kulüp adını çağrıştıran üç adres parmak izine çevrildi, izinli alan adı listesi değişmedi.
+- Yalnız yeni sayılara uyarlanan testler (ölçüt gevşetilmedi): `discipline`, `localCalibration`, `valueV8`, `coachPairs`, `dizilis-davranis`, `sim` dondurulmuş özetleri; borçsuz test dünyası kimlik tavanını yeniden uygular (`testkit.ts`).
+
+#### Görünürlük
+Değer düzeltmesi süren kayıtlarda da işler; reyting dağılımı ve borçlar yalnız yeni kariyerdedir. PC betası ayrı üretilir, güncellenmedi.
+
+#### Doğrulama
+Son kodda, ana oturumda (24 Aralık):
+- Lint, tip denetimi, derleme temiz. Birim testleri 3.379 geçti (atlanan 12 test önceden de koşulluydu). Ekran testleri 57/57 (12 dk; yayındaki sürümde CI'da düşen transfer çubuğu testi dahil).
+- Denge, tek ülke: 57 ölçütün 57'si aralıkta. Gol 2,59; beraberlik %24,9; korelasyon 0,755; para −%1,25; maaş/gelir %55; iflas 0; transfer 126; en yavaş hafta 220 ms. Sınırda olan: boş koltuk 8 (sınır 8),
+  değer ortancası +%20,7 (sınır %25), CA kayması %2,75 (sınır %3).
+- Denge, altı ülke: gerçekçilik ve ekonomi ölçütlerinin hepsi aralıkta (para +%4,30; boş koltuk 37, sınır 40). Dışarıda kalan 6 ölçüt hafta süresidir (iki koşu, ms; sınır): hızlı mod en yavaş 342 / 352 (330),
+  ortalama 190 / 194 (165); tam mod en yavaş 710 / 1.014 (900), ortalama 335 / 343 (330); havuzlu dünya en yavaş 662 / 598 (450), sezon devri 1.069 / 919 (750). Önceki kapanışta yayındaki sürüm de bu
+  makinede dışarıdaydı. Sınırlar değiştirilmedi; CI'ın ölçeğiyle (`PERF_SCALE` 1,6) altısı da içeridedir.
+- `perf.fastWeeks` (süre değil, ölçülen hafta sayısı) ilk koşuda 47 çıktı (en az 100): bot menajer ana tohumda ilk sezonun sonunda kovulup yurt dışına geçti. 24 dünyada erken geçiş yayındaki sürümde 1, yenide 2:
+  belirgin artış yok. Ana tohum ve sınır aynı kaldı; eksik haftalar sıradaki yazılı tohumla tamamlanır (`world.test.ts`), ikinci koşuda geçti.
+
+### Gerçek piyasa değerleri, lig piyasası, güç–değer kuralı (kullanıcı isteği, 24 Aralık 2026) — şema v21
+
+Kullanıcı istekleri: "Piyasa değerlerini hâlâ halledemedin", "sadece Fener değil, herkesin bak", "hâlâ her oyuncu düzgün değil, düzelt"; "iki büyük kulüp tam eşit olsun" (plan onaylı).
+**Bir sonraki bölümle ("Kusurlu oyuncular, ikinci tarama") değişenler:** değeri bilinen oyuncu 4.864 → 7.958; güç kuralında çıkış en çok 6 puan ve 33 yaş üstü de inebilir; potansiyel istisnasına değeri gücünün çok üstünde olan 127 oyuncu eklendi.
+
+| İş | Kapsam | Durum |
+|---|---|---|
+| D1 | Güncel piyasa değerleri: 7.875 adlı oyuncunun 4.864'ü | ✅ |
+| D2 | Kariyer bu değerle başlar (`deger` bölümü, `Player.worth`, şema v21) | ✅ |
+| D3 | Değeri bilinmeyenler: yaş eğrisi ve lig piyasası gerçek değerlerle yeniden ayarlandı | ✅ |
+| D4 | Güç–değer kuralı; küçük liglerin fazla güçlü başlaması | ✅ |
+| D5 | Fenerbahça ilk 11'i = Galatasaroy ilk 11'i | ✅ |
+
+#### D1–D2 — gerçek değer
+- Kaynak: açık lisanslı (CC0) futbol veri setindeki değer geçmişi (haziran 2026) + haberlerde okunan daha yeni rakamlar. Eşleştirme ad + doğum tarihiyle; iki adaylı ya da tarihi tutmayan kayıt alınmadı. Yalnız arama özetinde
+  görülen rakamlar **yazılmadı**: bu oyuncular haziran değeriyle başlar. Ham dosya depoda yoktur; `guncel-kadro.json` `deger` bölümü yalnız anahtar → [değer, gün] taşır.
+- Kariyer kurulurken gerçek değer ÷ formül değeri oranı oyuncuya yazılır (`worth = [pay, o günkü CA]`, `player/value.ts setWorth`), `marketValue` bununla çarpar. Pay kendiliğinden silinmez; oyuncu başlangıç gücünün üstüne
+  çıktıkça azalır, `worthFade` = 25 CA'da biter. Yaş, form, sözleşme ve sakatlık değeri eskisi gibi oynatır. Ekranda kaynak adı ya da "tahmin" yazmaz.
+- Sonuç: 4.864 oyuncunun **hepsi** gerçek değeriyle başlar (yuvarlama payı %3; 1,5 kattan fazla sapan 0; önceki sürümde 123 oyunculuk örnekte 40).
+
+#### D3 — formül (gerçek değeri bilinmeyen 3.011 adlı oyuncu ve üretilenler)
+- **Lig piyasası** (`valueModel.leagueMarket`): aynı güçteki oyuncu İngiltere'de 1,45, Süper Lig'de 0,70, Polonya'da 0,22 kat eder. Transfer olan oyuncunun payı bir günde sıçramaz; yılda `settle` = 0,6 hızla yeni lige yaklaşır.
+  Kiralık oyuncu sahibinin ligindedir; sahibi yüklü ülkelerin dışındaysa adıyla aranır (değer, yüklenen lig seçimine göre değişmez: `packIdentity.test.ts`). Serbest oyuncu son payını korur.
+- Yaş eğrisi 30 yaştan sonra daha yumuşak. **Bu eğri süren kayıtlarda da işler**; lig piyasası yalnız yeni kariyerde (`transfers.leagues`).
+- Ayarda kullanılmayan beşte bir oyuncuda: ortanca sapma +%5; 1,5 kattan fazla sapan %62 → %38, 2 kattan fazla %45 → %16, 4 kattan fazla %21 → %1. Yani değeri bilinmeyen oyuncunun rakamı hâlâ kabacadır.
+
+#### D4 — güç–değer kuralı (`valuePower`, `localCalibration.ts powerFromValue`)
+- Gerçek değer yaş, mevki, güç, kulüp ve lige göre beklenenden bandın dışında sapıyorsa güç tahmini hatalı sayılır; bandı aşan kısmın bir payı güce yazılır. Bant ve pay oyuncunun kanıtına bağlıdır (ölçülmüş özelliği olmayanda
+  1,5 kat ve %85, çok ölçülende 2,5 kat ve %40). İniş en çok 35, çıkış en çok 8 CA; çıkış potansiyeli aşamaz; 21 yaş altı yükselmez, 33 yaş ve üstü inmez. Oyuncuya özel ayar yoktur.
+- **Küçük ligler:** ligi oynanmayan ülkelerin kulüpleri kadro değerlerine göre ~15 CA fazla güçlü başlıyordu; gerçek değerler gelince 125+ güçte, 30 yaşın altında ve 2 milyon €'nun altında 95 oyuncu ortaya çıktı. Kuralda bu
+  liglerin düşük değerinin yalnız `light` = 0,3 üssü piyasadan, kalanı güçten sayılır: yığılma 95 → 16, bu kulüplerin ilk 14'ü ortalama −1,9 CA. Takviye hedefi de aynı ölçüde iner (`lightLiftMarket`, yalnız yeni kariyer);
+  dış pazardan gelenin düzeyi değerler ucuzlayınca yükselmesin diye `lightSignShift` 5 → 2.
+- Toplam 1.546 oyuncunun gücü değişti (1.417 iniş, ortalama −7,8 CA; 129 çıkış). Potansiyel değişmedi, kaynaklı ücretler aynı. Beş büyük lig ve Türkiye kulüplerinin ilk 14 ortalaması 0,2 CA'dan az oynadı.
+- basitleştirildi: kural kulübün değil oyuncunun değerine bakar; küçük ligde gerçek değeri bilinmeyen oyuncunun gücü aynı kaldı.
+
+#### D5 — eşit başlangıç (kullanıcı kararı)
+- Fenerbahça'nın ilk 11'ine açık kulüp ayarıyla (`kulupAyari`) +2'şer CA (bir oyuncuda +1) eklendi; önceki 6 oyunculuk ayar korundu. İlk 11 genel gücü: Fenerbahça 81,56, Galatasaroy 81,38 (önce 80,80 / 81,38).
+- **Potansiyel istisnası (kullanıcı onaylı):** tavandaki 9 ilk 11 oyuncusunun potansiyeli yalnız güç artışı kadar yükselir (`paArtisi`). Başka kimsenin potansiyeli değişmez. Maç, hakem ve kurada gizli avantaj yoktur.
+- Mevkisindeki puanla ölçülürse fark 0,4 Galatasaroy lehinedir (Fenerbahça'da doğal merkez orta saha azdır); ölçüt kullanıcıya söylendiği gibi genel güçtür.
+
+#### Kayıt (şema v21)
+- `Player.worth` ve `transfers.leagues` isteğe bağlıdır; `v20to21` hiçbir alanı değiştirmez, eski kayıt eski değerleriyle açılır. Örnek kayıt `tests/fixtures/saves/v21.json`, test `deger21.test.ts`.
+
+#### Doğrulama
+Son kodda, ana oturumda (24 Aralık):
+- Lint, tip denetimi, derleme temiz. Birim testleri 3.406 geçti (atlanan 12 test önceden de koşulluydu). Ekran testleri 57: tam koşuda 56 geçti; kalan `butce-kaydir` testi, iki imzadan sonra maaş payı 680 €'ya inince bütçeye uyan oyuncu listesinin tamamen boşalabileceğini hesaba katmıyordu (oyun doğru). Test boş listeyi de denetler, iki koşuda geçti.
+- Kırılan altı test: `sim` dondurulmuş özetleri bilerek güncellendi; hata metni eksiği, kiralığın sahibinin ligi ve hafif kulüp takviyesinin düzeyi **koddan** düzeltildi; biri eski derlemedendi. Ölçüt gevşetilmedi.
+- Süper Lig, 69 dünyada birer sezon: Galatasaroy 32, Fenerbahça 31, Beşiktaç 3, Trabzanspor 3 şampiyonluk; ortalama puan 76,0 ± 1,0 ve 75,9 ± 0,8 (önceki değerlerle 33 dünya: 77,2 ve 75,6; şampiyonluk 18 / 15).
+  Puanların lig içi sapması 15,2 (önce 14,7).
+- Bütün liglerle iki sezon (aynı tohum, önceki değerler → yeni): bonservisli transfer 1.216 → 1.536, bedel/değer ortancası 1,15 → 1,16; küçük ligden büyük lige gidenlerin iki sezon sonraki değeri/bedeli 0,84 → 1,11, 3 kattan çok
+  kazandıran 0 → 4 oyuncu; 125+ güçte ve 2 milyonun altında giden 0 → 33 (küçük lig kuralından önce 96), hiçbir kulüpte ikiden fazla değil.
+- Denge: 109 ölçütün 101'i aralıkta; oyun ve ekonomi ölçütlerinin **hepsi** içeride (tek ülke para −%3,59, değer ortancası +%8,2, transfer 129, CA kayması +%2,68 sınır 3; altı ülke para +%4,43 sınır 5, değer ortancası +%3,2;
+  havuzlu dünya para +%3,93). Dışarıda kalan 8 ölçüt hafta süresidir. Yayındaki sürümle aynı makinede yan yana üçer koşu: hafta ortalaması 205–213 ms, yeni 213–216 ms; yeni değer hesabı bir haftaya ölçülebilir süre
+  eklemiyor (açık 200, kapalı 203 ms). Sınırlar değiştirilmedi; CI'ın ölçeğiyle (`PERF_SCALE` 1,6) sekizi de içeridedir.
+
+### Kusurlu oyuncular, ikinci tarama (kullanıcı isteği, 24 Aralık 2026) — şema v21 (değişmedi)
+
+Kullanıcı isteği: "Kusurlu olanları tekrardan agentlarla bul" (plan onaylı). İki karar: gerçek değeri gücünün çok üstünde olan oyuncunun **potansiyeli gerektiği kadar yükselsin**; değer veri seti **kullanılsın**.
+Değer, güç, yaş ve kadro düzeltmeleri yalnız yeni kariyerde görünür; adlar süren kariyerde de değişir. Buradaki sayılar bu turun sonundaki hâldir; aynı veriler sonraki bölümde yeniden düzeltildi, son sayılar oradadır.
+
+| İş | Kapsam | Durum |
+|---|---|---|
+| K1 | Değeri bilinen oyuncu 4.864 → 7.958 (8.748 adlı oyuncunun %91'i) | ✅ |
+| K2 | Güç: elle yazılmış düşükler, kanıtsız yüksekler, 33 yaş üstü yedekler | ✅ |
+| K3 | Bu sezon oynayan gerçek oyuncu A takımda başlar | ✅ |
+| K4 | Adlar, doğum tarihleri, yaş tahmini, çift kayıtlar, mevkiler | ✅ |
+| K5 | Oyunda olmayan 54 oyuncu eklendi | ✅ |
+| K6 | İki büyük kulübün eşitliği, son denetimde bulunan hatalar, kapanış kapısı | ✅ |
+
+#### K1 — değerler
+- İki veri seti (yaklaşık 70 bin oyuncu; değer ve doğum tarihi) ve haber sayfalarında okunan rakamlar. Eşleştirme ad + doğum tarihiyle; belirsiz eşleşme ve yalnız arama özetinde görülen rakam **alınmadı**. Ham dosya depoda yoktur.
+- Rakamların tarihi: 995'i eylül–aralık 2026, 1.913'ü yaz 2026, 3.018'i 2026'nın ilk beş ayı, 2.032'si ekim–aralık 2025 (çoğu ikinci liglerde). Her oyuncuda bulunan en yeni rakam kullanılır.
+- Yayındaki sürümde aynı oyuncuların %31'i gerçek değerinin 1,5 katı içindeydi, %49'u iki katı içinde; şimdi hepsi gerçek değeriyle başlar.
+- Değeri bulunamayan 790 oyuncu: Süper Lig 60, 1. Lig 132, İngiltere 14 / 35, İspanya 1 / 29, İtalya 4 / 59, Almanya 8 / 60, Fransa 21 / 114, ligi oynanmayan ülkeler 253. Bunların 90'ında 2023–2025'ten eski bir rakam vardır: `eski` bölümü,
+  formülle harmanlanır (`valueModel.past`; eskidikçe payı azalır), "bilinen" sayılmaz.
+- **Düzeltme:** önceki turda 17 yıldızın rakamı otomatik okumayı yasaklayan bir siteden alınmıştı. 10'u başka sayfalarla doğrulandı, 7'si veri setindeki rakamla değiştirildi; aynı siteden gelen 104 rakam atıldı.
+- Kullanıcıya bildirildi: veri setlerinin sayfası eğitim ve araştırma kullanımından söz eder, değerlerin asıl kaynağından açık izin yoktur ve depo herkese açıktır.
+
+#### K2 — güç (`valuePower`, `PowerFacts`, `localCalibration.ts`)
+- **Yükselen:** gücü kendi kaydından gelmeyen (elle yazılmış ya da yalnız kulübünden tahmin edilmiş) oyuncunun gerçek değeri, gücünün söylediğinin iki katını aşıyorsa aşan kısmın %60'ı güce yazılır (`lift`, en çok 6 puan).
+  Potansiyel yalnız yeni gücün altında kalıyorsa ve yalnız o kadar yükselir: 127 oyuncu (110'u elle yazılmış, 17'si kulüpten tahminli), ortanca 0,8, en çok 6 puan. Başka kimsenin potansiyeli değişmez.
+- **Kanıtsız yüksek:** değeri de ölçülmüş özelliği de olmayan tahminî oyuncunun beklenen gücü, değeri bilinen benzerlerinden okunur (`doubt`; yaş, kaleci/saha oyuncusu ve tahminin dayanağına göre). Potansiyel değişmez.
+- **33 yaş ve üstü** ancak değeri beklenenin üçte birinden azsa ve bu sezon 5 maça çıktığı bilinmiyorsa iner (`veteran`).
+- Ayarda kullanılmayan 124 etiketli oyuncuda araştırılan güce ortalama uzaklık 1,45 → 0,86 puan, 4 puandan fazla şaşan 22 → 7. Elle yazılmış 5.020 gücün %85'i 1 puandan az oynar; asıl değişen, değeri bulununca fazla çıkan tahminlerdir.
+- basitleştirildi: kural kulübün ya da maç kaydının değil değerin söylediğine bakar; değeri eski olan formda oyuncuda birkaç puan şaşar.
+
+#### K3 — bu sezon oynayan A takımda (`world/regulars.ts`)
+- Kadro artık katmanla düzeltilmiş **son** güce göre kesilir (önce paket tahminine göreydi) ve bu sezon en az 5 lig maçı olan oyuncu, oynamamış en zayıf yedekle yer değiştirir. En güçlü 16 oyuncu, kiralık yuvaları, kaleci sayısı, hat tabanı ve
+  yabancı sınırı korunur. Maç sayısı paketten ya da `mac` bölümünden gelir. Kadro dışında kalan düzenli oyuncu 146 → 37 (11'i Türkiye ve beş büyük ligin ilk kademesinde); kalanlarda yer verecek oynamamış yedek yoktur (`regulars.test.ts`).
+
+#### K4 — kimlikler
+- Uydurma adla görünen oyuncu 297 → 0; uzun resmî adların yerine bilinen kısa adlar yazıldı, 12 adın Türkçe harfleri federasyon kadro listelerinden düzeltildi. Yaşı hiç bilinmeyen 596 → 304.
+- Yaşı bilinmeyende tahmin 26 ± 4 yerine 21,2 ± 2,6 (`world.guessAge`): sonradan bulunan 658 gerçek tarihten ölçüldü. Yalnız güncel kadro katmanı olan dünyada geçerlidir; katmansız dünya
+  paketin ilk tahminiyle (`world.firstGuessAge`) kurulur.
+- **Yaş düzelince potansiyel oynamaz:** potansiyel yaştan türediği için tarihi yeni bulunan ya da tahmini değişen 577 oyuncunun potansiyeli de kendiliğinden değişiyordu (533'ü ortalama 4,5 puan yukarı). Yeni tarihler ayrı bölümdedir (`dogumEk`, 486 oyuncu),
+  potansiyel ilk tahmin yaşından hesaplanır (`world.firstGuessAge`, `packPlayer.ts potentialBirth`). Sonuç: 8.557 oyuncunun potansiyeli yayındaki sürümle birebir aynı (`gercekDeger.test.ts`, `packPlayer.test.ts`).
+- Kaynağı olan mevkiler `mevki` bölümünden gelir (1.290 oyuncu; ilk yazılan esas mevki). Paketten 12 kayıt silindi: 11'i aynı kişinin ikinci kaydı, biri hiçbir kaynakta bulunmayan oyuncu.
+
+#### K5 — eklenen 54 oyuncu
+- Pakette adları değiştirilmiş durur; gerçek ad yalnız `isimler.json` içindedir. Güç ve potansiyel, aynı değerdeki ve yaştaki gerçek oyuncuların ortancasıdır (`est.by`: kulüp, yaş, rol). Paketin kulüp başına kadro sınırı 40 → 45.
+
+#### K6 — eşitlik ve son denetim
+- İlk 11 genel gücü: Fenerbahça 81,56, Galatasaroy 81,38 (fark 0,18; mevkisindeki puanla 81,00 / 81,41). `kulupAyari` değişmedi.
+- Son denetimde bulunan ve düzeltilen hatalar (hepsi yalnız yayınlanmamış v21 kodundaydı):
+  - Oyuncunun değeri, transferi kayda geçmeden hesaplanıyordu; serbest bırakılan, ön anlaşmayla ya da rezervden giden oyuncunun lig payı kayboluyor, değeri bir günde sıçrıyordu (`market.ts`, `reserve.ts`, `payGecis.test.ts`).
+  - Kulübü küme düşen ya da çıkan oyuncunun değeri bir gecede yeni kümeninkine sıçrıyordu (İspanya'da +%28). Pay artık transferdeki gibi yılda `settle` hızıyla geçer (`value.ts clubShare`).
+  - Ocakta gelen oyuncunun eski kulübündeki maçları "bu sezon burada" sayılıyordu (`world.halfApps`); bir kiralık, kulübüne katılmadan önce kiraya verilmiş görünüyordu (`packData.test.ts` artık sınar).
+  - Bozuk `eski`, `mac` ve `mevki` bölümünün hata metni yoktu (`tr.json`, `en.json`).
+- İki test senaryosu yalıtıldı, ölçüt aynı: `kapaliDonem` (devralınan kulübün eski ön anlaşmaları senaryodan önce temizlenir) ve `budgetShift` (eski sezonda bütçe kaydıran kulüpler sınanır; devir günü yeni bütçesiyle kaydıran kulüp hata değildir).
+
+### Kusurlu oyuncular, üçüncü ve dördüncü tarama (kullanıcı isteği, 25 Aralık 2026) — şema v21 (değişmedi)
+
+Aynı istek iki kez daha geldi ("Kusurlu olanları tekrardan agentlarla bul"). Her turda düzeltilmiş dünya kulüp kulüp yeniden tarandı (164 ve 267 bulgu), her bulgu ikinci bir kaynakla denetlendi, kullanıcı iki planı da onayladı. İkinci onay yayını da kapsar.
+
+| İş | Kapsam | Durum |
+|---|---|---|
+| P1 | Yeni veri bölümleri: sözleşme bitişi, kiralık, ayak ve boy, maç sayısı, tek tek güç | ✅ |
+| P2 | Düzey adımı: güçlerin lig payı ve formülü (`player/levelStep.ts`) | ✅ |
+| P3 | Sözleşme, kiralık, ayak ve boy yeni kariyerde gerçek; kiralık sezon sonunda sahibine döner | ✅ |
+| P4 | 60 oyuncu daha eklendi, kulübünden ayrılanlar çıktı | ✅ |
+| A1 | 306 kulübün teknik direktörü | ✅ |
+| A2 | Başlangıç potansiyelinin aralığı (`startPotential`) | ✅ |
+| A3 | Maç sayıları, kadro yeri, mevki, sözleşme, doğum, ad, uyruk | ✅ |
+| A4 | Bu sezonun kanıtıyla güç | ✅ |
+| A5 | İki büyük kulübün eşitliği, dünya denetimi | ✅ |
+| A6 | Kapanış kapısı ve yayın | kapı: 5 hafta süresi ölçütü dışında tamam; kullanıcı bu durumda yayını onayladı (25 Aralık) |
+
+#### P1–P4 — veri bölümleri, düzey adımı, kadrolar
+- `guncel-kadro.json` yeni bölümleri: `gun` (kadro günü), `sozlesme` (5.757 bitiş yılı), `kira` (624 kiralık; sahibi ve dönüşü), `beden` (3.858 ayak/boy), `guc` (386 oyuncunun tek tek güç hedefi). Yayındaki sürümde sözleşme bitişlerinin %70'i, ayakların %18'i yanlıştı.
+- Düzey adımı: ikinci ligler gerçekte olduklarından zayıf, ligi oynanmayan ülkeler güçlü başlıyordu. Lig payı bütün oyunculara eklenir; sonra güç, yaş, değer ve ligden çıkan beklentiye en çok 6 puan yaklaşır (82 üstünde yalnız lig payı).
+  Bağımsız güç sıralamasına uzaklık 2,8 → 1,7 puan. O sıralamanın hiçbir oyuncu puanı depoda ya da oyunda yoktur; yalnız sabitlerin ölçüsü ve yön denetimidir.
+- Ligi oynanmayan ülkelerin kulüpleri yıllar içinde de bu düzeyde kalır (`lightShiftCa`, `transfers.leagues` 2); eski kariyerler ve yalnız paketle kurulan dünya etkilenmez.
+- İki turda oyunda olmayan 115 oyuncu eklendi (pakette 117 yeni kayıt; ikisi kulübünden ayrıldığı için oyunda değildir). Ocak 2027'de başlayacağı açıklanan transferler uygulanmadı.
+
+#### A1 — teknik direktörler (`isimler.json` `hocalar`)
+- İlk kez denetlendi: 42 kulüpte ad eskiydi ya da uydurmaydı, yaklaşık 75 kulüpte yazımı bozuktu. Şimdi 306 kulübün hepsinin kaydı var (önce 291). Yalnız gösterimdir, süren kariyerde de görünür. Yeni hocası belli olmayan iki kulüpte eski ad kalır.
+
+#### A2 — başlangıç potansiyeli (`levelStep.potential`; "potansiyeli kendiliğinden artırma" kuralına onaylı istisna)
+- 23 yaş ve altı, değeri bilinen: potansiyel, yaşın ve değerin olağan potansiyelinin en çok 2 puan altında, 5 puan üstünde. Değeri bilinmeyende yalnız üst sınır (6 puan). 24 yaşından sonra güçten farkı en çok 6 puan, yaşla 1 puana iner. 1 puandan küçük değişiklik yapılmaz.
+- 619 genç ortalama 3,7 puan yükseldi, 178'i 3,2 puan indi; 24 yaş üstünde 400 oyuncu 2,6 puan indi. Bağımsız sıralamaya uzaklık 6,3 → 4,0 puan. Yalnız paketle kurulan dünya değişmez.
+- basitleştirildi: potansiyelin resmî kaynağı yoktur; bu bir hesaptır.
+
+#### A3 — kadro ve kimlik
+- Bu sezonun maç sayısı 4.125 → 5.496 oyuncuda biliniyor (46 kulübün sezon sayfası ve lig istatistikleri). Küçük liglerin bir kısmında eski bilgi kaldı.
+- Düzenli oynayan oyuncu, kendisinin üçte biri kadar bile oynamamış yedeğin yerine geçer; o yedek 5 maça çıkmış olsa da (`regulars.ts benchCost`). En az 5 maçı olan 48 oyuncu 26 kişilik kadro düzenli oynayanlarla dolu olduğu için yedekte kalır.
+- Federasyonun Türk vatandaşı olarak tescil ettiği 17 çift uyruklu oyuncu yerli sayılır, öteki ülkesi ikinci uyruktur. Kimlikleri açık `id` ile sabit kaldı: ad, değer ve kadro satırı kopmaz.
+
+#### A4 — güç: bu sezonun kanıtı (`guc`)
+- Hücumcuda beklenenden çok ya da az gol ve asist (en az 1,5, en çok 4 puan; 82–88 arasında söner), dakikaların en az %60'ını oynayan asıl oyuncuda takımıyla farkın üçte biri, taramanın işaretlediklerinde ikinci kanıt aynı yönü gösteriyorsa farkın %80'i, yedek kaleci asıl kaleciden güçlü değil: 228 oyuncu.
+- Taramanın 77 güç önerisi uygulanmadı: ikinci kanıt yoktu ya da ters yöndeydi. Lig düzeyleri en çok 0,27 puan kaydı (sınır 0,3).
+
+#### A5 — eşitlik ve dünya denetimi
+- İlk 11 farkı (Fenerbahça − Galatasaroy): en güçlü 11 −0,11, mevkisindeki puan −0,18, genel güç +0,18. Yalnız `kulupAyari` (8 oyuncu); potansiyel artışı ve maç içi avantaj yoktur.
+- Dünya dökümü: 8.772 adlı oyuncu; bilinen 7.974 değerin hepsi gerçek değeriyle başlar (%91); çift kayıt, yaş–doğum tarihi çelişkisi ve sahibi eksik kiralık yok. Değeri bulunamayan ≈800 oyuncu, bitişi tahminî ≈2.900 sözleşme ve 274 bilinmeyen yaş kalır.
+- Süper Lig, 60 dünyada birer sezon: Galatasaroy 28, Fenerbahça 24, Beşiktaç 6, Trabzanspor 2 şampiyonluk; lider ortalama 79 puan. Üç dünyada üçer sezon: Süper Lig 72,0 → 71,2, ligi oynanmayan ülkeler +1,4 puan (düzey adımı olmadan +1,15); eksi kasa ve kayıt bütünlüğü hatası yok.
+- Rakip kulüplerin potansiyel algısı başlangıçta 19–21 yaşta 2,3 puan düşük (yayındaki sürümde 0,9), üç sezon sonra yayındakiyle aynı.
+
+#### Doğrulama (25 Aralık)
+- **Birim testleri:** son hâlde baştan koşuldu, 3.476 testin hepsi geçti (12 test ortam değişkeni ya da yerel dosya istediği için atlanır). Lint, tip denetimi ve derleme temiz.
+- **Denge:** 109 ölçütün 104'ü aralıkta; gerçekçilik, ekonomi, bütünlük ve kayıt boyutu ölçütlerinin hepsi geçti. **Kırmızı 5 ölçüt çok ülkeli dünyanın hafta süresidir** (ms; sınır): hızlı mod en yavaş 346,5 (330) ve ortalama 199,1 (165);
+  havuzlu dünya en yavaş 605,3 (450), sezon devri 815,2 (750), bot yurt dışında en yavaş 1.030,4 (900). Sınırlar değiştirilmedi. CI aynı ölçütleri `PERF_SCALE` 1,6 ile koşar; bu beş değer o sınırların içindedir.
+- Yayındaki sürümle aynı makinede dönüşümlü ölçüm (3 sezon, tam mod 1 sezon; ikişer koşu; ortalama ms/hafta, yayındaki → yeni): hızlı mod 201 / 202 → 180 / 225, havuzlu dünya 261 / 291 → 262 / 307, tam mod 269 / 328 → 320 / 289.
+  Koşular arası oynama sürümler arası farktan büyük: ölçülebilir bir yavaşlama görülmedi, hızlanma da yok. İşlem süresi dağınıktır (en pahalı işlev kendi başına %3,6), küçük bir düzeltmeyle sınırın altına inmez.
+- Sınıra yakın geçenler: ortalama CA kayması %2,85 (3), boş koltuk 8 (8), tam mod ve havuzlu dünyada ortalama hafta 313 ve 309 ms (330).
+- **Ekran testleri:** tam koşuda 57 testin 56'sı geçti; kalan ("Yer aç") senaryosu düzeltildikten sonra dosyasıyla birlikte 4/4 geçti. O test yabancı sınırı dolu bir kulüp ister; listenin 2. kulübünde (Fenerbahça) bir
+  yabancı genç altyapı kadrosuna indi, A takımda yerini yerli bir oyuncu aldı; yabancı sayısı 16 → 15 olduğundan senaryo 4. kulüple kurulur. Beklenenler aynı.
+- **Değişen testler:** `career/kovulma.test.ts` nedeni ararken 24 Aralık'ta eklenen kupa sürprizi notunu da sayar (S42 tohumu tam sınırdaydı); sınır (30) aynıdır, ek olarak lig notları olmasa kovulmayacağı da sınanır. `sim.test.ts` dondurulmuş özetleri
+  bilerek güncellendi: eski paketle yeni motor eski özeti birebir verir, fark yalnız paket verisindedir. Oyuncu, kaynak ve bölüm sayıları yeni veriye göre yazıldı.
+- Bu testler yalnız paketle kurulan dünyada koşar; düzey adımı ve potansiyel aralığı güncel kadro katmanıyla kurulan dünyada ayrıca ölçüldü (A5).
 
 ## 7. Riskler ve açık sorular
 

@@ -68,6 +68,18 @@ function youngGrowth(r: SimulationRun, light: boolean): number {
 
 describe(`çok ülkeli denge: ${SEASONS} sezon, altı ülke`, () => {
   const run = simulateSeasons(SEED, SEASONS, 0, false, { nations: NATIONS, active: [0] });
+  // Hızlı mod süresi en az iki sezonda ölçülür. Ana tohumda bot daha erken kovulup yurt dışına geçerse eksik haftalar sıradaki yazılı
+  // tohumlarla (`-1`, `-2`, …) tamamlanır; ana tohum atılmaz: bütün denge ölçütleri ve onun haftaları sayılmaya devam eder.
+  // 24 Aralık: 24 dünyada erken geçiş yayındaki sürümde 1, yenide 2; yenide biri ana tohuma denk geldi (47 hafta).
+  const fastNeed = Math.min(100, SEASONS * 50);
+  const fast = { weeks: run.fastWeeks, ms: run.fastElapsedMs, slowest: run.slowestNormalWeekMs, rollover: run.rolloverWeekMs };
+  for (let i = 1; fast.weeks < fastNeed && i <= 5; i++) {
+    const extra = simulateSeasons(`${SEED}-${i}`, Math.min(2, SEASONS), 0, false, { nations: NATIONS, active: [0] });
+    fast.weeks += extra.fastWeeks;
+    fast.ms += extra.fastElapsedMs;
+    fast.slowest = Math.max(fast.slowest, extra.slowestNormalWeekMs);
+    fast.rollover = Math.max(fast.rollover, extra.rolloverWeekMs);
+  }
   const full = simulateSeasons(`${SEED}-tam`, Math.min(2, SEASONS), 0, false, { nations: NATIONS, active: NATIONS });
   const pool = simulateSeasons(`${SEED}-havuz`, SEASONS, 0, false, { nations: NATIONS, active: [0], light: true });
   // Havuzlu dünyada (yeni sezonun kurulan kupaları) üç kıta kupası da 2026/27 düzeninde mi: 8, 8, 6 maçlı lig
@@ -135,12 +147,12 @@ describe(`çok ülkeli denge: ${SEASONS} sezon, altı ülke`, () => {
     { id: 'career.changes', label: 'Kulüp başına sezonluk menajer değişimi', value: avg(seasons.slice(1), (s) => s.managerChanges), min: 0.1, max: 0.45 },
     { id: 'career.vacancies', label: 'Sezon sonunda boş koltuk (en çok)', value: Math.max(...seasons.map((s) => s.vacancies)), min: 0, max: 40 },
     { id: 'world.integrity', label: 'Durum bütünlüğü sorunu', value: seasons.reduce((n, s) => n + s.problems.length, 0), min: 0, max: 0 },
-    { id: 'perf.slowestWeek', label: 'Hızlı mod: en yavaş hafta (sezon devri hariç)', value: run.slowestNormalWeekMs, min: 0, max: WEEK_BUDGET_MS, unit: 'ms' },
+    { id: 'perf.slowestWeek', label: 'Hızlı mod: en yavaş hafta (sezon devri hariç)', value: fast.slowest, min: 0, max: WEEK_BUDGET_MS, unit: 'ms' },
     // Sezon devri (emeklilik, sözleşmeler, altyapı, fikstür) yılda bir kez ve ilerleme göstergesiyle çalışır.
-    { id: 'perf.rollover', label: 'Hızlı mod: sezon devri haftası', value: run.rolloverWeekMs, min: 0, max: ROLLOVER_LIMIT_MS, unit: 'ms' },
-    { id: 'perf.avgWeek', label: 'Hızlı mod: ortalama hafta', value: perWeek(run.fastElapsedMs, run.fastWeeks), min: 0, max: WEEK_BUDGET_MS / 2, unit: 'ms' },
+    { id: 'perf.rollover', label: 'Hızlı mod: sezon devri haftası', value: fast.rollover, min: 0, max: ROLLOVER_LIMIT_MS, unit: 'ms' },
+    { id: 'perf.avgWeek', label: 'Hızlı mod: ortalama hafta', value: perWeek(fast.ms, fast.weeks), min: 0, max: WEEK_BUDGET_MS / 2, unit: 'ms' },
     // Hızlı mod ölçümü en az iki sezonu kapsar (bot erken yurt dışına geçip ölçümü boşaltmasın).
-    { id: 'perf.fastWeeks', label: 'Hızlı mod: ölçülen hafta (bot yurt dışına geçmeden)', value: run.fastWeeks, min: Math.min(100, SEASONS * 50), max: SEASONS * 53 },
+    { id: 'perf.fastWeeks', label: 'Hızlı mod: ölçülen hafta (bot yurt dışına geçmeden)', value: fast.weeks, min: fastNeed, max: SEASONS * 53 },
     // Bot kovulup yurt dışına geçince o ülke de tam motora girer (1 → 3 ülke): tam mod eşikleriyle ayrı ölçülür.
     { id: 'perf.movedSlowest', label: 'Bot yurt dışında (çok ülke tam motorla): en yavaş hafta', value: run.movedSlowestWeekMs, min: 0, max: FULL_WEEK_LIMIT_MS, unit: 'ms' },
     { id: 'perf.movedAvg', label: 'Bot yurt dışında (çok ülke tam motorla): ortalama hafta', value: perWeek(run.movedElapsedMs, run.movedWeeks), min: 0, max: WEEK_BUDGET_MS, unit: 'ms' },

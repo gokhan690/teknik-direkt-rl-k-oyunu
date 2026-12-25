@@ -1,9 +1,11 @@
 // Adı eksik oyuncuların gerçek adını YEREL kaynak dökümünden tamamlar, uzun resmî adları kaynaktaki yaygın ada indirir.
 //   node scripts/beta/ad-tamamla.mjs <adaylar.json> [isimler.json]
 // Aday dökümü depoda DURMAZ (gerçek ad ve ham kaynak içerir). Biçimi:
-//   { "<oyuncu özeti>": { ad, soyad, dogum, adaylar: [{ kaynak: 'vikipedi'|'vikiveri'|'tff'|'api'|'api-aday', ad, dogum?, kulup?, tc?, kisa? }] } }
+//   { "<oyuncu özeti>": { ad, soyad, dogum, adaylar: [{ kaynak: 'dogrulanmis'|'vikipedi'|'vikiveri'|'tff'|'api'|'api-aday', ad, dogum?, kulup?, tc?, kisa?, elle?, adSayisi? }] } }
 // (`ad`/`soyad`/`dogum` oyundaki kurgusal kayıttır.) Kural: ad UYDURULMAZ. Kaynak sırası Vikipedi sayfa kimliği → TFF → indirilmiş veri kaydı;
 // oyundaki adla benzeşmeyen ya da birden çok kişiye uyan aday yazılmaz. Yalnız baş harf + soyad biliniyorsa "C. Soyad" yazılır.
+// `dogrulanmis`: kişinin kimliği önceden kurulmuş (aynı kulüp + forma numarası ya da aynı doğum günü) yaygın adı; var olan adın da yerine geçer.
+// `elle`: takma adla kayıtlı oyuncuda benzerlik aranmaz, kimlik tek tek denetlenmiştir. `adSayisi`: soyadından önceki sözcük sayısı (verilmezse eski soyadına bakılır).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -80,6 +82,30 @@ function bol(sozcukler, adSayisi) {
 const duz = (s) => s.normalize('NFC').replace(/i\u0307/g, 'i').trim();
 const temizMi = (s) => /^[\p{L}\p{M}'’ʻ`.\- ]{2,60}$/u.test(s);
 const yil = (d) => (d ? String(d).slice(0, 4) : null);
+
+/** Soyadı, eski soyadına benzeyen ilk sözcükte başlar (ör. "Aldo Beno | Carnelli"); benzeyen yoksa son sözcüktür. Soyadı eki soyadında kalır. */
+function bolSoyad(sozcukler, eskiSoyad) {
+  if (sozcukler.length === 1) return { soyad: sozcukler[0] };
+  const eski = sade(eskiSoyad).filter((w) => w.length > 1 && !EK.test(w));
+  let i = sozcukler.findIndex((w, n) => n > 0 && sade(w).some((p) => eski.some((e) => yakin(e, p))));
+  if (i < 0) i = sozcukler.length - 1;
+  while (i > 1 && EK.test(sade(sozcukler[i - 1])[0] ?? '')) i--;
+  return { ad: sozcukler.slice(0, i).join(' '), soyad: sozcukler.slice(i).join(' ') };
+}
+
+/** Kimliği önceden doğrulanmış ad: kayıt, ya da oyundaki/eski adla hiçbir sözcüğü benzeşmiyorsa null. `mevcut` = yazılı gerçek ad (varsa). */
+export function dogrulanmisAd(kayit, mevcut) {
+  const aday = kayit.adaylar.find((a) => a.kaynak === 'dogrulanmis');
+  if (!aday) return null;
+  const ad = duz(aday.ad);
+  if (!temizMi(ad)) return null;
+  const bilinen = [kayit.ad, kayit.soyad, mevcut?.ad ?? '', mevcut?.soyad ?? ''].flatMap(sade);
+  if (aday.elle !== true && !sade(ad).some((w) => w.length > 1 && bilinen.some((b) => b.length > 1 && yakin(b, w)))) return null;
+  const sozcukler = ad.split(/\s+/);
+  const n = aday.adSayisi;
+  if (Number.isInteger(n) && n > 0 && n < sozcukler.length) return { ad: sozcukler.slice(0, n).join(' '), soyad: sozcukler.slice(n).join(' ') };
+  return bolSoyad(sozcukler, `${mevcut?.soyad ?? ''} ${kayit.soyad}`);
+}
 
 /** Tek oyuncu için ad kararı: `{ ad?, soyad }` ya da neden (`string`). */
 export function adSec(kayit) {
@@ -163,10 +189,16 @@ export function kisalt(mevcut, kayit) {
 /** Bütün döküm: yeni ad tablosu ve sayım. Var olan adlar silinmez. */
 export function tamamla(isimler, adaylar) {
   const oyuncular = { ...isimler.oyuncular };
-  const sayim = { eklenen: 0, basHarfli: 0, kisaltilan: 0 };
+  const sayim = { eklenen: 0, basHarfli: 0, kisaltilan: 0, dogrulanan: 0 };
   const neden = {};
   for (const id of Object.keys(adaylar).sort()) {
     const mevcut = oyuncular[id];
+    const kesin = dogrulanmisAd(adaylar[id], mevcut);
+    if (kesin) {
+      oyuncular[id] = kesin;
+      if (mevcut) sayim.dogrulanan++; else sayim.eklenen++;
+      continue;
+    }
     if (mevcut) {
       const yeni = kisalt(mevcut, adaylar[id]);
       if (yeni) { oyuncular[id] = yeni; sayim.kisaltilan++; }
@@ -189,5 +221,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const oku = (p) => JSON.parse(readFileSync(p, 'utf8').replace(/^\uFEFF/, ''));
   const s = tamamla(oku(isimYolu), oku(adayYolu));
   writeFileSync(isimYolu, `${JSON.stringify(s.isimler)}\n`);
-  console.log(`eklenen ${s.sayim.eklenen} (baş harfli ${s.sayim.basHarfli}), kısaltılan ${s.sayim.kisaltilan}, toplam ${Object.keys(s.isimler.oyuncular).length}; yazılmayan ${JSON.stringify(s.neden)}`);
+  console.log(`eklenen ${s.sayim.eklenen} (baş harfli ${s.sayim.basHarfli}), kısaltılan ${s.sayim.kisaltilan}, doğrulanan ${s.sayim.dogrulanan}, toplam ${Object.keys(s.isimler.oyuncular).length}; yazılmayan ${JSON.stringify(s.neden)}`);
 }

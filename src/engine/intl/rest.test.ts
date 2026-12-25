@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState, Player } from '../model/state';
-import { ILLNESS } from '../player/injury';
 import { advance } from '../sim/advance';
 import { createGame } from '../sim/newGame';
 import { resolveStop } from '../testkit';
@@ -18,7 +17,7 @@ describe('millî görevden dönen oyuncuların sezon öncesi dinlenmesi', () => 
   it('turnuva yazlarında (2028, 2030) izin ilk resmî maçtan en az iki hafta önce biter; oyuncu tam kondisyonla başlar', () => {
     // Yalnız Türkiye + arka planda Avrupa rakipleri: altı millî takımın oyuncuları da dünyadadır.
     const g = createGame({ seed: 'E2E-KUPA', managerName: 'Test Menajer', clubId: 0, background: [1, 2, 3, 4, 5] });
-    const summers: { season: number; onLeave: number; late: number; gap: number; cond: number; still: number }[] = [];
+    const summers: { season: number; onLeave: number; late: number; gap: number; cond: number; fit: number; still: number }[] = [];
     let season = g.season;
     let watch: number[] = [];
     let watchDay = -1;
@@ -57,11 +56,14 @@ describe('millî görevden dönen oyuncuların sezon öncesi dinlenmesi', () => 
       }
       if (watch.length > 0 && g.today >= watchDay) {
         // İlk resmî maçtan önceki gün: dönen oyuncuların kondisyonu ve hâlâ izinde olanlar.
-        // Hasta olan ya da hastalıktan yeni dönen oyuncu ayrı tutulur: onun kondisyonunu izin değil hastalık düşürür.
-        const sick = (p: Player) => p.injury?.kind === ILLNESS || (p.ill > 0 && g.today - p.ill < 10);
+        // Sakat ya da hasta olan ve hastalıktan yeni dönen oyuncu ayrı tutulur: ilk maça çıkamaz, kondisyonunu izin değil sakatlık ya da
+        // hastalık düşürür (hazırlık maçında sakatlanan yarı hızla toparlanır, `advance.ts`).
+        const unfit = (p: Player) => p.injury !== null || (p.ill > 0 && g.today - p.ill < 10);
         const back = g.players.filter((p) => watch.includes(p.id));
+        const fit = back.filter((p) => !unfit(p));
         const row = summers[summers.length - 1]!;
-        row.cond = Math.min(...back.filter((p) => !sick(p)).map((p) => p.cond));
+        row.fit = fit.length;
+        row.cond = Math.min(...fit.map((p) => p.cond));
         row.still = back.filter((p) => p.away > g.today).length;
         watch = [];
       }
@@ -77,7 +79,7 @@ describe('millî görevden dönen oyuncuların sezon öncesi dinlenmesi', () => 
         if (p.away > day) late++;
         gap = Math.min(gap, day - p.away);
       }
-      summers.push({ season, onLeave: leave.length, late, gap, cond: -1, still: -1 });
+      summers.push({ season, onLeave: leave.length, late, gap, cond: -1, fit: -1, still: -1 });
       watch = leave.map((p) => p.id);
       watchDay = Math.min(...first.values()) - 1;
       if (season === 2030 && watch.length === 0) break;
@@ -104,6 +106,7 @@ describe('millî görevden dönen oyuncuların sezon öncesi dinlenmesi', () => 
       expect(summer.late, String(summer.season)).toBe(0);
       expect(summer.gap, String(summer.season)).toBeGreaterThanOrEqual(14);
       expect(summer.still, String(summer.season)).toBe(0);
+      expect(summer.fit, String(summer.season)).toBeGreaterThan(summer.onLeave * 0.8); // ayrı tutulan azınlıktır
       expect(summer.cond, String(summer.season)).toBeGreaterThanOrEqual(95);
     }
   }, 240000);

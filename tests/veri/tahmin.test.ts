@@ -35,6 +35,7 @@ describe('paket: kulüp + rol dayanaklı güç tahmini', () => {
     }
     expect(clubs).toBeGreaterThan(100);
     // 1189 → 1187 (kullanıcı onayı, 22 Aralık): iki kez yazılmış iki oyuncunun kaynaksız kopyası paketten çıktı.
+    // 2026.12.7: sonradan eklenen oyuncuların gücü aynı değerdeki yaşıtlarına bakılarak yazıldı (`age` dayanağı da var): burada sayılmaz.
     expect(estimates).toBeGreaterThanOrEqual(1187);
   });
 });

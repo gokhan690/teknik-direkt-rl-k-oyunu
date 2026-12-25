@@ -18,6 +18,7 @@ import { ageOn } from '../core/gameDate';
 import { deriveRng, type Rng } from '../core/rng';
 import { EngineError } from '../model/errors';
 import type { Club, GameState, Player } from '../model/state';
+import { pushDeal } from '../player/deals';
 import { developPlayer, retirementChance } from '../player/develop';
 import { emptyStats } from '../player/generate';
 import { coachFactor } from '../staff/staff';
@@ -89,6 +90,7 @@ export function releaseReserve(state: GameState, club: Club, player: Player, kin
   player.joined = state.today;
   player.listed = false;
   player.forLoan = false;
+  pushDeal(state, player, club.id, null, 0, 'release');
   player.value = valueOf(state, player);
   addPlayer(state, player);
 }

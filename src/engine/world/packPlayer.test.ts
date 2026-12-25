@@ -5,7 +5,7 @@ import { DEFAULT_PACK } from '../datapack/defaultPack';
 import { packKeys, packSquadTeams, type PackSquadPlayer } from '../datapack/schema';
 import { START_YEAR } from '../sim/newGame';
 import { ovrToCa } from '../player/scale';
-import { createNamedPlayer, idleEstimate, namedBirth, type NamedSpec } from './packPlayer';
+import { createNamedPlayer, idleEstimate, namedBirth, namedPosition, type NamedSpec } from './packPlayer';
 
 // Oyuncular UYDURMA: yalnız kuralların girdisi olan alanlar yazılır.
 const today = fromYmd(START_YEAR, 7, 1);
@@ -16,15 +16,74 @@ const lig = (season: number, apps: number) => ({ season, comp: 'lig', src: 'x', 
 const make = (entry: PackSquadPlayer, more: Partial<NamedSpec> = {}) => createNamedPlayer(entry, key, { ...spec, ...more }).player;
 
 describe('doğum tarihi: yerel katman', () => {
-  it('yalnız pakette yılı olmayan oyuncuda kullanılır; paketin yılı ve günü önce gelir', () => {
+  it('pakette tam tarihi olmayan oyuncuda kullanılır; paketin yılı ve günü birlikte biliniyorsa o önce gelir', () => {
     const layer = { born: 2007, bd: '11-05' };
     expect(namedBirth(guess(), key, START_YEAR, layer)).toBe(fromYmd(2007, 11, 5));
     expect(namedBirth(guess({ born: 1999, bd: '03-04' }), key, START_YEAR, layer)).toBe(fromYmd(1999, 3, 4));
-    expect(namedBirth(guess({ born: 1999 }), key, START_YEAR, layer)).toBe(namedBirth(guess({ born: 1999 }), key, START_YEAR));
+    // Yalnız yılı yazılı kayıtta gün tahmindi: kaynaklı tam tarih onun yerine geçer.
+    expect(namedBirth(guess({ born: 1999 }), key, START_YEAR, layer)).toBe(fromYmd(2007, 11, 5));
+  });
+
+  it('hiçbir kaynakta tarihi olmayan oyuncunun yaşı güncel kadroda tarihi sonradan bulunanların dağılımındadır; katmansız dünyada paketin ilk tahminidir', () => {
+    for (const [layer, G] of [[null, BALANCE.world.guessAge], [undefined, BALANCE.world.firstGuessAge]] as const) {
+      const ages = Array.from({ length: 400 }, (_, i) => ageOn(namedBirth(guess(), `syn:deneme-${i}:0`, START_YEAR, layer), today));
+      expect(Math.min(...ages)).toBeGreaterThanOrEqual(G.min - 1);
+      expect(Math.max(...ages)).toBeLessThanOrEqual(G.max);
+      expect(Math.abs(ages.reduce((a, b) => a + b, 0) / ages.length - G.mean)).toBeLessThan(1);
+      expect(namedBirth(guess(), key, START_YEAR, layer)).toBe(namedBirth(guess(), key, START_YEAR, layer));
+    }
+  });
+
+  it('yaş düzelince potansiyel oynamaz: tarihi sonradan bulunan (`late`) ya da yaş tahmini değişen oyuncu ilk potansiyelinde kalır', () => {
+    let farkli = 0;
+    for (let i = 0; i < 60; i++) {
+      const k = `syn:deneme-${i}:0`;
+      const of = (birth?: NamedSpec['birth'], extra: Partial<PackSquadPlayer> = {}) => createNamedPlayer(guess(extra), k, { ...spec, birth }).player;
+      const none = of();
+      const guessed = of(null); // güncel kadroda tarihi bilinmeyen: yaşı yeni tahminden, potansiyeli ilk tahminden
+      expect(guessed.pa).toBe(none.pa);
+      expect(guessed.pa).toBeGreaterThanOrEqual(guessed.ca);
+      for (const born of [2010, 2008, 2004, 1996]) {
+        const late = of({ born, bd: '03-04', late: true });
+        const early = of({ born, bd: '03-04' });
+        expect(late.birth).toBe(fromYmd(born, 3, 4));
+        expect(late.ca).toBe(early.ca); // güç kuralı gerçek yaşı görür
+        expect(late.pa).toBeGreaterThanOrEqual(late.ca);
+        expect(late.pa).toBe(none.pa);
+        if (early.pa !== late.pa) farkli++;
+      }
+      // Pakette yılı yazılı oyuncuda potansiyel o yıldan gelir; sonradan bulunan gün onu da oynatmaz.
+      expect(of({ born: 2007, bd: '12-30', late: true }, { born: 2006 }).pa).toBe(of(undefined, { born: 2006 }).pa);
+      // Tarihi hiç bilinmeyenin potansiyeli ilk yaş tahmininden gelir: 27 ve üstü tahminde gelişme payı yoktur.
+      expect(none.pa).toBeGreaterThanOrEqual(Math.round(ovrToCa(76)));
+    }
+    expect(farkli).toBeGreaterThan(100); // ilk katmandaki tarihler (`dogum`) potansiyele de işler
   });
 
   it('katmanda tarihi olmayan oyuncu bit bit eskisi gibi kurulur', () => {
     expect(make(guess(), { birth: undefined })).toEqual(make(guess()));
+    expect(make(guess({ born: 1999, bd: '03-04' }), { birth: null })).toEqual(make(guess({ born: 1999, bd: '03-04' })));
+  });
+});
+
+describe('mevki: yerel katman', () => {
+  const [DC, AML, AMR, ST] = [2, 10, 12, 13];
+
+  it('katmanın ana ve yan mevkisi paketinkinin yerine geçer; satırı olmayan oyuncu aynı kalır', () => {
+    expect(namedPosition(guess({ p: 'MC' }), key, [AML!, AMR!])).toBe(AML);
+    const p = make(guess({ p: 'MC' }), { place: [AML!, AMR!] });
+    const pack = make(guess({ p: 'MC' }));
+    expect(p.pos[AML!]).toBe(Math.max(...p.pos));
+    expect(p.pos[AMR!]!).toBeGreaterThanOrEqual(p.pos[AML!]! * 0.8);
+    expect(p.pos[AMR!]!).toBeGreaterThan(p.pos[DC!]!);
+    expect(p.birth).toBe(pack.birth);
+    expect(Math.abs(p.ca - pack.ca)).toBeLessThanOrEqual(1);
+    expect(make(guess({ p: 'MC' }), { place: undefined })).toEqual(pack);
+  });
+
+  it('kaleci saha oyuncusuna, saha oyuncusu kaleciye çevrilmez', () => {
+    expect(make(guess({ pos: 'G', p: 'GK' }), { place: [ST!] })).toEqual(make(guess({ pos: 'G', p: 'GK' })));
+    expect(make(guess({ p: 'MC' }), { place: [0] })).toEqual(make(guess({ p: 'MC' })));
   });
 });
 

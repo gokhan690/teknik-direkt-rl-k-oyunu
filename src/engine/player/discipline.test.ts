@@ -42,9 +42,11 @@ describe('ceza yalnızca kendi kapsamındaki maçta azalır', () => {
       euro.susp = [0, 0, 1];
       run(g, f, noIncome);
       expect(f.played).toBe(true);
-      expect(league.susp).toEqual([2, 0, 0]);
-      expect(league.suspRed).toEqual([2, 0, 0]);
-      expect(cup.susp).toEqual([0, 1, 0]);
+      // Lig ve kupa cezalısı bu maçta oynayabilir ve kart görebilir: kıta hanesi yalnız o zaman dolar, öbür haneler değişmez.
+      expect(league.susp.slice(0, 2)).toEqual([2, 0]);
+      expect(league.suspRed!.slice(0, 2)).toEqual([2, 0]);
+      expect(cup.susp.slice(0, 2)).toEqual([0, 1]);
+      for (const p of [league, cup]) if (p.stats.reds === 0) expect(p.susp[2]).toBe(0);
       // Kıta cezalısı bu maçı kaçırdı: cezası düştü, sahaya çıkmadı.
       expect(euro.susp).toEqual([0, 0, 0]);
       expect(euro.stats.apps + euro.stats.subs).toBe(0);

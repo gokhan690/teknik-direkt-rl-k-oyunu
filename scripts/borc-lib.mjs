@@ -5,8 +5,15 @@ import { packClubs } from './ad-lib.mjs';
 
 /** Borç kaynaklarının kimlik öneki: pakette yalnız bu önekli kaynaklar bu betiğindir (eskileri çıkarılıp yeniden yazılır). */
 export const KAYNAK_ONEKI = 'borc-';
-/** Rakamın ne olduğu. Tek tanım kullanılır ki kulüpler aynı ölçüyle karşılaşsın: bilançodaki toplam yükümlülük. */
-export const TANIMLAR = new Set(['toplam-yukumluluk']);
+/**
+ * Rakamın ne olduğu, tercih sırasıyla (kulüp başına tek satır; üst sıradaki bulunursa o yazılır):
+ * - `toplam-yukumluluk`: bilançodaki toplam yükümlülük (transfer taksitleri ve işletme borçları dahil),
+ * - `brut-borc`: hesaplardaki borçların brüt toplamı (krediler ve ortak/yönetici borçları; ülkeye göre transfer borçları da),
+ * - `aciklanan-toplam-borc`: kulübün genel kurulunda ya da yönetimince açıklanan toplam,
+ * - `finansal-borc`: yalnız faizli mali borç.
+ * Kulübün üst şirketinin borcu kulübe yazılmaz.
+ */
+export const TANIMLAR = new Set(['toplam-yukumluluk', 'brut-borc', 'aciklanan-toplam-borc', 'finansal-borc']);
 const TARIH = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Kaydın avro tutarı (tam sayı). `birim` avro değilse `kur` (1 avro kaç birim) zorunludur. Geçersizse null. */

@@ -217,7 +217,11 @@ test('transfer dönemi kapalıyken bonservis konuşulur ve katılma günü yazar
   // İstenen bedel kulübün bütçesini aşıyorsa teklif bütçeye indirilir: gönderimi kapatan dönem değil, yalnız bütçedir.
   await expect(page.getByTestId('desk').getByTestId('desk-budget-left')).toBeVisible();
   const less = page.getByTestId('offer-fee').locator('xpath=..').getByRole('button', { name: 'Çok azalt' });
-  for (let i = 0; i < 80 && (await page.getByTestId('offer-submit').isDisabled()); i++) {
+  // Düğme, masa o anki şartları denetleyene kadar kapalı bekler (`aria-busy`): karar yalnız denetim bitince okunur.
+  const submit = page.getByTestId('offer-submit');
+  for (let i = 0; i < 80; i++) {
+    await expect(submit).toHaveAttribute('aria-busy', 'false');
+    if (await submit.isEnabled()) break;
     await expect(page.getByTestId('offer-blocked')).not.toContainText('dönem');
     await less.click();
   }

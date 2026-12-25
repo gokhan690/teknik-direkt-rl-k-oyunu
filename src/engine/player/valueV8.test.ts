@@ -66,11 +66,12 @@ describe('piyasa değeri V8: eksik veri sıfır dakika değildir', () => {
 
   it('eski/eksik kayıt değeri akran ortalamasına çeker: tek eski sezonun uç dakikası düzenli kayıt kadar etkili olmaz', () => {
     const base = make(P.MC, 27, 130);
-    const v = (rec: number[] | undefined) => marketValue(withRec(base, rec), TODAY, CTX);
-    const neutral = v(undefined);
-    const oldBench = v([2023, 0, 0]);
-    const freshBench = v([2025, 0, 0]);
-    expect(Math.abs(ln(oldBench / neutral))).toBeLessThan(Math.abs(ln(freshBench / neutral)));
+    // Dakika etkeni dökümden okunur: ekrana çıkan değer yuvarlak paradır, küçük farkı eşit gösterebilir.
+    const minutes = (rec: number[] | undefined) => valueBreakdown(withRec(base, rec), TODAY, CTX).ln[BREAKDOWN_KEYS.indexOf('minutes')]!;
+    const neutral = minutes(undefined);
+    const oldBench = minutes([2023, 0, 0]);
+    const freshBench = minutes([2025, 0, 0]);
+    expect(Math.abs(oldBench - neutral)).toBeLessThan(Math.abs(freshBench - neutral));
   });
 });
 

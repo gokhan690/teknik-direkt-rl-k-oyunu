@@ -7,7 +7,7 @@ import { BALANCE as BALANCE_i } from '../balance';
 import { clamp as clamp_i } from '../core/detMath';
 import { fromYmd as fromYmd_i, toYmd as toYmd_i, type Day } from '../core/gameDate';
 import type { Rng } from '../core/rng';
-import { ATTR_COUNT as ATTR_COUNT_i, ATTR_COUNT_V17 as ATTR_COUNT_V17_i, ATTR_GROUP_OF as ATTR_GROUP_OF_i, ATTR_MAX as ATTR_MAX_i, ATTR_MIN as ATTR_MIN_i, ATTR_PARENTS as ATTR_PARENTS_i, H as H_i, HIDDEN_COUNT as HIDDEN_COUNT_i, HIDDEN_COUNT_V17 as HIDDEN_COUNT_V17_i, P as P_i, POS_AFFINITY as POS_AFFINITY_i, POS_COUNT as POS_COUNT_i, POS_MAX as POS_MAX_i, POS_NATURAL as POS_NATURAL_i, POS_WEIGHTS as POS_WEIGHTS_i, POS_WEIGHT_SUMS as POS_WEIGHT_SUMS_i } from '../model/attrs';
+import { A, ATTR_COUNT as ATTR_COUNT_i, ATTR_COUNT_V17 as ATTR_COUNT_V17_i, ATTR_GROUP_OF as ATTR_GROUP_OF_i, ATTR_KEYS, ATTR_MAX as ATTR_MAX_i, ATTR_MIN as ATTR_MIN_i, ATTR_PARENTS as ATTR_PARENTS_i, H as H_i, HIDDEN_COUNT as HIDDEN_COUNT_i, HIDDEN_COUNT_V17 as HIDDEN_COUNT_V17_i, P as P_i, POS_AFFINITY as POS_AFFINITY_i, POS_COUNT as POS_COUNT_i, POS_MAX as POS_MAX_i, POS_NATURAL as POS_NATURAL_i, POS_WEIGHTS as POS_WEIGHTS_i, POS_WEIGHT_SUMS as POS_WEIGHT_SUMS_i } from '../model/attrs';
 import type { Player, PlayerStats } from '../model/state';
 import { rollDev as rollDev_i } from './devProfile';
 import { generateHabits as generateHabits_i, profileOf as profileOf_i } from './habits';
@@ -81,19 +81,51 @@ const HEIGHT: readonly [number, number][] = [
 
 const LEFT_SIDED = new Set<number>([P.DL, P.WBL, P.ML, P.AML]);
 
+/** Adlı oyuncunun üretim ipuçları (`world/packPlayer.ts`): verilirse sapma küçülür, yan özellikler ve yaş profili işler. */
+export interface NamedShape {
+  /** Güçlü/zayıf yönlerin doğal uzantısı olan özellikler (yarım etki): iyi top kapan kayarak da iyi kapar. */
+  softPlus: readonly number[];
+  softMinus: readonly number[];
+  age: number;
+  /** Doğal oynadığı öteki mevkiler (paket kaydından): onların işine yarayan özellik mevki dışı sayılmaz. */
+  also: readonly number[];
+}
+
+const SHAPE_BODY: readonly boolean[] = ATTR_KEYS.map((k) => (BALANCE.world.namedShape.bodyAttrs as readonly string[]).includes(k));
+const SHAPE_MIND: readonly boolean[] = ATTR_KEYS.map((k) => (BALANCE.world.namedShape.mindAttrs as readonly string[]).includes(k));
+
+const SHAPE_BASIC: readonly boolean[] = ATTR_KEYS.map((k) => (BALANCE.world.namedShape.basicAttrs as readonly string[]).includes(k));
+
+const SHAPE_OFF: readonly boolean[] = ATTR_KEYS.map((k) => (BALANCE.world.namedShape.offRoleAttrs as readonly string[]).includes(k));
+
+/** Yaşın profile etkisi (10..200 ölçeği): yaşlı oyuncuda hız ve dayanıklılık iner, akıl ve tecrübe çıkar; gençte tersi. Genel güç değişmez. */
+function ageShift(attr: number, age: number, keeper: boolean): number {
+  const S = BALANCE.world.namedShape;
+  const old = clamp(age - S.oldFrom - (keeper ? S.keeperShift : 0), 0, S.oldSpan);
+  const young = clamp(S.youngTo - age, 0, S.youngSpan);
+  if (SHAPE_BODY[attr]) return young * S.youngBody - old * S.oldBody;
+  if (SHAPE_MIND[attr]) return old * S.oldMind - young * S.youngMind;
+  return 0;
+}
+
 /** Hedef CA'yı tutacak özellik dizisi üretir. */
 export function generateAttrs(
-  rng: Rng, pos: number, targetCa: number, plus: readonly number[] = [], minus: readonly number[] = [],
+  rng: Rng, pos: number, targetCa: number, plus: readonly number[] = [], minus: readonly number[] = [], named?: NamedShape,
 ): number[] {
   const W = BALANCE.world;
   const weights = POS_WEIGHTS[pos]!;
   const keeper = pos === P.GK;
   const attrs = new Array<number>(ATTR_COUNT);
   const noise = new Array<number>(ATTR_COUNT).fill(0);
+  const spread = named ? BALANCE.world.namedShape.noise : 1;
   const unrelated = (i: number): boolean => {
     const isKeeperAttr = ATTR_GROUP_OF[i] === 'goalkeeping';
     return keeper !== isKeeperAttr && (isKeeperAttr || ATTR_GROUP_OF[i] === 'technical') && weights[i] === 0;
   };
+  // Adlı saha oyuncusunun mevkisinde hiç işe yaramayan uzmanlık özelliği (kanatta top kapma, stoperde bitiricilik) bilinen yönü değilse düşüktür.
+  const offRole = (i: number): number =>
+    named && !keeper && SHAPE_OFF[i] && weights[i] === 0 && !plus.includes(i) && !named.softPlus.includes(i) && !named.also.some((q) => POS_WEIGHTS[q]![i]! > 0)
+      ? W.namedShape.offRole : 0;
   // Şema 17'nin 29 özelliği önceki sırayla ve aynı akıştan çekilir; yeniler (şema 18) çatallanmış akıştan, dayandıkları
   // özelliklerin ortalamasına yakın: bir yeni özellik eklemek öteki çekilişleri kaydırmaz.
   for (let i = 0; i < ATTR_COUNT_V17; i++) {
@@ -102,10 +134,36 @@ export function generateAttrs(
       // Saha oyuncusunun kaleci özellikleri ve kalecinin ilgisiz teknik özellikleri düşüktür.
       v = rng.range(10, 45);
     } else {
-      noise[i] = rng.normal(0, W.attrNoise);
-      v = targetCa + (weights[i]! / 10 - 0.45) * W.profileSpread + noise[i]!;
+      noise[i] = rng.normal(0, W.attrNoise) * spread;
+      v = targetCa + (weights[i]! / 10 - 0.45) * W.profileSpread + noise[i]! - offRole(i);
     }
     attrs[i] = v;
+  }
+  // Ayırt edici özellik rastgele sapmayla silinmez: güçlü yönde sapma hep yukarı, zayıf yönde hep aşağı sayılır.
+  const push = (from: number, to: number): void => {
+    const add = (list: readonly number[], sign: number, boost: number): void => {
+      for (const i of list) if (i >= from && i < to) attrs[i] = attrs[i]! - noise[i]! + sign * (Math.abs(noise[i]!) + boost);
+    };
+    add(plus, 1, named ? W.namedShape.boost : W.traitBoost);
+    add(minus, -1, named ? W.namedShape.boost : W.traitBoost);
+    if (!named) return;
+    const soft = W.namedShape.boost * W.namedShape.soft[from === 0 ? 0 : 1]!;
+    add(named.softPlus, 1, soft);
+    add(named.softMinus, -1, soft);
+    // Bilinen yön yaştan üstündür: hâlâ hızı ya da çalışkanlığıyla anılan yaşlı oyuncunun o özelliği yaş yüzünden inmez (tersi de öyle).
+    for (let i = from; i < to; i++) {
+      if (unrelated(i)) continue;
+      const shift = ageShift(i, named.age, keeper);
+      if ((shift < 0 && plus.includes(i)) || (shift > 0 && minus.includes(i))) continue;
+      attrs[i] = attrs[i]! + shift;
+    }
+  };
+  // Adlı oyuncuda yönler ve yaş önce dayanak özelliklere işler: yeni özellikler (şema 18) onlardan türediği için payını alır.
+  if (named) {
+    push(0, ATTR_COUNT_V17);
+    // Hız ile hızlanma aynı bacağın işidir: ayrı çekilen iki sapma onları birbirinden koparmaz.
+    const mean = (attrs[A.pace]! + attrs[A.acceleration]!) / 2;
+    for (const i of [A.pace, A.acceleration]) attrs[i] = attrs[i]! + (mean - attrs[i]!) * W.namedShape.pair;
   }
   const extra = rng.fork('ek-ozellik');
   for (let i = ATTR_COUNT_V17; i < ATTR_COUNT; i++) {
@@ -113,23 +171,35 @@ export function generateAttrs(
       attrs[i] = extra.range(10, 45);
       continue;
     }
-    noise[i] = extra.normal(0, W.attrNoise * W.childNoise);
+    noise[i] = extra.normal(0, W.attrNoise * W.childNoise) * spread;
     const parents = ATTR_PARENTS[i]!;
     let mean = 0;
     for (const j of parents) mean += attrs[j]!;
     mean /= parents.length;
-    const profile = targetCa + (weights[i]! / 10 - 0.45) * W.profileSpread;
+    const profile = targetCa + (weights[i]! / 10 - 0.45) * W.profileSpread - offRole(i);
     attrs[i] = mean * W.parentShare + profile * (1 - W.parentShare) + noise[i]!;
   }
-  // Ayırt edici özellik rastgele sapmayla silinmez: güçlü yönde sapma hep yukarı, zayıf yönde hep aşağı sayılır.
-  for (const i of plus) attrs[i] = attrs[i]! - noise[i]! + Math.abs(noise[i]!) + W.traitBoost;
-  for (const i of minus) attrs[i] = attrs[i]! - noise[i]! - Math.abs(noise[i]!) - W.traitBoost;
+  push(named ? ATTR_COUNT_V17 : 0, ATTR_COUNT);
+  if (named && !unrelated(A.slidingTackle)) attrs[A.slidingTackle] = attrs[A.slidingTackle]! + (attrs[A.tackling]! - attrs[A.slidingTackle]!) * W.namedShape.pair;
+  // Her düzeyin bir temeli vardır: bilinen zayıflığı değilse temel özellik genel güçten `basicGap`tan çok aşağıda kalmaz (fazlası yarıya iner);
+  // aşağıdaki hedefe oturtma da onu bu tabanın altına itmez.
+  const floor = targetCa - W.namedShape.basicGap;
+  const basic = (i: number): boolean => named !== undefined && !keeper && SHAPE_BASIC[i]! && !minus.includes(i);
+  if (named) for (let i = 0; i < ATTR_COUNT; i++) if (basic(i) && attrs[i]! < floor) attrs[i] = floor - (floor - attrs[i]!) * 0.5;
   // Ağırlıklı ortalamayı hedefe oturt: farkı ağırlıklı özelliklere ekle (birkaç tur; uçlarda kırpılır).
   for (let pass = 0; pass < 6; pass++) {
     for (let i = 0; i < ATTR_COUNT; i++) attrs[i] = clamp(Math.round(attrs[i]!), ATTR_MIN, ATTR_MAX);
     const diff = targetCa - positionRating(attrs, pos);
     if (diff > -0.5 && diff < 0.5) break;
-    for (let i = 0; i < ATTR_COUNT; i++) if (weights[i]! > 0) attrs[i] = attrs[i]! + diff;
+    for (let i = 0; i < ATTR_COUNT; i++) {
+      if (weights[i]! <= 0) continue;
+      // Adlı oyuncuda fazlalık bilinen güçlü yönden ilk turda yarım alınır, temelin altından hiç alınmaz.
+      if (named && diff < 0 && pass === 0 && plus.includes(i)) {
+        attrs[i] = attrs[i]! + diff * 0.5;
+        continue;
+      }
+      attrs[i] = diff < 0 && basic(i) ? Math.max(Math.min(attrs[i]!, floor), attrs[i]! + diff) : attrs[i]! + diff;
+    }
   }
   for (let i = 0; i < ATTR_COUNT; i++) attrs[i] = clamp(Math.round(attrs[i]!), ATTR_MIN, ATTR_MAX);
   return attrs;

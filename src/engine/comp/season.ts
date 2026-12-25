@@ -20,6 +20,7 @@ import type {
 } from '../model/state';
 import { retirementChance as retirementChance_i } from '../player/develop';
 import { createPlayer as createPlayer_i, emptyStats as emptyStats_i } from '../player/generate';
+import { lightShiftCa as lightShiftCa_i } from '../player/levelStep';
 import { bestPosition as bestPosition_i } from '../player/rating';
 import { carryBans as carryBans_i } from '../player/discipline';
 import { leagueClubs as leagueClubs_i, leagueStats as leagueStats_i } from '../player/stats';
@@ -80,6 +81,7 @@ const ownerInbox = ownerInbox_i;
 const P = P_i;
 const retirementChance = retirementChance_i;
 const createPlayer = createPlayer_i;
+const lightShiftCa = lightShiftCa_i;
 const emptyStats = emptyStats_i;
 const bestPosition = bestPosition_i;
 const carryBans = carryBans_i;
@@ -613,7 +615,7 @@ export function importPlayers(state: GameState): number {
     const age = rng.int(22, 29);
     // Dünyanın geri kalanından gelenlerin düzeyi kulübün itibarına da bağlıdır (itibar paketteki sıraya çekilir):
     // yalnız kadro düzeyine bağlı olsaydı seçkinler inceldikçe gelenler de zayıflar, erime kendini besler.
-    const level = world ? Math.max(clubLevel(state, club), W.caBase + club.rep * W.caPerRep) : clubLevel(state, club);
+    const level = world ? Math.max(clubLevel(state, club), W.caBase + club.rep * W.caPerRep + lightShiftCa(state, club)) : clubLevel(state, club);
     const ca = level + rng.normal(W.importCaShift, W.importCaSpread);
     const player = createPlayer(rng, {
       id: state.nextPlayerId++, ...pickName(rng, pack[origin]!), nation: origin, pos: IMPORT_POSITIONS[i % IMPORT_POSITIONS.length]!,

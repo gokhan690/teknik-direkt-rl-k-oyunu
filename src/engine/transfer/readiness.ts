@@ -200,7 +200,7 @@ export function replacementReadiness(state: GameState, club: Club, player: Playe
       if (p.clubId === club.id || p.loan !== null || p.pre !== null) continue;
       if (p.clubId !== null && !p.listed) continue;
       if (groupOf(p) !== group || ratingAt(p.attrs, p.pos, pos) < need) continue;
-      if (!hasForeignRoom(state, club, p) || !isInterested(state, p, club)) continue;
+      if (!hasForeignRoom(state, club, p) || !isInterested(state, p, club, true)) continue; // kişilik ortalama sayılır: kulüp bilmez, talep de sızdırmaz
       if (p.clubId === null) free++;
       else if (daysLeft > T.deadlineDays && askingPrice(state, p) <= budget) listed++;
       if (levelOnly && free + listed > 0) break;

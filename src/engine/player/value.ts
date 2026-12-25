@@ -9,7 +9,7 @@ import { clamp as clamp_i, exp as exp_i, ln as ln_i, pow as pow_i } from '../cor
 import { ageOn as ageOn_i, fromYmd as fromYmd_i, toYmd as toYmd_i, type Day } from '../core/gameDate';
 import { annualIncome as annualIncome_i } from '../finance/income';
 import type { GameState, Player, SeasonAvail } from '../model/state';
-import { packNation as packNation_i } from '../world/pack';
+import { packNation as packNation_i, packOf } from '../world/pack';
 import { GROUP_COUNT as GROUP_COUNT_i, GROUP_TARGET as GROUP_TARGET_i, groupOf as groupOf_i } from './groups';
 import { ILLNESS as ILLNESS_i } from './injury';
 import { SCOPE_LEAGUE as SCOPE_LEAGUE_i } from './stats';
@@ -77,6 +77,11 @@ export interface MarketContext {
   clubHeat?: readonly (readonly number[])[];
   /** V4.1: kulüp kimliğiyle lig/kulüp düzeyi çarpanı (`levelFactor`); verilmezse 1. */
   level?: readonly number[];
+  /**
+   * Gerçek değer turu: kulüp kimliği → kulübün liginin piyasa payı (ln; `clubShare`). Oyuncu kulüp, kulüp küme değiştirince pay yeni
+   * lige kademeli yaklaşır (`leagueShare`). Verilmezse (tekil testler, bu paydan önce başlamış kariyer) pay 1'dir.
+   */
+  leagueOf?: (club: number | string) => number | undefined;
   /** V8: bağlamın sezonu (biten sezon bağlamında o sezon); süre kaydının hangi sezonlara karşılık geldiğini belirler. Yoksa kayıtlardan çıkarılır. */
   season?: number;
   /** V8: kulüp kimliğiyle kulübün ligindeki ortalama gelirin düzeyi (`levelFactor`; yalnız ayrıştırma: lig / kulüp itibarı). */
@@ -197,11 +202,11 @@ function buildContext(state: GameState, season: number, only: number, onlyClub?:
       clubHeat[club.id] = clubHeatRow(state, club, heat);
       level[club.id] = clubLevelOf(state, club);
     }
-    return { played, total, heat, leagueDays, allDays, stints, clubHeat, level, season, scarcity: scarcityOf(state), injSeason: state.transfers.injSeason, caShift: caShiftTable(state) };
+    return { played, total, heat, leagueDays, allDays, stints, clubHeat, level, season, scarcity: scarcityOf(state), injSeason: state.transfers.injSeason, caShift: caShiftTable(state), leagueOf: leagueLookup(state) };
   }
   return {
     played, total, heat, leagueDays, allDays, stints, season,
-    clubHeat: clubHeats(state, heat), level: clubLevels(state), leagueLevel: leagueLevels(state), scarcity: scarcityOf(state), injSeason: state.transfers.injSeason, caShift: caShiftTable(state),
+    clubHeat: clubHeats(state, heat), level: clubLevels(state), leagueLevel: leagueLevels(state), scarcity: scarcityOf(state), injSeason: state.transfers.injSeason, caShift: caShiftTable(state), leagueOf: leagueLookup(state),
   };
 }
 
@@ -360,7 +365,7 @@ export function feedScopedHeat(state: GameState, clubId: number, group: number, 
   const push = (heat: number[], counts: number[], index: number) => {
     while (heat.length <= index) heat.push(1);
     while (counts.length <= index) counts.push(0);
-    heat[index] = clamp(heat[index]! * (1 + E.heatAlpha * (ratio - 1)), E.heatRange[0]!, E.heatRange[1]!);
+    heat[index] = clamp(heat[index]! + E.heatAlpha * (ratio - heat[index]!), E.heatRange[0]!, E.heatRange[1]!);
     counts[index] = counts[index]! + 1;
   };
   push((t.heatNat ??= []), (t.heatNatN ??= []), club.nation * G + group);
@@ -419,6 +424,112 @@ function scarcityOf(state: GameState): number[] | undefined {
 
 function clubLevelOf(state: GameState, club: GameState['clubs'][number]): number {
   return levelFactor(annualIncome(club.rep, packNation(state, club.nation).wealth));
+}
+
+const LM = VM.leagueMarket;
+
+/**
+ * Ligin piyasa payı (ln): aynı yaş, mevki ve güçteki oyuncunun piyasada o ligde gördüğü değerin formüle oranı. Binlerce gerçek
+ * değerden ülke ve kademe başına ölçülmüştür (`valueModel.leagueMarket`); ölçümü olmayan hafif ülkede `light`, öbürlerinde 1.
+ * `levelled`: güçler düzey adımından geçmiş (`player/levelStep.ts`); aynı oyuncu başka güçte olduğundan pay da onların tablosundan okunur.
+ */
+export function leagueMarketLn(code: string, tier: number, light: boolean, levelled = false): number {
+  const T = levelled ? LM.levelled : LM;
+  const row = (T.table as Record<string, readonly number[] | undefined>)[code];
+  return ln(row ? row[Math.min(row.length, Math.max(1, tier)) - 1]! : light ? T.light : 1);
+}
+
+/** Kariyerin güçleri düzey adımından geçmiş mi (`transfers.leagues` 2)? */
+function levelledWorld(state: GameState): boolean {
+  return state.transfers.leagues === 2;
+}
+
+/** Kulüp → lig piyasa payı (ln); pay yalnız `transfers.leagues` işaretli (bu sürümle başlamış) kariyerde uygulanır. */
+function leagueLookup(state: GameState): ((club: number | string) => number | undefined) | undefined {
+  if (state.transfers.leagues !== 1 && !levelledWorld(state)) return undefined;
+  const clubs = new Map<number, number>();
+  const named = new Map<string, number | undefined>();
+  return (id) => {
+    if (typeof id === 'string') {
+      if (!named.has(id)) named.set(id, namedLeague(state, id));
+      return named.get(id);
+    }
+    const c = state.clubs[id];
+    if (!c) return undefined;
+    let v = clubs.get(id);
+    if (v === undefined) clubs.set(id, (v = clubShare(state, c)));
+    return v;
+  };
+}
+
+/**
+ * Kulübün bugünkü lig payı (ln). Küme değiştiren kulübün oyuncularının değeri bir günde yeni kümenin düzeyine sıçramaz (payı alt
+ * kümede daha yüksek olan ülkede düşen kulübün oyuncuları bir günde pahalanırdı): pay, kulübün geçtiği kümelerden (`history`)
+ * transferdeki hızla (`leagueMarket.settle`) yeni kümeninkine yaklaşır. Küme değiştirmemiş kulüpte kümesinin payıdır.
+ */
+function clubShare(state: GameState, club: GameState['clubs'][number]): number {
+  const nation = packNation(state, club.nation);
+  const levelled = levelledWorld(state);
+  const at = (comp: number) => leagueMarketLn(nation.code, state.comps[comp]?.tier ?? 1, nation.leagues.length === 0, levelled);
+  let now: number | undefined;
+  for (const line of club.history) {
+    if (line.season >= state.season) break; // süren sezon aşağıda gün gün sayılır
+    const here = at(line.comp);
+    now = now === undefined ? here : settled(now, here, 365);
+  }
+  const home = at(club.comp);
+  return now === undefined ? home : settled(now, home, state.today - seasonStart(state.season));
+}
+
+/** Yüklü dünyanın dışındaki kulübün (kiralığın sahibi) lig payı: kulüp pakette adıyla aranır, bulunmazsa undefined. */
+function namedLeague(state: GameState, name: string): number | undefined {
+  for (const nation of packOf(state).nations) {
+    for (let i = 0; i < nation.leagues.length; i++) {
+      if (nation.leagues[i]!.teams?.some((t) => t.name === name)) return leagueMarketLn(nation.code, i + 1, false, levelledWorld(state));
+    }
+    if (nation.light?.teams.some((t) => t.name === name)) return leagueMarketLn(nation.code, 1, true, levelledWorld(state));
+  }
+  return undefined;
+}
+
+/**
+ * Oyuncunun taşıdığı lig piyasa payı: hiç kulüp değiştirmemiş oyuncuda kulübünün liginin payı. Transfer olan oyuncunun değeri bir
+ * günde yeni ligin düzeyine sıçramaz: eski payı, yeni kulüpte geçen süreyle (`leagueMarket.settle`, yıllık hız) yeni lige yaklaşır.
+ * Kiralık oyuncu sahibinin ligindedir. `club`: değerleme günündeki kulübü (serbest oyuncuda null: son payını korur). Kariyere serbest başlayan
+ * oyuncunun ligi yoktur (pay 1); ilk kulübünün ligine o da yavaş yaklaşır.
+ */
+function leagueShare(player: Player, club: number | null, today: Day, ctx: MarketContext): number {
+  const of = ctx.leagueOf;
+  if (of === undefined) return 1;
+  const at = (id: number | null): number | undefined => (id === null || id < 0 ? undefined : of(id));
+  const loan = player.loan;
+  const home = loan === null ? at(club) : loan.from >= 0 ? at(loan.from) : (loan.owner === null ? undefined : of(loan.owner)) ?? at(club);
+  let now: number | undefined;
+  let day = 0;
+  for (const d of player.deals) {
+    if (d.day > today || d.kind === 'loan' || d.kind === 'loanEnd') continue;
+    const from = at(d.from);
+    now = now === undefined ? (from ?? (d.kind === 'free' ? 0 : at(d.to))) : settled(now, from, d.day - day);
+    day = d.day;
+  }
+  const v = now === undefined ? home : settled(now, home, today - day);
+  return v === undefined ? 1 : exp(v);
+}
+
+function settled(now: number, target: number | undefined, days: number): number {
+  if (target === undefined || target === now) return now;
+  return target + (now - target) * exp((-LM.settle * Math.max(0, days)) / 365);
+}
+
+/**
+ * Oyuncunun kendi piyasa payı (`Player.worth`): kariyer başındaki gerçek değerinin formüle oranı. Kendiliğinden silinmez; oyuncu o
+ * günkü gücünün üstüne çıktıkça payı azalır (`worthFade` CA puanında biter): gelişen oyuncunun değerini artık gelişimi belirler.
+ */
+function ownShare(player: Player): number {
+  const w = player.worth;
+  if (!w) return 1;
+  const keep = clamp(1 - Math.max(0, player.ca - w[1]!) / VM.worthFade, 0, 1);
+  return keep <= 0 ? 1 : exp((w[0]! * keep) / 1000);
 }
 
 /** Tek kulüplü düzey bağlamı (dünya kurulurken: kulübün oyuncularının ilk değeri). */
@@ -988,6 +1099,9 @@ interface Factors {
   contract: number;
   injury: number;
   level: number;
+  /** Ligin piyasa payı ve oyuncunun kendi payı (`leagueShare`, `ownShare`). */
+  market: number;
+  own: number;
   intl: number;
   heat: number;
   scarcity: number;
@@ -996,7 +1110,7 @@ interface Factors {
 }
 
 const factorsOut: Factors = {
-  base: 0, potential: 1, age: 1, resale: 1, group: 1, form: 1, minutes: 1, contract: 1, injury: 1, level: 1, intl: 1, heat: 1, scarcity: 1, conf: 0, growth: 0,
+  base: 0, potential: 1, age: 1, resale: 1, group: 1, form: 1, minutes: 1, contract: 1, injury: 1, level: 1, market: 1, own: 1, intl: 1, heat: 1, scarcity: 1, conf: 0, growth: 0,
 };
 const trackScratch: Track = { share: null, allShare: null, perf: 0, conf: 0 };
 
@@ -1012,7 +1126,7 @@ function valueFactors(player: Player, today: Day, ctx: MarketContext, evidence =
   f.growth = growth;
   f.conf = track.conf;
   f.base = B.valueBase * exp(B.valueGrowth * (player.ca - anchorShift(ctx, player) - 100));
-  f.potential = growth > 0 ? exp(B.valueGrowth * growth) : 1;
+  f.potential = growth > 0 ? exp(B.valueGrowth * growth * (ctx.leagueOf ? LM.promise : 1)) : 1;
   const now = ageCurve(age, group);
   const later = ageCurve(age + VM.resaleYears, group);
   f.age = now;
@@ -1023,6 +1137,8 @@ function valueFactors(player: Player, today: Day, ctx: MarketContext, evidence =
   f.contract = player.contract ? contractFactor(player.contract.end - today) : 1;
   f.injury = injuryFactor(player, today, ctx.injSeason);
   f.level = level;
+  f.market = leagueShare(player, club, today, ctx);
+  f.own = ownShare(player);
   f.intl = intlFactor(player);
   f.heat = (club !== null ? ctx.clubHeat?.[club]?.[group] : undefined) ?? ctx.heat[group] ?? 1;
   f.scarcity = ctx.scarcity?.[group] ?? 1;
@@ -1043,12 +1159,37 @@ function saturate(raw: number): number {
 }
 
 function rawValue(f: Factors): number {
-  return f.base * f.potential * f.age * f.resale * f.group * f.form * f.minutes * f.contract * f.injury * f.level * f.intl * f.heat * f.scarcity;
+  return f.base * f.potential * f.age * f.resale * f.group * f.form * f.minutes * f.contract * f.injury * f.level * f.market * f.own * f.intl * f.heat * f.scarcity;
 }
 
 /** Piyasa tahmini. `ctx` verilmezse süre ve emsal nötr sayılır (kariyer başı, tekil testler). */
 export function marketValue(player: Player, today: Day, ctx: MarketContext = NEUTRAL): number {
   return saturate(rawValue(valueFactors(player, today, ctx)));
+}
+
+/** Nötr bağlam, ligin piyasa payı açık ve 1 (`plainValue`). */
+const PLAIN: MarketContext = { ...NEUTRAL, leagueOf: () => undefined };
+
+/**
+ * Formülün doyumdan önceki değeri, sözleşme ve süre nötrken (yalnız oyuncunun kendisi: güç, yaş, mevki). Güç–değer denetimi içindir
+ * (`datapack/localCalibration.ts`): `market` oyuncunun kulübünün düzeyi × liginin piyasa payıdır.
+ */
+export function plainValue(player: Player, today: Day, market: number): number {
+  const f = valueFactors(player, today, PLAIN);
+  return f.base * f.potential * f.age * f.resale * f.group * f.intl * market;
+}
+
+/** Doyumun tersi: ekranda `value` görünmesi için gereken ham değer (derinliğin %98'inden sonrası aynı sayılır). */
+export function rawOf(value: number): number {
+  const depth = marketDepth();
+  return -depth * ln(1 - Math.min(value, depth * 0.98) / depth);
+}
+
+/** Oyuncunun kendi piyasa payını yazar: bugünkü bağlamda piyasa tahmini tam `value` olur (yuvarlama payı içinde). */
+export function setWorth(player: Player, value: number, today: Day, ctx: MarketContext): void {
+  player.worth = undefined;
+  const raw = rawValue(valueFactors(player, today, ctx));
+  player.worth = [Math.round(1000 * ln(Math.max(1, rawOf(value)) / Math.max(1e-6, raw))), player.ca];
 }
 
 /** Süre kaydının güveni 0..1 (`dakikaGuveni`): kaç sezonun kaydı var, ne kadar yeni, dakika mı yalnız maç mı. */
@@ -1075,8 +1216,8 @@ export function perceivedGrowthOf(player: Player, today: Day, ctx: MarketContext
 export function valueParts(player: Player, today: Day, ctx: MarketContext = NEUTRAL): { value: number; parts: number[] } {
   const f = valueFactors(player, today, ctx);
   const value = saturate(rawValue(f));
-  const dev = f.base * f.potential * f.age * f.resale * f.group;
-  const parts = [dev, f.form, f.minutes, f.contract, f.injury, f.level, f.intl].map((x) => Math.round(1000 * ln(Math.max(1e-9, x))));
+  const dev = f.base * f.potential * f.age * f.resale * f.group * f.own;
+  const parts = [dev, f.form, f.minutes, f.contract, f.injury, f.level * f.market, f.intl].map((x) => Math.round(1000 * ln(Math.max(1e-9, x))));
   let sum = 0;
   for (const x of parts) sum += x;
   parts.push(Math.round(1000 * ln(value)) - sum);
@@ -1085,7 +1226,7 @@ export function valueParts(player: Player, today: Day, ctx: MarketContext = NEUT
 
 /** Ayrıntılı ayrıştırmanın bileşen adları (sıra sabit). */
 export const BREAKDOWN_KEYS = [
-  'base', 'age', 'resale', 'potential', 'group', 'minutes', 'form', 'league', 'club', 'contract', 'injury', 'scarcity', 'demand', 'reputation', 'saturation',
+  'base', 'age', 'resale', 'potential', 'group', 'minutes', 'form', 'league', 'club', 'contract', 'injury', 'scarcity', 'demand', 'reputation', 'own', 'saturation',
 ] as const;
 export type BreakdownKey = (typeof BREAKDOWN_KEYS)[number];
 
@@ -1104,7 +1245,7 @@ export interface ValueBreakdown {
 /**
  * Bileşenlere ayrıştırma (açıklama ve denetim): taban (CA → değer), yaş eğrisi (mevkiye özel), yeniden satış ufku, algılanan
  * potansiyel, mevki sabiti, süre (güvenle), form/performans, lig, kulüp itibarı, sözleşme, sakatlık/süreklilik, mevki kıtlığı,
- * talep (emsal), oyuncu itibarı (milli), doyum. `ctx.leagueLevel` yoksa tüm düzey `league` satırındadır.
+ * talep (emsal), oyuncu itibarı (milli), oyuncunun kendi piyasa payı, doyum. `ctx.leagueLevel` yoksa tüm düzey `league` satırındadır.
  */
 export function valueBreakdown(player: Player, today: Day, ctx: MarketContext = NEUTRAL, evidence = 1): ValueBreakdown {
   const f = { ...valueFactors(player, today, ctx, evidence) };
@@ -1113,7 +1254,7 @@ export function valueBreakdown(player: Player, today: Day, ctx: MarketContext = 
   const leagueLevel = club !== null ? ctx.leagueLevel?.[club] : undefined;
   const league = leagueLevel === undefined ? f.level : leagueLevel;
   const l = (x: number) => Math.round(1000 * ln(Math.max(1e-9, x)));
-  const pre = [f.base, f.age, f.resale, f.potential, f.group, f.minutes, f.form, league, f.level / league, f.contract, f.injury, f.scarcity, f.heat, f.intl].map(l);
+  const pre = [f.base, f.age, f.resale, f.potential, f.group, f.minutes, f.form, league * f.market, f.level / league, f.contract, f.injury, f.scarcity, f.heat, f.intl, f.own].map(l);
   let sum = 0;
   for (const x of pre) sum += x;
   const ln1000 = [...pre, Math.round(1000 * ln(value)) - sum];
@@ -1239,7 +1380,7 @@ function markParts(state: GameState, player: Player, log: readonly number[], day
   const level = club !== null && club >= 0 ? ctx.level?.[club] ?? 1 : 1;
   parts[at('form')] = part1000(formFactor(fresh, track, level));
   parts[at('minutes')] = part1000(minutesFactor(track, age));
-  parts[at('level')] = part1000(level);
+  parts[at('level')] = part1000(level * leagueShare(player, club !== null && club >= 0 ? club : null, day, ctx));
   parts[at('market')] = part1000(markHeat(state, club, groupOf(player)) * (ctx.scarcity?.[groupOf(player)] ?? 1)) + saturationPart(value);
   let others = 0;
   for (const x of parts) others += x;

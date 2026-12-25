@@ -1,4 +1,4 @@
-import { createContext, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DealTerms, SellOnRow } from '../../engine';
 import { formatMoney } from '../i18n/format';
@@ -53,7 +53,7 @@ interface DealFormProps {
    * Gönder düğmesinin üstünde, o anki şartlarla çizilen ek blok (ör. transfer masası). Blok, paket gönderilemiyorsa
    * nedenini (çevrilmiş metin) `setBlocked` ile bildirir; düğme o zaman kapalıdır ve neden altında yazar.
    */
-  footer?: (terms: DealTerms, setBlocked: (reason: string | null) => void) => ReactNode;
+  footer?: (terms: DealTerms, setBlocked: (reason: string | null, checked: DealTerms) => void) => ReactNode;
 }
 
 const MONTHS = [6, 12, 24] as const;
@@ -100,8 +100,11 @@ function SellOnHint({ rows, share, value, selling }: { rows: readonly SellOnRow[
 export function DealForm({ kind, initial, value, hint, facts, wage, theirs = false, sellOnCost, submitLabel, onSubmit, stop, footer }: DealFormProps) {
   const { t } = useTranslation();
   const [terms, setTerms] = useState<DealTerms>(initial);
-  const [refusal, setBlocked] = useState<string | null>(null);
-  const blocked = stop ?? refusal;
+  const [verdict, setVerdict] = useState<{ reason: string | null; terms: DealTerms } | null>(null);
+  const setBlocked = useCallback((reason: string | null, checked: DealTerms) => setVerdict({ reason, terms: checked }), []);
+  const blocked = stop ?? verdict?.reason ?? null;
+  // Masa ekrandaki şartları henüz denetlemediyse (açılış ya da son değişiklik) düğme kapalı bekler: önceki şartların sonucuyla açılmaz.
+  const checking = footer !== undefined && stop === undefined && verdict?.terms !== terms;
   const [summary, setSummary] = useState<DealSummary | null>(null);
   const [extras, setExtras] = useState(initial.later > 0 || initial.sellOn > 0 || initial.bonus > 0);
   const step = niceStep(Math.max(value, initial.fee));
@@ -215,7 +218,7 @@ export function DealForm({ kind, initial, value, hint, facts, wage, theirs = fal
             {blocked}
           </p>
         )}
-        <Button variant="primary" block className="h-12" onClick={() => onSubmit(terms)} disabled={blocked !== null} data-testid="offer-submit">
+        <Button variant="primary" block className="h-12" onClick={() => onSubmit(terms)} disabled={blocked !== null || checking} aria-busy={checking} data-testid="offer-submit">
           {submitLabel}
         </Button>
       </div>

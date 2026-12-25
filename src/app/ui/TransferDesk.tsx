@@ -75,7 +75,7 @@ function calendarLines(t: ReturnType<typeof useTranslation>['t'], rows: DeskPaym
  * takvimi, kalan bütçe ve maliyet. Paket değiştikçe (kısa gecikmeyle) Worker'a `desk` sorgusu atılır; yeni yanıt
  * gelene kadar önceki görünüm kalır. Satıcının gizli kabul sınırı görünümde yoktur.
  */
-export function TransferDesk({ player, terms, offer, onBlocked }: { player: number; terms: DealTerms; offer?: number; onBlocked?: (reason: string | null) => void }) {
+export function TransferDesk({ player, terms, offer, onBlocked }: { player: number; terms: DealTerms; offer?: number; onBlocked?: (reason: string | null, checked: DealTerms) => void }) {
   const { t } = useTranslation();
   const shownTerms = useDebounced(terms, DEBOUNCE_MS);
   const data = useQuery('desk', offer !== undefined ? { player, terms: shownTerms, offer } : { player, terms: shownTerms });
@@ -88,9 +88,11 @@ export function TransferDesk({ player, terms, offer, onBlocked }: { player: numb
   const blocked = desk?.blocked ?? null;
   const notForSale = desk?.notForSale ?? null;
   const blockedText = blocked === null ? null : blocked === 'notForSale' && notForSale ? t(`player.notForSale.${notForSale}`) : t(`error.reason.${blocked}`);
+  // Sonuç, hesaplandığı şartlarla birlikte gider: form yeni şartların sonucu gelene kadar düğmeyi açmaz.
+  const settled = data !== undefined;
   useEffect(() => {
-    onBlocked?.(blockedText);
-  }, [blockedText, onBlocked]);
+    if (settled) onBlocked?.(blockedText, shownTerms);
+  }, [settled, blockedText, shownTerms, onBlocked]);
   // Kulübün talebi ve kalan bütçe formun üstünde de durur; aynı sorgudan gelir.
   const report = useContext(DealSummaryContext);
   const ask = desk?.ask;

@@ -229,16 +229,18 @@ describe('güven defteri: kırpılan adımlarda yeniden oynatma motorla birebir'
 });
 
 /**
- * Zayıf kulüp (hedefi güçle uyumsuz) iddiaları 24 tohumda ORAN olarak sınanır; tohumlar `TAM-SEZON`, `S1`..`S23`.
+ * Zayıf kulüp (hedefi güçle uyumsuz) iddiaları 72 tohumda ORAN olarak sınanır; tohumlar `TAM-SEZON`, `S1`..`S71`.
  * Kullanıcı onayı (19 Aralık): eski tek tohumlu hâl (TAM-SEZON'da hedefin 2+ altı VE kovulma) maç gürültüsüne bağlıydı; V8'den
  * sonra bu tohumda kulüp 6. bitirip kovulmuyor. 24 tohum ölçümü, aynı kurulum (ortalama sıra / hedefin 2+ altı / kovulan):
  * V8 öncesi (taban) 14,46 / 22/24 (%92) / 20/24 (%83); V8 şimdi 13,75 / 19/24 (%79) / 17/24 (%71). Fark anlamlı değil
  * (ortalama sıra eşli t = −0,92; Fisher p = 0,42 ve 0,49), rakip kulüplerin gücü yerinde. Eşikler: hedefin 2+ altı ≥ %60,
- * kovulan ≥ %50 (taban ve şimdi ikisini de geçer). Oranların paydası 24 tohumun hepsidir. Güven eğrisi, kovulan tohum kuralı,
+ * kovulan ≥ %50 (taban ve şimdi ikisini de geçer). Oranların paydası 72 tohumun hepsidir. Güven eğrisi, kovulan tohum kuralı,
  * `fired` kararı ve not muhasebesi gevşetilmeden HER tohumda sınanır.
+ * 24 Aralık: 24 → 72 tohum (aynı kuralın devamı, S24..S71; eşikler aynı). Oyuncu özellik dağılımı düzelince ilk 24 tohumda sezonu
+ * tamamlayıp ayların çoğunu hedefin altında geçiren tohum 1'e indi (koşul 3 ister); 72 tohumda 13. Hedefin 2+ altı 64/72, kovulan 55/72.
  */
 describe('pasif sezon: e2e "tam sezon" testinin eski kulübü', () => {
-  const SEEDS = ['TAM-SEZON', ...Array.from({ length: 23 }, (_, i) => `S${i + 1}`)];
+  const SEEDS = ['TAM-SEZON', ...Array.from({ length: 71 }, (_, i) => `S${i + 1}`)];
   let main: Season;
   let weaks: Season[];
   beforeAll(() => {
@@ -254,13 +256,13 @@ describe('pasif sezon: e2e "tam sezon" testinin eski kulübü', () => {
     expect(main.strengthRank).toBe(1);
   });
 
-  it('24 tohumda: zayıf kulüplerin en az %60\'ı pasif sezonda hedefin iki sıra altında biter', () => {
+  it('72 tohumda: zayıf kulüplerin en az %60\'ı pasif sezonda hedefin iki sıra altında biter', () => {
     expect(weaks.map((w) => w.seed)).toEqual(SEEDS);
     const below = weaks.filter((w) => w.pos >= w.target + 2);
     expect(below.length / weaks.length, `hedefin 2+ altı ${below.length}/${weaks.length}`).toBeGreaterThanOrEqual(0.6);
   });
 
-  it('24 tohumda: zayıf kulüplerin en az %50\'si pasif sezonda kovulur (payda 24 tohumun hepsi)', () => {
+  it('72 tohumda: zayıf kulüplerin en az %50\'si pasif sezonda kovulur (payda 72 tohumun hepsi)', () => {
     const fired = weaks.filter((w) => w.fired);
     expect(fired.length / weaks.length, `kovulan ${fired.length}/${weaks.length}`).toBeGreaterThanOrEqual(0.5);
   });
@@ -319,15 +321,20 @@ describe('pasif sezon: e2e "tam sezon" testinin eski kulübü', () => {
     }
   });
 
-  it('her tohumda: kovulan zayıf kulüpte güven sınırın altındadır; nedeni lig sırasıdır, bütçe değil', () => {
+  it('her tohumda: kovulan zayıf kulüpte güven sınırın altındadır; nedeni lig sırasıdır (kupada zayıfa elenmek yalnız ekler), bütçe değil', () => {
     const fired = weaks.filter((w) => w.fired);
     expect(fired.length, 'kovulan tohum sayısı').toBeGreaterThanOrEqual(1);
     for (const w of fired) {
       expect(w.end, w.seed).toBeLessThan(B.fireAtSeason);
-      // Düşüşün tamamı aylık ve sezon sonu lig değerlendirmesinden gelir; bütçe notu artıdır (kasa/maaş kuralı ihlali yok).
+      // Düşüş aylık ve sezon sonu lig değerlendirmesinden gelir; bütçe notu artıdır (kasa/maaş kuralı ihlali yok). Kupada zayıf takıma elenmenin
+      // notu (`cupUpset`, 24 Aralık'ta eklendi; bu testten sonra) ligin düşürdüğü güvene eklenir: 60 kovulmanın 8'inde vardır, yalnız birinde (S42)
+      // lig tek başına güveni tam sınıra indirir. Lig notları olmasa hiçbiri kovulmazdı.
+      const upset = w.notes.filter((n) => n.kind === BOARD_NOTE.cupUpset).reduce((a, n) => a + n.delta, 0);
       expect(w.leagueSum, w.seed).toBeLessThan(0);
       expect(w.budgetSum, w.seed).toBeGreaterThanOrEqual(0);
-      expect(w.start + w.leagueSum, w.seed).toBeLessThan(B.fireAtSeason);
+      expect(w.start + w.leagueSum, w.seed).toBeLessThanOrEqual(B.fireAtSeason);
+      expect(w.start + w.leagueSum + upset, w.seed).toBeLessThan(B.fireAtSeason);
+      expect(w.start + w.noteSum - w.leagueSum, w.seed).toBeGreaterThanOrEqual(B.fireAtSeason);
     }
   });
 

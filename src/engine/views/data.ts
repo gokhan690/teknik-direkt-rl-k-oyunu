@@ -136,14 +136,19 @@ function pressOf(pack: DataPack, entry: PackSquadPlayer, verified: ReadonlySet<s
   return ref ? { ...ref, fields: PACK_FACTS.filter((f) => fields.includes(f)) } : null;
 }
 
-function bioOf(pack: DataPack, entry: PackSquadPlayer, startYear: number): PlayerBioView | null {
+function bioOf(pack: DataPack, entry: PackSquadPlayer, startYear: number, nation: string): PlayerBioView | null {
   if (entry.no === undefined && entry.since === undefined && entry.nat2 === undefined && entry.car === undefined && entry.intl === undefined) return null;
   const ref = bioSource(pack, entry);
   if (!ref) return null;
   return {
     ...ref, no: entry.no ?? null, since: entry.since ?? null, sinceEst: packJoin(entry, startYear).est,
-    nat2: entry.nat2 === undefined ? null : (pack.nations.find((n) => n.code === entry.nat2)?.name ?? entry.nat2),
-    career: (entry.car ?? []).map((c) => ({ from: c.y, to: c.to ?? null, club: c.c === undefined ? null : displayClubText(c.c), apps: c.a ?? null, goals: c.g ?? null, loan: c.l === 1 })),
+    // Eski kariyerde oyuncu hâlâ öteki ülkesinin adına kayıtlı olabilir: aynı uyruk iki kez yazılmaz.
+    nat2: entry.nat2 === undefined || entry.nat2 === nation ? null : (pack.nations.find((n) => n.code === entry.nat2)?.name ?? entry.nat2),
+    // Kariyerin ilk sezonunda başlayan satırın maç ve gol sayısı verilmez: o sezonu oyuncu burada oynar, paketteki sayı da çekildiği günde kalmıştır.
+    career: (entry.car ?? []).map((c) => ({
+      from: c.y, to: c.to ?? null, club: c.c === undefined ? null : displayClubText(c.c),
+      apps: c.y >= startYear ? null : c.a ?? null, goals: c.y >= startYear ? null : c.g ?? null, loan: c.l === 1,
+    })),
     intl: entry.intl ? { caps: entry.intl.a, goals: entry.intl.g, youth: entry.intl.y ?? null } : null,
   };
 }
@@ -203,7 +208,7 @@ export function playerDataView(p: Player, state?: GameState): PlayerDataView | n
   const pressed = new Set<string>(press?.fields ?? []);
   return {
     key: p.data.key, sid: p.data.sid ?? null, terms: termsOf(p, state), verified, estimated: PACK_FACTS.filter((f) => !seen.has(f) && !pressed.has(f)),
-    deal: p.data.deal ? { ...p.data.deal } : null, press, cited: citedOf(entry), bio: entry && pack && state ? bioOf(pack, entry, toYmd(state.meta.startDay).year) : null,
+    deal: p.data.deal ? { ...p.data.deal } : null, press, cited: citedOf(entry), bio: entry && pack && state ? bioOf(pack, entry, toYmd(state.meta.startDay).year, state.nations[p.nation]?.code ?? '') : null,
     birthdayEstimated: p.data.bdEst, measured: [...p.data.measured], packOvr: entry?.ovr ?? null,
     dealWage: p.data.deal?.wage != null && p.contract
       ? {

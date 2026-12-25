@@ -82,7 +82,7 @@ describe('kaynak adreslerinin nötr kimliği (K1)', () => {
 
   it('parmak izi 64 haneli küçük harfli onaltılıktır; bozuk parmak izi reddedilir', () => {
     const withFp = sources(DEFAULT_PACK).filter((s) => s.fp !== undefined);
-    expect(withFp).toHaveLength(15);
+    expect(withFp).toHaveLength(36); // 15 kadro ve sözleşme kaynağı + 20 borç kaynağı + lig yönetiminin oyuncu sayfaları
     for (const s of withFp) expect(s.fp, s.id).toMatch(/^[0-9a-f]{64}$/);
     const bad = clone();
     const i = bad.sources!.findIndex((s) => s.fp !== undefined);

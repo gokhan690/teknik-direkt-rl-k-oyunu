@@ -251,13 +251,22 @@ describe('sahadaki beş sinyal motor içinde tepki doğurur; sinyal yokken (pas 
     expect(firstFlavour(present)).toBe(2);
     expect(present.teams[0]!.tactic.defLine).toBeLessThanOrEqual(line);
 
-    const absent = reactive('m3b-xg', 2, [true, true], 1);
-    decide(absent, (ms) => {
-      ms.teams[1]!.stats.shots += 25;
-      ms.teams[1]!.stats.onTarget += 8;
-      ms.teams[1]!.stats.xg += 1.2;
-    }, 500);
-    expect(firedAny(absent)).toBe(0);
+    // Maçın kendisi 10. dakikaya kadar başka bir tepki doğurabilir (24 Aralık: bu tohumda orta bölge). İddia şutların etkisidir:
+    // aynı maç şutlar şişirilmeden de oynanır, iki kolun tepkileri birebir aynıdır. Eski tohum + 24 yazılı tohum (seçme yok).
+    let quiet = 0;
+    for (const seed of ['m3b-xg', ...Array.from({ length: 24 }, (_, i) => `m3b-xg-${i + 1}`)]) {
+      const absent = reactive(seed, 2, [true, true], 1);
+      decide(absent, (ms) => {
+        ms.teams[1]!.stats.shots += 25;
+        ms.teams[1]!.stats.onTarget += 8;
+        ms.teams[1]!.stats.xg += 1.2;
+      }, 500);
+      const control = reactive(seed, 2, [true, true], 1);
+      decide(control, () => {});
+      for (let k = 0; k < REACT_COUNT; k++) expect(fired(absent, k), `${seed}: tepki ${k}`).toBe(fired(control, k));
+      if (firedAny(absent) === 0) quiet++;
+    }
+    expect(quiet).toBeGreaterThanOrEqual(12);
   });
 
   it('motor sayaçları sahadaki olaylardan dolar: orta, büyük pozisyon, orta bölgedeki eylem ve kendi presimizin kazandırdığı top', () => {

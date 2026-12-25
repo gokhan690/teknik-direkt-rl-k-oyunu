@@ -293,16 +293,20 @@ function recallLoans(state: GameState, club: Club, plan: SquadPlan, squad: reado
 /**
  * Planın tuttuğu (ilk 11, rotasyon `renewAge` yaşın altında; gelecek vaat eden) oyuncunun bu sezon biten sözleşmesi
  * baharda yenilenir; ücret maaş bütçesine sığmalıdır. Fazlalık yenilenmez (sezon sonundaki genel kural ayrıca işler).
+ * İlk 11 oyuncusu sözleşmesinin son yılına bırakılmaz: bitişe `renewAhead` sezon daha varken de aynı kararla yenilenir,
+ * yeter ki yeni sözleşme eskisini uzatsın ve ücreti düşürmesin (süren iyi sözleşmesini oyuncu daha azına bırakmaz).
  */
 function planRenewals(state: GameState, club: Club, plan: SquadPlan, squad: readonly Player[]): void {
   const end = fromYmd(state.season + 1, 6, 30);
+  const ahead = fromYmd(state.season + 1 + SP.renewAhead, 6, 30);
   let level: number | undefined;
   for (const p of squad) {
     // Ayrılmak isteyen oyuncu da (`transfer/outgrow.ts`) atlanmaz: karar sezon sonu yenilemesiyle aynı `aiRenewal`
     // içindedir (oyuncunun tarafı orada ret verir); atlanırsa yenilenebilecek yıldız sözleşme çarpanıyla ezilmiş girer.
     if (!p.contract || p.loan !== null || p.pre !== null || isPlanned(state, p.id)) continue;
-    if (p.contract.end > end) continue;
     const role = plan.roles.get(p.id);
+    const early = p.contract.end > end;
+    if (early && (p.contract.end > ahead || role !== ROLE.first)) continue;
     const age = ageOn(p.birth, state.today);
     const keep = role === ROLE.prospect || ((role === ROLE.first || role === ROLE.rotation) && age < SP.renewAge);
     if (!keep || p.contract.option > 0) continue;
@@ -311,7 +315,10 @@ function planRenewals(state: GameState, club: Club, plan: SquadPlan, squad: read
     // V4.1 / P1c: sezon sonu yenilemesiyle aynı karar (oyuncunun tarafı, veteran ücreti; ücret bütçeye sığmalı).
     level ??= levelOf(squad);
     const decision = aiRenewal(state, club, p, { wanted: true, years, budgetAlways: true, level, allowOption: false });
-    if (decision.terms) signRenewal(state, p, club, decision.terms, false);
+    if (!decision.terms) continue;
+    // Bu sezonun baharında imzalanan sözleşme `years` + 1. haziranda biter (`signRenewal`): bir yıllık teklif süreyi uzatmaz.
+    if (early && (years <= SP.renewAhead || decision.terms.wage < p.contract.wage)) continue;
+    signRenewal(state, p, club, decision.terms, false);
   }
 }
 

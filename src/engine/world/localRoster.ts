@@ -10,7 +10,8 @@
  *   oyuncu kulübünden ayrılmıştır (dünyaya girmez, `null` ile aynı); 1 Temmuz'dan sonra geldiyse (`move`, tam tarihli `since`)
  *   eski kulübünde ya da serbest değil, paketteki kulübünde başlar. 1 Temmuz kipinde (tablo yok) bu kurallar uygulanmaz.
  * Sıra: oyuncular paket kimliğine göre sıralı işlenir (paket sırasından bağımsız, deterministik). Başlangıçta kiralıkta olan
- * oyuncu (paket kaydına göre ayrılmış olan dışında) ve çözülemeyen kulüp başvurusu atlanır (sayılır).
+ * oyuncu (paket kaydına göre ayrılmış olan dışında) ve çözülemeyen kulüp başvurusu atlanır (sayılır). Tablonun günü biliniyorsa
+ * (`LocalCalibration.asOf`) kiralık oyuncuda da tablo geçerlidir; kiralık kaydı ayrıca bağlanır (`startRoster.ts startLoanOf`).
  */
 
 import type { Day } from '../core/gameDate';
@@ -35,13 +36,16 @@ export function applyLocalSquads(
 
   // Kulüp başvurusu → kadro anahtarı (`ülke|kulüp`); hem özetli (`k…`) hem düz biçim kabul edilir.
   const byRef = new Map<string, string>();
+  const names = new Map<string, string>();
   /** Paketteki kulübü (kaynağın okunduğu gün): satırı olmayan oyuncunun güncel kulübü. */
   const packClub = new Map<PackSquadPlayer, string>();
   for (const team of packSquadTeams(base.nations)) {
     const key = `${team.nation.code}|${team.name}`;
     for (const e of team.players) packClub.set(e, key);
-    byRef.set(key, key);
-    byRef.set(clubKey(team.nation.code, team.name), key);
+    for (const ref of [key, clubKey(team.nation.code, team.name)]) {
+      byRef.set(ref, key);
+      names.set(ref, team.name);
+    }
   }
 
   interface Where {
@@ -77,7 +81,7 @@ export function applyLocalSquads(
     const gone = w.byPack && w.entry.left !== undefined;
     const target = w.byPack ? (gone ? null : packClub.get(w.entry) ?? null) : table.get(w.hk) ?? null;
     if (w.byPack && !gone && w.squad === target) continue; // paketteki kulübünde
-    if (!gone && startLoanActive(w.entry.loan, roster.asOf, startDay)) {
+    if (!gone && cal.asOf === null && startLoanActive(w.entry.loan, roster.asOf, startDay)) {
       result.skipped++;
       continue;
     }
@@ -103,6 +107,11 @@ export function applyLocalSquads(
       result.moved++;
     }
     if (w.free) roster.free = roster.free.filter((f) => f.entry !== w.entry);
+  }
+  if (cal.asOf !== null) {
+    const home = new Set<PackSquadPlayer>();
+    for (const [club, list] of roster.squads) for (const e of list) if (packClub.get(e) === club) home.add(e);
+    roster.current = { asOf: cal.asOf, home, clubs: names };
   }
   return result;
 }
