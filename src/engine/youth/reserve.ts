@@ -19,6 +19,7 @@ import { deriveRng, type Rng } from '../core/rng';
 import { EngineError } from '../model/errors';
 import type { Club, GameState, Player } from '../model/state';
 import { pushDeal } from '../player/deals';
+import { PROGRAM, programOf, weekFocus } from '../player/weekPlan';
 import { developPlayer, retirementChance } from '../player/develop';
 import { emptyStats } from '../player/generate';
 import { coachFactor } from '../staff/staff';
@@ -136,8 +137,10 @@ export function developReserve(state: GameState, rng: Rng): void {
   const plan = { rate: 1, team: 0, own: 0 };
   for (const club of state.clubs) {
     plan.rate = coachFactor(club);
+    const week = programOf(state, club) === PROGRAM.basic ? null : club.regime.done;
     plan.team = club.regime.focus;
     for (const p of club.reserve) {
+      if (week) plan.team = weekFocus(week, p.id, Math.floor(state.today / 7));
       if (ageOn(p.birth, state.today) > YOUNG_RESERVE) continue;
       plan.own = p.focus;
       developPlayer(rng, p, state.today, club.training, plan);

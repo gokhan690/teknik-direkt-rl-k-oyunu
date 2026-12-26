@@ -46,16 +46,20 @@ export {
   deserializeGame,
   digestChunk,
   encodeSaveFile,
+  envelopeTexts,
   migrateEnvelope,
   MIGRATIONS,
   MIN_SUPPORTED_VERSION,
+  parseChunk,
   SAVE_FORMAT,
+  saveTexts,
   SCHEMA_VERSION,
   serializeGame,
   type Migration,
   type SaveChunks,
   type SaveEnvelope,
   type SaveSummary,
+  type SaveTexts,
 } from './save/save';
 export { advance, MAX_ADVANCE_DAYS, type AdvanceOptions, type AdvanceResult, type StopReason } from './sim/advance';
 export { markInboxRead } from './sim/inbox';
@@ -76,10 +80,12 @@ export {
 export {
   acknowledgeSeasonEnd, autoPickUserLineup, chooseRotation, finishUserMatch, setUserFormation, setUserTactic, startUserMatch, stepUserMatch,
   loadPreset, savePreset, userMatchTactic, userSubstitute,
+  setUserSecond, swapUserSecond, userMatchSecond,
   clearUserOneOff, fixUserPlan, setUserLock, setUserMirror, setUserPlan, setUserVariant, undoUserTactic, userMatchCover, userMatchPlan, userMatchShape,
 } from './sim/userMatch';
 export type { TacticProblem } from './tactics/tactic';
 export type { ContractAnswer } from './transfer/contract';
+export { recallLoan } from './youth/recall';
 export { setEuroList } from './comp/cup';
 export { setLeagueList } from './comp/lists';
 export {
@@ -105,7 +111,7 @@ export type { ScoutingView, TrainingView, YouthRow, YouthView } from './views/st
 export type { CupRef, CupRoundView, CupRowView, CupTag, CupTieView, CupView, EuroListRow, EuroListView, NationRankRow } from './views/cup';
 export type { RegListRow, RegListView } from './views/regList';
 export type { CupRuleKey, CupRuleRow, CupRulesView } from './views/cupRules';
-export { TEAM_FOCUS_COUNT, setPlayerFocus, setPlayerHabit, setPlayerRetrain, setTraining } from './player/training';
+export { TEAM_FOCUS_COUNT, setPlayerFocus, setPlayerHabit, setPlayerRetrain, setProgram, setProgramDay, setProgramPreset, setTraining } from './player/training';
 export { cancelScouting, startScouting } from './scout/scouting';
 export { promoteUserYouth, releaseUserYouth } from './youth/u19';
 export { demoteUserToReserve, promoteUserReserve, releaseUserReserve } from './youth/reserve';

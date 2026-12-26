@@ -13,6 +13,7 @@ import { deriveRng as deriveRng_i, type Rng } from '../core/rng';
 import { P as P_i } from '../model/attrs';
 import { EngineError as EngineError_i } from '../model/errors';
 import type { Club, Competition, GameState, Player } from '../model/state';
+import { PROGRAM, programOf, weekFocus } from '../player/weekPlan';
 import { developPlayer as developPlayer_i } from '../player/develop';
 import { coachFactor as coachFactor_i } from '../staff/staff';
 import { createPlayer as createPlayer_i, emptyStats as emptyStats_i } from '../player/generate';
@@ -248,8 +249,10 @@ export function developU19(state: GameState, rng: Rng): void {
     // Takımın teknik ekibi (antrenör becerisi), takım odağı ve gencin kendi odağı altyapıya da işler; yoğunluk (A takımın
     // sakatlık/hazırlık bedeliyle birlikte gelen hız çarpanı) işlemez.
     plan.rate = coachFactor(club);
+    const week = programOf(state, club) === PROGRAM.basic ? null : club.regime.done;
     plan.team = club.regime.focus;
     for (const p of club.u19) {
+      if (week) plan.team = weekFocus(week, p.id, Math.floor(state.today / 7));
       plan.own = p.focus;
       developPlayer(rng, p, state.today, club.youth, plan);
     }

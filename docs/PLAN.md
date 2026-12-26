@@ -34,6 +34,7 @@ Faz 0 sonrası); her faz "kapanış kapısı"ndan geçer ve kısa bir durum notu
 | Bütün oyuncuların gerçek piyasa değeri, lig piyasası, güç–değer kuralı, iki büyük kulübün eşitlenmesi (şema v21) | kod ve testler bitti (çok ülkeli hafta süresi ölçütleri bu makinede dışarıda, yayındaki sürümle aynı hız); 25 Aralık'ta kullanıcı onayıyla gönderildi |
 | Kusurlu oyuncular, ikinci tarama: gerçek değerler, güç kuralları, kadrolar, kimlikler, eklenen 54 oyuncu (şema değişmedi) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; çok ülkeli hafta süresinin 5 ölçütü bu makinede dışarıda (yayındaki sürüm de aşıyor). 25 Aralık'ta bu durum bildirilerek kullanıcı onayıyla gönderildi |
 | Kusurlu oyuncular, üçüncü ve dördüncü tarama: düzey adımı, sözleşmeler, kiralıklar, teknik direktörler, potansiyel aralığı, bu sezonun kanıtı (şema değişmedi) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; çok ülkeli hafta süresinin 5 ölçütü bu makinede dışarıda (yayındaki sürüm de aşıyor). 25 Aralık'ta bu durum bildirilerek kullanıcı onayıyla gönderildi |
+| 18 maddelik liste, Paket 1: hız, 20 takımlı üç lig, iki diziliş, günlük antrenman, kiralığı geri çağırma (şema v22) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; hafta süresinin 9 ölçütü bu makinede dışarıda (yayındaki sürüm de aşıyor, yeni sürüm %3–6 yavaş). 26 Aralık'ta bu durum bildirilerek kullanıcı onayıyla gönderildi |
 
 ### Verilen kararlar (Faz 0 sonrası)
 
@@ -2456,6 +2457,63 @@ Aynı istek iki kez daha geldi ("Kusurlu olanları tekrardan agentlarla bul"). H
 - **Değişen testler:** `career/kovulma.test.ts` nedeni ararken 24 Aralık'ta eklenen kupa sürprizi notunu da sayar (S42 tohumu tam sınırdaydı); sınır (30) aynıdır, ek olarak lig notları olmasa kovulmayacağı da sınanır. `sim.test.ts` dondurulmuş özetleri
   bilerek güncellendi: eski paketle yeni motor eski özeti birebir verir, fark yalnız paket verisindedir. Oyuncu, kaynak ve bölüm sayıları yeni veriye göre yazıldı.
 - Bu testler yalnız paketle kurulan dünyada koşar; düzey adımı ve potansiyel aralığı güncel kadro katmanıyla kurulan dünyada ayrıca ölçüldü (A5).
+
+### Paket 1: hız, 20 takımlı ligler, iki diziliş, günlük antrenman, kiralığı geri çağırma (kullanıcı isteği, 25 Aralık 2026) — şema v22
+
+Kullanıcının 18 maddelik geliştirme listesinin ilk paketi (plan onaylı; dört paketin sırası: 1 = 18, 1, 4, 10, 13; 2 = 5–9; 3 = 11, 12, 14, 15; 4 = 3, 16, 2; 17 her pakette). Başka bir oyunun yalnız çalışma biçimi örnek alındı; verisi, yazısı ve görseli alınmadı.
+Süren kariyerde de çalışır: hız, iki diziliş, antrenman, geri çağırma. Yalnız yeni kariyerde: 20 takımlı ligler ve yeni kulüpler (eski kariyerin ligi 18 takımla sürer).
+
+| İş | Kapsam | Durum |
+|---|---|---|
+| 1-A | Hız: maçtan sonra bekleme, "Devam et" süresi, Ayarlar'da son hafta süresi | ✅ (hafta süresi kısalmadı, hız ölçütleri dışarıda; bkz. Doğrulama) |
+| 1-B | İngiltere, İspanya ve İtalya birinci ligi 20 takım, 38 hafta; altı yeni kulüp | ✅ |
+| 1-C | İki diziliş: top bizde / top rakipte | ✅ |
+| 1-D | Gün gün antrenman programı | ✅ |
+| 1-E | Kiralık oyuncuyu kışın geri çağırma | ✅ |
+| 1-F | Şema v22: göç, örnek kayıt, kapanış kapısı | ✅ |
+
+#### 1-A — hız
+- Kayıt özeti ve otomatik kayıt oyuncuyu bekletmez: kayıt, sonuç ekrana geldikten sonra yazılır (uygulama o anda gizlenir ya da oyuncu elle kaydederse hemen); durum özeti daha az ara nesneyle hesaplanır (değerleri aynı). İlk on maç, bu bilgisayarın tarayıcısı, varsayılan oyun: maç sonucunu bekleme ortancası 2.334 → 109 ms, "Devam et" beklemelerinin toplamı 18,0 → 6,2 sn. Telefonda ölçülmedi.
+- Yeni oyun: sayım için kurulan dünya oyun olarak açılır, ikinci kez kurulmaz (aynı seçenekler, aynı durum özeti); "Başla"dan sonra sırası gelmemiş sayım istenmez. Bu bilgisayarda kulübü seçip hemen başlayınca ≈5,0 → ≈3,8 sn, sayım bittikten sonra başlayınca 1,8 → 0,2 sn.
+- Haftanın benzetim süresi kısalmadı, dünya büyüdüğü için %3–6 uzadı: yük dağınıktır (en pahalı işlev %3,6). Rakip hocaların kararları seyreltilmedi, transfer aday sayısı 400 kaldı. Transfer günündeki taramaların öne alınan elemeleri ve planlı geçiş belleği de denendi: %0,5, ölçüm oynaması kadar; geri alındı.
+- Ayarlar'da "Son hafta" satırı: süreyi Worker ölçer, kayda girmez. Gerçek telefondaki hız ilk kez bununla görülür.
+
+#### 1-B — 20 takımlı ligler
+- Yeni kulüpler (pakette): Hul City, Ipswich Town, Malago CF, Levanta UD, Frosinona Calcio, AC Monzo. Toplam 222 oynanabilir kulüp. Kadro, hoca, değer ve sözleşme kaynaktan; bilinmeyen bilgi tahmin sayılır. Üç takım düşer, ikinci ligler 18 takım kalır.
+- Borç (kaynaklı): Levanta 163,6, Ipswich 132,1, Hul 125,2 milyon € (toplam yükümlülük, 30 Haziran 2025), Monzo 78 ve Frosinona 37,6 milyon € (brüt borç, 2024). **Malago'nun borcu hiçbir kaynakta bulunamadı, boş bırakıldı.** Borcu bilinen kulüp 131 → 136.
+- Yalnız Türkiye yüklü dünya eski ve yeni paketle birebir aynıdır. Sezon denetimi: her üç ligde 380/380 maç, son üç takım düşer, kulüp sayısı korunur.
+- **Bulunan ve düzeltilen eski hata:** ertelenen lig maçı, kurası çekilmemiş Avrupa turunun bir gün öncesine konabiliyor, kulüp iki gün üst üste oynuyordu (yayındaki sürümde altı sezonda bir). Üç günlük boşluk yoksa iki günlük boşluk aranır (`rest.hardGap`, `comp/postpone.ts`); aynı sezonlarda ve altı yeni sezonda sıfır.
+- basitleştirildi: Malago'nun iki yedeği (doğum tarihi yok), altyapı takımları ve oyundaki ülkelerin dışına kiralananlar kadroya alınmadı.
+
+#### 1-C — iki diziliş (`tactics/secondShape.ts`, `career/secondChoice.ts`)
+- Taktik ekranında ve canlı maçta "Top bizde / Top rakipte". İkinci diziliş seçilmezse her şey eskisi gibidir. Oyuncular en az koşu ve en yakın mevkiyle oturur; iki oyuncunun yeri elle değiştirilir.
+- Bedel (`match.second`): uzağa koşan oyuncu daha çok yorulur, top kaybında geç yerleşir, top kazanılınca ileri pası bir süre zayıflar. İki takıma aynı işler.
+- Laboratuvar (dört kulüp × 170 eşli maç; gol beklentisi farkı, tek dizilişe göre): 4-2-4 → 5-4-1 −0,09; 4-3-3 → 4-5-1 −0,03; 4-2-3-1 → 4-1-4-1 −0,02 (kulübe göre −0,16 … +0,14); 4-2-4 → 4-4-2 −0,02; 4-3-3 → 5-4-1 −0,17; ek yorgunluk 0,35–0,8 puan. Her kulüpte kazandıran ikili yok.
+- Rakip hocalar da kullanır: esnek hoca, güçlü rakibe karşı ve kadrosu uygunsa (102 maçın 10'unda). Ölçülen etkisi sıfıra yakındır (400 maçta −0,07 ± 0,09).
+- basitleştirildi: hızlı oynanan maçta rakip hoca ikinci diziliş kurmaz; kullanıcının ikinci dizilişi hızlı maçta yalnız yorar. Hazırlık maçı ve kadro dinlendirme önerisi ek koşuyu hesaba katmaz. Rakip hoca maç içinde dizilişini değiştirip geri dönerse maç önünde kurduğu ikinci diziliş geri gelmez.
+- Kulüp değiştirince ikinci diziliş eski kulüpte kalmaz.
+
+#### 1-D — günlük antrenman (`player/weekPlan.ts`)
+- Yedi günün her birine dokuz işten biri (dinlenme, toparlanma, teknik, fizik, hücum, savunma, duran top, taktik, maç hazırlığı); üç hazır program; "Yardımcıya bırak" programı maç takvimine göre her gün kendisi kurar. Program seçilmezse eski haftalık düzen aynen sürer.
+- Ağır gün geliştirir, ama o gecenin toparlanmasını düşürür ve sakatlık riskini artırır. 230 günlük ölçüm (gelişim / sakatlık): normal 0,54 / 69, yoğun 0,73 / 152, yardımcı 0,58 / 76, tek maçlı hafta 0,52 / 64, iki maçlı hafta 0,52 / 40, toparlanma 0,54 / 32.
+- basitleştirildi: günlük program yalnız kullanıcının kulübünde işler; rakip kulüpler haftalık düzendedir.
+
+#### 1-E — kiralığı geri çağırma (`youth/recall.ts`)
+- Kış transfer döneminde, rakip kulüplerin kullandığı kuralla. Oyuncu ekranının alt çubuğunda "Geri çağır", onay penceresi ve gelen kutusu bildirimi. Geri çağrılamıyorsa nedeni yazar.
+- Aynı kış kiraya verilen oyuncu "az oynuyor" diye geri çağrılamaz (yeni kulübünün sonbahar maçları süresine sayılıyordu); yalnız kadroda o mevkide eksik varsa döner ve alınan kira bedeli geri ödenir. Kural kullanıcı ve rakipler için aynıdır. Hata rakiplerde baştan beri vardı; bağımsız incelemede bulundu.
+
+#### 1-F — şema v22
+- Yeni alanlar: `Tactic.defShape`, `Club.regime.week/assist/done`. Göç eski kariyeri tek dizilişle ve haftalık düzenle açar. Örnek kayıt `tests/fixtures/saves/v22.json`; eski örnekler değişmedi.
+
+#### Doğrulama (25/26 Aralık)
+- Birim testleri: 380 dosyada 3.526 test geçti, kırık yok; ortam değişkeni isteyen ölçüm testleri (2 dosya, toplam 12 test) atlanır. Tip denetimi, ESLint ve üretim derlemesi temiz.
+- Denge (tek başına, son kod): 109 ölçütün 100'ü içeride; gerçekçilik, ekonomi, dünya bütünlüğü ve kayıt boyutunun hepsi içeride (222 kulüp, para yılda +%4,36, maaş/gelir %48,8, en büyük kayıt 15,49 MB).
+- **Dışarıda kalan 9 ölçütün hepsi hafta süresidir** (ms; sınır): hızlı mod en yavaş 704 (330), devir 973 (750), ortalama 303 (165), hoca değişen dünya ortalaması 407 (330), tam mod ortalaması 447 (330); kıta havuzlu en yavaş 839 (450), devir 1.544 (750), ortalama 450 (330), hoca değişen en yavaş 1.564 (900). Sınırlar yükseltilmedi.
+- Yayındaki sürümle aynı anda, ayrı çekirdeklerde (ortalama ms/hafta): hızlı 302 → 316, havuzlu 407 → 421, tam 448 → 471. Yeni sürüm %3–6 yavaş. Bu bilgisayar o saatte sabahkinden ≈1,5 kat yavaştı (yayındaki sürüm sabah 199, akşam 299); yayındaki sürüm de aynı sınırları aşıyor.
+- GitHub testlerinin son yeşil koşusunda hızlı modun en yavaş haftası 518 ms, oradaki sınır 528: bu paket orada kırmızı verebilir.
+- Ekran testleri: 61/61 geçti, ardından eklenen aynı kış geri çağırma testiyle 62. İlk koşuda üçü kırıktı: elle kayıttan hemen sonra sayfa yenilenince bekleyen otomatik kayıt yazılmamış oluyordu (elle kayıt artık onu da yazar), editör testi 216 kulüp bekliyordu, kupa ülkeleriyle yeni oyun bu bilgisayarda 5 saniyelik sınırı aşıyordu (yayındaki sürüm de aşıyor; dünya artık bir kez kurulur, sınır değişmedi).
+- Beklentisi değişen testler: kulüp sayısı 216 → 222 (denge ölçütü ve editör ekranı), gömülü verinin sayımları (altı kulübün kayıtları), İngiltere 38 kulüp olunca kayan kulüp sırası, düzen nesnesinin yeni alanları, sayım kaynağının taranan satırı. `fixtures.test.ts` içindeki oyun döngüsü kovulunca sonsuza dönüyordu: artık hata verir; v14 dünyasının testi yönetim güvenini sabit tutar (o dünyada pasif hoca altı takımlı ligde haklı olarak kovuluyordu), denetledikleri değişmedi.
+- `kovulma.test.ts` 15/15 geçer, ama tohuma duyarlıdır: S40 dünyası gün içinde bir ara sınırı aşmıştı.
 
 ## 7. Riskler ve açık sorular
 

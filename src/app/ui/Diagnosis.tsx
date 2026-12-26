@@ -438,7 +438,7 @@ export function Diagnosis({
                 <li key={i} className="flex gap-2 px-3 py-2 text-[13px] leading-snug">
                   <span className="w-11 shrink-0 text-muted tabular-nums">{minuteOf(move)}</span>
                   <span className="min-w-0 flex-1">
-                    {t(`diag.coachMove.${kind}`, { p: name(move.p) })}
+                    {t(`diag.coachMove.${kind}`, { p: name(move.p), shape: catalog.formations[move.n ?? -1]?.key ?? '' })}
                     {observed !== undefined && (move.n !== undefined && move.of !== undefined ? (
                       <span className="block text-muted" data-testid="diagnosis-observed">{t(`diag.observed.${observed}`, { n: move.n, of: move.of })}</span>
                     ) : observed === 'history' ? (

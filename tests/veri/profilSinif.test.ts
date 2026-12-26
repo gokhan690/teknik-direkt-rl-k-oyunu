@@ -47,8 +47,8 @@ describe('profil kökeni: ayrık sınıflar ve toplam', () => {
     expect(Object.values(say).reduce((s, n) => s + n, 0)).toBe(list.length);
     expect(say.diger).toBe(0);
     // 2026.12.5: kaynaklı oyuncunun kaynaksız ikizi olan 56 kayıt çıktı (9489 → 9433). 2026.12.7: 12 kayıt daha çıktı, pakette olmayan 54 oyuncu eklendi (9475).
-    // 2026.12.8: 62 oyuncu daha eklendi.
-    expect(list.length).toBe(9537);
+    // 2026.12.8: 62 oyuncu daha eklendi. 2026.12.9: altı yeni kulübün oyunda olmayan 113 oyuncusu eklendi.
+    expect(list.length).toBe(9650);
   });
 
   it('715 fark = okunup kanıt bulunamayan, editör profili olmayan oyuncular', () => {

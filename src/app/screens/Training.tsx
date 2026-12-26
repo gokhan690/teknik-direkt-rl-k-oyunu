@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatDate } from '../i18n/format';
 import { useGame, useQuery } from '../store';
 import { OvrBadge, PosTag } from '../ui/badges';
 import { Sheet } from '../ui/Sheet';
@@ -9,10 +10,15 @@ import { Segment } from '../ui/Tabs';
 
 const FOCUS = [0, 1, 2, 3] as const;
 const TEAM_FOCUS = [0, 1, 2, 3, 4, 5, 6, 7] as const;
+/** Bir güne verilebilen işler (engine/player/weekPlan.ts DAY_JOB sırası; maç günü takvimden gelir). */
+const JOBS = [0, 1, 2, 3, 4, 5, 6, 7, 8] as const;
 const LOAD_TONE = ['text-muted', 'text-warn', 'text-danger'] as const;
 const selectClass = 'h-11 w-full rounded-xl border border-line bg-surface-2 px-3 text-[15px] text-ink focus:border-accent focus:outline-none';
 
-/** Antrenman: takımın yoğunluğu ve odağı, oyuncuların bireysel odağı; seçimin etkileri yüzdeyle gösterilir. */
+/**
+ * Antrenman: haftalık düzen (yoğunluk ve odak), gün gün program ya da yardımcı hocanın programı; altında oyuncuların bireysel
+ * odağı. Seçimin etkileri yüzdeyle gösterilir.
+ */
 export function Training() {
   const { t } = useTranslation();
   const view = useQuery('training');
@@ -21,6 +27,7 @@ export function Training() {
   const [editing, setEditing] = useState<number | null>(null);
   if (!view || !catalog) return <Loading />;
   const player = view.players.find((p) => p.id === editing);
+  const mode = view.program.mode;
   const effect = (key: 'growth' | 'injury' | 'recovery' | 'sharp', goodHigh: boolean) => {
     const value = view.effects[key];
     const tone = value === 100 ? 'text-ink' : value > 100 === goodHigh ? 'text-tier-3' : 'text-danger';
@@ -33,43 +40,106 @@ export function Training() {
   };
   return (
     <div className="flex flex-col gap-4 p-3" data-testid="training">
-      <section>
+      <section className="flex flex-col gap-2">
         <SectionTitle trailing={<span className="text-[12px] text-muted">{t('training.facility', { level: view.facility })}</span>}>
-          {t('training.intensity')}
+          {t('training.program.title')}
         </SectionTitle>
         <Segment
-          label={t('training.intensity')}
-          value={view.intensity}
-          onChange={(intensity) => void cmd('setTraining', { intensity, focus: view.focus })}
-          testId="training-intensity"
-          options={[0, 1, 2].map((value) => ({ value, label: t(`training.level.${value}`) }))}
+          label={t('training.program.title')}
+          value={mode}
+          onChange={(next) => void cmd('setProgram', { mode: next })}
+          testId="training-program"
+          options={[0, 1, 2].map((value) => ({ value, label: t(`training.program.mode.${value}`) }))}
         />
-        <div className="mt-2 rounded-xl border border-line bg-surface px-3 py-1.5" data-testid="training-effects">
+        <p className="text-[12px] leading-snug text-muted">{t(`training.program.hint.${mode}`)}</p>
+        {mode === 1 && (
+          <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={t('training.program.presets')}>
+            {[0, 1, 2].map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => void cmd('setProgramPreset', { preset })}
+                className="min-h-11 rounded-xl border border-line bg-surface px-1 text-[13px] leading-tight active:bg-surface-2"
+                data-testid={`training-preset-${preset}`}
+              >
+                {t(`training.program.preset.${preset}`)}
+              </button>
+            ))}
+          </div>
+        )}
+        {mode > 0 && (
+          <ul className="divide-y divide-line rounded-xl border border-line bg-surface" data-testid="training-week">
+            {view.program.days.map((day) => (
+              <li key={day.date.dayNumber} className="flex min-h-12 items-center gap-2 px-3 py-1" data-testid="training-day">
+                <span className="w-24 shrink-0 text-[14px] leading-tight">
+                  {t(`date.weekdays.${day.date.weekday}`)}
+                  <span className="block text-[12px] text-muted">{formatDate(t, day.date)}</span>
+                </span>
+                {day.match ? (
+                  <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-accent" data-testid="training-match">
+                    {t(day.match.home ? 'training.program.matchHome' : 'training.program.matchAway', { club: day.match.opponent.short })}
+                  </span>
+                ) : mode === 1 ? (
+                  <select
+                    className={`${selectClass} min-w-0 flex-1`}
+                    aria-label={t(`date.weekdays.${day.date.weekday}`)}
+                    value={day.job}
+                    onChange={(e) => void cmd('setProgramDay', { weekday: day.date.weekday, job: Number(e.target.value) })}
+                    data-testid={`training-job-${day.date.weekday}`}
+                  >
+                    {JOBS.map((job) => (
+                      <option key={job} value={job}>
+                        {t(`training.program.job.${job}`)}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <span className="min-w-0 flex-1 truncate text-[14px]" data-testid="training-job">
+                    {t(`training.program.job.${day.job}`)}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {mode === 0 && (
+          <Segment
+            label={t('training.intensity')}
+            value={view.intensity}
+            onChange={(intensity) => void cmd('setTraining', { intensity, focus: view.focus })}
+            testId="training-intensity"
+            options={[0, 1, 2].map((value) => ({ value, label: t(`training.level.${value}`) }))}
+          />
+        )}
+        <div className="rounded-xl border border-line bg-surface px-3 py-1.5" data-testid="training-effects">
           {effect('growth', true)}
           {effect('sharp', true)}
           {effect('recovery', true)}
           {effect('injury', false)}
         </div>
+        {mode > 0 && <p className="text-[12px] leading-snug text-muted">{t('training.program.effectsHint')}</p>}
       </section>
-      <section>
-        <SectionTitle>{t('training.teamFocus')}</SectionTitle>
-        <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label={t('training.teamFocus')}>
-          {TEAM_FOCUS.map((value) => (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={view.focus === value}
-              onClick={() => void cmd('setTraining', { intensity: view.intensity, focus: value })}
-              className={`min-h-11 rounded-xl border px-1 text-[13px] leading-tight ${view.focus === value ? 'border-accent bg-accent/15 font-semibold text-accent' : 'border-line bg-surface text-ink active:bg-surface-2'}`}
-              data-testid={`training-focus-${value}`}
-            >
-              {t(`training.focus.${value}`)}
-            </button>
-          ))}
-        </div>
-        <p className="mt-2 text-[12px] leading-snug text-muted">{t('training.focusHint')}</p>
-      </section>
+      {mode === 0 && (
+        <section>
+          <SectionTitle>{t('training.teamFocus')}</SectionTitle>
+          <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label={t('training.teamFocus')}>
+            {TEAM_FOCUS.map((value) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={view.focus === value}
+                onClick={() => void cmd('setTraining', { intensity: view.intensity, focus: value })}
+                className={`min-h-11 rounded-xl border px-1 text-[13px] leading-tight ${view.focus === value ? 'border-accent bg-accent/15 font-semibold text-accent' : 'border-line bg-surface text-ink active:bg-surface-2'}`}
+                data-testid={`training-focus-${value}`}
+              >
+                {t(`training.focus.${value}`)}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-[12px] leading-snug text-muted">{t('training.focusHint')}</p>
+        </section>
+      )}
       <section>
         <SectionTitle>{t('training.summary')}</SectionTitle>
         {view.summary.length === 0 ? (

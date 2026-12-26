@@ -37,6 +37,8 @@ import {
 } from './reading';
 import { centreTarget as centreTarget_i, defendTarget as defendTarget_i, twoStrikerTarget as twoStrikerTarget_i } from '../tactics/shapeProfile';
 import { roleAllowed as roleAllowed_i } from '../tactics/roles';
+import { knownShape as knownShape_i, remapSecond as remapSecond_i, setSecond as setSecond_i } from '../tactics/secondShape';
+import { slotShape as slotShape_i } from '../tactics/shape';
 import { noteXg as noteXg_i, traceClaim as traceClaim_i, traceCover as traceCover_i, traceDuel as traceDuel_i, traceEmit as traceEmit_i, traceEntry as traceEntry_i, traceLoss as traceLoss_i, traceObservation as traceObservation_i, traceOffside as traceOffside_i, traceTactic as traceTactic_i } from './trace';
 import { COACH as COACH_i, CT as CT_i, CT_COUNT as CT_COUNT_i, ENTRY as ENTRY_i, EV as EV_i, MT as MT_i, MT_COUNT as MT_COUNT_i, SHOT as SHOT_i, type MatchEvent, type MatchPlayer, type MatchState, type MatchTeam, type TeamStats } from './types';
 
@@ -65,6 +67,10 @@ const DIAL_KEYS = DIAL_KEYS_i;
 const PLAN = PLAN_i;
 const PLAN_COUNT = PLAN_COUNT_i;
 const cloneTactic = cloneTactic_i;
+const knownShape = knownShape_i;
+const remapSecond = remapSecond_i;
+const setSecond = setSecond_i;
+const slotShape = slotShape_i;
 const createTactic = createTactic_i;
 const tacticProblems = tacticProblems_i;
 const clockMinute = clockMinute_i;
@@ -1037,6 +1043,7 @@ export function applyMatchShape(ms: MatchState, side: number, formation: number,
   next.formation = formation;
   next.variant = variant;
   next.slots = createTactic(formation, variant).slots;
+  remapSecond(next);
   const layout = layoutOf(next);
   const taken = new Set<number>();
   // Sakatlık yüzünden değişiklik bekleyen yer: aynı mevki (yoksa aynı hat) boş tutulur.
@@ -1107,6 +1114,18 @@ export function applyMatchShape(ms: MatchState, side: number, formation: number,
   team.vacant = vacant;
   team.hole = -1;
   return true;
+}
+
+/**
+ * Maç içinde ikinci diziliş (top rakipteyken): yerler otomatik eşlenir; `formation` < 0 tek dizilişe döner. Sahadaki
+ * oyuncuların hücum yerleri, görevleri ve talimatları değişmez.
+ */
+export function applyMatchSecond(ms: MatchState, side: number, formation: number, variant: number): boolean {
+  const team = ms.teams[side];
+  if (!team || ms.period === 4 || (formation >= 0 && !knownShape(formation, variant))) return false;
+  const next = cloneTactic(team.tactic);
+  setSecond(next, formation >= 0 ? { formation, variant } : null);
+  return applyMatchTactic(ms, side, next);
 }
 
 /** Boş mevkiye çekilecek oyuncu: o mevkiye en yatkın, kendi yerinde en az aranacak olan (`line` hattından). */
@@ -1463,6 +1482,8 @@ function aiShape(ms: MatchState, side: number, formation: number, variant: numbe
   const baseMentality = team.baseMentality;
   const baseFlank = team.baseFlank;
   if (!applyMatchShape(ms, side, formation, variant)) return false;
+  // Maç içinde tepki olarak seçilen yerleşim iki fazda da odur: maç önünde kurulan ikinci diziliş bırakılır.
+  team.tactic.defShape = null;
   keep.forEach((value, code) => codeSet(team.tactic, code, value));
   team.tactic.mentality = mentality;
   team.tactic.timeWasting = waste;
@@ -2210,6 +2231,12 @@ function aiTick(ms: MatchState, side: number): void {
 // ---------------------------------------------------------------------------------------------
 // Yorgunluk
 
+/** İkinci dizilişte mevkinin iş yükü: hücum ve savunma mevkisinin ortası × ek koşunun payı. */
+function secondWork(t: Tactic, slot: number): number {
+  const shape = slotShape(t, slot);
+  return ((WORKLOAD[t.slots[slot]!.pos]! + WORKLOAD[shape.dpos]!) / 2) * (1 + M.second.tire * shape.travel);
+}
+
 function fatigueTick(ms: MatchState, rng: Rng): void {
   const F = M.move.fatigue;
   for (let side = 0; side < 2; side++) {
@@ -2224,7 +2251,9 @@ function fatigueTick(ms: MatchState, rng: Rng): void {
       // Hareket talimatları: çok koşan, geri dönen ve basan oyuncu daha çok yorulur (talimatsız oyuncuda 1).
       const mv = t.slots[s]!.mv;
       const move = 1 + F[0]! * (mv[0]! - 1) + F[1]! * (mv[2]! - 1) + F[2]! * (mv[3]! - 1);
-      const drain = M.fatigue * WORKLOAD[t.slots[s]!.pos]! * load * move * habitLoad(p.habits) * (1.45 - (stamina / 200) * 0.9);
+      // İkinci diziliş: iş yükü iki mevkinin ortası, üstüne aradaki ek koşu (tek dizilişte mevkinin kendisi).
+      const work = t.defShape ? secondWork(t, s) : WORKLOAD[t.slots[s]!.pos]!;
+      const drain = M.fatigue * work * load * move * habitLoad(p.habits) * (1.45 - (stamina / 200) * 0.9);
       p.cond = Math.max(1, p.cond - drain);
       const tired = p.cond < 70 ? 1 + (70 - p.cond) / 40 : 1;
       if (rng.float() < M.injuryTick * (0.5 + p.injuryProne / 20) * tired * p.relapse) injure(ms, rng, side, s);
@@ -2927,7 +2956,9 @@ function act(ms: MatchState, rng: Rng): void {
         M.widthDefence * (dt.width - 2) * (tl === 1 ? 1 : -1) +
         guardShift(dt, tl, tb) -
         (tb > band ? (CL.stretch + (breaking ? CL.stretchBreak : 0)) * deepT + (CL.planStretch + (breaking ? CL.planBreak : 0)) * startT + CL.planOverreach * openT : 0) +
-        (tb > band && tb <= 4 ? CL.cede * deepD + CL.planCede * startD : 0) +
+        (tb > band && tb <= 4 ? CL.cede * deepD + CL.planCede * startD : 0) -
+        // İkinci diziliş: geri çekilenler top kazanılınca hücum yerine henüz varmamıştır.
+        (tb > band && since < M.second.lagWindow && T.win >= 0 ? M.second.lag * tc.lag : 0) +
         (rk < 0 ? 0 : R.pass[rk]!) -
         // Geri dönenler ceza sahasını ve önünü (orta koridor) kapatır.
         (tb === 5 || (tb === 4 && tl === 1) ? M.move.guardPass * dc.guard : 0) +

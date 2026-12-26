@@ -33,6 +33,7 @@ import { developPlayer as developPlayer_i, retrainPlayer as retrainPlayer_i } fr
 import { trainHabit as trainHabit_i } from '../player/habits';
 import { withRatingTrust } from '../player/rating';
 import { settling as settling_i } from '../player/personality';
+import { jobsFrom as jobsFrom_i, nightFactor as nightFactor_i, PROGRAM as PROGRAM_i, programOf as programOf_i, weekEffect as weekEffect_i, weekFocus as weekFocus_i } from '../player/weekPlan';
 import { ILLNESS as ILLNESS_i, INJURIES as INJURIES_i, injuryDays as injuryDays_i, pickInjuryKind as pickInjuryKind_i } from '../player/injury';
 import { marketContext as marketContext_i, marketValue as marketValue_i, recordInjury } from '../player/value';
 import { runPlannedMoves as runPlannedMoves_i } from '../transfer/planned';
@@ -108,6 +109,13 @@ const PRIORITY = PRIORITY_i;
 const scheduleEvent = scheduleEvent_i;
 const quickFixture = quickFixture_i;
 
+const jobsFrom = jobsFrom_i;
+const nightFactor = nightFactor_i;
+const PROGRAM = PROGRAM_i;
+const programOf = programOf_i;
+const weekEffect = weekEffect_i;
+const weekFocus = weekFocus_i;
+
 const S = BALANCE.sim;
 const TR = BALANCE.training;
 
@@ -135,6 +143,13 @@ export const MAX_ADVANCE_DAYS = 366;
 function nightly(state: GameState): void {
   const today = state.today + 1;
   const user = state.user.clubId;
+  // Kullanıcının günlük programı: biten günün işi o gecenin toparlanmasını belirler ve haftalık hesaba yazılır.
+  const own = state.clubs[user]!;
+  const job = jobsFrom(state, own, state.today, 1)[0];
+  if (job !== undefined) {
+    own.regime.done.push(job);
+    if (own.regime.done.length > 7) own.regime.done.shift();
+  }
   let back = 0;
   for (const p of state.players) {
     if (p.away !== 0 && p.away <= today) {
@@ -152,12 +167,12 @@ function nightly(state: GameState): void {
       if (p.clubId === user) addInboxItem(state, 'inbox.recovered', { player: fullName(p) }, { t: 'player', id: p.id });
     }
     if (p.cond < 100) {
-      const regime = p.clubId === null ? 1 : state.clubs[p.clubId]!.regime.intensity;
+      const night = p.clubId === user && job !== undefined ? nightFactor(job) : TR.recovery[p.clubId === null ? 1 : state.clubs[p.clubId]!.regime.intensity]!;
       // Ağır maçtan sonraki ilk geceler toparlanma yavaştır.
       const heavy = p.played > 0 && today - p.played <= S.slowNights ? S.slowRecovery : 1;
       // Toparlanma: doğal kondisyon (V3) ağır basar, dayanıklılık da katkı verir.
       const fitness = p.attrs[A.naturalFitness]! * 0.6 + p.attrs[A.stamina]! * 0.4;
-      const gain = S.recovery * heavy * (0.6 + (0.4 * fitness) / 100) * (p.injury !== null ? 0.5 : 1) * TR.recovery[regime]!;
+      const gain = S.recovery * heavy * (0.6 + (0.4 * fitness) / 100) * (p.injury !== null ? 0.5 : 1) * night;
       p.cond = Math.min(100, Math.round(p.cond + gain));
     }
   }
@@ -195,6 +210,11 @@ function weekly(state: GameState): void {
   const habitRng = deriveRng(state.meta.seed, 'habit', state.today);
   // Antrenman planı oyuncu başına yeniden kullanılan tek nesnedir (`developPlayer` planı saklamaz).
   const planScratch = { rate: 0, team: 0, own: 0 };
+  // Günlük programla geçen haftanın etkisi (yalnız kullanıcının kulübü; program kapalıysa null).
+  const ownClub = state.clubs[user]!;
+  const done = ownClub.regime.done;
+  const program = programOf(state, ownClub) !== PROGRAM.basic && done.length > 0 ? weekEffect(done) : null;
+  const weekNo = Math.floor(state.today / 7);
   for (const p of state.players) {
     const before = p.clubId === user ? attrTotal(p.attrs) : 0;
     const learning = p.retrain;
@@ -207,10 +227,11 @@ function weekly(state: GameState): void {
       addInboxItem(state, drill.learn ? 'inbox.habitLearned' : 'inbox.habitDropped', { player: fullName(p), habit: drill.habit }, { t: 'player', id: p.id });
     }
     const level = club ? club.regime.intensity : 1;
+    const effect = p.clubId === user ? program : null;
     let plan: typeof planScratch | undefined;
     if (club) {
-      planScratch.rate = TR.growth[level]! * coach[club.id]!;
-      planScratch.team = club.regime.focus;
+      planScratch.rate = (effect ? effect.growth : TR.growth[level]!) * coach[club.id]!;
+      planScratch.team = effect ? weekFocus(done, p.id, weekNo) : club.regime.focus;
       planScratch.own = p.focus;
       plan = planScratch;
     }
@@ -224,9 +245,9 @@ function weekly(state: GameState): void {
       // Sezon öncesi kampı: çalışan oyuncu maç hazırlığı kazanır; izinli ya da sakat oyuncu kampı kaçırır.
       if (p.sharp < S.prepCap) p.sharp = Math.min(S.prepCap, p.sharp + S.prepGain);
     } else {
-      p.sharp = Math.max(S.sharpFloor, Math.round(p.sharp - S.sharpDecay * TR.sharpDecay[level]!));
+      p.sharp = Math.max(S.sharpFloor, Math.round(p.sharp - S.sharpDecay * (effect ? effect.sharpDecay : TR.sharpDecay[level]!)));
     }
-    if (club && p.injury === null && p.away <= state.today && rng.float() < (S.trainingInjury * TR.injury[level]! * p.hidden[H.injuryProne]!) / 10) {
+    if (club && p.injury === null && p.away <= state.today && rng.float() < (S.trainingInjury * (effect ? effect.injury : TR.injury[level]!) * p.hidden[H.injuryProne]!) / 10) {
       const kind = pickInjuryKind(rng);
       const days = Math.max(1, Math.round(injuryDays(rng, kind) * physio[club.id]!));
       recordInjury(state, p, kind, state.today + days);
@@ -245,6 +266,7 @@ function weekly(state: GameState): void {
   // Altyapı: gençler gelişir, sezon içinde U19 ligi bir tur oynar. Kendi RNG akışları vardır.
   developU19(state, deriveRng(state.meta.seed, 'u19dev', state.today));
   developReserve(state, deriveRng(state.meta.seed, 'reservedev', state.today));
+  ownClub.regime.done = [];
   const month = toYmd(state.today).month;
   if (month !== 6 && month !== 7) playU19Round(state);
   scoutWeek(state);

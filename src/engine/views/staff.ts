@@ -6,6 +6,7 @@ import { ageOn, fromYmd } from '../core/gameDate';
 import type { GameState, Player } from '../model/state';
 import { bestPosition, naturalPositions, otherPositions, ratingAt } from '../player/rating';
 import { learnableHabits, retrainable } from '../player/training';
+import { DAY_JOB, jobsFrom, matchesBetween, nightFactor, PROGRAM, programOf, weekEffect } from '../player/weekPlan';
 import { scoutCount } from '../scout/scouting';
 import { hasSquadPlace } from '../transfer/market';
 import { estimatePa } from '../transfer/insight';
@@ -25,6 +26,11 @@ export interface TrainingView {
   effects: { growth: number; injury: number; recovery: number; sharp: number };
   /** Her yoğunluk düzeyinin etkileri (seçim ekranı için). */
   levels: { growth: number; injury: number; recovery: number }[];
+  /**
+   * Gün gün program: düzen (0 haftalık, 1 kendi günlerim, 2 yardımcı hoca) ve bugünden başlayan yedi gün (`job`: `DAY_JOB`, maç
+   * gününde 9). Haftalık düzende `days` boştur; `effects` program açıkken bu yedi günün toplamıdır.
+   */
+  program: { mode: number; days: { date: DateView; job: number; match: { opponent: ClubRef; home: boolean } | null }[] };
   players: TrainingRow[];
   /** Son haftada özellik puanı değişenler (artış önce). */
   summary: { id: number; first: string; last: string; delta: number }[];
@@ -55,9 +61,19 @@ export interface TrainingRow {
 export function trainingView(state: GameState): TrainingView {
   const club = state.clubs[state.user.clubId]!;
   const i = club.regime.intensity;
+  const mode = programOf(state, club);
+  const jobs = jobsFrom(state, club, state.today, 7);
+  const matches = mode === PROGRAM.basic ? [] : matchesBetween(state, club.id, state.today, state.today + 6);
+  const days = jobs.map((job, k) => {
+    const f = job === DAY_JOB.match ? matches.find((x) => x.day === state.today + k) : undefined;
+    return { date: dateView(state.today + k), job, match: f ? { opponent: clubRef(state.clubs[f.home === club.id ? f.away : f.home]!), home: f.home === club.id } : null };
+  });
+  const week = jobs.length > 0 ? weekEffect(jobs) : null;
+  const injury = week ? week.injury : TR.injury[i]!;
+  const night = jobs.length > 0 ? jobs.reduce((sum, job) => sum + nightFactor(job), 0) / jobs.length : TR.recovery[i]!;
   const players = squadOf(state, club).map((p) => {
     const row = playerRow(state, p);
-    const strain = (100 - p.cond) * TR.injury[i]!;
+    const strain = (100 - p.cond) * injury;
     const load = p.injury !== null || strain >= TR.loadLevels[1]! ? 2 : strain >= TR.loadLevels[0]! ? 1 : 0;
     return {
       id: p.id, first: p.first, last: p.last, age: row.age, pos: row.positions[0]!, ovr: row.ovr, pot: row.pot, focus: p.focus,
@@ -77,8 +93,9 @@ export function trainingView(state: GameState): TrainingView {
     focus: club.regime.focus,
     facility: club.training,
     effects: {
-      growth: pct(TR.growth[i]!), injury: pct(TR.injury[i]!), recovery: pct(TR.recovery[i]!), sharp: pct(2 - TR.sharpDecay[i]!),
+      growth: pct(week ? week.growth : TR.growth[i]!), injury: pct(injury), recovery: pct(night), sharp: pct(2 - (week ? week.sharpDecay : TR.sharpDecay[i]!)),
     },
+    program: { mode, days },
     levels: TR.growth.map((g, k) => ({ growth: pct(g), injury: pct(TR.injury[k]!), recovery: pct(TR.recovery[k]!) })),
     players,
     summary,

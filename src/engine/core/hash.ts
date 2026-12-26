@@ -99,52 +99,115 @@ function isPlainObject(value: object): boolean {
   return proto === Object.prototype || proto === null;
 }
 
-function write(value: unknown, path: string): string {
+/** Anahtarın yazılmış biçimi (`"ad":`). Alan adları azdır ve hep yinelenir; değişken anahtarlı kayıtlar belleği şişirmesin diye sınırlıdır. */
+const KEY_TEXT = new Map<string, string>();
+const KEY_TEXT_LIMIT = 4096;
+
+function keyText(key: string): string {
+  let text = KEY_TEXT.get(key);
+  if (text === undefined) {
+    text = JSON.stringify(key) + ':';
+    if (KEY_TEXT.size < KEY_TEXT_LIMIT) KEY_TEXT.set(key, text);
+  }
+  return text;
+}
+
+/** Serileştirilemeyen değer; yolu, hata çıkınca `problemIn` ayrıca bulur (yazma sırasında yol tutmak pahalıdır). */
+class Unwritable extends Error {}
+
+function write(value: unknown): string {
+  if (typeof value === 'number') {
+    if (value - value !== 0) throw new Unwritable();
+    return '' + value;
+  }
+  if (typeof value === 'string') return JSON.stringify(value);
   if (value === null) return 'null';
+  if (typeof value === 'boolean') return value ? 'true' : 'false';
+  if (typeof value !== 'object') throw new Unwritable();
+  if (Array.isArray(value)) {
+    const n = value.length;
+    if (n === 0) return '[]';
+    let out = '[' + write(value[0]);
+    for (let i = 1; i < n; i++) out += ',' + write(value[i]);
+    return out + ']';
+  }
+  if (value instanceof Uint8Array) return `{"${U8_TAG}":"${bytesToBase64(value)}"}`;
+  if (!isPlainObject(value)) throw new Unwritable();
+  const record = value as Record<string, unknown>;
+  const keys = Object.keys(record).sort();
+  let out = '';
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i]!;
+    const v = record[key];
+    if (v === undefined) continue;
+    out += (out === '' ? '{' : ',') + keyText(key) + write(v);
+  }
+  return out === '' ? '{}' : out + '}';
+}
+
+/** İlk serileştirilemeyen değerin açıklaması ve yolu; sorun yoksa null. Metin üretmez: hızlı yolun denetimi de budur (orada ikili dizi de sorundur). */
+function problemIn(value: unknown, binaryOk: boolean): { text: string; path: string } | null {
   switch (typeof value) {
     case 'boolean':
-      return value ? 'true' : 'false';
     case 'string':
-      return JSON.stringify(value);
+      return null;
     case 'number':
-      if (!Number.isFinite(value)) throw new TypeError(`Serileştirilemez sayı (${value}) @ ${path}`);
-      return value === 0 ? '0' : String(value);
+      return value - value === 0 ? null : { text: `Serileştirilemez sayı (${value})`, path: '' };
     case 'object':
       break;
     default:
-      throw new TypeError(`Serileştirilemez tür (${typeof value}) @ ${path}`);
+      return { text: `Serileştirilemez tür (${typeof value})`, path: '' };
   }
-  if (value instanceof Uint8Array) return `{"${U8_TAG}":"${bytesToBase64(value)}"}`;
+  if (value === null) return null;
+  if (value instanceof Uint8Array) return binaryOk ? null : { text: 'İkili dizi', path: '' };
   if (Array.isArray(value)) {
-    let out = '[';
     for (let i = 0; i < value.length; i++) {
-      if (i > 0) out += ',';
-      out += write(value[i], `${path}[${i}]`);
+      const v = value[i] as unknown;
+      if (typeof v === 'number' && v - v === 0) continue;
+      const found = problemIn(v, binaryOk);
+      if (found !== null) return { text: found.text, path: `[${i}]${found.path}` };
     }
-    return out + ']';
+    return null;
   }
-  if (!isPlainObject(value)) throw new TypeError(`Düz nesne değil @ ${path}`);
+  if (!isPlainObject(value)) return { text: 'Düz nesne değil', path: '' };
   const record = value as Record<string, unknown>;
-  const keys = Object.keys(record).sort();
-  let out = '{';
-  let first = true;
-  for (const key of keys) {
+  for (const key in record) {
     const v = record[key];
-    if (v === undefined) continue;
-    if (!first) out += ',';
-    first = false;
-    out += JSON.stringify(key) + ':' + write(v, `${path}.${key}`);
+    if (v === undefined || typeof v === 'string' || v === null) continue;
+    const found = problemIn(v, binaryOk);
+    if (found !== null) return { text: found.text, path: `.${key}${found.path}` };
   }
-  return out + '}';
+  return null;
+}
+
+function refuse(value: unknown): never {
+  const found = problemIn(value, true);
+  throw new TypeError(found === null ? 'Serileştirilemez değer @ $' : `${found.text} @ $${found.path}`);
 }
 
 /** Değerin kanonik JSON metni. `undefined` alanlar atlanır; NaN/Infinity ve sınıf örnekleri hata verir. */
 export function canonicalStringify(value: unknown): string {
-  return write(value, '$');
+  try {
+    return write(value);
+  } catch (error) {
+    if (error instanceof Unwritable) refuse(value);
+    throw error;
+  }
+}
+
+/**
+ * Aynı değerin JSON metni, anahtarları SIRALAMADAN: kayıt yazmanın hızlı yolu (tarayıcının kendi yazıcısı ~8 kat hızlıdır). `canonicalStringify` ile aynı
+ * değerleri reddeder ve `canonicalParse` ile aynı değere açılır; metnin kendisi anahtar sırasına bağlı olduğundan durum özeti için KULLANILMAZ.
+ * İkili dizi taşıyan değer (bugün oyun durumunda yok) yavaş yola düşer; reddedilen değerin hatasını da o yol verir.
+ */
+export function plainStringify(value: unknown): string {
+  return problemIn(value, false) === null ? JSON.stringify(value) : canonicalStringify(value);
 }
 
 /** `canonicalStringify` çıktısını geri okur (etiketli ikili diziler `Uint8Array` olur). */
 export function canonicalParse(text: string): unknown {
+  // Etiket metinde hiç geçmiyorsa ikili dizi yoktur: her değer için geri çağrı yapan yol (birkaç kat yavaş) atlanır.
+  if (!text.includes(U8_TAG)) return JSON.parse(text) as unknown;
   return JSON.parse(text, (_key, v: unknown) => {
     if (v !== null && typeof v === 'object' && !Array.isArray(v)) {
       const keys = Object.keys(v);

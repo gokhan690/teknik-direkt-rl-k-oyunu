@@ -15,6 +15,7 @@ import { FORMATIONS, layoutOf } from '../tactics/formations';
 import {
   actorsOf, buildPlan, PLAN_KEYS, planConflicts, planStatus, previewPlan, type PlanActors, type PlanConflict, type PlanPreview,
 } from '../tactics/plans';
+import { meanRun, runLevel, secondRuns } from '../tactics/secondShape';
 import { slotShape } from '../tactics/shape';
 import { GROUP_OF_POS } from '../player/groups';
 import { ROLES, ROLES_BY_POS } from '../tactics/roles';
@@ -155,6 +156,11 @@ export interface PlanPanelView {
    */
   phases: { own: PitchSpot[]; opp: PitchSpot[]; trans: PitchSpot[] };
   /**
+   * Top rakipteyken ayrı diziliş (yoksa null). `pos`: asıl dizilişin her yerindeki oyuncunun oradaki mevkisi; `run`: o yere ek
+   * koşusu, `load`: takımın toplamı (0 az, 1 orta, 2 çok).
+   */
+  second: { formation: number; variant: number; pos: number[]; run: number[]; load: number } | null;
+  /**
    * Mevki başına: hücumda gittiği yer (`attack`), top kaybında kapatacağı bölge (`cover`), top kaybında açıkta
    * kalma payı (0 yerinde … 100 tamamen ileride) ve görev kilidi.
    */
@@ -216,6 +222,16 @@ export interface PresetPlanView {
 
 const round2 = (v: number): number => Math.round(v * 100) / 100;
 
+function secondView(tactic: Tactic): PlanPanelView['second'] {
+  const second = tactic.defShape;
+  if (!second) return null;
+  const layout = layoutOf(second);
+  return {
+    formation: second.formation, variant: second.variant, pos: second.map.map((slot) => layout[slot]!.pos),
+    run: secondRuns(tactic, second).map((run) => runLevel(run)), load: runLevel(meanRun(tactic, second), true),
+  };
+}
+
 /** Taktiğin plan paneli (kullanıcının kalıcı taktiği ya da maç içindeki taktiği için). */
 export function planPanel(tactic: Tactic, canUndo = false, oneOff: Tactic | null = null, source?: HabitSource): PlanPanelView {
   const status = planStatus(tactic);
@@ -244,6 +260,7 @@ export function planPanel(tactic: Tactic, canUndo = false, oneOff: Tactic | null
     risk: tactic.risk,
     outlet: tactic.outlet,
     phases: { own, opp, trans },
+    second: secondView(tactic),
     slots,
     actors: actorsOf(layoutOf(tactic), tactic.slots, base, tactic.mirror === 1 ? 1 : -1),
     topRisk: buildPlan(tactic.formation, tactic.variant, base, tactic.mirror).risk,

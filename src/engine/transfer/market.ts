@@ -10,7 +10,7 @@ import { clamp as clamp_i } from '../core/detMath';
 import { fromYmd as fromYmd_i } from '../core/gameDate';
 import { wageBill as wageBill_i } from '../finance/finance';
 import { L as L_i, spend as spend_i } from '../finance/ledger';
-import { EXTERNAL_OWNER as EXTERNAL_OWNER_i, type Club, type ContractTerms, type DealTerms, type GameState, type Player, type TransferKind } from '../model/state';
+import { EXTERNAL_OWNER as EXTERNAL_OWNER_i, type Club, type ContractTerms, type DealTerms, type GameState, type Player, type TransferKind, type TransferRecord } from '../model/state';
 import { pushDeal as pushDeal_i } from '../player/deals';
 import { changeFederation as changeFederation_i } from '../player/discipline';
 import { groupOf as groupOfPlayer_i, rankInSquad as rankInSquad_i } from '../player/groups';
@@ -397,6 +397,30 @@ export function endLoan(state: GameState, player: Player, withRecord = true): vo
   if (owner.id === user || borrower.id === user) {
     addInboxItem(state, 'inbox.loanReturned', { player: fullName(player), club: owner.id === user ? borrower.name : owner.name }, { t: 'player', id: player.id });
   }
+}
+
+/**
+ * Süren kiralama bu kış döneminde mi yapıldı? Öyleyse kaydı, değilse null. Transfer geçmişi sezon başında boşalır ve olay
+ * sırasındadır: oyuncunun son kiralama satırı süren kiralamasıdır.
+ */
+export function winterLoan(state: GameState, player: Player): TransferRecord | null {
+  if (player.loan === null) return null;
+  const start = fromYmd(state.season + 1, 1, 1);
+  const { history } = state.transfers;
+  for (let i = history.length - 1; i >= 0 && history[i]!.day >= start; i--) if (history[i]!.player === player.id && history[i]!.kind === 'loan') return history[i]!;
+  return null;
+}
+
+/** Sahibi oyuncusunu erken geri çağırır. Aynı kış alınan kira bedeli kiralayan kulübe geri ödenir. */
+export function recallFromLoan(state: GameState, player: Player): void {
+  const fee = winterLoan(state, player)?.fee ?? 0;
+  if (player.loan === null || player.clubId === null) return;
+  const owner = player.loan.from;
+  const borrower = state.clubs[player.clubId]!;
+  endLoan(state, player);
+  if (fee <= 0) return;
+  payClub(state, owner, borrower.id, PAY.loanFee, fee, player.id);
+  borrower.fin.transferBudget += fee;
 }
 
 /**

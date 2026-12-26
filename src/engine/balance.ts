@@ -598,6 +598,13 @@ export const BALANCE = {
      */
     holder: { depth: 0.8, hub: 1.6 },
     /**
+     * İkinci diziliş (top rakipteyken ayrı yerleşim; şema v22): bedeli oyuncu başına ek koşudan (`SlotShape.travel`, dilim
+     * birimi) okunur, tek dizilişte hepsi 0'dır. `late`: top kaybında açıkta kalma payına eklenen (geç yerleşme); `tire`:
+     * maç içi yorulmaya eklenen pay; `lag` / `lagWindow`: topu geri kazanan takımın ilk eylemlerinde ileri pasların
+     * isabetinden düşen pay (geri çekilenler hücum yerine henüz varmamıştır; takımın ortalama ek koşusuyla çarpılır).
+     */
+    second: { late: 0.2, tire: 0.08, lag: 0.05, lagWindow: 3 },
+    /**
      * Geçiş anı. `window`: top kaybından sonra rakibin bu kadar eylemi boyunca açıkta kalan oyuncular savunmaya
      * katılamaz (`expose`: tam açıkta kalanın savunma varlığından düşen pay). Kırılan pres: önde basan takımın
      * (pres talimatlı oyuncu sayısı `brokenFrom` ve üstü) rakibi, kendi üçüncü bölgesinde başladığı atağı top
@@ -1512,13 +1519,15 @@ export const BALANCE = {
   /**
    * Kısa dinlenme ve erteleme (V4.1 / D9.4). `minGap`: bir kulübün iki maçı arasında olması gereken en az gün (oyun
    * varsayımı, kaynaklı kural değil: perşembe → pazar 3 gün geçer, perşembe → cumartesi 2 gün geçmez); kupa maçı bunu
-   * bozuyorsa lig maçı uygun ilk güne ertelenir. `maxShift`: erteleme en çok kaç gün ileri gider; `horizon`: kaç gün
+   * bozuyorsa lig maçı uygun ilk güne ertelenir; böyle gün yoksa ve kulüp iki gün üst üste oynayacaksa arası `hardGap` güne
+   * inebilir. `maxShift`: erteleme en çok kaç gün ileri gider; `horizon`: kaç gün
    * sonrasına kadarki maçlar her gün denetlenir. Sakatlık: oyuncunun son ağır maçından bu yana 1, 2, 3, 4 gün geçmişse
    * maç içi sakatlık olasılığı `injShort[gün − 1]` oranında artar; son ağır maçı kıta kupası deplasmanıysa ve 4 gün ya
    * da daha az geçmişse yolculuk sınıfına göre ([iç saha, aynı ülke, yakın, uzak]) `injTravel` kadar daha artar.
    */
   rest: {
     minGap: 3,
+    hardGap: 2,
     maxShift: 21,
     horizon: 28,
     injShort: [0.3, 0.2, 0.1, 0.05],
@@ -1784,7 +1793,8 @@ export const BALANCE = {
      * `press`: diri önde baskının kazandırdığı ve arkada bıraktığı; yorgun takımda kazanç düşer, açık büyür
      * (`tire`: maç içinde dakika başına kondisyon kaybı varsayımı). `counter`: kontra bekleyen takımın açılan
      * rakibe karşı kazancı. `cond`: planın kondisyon maliyetine en çok etkisi; `effort`: bu etkinin karışımı
-     * [baskı, açıklık, hız].
+     * [baskı, açıklık, hız]. `shift`: iki diziliş arasında bir dilimlik ortalama ek koşunun kondisyon maliyetine payı
+     * (tam motordaki `match.second.tire` ve mevki yükü farkıyla ölçülmüştür).
      */
     style: {
       mix: [0.5, 0.35, 0.15, 0.5, 0.25, 0.25, 0.5, 0.2, 0.15, 0.15],
@@ -1795,6 +1805,7 @@ export const BALANCE = {
       tire: 0.2,
       cond: 0.12,
       effort: [0.6, 0.2, 0.2],
+      shift: 0.12,
     },
     planFrom: 60,
     chaseFor: 0.12,
@@ -2046,6 +2057,26 @@ export const BALANCE = {
     injury: [0.6, 1, 1.5],
     recovery: [1.1, 1, 0.9],
     sharpDecay: [1.3, 1, 0.75],
+    /**
+     * Gün gün program (şema v22, bkz. player/weekPlan.ts). İş sırası: dinlenme, toparlanma, teknik, fizik, hücum, savunma, duran
+     * top, taktik, maç hazırlığı, maç günü. growth / injury / sharp: günün haftalık toplama katkısı; `normal`: tek maçlı hazır
+     * haftanın toplamları (o hafta "Normal" yoğunluğa denktir). recovery: o geceki toparlanma çarpanı. growthSlope / sharpSlope:
+     * toplam normalin iki katına çıkınca çarpanın değişimi; aralıklar çarpanın sınırlarıdır. drillDays: duran top ya da taktik
+     * işinin maça yansıması için haftalık en az gün.
+     */
+    day: {
+      growth: [0, 0.1, 1, 1.5, 1, 1, 0.6, 0.7, 0.4, 0.9],
+      injury: [0, 0.2, 1.2, 1.8, 1.3, 1.3, 0.7, 0.8, 0.5, 0.9],
+      sharp: [0, 0.3, 1, 0.9, 1.1, 1.1, 0.8, 1, 1.6, 1],
+      recovery: [1.13, 1.16, 0.92, 0.8, 0.9, 0.9, 0.99, 0.98, 1.01, 1],
+      normal: [4.6, 5.4, 5.8],
+      growthSlope: 0.3,
+      growthRange: [0.75, 1.15],
+      injuryRange: [0.3, 2.2],
+      sharpSlope: 0.5,
+      sharpRange: [0.75, 1.4],
+      drillDays: 3,
+    },
     /** Takım ve bireysel odak: gelişen özelliğin seçiminde o grubun ağırlık çarpanı. */
     teamFocus: 1.8,
     playerFocus: 2.5,
@@ -2689,6 +2720,13 @@ export const BALANCE = {
     /** M1b: kanatta gerçek kanat oyuncusu (orta, hız, çalım) varsa çizgideki her oyuncuya pay, yoksa dar varyanta. */
     wing: 0.006,
     load: 0.003,
+    /**
+     * İkinci diziliş (top rakipteyken; şema v22, bkz. career/secondChoice.ts). `adaptFrom`: bu uyumun altındaki hoca hep tek
+     * dizilişle oynar; `maxRun`: en çok ortalama ek koşu (dilim); `deeper`: savunma ağırlığında aranan en az artış; `need`: tek dizilişten ayrılmak için gereken puan;
+     * `deep`: temkinli ya da zayıf hocanın savunma ağırlığına payı (`edgeUnit` kadar güç farkı bir birim); `run`: koşunun,
+     * `misfit`: yeni yerine yatkın olmayan oyuncunun bedeli.
+     */
+    second: { adaptFrom: 3, maxRun: 0.3, deeper: 1, need: 0.2, deep: 0.5, edgeUnit: 0.12, run: 2, misfit: 0.5 },
     /** Plan seçimi: plan ayarlarının hocanın o maçtaki ayarlarına uzaklığı (ağırlıklar: zihniyet, tempo, pres, hat, pas, kontra) ve ek paylar. */
     planDist: [0.6, 1, 1, 1, 1, 1.2],
     planSquad: 0.35,

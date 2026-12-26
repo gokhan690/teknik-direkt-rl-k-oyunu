@@ -120,11 +120,18 @@ describe('V4 kayıt göçü: eski kariyer taşınır, kazanılmış veri yeniden
       expect((c.fin as Raw).wageShift, `eski kayıtta kaydırma alanı yok (${String(c.id)})`).toBeUndefined();
       expect(shiftCovered, `aşımı kapatan kaydırma ${String(c.id)}`).toBe(0);
       expect((c.fin as Raw).shiftCovered, `eski kayıtta aşım payı alanı yok (${String(c.id)})`).toBeUndefined();
+      // v22 varsayılanı: ikinci diziliş yok, günlük antrenman programı boş; eski kayıtta bu alanlar yoktur. Taktiğin ve antrenman
+      // düzeninin öbür alanları aynıdır.
+      const { defShape, ...tactic } = rest.tactic as Raw;
+      const { week, assist, done, ...regime } = rest.regime as Raw;
+      expect({ defShape, week, assist, done }, `v22 varsayılanları ${String(c.id)}`).toEqual({ defShape: null, week: [], assist: false, done: [] });
+      expect((c.tactic as Raw).defShape, `eski kayıtta ikinci diziliş alanı yok (${String(c.id)})`).toBeUndefined();
+      expect((c.regime as Raw).week, `eski kayıtta günlük program alanı yok (${String(c.id)})`).toBeUndefined();
       // v20: süren sezonun hedefi tehlike bölgesinin içindeyse hemen üstüne çekilir; öteki hedefler ve kulübün yönetim kaydı aynıdır.
       const comp = game.comps[c.comp as number]!;
       const board = { ...(c.board as Raw), target: Math.min((c.board as Raw).target as number, comp.clubs.length - dangerZone(game, comp).size) };
       const note = (c.fin as Raw).ownerNote as Raw | null;
-      expect({ ...rest, fin }).toEqual({ ...c, board, fin: note ? { ...(c.fin as Raw), ownerNote: { ...note, repaid: 0 } } : c.fin });
+      expect({ ...rest, tactic, regime, fin }).toEqual({ ...c, board, fin: note ? { ...(c.fin as Raw), ownerNote: { ...note, repaid: 0 } } : c.fin });
       expect(ident).toMatchObject({ transfer: expect.any(Number), youth: expect.any(Number), profile: expect.any(Number) });
     }
     // Açık sözlü denetim (yukarıdaki eşitliğin özeti; hata iletisi hangi alanın bozulduğunu söylesin diye).
@@ -145,7 +152,13 @@ describe('V4 kayıt göçü: eski kariyer taşınır, kazanılmış veri yeniden
     expect(plain(game.transfers.clauses)).toEqual(t18.clauses);
     expect(plain(game.transfers.offers)).toEqual(t18.offers);
     expect(game.transfers.heat).toEqual(t18.heat);
-    expect(plain(game.user)).toEqual((before.sim as Raw).user);
+    // v22 varsayılanı: kayıtlı düzenlerde ve geri alma yığınında ikinci diziliş yoktur; öbür bütün alanlar aynıdır.
+    const user18 = (before.sim as Raw).user as Raw;
+    const single = (t: unknown) => (t === null || t === undefined ? t : { ...(t as Raw), defShape: null });
+    const v22: Raw = { ...user18 };
+    for (const key of ['undo', 'presets']) if (Array.isArray(user18[key])) v22[key] = (user18[key] as unknown[]).map(single);
+    if ('oneOff' in user18) v22.oneOff = single(user18.oneOff);
+    expect(plain(game.user)).toEqual(v22);
     expect(plain(game.archive)).toEqual(before.archive);
     expect(plain(game.news)).toEqual(before.news);
 

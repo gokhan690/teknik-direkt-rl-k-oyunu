@@ -120,6 +120,12 @@
     "storageUnknown": "Bu tarayıcı kalıcı depolama bilgisini vermiyor.",
     "storageRequest": "Kalıcı depolama iste",
     "storageUsed": "Kullanılan alan: {{used}}",
+    "speed": "Bu cihazda hız",
+    "speedNone": "Bir hafta oynayınca burada yazacak.",
+    "speedWeek": "Son hafta: {{time}}",
+    "speedWorst": "En uzun hafta: {{time}}",
+    "speedSave": "Son otomatik kayıt: {{time}}",
+    "speedSeconds": "{{value}} sn",
     "about": "Hakkında",
     "aboutText": "Tek oyunculu, internetsiz oynanan futbol menajerlik oyunu.",
     "data": {
@@ -849,7 +855,23 @@
     "whoTab": "Yerine kim",
     "settingsTab": "Görev ve ayarlar",
     "powerHere": "{{pos}} gücü",
-    "current": "Şu an"
+    "current": "Şu an",
+    "autoPickShort": "En iyi 11",
+    "second": {
+      "own": "Top bizde",
+      "opp": "Top rakipte",
+      "same": "Aynı diziliş",
+      "liveLabel": "Top rakipteyken diziliş",
+      "title": "Top rakipteyken {{shape}}",
+      "load": {
+        "0": "Yerler birbirine yakın: ek koşu az.",
+        "1": "Orta düzeyde ek koşu: top kaybında biraz geç yerleşirsiniz.",
+        "2": "Çok koşu: top kaybında geç yerleşirsiniz ve takım daha çabuk yorulur."
+      },
+      "far": "Yeri en uzak olanlar: {{names}}",
+      "swapHint": "İki oyuncunun savunmadaki yerini değiştirmek için ikisine sırayla dokun.",
+      "swapPick": "{{name}} seçildi. Yer değiştireceği oyuncuya dokun."
+    }
   },
   "problem": {
     "variant": "Dizilişin varyantı geçersiz.",
@@ -1139,7 +1161,24 @@
     "goneReserve": "Bu oyuncu rezerv listende. Onu Kadro ekranının altındaki Rezerv bölümünden A takıma çıkarabilirsin.",
     "goneSquad": "Kadroya git",
     "demotedNotice": "{{name}} rezerve indirildi.",
-    "releasedNotice": "{{name}} serbest bırakıldı."
+    "releasedNotice": "{{name}} serbest bırakıldı.",
+    "recall": {
+      "button": "Kiralıktan geri çağır",
+      "confirm": "{{name}}, {{club}} takımından hemen ayrılıp kadrona dönecek. Kiralama biter.",
+      "refund": "Bu kış aldığın {{fee}} kira bedeli geri ödenir.",
+      "yes": "Evet, geri çağır",
+      "done": "{{name}} kadrona döndü.",
+      "reason": {
+        "crisis": "Kadronda onun mevkisinde sağlam oyuncu eksik: şimdi dönebilir.",
+        "minutes": "Kiralandığı kulüpte az oynuyor: şimdi dönebilir."
+      },
+      "block": {
+        "recallWindow": "Yalnız kış transfer döneminde geri çağrılabilir.",
+        "recallNew": "Bu kış kiraya verdin ve kadronda o mevkide eksik yok; bu sezon geri çağrılamaz.",
+        "recallPlaying": "Kiralandığı kulüpte yeterince oynuyor ve kadronda o mevkide eksik yok; erken dönemez.",
+        "squadFull": "A takım kadron dolu; önce yer aç."
+      }
+    }
   },
   "stat": {
     "apps": "Maç",
@@ -2209,6 +2248,10 @@
       "planAir": [
         "{{club}} hava toplarına göre plan yaptı.",
         "{{club}} duran top ve hava topu dengesini hesaba kattı."
+      ],
+      "planSecond": [
+        "{{club}} top rakipteyken ayrı bir dizilişle bekliyor.",
+        "{{club}} hocası savunmada başka bir yerleşim kurdu."
       ]
     },
     "normalEnd": [
@@ -2875,7 +2918,11 @@
       "level": "Kalibrasyon katmanındaki güç hedefleri geçersiz.",
       "notInterested": "Oyuncu şimdilik kulübüne gelmiyor.",
       "budgetFrozen": "Mali baskı nedeniyle bütçeler donduruldu.",
-      "shiftUsed": "Kaydırılan maaş payı kullanılmış; geri alınamıyor."
+      "shiftUsed": "Kaydırılan maaş payı kullanılmış; geri alınamıyor.",
+      "recallWindow": "Oyuncu yalnız kış transfer döneminde geri çağrılabilir.",
+      "recallNew": "Oyuncu bu kış kiraya verildi; kadronda o mevkide eksik yokken geri çağrılamaz.",
+      "recallPlaying": "Oyuncu kiralandığı kulüpte yeterince oynuyor; erken dönemez.",
+      "trainingProgram": "Bu antrenman programı kurulamadı."
     },
     "pack": {
       "invalid": "Veri paketi geçersiz ({{path}})."
@@ -3021,7 +3068,40 @@
     "habitDrop": "Bıraktır: {{habit}}",
     "habitProgress": "{{habit}}: %{{value}}",
     "habitRow": "{{habit}} %{{value}}",
-    "habitHint": "Oyuncu seçilen alışkanlığı her hafta biraz daha kazanır ya da bırakır. Genç, profesyonel, kararlı, disiplinli ve uyum sağlayan oyuncular daha çabuk öğrenir; yatkın olmadığı hareketi zor kazanır. En çok 4 alışkanlık taşınır, çelişen alışkanlık seçilemez."
+    "habitHint": "Oyuncu seçilen alışkanlığı her hafta biraz daha kazanır ya da bırakır. Genç, profesyonel, kararlı, disiplinli ve uyum sağlayan oyuncular daha çabuk öğrenir; yatkın olmadığı hareketi zor kazanır. En çok 4 alışkanlık taşınır, çelişen alışkanlık seçilemez.",
+    "program": {
+      "title": "Antrenman programı",
+      "mode": {
+        "0": "Haftalık",
+        "1": "Gün gün",
+        "2": "Yardımcı"
+      },
+      "hint": {
+        "0": "Bütün hafta aynı yoğunluk ve aynı odakla çalışılır.",
+        "1": "Her güne bir iş ver. Ağır gün geliştirir ama o gece daha az toparlanılır ve sakatlık riski artar.",
+        "2": "Yardımcı hoca programı maç takvimine göre her gün kendisi kurar."
+      },
+      "presets": "Hazır haftalar",
+      "preset": {
+        "0": "Tek maçlı hafta",
+        "1": "İki maçlı hafta",
+        "2": "Toparlanma haftası"
+      },
+      "job": {
+        "0": "Dinlenme",
+        "1": "Toparlanma",
+        "2": "Teknik",
+        "3": "Fizik",
+        "4": "Hücum",
+        "5": "Savunma",
+        "6": "Duran top",
+        "7": "Taktik",
+        "8": "Maç hazırlığı"
+      },
+      "matchHome": "Maç: {{club}} (E)",
+      "matchAway": "Maç: {{club}} (D)",
+      "effectsHint": "Yüzdeler bu yedi günün toplamıdır; %100, eski Normal düzen demektir. Haftada en az 3 gün duran top ya da taktik çalışılırsa maça da yansır."
+    }
   },
   "youth": {
     "summary": "U19 kadrosu {{count}} / {{max}} · altyapı tesisi düzey {{level}}",
@@ -4258,7 +4338,8 @@
       "undo": "Son hamlesi işe yaramadı, geri aldı",
       "planShape": "Maç önü: yerleşimini bu maça göre seçti",
       "planLoad": "Maç önü: yorgunluğu ve takvimi hesaba kattı",
-      "planAir": "Maç önü: hava topu dengesine göre pas oyununu ayarladı"
+      "planAir": "Maç önü: hava topu dengesine göre pas oyununu ayarladı",
+      "planSecond": "Maç önü: top rakipteyken {{shape}} dizilişine geçmeyi seçti"
     },
     "none": "Henüz tehlikeli giriş yok.",
     "minutes": "Dakikalar: {{list}}",

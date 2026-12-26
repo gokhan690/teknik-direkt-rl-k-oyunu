@@ -19,7 +19,7 @@ export const DEFAULT_PACK: DataPack = {
  "version": 2,
  "id": "default",
  "name": "Varsayılan paket",
- "dataVersion": "2026.12.8",
+ "dataVersion": "2026.12.9",
  "dataDate": "2026-12-25",
  "sources": [
   {
@@ -864,6 +864,14 @@ export const DEFAULT_PACK: DataPack = {
    "url": "https://en.wikipedia.org"
   },
   {
+   "id": "lig-oyuncu-2026",
+   "name": "Lig yönetiminin oyuncu sayfaları (doğum tarihi, mevki, forma numarası)",
+   "kind": "press",
+   "date": "2026-12-25",
+   "fp": "18b7e796c078ff2aff81968a50d4e3f3545d14ee385557e2b0627e8fe3003fca",
+   "lic": "unknown"
+  },
+  {
    "id": "borc-1647490",
    "name": "KAP yıllık finansal rapor",
    "kind": "kap",
@@ -1029,6 +1037,30 @@ export const DEFAULT_PACK: DataPack = {
    "lic": "unknown"
   },
   {
+   "id": "borc-es-lev",
+   "name": "Kulübün denetlenmiş konsolide yıllık hesapları",
+   "kind": "club",
+   "date": "2026-01-16",
+   "fp": "0d306cf26875710879daa59fc0d47058be34c4abfa7a3ee3bb6e11d186222546",
+   "lic": "unknown"
+  },
+  {
+   "id": "borc-it-2024",
+   "name": "İtalya birinci lig kulüplerinin 2023/24 borçlarının tablosu (mali basın)",
+   "kind": "press",
+   "date": "2025-02-06",
+   "fp": "af7773f966997c8c540cdd54f71f6ecc1120f080c58db4642ef1ae3be34ed1f6",
+   "lic": "unknown"
+  },
+  {
+   "id": "borc-it-mon",
+   "name": "Kulüp bilançosunun incelemesi (mali basın)",
+   "kind": "press",
+   "date": "2026-12-25",
+   "fp": "5b43e9334a30b36bb1308a50e6bfc87205fa4113da5dc4103009d71aa00211d2",
+   "lic": "unknown"
+  },
+  {
    "id": "borc-es-bcn",
    "name": "Kulübün denetlenmiş yıllık hesapları",
    "kind": "club",
@@ -1074,14 +1106,6 @@ export const DEFAULT_PACK: DataPack = {
    "kind": "press",
    "date": "2025-12-01",
    "fp": "4000814bbfbee14dc3f459e41747a782433d93a87efcb7dd9074bd21dc0f5a54",
-   "lic": "unknown"
-  },
-  {
-   "id": "lig-oyuncu-2026",
-   "name": "Lig yönetiminin oyuncu sayfaları (doğum tarihi, mevki, forma numarası)",
-   "kind": "press",
-   "date": "2026-12-25",
-   "fp": "18b7e796c078ff2aff81968a50d4e3f3545d14ee385557e2b0627e8fe3003fca",
    "lic": "unknown"
   }
  ],
@@ -83477,12 +83501,12 @@ export const DEFAULT_PACK: DataPack = {
     {
      "name": "İngiltere Birinci Ligi",
      "short": "ENG 1",
-     "clubs": 18,
+     "clubs": 20,
      "promoted": 0,
      "relegated": 3,
      "weekday": 5,
      "repTop": 9360,
-     "repBottom": 7160,
+     "repBottom": 7100,
      "tie": 2,
      "official": {
       "src": "vikipedi-2026",
@@ -83499,7 +83523,6 @@ export const DEFAULT_PACK: DataPack = {
        "bans": 1
       },
       "notes": [
-       "clubs20",
        "tieAway",
        "homegrown",
        "bansSeries"
@@ -134790,6 +134813,1184 @@ export const DEFAULT_PACK: DataPack = {
         "amount": 59141702,
         "src": "borc-en-2025",
         "date": "2025-05-31"
+       }
+      },
+      {
+       "name": "Hul City",
+       "short": "Hul",
+       "city": "Hull",
+       "colors": [
+        "#f5a12d",
+        "#000000"
+       ],
+       "players": [
+        {
+         "first": "Dillon",
+         "last": "Philleps",
+         "pos": "G",
+         "nat": "ENG",
+         "p": "GK",
+         "no": 12,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 65,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Lewie",
+         "last": "Coyla",
+         "pos": "D",
+         "nat": "ENG",
+         "p": "DR",
+         "alt": [
+          "MR"
+         ],
+         "no": 2,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 74,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Ryan",
+         "last": "Gilas",
+         "pos": "D",
+         "nat": "ENG",
+         "p": "DL",
+         "alt": [
+          "ML",
+          "AML"
+         ],
+         "no": 3,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 77,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Charlie",
+         "last": "Hughas",
+         "pos": "D",
+         "nat": "ENG",
+         "p": "DC",
+         "no": 4,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 73,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Semi",
+         "last": "Ajaye",
+         "pos": "D",
+         "nat": "NGA",
+         "p": "DC",
+         "alt": [
+          "DM"
+         ],
+         "no": 6,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 72,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "John",
+         "last": "Egen",
+         "pos": "D",
+         "nat": "IRL",
+         "p": "DC",
+         "no": 15,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 74,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Paddy",
+         "last": "McNaer",
+         "pos": "D",
+         "nat": "NIR",
+         "p": "DC",
+         "alt": [
+          "DM"
+         ],
+         "no": 17,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 72,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Lucas",
+         "last": "Herringtan",
+         "pos": "D",
+         "nat": "AUS",
+         "p": "DC",
+         "alt": [
+          "DR"
+         ],
+         "no": 22,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 72,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Eliot",
+         "last": "Mataza",
+         "pos": "M",
+         "nat": "BEL",
+         "p": "MC",
+         "alt": [
+          "DM",
+          "AMC"
+         ],
+         "no": 8,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 68,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Jens",
+         "last": "Hjertø-Dehl",
+         "pos": "M",
+         "nat": "NOR",
+         "p": "MC",
+         "alt": [
+          "DM"
+         ],
+         "no": 14,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 72,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Darko",
+         "last": "Gyabe",
+         "pos": "M",
+         "nat": "ENG",
+         "p": "MC",
+         "alt": [
+          "DM",
+          "AMC"
+         ],
+         "no": 24,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 68,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Matt",
+         "last": "Croaks",
+         "pos": "M",
+         "nat": "ENG",
+         "p": "MC",
+         "alt": [
+          "AMC",
+          "DM"
+         ],
+         "no": 25,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 71,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Kieran",
+         "last": "Dowall",
+         "pos": "M",
+         "nat": "ENG",
+         "p": "AMC",
+         "alt": [
+          "MR",
+          "MC"
+         ],
+         "no": 26,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 68,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Regan",
+         "last": "Slatar",
+         "pos": "M",
+         "nat": "ENG",
+         "p": "DM",
+         "alt": [
+          "MC",
+          "AMC"
+         ],
+         "no": 27,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 76,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Oli",
+         "last": "McBurnia",
+         "pos": "F",
+         "nat": "SCO",
+         "p": "ST",
+         "no": 9,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 77,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Mohamed",
+         "last": "Belloume",
+         "pos": "F",
+         "nat": "ALG",
+         "p": "AMR",
+         "alt": [
+          "AML",
+          "AMC"
+         ],
+         "no": 10,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 76,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Abdülkadir",
+         "last": "Ömor",
+         "pos": "F",
+         "nat": "TUR",
+         "p": "AMR",
+         "alt": [
+          "MR",
+          "MC"
+         ],
+         "no": 33,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 70,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        }
+       ],
+       "ground": "MKN Stadium",
+       "cap": 24983,
+       "president": "Acun Ilıcalu",
+       "rep": 7100,
+       "squad": {
+        "src": "vikipedi-kadro",
+        "date": "2026-12-25",
+        "listed": 33,
+        "missing": 16,
+        "notInSource": 0,
+        "missingByLine": {
+         "G": 2,
+         "M": 7,
+         "D": 4,
+         "F": 3
+        }
+       },
+       "debt": {
+        "amount": 125189947,
+        "src": "borc-en-2025",
+        "date": "2025-06-30"
+       }
+      },
+      {
+       "name": "Ipswitch Town",
+       "short": "Ipswitch",
+       "city": "Ipswich",
+       "colors": [
+        "#0333a0",
+        "#ffffff"
+       ],
+       "players": [
+        {
+         "first": "Alex",
+         "last": "Palmar",
+         "pos": "G",
+         "nat": "ENG",
+         "p": "GK",
+         "no": 1,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 70,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "David",
+         "last": "Buttan",
+         "pos": "G",
+         "nat": "ENG",
+         "p": "GK",
+         "no": 27,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 62,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Christian",
+         "last": "Waltan",
+         "pos": "G",
+         "nat": "ENG",
+         "p": "GK",
+         "no": 28,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 74,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Darnell",
+         "last": "Furlang",
+         "pos": "D",
+         "nat": "ENG",
+         "p": "DR",
+         "alt": [
+          "DC",
+          "DL"
+         ],
+         "no": 2,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 74,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Leif",
+         "last": "Daves",
+         "pos": "D",
+         "nat": "ENG",
+         "p": "DL",
+         "alt": [
+          "ML"
+         ],
+         "no": 3,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 79,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Cédric",
+         "last": "Kipra",
+         "pos": "D",
+         "nat": "CIV",
+         "p": "DC",
+         "no": 4,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 74,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Jacob",
+         "last": "Greavas",
+         "pos": "D",
+         "nat": "ENG",
+         "p": "DC",
+         "alt": [
+          "DL"
+         ],
+         "no": 24,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 77,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Dara",
+         "last": "O'Shee",
+         "pos": "D",
+         "nat": "IRL",
+         "p": "DC",
+         "alt": [
+          "DR"
+         ],
+         "no": 26,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 78,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Azor",
+         "last": "Matusiwe",
+         "pos": "M",
+         "nat": "NED",
+         "p": "DM",
+         "alt": [
+          "MC",
+          "DR"
+         ],
+         "no": 5,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 77,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Jack",
+         "last": "Taylar",
+         "pos": "M",
+         "nat": "IRL",
+         "p": "MC",
+         "alt": [
+          "DM",
+          "AMC"
+         ],
+         "no": 14,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 72,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Marcelino",
+         "last": "Núñaz",
+         "pos": "M",
+         "nat": "CHI",
+         "p": "MC",
+         "alt": [
+          "DM",
+          "MR"
+         ],
+         "no": 32,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 76,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Anis",
+         "last": "Mehmete",
+         "pos": "M",
+         "nat": "ALB",
+         "p": "AMC",
+         "alt": [
+          "ML",
+          "MC"
+         ],
+         "no": 33,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 76,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Abdul",
+         "last": "Fatawo",
+         "pos": "F",
+         "nat": "GHA",
+         "p": "AMR",
+         "alt": [
+          "MR",
+          "AML"
+         ],
+         "no": 7,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 75,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Sindre",
+         "last": "Walle Egele",
+         "pos": "F",
+         "nat": "NOR",
+         "p": "AMR",
+         "alt": [
+          "AML",
+          "ST"
+         ],
+         "no": 8,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 73,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Jaden",
+         "last": "Philogena",
+         "pos": "F",
+         "nat": "ENG",
+         "p": "AML",
+         "alt": [
+          "AMR"
+         ],
+         "no": 11,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 76,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Kasey",
+         "last": "McAtear",
+         "pos": "F",
+         "nat": "IRL",
+         "p": "AMR",
+         "alt": [
+          "AMC",
+          "ML"
+         ],
+         "no": 20,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 75,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Chuba",
+         "last": "Akpam",
+         "pos": "F",
+         "nat": "ENG",
+         "p": "ST",
+         "alt": [
+          "AMC"
+         ],
+         "no": 29,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 75,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Jack",
+         "last": "Clarka",
+         "pos": "F",
+         "nat": "ENG",
+         "p": "AML",
+         "alt": [
+          "AMR"
+         ],
+         "no": 47,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 78,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        }
+       ],
+       "ground": "Portmen Road",
+       "cap": 30056,
+       "president": "Mark Ashtan",
+       "rep": 7280,
+       "squad": {
+        "src": "vikipedi-kadro",
+        "date": "2026-12-25",
+        "listed": 28,
+        "missing": 10,
+        "notInSource": 0,
+        "missingByLine": {
+         "D": 2,
+         "F": 2,
+         "M": 5,
+         "G": 1
+        }
+       },
+       "debt": {
+        "amount": 132086499,
+        "src": "borc-en-2025",
+        "date": "2025-06-30"
        }
       }
      ]
@@ -253161,7 +254362,7 @@ export const DEFAULT_PACK: DataPack = {
     {
      "name": "İspanya Birinci Ligi",
      "short": "ESP 1",
-     "clubs": 18,
+     "clubs": 20,
      "promoted": 0,
      "relegated": 3,
      "h2h": true,
@@ -253184,7 +254385,6 @@ export const DEFAULT_PACK: DataPack = {
        "bans": 1
       },
       "notes": [
-       "clubs20",
        "tieFairPlay",
        "nonEu"
       ]
@@ -290392,6 +291592,1482 @@ export const DEFAULT_PACK: DataPack = {
         "missing": 0,
         "notInSource": 0
        }
+      },
+      {
+       "name": "Malago CF",
+       "short": "Malago",
+       "city": "Málaga",
+       "colors": [
+        "#1e90d6",
+        "#ffffff"
+       ],
+       "players": [
+        {
+         "first": "Alfonso",
+         "last": "Herrera",
+         "pos": "G",
+         "nat": "ESP",
+         "p": "GK",
+         "no": 1,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 70,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Carlos",
+         "last": "Lópaz",
+         "pos": "G",
+         "nat": "ESP",
+         "p": "GK",
+         "no": 13,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 62,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Carlos",
+         "last": "Puge",
+         "pos": "D",
+         "nat": "ESP",
+         "p": "DR",
+         "alt": [
+          "AMR"
+         ],
+         "no": 3,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 70,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Einar",
+         "last": "Galilee",
+         "pos": "D",
+         "nat": "ESP",
+         "p": "DC",
+         "alt": [
+          "DM",
+          "MC"
+         ],
+         "no": 4,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 69,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Álex",
+         "last": "Pastar",
+         "pos": "D",
+         "nat": "ESP",
+         "p": "DC",
+         "alt": [
+          "DR"
+         ],
+         "no": 5,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 67,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "José",
+         "last": "Salines",
+         "pos": "D",
+         "nat": "ESP",
+         "p": "DL",
+         "alt": [
+          "AML"
+         ],
+         "no": 12,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 72,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Ángel",
+         "last": "Recia",
+         "pos": "D",
+         "nat": "ESP",
+         "p": "DC",
+         "no": 15,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 69,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Diego",
+         "last": "Murilla",
+         "pos": "D",
+         "nat": "ESP",
+         "p": "DC",
+         "alt": [
+          "DR",
+          "DL"
+         ],
+         "no": 16,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 71,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Rafita",
+         "last": "Garrida",
+         "pos": "D",
+         "nat": "ESP",
+         "p": "DR",
+         "alt": [
+          "AMR",
+          "DL"
+         ],
+         "no": 31,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 69,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Ramón",
+         "last": "Enríquaz",
+         "pos": "M",
+         "nat": "ESP",
+         "p": "MC",
+         "no": 6,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 67,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Carlos",
+         "last": "Dotar",
+         "pos": "M",
+         "nat": "ESP",
+         "p": "MC",
+         "alt": [
+          "DM"
+         ],
+         "no": 8,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 70,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Rafa",
+         "last": "Rodríguaz",
+         "pos": "M",
+         "nat": "ESP",
+         "p": "AMC",
+         "alt": [
+          "MC"
+         ],
+         "no": 14,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 69,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Pablo",
+         "last": "Martínaz",
+         "pos": "M",
+         "nat": "ESP",
+         "p": "MC",
+         "alt": [
+          "AMC"
+         ],
+         "no": 18,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 75,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Dani",
+         "last": "Lorenza",
+         "pos": "M",
+         "nat": "ESP",
+         "p": "AMC",
+         "alt": [
+          "MC"
+         ],
+         "no": 22,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 71,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Izan",
+         "last": "Merina",
+         "pos": "M",
+         "nat": "ESP",
+         "p": "MC",
+         "alt": [
+          "DC",
+          "DR"
+         ],
+         "no": 23,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 71,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Aarón",
+         "last": "Ochoe",
+         "pos": "M",
+         "nat": "IRL",
+         "p": "AMC",
+         "alt": [
+          "AMR",
+          "MC"
+         ],
+         "no": 35,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 66,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Haitam",
+         "last": "Abaide",
+         "pos": "F",
+         "nat": "MAR",
+         "p": "AMR",
+         "alt": [
+          "AML",
+          "AMC"
+         ],
+         "no": 7,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 64,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Chupeta",
+         "last": "Chupeta",
+         "pos": "F",
+         "nat": "ESP",
+         "p": "ST",
+         "no": 9,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 75,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "David",
+         "last": "Larrubie",
+         "pos": "F",
+         "nat": "ESP",
+         "p": "AMR",
+         "alt": [
+          "AMC",
+          "AML"
+         ],
+         "no": 10,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 74,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Joaquín",
+         "last": "Muñaz",
+         "pos": "F",
+         "nat": "ESP",
+         "p": "AML",
+         "alt": [
+          "AMR",
+          "AMC"
+         ],
+         "no": 11,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 73,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Eneko",
+         "last": "Jaurege",
+         "pos": "F",
+         "nat": "ESP",
+         "p": "ST",
+         "no": 17,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 71,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Juan",
+         "last": "Croz",
+         "pos": "F",
+         "nat": "ESP",
+         "p": "AML",
+         "alt": [
+          "AMR",
+          "AMC"
+         ],
+         "no": 19,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 72,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Adrián",
+         "last": "Niña",
+         "pos": "F",
+         "nat": "ESP",
+         "p": "ST",
+         "alt": [
+          "AML",
+          "AMR"
+         ],
+         "no": 21,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 70,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Julen",
+         "last": "Lobeta",
+         "pos": "F",
+         "nat": "ESP",
+         "p": "AML",
+         "alt": [
+          "AMR",
+          "ST"
+         ],
+         "no": 24,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 71,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        }
+       ],
+       "ground": "La Rosalada",
+       "cap": 30044,
+       "president": "José María Muñaz",
+       "rep": 5960,
+       "squad": {
+        "src": "vikipedi-kadro",
+        "date": "2026-12-25",
+        "listed": 29,
+        "missing": 5,
+        "notInSource": 0,
+        "missingByLine": {
+         "M": 1,
+         "D": 4
+        }
+       }
+      },
+      {
+       "name": "Levanta UD",
+       "short": "Levanta",
+       "city": "Valencia",
+       "colors": [
+        "#0a4c9a",
+        "#b4053f"
+       ],
+       "players": [
+        {
+         "first": "Pablo",
+         "last": "Campas",
+         "pos": "G",
+         "nat": "ESP",
+         "p": "GK",
+         "no": 1,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 70,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Mathew",
+         "last": "Ryen",
+         "pos": "G",
+         "nat": "AUS",
+         "p": "GK",
+         "no": 13,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 76,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Álex",
+         "last": "Prima",
+         "pos": "G",
+         "nat": "ESP",
+         "p": "GK",
+         "no": 32,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 62,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Aïssa",
+         "last": "Mande",
+         "pos": "D",
+         "nat": "ALG",
+         "p": "DC",
+         "alt": [
+          "DR"
+         ],
+         "no": 2,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 75,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Adrián",
+         "last": "Dele",
+         "pos": "D",
+         "nat": "ESP",
+         "p": "DC",
+         "alt": [
+          "DR"
+         ],
+         "no": 4,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 76,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Jorge",
+         "last": "Cabella",
+         "pos": "D",
+         "nat": "ESP",
+         "p": "DC",
+         "alt": [
+          "DL"
+         ],
+         "no": 14,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 68,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Jeremy",
+         "last": "Toljen",
+         "pos": "D",
+         "nat": "GER",
+         "p": "DR",
+         "alt": [
+          "DL",
+          "MR"
+         ],
+         "no": 22,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 75,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Manu",
+         "last": "Sánchaz",
+         "pos": "D",
+         "nat": "ESP",
+         "p": "DL",
+         "alt": [
+          "ML"
+         ],
+         "no": 23,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 76,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Nacho",
+         "last": "Péraz",
+         "pos": "D",
+         "nat": "ESP",
+         "p": "DR",
+         "no": 29,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 67,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Marc",
+         "last": "Santas",
+         "pos": "D",
+         "nat": "ESP",
+         "p": "DL",
+         "no": 33,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 69,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Dani",
+         "last": "Requene",
+         "pos": "M",
+         "nat": "ESP",
+         "p": "MC",
+         "alt": [
+          "AMC",
+          "AMR"
+         ],
+         "no": 6,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 69,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Jon Ander",
+         "last": "Olasagaste",
+         "pos": "M",
+         "nat": "ESP",
+         "p": "MC",
+         "alt": [
+          "DM",
+          "DC"
+         ],
+         "no": 8,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 73,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Enzo",
+         "last": "Bardele",
+         "pos": "M",
+         "nat": "FRA",
+         "p": "MC",
+         "alt": [
+          "DM",
+          "AMC"
+         ],
+         "no": 18,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 75,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Oriol",
+         "last": "Rei",
+         "pos": "M",
+         "nat": "ESP",
+         "p": "DM",
+         "alt": [
+          "MC",
+          "DC"
+         ],
+         "no": 20,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 73,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Roger",
+         "last": "Brugua",
+         "pos": "F",
+         "nat": "ESP",
+         "p": "AML",
+         "alt": [
+          "AMR",
+          "ST"
+         ],
+         "no": 7,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 76,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Iván",
+         "last": "Romera",
+         "pos": "F",
+         "nat": "ESP",
+         "p": "ST",
+         "alt": [
+          "AMR",
+          "AML"
+         ],
+         "no": 9,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 76,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Yanis",
+         "last": "Musuaye",
+         "pos": "F",
+         "nat": "BEL",
+         "p": "ST",
+         "no": 11,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 70,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Víctor",
+         "last": "Garcíe",
+         "pos": "F",
+         "nat": "ESP",
+         "p": "AMR",
+         "no": 17,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 73,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Karl",
+         "last": "Etta Eyang",
+         "pos": "F",
+         "nat": "CMR",
+         "p": "ST",
+         "no": 21,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 75,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Thiago",
+         "last": "Fernándaz",
+         "pos": "F",
+         "nat": "ARG",
+         "p": "AML",
+         "alt": [
+          "AMR",
+          "AMC"
+         ],
+         "no": 24,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 72,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Paco",
+         "last": "Cortas",
+         "pos": "F",
+         "nat": "ESP",
+         "p": "AML",
+         "alt": [
+          "AMR",
+          "AMC"
+         ],
+         "no": 27,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 68,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        }
+       ],
+       "ground": "Ciutat de Valensia",
+       "cap": 26354,
+       "president": "Pablo Sánchaz",
+       "rep": 6150,
+       "squad": {
+        "src": "vikipedi-kadro",
+        "date": "2026-12-25",
+        "listed": 25,
+        "missing": 4,
+        "notInSource": 0,
+        "missingByLine": {
+         "D": 2,
+         "M": 1,
+         "F": 1
+        }
+       },
+       "debt": {
+        "amount": 163586530,
+        "src": "borc-es-lev",
+        "date": "2025-06-30"
+       }
       }
      ]
     },
@@ -325200,6 +327876,7 @@ export const DEFAULT_PACK: DataPack = {
      "Sevila FC",
      "Deportivo Alavez",
      "Elce CF",
+     "Levanta UD",
      "CA Ossasuna"
     ],
     "cup": "Real Sosiedad",
@@ -325707,7 +328384,8 @@ export const DEFAULT_PACK: DataPack = {
     "Novara FC",
     "Piacenza Calcio",
     "Taranto FC",
-    "AC Prato"
+    "AC Prato",
+    "Frosinone Calcio"
    ],
    "colors": [
     [
@@ -325835,13 +328513,13 @@ export const DEFAULT_PACK: DataPack = {
     {
      "name": "İtalya Birinci Ligi",
      "short": "ITA 1",
-     "clubs": 18,
+     "clubs": 20,
      "promoted": 0,
      "relegated": 3,
      "h2h": true,
      "weekday": 5,
      "repTop": 9000,
-     "repBottom": 6150,
+     "repBottom": 6090,
      "tie": 1,
      "official": {
       "src": "vikipedi-2026",
@@ -325858,7 +328536,6 @@ export const DEFAULT_PACK: DataPack = {
        "bans": 1
       },
       "notes": [
-       "clubs20",
        "tiePlayoff",
        "nonEu"
       ]
@@ -375354,6 +378031,1116 @@ export const DEFAULT_PACK: DataPack = {
         "amount": 65287875,
         "src": "borc-it-2025",
         "date": "2025-06-30"
+       }
+      },
+      {
+       "name": "Frosinona Calcio",
+       "short": "Frosinona",
+       "city": "Frosinone",
+       "colors": [
+        "#f5d400",
+        "#0a3f94"
+       ],
+       "players": [
+        {
+         "first": "Matteo",
+         "last": "Pissere",
+         "pos": "G",
+         "nat": "ITA",
+         "p": "GK",
+         "no": 12,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 66,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Lorenzo",
+         "last": "Palmisane",
+         "pos": "G",
+         "nat": "ITA",
+         "p": "GK",
+         "no": 22,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 71,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Eldin",
+         "last": "Loleć",
+         "pos": "G",
+         "nat": "BIH",
+         "p": "GK",
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 58,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Anthony",
+         "last": "Oyona",
+         "pos": "D",
+         "nat": "GAB",
+         "p": "DR",
+         "alt": [
+          "DC",
+          "DL"
+         ],
+         "no": 20,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 70,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Ilario",
+         "last": "Monterise",
+         "pos": "D",
+         "nat": "ITA",
+         "p": "DC",
+         "alt": [
+          "DR"
+         ],
+         "no": 30,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 71,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Gabriele",
+         "last": "Bracaglie",
+         "pos": "D",
+         "nat": "ITA",
+         "p": "DL",
+         "alt": [
+          "ML"
+         ],
+         "no": 79,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 71,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Ben Lhassine",
+         "last": "Kona",
+         "pos": "M",
+         "nat": "CIV",
+         "p": "MC",
+         "alt": [
+          "AMC",
+          "DM"
+         ],
+         "no": 4,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 66,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Giacomo",
+         "last": "Cala",
+         "pos": "M",
+         "nat": "ITA",
+         "p": "DM",
+         "alt": [
+          "MC"
+         ],
+         "no": 14,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 73,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Matteo",
+         "last": "Cichelle",
+         "pos": "M",
+         "nat": "ITA",
+         "p": "DM",
+         "alt": [
+          "MC"
+         ],
+         "no": 16,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 70,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Anouar",
+         "last": "El Azzouze",
+         "pos": "M",
+         "nat": "MAR",
+         "p": "MC",
+         "alt": [
+          "DC"
+         ],
+         "no": 34,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 69,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Francesco",
+         "last": "Gelle",
+         "pos": "M",
+         "nat": "ITA",
+         "p": "MC",
+         "alt": [
+          "MR",
+          "ML"
+         ],
+         "no": 96,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 68,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Farès",
+         "last": "Ghedjemes",
+         "pos": "F",
+         "nat": "ALG",
+         "p": "AMR",
+         "alt": [
+          "AMC",
+          "AML"
+         ],
+         "no": 7,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 75,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Giorgi",
+         "last": "Kvernadza",
+         "pos": "F",
+         "nat": "GEO",
+         "p": "AML",
+         "alt": [
+          "AMR",
+          "ST"
+         ],
+         "no": 17,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 73,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Tomáš",
+         "last": "Bobčak",
+         "pos": "F",
+         "nat": "SVK",
+         "p": "ST",
+         "no": 89,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 75,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        }
+       ],
+       "ground": "Benito Stirpa",
+       "cap": 16227,
+       "president": "Maurizio Stirpa",
+       "rep": 6090,
+       "squad": {
+        "src": "vikipedi-kadro",
+        "date": "2026-12-25",
+        "listed": 30,
+        "missing": 16,
+        "notInSource": 0,
+        "missingByLine": {
+         "D": 7,
+         "F": 3,
+         "M": 5,
+         "G": 1
+        }
+       },
+       "debt": {
+        "amount": 37600000,
+        "src": "borc-it-2024",
+        "date": "2024-06-30"
+       }
+      },
+      {
+       "name": "AC Monzo",
+       "short": "Monzo",
+       "city": "Monza",
+       "colors": [
+        "#e4002b",
+        "#ffffff"
+       ],
+       "players": [
+        {
+         "first": "Demba",
+         "last": "Thiem",
+         "pos": "G",
+         "nat": "SEN",
+         "p": "GK",
+         "no": 20,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 72,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Aljaž",
+         "last": "Strajner",
+         "pos": "G",
+         "nat": "SVN",
+         "p": "GK",
+         "no": 43,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 61,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Lorenzo",
+         "last": "Lucchese",
+         "pos": "D",
+         "nat": "ITA",
+         "p": "DC",
+         "no": 3,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 70,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Valentin",
+         "last": "Antav",
+         "pos": "D",
+         "nat": "BUL",
+         "p": "DC",
+         "alt": [
+          "DM",
+          "DR"
+         ],
+         "no": 6,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 70,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Samuele",
+         "last": "Birindelle",
+         "pos": "D",
+         "nat": "ITA",
+         "p": "DR",
+         "alt": [
+          "MR",
+          "DL"
+         ],
+         "no": 19,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 72,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Adam",
+         "last": "Bakouna",
+         "pos": "D",
+         "nat": "MAR",
+         "p": "DR",
+         "alt": [
+          "MR",
+          "DL"
+         ],
+         "no": 24,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 67,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Andrea",
+         "last": "Carbone",
+         "pos": "D",
+         "nat": "ITA",
+         "p": "DC",
+         "alt": [
+          "DL"
+         ],
+         "no": 44,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 71,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Manga",
+         "last": "Foe Ondoe",
+         "pos": "M",
+         "nat": "FRA",
+         "p": "MC",
+         "alt": [
+          "AMR"
+         ],
+         "no": 8,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 67,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Leonardo",
+         "last": "Colomba",
+         "pos": "M",
+         "nat": "ITA",
+         "p": "DM",
+         "alt": [
+          "MC",
+          "DC"
+         ],
+         "no": 21,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 70,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Patrick",
+         "last": "Ciurrie",
+         "pos": "M",
+         "nat": "ITA",
+         "p": "MR",
+         "alt": [
+          "MC",
+          "AMC"
+         ],
+         "no": 26,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 71,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Andrea",
+         "last": "Colpane",
+         "pos": "M",
+         "nat": "ITA",
+         "p": "AMC",
+         "alt": [
+          "AMR",
+          "MC"
+         ],
+         "no": 28,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 73,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Matteo",
+         "last": "Pessine",
+         "pos": "M",
+         "nat": "ITA",
+         "p": "MC",
+         "alt": [
+          "AMC",
+          "DM"
+         ],
+         "no": 32,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 75,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Mathis",
+         "last": "Moot",
+         "pos": "M",
+         "nat": "ITA",
+         "p": "MC",
+         "alt": [
+          "AMC"
+         ],
+         "no": 80,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 67,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Patrick",
+         "last": "Cutrona",
+         "pos": "F",
+         "nat": "ITA",
+         "p": "ST",
+         "no": 10,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 74,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Omari",
+         "last": "Forsan",
+         "pos": "F",
+         "nat": "ENG",
+         "p": "AMR",
+         "alt": [
+          "AML",
+          "AMC"
+         ],
+         "no": 11,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 69,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Keita",
+         "last": "Balda",
+         "pos": "F",
+         "nat": "SEN",
+         "p": "AML",
+         "alt": [
+          "ST",
+          "AMR"
+         ],
+         "no": 17,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 70,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Exequiel",
+         "last": "Zeballas",
+         "pos": "F",
+         "nat": "ARG",
+         "p": "AMR",
+         "alt": [
+          "AML",
+          "ST"
+         ],
+         "no": 22,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 73,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Dany",
+         "last": "Mote",
+         "pos": "F",
+         "nat": "POR",
+         "p": "ST",
+         "alt": [
+          "AMC",
+          "AML"
+         ],
+         "no": 47,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 73,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        },
+        {
+         "first": "Kevin",
+         "last": "Martens",
+         "pos": "F",
+         "nat": "ITA",
+         "p": "AMR",
+         "no": 70,
+         "bio": {
+          "src": "vikipedi-kadro",
+          "date": "2026-12-25"
+         },
+         "link": {
+          "by": [
+           "club",
+           "name",
+           "line"
+          ],
+          "src": "vikipedi-kadro"
+         },
+         "ovr": 63,
+         "est": {
+          "by": [
+           "club",
+           "age",
+           "apps"
+          ],
+          "conf": 1
+         }
+        }
+       ],
+       "ground": "Brianteu",
+       "cap": 17102,
+       "president": "Lauren Crampsia",
+       "rep": 6260,
+       "squad": {
+        "src": "vikipedi-kadro",
+        "date": "2026-12-25",
+        "listed": 31,
+        "missing": 12,
+        "notInSource": 0,
+        "missingByLine": {
+         "G": 1,
+         "D": 6,
+         "F": 1,
+         "M": 4
+        }
+       },
+       "debt": {
+        "amount": 78000000,
+        "src": "borc-it-mon",
+        "date": "2024-12-31"
        }
       }
      ]

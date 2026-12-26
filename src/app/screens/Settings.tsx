@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatBytes } from '../i18n/format';
+import type { SpeedInfo } from '../../worker/protocol';
+import { useGame } from '../store';
 import { LANGUAGES, usePrefs, ZOOMS } from '../store/prefs';
 import { AttrBadge } from '../ui/badges';
 import { Button } from '../ui/Button';
@@ -21,6 +23,8 @@ export function Settings() {
   const webLang = i18n.language.startsWith('en') ? 'en' : 'tr';
   const [persistence, setPersistence] = useState<Persistence>('unknown');
   const [used, setUsed] = useState<number | null>(null);
+  const speedInfo = useGame((s) => s.speedInfo);
+  const [speed, setSpeed] = useState<SpeedInfo | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -37,6 +41,18 @@ export function Settings() {
       alive = false;
     };
   }, []);
+
+  useEffect(() => {
+    let alive = true;
+    void speedInfo().then((info) => {
+      if (alive) setSpeed(info);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [speedInfo]);
+
+  const seconds = (ms: number) => t('settings.speedSeconds', { value: (ms / 1000).toLocaleString(i18n.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) });
 
   const request = async () => {
     const granted = await navigator.storage?.persist?.();
@@ -109,6 +125,15 @@ export function Settings() {
                 {t('settings.storageRequest')}
               </Button>
             )}
+          </div>
+        </section>
+
+        <section data-testid="settings-speed">
+          <h2 className="mb-2 text-sm font-semibold text-muted">{t('settings.speed')}</h2>
+          <div className="rounded-xl border border-line bg-surface p-3 text-sm">
+            <p>{speed === null || speed.weekMs === null ? t('settings.speedNone') : t('settings.speedWeek', { time: seconds(speed.weekMs) })}</p>
+            {speed !== null && speed.worstMs !== null && <p className="mt-1 text-muted">{t('settings.speedWorst', { time: seconds(speed.worstMs) })}</p>}
+            {speed !== null && speed.saveMs !== null && <p className="mt-1 text-muted">{t('settings.speedSave', { time: seconds(speed.saveMs) })}</p>}
           </div>
         </section>
 

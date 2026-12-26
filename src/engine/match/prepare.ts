@@ -119,6 +119,9 @@ export interface TeamCache {
   /** Mevki başına hücum konumunun dilimi (ölçümler için) ve top kaybında açıkta kalma payı. */
   ay: Float64Array;
   expo: Float64Array;
+  /** İkinci diziliş: mevki başına ek koşu ve sahadaki saha oyuncularının ortalaması (tek dizilişte 0; bkz. `BALANCE.match.second`). */
+  travel: Float64Array;
+  lag: number;
   /** M3a: mevkinin hücumda çizgiye uzaklığı (|yatay konum − merkez|, 0 merkez … ~1 çizgi): orta mı, içeri kat mı eğilimini belirler. */
   edge: Float64Array;
   /** Talimata karşı gelen alışkanlık sayısı ve plana uyan − ters düşen alışkanlık farkı (bkz. match/habits.ts). */
@@ -180,7 +183,7 @@ function habitsOf(ms: MatchState, index: number, habits: readonly number[], attr
 }
 
 /** Bir takım haritasının bütün dizileri tek bellek bloğunda (her yeniden kurulumda tek ayırma). */
-const CACHE_LEN = SK_COUNT * SLOTS + 2 * ZONES * SLOTS + 5 * ZONES + 11 * SLOTS;
+const CACHE_LEN = SK_COUNT * SLOTS + 2 * ZONES * SLOTS + 5 * ZONES + 12 * SLOTS;
 
 /**
  * Bileşik becerilerin özellik payları (her satırın payları toplamı 1). 53 özelliğin her biri en az bir maç kararına
@@ -276,6 +279,8 @@ function build(ms: MatchState, side: number): TeamCache {
     cbW: take(ZONES),
     ay: take(SLOTS),
     expo: take(SLOTS),
+    travel: take(SLOTS),
+    lag: 0,
     edge: take(SLOTS),
     clashes: 0,
     habitFit: 0,
@@ -324,7 +329,10 @@ function build(ms: MatchState, side: number): TeamCache {
     const focus = 1 + AT.concentration * (1 - player.cond / 100) * dev(a[A.concentration]!);
 
     const raw = rawOf(ms, index);
-    const mf = m * focus;
+    // Savunma becerisi ikinci dizilişte iki mevkinin yatkınlık ortalamasıyla okunur (tek dizilişte aynı mevkidir).
+    const shape = slotShape(t, slot);
+    const dpos = shape.dpos;
+    const mf = (dpos === pos ? m : ((familiarity(player.fam[pos]!) + familiarity(player.fam[dpos]!)) / 2) * cond * morale * player.form * home * resolve * hm.fit) * focus;
     const sk = cache.sk;
     const hsk = hm.sk;
     for (let k = 0; k < SK_N; k++) {
@@ -358,7 +366,6 @@ function build(ms: MatchState, side: number): TeamCache {
       continue;
     }
 
-    const shape = slotShape(t, slot);
     const { dx, dy } = shape;
     // Alışkanlığın konumu: kanada açılan (içeri kat eden) oyuncu koridorundan dışa (içe), öne çıkan (geride kalan)
     // oyuncu dilimden öne (geriye) kayar.
@@ -391,6 +398,7 @@ function build(ms: MatchState, side: number): TeamCache {
     cache.ay[slot] = ay;
     cache.edge[slot] = Math.abs(ax - 1);
     cache.expo[slot] = shapeExpo;
+    cache.travel[slot] = shape.travel;
     if (pos === P.ST) cache.strikers++;
     if (pos !== P.DC) {
       const H = M.trans.hole;
@@ -415,7 +423,7 @@ function build(ms: MatchState, side: number): TeamCache {
         // Rakip yarı sahadaki (rakibin dilimi ≤ 2) varlık baskı ayarıyla artar.
         const w = (stamina * role.press * hm.mark * (band <= 2 ? press * (1 + extra) * coord : 1)) / dd;
         cache.defW[zone * SLOTS + slot] = w;
-        if (pos === P.DC) cache.cbW[zone] = cache.cbW[zone]! + w;
+        if (dpos === P.DC) cache.cbW[zone] = cache.cbW[zone]! + w;
         // Eksilen varlık biriktirilir; toplamdan aşağıda düşülür (talimatsız takımda eksik 0, toplamlar aynı kalır).
         cache.transSum[zone] = cache.transSum[zone]! + w * lost;
         if (band >= 3) cache.brokenSum[zone] = cache.brokenSum[zone]! + w * gone;
@@ -449,6 +457,7 @@ function build(ms: MatchState, side: number): TeamCache {
     let hold = 0;
     let bite = 0;
     let power = 0;
+    let run = 0;
     let n = 0;
     for (let slot = 1; slot < SLOTS; slot++) {
       if (team.xi[slot]! < 0) continue;
@@ -456,8 +465,10 @@ function build(ms: MatchState, side: number): TeamCache {
       bite += (cache.sk[SK.run * SLOTS + slot]! + cache.sk[SK.thru * SLOTS + slot]!) / 2;
       const pl = ms.players[team.xi[slot]!]!;
       power += ratingAt(pl.attrs, pl.fam, t.slots[slot]!.pos);
+      run += cache.travel[slot]!;
       n++;
     }
+    cache.lag = n > 0 ? run / n : 0;
     cache.hold = n > 0 ? hold / n : 100;
     cache.bite = n > 0 ? bite / n : 100;
     cache.power = n > 0 ? power / n : 0;
@@ -472,7 +483,7 @@ function build(ms: MatchState, side: number): TeamCache {
     let cover = 0;
     let n = 0;
     for (let slot = 1; slot < SLOTS; slot++) {
-      if (team.xi[slot]! < 0 || t.slots[slot]!.pos !== P.DC) continue;
+      if (team.xi[slot]! < 0 || (t.defShape ? slotShape(t, slot).dpos : t.slots[slot]!.pos) !== P.DC) continue;
       cover += cache.sk[SK.cover * SLOTS + slot]!;
       n++;
     }

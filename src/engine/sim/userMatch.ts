@@ -10,11 +10,12 @@ import { expectedIncome } from '../finance/finance';
 import { EngineError } from '../model/errors';
 import { fixtureById, isFriendly } from '../model/friendly';
 import type { Fixture, GameState, Tactic } from '../model/state';
-import { applyMatchPlan, applyMatchShape, applyMatchTactic, isFinished, playToEnd, setMatchCover, stepMatch, substitute } from '../match/engine';
+import { applyMatchPlan, applyMatchSecond, applyMatchShape, applyMatchTactic, isFinished, playToEnd, setMatchCover, stepMatch, substitute } from '../match/engine';
 import { nextPeriod } from '../match/clock';
 import { EV, type MatchReport, type MatchState } from '../match/types';
 import { FORMATION_COUNT, variantCount } from '../tactics/formations';
 import { applyFix, applyPlan, PLAN_COUNT, planConflicts, planStatus, type PlanConflict } from '../tactics/plans';
+import { knownShape, setSecond } from '../tactics/secondShape';
 import { pickLineup } from '../tactics/select';
 import { changeFormation, cloneTactic, tacticProblems } from '../tactics/tactic';
 import { nextDisc } from '../player/stats';
@@ -111,6 +112,20 @@ export function userMatchShape(state: GameState, formation: number, variant = 0,
   if (permanent) {
     pushUndo(state);
     reshape(state, formation, variant);
+  }
+}
+
+/**
+ * Maç içinde top rakipteyken alınacak diziliş (`formation` -1: tek diziliş). Oyuncular yer değiştirmez; yalnız savunma
+ * yerleri değişir. `permanent` ise kulübün kalıcı taktiğine de yazılır.
+ */
+export function userMatchSecond(state: GameState, formation: number, variant = 0, permanent = false): void {
+  const ms = live(state);
+  const side = userSide(state, pendingFixture(state));
+  if (!applyMatchSecond(ms, side, formation, variant)) bad('tactic.formation');
+  if (permanent) {
+    pushUndo(state);
+    setSecond(state.clubs[state.user.clubId]!.tactic, formation < 0 ? null : { formation, variant });
   }
 }
 
@@ -313,6 +328,30 @@ export function setUserFormation(state: GameState, formation: number, variant = 
 /** Dizilişin varyantını değiştirir (diziliş aynı kalır); bkz. `setUserFormation`. */
 export function setUserVariant(state: GameState, variant: number): void {
   setUserFormation(state, state.clubs[state.user.clubId]!.tactic.formation, variant);
+}
+
+/**
+ * Top rakipteyken alınacak ikinci diziliş (`formation` -1: tek diziliş). Oyuncular en yakın yere kendiliğinden oturur;
+ * yerleri `swapUserSecond` değiştirir. İlk 11, roller ve talimatlar aynı kalır.
+ */
+export function setUserSecond(state: GameState, formation: number, variant = 0): void {
+  if (state.live !== null) bad('matchInProgress');
+  if (formation !== -1 && !knownShape(formation, variant)) bad('tactic.formation');
+  const tactic = state.clubs[state.user.clubId]!.tactic;
+  const now = tactic.defShape;
+  if (now ? now.formation === formation && now.variant === variant : formation < 0) return;
+  pushUndo(state);
+  setSecond(tactic, formation < 0 ? null : { formation, variant });
+}
+
+/** İkinci dizilişte iki oyuncunun yerini değiştirir (`a` ve `b` asıl dizilişteki yerler; kaleci değişmez). */
+export function swapUserSecond(state: GameState, a: number, b: number): void {
+  if (state.live !== null) bad('matchInProgress');
+  const second = state.clubs[state.user.clubId]!.tactic.defShape;
+  const inside = (i: number) => Number.isInteger(i) && i >= 1 && i <= 10;
+  if (!second || !inside(a) || !inside(b) || a === b) bad('tactic.formation');
+  pushUndo(state);
+  [second.map[a], second.map[b]] = [second.map[b]!, second.map[a]!];
 }
 
 /**

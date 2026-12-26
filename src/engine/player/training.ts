@@ -6,6 +6,7 @@ import { HABIT_COUNT } from '../model/habits';
 import type { GameState, Player } from '../model/state';
 import { findPlayer } from '../world/lookup';
 import { canTrainHabit } from './habits';
+import { DAY_JOB_COUNT, presetWeek, PROGRAM, programOf, WEEK_PRESET, WEEK_PRESET_COUNT } from './weekPlan';
 
 function bad(reason: string): never {
   throw new EngineError('game.badCommand', { reason });
@@ -20,7 +21,37 @@ export const TEAM_FOCUS_COUNT = 8;
 export function setTraining(state: GameState, intensity: number, focus: number): void {
   if (!inRange(intensity, 2)) bad('trainingIntensity');
   if (!inRange(focus, TEAM_FOCUS_COUNT - 1)) bad('trainingFocus');
-  state.clubs[state.user.clubId]!.regime = { intensity, focus };
+  const regime = state.clubs[state.user.clubId]!.regime;
+  regime.intensity = intensity;
+  regime.focus = focus;
+}
+
+/** Programın düzeni (`PROGRAM`): haftalık düzen, kullanıcının günleri ya da yardımcı hoca. İlk kez açılan program hazır haftayla başlar. */
+export function setProgram(state: GameState, mode: number): void {
+  if (!inRange(mode, 2)) bad('trainingProgram');
+  const club = state.clubs[state.user.clubId]!;
+  const was = programOf(state, club);
+  if (was === mode) return;
+  club.regime.assist = mode === PROGRAM.assistant;
+  // Yardımcıdan dönen kullanıcı kendi haftasını bulur.
+  if (mode === PROGRAM.own && club.regime.week.length !== 7) club.regime.week = presetWeek(state, club, WEEK_PRESET.one);
+  else if (mode === PROGRAM.basic) club.regime.week = [];
+  if (mode === PROGRAM.basic) club.regime.done = [];
+}
+
+/** Kullanıcının programında bir günün işi (`weekday` 0 pazartesi … 6 pazar). */
+export function setProgramDay(state: GameState, weekday: number, job: number): void {
+  const club = state.clubs[state.user.clubId]!;
+  if (programOf(state, club) !== PROGRAM.own || !inRange(weekday, 6) || !inRange(job, DAY_JOB_COUNT - 1)) bad('trainingProgram');
+  club.regime.week[weekday] = job;
+}
+
+/** Hazır haftayı (`WEEK_PRESET`) kullanıcının programına yazar. */
+export function setProgramPreset(state: GameState, preset: number): void {
+  if (!inRange(preset, WEEK_PRESET_COUNT - 1)) bad('trainingProgram');
+  const club = state.clubs[state.user.clubId]!;
+  club.regime.assist = false;
+  club.regime.week = presetWeek(state, club, preset);
 }
 
 /** Kullanıcının oyuncusuna (A takım ya da U19) bireysel odak verir. */

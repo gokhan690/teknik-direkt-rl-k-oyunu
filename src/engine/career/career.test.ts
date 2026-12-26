@@ -4,6 +4,7 @@ import { deriveRng } from '../core/rng';
 import { stateProblems } from '../model/integrity';
 import { advance } from '../sim/advance';
 import { runQuery } from '../sim/queries';
+import { setUserSecond } from '../sim/userMatch';
 import { newGame, play, playUntilSeason } from '../testkit';
 import { canTakeJob, openJobs, takeJob } from './jobs';
 import { boardMonth, dismiss, ensureManagers, fillVacancies, isVacant, managerOf, setTargets } from './managers';
@@ -148,8 +149,12 @@ describe('yönetim ve iş piyasası', () => {
     expect(() => takeJob(state, big.id)).toThrow();
     state.user.rep = small.rep;
     expect(canTakeJob(state, small)).toBe(true);
+    setUserSecond(state, state.clubs[20]!.tactic.formation === 0 ? 1 : 0);
+    expect(state.clubs[20]!.tactic.defShape).not.toBeNull();
     takeJob(state, small.id);
     expect(state.user.clubId).toBe(small.id);
+    // Kullanıcının ikinci dizilişi onunla gider.
+    expect(state.clubs[20]!.tactic.defShape).toBeNull();
     expect(state.jobs.map((j) => j.club).sort((a, b) => a - b)).toEqual([20, big.id].sort((a, b) => a - b));
     expect(state.inbox.some((i) => i.key === 'inbox.newJob')).toBe(true);
     expect(stateProblems(state, 5)).toEqual([]);

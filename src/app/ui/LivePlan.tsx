@@ -11,13 +11,12 @@ import { useGame } from '../store';
 import { Button } from './Button';
 import { CheckRow } from './CheckRow';
 import { Pitch } from './Pitch';
-import { ChangeList, CoverChooser, HabitNoteList, PhaseOverlay, PhaseSwitch, phaseSpot, PlanGrid, SlotPlanInfo, type Phase } from './PlanParts';
+import { ChangeList, CoverChooser, HabitNoteList, PhaseOverlay, PhaseSwitch, phaseSpot, PlanGrid, SecondCost, SlotPlanInfo, type Phase } from './PlanParts';
 import { changeLines, layoutSlots, planStatusText, presetText, shapeName, slotDiffText, variantDiff, variantName } from './planText';
 import { PlanSheet } from './PlanSheet';
+import { ShapeSelect } from './ShapeSelect';
 import { Sheet } from './Sheet';
 import { SectionTitle } from './SubHeader';
-
-const selectClass = 'h-11 w-full rounded-xl border border-line bg-surface-2 px-3 text-[15px] text-ink focus:border-accent focus:outline-none';
 
 /** Son plan değişikliğinden önceki görevler: değişiklikten sonra kimin görevinin değiştiği bununla gösterilir. */
 interface Before {
@@ -158,6 +157,22 @@ export function LivePlan({ match, catalog, compact = false, onSheet }: { match: 
         </div>
       )}
 
+      <div className="flex flex-col gap-2">
+        <ShapeSelect
+          catalog={catalog}
+          label={t('tactic.second.liveLabel')}
+          value={panel.second ? panel.second.formation : -1}
+          same={t('tactic.second.same')}
+          disabled={finished || busy}
+          onChange={(to) => {
+            setPhase('opp');
+            void cmd('matchSecond', { formation: to, ...(permanent ? { permanent: true } : {}) }, { quiet: true });
+          }}
+          testId="live-second"
+        />
+        {panel.second && <SecondCost second={panel.second} label={slotName} />}
+      </div>
+
       <Button
         block
         disabled={finished || busy}
@@ -184,30 +199,16 @@ export function LivePlan({ match, catalog, compact = false, onSheet }: { match: 
 
       <Sheet open={shapeOpen} title={t('tactic.plan.live.shape')} onClose={() => setShapeOpen(false)}>
         <div className="flex flex-col gap-3 pb-2" data-testid="live-shape">
-          <label>
-            <span className="mb-1 block text-[13px] text-muted">{t('tactic.formation')}</span>
-            <select
-              className={selectClass}
-              value={formation}
-              onChange={(e) => {
-                setFormation(Number(e.target.value));
-                setVariant(0);
-              }}
-              data-testid="live-formation"
-            >
-              {['4', '3', '5'].map((back) => (
-                <optgroup key={back} label={t(`tactic.back.${back}`)}>
-                  {catalog.formations.map((f, i) =>
-                    f.key.startsWith(back) ? (
-                      <option key={f.key} value={i}>
-                        {f.key}
-                      </option>
-                    ) : null,
-                  )}
-                </optgroup>
-              ))}
-            </select>
-          </label>
+          <ShapeSelect
+            catalog={catalog}
+            label={t('tactic.formation')}
+            value={formation}
+            onChange={(to) => {
+              setFormation(to);
+              setVariant(0);
+            }}
+            testId="live-formation"
+          />
           {shapeFormation && shapeFormation.variants.length > 1 && (
             <div className="flex flex-col gap-1.5" role="radiogroup" aria-label={t('tactic.plan.variant')} data-testid="live-variant">
               {shapeFormation.variants.map((v, vi) => {

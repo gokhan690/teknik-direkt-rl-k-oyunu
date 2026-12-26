@@ -67,6 +67,22 @@ export function phaseSpot(panel: PlanPanelView, phase: Phase, slot: number): { x
   return spot ? spotOnPitch(spot) : null;
 }
 
+const LOAD_TONE = ['text-good', 'text-warn', 'text-danger'] as const;
+
+/** Top rakipteyken ayrı dizilişin bedeli: takımın ek koşusu ve en uzağa koşanlar. */
+export function SecondCost({ second, label }: { second: NonNullable<PlanPanelView['second']>; label: SlotLabel }) {
+  const { t } = useTranslation();
+  const far = second.run.map((level, slot) => ({ level, slot })).filter((x) => x.level === 2);
+  return (
+    <div className="flex flex-col gap-1 text-[13px] leading-snug" data-testid="second-cost">
+      <p className={LOAD_TONE[second.load]} data-testid="second-load">
+        {t(`tactic.second.load.${second.load}`)}
+      </p>
+      {far.length > 0 && <p className="text-muted">{t('tactic.second.far', { names: far.map((x) => label(x.slot)).join(', ') })}</p>}
+    </div>
+  );
+}
+
 /** Seçili oyuncunun hücum hedefi ile top kaybında kapattığı bölge: sahada iki işaret ve aralarında çizgi. */
 export function PhaseOverlay({ panel, slot }: { panel: PlanPanelView; slot: number | null }) {
   const { t } = useTranslation();

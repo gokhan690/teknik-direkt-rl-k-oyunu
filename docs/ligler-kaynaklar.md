@@ -30,11 +30,14 @@ sahibi yeri yoktur (önceki sezonun kupa şampiyonları pakette kayıtlı değil
 | Lig | Eşitlik bozma (oyundaki zincir) | Düşme / play-off | Kaynak | Güven |
 |---|---|---|---|---|
 | Türkiye 1 | ikili puan → ikili averaj → averaj → gol (zincir 1) | 3 kulüp düşer | Vikipedi (en) 2026–27 lig sayfası (`vikipedi-2026`) | basın |
-| İngiltere 1 | averaj → gol → ikili puan (zincir 2); gerçek zincirde deplasman golü ve play-off da var | 3 kulüp düşer; gerçek lig 20 kulüp | `vikipedi-2026` | basın |
+| İngiltere 1 | averaj → gol → ikili puan (zincir 2); gerçek zincirde deplasman golü ve play-off da var | 3 kulüp düşer; 20 kulüp, 38 hafta | `vikipedi-2026` | basın |
 | Almanya 1 | averaj → gol → ikili (zincir 2) | son 2 düşer, 16. sıra alt ligin 3.'süyle çift maç oynar (`relPlayoff`) | `vikipedi-2026` | basın |
-| İspanya 1 | ikili puan → ikili averaj → averaj → gol (zincir 1); gerçek zincirde centilmenlik puanı ve play-off da var | 3 kulüp düşer (sayı sayfada açık yazmıyordu); gerçek lig 20 kulüp | `vikipedi-2026` | basın; düşen sayısı tahmin |
-| İtalya 1 | ikili puan → ikili averaj → averaj → gol (zincir 1); gerçekte şampiyonluk ve 17. sıra eşitliğinde play-off | 3 kulüp düşer (sayı sayfada açık yazmıyordu); gerçek lig 20 kulüp | `vikipedi-2026` | basın; düşen sayısı tahmin |
+| İspanya 1 | ikili puan → ikili averaj → averaj → gol (zincir 1); gerçek zincirde centilmenlik puanı ve play-off da var | 3 kulüp düşer (sayı sayfada açık yazmıyordu); 20 kulüp, 38 hafta | `vikipedi-2026` | basın; düşen sayısı tahmin |
+| İtalya 1 | ikili puan → ikili averaj → averaj → gol (zincir 1); gerçekte şampiyonluk ve 17. sıra eşitliğinde play-off | 3 kulüp düşer (sayı sayfada açık yazmıyordu); 20 kulüp, 38 hafta | `vikipedi-2026` | basın; düşen sayısı tahmin |
 | Fransa 1 | averaj → ikili puan → ikili averaj → gol (zincir 3) | son 2 düşer, 16. sıra düşme play-off'u oynar (`relPlayoff`; gerçekte alt ligin 3–5.'leri önce kendi aralarında oynar) | `vikipedi-2026` | basın |
+
+İngiltere, İspanya ve İtalya'nın birinci ligi 25 Aralık 2026'daki paketle (`dataVersion` 2026.12.9) gerçekteki gibi 20 kulüptür. Bu tarihten önce
+başlayan kariyerlerin ligi 18 kulüple sürer: lig büyüklüğü kariyerin kayıtlı kuralıdır. İkinci ligler oyunda 18 kulüptür.
 
 | Kural | Durum | Kaynak | Güven |
 |---|---|---|---|

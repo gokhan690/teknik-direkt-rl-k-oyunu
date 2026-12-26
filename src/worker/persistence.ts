@@ -5,8 +5,8 @@
 
 import Dexie, { type Table } from 'dexie';
 import {
-  assertEnvelope, decodeSaveFile, digestChunk, encodeSaveFile, EngineError, SAVE_FORMAT,
-  type SaveEnvelope, type SaveSummary,
+  assertEnvelope, decodeSaveFile, digestChunk, encodeSaveFile, EngineError, envelopeTexts, parseChunk, SAVE_FORMAT,
+  type SaveEnvelope, type SaveSummary, type SaveTexts,
 } from '../engine';
 import type { SlotKind } from './protocol';
 
@@ -29,6 +29,7 @@ export interface SlotRecord {
 interface ChunkRecord {
   slotId: string;
   key: string;
+  /** Parçanın JSON metni. Eski sürümlerin yazdığı satırlarda parçanın kendisidir (nesne ya da dizi); ikisi de okunur. */
   data: unknown;
 }
 
@@ -47,7 +48,8 @@ export interface WriteStats {
 export interface SaveStore {
   list(): Promise<SlotRecord[]>;
   get(slotId: string): Promise<SlotRecord | undefined>;
-  write(target: SlotTarget, envelope: SaveEnvelope, now: number): Promise<WriteStats>;
+  /** Metinler çağrı anında hazırdır: yazma sürerken oyun durumu değişebilir. */
+  write(target: SlotTarget, save: SaveTexts | SaveEnvelope, now: number): Promise<WriteStats>;
   read(slotId: string): Promise<SaveEnvelope | undefined>;
   remove(slotId: string): Promise<void>;
 }
@@ -78,12 +80,13 @@ export class DexieSaveStore implements SaveStore {
     return this.db.slots.get(slotId);
   }
 
-  async write(target: SlotTarget, envelope: SaveEnvelope, now: number): Promise<WriteStats> {
-    const keys = Object.keys(envelope.chunks).sort();
+  async write(target: SlotTarget, save: SaveTexts | SaveEnvelope, now: number): Promise<WriteStats> {
+    const { texts, ...head } = 'texts' in save ? save : envelopeTexts(save);
+    const keys = Object.keys(texts).sort();
     const chunkHashes: Record<string, string> = {};
     let sizeBytes = 0;
     for (const key of keys) {
-      const digest = digestChunk(envelope.chunks[key]);
+      const digest = digestChunk(texts[key]!);
       chunkHashes[key] = digest.hash;
       sizeBytes += digest.size;
     }
@@ -94,7 +97,7 @@ export class DexieSaveStore implements SaveStore {
       const removed = Object.keys(previous).filter((key) => !(key in chunkHashes));
 
       if (changed.length > 0) {
-        await this.db.chunks.bulkPut(changed.map((key) => ({ slotId: target.id, key, data: envelope.chunks[key] })));
+        await this.db.chunks.bulkPut(changed.map((key) => ({ slotId: target.id, key, data: texts[key]! })));
       }
       if (removed.length > 0) {
         await this.db.chunks.bulkDelete(removed.map((key): [string, string] => [target.id, key]));
@@ -104,11 +107,11 @@ export class DexieSaveStore implements SaveStore {
         id: target.id,
         name: target.name,
         kind: target.kind,
-        schemaVersion: envelope.schemaVersion,
-        engineVersion: envelope.engineVersion,
-        seed: envelope.seed,
-        packId: envelope.packId,
-        summary: { ...envelope.summary },
+        schemaVersion: head.schemaVersion,
+        engineVersion: head.engineVersion,
+        seed: head.seed,
+        packId: head.packId,
+        summary: { ...head.summary },
         updatedAt: now,
         sizeBytes,
         chunkHashes,
@@ -124,7 +127,7 @@ export class DexieSaveStore implements SaveStore {
       if (!record) return undefined;
       const rows = await this.db.chunks.where('slotId').equals(slotId).toArray();
       const chunks: Record<string, unknown> = {};
-      for (const row of rows) chunks[row.key] = row.data;
+      for (const row of rows) chunks[row.key] = typeof row.data === 'string' ? parseChunk(row.data) : row.data;
       for (const key of Object.keys(record.chunkHashes)) {
         if (!(key in chunks)) throw new EngineError('save.corrupt', {}, `eksik parça: ${key}`);
       }

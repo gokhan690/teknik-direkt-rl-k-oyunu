@@ -13,6 +13,15 @@ export type SlotKind = 'auto' | 'manual';
 /** İsim modu (cihaza özgü, kayda yazılmaz): kurgusal adlar (varsayılan) ya da yerel pakette bulunan gerçek adlar. */
 export type NameMode = 'fiction' | 'real';
 
+/** Uygulama açıldığından beri bu cihazda ölçülen süreler (ms). Henüz bir hafta oynanmadıysa ya da kayıt alınmadıysa null. */
+export interface SpeedInfo {
+  /** Son yedi oyun gününün hesabı (kullanıcının canlı maçı sayılmaz). */
+  weekMs: number | null;
+  /** Bu açılışta görülen en uzun hafta. */
+  worstMs: number | null;
+  saveMs: number | null;
+}
+
 /** Yerel isim paketinin durumu. Paketin içeriği arayüze gelmez; yalnız sayılar ve kupa adı tablosu gelir. */
 export interface NamesInfo {
   present: boolean;
@@ -87,6 +96,8 @@ export interface Commands {
   localLayers: { args: NoArgs; result: LocalLayerInfo };
   /** Yerel isim paketinin durumu (oyun açık olmasa da çalışır). */
   namesInfo: { args: NoArgs; result: NamesInfo };
+  /** Bu cihazda ölçülen süreler (Ayarlar ekranı). */
+  speedInfo: { args: NoArgs; result: SpeedInfo };
   /** İsim paketini doğrular ve cihazda saklar (`host.namePack` hatası: geçersiz); mod değişmez. */
   namesLoad: { args: { pack: unknown }; result: NamesInfo };
   /** Paketi siler ve kurgusal moda döner. */
@@ -97,9 +108,10 @@ export interface Commands {
   previewWorld: { args: { pack?: unknown; nations: number[]; background: number[]; light: boolean }; result: WorldPreview };
   /**
    * Yeni oyun ekranının dünya sayımı (V4 A1): `newGame` ile aynı seçeneklerle dünya kurulur ve oyundaki veri ekranının
-   * sayımıyla (`worldCensus`) sayılır; oyun açılmaz, açık oyun değişmez.
+   * sayımıyla (`worldCensus`) sayılır; oyun açılmaz, açık oyun değişmez. Menajer adı da verilirse kurulan dünya saklanır ve ardından aynı
+   * seçeneklerle gelen `newGame` onu kullanır (dünya iki kez kurulmaz).
    */
-  previewCensus: { args: { seed: string; clubId: number; nations?: number[]; active?: number[]; pack?: unknown; background?: number[]; light?: boolean; realCalendar?: boolean; start?: StartVariant }; result: CensusView };
+  previewCensus: { args: { seed: string; managerName?: string; clubId: number; nations?: number[]; active?: number[]; pack?: unknown; background?: number[]; light?: boolean; realCalendar?: boolean; start?: StartVariant }; result: CensusView };
   closeGame: { args: NoArgs; result: null };
   advance: { args: { maxDays?: number }; result: AdvanceResult };
   markInboxRead: { args: { id: number | 'all' }; result: null };
@@ -117,6 +129,8 @@ export interface Commands {
   matchPlan: { args: { plan: number; permanent?: boolean; mirror?: number; outlet?: number }; result: null };
   /** Maç içinde diziliş / varyant: sahadakiler uyuma göre dağıtılır; çıkan ya da atılan oyuncu geri dönmez. */
   matchShape: { args: { formation: number; variant?: number; permanent?: boolean }; result: null };
+  /** Maç içinde top rakipteyken alınacak diziliş (`formation` -1: tek diziliş). */
+  matchSecond: { args: { formation: number; variant?: number; permanent?: boolean }; result: null };
   /** Eksik kalınca boşalan bölge: 1 hücumdan çek, 2 orta sahadan çek, 3 boş bırak, 0 yardımcıya bırak. */
   matchCover: { args: { mode: number }; result: null };
   /** Kalan süreyi hızlı sonuçla oynar ve maçı kapatır. */
@@ -130,6 +144,9 @@ export interface Commands {
   setFormation: { args: { formation: number; variant?: number }; result: null };
   /** Dizilişin varyantı (0 temel yerleşim). */
   setVariant: { args: { variant: number }; result: null };
+  /** Top rakipteyken alınacak ikinci diziliş (`formation` -1: tek diziliş) ve orada iki oyuncunun yerini değiştirme. */
+  setSecond: { args: { formation: number; variant?: number }; result: null };
+  swapSecond: { args: { a: number; b: number }; result: null };
   /**
    * Oyun planı (PLAN 0..5). `once`: yalnızca sıradaki maç için (kalıcı taktik değişmez). İlk 11, yedekler, kaptan,
    * duran toplar ve kilitli görevler korunur. Kalan çakışmaları önerilen çözümleriyle döndürür.
@@ -181,6 +198,12 @@ export interface Commands {
   shiftBudget: { args: { amount: number; back: boolean }; result: null };
   startProject: { args: { kind: number }; result: null };
   setTraining: { args: { intensity: number; focus: number }; result: null };
+  /** Gün gün antrenman programı: düzen (0 haftalık, 1 kendi günlerim, 2 yardımcı hoca), bir günün işi, hazır hafta. */
+  setProgram: { args: { mode: number }; result: null };
+  setProgramDay: { args: { weekday: number; job: number }; result: null };
+  setProgramPreset: { args: { preset: number }; result: null };
+  /** Kiradaki kendi oyuncunu kış döneminde geri çağırır. */
+  recallLoan: { args: { playerId: number }; result: null };
   setPlayerFocus: { args: { playerId: number; focus: number }; result: null };
   setPlayerRetrain: { args: { playerId: number; pos: number }; result: null };
   setPlayerHabit: { args: { playerId: number; habit: number; learn: boolean }; result: null };
@@ -252,7 +275,9 @@ export type Push =
   | { kind: 'progress'; done: number; total: number }
   /** Oyun durumu değişti: önbellekteki bütün görünümler bayat. */
   | { kind: 'invalidate' }
-  | { kind: 'slotsChanged'; autosaved: boolean };
+  | { kind: 'slotsChanged'; autosaved: boolean }
+  /** Arkada yazılan otomatik kayıt başarısız oldu (yer kalmadı vb.); onu bekleyen komut yoktur. */
+  | { kind: 'autosaveFailed'; error: ErrorInfo };
 
 export type WorkerMessage = { t: 'res'; res: Response } | { t: 'push'; push: Push };
 

@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import {
   acknowledgeSeasonEnd, advance, createGame, decodeSaveFile, DEFAULT_PACK, deserializeGame, encodeSaveFile,
   EngineError, finishUserMatch, hashGame, makeOffer, markInboxRead, MED_CHOICE, medicalDecision, MIN_SUPPORTED_VERSION, proposeContract, runQuery,
-  SCHEMA_VERSION, serializeGame, setPlayerFocus, setTraining, startScouting, stateProblems, toggleShortlist, type DataPack, type GameState,
+  SCHEMA_VERSION, serializeGame, setPlayerFocus, setProgram, setTraining, setUserSecond, startScouting, stateProblems, toggleShortlist, type DataPack, type GameState,
 } from '../../src/engine';
 import { L } from '../../src/engine/finance/ledger';
 
@@ -63,6 +63,8 @@ function play(game: GameState, days: number): void {
     const result = advance(game, { maxDays: target - game.today });
     if (result.stop === 'match') finishUserMatch(game);
     else if (result.stop === 'seasonEnd') acknowledgeSeasonEnd(game);
+    // Kovulan hoca yeni iş seçene kadar gün ilerlemez: döngü sonsuza kadar beklemesin.
+    else if (result.stop === 'fired') throw new Error(`hoca kovuldu (gün ${game.today})`);
   }
 }
 
@@ -183,6 +185,11 @@ function buildSample(): GameState {
   countered.bids = 1;
   // Şema v21: oyuncunun kendi piyasa payı (lig payının işareti `transfers.leagues` yeni oyunda yazılır).
   mine[4]!.worth = [-350, mine[4]!.ca];
+  // Şema v22: top rakipteyken ikinci diziliş (kulüpte ve kayıtlı düzende) ve gün gün antrenman programı (işlenmiş günleriyle).
+  setUserSecond(game, club.tactic.formation === 0 ? 12 : 0);
+  if (preset) preset.defShape = JSON.parse(JSON.stringify(club.tactic.defShape)) as typeof club.tactic.defShape;
+  setProgram(game, 1);
+  club.regime.done = [1, 0];
   const reporter = game.media.journalists[0]!;
   game.media.stories.push({
     id: game.media.nextDeskId++, player: others[0]!.id, dir: 0, club: 0, offer: countered.id, loan: false, stage: 2, was: 1, path: 7,
@@ -272,7 +279,13 @@ describe('kayıt örnekleri', () => {
     for (const cup of continental()) expect(runQuery(game, 'cup', { id: cup.id }).phase).toBe(false);
     const season = game.season;
     const manager = { ...game.user, history: [...game.user.history] };
+    // Sınanan kupa düzeni ve kariyer geçmişidir, sezonun nasıl bittiği değil: altı takımlı ligde şampiyonluk hedefini kaçıran
+    // hoca kovulup yolu değiştirmesin diye yönetimin güveni her hafta sabit tutulur.
+    const trusted = () => {
+      game.clubs[game.user.clubId]!.board.confidence = 60;
+    };
     while (game.season === season) {
+      trusted();
       play(game, 7);
       expect(stateProblems(game)).toEqual([]);
     }
@@ -290,6 +303,7 @@ describe('kayıt örnekleri', () => {
       expect(cup.direct).toBeGreaterThan(0);
       expect(cup.rounds.map((r) => r.legs)).toEqual([...cup.rounds.slice(1).map(() => 2), 1]);
     }
+    trusted();
     play(game, 120);
     expect(stateProblems(game)).toEqual([]);
     const again = deserializeGame(serializeGame(game));

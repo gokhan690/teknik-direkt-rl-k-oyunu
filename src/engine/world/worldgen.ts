@@ -731,7 +731,7 @@ function generateNation(
         squad: [],
         loanedOut: [],
         projects: [],
-        regime: { intensity: 1, focus: 0 },
+        regime: { intensity: 1, focus: 0, week: [], assist: false, done: [] },
         euro: [],
         u19: [],
         reserve: [],

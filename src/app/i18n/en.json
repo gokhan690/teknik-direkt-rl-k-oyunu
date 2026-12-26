@@ -120,6 +120,12 @@
     "storageUnknown": "This browser does not report persistent storage status.",
     "storageRequest": "Request persistent storage",
     "storageUsed": "Space used: {{used}}",
+    "speed": "Speed on this device",
+    "speedNone": "Play one week and it will show here.",
+    "speedWeek": "Last week: {{time}}",
+    "speedWorst": "Longest week: {{time}}",
+    "speedSave": "Last autosave: {{time}}",
+    "speedSeconds": "{{value}} s",
     "about": "About",
     "aboutText": "A single-player football management game you can play offline.",
     "data": {
@@ -849,7 +855,23 @@
     "whoTab": "Replace with",
     "settingsTab": "Role and settings",
     "powerHere": "{{pos}} rating",
-    "current": "Current"
+    "current": "Current",
+    "autoPickShort": "Best XI",
+    "second": {
+      "own": "Our ball",
+      "opp": "Their ball",
+      "same": "Same shape",
+      "liveLabel": "Shape when they have the ball",
+      "title": "{{shape}} when they have the ball",
+      "load": {
+        "0": "Positions are close: little extra running.",
+        "1": "Some extra running: you settle slightly late when you lose the ball.",
+        "2": "A lot of running: you settle late when you lose the ball and the team tires faster."
+      },
+      "far": "Furthest to run: {{names}}",
+      "swapHint": "Tap two players one after the other to swap their defensive positions.",
+      "swapPick": "{{name}} selected. Tap the player to swap with."
+    }
   },
   "problem": {
     "variant": "Invalid formation variant.",
@@ -1139,7 +1161,24 @@
     "goneReserve": "This player is on your reserve list. You can promote him from the Reserves section at the bottom of the Squad screen.",
     "goneSquad": "Go to squad",
     "demotedNotice": "{{name}} was sent to the reserves.",
-    "releasedNotice": "{{name}} was released."
+    "releasedNotice": "{{name}} was released.",
+    "recall": {
+      "button": "Recall from loan",
+      "confirm": "{{name}} will leave {{club}} and return to your squad right away. The loan ends.",
+      "refund": "The {{fee}} loan fee you received this winter will be paid back.",
+      "yes": "Yes, recall",
+      "done": "{{name}} is back in your squad.",
+      "reason": {
+        "crisis": "Your squad is short of fit players in this position: the player can return now.",
+        "minutes": "Getting few minutes at the loan club: the player can return now."
+      },
+      "block": {
+        "recallWindow": "Can only be recalled in the winter transfer window.",
+        "recallNew": "Loaned out this winter and your squad is not short in this position; no recall this season.",
+        "recallPlaying": "Playing enough at the loan club and your squad is not short in this position; no early return.",
+        "squadFull": "Your first-team squad is full; make room first."
+      }
+    }
   },
   "stat": {
     "apps": "Apps",
@@ -2209,6 +2248,10 @@
       "planAir": [
         "{{club}} have planned around the aerial battle.",
         "{{club}} have weighed up set pieces and balls in the air."
+      ],
+      "planSecond": [
+        "{{club}} are defending in a different shape.",
+        "{{club}} set up a separate shape for when they lose the ball."
       ]
     },
     "normalEnd": [
@@ -2875,7 +2918,11 @@
       "level": "The ability targets in the calibration layer are invalid.",
       "notInterested": "He won't join your club for now.",
       "budgetFrozen": "Budgets are frozen because of financial pressure.",
-      "shiftUsed": "The wage room you moved is in use; it cannot be taken back."
+      "shiftUsed": "The wage room you moved is in use; it cannot be taken back.",
+      "recallWindow": "The player can only be recalled in the winter transfer window.",
+      "recallNew": "The player was loaned out this winter and your squad is not short in this position.",
+      "recallPlaying": "The player is getting enough minutes at the loan club; no early return.",
+      "trainingProgram": "This training programme could not be set."
     },
     "pack": {
       "invalid": "Invalid data pack ({{path}})."
@@ -3021,7 +3068,40 @@
     "habitDrop": "Drop: {{habit}}",
     "habitProgress": "{{habit}}: {{value}}%",
     "habitRow": "{{habit}} {{value}}%",
-    "habitHint": "The player picks up or drops the chosen habit a little more every week. Young, professional, determined, disciplined and adaptable players learn faster; moves they are not suited to are hard to learn. A player carries at most 4 habits, and conflicting habits cannot be chosen."
+    "habitHint": "The player picks up or drops the chosen habit a little more every week. Young, professional, determined, disciplined and adaptable players learn faster; moves they are not suited to are hard to learn. A player carries at most 4 habits, and conflicting habits cannot be chosen.",
+    "program": {
+      "title": "Training programme",
+      "mode": {
+        "0": "Weekly",
+        "1": "Day by day",
+        "2": "Assistant"
+      },
+      "hint": {
+        "0": "The whole week uses one intensity and one focus.",
+        "1": "Give each day one job. A heavy day develops players, but they recover less that night and injury risk rises.",
+        "2": "The assistant coach builds the programme every day around the fixtures."
+      },
+      "presets": "Ready-made weeks",
+      "preset": {
+        "0": "One-match week",
+        "1": "Two-match week",
+        "2": "Recovery week"
+      },
+      "job": {
+        "0": "Rest",
+        "1": "Recovery",
+        "2": "Technical",
+        "3": "Physical",
+        "4": "Attacking",
+        "5": "Defending",
+        "6": "Set pieces",
+        "7": "Tactical",
+        "8": "Match preparation"
+      },
+      "matchHome": "Match: {{club}} (H)",
+      "matchAway": "Match: {{club}} (A)",
+      "effectsHint": "The percentages cover these seven days; 100% equals the old Normal routine. At least 3 set-piece or tactical days a week also show in matches."
+    }
   },
   "youth": {
     "summary": "U19 squad {{count}} / {{max}} · youth academy level {{level}}",
@@ -4258,7 +4338,8 @@
       "undo": "The last change did not work and was undone",
       "planShape": "Before the match: picked the shape for this opponent",
       "planLoad": "Before the match: allowed for fatigue and the fixture load",
-      "planAir": "Before the match: adjusted the passing to the aerial balance"
+      "planAir": "Before the match: adjusted the passing to the aerial balance",
+      "planSecond": "Before the match: chose to defend in a {{shape}}"
     },
     "none": "No dangerous entries yet.",
     "minutes": "Minutes: {{list}}",

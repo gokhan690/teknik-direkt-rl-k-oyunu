@@ -270,8 +270,8 @@ describe('güncel piyasa değerleri (yeni kariyer)', () => {
     const defter = new NameBook(paket, DEFAULT_PACK);
     const hocalar = game.clubs.map((c) => ({ m: game.managers.find((m) => m.clubId === c.id && m.id === c.manager), anahtar: clubKey(DEFAULT_PACK.nations[c.nation]!.code, c.name), user: c.id === game.user.clubId }));
     const kurgusal = hocalar.map((x) => (x.m ? `${x.m.first} ${x.m.last}` : ''));
-    expect(hocalar.length).toBe(306);
-    expect(Object.keys(paket.hocalar).length).toBe(306);
+    expect(hocalar.length).toBe(312);
+    expect(Object.keys(paket.hocalar).length).toBe(312);
     const yanlis: string[] = [];
     defter.withDisplay(game, () => {
       for (const x of hocalar) {

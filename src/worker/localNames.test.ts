@@ -32,7 +32,7 @@ class CountingStore extends MemoryNameStore {
 describe('EngineHost — yerel (beta) isim paketi', () => {
   it('cihazda paket yokken gelen ilk paket kaydedilir ve gerçek modda açılır; ikinci açılışta yeniden yazılmaz', async () => {
     const store = new CountingStore();
-    expect(await setup(store, async () => PACK).info()).toMatchObject({ present: true, mode: 'real', counts: { players: 9537 } });
+    expect(await setup(store, async () => PACK).info()).toMatchObject({ present: true, mode: 'real', counts: { players: 9650 } });
     expect(store.saves).toBe(1);
     expect((await store.load()).pack).not.toBeNull();
     expect((await store.load()).mode).toBe('real');

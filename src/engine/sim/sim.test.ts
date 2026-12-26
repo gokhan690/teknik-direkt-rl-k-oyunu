@@ -53,7 +53,7 @@ describe('yeni oyun', () => {
   it('kulüp önizlemesi oluşan oyunla aynı kulüpleri verir', () => {
     const choices = previewClubs('onizleme');
     const g = newGame('onizleme', 3);
-    expect(choices).toHaveLength(216);
+    expect(choices).toHaveLength(222);
     expect(new Set(choices.map((c) => c.nationCode))).toEqual(new Set(['TUR', 'ENG', 'GER', 'ESP', 'ITA', 'FRA']));
     // Varsayılan oyun yalnızca kulübün ülkesini yükler; o ülkenin kulüpleri önizlemeyle aynıdır.
     expect(choices.filter((c) => c.nation === 0).map((c) => c.name)).toEqual(g.clubs.map((c) => c.name));
@@ -64,11 +64,11 @@ describe('yeni oyun', () => {
     const choices = previewClubs('ulkeler');
     const pick = choices.find((c) => c.nationCode === 'ESP' && c.tier === 2)!;
     const solo = createGame({ seed: 'ulkeler', managerName: 'A', clubId: pick.id });
-    expect(solo.clubs).toHaveLength(36);
+    expect(solo.clubs).toHaveLength(38); // 20 + 18
     expect(solo.clubs[solo.user.clubId]!.name).toBe(pick.name);
     expect(solo.world.active).toEqual([pick.nation]);
     const wide = createGame({ seed: 'ulkeler', managerName: 'A', clubId: pick.id, nations: [5, 0, pick.nation], active: [pick.nation, 0] });
-    expect(wide.clubs).toHaveLength(108);
+    expect(wide.clubs).toHaveLength(110);
     expect(wide.clubs[wide.user.clubId]!.name).toBe(pick.name);
     expect(wide.world.active).toEqual([0, pick.nation]);
     expect(wide.comps.map((c) => c.nation)).toEqual([0, 0, pick.nation, pick.nation, 5, 5]);
@@ -87,7 +87,7 @@ describe('yeni oyun', () => {
     expect(hashGame(a)).toBe(hashGame(b));
     expect(hashGame(newGame('altin', 1))).not.toBe(hashGame(a));
     // Dondurulmuş altın değer: dünya üretimi değişirse kırılır (bilerek).
-    expect(hashGame(a)).toMatchInlineSnapshot(`"8b4a4c84e0027e5d8541bd6b22f79aac"`);
+    expect(hashGame(a)).toMatchInlineSnapshot(`"fbf5900aa50f52bfc2c685d19a98a6fe"`);
   });
 });
 
@@ -132,7 +132,7 @@ describe('gün ilerletme', () => {
     };
     const first = run();
     expect(run()).toBe(first);
-    expect(first).toMatchInlineSnapshot(`"7942b0f32fc9ba11d369bd41e429cf68"`);
+    expect(first).toMatchInlineSnapshot(`"ef2e37e7247ea347e2367111e3bb3de2"`);
   });
 
   it('adım büyüklüğü sonucu değiştirmez', () => {

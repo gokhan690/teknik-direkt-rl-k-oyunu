@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  base64ToBytes, bytesToBase64, canonicalParse, canonicalStringify, fnv1a32, hashHex, hashValue,
+  base64ToBytes, bytesToBase64, canonicalParse, canonicalStringify, fnv1a32, hashHex, hashValue, plainStringify,
 } from './hash';
 import { Rng } from './rng';
 
@@ -57,5 +57,18 @@ describe('hash', () => {
     const text = canonicalStringify(value);
     expect(text).toBe('{"attrs":{"$u8":"AQL6"},"list":[{"$u8":"CQ=="}],"name":"x"}');
     expect(canonicalParse(text)).toEqual(value);
+  });
+
+  it('hızlı metin aynı değere açılır, aynı değerleri aynı hatayla reddeder', () => {
+    const value = { b: [1, -0, 2.5, 'ş"', null, true], a: { z: undefined, y: [] as number[], x: {} } };
+    expect(plainStringify(value)).toBe('{"b":[1,0,2.5,"ş\\"",null,true],"a":{"y":[],"x":{}}}');
+    expect(canonicalParse(plainStringify(value))).toEqual(canonicalParse(canonicalStringify(value)));
+    for (const bad of [{ a: [1, NaN] }, { a: Infinity }, [undefined], { m: new Map() }, () => 1]) {
+      expect(() => plainStringify(bad)).toThrow(TypeError);
+    }
+    expect(() => plainStringify({ a: { b: [0, NaN] } })).toThrow(/\$\.a\.b\[1\]/);
+    // İkili dizi yavaş yola düşer ve yine geri gelir.
+    const binary = { attrs: new Uint8Array([1, 2, 250]) };
+    expect(canonicalParse(plainStringify(binary))).toEqual(binary);
   });
 });

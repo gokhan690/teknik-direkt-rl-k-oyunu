@@ -22,8 +22,8 @@ describe("düşme play-off'u", () => {
   });
 
   it('bir sezon: eşleşme iki lig bitince kurulur, çift maç oynanır, küme değişimi galibe göre yapılır', () => {
-    // Almanya kullanıcının ülkesi (kulüp kimlikleri paket sırasıyla: Türkiye 36 kulüp, İngiltere 36, sonra Almanya).
-    const g = newWorldGame('dusme-playoff', 72, [2], [2]);
+    // Almanya kullanıcının ülkesi (kulüp kimlikleri paket sırasıyla: Türkiye 36 kulüp, İngiltere 38, sonra Almanya).
+    const g = newWorldGame('dusme-playoff', 74, [2], [2]);
     const upper = g.comps.find((c) => c.nation === 2 && c.tier === 1)!;
     const lower = g.comps.find((c) => c.nation === 2 && c.tier === 2)!;
     expect(hasRelPlayoff(g, upper)).toBe(true);

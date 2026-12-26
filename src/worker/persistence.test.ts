@@ -69,6 +69,19 @@ describe('DexieSaveStore', () => {
     expect(Array.from(players.attrs)).toEqual([1, 2, 3, 200]);
   });
 
+  it('eski sürümün yazdığı yuva (parçası metin değil nesne) da açılır ve yeni kayıt üstüne yazılır', async () => {
+    const store = newStore();
+    const envelope = sampleEnvelope();
+    const target = { id: 'a', name: 'x', kind: 'manual' as const };
+    await store.write(target, envelope, 1);
+    const db = (store as unknown as { db: { chunks: { put(row: unknown): Promise<unknown>; toArray(): Promise<{ data: unknown }[]> } } }).db;
+    expect((await db.chunks.toArray()).every((row) => typeof row.data === 'string')).toBe(true);
+    for (const key of Object.keys(envelope.chunks)) await db.chunks.put({ slotId: 'a', key, data: envelope.chunks[key] });
+    expect(await store.read('a')).toEqual(envelope);
+    await store.write(target, sampleEnvelope(3), 2);
+    expect(await store.read('a')).toEqual(sampleEnvelope(3));
+  });
+
   it('yuvaları son yazılan en üstte listeler; silme parçaları da temizler', async () => {
     const store = newStore();
     await store.write({ id: 'a', name: 'A', kind: 'manual' }, sampleEnvelope(1), 100);

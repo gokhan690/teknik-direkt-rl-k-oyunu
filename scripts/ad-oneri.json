@@ -381,6 +381,20 @@
    "siddet": "ihlal",
    "kural": "D1"
   },
+  "ENG/L1/18": {
+   "ad": "Estuary Lamplight",
+   "kisa": "Estuary",
+   "eski": "9f1690e9adc1",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ENG/L1/19": {
+   "ad": "Orwell Saltmarsh",
+   "kisa": "Orwell",
+   "eski": "721a854826cc",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
   "ENG/L2/0": {
    "ad": "Barnet Town",
    "kisa": "Town",
@@ -885,6 +899,20 @@
    "siddet": "ihlal",
    "kural": "D1"
   },
+  "ESP/L1/18": {
+   "ad": "Bahía Biznaga",
+   "kisa": "Biznaga",
+   "eski": "b2179859e604",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ESP/L1/19": {
+   "ad": "Unión Acequia",
+   "kisa": "Acequia",
+   "eski": "87e2acfc19ae",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
   "ESP/L2/0": {
    "ad": "Gaviota Girona",
    "kisa": "Gaviota",
@@ -1134,6 +1162,20 @@
    "ad": "Venezia Vulcano",
    "kisa": "Vulcano",
    "eski": "fb5cce4eb220",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L1/18": {
+   "ad": "Ciociaria Verde",
+   "kisa": "Ciociaria",
+   "eski": "90be570bfc34",
+   "siddet": "ihlal",
+   "kural": "D1"
+  },
+  "ITA/L1/19": {
+   "ad": "Brianza Corona",
+   "kisa": "Corona",
+   "eski": "b143b4c0d6c0",
    "siddet": "ihlal",
    "kural": "D1"
   },

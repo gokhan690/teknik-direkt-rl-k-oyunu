@@ -959,7 +959,7 @@ test('ayarlar ve editör: İngilizce, yazı boyutu, renk paleti, rehber; düzenl
   await expect(page.getByRole('alert')).toContainText('nations[0].leagues[0].clubs');
   await page.getByTestId('editor-league-clubs').first().fill('18');
   await page.getByTestId('editor-save').click();
-  await expect(page.getByTestId('editor-notice')).toContainText('216');
+  await expect(page.getByTestId('editor-notice')).toContainText('222');
   await page.getByTestId('editor-back').click();
   await expect(page.getByTestId('editor-use')).toBeChecked();
   await shot(page, '83-editor');

@@ -78,12 +78,12 @@ describe('dünya üretimi', () => {
     }
   });
 
-  it('bütün ülkeler: 216 kulüp, adlar ve kısaltmalar benzersiz, gerçek kulüp adı yok, kodlar yalın harf', () => {
+  it('bütün ülkeler: 222 kulüp, adlar ve kısaltmalar benzersiz, gerçek kulüp adı yok, kodlar yalın harf', () => {
     const w = wholeWorld('hepsi');
-    expect(w.clubs).toHaveLength(216);
+    expect(w.clubs).toHaveLength(222);
     expect(w.comps).toHaveLength(12);
-    expect(new Set(w.clubs.map((c) => c.name)).size).toBe(216);
-    expect(new Set(w.clubs.map((c) => c.code)).size).toBe(216);
+    expect(new Set(w.clubs.map((c) => c.name)).size).toBe(222);
+    expect(new Set(w.clubs.map((c) => c.code)).size).toBe(222);
     const blocked = new Set(DEFAULT_PACK.nations.flatMap((n) => n.blockedClubs));
     for (const club of w.clubs) {
       expect(blocked.has(club.name), club.name).toBe(false);
@@ -226,7 +226,7 @@ describe('hazır kadro adları', () => {
         }
       }
     });
-    expect(clubId).toBe(216);
+    expect(clubId).toBe(222);
   });
 
   it('kulüp itibarı paketten gelir (±60); itibar merdiveni lig sırasına göre azalır', () => {

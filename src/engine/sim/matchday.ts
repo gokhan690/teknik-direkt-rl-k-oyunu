@@ -3,6 +3,7 @@
  * Kullanıcının maçı da arka plandaki maçlar da buradan geçer.
  */
 
+import { drillOf } from '../player/weekPlan';
 import { watchMatch as watchMatch_i } from '../scout/scouting';
 import { BALANCE as BALANCE_i } from '../balance';
 import { applyCupResult as applyCupResult_i, applyLeagueResult as applyLeagueResult_i, fixtureRules as fixtureRules_i, isBigMatch as isBigMatch_i, isContinental as isContinental_i, isNeutral as isNeutral_i, noteFirstLeg as noteFirstLeg_i, tieContext as tieContext_i, wipeYellowsAfter as wipeYellowsAfter_i } from '../comp/cup';
@@ -331,7 +332,7 @@ export function setupMatch(state: GameState, fixture: Fixture, verbose: boolean,
     subsAllowed: fixtureRules(state, fixture).subs,
     verbose,
     auto,
-    drills: [home.regime.focus, away.regime.focus],
+    drills: [drillOf(state, home), drillOf(state, away)],
     neutral: isNeutral(state, fixture),
     big: isBigMatch(state, fixture),
     today: state.today,

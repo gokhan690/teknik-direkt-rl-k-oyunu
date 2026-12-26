@@ -1,8 +1,9 @@
 /** Taktik kurma ve doğrulama. */
 
-import type { Duty, Tactic, TacticSlot } from '../model/state';
+import type { DefShape, Duty, Tactic, TacticSlot } from '../model/state';
 import { FORMATIONS as FORMATIONS_i, layoutOf as layoutOf_i, variantMove as variantMove_i } from './formations';
 import { defaultDuty as defaultDuty_i, defaultRole as defaultRole_i, roleAllowed as roleAllowed_i } from './roles';
+import { remapSecond as remapSecond_i } from './secondShape';
 
 // İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
 // bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
@@ -12,6 +13,7 @@ const variantMove = variantMove_i;
 const defaultDuty = defaultDuty_i;
 const defaultRole = defaultRole_i;
 const roleAllowed = roleAllowed_i;
+const remapSecond = remapSecond_i;
 
 export const BENCH_MAX = 12;
 
@@ -33,6 +35,7 @@ export function createTactic(formation: number, variant = 0): Tactic {
   return {
     formation,
     variant,
+    defShape: null,
     plan: 0,
     mirror: 0,
     slots: slotsFor(formation, variant),
@@ -78,6 +81,7 @@ export function tacticProblems(
   if (!formation) return ['formation'];
   if (!inRange(tactic.variant, 0, formation.variants.length - 1)) return ['formation'];
   if (tactic.slots.length !== 11) return ['slots'];
+  if (!validSecond(tactic.defShape)) return ['formation'];
   const layout = layoutOf(tactic);
   const seen = new Set<number>();
   tactic.slots.forEach((slot, i) => {
@@ -112,8 +116,18 @@ export function tacticProblems(
   return [...problems].sort();
 }
 
+/** İkinci dizilişin yapısı geçerli mi: bilinen diziliş ve varyant, kaleci yerinde, yerler 0..10'un permütasyonu. */
+function validSecond(second: DefShape | null): boolean {
+  if (second === null) return true;
+  const formation = FORMATIONS[second.formation];
+  if (!formation || !inRange(second.variant, 0, formation.variants.length - 1)) return false;
+  if (!Array.isArray(second.map) || second.map.length !== 11 || second.map[0] !== 0) return false;
+  return new Set(second.map).size === 11 && second.map.every((v) => inRange(v, 0, 10));
+}
+
 export function cloneTactic(tactic: Tactic): Tactic {
-  return { ...tactic, slots: tactic.slots.map((s) => ({ ...s, ins: [...s.ins], mv: [...s.mv] })), bench: [...tactic.bench] };
+  const defShape = tactic.defShape ? { ...tactic.defShape, map: [...tactic.defShape.map] } : null;
+  return { ...tactic, defShape, slots: tactic.slots.map((s) => ({ ...s, ins: [...s.ins], mv: [...s.mv] })), bench: [...tactic.bench] };
 }
 
 export function setDuty(slot: TacticSlot, duty: Duty): void {
@@ -127,6 +141,8 @@ export function setDuty(slot: TacticSlot, duty: Duty): void {
  * İstisna (C7): elle kilitlenmiş yer mevkisi değişse de sessizce sıfırlanmaz. Görev, talimatlar, hareketler ve kilit
  * taşınır; rol yeni mevkide oynanabiliyorsa o da taşınır, oynanamıyorsa (ör. stoper rolü 10 numaraya) yalnızca rol
  * yeni mevkinin varsayılanına döner.
+ *
+ * İkinci diziliş (varsa) korunur; yer eşlemesi yeni dizilişe göre yeniden kurulur.
  */
 export function changeFormation(tactic: Tactic, formation: number, variant = 0): void {
   const players = tactic.slots.map((s) => s.player);
@@ -144,4 +160,5 @@ export function changeFormation(tactic: Tactic, formation: number, variant = 0):
     }
     return { ...slot, player };
   });
+  remapSecond(tactic);
 }

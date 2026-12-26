@@ -106,15 +106,15 @@ describe('veri paketi', () => {
     const stats = packStats(DEFAULT_PACK);
     expect(stats.nations).toBe(DEFAULT_PACK.nations.length);
     expect(stats.playable).toBe(6);
-    expect(stats.clubs).toBe(216);
+    expect(stats.clubs).toBe(222);
     const edited = JSON.parse(JSON.stringify(DEFAULT_PACK)) as DataPack;
     edited.id = 'ozel';
     edited.nations[0]!.leagues[0]!.name = 'Deneme Ligi';
     edited.nations[0]!.leagues[0]!.clubs = 16;
     edited.nations[0]!.clubWords = edited.nations[0]!.clubWords.map((w) => `${w}x`);
-    expect(packStats(edited).clubs).toBe(214);
+    expect(packStats(edited).clubs).toBe(220);
     const clubs = previewClubs('paket', edited);
-    expect(clubs).toHaveLength(214);
+    expect(clubs).toHaveLength(220);
     expect(clubs.filter((c) => c.compName === 'Deneme Ligi')).toHaveLength(16);
     const game = createGame({ seed: 'paket', managerName: 'A', clubId: 0, pack: edited });
     expect(game.meta.packId).toBe('ozel');
@@ -149,13 +149,15 @@ describe('veri paketi', () => {
     expect(pathOf(twice)).toContain('teams');
   });
 
-  it('yerleşik paket: her ligin 18 hazır kulübü vardır; hiçbir ad engel listesindeki gerçek adla aynı değildir', () => {
+  it('yerleşik paket: İngiltere, İspanya ve İtalya birinci ligi 20, öteki ligler 18 hazır kulüptür; hiçbir ad engel listesindeki gerçek adla aynı değildir', () => {
     const blockedClubs = new Set(DEFAULT_PACK.nations.flatMap((n) => n.blockedClubs));
     const blockedNames = new Set(DEFAULT_PACK.nations.flatMap((n) => n.blockedNames));
     const names = new Set<string>();
     for (const nation of DEFAULT_PACK.nations) {
       for (const league of nation.leagues) {
-        expect(league.teams, league.name).toHaveLength(18);
+        const full = ['ENG', 'ESP', 'ITA'].includes(nation.code) && league === nation.leagues[0];
+        expect(league.clubs, league.name).toBe(full ? 20 : 18);
+        expect(league.teams, league.name).toHaveLength(league.clubs);
         for (const team of league.teams ?? []) {
           expect(blockedClubs.has(team.name), team.name).toBe(false);
           expect(names.has(team.name), team.name).toBe(false);
@@ -164,6 +166,6 @@ describe('veri paketi', () => {
         }
       }
     }
-    expect(names.size).toBe(216);
+    expect(names.size).toBe(222);
   });
 });

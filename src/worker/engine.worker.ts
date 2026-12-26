@@ -19,6 +19,8 @@ const host = new EngineHost({
   store: new DexieSaveStore(),
   emit: (push) => post({ t: 'push', push }),
   now: () => Date.now(),
+  clock: () => performance.now(),
+  later: (run, ms) => void setTimeout(run, ms),
   layer: fetchLocalLayer,
   names: new DexieNameStore(),
   localNames: fetchLocalNames,

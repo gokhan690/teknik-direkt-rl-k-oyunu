@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -85,6 +85,9 @@ export function NewGame() {
   const [layers, setLayers] = useState<LocalLayerInfo>({ temmuz: false, guncel: false });
   const [start, setStart] = useState<StartVariant>('temmuz');
   const [censusOpen, setCensusOpen] = useState(false);
+  /** "Başla"ya basıldı: sırası gelmemiş sayım artık istenmez (yoksa oyunun ilk ekranı onun bitmesini beklerdi). */
+  const starting = useRef(false);
+  const [retry, setRetry] = useState(0);
   const nameId = useId();
   const seedId = useId();
   const formId = useId();
@@ -150,13 +153,15 @@ export function NewGame() {
     const all = [...new Set(clubs.map((c) => c.nation))];
     const modeOf = (n: number): LeagueMode => (n === own ? 'full' : (modes[n] ?? 'quick'));
     const args = {
-      seed, clubId, pack, light: pool, realCalendar,
+      // Ad da gider: kurulan dünya saklanır, "Başla" onu yeniden kurmadan açar.
+      seed, managerName: name, clubId, pack, light: pool, realCalendar,
       nations: all.filter((n) => modeOf(n) === 'quick' || modeOf(n) === 'full'),
       active: all.filter((n) => modeOf(n) === 'full'),
       background: all.filter((n) => modeOf(n) === 'cups'),
       start: layers.guncel ? start : undefined,
     };
     const timer = setTimeout(() => {
+      if (starting.current) return;
       void cmd('previewCensus', args, { quiet: true }).then((view) => {
         if (!stale) setCensus(view ?? null);
       });
@@ -165,7 +170,7 @@ export function NewGame() {
       stale = true;
       clearTimeout(timer);
     };
-  }, [clubs, clubId, modes, pool, realCalendar, seed, pack, layers.guncel, start, cmd]);
+  }, [clubs, clubId, modes, pool, realCalendar, seed, name, pack, layers.guncel, start, retry, cmd]);
 
   const onStart = async () => {
     if (clubId === null || clubs === null) return;
@@ -175,7 +180,11 @@ export function NewGame() {
     const loaded = all.filter((n) => modeOf(n) === 'quick' || modeOf(n) === 'full');
     const active = all.filter((n) => modeOf(n) === 'full');
     const background = all.filter((n) => modeOf(n) === 'cups');
-    if (await newGame(seed, name, clubId, loaded, active, pack, background, pool, realCalendar, layers.guncel ? start : undefined)) {
+    starting.current = true;
+    const ok = await newGame(seed, name, clubId, loaded, active, pack, background, pool, realCalendar, layers.guncel ? start : undefined);
+    starting.current = false;
+    if (!ok) setRetry((n) => n + 1);
+    else {
       // Kayıtların tarayıcı tarafından kendiliğinden silinmemesi için kalıcı depolama istenir.
       void navigator.storage?.persist?.();
       navigate('/game', { replace: true });

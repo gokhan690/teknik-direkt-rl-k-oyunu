@@ -10,7 +10,9 @@ import { deriveRng } from '../core/rng';
 import type { GameState, Tactic } from '../model/state';
 import { newGame, newWorldGame, playToFirstMatch } from '../testkit';
 import { condFactor, quickDrainFactor, tacticLoad } from './planLoad';
-import { playQuick, quickFixture, quickSide } from './quick';
+import { FORMATIONS } from '../tactics/formations';
+import { setSecond } from '../tactics/secondShape';
+import { playQuick, quickFixture, quickSide, quickStyle } from './quick';
 import { finishUserMatch } from './userMatch';
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
@@ -94,6 +96,29 @@ describe('planın fiziksel maliyeti ertesi maçta hissedilir (normal akış)', (
     for (const p of intense.players.filter((x) => x.clubId === fixture.away)) {
       expect(p.cond).toBe(light.players.find((x) => x.id === p.id)!.cond);
     }
+  });
+
+  it('hızlı sonuç: iki diziliş yalnız yorar; güç, gol ve planın öbür etkileri tek dizilişle aynıdır', () => {
+    const world = newWorldGame('plan-yuku-hizli', 0, [0, 1], [0]);
+    const fixture = world.fixtures.find((f) => f.cup < 0 && !f.played && world.clubs[f.home]!.nation === 1)!;
+    const [one, two] = [false, true].map((second) => {
+      const g = clone(world);
+      const club = g.clubs[fixture.home]!;
+      // Yerleşimi asıl dizilişten farklı bir ikinci diziliş: en geride kurulan beşli savunma.
+      if (second) setSecond(club.tactic, { formation: FORMATIONS.findIndex((f) => f.key === '5-4-1'), variant: 0 });
+      const side = quickSide(g, club);
+      const style = quickStyle(club.tactic);
+      quickFixture(g, g.fixtures[fixture.id]!, noIncome);
+      return { g, style, strength: side.strength };
+    }) as [{ g: GameState; style: ReturnType<typeof quickStyle>; strength: number }, { g: GameState; style: ReturnType<typeof quickStyle>; strength: number }];
+    const { shift, ...rest } = two.style;
+    expect(one.style).toEqual(rest);
+    expect(shift).toBeGreaterThan(0);
+    expect(shift).toBeLessThanOrEqual(1);
+    expect(two.strength).toBe(one.strength);
+    expect([two.g.fixtures[fixture.id]!.hg, two.g.fixtures[fixture.id]!.ag]).toEqual([one.g.fixtures[fixture.id]!.hg, one.g.fixtures[fixture.id]!.ag]);
+    const cond = (g: GameState) => mean(g.players.filter((p) => p.clubId === fixture.home && p.stats.apps + p.stats.subs > 0).map((p) => p.cond));
+    expect(cond(two.g)).toBeLessThan(cond(one.g));
   });
 
   it('hızlı sonuç: yorgun giren kadro daha az atar, daha çok yer (tam motorun kondisyon çarpanıyla)', () => {

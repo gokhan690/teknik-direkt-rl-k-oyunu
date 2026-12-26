@@ -249,7 +249,7 @@ function PlayerScreen() {
   const catalog = useQuery('catalog');
   const cmd = useGame((s) => s.cmd);
   const [tab, setTab] = useReturnState<Tab>('player/tab', 'attrs');
-  const [sheet, setSheet] = useState<'renew' | 'offer' | 'release' | 'own' | null>(null);
+  const [sheet, setSheet] = useState<'renew' | 'offer' | 'release' | 'own' | 'recall' | null>(null);
   const closeSheet = useCallback(() => setSheet(null), []);
   const [kind, setKind] = useState<DealKind>('transfer');
   const [notice, setNotice] = useState<string | null>(null);
@@ -891,6 +891,7 @@ function PlayerScreen() {
         onPre={() => void onOffer('pre')}
         onView={() => navigate('/game/transfers?tab=offers')}
         onTransfer={() => setSheet('own')}
+        onRecall={() => setSheet('recall')}
         onRoom={() => {
           keep('squad/filters', { ...NO_FILTERS, onlyForeign: true });
           navigate('/game/squad');
@@ -964,6 +965,28 @@ function PlayerScreen() {
             />
           </div>
         )}
+      </Sheet>
+
+      <Sheet open={sheet === 'recall'} title={t('player.recall.button')} onClose={() => setSheet(null)}>
+        <div className="flex flex-col gap-4 pb-2">
+          <p className="text-[15px]">{t('player.recall.confirm', { name: joinName(player.first, player.last), club: player.club?.name ?? '' })}</p>
+          {(player.recall?.refund ?? 0) > 0 && <p className="text-[15px] text-warn" data-testid="recall-refund">{t('player.recall.refund', { fee: formatMoney(t, player.recall!.refund) })}</p>}
+          <Button
+            variant="primary"
+            block
+            className="h-12"
+            data-testid="recall-confirm"
+            onClick={() =>
+              void cmd('recallLoan', { playerId: player.id }).then((result) => {
+                if (result === undefined) return;
+                setSheet(null);
+                showNotice(t('player.recall.done', { name: joinName(player.first, player.last) }));
+              })
+            }
+          >
+            {t('player.recall.yes')}
+          </Button>
+        </div>
       </Sheet>
 
       <Sheet open={sheet === 'release'} title={t('player.release')} onClose={() => setSheet(null)}>

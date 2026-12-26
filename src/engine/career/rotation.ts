@@ -14,6 +14,7 @@ import { WORKLOAD as WORKLOAD_i } from '../match/prepare';
 import { A as A_i, P as P_i } from '../model/attrs';
 import type { Club, Fixture, GameState, Player, Tactic } from '../model/state';
 import { relapseFactor as relapseFactor_i } from '../player/injury';
+import { jobsFrom as jobsFrom_i, nightFactor as nightFactor_i } from '../player/weekPlan';
 import { staminaDrain as staminaDrain_i, tacticLoad as tacticLoad_i } from '../sim/planLoad';
 import { fixtureDisc as fixtureDisc_i } from '../player/stats';
 import { bestPosition as bestPosition_i, ratingAt as ratingAt_i } from '../player/rating';
@@ -29,6 +30,8 @@ const WORKLOAD = WORKLOAD_i;
 const A = A_i;
 const P = P_i;
 const relapseFactor = relapseFactor_i;
+const jobsFrom = jobsFrom_i;
+const nightFactor = nightFactor_i;
 const staminaDrain = staminaDrain_i;
 const tacticLoad = tacticLoad_i;
 const fixtureDisc = fixtureDisc_i;
@@ -53,12 +56,12 @@ export function matchDrain(player: Player, pos: number, tactic: Tactic): number 
 
 /**
  * `nights` gece sonra kondisyon (bkz. sim/advance.ts gece dinlenmesi); ilk `slow` gece ağır maç sonrasıdır
- * (yavaş toparlanma). Sakatlık hesaba girmez.
+ * (yavaş toparlanma). Sakatlık hesaba girmez. `jobs`: günlük program varsa o gecelerin işleri (yoğunluğun yerine geçer).
  */
-export function recoverCond(player: Player, cond: number, nights: number, intensity: number, slow = 0): number {
-  const gain = S.recovery * (0.6 + (0.4 * player.attrs[A.stamina]!) / 100) * TR.recovery[intensity]!;
+export function recoverCond(player: Player, cond: number, nights: number, intensity: number, slow = 0, jobs: readonly number[] = []): number {
+  const gain = S.recovery * (0.6 + (0.4 * player.attrs[A.stamina]!) / 100);
   let c = cond;
-  for (let i = 0; i < nights && c < 100; i++) c = Math.min(100, Math.round(c + gain * (i < slow ? S.slowRecovery : 1)));
+  for (let i = 0; i < nights && c < 100; i++) c = Math.min(100, Math.round(c + gain * (i < slow ? S.slowRecovery : 1) * (jobs[i] === undefined ? TR.recovery[intensity]! : nightFactor(jobs[i]!))));
   return c;
 }
 
@@ -250,16 +253,19 @@ export function rotationOf(state: GameState): Rotation | null {
   const ok2 = (p: Player) => canPlay(state, club, p, disc2);
   const intensity = club.regime.intensity;
   const wait = Math.max(0, next.day - state.today);
+  // Günlük antrenman programı varsa gecelerin toparlanması o günlerin işine göredir.
+  const before = jobsFrom(state, club, state.today, wait);
+  const after = jobsFrom(state, club, next.day, gap);
 
   // Maç günü kondisyonu (bugünden maça kadar dinlenir) ve sonraki maça iki ihtimalle taşınan kondisyon.
   const atMatch = new Map<number, number>();
-  for (const p of squad) atMatch.set(p.id, recoverCond(p, p.cond, wait, intensity, slowLeft(p, state.today, wait)));
+  for (const p of squad) atMatch.set(p.id, recoverCond(p, p.cond, wait, intensity, slowLeft(p, state.today, wait), before));
   const fresh = (p: Player): Player => ({ ...p, cond: atMatch.get(p.id)! });
   const pool = squad.map(fresh);
   const best = lineup(club, pool, ok, bench);
   const plays = (p: Player, pos: number) =>
-    recoverCond(p, Math.max(1, Math.round(atMatch.get(p.id)! - matchDrain(p, pos, club.tactic))), gap, intensity, Math.min(gap, S.slowNights));
-  const rests = (p: Player) => recoverCond(p, atMatch.get(p.id)!, gap, intensity, slowLeft(p, next.day, gap));
+    recoverCond(p, Math.max(1, Math.round(atMatch.get(p.id)! - matchDrain(p, pos, club.tactic))), gap, intensity, Math.min(gap, S.slowNights), after);
+  const rests = (p: Player) => recoverCond(p, atMatch.get(p.id)!, gap, intensity, slowLeft(p, next.day, gap), after);
 
   const byId = new Map<number, Player>();
   for (const p of pool) byId.set(p.id, p);
@@ -371,7 +377,8 @@ export function applyRotation(state: GameState, level: number): boolean {
   // Seçim maç günü kondisyonuna göre yapılır (tabloyla aynı 11 çıksın diye).
   const intensity = club.regime.intensity;
   const wait = Math.max(0, rotation.next.day - state.today);
-  const pool = squadOf(state, club).map((p): Player => ({ ...p, cond: recoverCond(p, p.cond, wait, intensity, slowLeft(p, state.today, wait)) }));
+  const jobs = jobsFrom(state, club, state.today, wait);
+  const pool = squadOf(state, club).map((p): Player => ({ ...p, cond: recoverCond(p, p.cond, wait, intensity, slowLeft(p, state.today, wait), jobs) }));
   pickLineup(club.tactic, pool, (p) => canPlay(state, club, p, disc) && !out.has(p.id), benchFor(state, club, disc), false);
   return true;
 }

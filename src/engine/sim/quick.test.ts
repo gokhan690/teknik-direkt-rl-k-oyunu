@@ -75,8 +75,9 @@ describe('hızlı sonuç modeli', () => {
       const english = new Set(game.comps.filter((c) => c.nation === 1).map((c) => c.id));
       return game.fixtures.filter((f) => english.has(f.comp) && f.played);
     };
-    expect(englishOf(g)).toHaveLength(2 * 18 * 17);
-    // Oranlar dört sezonluk örneklemde (612 × 4 maç) ölçülür. Tek sezon (yalnız 's3') gürültülüydü: V4 ücret slot
+    const season1 = 20 * 19 + 18 * 17;
+    expect(englishOf(g)).toHaveLength(season1);
+    // Oranlar dört sezonluk örneklemde (686 × 4 maç) ölçülür. Tek sezon (yalnız 's3') gürültülüydü: V4 ücret slot
     // ağırlığı (1) dünyayı değiştirince 's3'te ev galibiyeti 0,505 çıktı, aynı ayarla 's3-b' / 's3-c' / 's3-d'
     // 0,462 / 0,459 / 0,449. Eşikler aynı; tablo ve oyuncu denetimleri yine 's3' sezonunda.
     const matches = [...englishOf(g)];
@@ -89,7 +90,7 @@ describe('hızlı sonuç modeli', () => {
       }
       matches.push(...englishOf(other));
     }
-    expect(matches).toHaveLength(4 * 2 * 18 * 17);
+    expect(matches).toHaveLength(4 * season1);
     const goals = matches.reduce((s, f) => s + f.hg + f.ag, 0) / matches.length;
     const home = matches.filter((f) => f.hg > f.ag).length / matches.length;
     const draw = matches.filter((f) => f.hg === f.ag).length / matches.length;
@@ -106,10 +107,12 @@ describe('hızlı sonuç modeli', () => {
     expect(upper).toBeGreaterThan(lower);
     // Tek sezonluk şampiyon ortalaması tohuma göre oynar (altı tohumda eski motor 1.82–2.18, yeni 1.76–2.03;
     // ortalamalar 1.90 / 1.89, güç–puan eğimi yeni motorda daha dik). Alt sınır tek tohumun oynaklığına göre.
-    expect(table[0]!.pts / 34).toBeGreaterThan(1.7);
-    expect(table[0]!.pts / 34).toBeLessThan(2.6);
-    expect(table[17]!.pts / 34).toBeGreaterThan(0.4);
-    expect(table[17]!.pts / 34).toBeLessThan(1.05);
+    const last = table.length - 1;
+    const games = 2 * last;
+    expect(table[0]!.pts / games).toBeGreaterThan(1.7);
+    expect(table[0]!.pts / games).toBeLessThan(2.6);
+    expect(table[last]!.pts / games).toBeGreaterThan(0.4);
+    expect(table[last]!.pts / games).toBeLessThan(1.05);
     // Oyunculara maç ve gol dağıtılmıştır.
     const players = g.players.filter((p) => p.clubId !== null && g.clubs[p.clubId]!.nation === 1);
     // (Sezon içinde ülke değiştiren oyuncular yüzünden toplam birebir tutmaz.)

@@ -11,7 +11,12 @@ import { Sheet } from './Sheet';
 const ADVICE_SUGGEST = 1;
 
 function cloneTactic(tactic: Tactic): Tactic {
-  return { ...tactic, slots: tactic.slots.map((s) => ({ ...s, ins: [...s.ins], mv: [...s.mv] })), bench: [...tactic.bench] };
+  return {
+    ...tactic,
+    defShape: tactic.defShape ? { ...tactic.defShape, map: [...tactic.defShape.map] } : null,
+    slots: tactic.slots.map((s) => ({ ...s, ins: [...s.ins], mv: [...s.mv] })),
+    bench: [...tactic.bench],
+  };
 }
 
 /** Yüzde ya da maç başına değer: oranlar ×100 saklanır (1,5 gol), paylar yüzde. */

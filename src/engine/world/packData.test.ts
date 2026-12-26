@@ -59,7 +59,7 @@ function sourced(): { pack: Raw; a: PackSquadPlayer; b: PackSquadPlayer } {
 
 describe('veri paketi: sürüm, kaynak ve kimlik', () => {
   it('yerleşik paket sürümlü ve tarihlidir; doğrulanmış alanlar yalnız kaynağa bağlanan Süper Lig oyuncularındadır', () => {
-    expect(packDataInfo(DEFAULT_PACK)).toEqual({ version: '2026.12.8', date: '2026-12-25' });
+    expect(packDataInfo(DEFAULT_PACK)).toEqual({ version: '2026.12.9', date: '2026-12-25' });
     const cover = packCoverage(DEFAULT_PACK);
     expect(cover.players).toBeGreaterThan(5000);
     // 2026.12: 74 oyuncu kulüp sitesine bağlı, 61 kulübü doğrulanmış, 31 KAP sözleşmesi. 2026.12.1: federasyon kişi
@@ -70,6 +70,7 @@ describe('veri paketi: sürüm, kaynak ve kimlik', () => {
     // 2026.12.6: federasyon kaydından 215 doğum tarihi eklendi (kimlikler aynı). Sayılar veri girişiyle artar, azalmaz.
     // 2026.12.7: iki kez yazılmış 11 kayıt ile hiçbir kaynağı olmayan bir kayıt çıkarıldı, kadro listelerinden 54 oyuncu eklendi.
     // 2026.12.8: federasyon, lig yönetimi ve kulüp kadro listelerinden oyunda olmayan oyuncular eklendi.
+    // 2026.12.9: İngiltere, İspanya ve İtalya birinci liglerinin eksik altı kulübü oyunda olmayan oyuncularıyla eklendi.
     const at = (field: string) => ['name', 'born', 'nat', 'pos', 'height', 'weight', 'foot', 'club'].indexOf(field);
     expect(cover.verified[at('pos')]).toBe(74);
     expect(cover.verified[at('club')]).toBeGreaterThanOrEqual(520);
@@ -167,7 +168,7 @@ describe('veri paketi: kariyere uygulanışı', () => {
     expect(g.players.some((x) => x.data === null)).toBe(true);
     expect(stateProblems(g)).toEqual([]);
     const info = runQuery(g, 'dataInfo', {});
-    expect(info.version).toBe('2026.12.8');
+    expect(info.version).toBe('2026.12.9');
     expect(info.packPlayers + info.generated).toBe(g.players.length + g.clubs.reduce((n, c) => n + c.reserve.length, 0));
     expect(info.verifiedPct).toBeGreaterThan(0);
   });

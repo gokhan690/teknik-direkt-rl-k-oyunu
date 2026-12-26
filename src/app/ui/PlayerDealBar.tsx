@@ -23,7 +23,7 @@ function noteKey(player: PlayerView): string | null {
  * Oyuncu ekranının sabit işlem çubuğu: "Devam et" şeridinin hemen üstüne yapışır, sekme değişse de sayfa kaysa da yerinde
  * durur. İşlemi ve düğmenin kapalı olma nedenini motor görünümü verir (`PlayerView.deal`); kapalı düğme gizlenmez.
  */
-export function PlayerDealBar({ player, onRenew, onOffer, onPre, onView, onTransfer, onRoom }: {
+export function PlayerDealBar({ player, onRenew, onOffer, onPre, onView, onTransfer, onRecall, onRoom }: {
   player: PlayerView;
   onRenew: () => void;
   onOffer: () => void;
@@ -31,6 +31,8 @@ export function PlayerDealBar({ player, onRenew, onOffer, onPre, onView, onTrans
   onView: () => void;
   /** Kendi oyuncumuz: satış ve kiralık listesi, gelen teklifler. */
   onTransfer: () => void;
+  /** Kiraya verdiğimiz oyuncu: erken geri çağırma onayı. */
+  onRecall: () => void;
   /** Yabancı sınırı dolu: Kadro'yu yabancı süzgeciyle açar. */
   onRoom: () => void;
 }) {
@@ -54,6 +56,8 @@ export function PlayerDealBar({ player, onRenew, onOffer, onPre, onView, onTrans
   const note = noteKey(player);
   // İki düğme yan yana gelince sayı düğmelerin üstünde tek satıra iner.
   const pair = action === 'renew' || pre !== null;
+  // Kiraya verilen oyuncuda sözleşme ve satış işlemi yapılamaz: çubukta tek işlem, geri çağırma durur.
+  const { recall } = player;
   const buttons = {
     renew: (
       <>
@@ -90,7 +94,9 @@ export function PlayerDealBar({ player, onRenew, onOffer, onPre, onView, onTrans
             <span className="block text-[14px] leading-tight font-semibold tabular-nums">{value}</span>
           </p>
         )}
-        {buttons}
+        {recall ? (
+          <Button variant="primary" className={main} disabled={recall.block !== null} onClick={onRecall} data-testid="recall">{t('player.recall.button')}</Button>
+        ) : buttons}
         {pre !== null && (
           <Button className={main} disabled={pre.length > 0} onClick={onPre} data-testid="make-pre">{t('player.preShort')}</Button>
         )}
@@ -98,7 +104,12 @@ export function PlayerDealBar({ player, onRenew, onOffer, onPre, onView, onTrans
       {action === 'offer' && deal.join && !blocked && (
         <p className="text-[12px] leading-tight text-accent" data-testid="player-action-join">{t('player.bar.closedJoin', { date: formatDate(t, deal.join.date) })}</p>
       )}
-      {note !== null && (
+      {recall && (
+        <p className={`text-[12px] leading-tight ${recall.block ? 'text-warn' : 'text-accent'}`} data-testid="recall-note">
+          {t(recall.block ? `player.recall.block.${recall.block}` : `player.recall.reason.${recall.reason}`)}
+        </p>
+      )}
+      {note !== null && !recall && (
         <div className="flex items-center gap-2">
           <p className="min-w-0 flex-1 text-[12px] leading-tight text-warn" data-testid="player-action-reason" data-reason={note}>{deal.leaves ? t('player.bar.leaves', { club: deal.leaves.club, date: formatDate(t, deal.leaves.date) }) : t(`player.bar.${note}`)}</p>
           {note === 'foreignFull' && (

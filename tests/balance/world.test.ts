@@ -22,7 +22,7 @@ const FULL_WEEK_LIMIT_MS = 900 * SCALE;
 const ROLLOVER_LIMIT_MS = 750 * SCALE;
 const SAVE_BUDGET_BYTES = 20 * 1024 * 1024;
 /**
- * Havuzlu dünya (ligler): 216 yerine 306 kulüp, ~%30 daha çok oyuncu; haftanın işi dünya büyüklüğüyle orantılıdır
+ * Havuzlu dünya (ligler): 222 yerine 312 kulüp, ~%30 daha çok oyuncu; haftanın işi dünya büyüklüğüyle orantılıdır
  * (profil: maçlar, kadro seçimi, transfer yapay zekâsı; havuza özgü ağır bir adım yok). Boş makinede en yavaş hafta
  * 248 ms ölçüldü (bütçenin içinde); paylaşılan makinede 394 ms'ye çıktı. Eşik, hızlı mod bütçesinin dünya oranı
  * kadar (×1,35) ayrı tutulur; tam moddaki gibi bilinen sınır olarak raporlanır.
@@ -122,7 +122,7 @@ describe(`çok ülkeli denge: ${SEASONS} sezon, altı ülke`, () => {
   const leagueGrowth = youngGrowth(pool, false);
 
   const metrics: Metric[] = [
-    { id: 'world.clubs', label: 'Kulüp sayısı', value: game.clubs.length, min: 216, max: 216 },
+    { id: 'world.clubs', label: 'Kulüp sayısı', value: game.clubs.length, min: 222, max: 222 },
     { id: 'world.caDrift', label: 'Ortalama CA kayması', value: pct(last.avgCa - run.start.avgCa, run.start.avgCa), min: -4, max: 4, unit: '%' },
     { id: 'world.age', label: 'Yaş ortalaması', value: last.avgAge, min: 24.5, max: 27 },
     { id: 'world.money', label: 'Toplam para artışı (yıllık)', value: growth, min: -5, max: 5, unit: '%' },

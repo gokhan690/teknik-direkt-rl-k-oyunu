@@ -519,11 +519,23 @@ export interface TacticSlot {
   lock: number;
 }
 
+/**
+ * İkinci diziliş: top rakipteyken alınan yerleşim (şema v22). Hücum yeri asıl dizilişten, savunma yeri buradan okunur.
+ * `map[i]`: asıl dizilişin i. yerindeki oyuncunun bu yerleşimdeki yeri (0..10 permütasyonu; kaleci hep 0).
+ */
+export interface DefShape {
+  formation: number;
+  variant: number;
+  map: number[];
+}
+
 export interface Tactic {
   /** FORMATIONS indeksi. */
   formation: number;
   /** Dizilişin varyantı (FORMATIONS[formation].variants indeksi; 0 = temel yerleşim). */
   variant: number;
+  /** Top rakipteyken alınan ikinci diziliş; null: tek diziliş (savunma yeri asıl dizilişin kendi yeridir). */
+  defShape: DefShape | null;
   /**
    * Oyun planı: -1 özel (eski kayıt ya da plansız kurulmuş), 0 dengeli, 1 atak, 2 defans, 3 rölanti, 4 kontra,
    * 5 önde baskı. Plan yalnızca bir başlangıç noktasıdır: motor plan adına bakmaz, planın yazdığı görev,
@@ -711,9 +723,12 @@ export interface Club {
   /** Başka kulübe kiralanmış oyuncular (sahibi bu kulüp). */
   loanedOut: PlayerId[];
   projects: Project[];
-  /** Antrenman düzeni: yoğunluk 0 hafif, 1 olağan, 2 yoğun; takım odağı 0 dengeli, 1 teknik, 2 zihinsel, 3 fiziksel. */
-  /** Yoğunluk 0..2; odak 0 dengeli, 1 teknik, 2 zihinsel, 3 fiziksel, 4 hücum, 5 savunma, 6 duran top, 7 taktik uyum. */
-  regime: { intensity: number; focus: number };
+  /**
+   * Antrenman düzeni. Yoğunluk 0..2; odak 0 dengeli, 1 teknik, 2 zihinsel, 3 fiziksel, 4 hücum, 5 savunma, 6 duran top, 7 taktik
+   * uyum. `week` (v22): pazartesiden pazara yedi günün işi (`DAY_JOB`; boşsa haftalık düzen geçerlidir); `assist`: programı yardımcı
+   * hoca maç takvimine göre kurar; `done`: son pazartesiden beri yapılan işler (haftalık hesapta okunur ve silinir).
+   */
+  regime: { intensity: number; focus: number; week: number[]; assist: boolean; done: number[] };
   /** U19 kadrosu. Bu oyuncular `players` dizisinde değildir; A takıma çıkınca oraya taşınır. */
   u19: Player[];
   /**

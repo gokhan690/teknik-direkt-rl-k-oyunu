@@ -5,7 +5,8 @@
  * ekranda görünen yerleşim, motorun hesapladığı yerleşimdir. Koordinatlar hücum eden takımın bakışıyladır:
  * koridor 0 (sol) … 2 (sağ), dilim 0 (kendi ceza sahası) … 5 (rakip ceza sahası).
  *
- * Hareket talimatları (`mv`) 1 iken hiçbir etki yoktur; eski taktikler aynı konumları verir.
+ * Hareket talimatları (`mv`) 1 iken hiçbir etki yoktur; eski taktikler aynı konumları verir. İkinci diziliş
+ * (`Tactic.defShape`) seçilmişse savunma yeri oradan okunur; hücum yeri her zaman asıl dizilişindir.
  */
 
 import { BALANCE as BALANCE_i } from '../balance';
@@ -53,9 +54,28 @@ export interface SlotShape {
    * topun ilk durağıdır, oyunu onun üzerinden kurarlar.
    */
   hub: number;
+  /** Savunmada oynadığı mevki: tek dizilişte kendi mevkisi, ikinci dizilişte oradaki yerin mevkisi. */
+  dpos: number;
+  /**
+   * İkinci dizilişin ek koşusu (dilim birimi; tek dizilişte 0): oyuncunun hücum yerinden ikinci dizilişteki yerine
+   * mesafesinin, kendi savunma yerine olan mesafesini aşan kısmı. Geç yerleşme ve yorgunluk bundan okunur.
+   */
+  travel: number;
 }
 
-const KEEPER: SlotShape = { ax: 1, ay: 0.2, dx: 1, dy: 0, expo: 0, press: 0, reach: 1, trail: 1, hub: 1 };
+const KEEPER: SlotShape = { ax: 1, ay: 0.2, dx: 1, dy: 0, expo: 0, press: 0, reach: 1, trail: 1, hub: 1, dpos: P_i.GK, travel: 0 };
+
+/** Hücum yerinden (mevki, yatay konum) bir savunma yerine koşulan mesafe (dilim birimi; yerleşimin kendisinden, talimatsız). */
+export function recoveryRun(fromPos: number, fromX: number, toPos: number, toX: number): number {
+  const across = 2 * (toX - fromX);
+  const down = ATK_Y[fromPos]! - DEF_Y[toPos]!;
+  return Math.sqrt(across * across + down * down);
+}
+
+/** İkinci dizilişteki yerin, oyuncunun kendi savunma yerine göre ek koşusu (yakınsa 0). */
+export function extraRun(fromPos: number, fromX: number, toPos: number, toX: number): number {
+  return Math.max(0, recoveryRun(fromPos, fromX, toPos, toX) - recoveryRun(fromPos, fromX, fromPos, fromX));
+}
 
 /** Dizilişte tek ön libero (DM) var mı ve bu mevki o mu? Mevki sayımından gelir, belirli bir dizilişin adından değil. */
 function loneHolder(t: Tactic, pos: number): boolean {
@@ -88,17 +108,29 @@ export function slotShape(t: Tactic, slot: number): SlotShape {
   const mentality = t.mentality - 3;
   const widen = 1 + 0.14 * (t.width - 2);
   const fx = layoutOf(t)[slot]!.x;
+  // İkinci diziliş: savunma yeri (mevki, yatay konum) oradan okunur; yoksa asıl yerin kendisidir.
+  let dpos = pos;
+  let dfx = fx;
+  let travel = 0;
+  const second = t.defShape;
+  if (second) {
+    const at = layoutOf(second)[second.map[slot]!]!;
+    dpos = at.pos;
+    dfx = at.x;
+    travel = extraRun(pos, fx, dpos, dfx);
+  }
 
   let ax = 1 + (fx * 2 - 1) * widen;
   ax += (1 - ax) * role.inside;
-  let dx = 1 + (fx * 2 - 1) * (0.86 + 0.07 * (t.width - 2));
+  let dx = 1 + (dfx * 2 - 1) * (0.86 + 0.07 * (t.width - 2));
   if (wide < 0) {
     ax += (1 - ax) * V.inside;
     dx += (1 - dx) * V.inside * 0.5;
   } else if (wide > 0) {
     const out = ax < 0.95 ? -1 : ax > 1.05 ? 1 : 0;
     ax = Math.max(-0.1, Math.min(2.1, ax + out * (V.wide + V.wide * Math.abs(ax - 1))));
-    dx = Math.max(0, Math.min(2, dx + out * V.wide * 0.5));
+    const flank = second ? (dfx < 0.475 ? -1 : dfx > 0.525 ? 1 : 0) : out;
+    dx = Math.max(0, Math.min(2, dx + flank * V.wide * 0.5));
   }
   const duty = DUTY_SHIFT[ts.duty]!;
   const ay = Math.max(0.4, Math.min(5.2, ATK_Y[pos]! + role.adv + duty + mentality * 0.18 + V.run * run + holderShift(t, pos)));
@@ -106,13 +138,15 @@ export function slotShape(t: Tactic, slot: number): SlotShape {
     0.2,
     Math.min(
       4,
-      DEF_Y[pos]! + role.back + duty * 0.4 + mentality * 0.1 + (t.defLine - 2) * 0.3 * LINE_EFFECT[pos]! - V.back * back + V.pressLine * press,
+      DEF_Y[dpos]! + role.back + duty * 0.4 + mentality * 0.1 + (t.defLine - 2) * 0.3 * LINE_EFFECT[dpos]! - V.back * back + V.pressLine * press,
     ),
   );
-  const expo = Math.max(0, Math.min(1, V.expose[0]! * Math.max(0, run) + V.expose[1]! * Math.max(0, -back) - V.expose[1]! * Math.max(0, back)));
+  const settle = Math.max(0, Math.min(1, V.expose[0]! * Math.max(0, run) + V.expose[1]! * Math.max(0, -back) - V.expose[1]! * Math.max(0, back)));
+  // İkinci dizilişte uzağa koşan oyuncu top kaybında geç yerleşir.
+  const expo = travel > 0 ? Math.min(1, settle + BALANCE.match.second.late * travel) : settle;
   const reach = back > 0 ? V.reach[0]! : back < 0 ? V.reach[1]! : 1;
   const trail = run > 0 ? V.trail : 1;
-  return { ax, ay, dx, dy, expo, press, reach, trail, hub: loneHolder(t, pos) ? BALANCE.match.holder.hub : 1 };
+  return { ax, ay, dx, dy, expo, press, reach, trail, hub: loneHolder(t, pos) ? BALANCE.match.holder.hub : 1, dpos, travel };
 }
 
 /** Ek presin kondisyona göre kalan payı (0..1): yorgun oyuncunun presi boşa gider. */

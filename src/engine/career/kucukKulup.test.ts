@@ -200,7 +200,7 @@ describe('sezon sonu: son sıraların sonucu', () => {
   });
 
   it("düşme play-off'unu kazanıp ligde kalan kulüp bölgede sayılmaz, kaybeden sayılır", () => {
-    const g = newWorldGame('dusme-playoff', 72, [2], [2]);
+    const g = newWorldGame('dusme-playoff', 74, [2], [2]);
     const upper = g.comps.find((c) => c.nation === 2 && c.tier === 1)!;
     const pair = relPlayoffPair(g, upper)!;
     const pos = upper.table.findIndex((r) => r.club === pair[0]) + 1;

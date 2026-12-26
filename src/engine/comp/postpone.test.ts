@@ -117,6 +117,33 @@ describe('dinlenme kuralı: erteleme', () => {
     expect(reviewRest(g)).toBe(0);
   });
 
+  it('üç günlük boşluk hiç yoksa: iki gün üst üste oynayacak kulübün maçı iki gün arayla alınır, iki gün arası olan yerinde kalır', () => {
+    const leagueAndCup = (g: GameState, club: number) => g.fixtures.filter((f) => f.home === club || f.away === club).map((f) => f.day);
+    /** Kulüp 0: lig maçı `day`, kupa maçı `day + cupGap`, sonra her dört günde bir lig maçı (üç gün arayla boş gün kalmaz). */
+    const crowded = (cupGap: number, slot?: number) => {
+      const g = createGame({ seed: 'erteleme-ustuste', managerName: 'Test Menajer', clubId: 0 });
+      const mine = leagueOf(g, 0);
+      const day = g.today + 10;
+      const at = (f: Fixture, d: number, cup = -1): Fixture => ({ ...f, day: d, cup });
+      const list = [at(mine[0]!, day), at(mine[1]!, day + cupGap, 0)];
+      for (let i = 0; i < 7; i++) list.push(at(mine[2 + i]!, day + 5 + 4 * i));
+      list.push(at(mine[9]!, day + 60));
+      const cup = g.cups.findIndex((c) => c.clubs.includes(0));
+      if (slot !== undefined) list.push({ ...at(mine[10]!, day + slot, cup), home: -1, away: -1 });
+      g.fixtures = list.sort((x, y) => x.day - y.day).map((f, id) => ({ ...f, id }));
+      const opp = [mine[0]!.home, mine[0]!.away];
+      reviewRest(g);
+      orderOk(g);
+      const first = g.fixtures.find((f) => f.cup < 0 && f.home === opp[0] && f.away === opp[1])!;
+      const days = leagueAndCup(g, 0);
+      return { shift: first.day - day, least: Math.min(...days.slice(1).map((d, i) => d - days[i]!)) };
+    };
+    expect(crowded(1)).toEqual({ shift: 3, least: 2 });
+    // Kurası çekilmemiş kupa turunun bir gün öncesine de konmaz: sıradaki uygun gün.
+    expect(crowded(1, 4)).toEqual({ shift: 7, least: 2 });
+    expect(crowded(2)).toEqual({ shift: 0, least: 2 });
+  });
+
   it('bugünün ve yarının maçına dokunulmaz', () => {
     const g = createGame({ seed: 'erteleme-yakin', managerName: 'Test Menajer', clubId: 0 });
     const mine = leagueOf(g, 0);

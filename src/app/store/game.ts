@@ -8,7 +8,7 @@
 
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { AdvanceResult, QueryArgs, QueryResult, QueryType, ShellView } from '../../engine';
-import type { CommandName, Commands, ExportedSave, NameMode, NamesInfo, SlotInfo, StartVariant } from '../../worker/protocol';
+import type { CommandName, Commands, ExportedSave, NameMode, NamesInfo, SlotInfo, SpeedInfo, StartVariant } from '../../worker/protocol';
 import { EngineRequestError, type EngineClient } from '../bridge/engineClient';
 import { setRealCupNames } from '../i18n/realNames';
 import { resetKept } from './kept';
@@ -59,6 +59,8 @@ export interface GameStoreState {
   exportSlot(slotId: string): Promise<ExportedSave | undefined>;
   importSave(bytes: Uint8Array): Promise<SlotInfo | undefined>;
   setError(error: UiError | null): void;
+  /** Bu cihazda ölçülen süreler (Ayarlar ekranı); alınamazsa null. */
+  speedInfo(): Promise<SpeedInfo | null>;
   /** Yerel isim paketi durumunu ister (açılışta ve her değişiklikten sonra). */
   refreshNames(): Promise<void>;
   /** Ayrıştırılmış paket dosyasını Worker'a doğrulatıp saklatır; hata olursa depoya yazar. */
@@ -108,6 +110,9 @@ export function createGameStore(engine: () => EngineClient): StoreApi<GameStoreS
             case 'slotsChanged':
               if (push.autosaved) set({ autosaveTick: get().autosaveTick + 1 });
               void get().refreshSlots();
+              break;
+            case 'autosaveFailed':
+              set({ error: { code: push.error.code, params: push.error.params } });
               break;
           }
         });
@@ -242,7 +247,8 @@ export function createGameStore(engine: () => EngineClient): StoreApi<GameStoreS
       },
 
       async autosave() {
-        if (!get().shell || get().busy) return;
+        // Süren komut beklenmez: Worker istekleri sırayla işler, kayıt komutun hemen arkasından yazılır.
+        if (!get().shell) return;
         try {
           await bind().command('autosave', {});
         } catch {
@@ -273,6 +279,15 @@ export function createGameStore(engine: () => EngineClient): StoreApi<GameStoreS
 
       setError(error) {
         set({ error });
+      },
+
+      async speedInfo() {
+        try {
+          return await bind().command('speedInfo', {});
+        } catch {
+          // Gösterge en iyi çabadır; alınamazsa satır boş kalır.
+          return null;
+        }
       },
 
       async refreshNames() {

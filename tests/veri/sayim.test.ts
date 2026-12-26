@@ -72,7 +72,7 @@ describe('dünya sayımı: rapor, yeni oyun ekranı ve Kulüp ekranı aynı fonk
     const src = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
     expect(src('./sayim.ts')).toMatch(/worldCensus\(censusGame\(id\)\)/);
     expect(src('../../src/engine/views/data.ts')).toMatch(/census: worldCensus\(state\)/);
-    expect(src('../../src/engine/views/census.ts')).toMatch(/return worldCensus\(createGame\(/);
+    expect(src('../../src/engine/views/census.ts')).toMatch(/const world = createGame\([^;]+;[^;]+;\s+return worldCensus\(world\);/);
     expect(src('../../src/worker/host.ts')).toMatch(/case 'previewCensus': \{[\s\S]{0,250}?return censusPreview\(/);
     // İki ekran aynı kutuyu gösterir.
     expect(src('../../src/app/screens/Club.tsx')).toMatch(/<CensusBox census=\{data\.census\} \/>/);

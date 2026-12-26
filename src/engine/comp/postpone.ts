@@ -2,7 +2,8 @@
  * Ertelenen lig maçı (V4.1 / D9.4): bir kulübün kupa maçı (kıta kupası, ulusal kupa, play-off) lig maçıyla arasında
  * en kısa dinlenme süresini (`BALANCE.rest.minGap` gün) bırakmıyorsa — ya da aynı güne düşüyorsa — lig maçı iki kulüp
  * için de uygun ilk boş güne alınır. Uygun gün: iki kulübün de o gün maçı yok ve başka her maçıyla arasında en az
- * `minGap` gün var; ligin son haftasından önce ve en çok `maxShift` gün sonra. Uygun gün yoksa maç yerinde kalır.
+ * `minGap` gün var; ligin son haftasından önce ve en çok `maxShift` gün sonra. Uygun gün yoksa maç yerinde kalır; yalnız kulüp
+ * iki gün üst üste oynayacaksa (kurası sonradan çekilen kupa turu ertelenmiş maçın yanına düşmüştür) arası `hardGap` güne razı olunur.
  *
  * Fikstür dizisi güne göre sıralıdır ve kimlik dizideki sıradır (`fixturesOn`, `nextFixtureOf` buna dayanır): ertelenen
  * maç yeni gününün yerine taşınır, aradaki maçların kimlikleri kayar ve bu kimliklere bağlı her kayıt (kupa turları,
@@ -124,6 +125,13 @@ function openSlots(state: GameState, from: Day, to: Day): Map<ClubId, Set<Day>> 
   return out;
 }
 
+/** Kurası çekilmemiş turların hiçbiri `day` gününe `clear` günden yakın değil mi (1: yalnız aynı gün dolu sayılır). */
+function slotFree(slots: ReadonlySet<Day> | undefined, day: Day, clear: number): boolean {
+  if (!slots) return true;
+  for (let d = day - clear + 1; d < day + clear; d++) if (slots.has(d)) return false;
+  return true;
+}
+
 /** Ligin son maç günü (lig maçları ertelenirken bunun önüne geçilmez). */
 function lastLeagueDay(state: GameState, comp: number): Day {
   let last = 0;
@@ -131,8 +139,8 @@ function lastLeagueDay(state: GameState, comp: number): Day {
   return last;
 }
 
-/** İki kulüp için `day` uygun mu: o gün maçı yok, başka her maçıyla arası en az `minGap` gün (`skip`: taşınan maçın günü bir kez sayılmaz). */
-function restOk(days: readonly Day[] | undefined, day: Day, skip: Day): boolean {
+/** İki kulüp için `day` uygun mu: o gün maçı yok, başka her maçıyla arası en az `gap` gün (`skip`: taşınan maçın günü bir kez sayılmaz). */
+function restOk(days: readonly Day[] | undefined, day: Day, skip: Day, gap: number = R.minGap): boolean {
   if (!days) return true;
   let skipped = false;
   for (const d of days) {
@@ -140,7 +148,7 @@ function restOk(days: readonly Day[] | undefined, day: Day, skip: Day): boolean 
       skipped = true;
       continue;
     }
-    if (Math.abs(d - day) < R.minGap) return false;
+    if (Math.abs(d - day) < gap) return false;
   }
   return true;
 }
@@ -177,16 +185,16 @@ export function reviewRest(state: GameState): number {
     }
     if (!target) break;
     const last = lastLeagueDay(state, target.comp);
-    const slots = openSlots(state, target.day, target.day + R.maxShift);
-    const free = (club: ClubId, d: Day) => !(slots.get(club)?.has(d) ?? false);
-    let day = -1;
-    for (let d = target.day + 1; d <= target.day + R.maxShift && d < last; d++) {
-      if (!free(target.home, d) || !free(target.away, d)) continue;
-      if (restOk(days.get(target.home), d, target.day) && restOk(days.get(target.away), d, target.day)) {
-        day = d;
-        break;
+    const slots = openSlots(state, target.day, target.day + R.maxShift + R.hardGap);
+    const sides = [target.home, target.away];
+    const search = (gap: number, clear: number): Day => {
+      for (let d = target.day + 1; d <= target.day + R.maxShift && d < last; d++) {
+        if (sides.every((club) => restOk(days.get(club), d, target.day, gap) && slotFree(slots.get(club), d, clear))) return d;
       }
-    }
+      return -1;
+    };
+    let day = search(R.minGap, 1);
+    if (day < 0 && sides.some((club) => !restOk(days.get(club), target.day, target.day, R.hardGap))) day = search(R.hardGap, R.hardGap);
     if (day < 0) {
       stuck.add(target);
       continue;

@@ -56,6 +56,8 @@ export function takeJob(state: GameState, clubId: number): void {
   // Sahada gösterilen oyun hocayla birlikte gider: rakipler kullanıcıyı yeni kulübünde de son maçlarından tanır.
   club.shown = old.shown;
   old.shown = [];
+  // İkinci diziliş de kullanıcınındır: yeni hoca maç başına kendisi karar verir (`career/secondChoice.ts`).
+  old.tactic.defShape = null;
   if (!state.jobs.some((j) => j.club === old.id)) state.jobs.push({ club: old.id, day: state.today });
   old.board.confidence = Math.max(old.board.confidence, 50);
   old.board.warned = false;

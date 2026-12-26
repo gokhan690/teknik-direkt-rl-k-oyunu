@@ -7,19 +7,27 @@
 import {
   acceptCounter, acknowledgeSeasonEnd, censusPreview, answerPress, talkToPlayer, teamTalk, hireStaff, fireStaff, loadPreset, savePreset, takeJob, advance, autoPickUserLineup, chooseRotation, counterOffer, createGame, dateView, deserializeGame, EngineError,
   finishUserMatch, extendByOption, makeOffer, DEFAULT_PACK, packStats, markInboxRead, previewClubs, previewWorld, proposeContract, medicalDecision, releaseOwnPlayer, renewContract,
-  cancelScouting, chooseSponsor, demoteUserToReserve, promoteUserReserve, releaseUserReserve, promoteUserYouth, releaseUserYouth, repayLoan, setPlayerFocus, setPlayerHabit, setPlayerRetrain, setTraining, startScouting, respondOffer, reviseOffer, runQuery, serializeGame, setForLoan, setKeep, setListed, setTicketPrice, shiftBudget, startUserProject, takeLoan, setEuroList, setLeagueList, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
+  cancelScouting, chooseSponsor, demoteUserToReserve, promoteUserReserve, releaseUserReserve, promoteUserYouth, releaseUserYouth, repayLoan, setPlayerFocus, setPlayerHabit, setPlayerRetrain, setTraining, startScouting, respondOffer, reviseOffer, runQuery, saveTexts, setForLoan, setKeep, setListed, setTicketPrice, shiftBudget, startUserProject, takeLoan, setEuroList, setLeagueList, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
   userMatchTactic, userSubstitute, withdrawOffer, parseLocalLayer, START_YEAR, NameBook, NamePackError, validateNamePack, namePackForStorage, DEFAULT_PACK_ID,
-  clearUserOneOff, fixUserPlan, setUserLock, setUserMirror, setUserPlan, setUserVariant, undoUserTactic, userMatchCover, userMatchPlan, userMatchShape, type GameState, type NamePack, type NamePackCounts, type SaveEnvelope,
+  clearUserOneOff, fixUserPlan, setUserLock, setUserMirror, setUserPlan, setUserVariant, undoUserTactic, userMatchCover, setUserSecond, swapUserSecond, userMatchSecond, setProgram, setProgramDay, setProgramPreset, recallLoan, userMatchPlan, userMatchShape, type GameState, type NamePack, type NamePackCounts, type SaveTexts,
 } from '../engine';
 import type { NameStore } from './nameStore';
 import { packSaveFile, unpackSaveFile, type SaveStore, type SlotRecord, type SlotTarget } from './persistence';
 import type {
-  CommandName, CommandRequest, Commands, ErrorCode, ErrorInfo, HostErrorCode, LocalLayerError, LocalLayerInfo, NameMode, NamesInfo, Push, Request, Response, SlotInfo, StartVariant,
+  CommandName, CommandRequest, Commands, ErrorCode, ErrorInfo, HostErrorCode, LocalLayerError, LocalLayerInfo, NameMode, NamesInfo, Push, Request, Response, SlotInfo, SpeedInfo, StartVariant,
 } from './protocol';
 
 export const AUTOSAVE_SLOT_ID = 'auto';
 /** Maç oynanmayan dönemde otomatik kayıtlar arasındaki en uzun süre (oyun günü). */
 export const AUTOSAVE_EVERY_DAYS = 7;
+/** Ertelenen otomatik kayıt, son istekten bu kadar ms sonra yazılır (önce ekranın sorguları yanıtlanır). */
+const AUTOSAVE_QUIET_MS = 250;
+/** Sorgular hiç kesilmese de (canlı maç) kayıt en çok bu kadar bekler. */
+const AUTOSAVE_WAIT_MS = 4000;
+/** Oyuncu hiç duraklamadan ilerlese de kayıt en çok bu kadar oyun günü geride kalır. */
+export const AUTOSAVE_LAG_DAYS = 14;
+/** Hız göstergesinin "haftası" (oyun günü). */
+const SPEED_DAYS = 7;
 export const MAX_IMPORT_BYTES = 64 * 1024 * 1024;
 export const MAX_SLOT_NAME_LENGTH = 40;
 
@@ -40,6 +48,13 @@ export interface HostDeps {
   emit: (push: Push) => void;
   /** Kabuk saati (ms). Yalnızca kayıt zaman damgası ve yuva kimliği için; oyun mantığına girmez. */
   now: () => number;
+  /** Süre ölçümü için ince saat (ms); verilmezse `now`. Yalnız Ayarlar'daki hız göstergesine yazılır, oyuna ve kayda girmez. */
+  clock?: () => number;
+  /**
+   * İşi `ms` sonra çalıştırır. Verilirse otomatik kayıt komutun yanıtını bekletmez, ekran çizildikten sonra yazılır; verilmezse (testler)
+   * komutun içinde yazılır.
+   */
+  later?: (run: () => void, ms: number) => void;
   /**
    * Başlangıç katmanını getirir (kipe göre; yoksa null): normal derlemede oyunla gelen güncel kadro (`worker/localLayer.ts`).
    * Verilmezse katman yoktur ve yeni oyun 1 Temmuz paket kadrosuyla kurulur.
@@ -112,12 +127,28 @@ function fileSafe(text: string): string {
   return cleaned.length > 0 ? cleaned.slice(0, 24) : 'kayit';
 }
 
+/** Dünyayı belirleyen bütün seçenekler (yeni oyun ile sayımı aynıysa aynı metin). */
+function worldKey(a: Commands['newGame']['args'] | Commands['previewCensus']['args']): string {
+  return JSON.stringify([a.seed, a.managerName ?? null, a.clubId, a.nations ?? null, a.active ?? null, a.background ?? null, a.light ?? null, a.realCalendar ?? null, a.start ?? null, a.pack ?? null]);
+}
+
 export class EngineHost {
   private game: GameState | null = null;
   /** Son otomatik kaydın oyun günü; haftada en az bir otomatik kayıt bununla ölçülür. */
   private autosavedOn = 0;
   private queue: Promise<unknown> = Promise.resolve();
   private slotCounter = 0;
+  /** Yeni oyun ekranının sayımı için kurulan dünya: oyuncu aynı seçeneklerle başlarsa oyun olarak açılır, yoksa ilk fırsatta bırakılır. */
+  private preview: { key: string; world: GameState } | null = null;
+  /** Yazılmayı bekleyen otomatik kayıt var mı ve onun için kurulu bekleme var mı. */
+  private saveDue = false;
+  private saveArmed = false;
+  private saveDueAt = 0;
+  private lastRequestAt = 0;
+  /** Hız göstergesi: son günlerin süresi (ms), bu açılıştaki en uzun hafta ve son kaydın süresi. */
+  private dayMs: number[] = [];
+  private worstWeekMs = 0;
+  private lastSaveMs: number | null = null;
   private readonly deps: HostDeps;
   /** Yerel isim paketi durumu: ilk kullanımda depodan okunur (`ensureNames`). */
   private namesReady: Promise<void> | null = null;
@@ -134,6 +165,7 @@ export class EngineHost {
 
   /** İstekler geliş sırasıyla, biri bitmeden diğeri başlamadan işlenir. */
   handle(request: Request): Promise<Response> {
+    this.lastRequestAt = this.deps.now();
     const run = this.queue.then(() => this.process(request));
     this.queue = run.catch(() => undefined);
     return run;
@@ -334,7 +366,10 @@ export class EngineHost {
       case 'previewCensus': {
         const { start, ...options } = request.args;
         const layer = await this.startLayer(start);
-        return censusPreview(layer === null ? options : { ...options, calibration: layer });
+        this.preview = null;
+        return censusPreview(layer === null ? options : { ...options, calibration: layer }, (world) => {
+          this.preview = { key: worldKey(request.args), world };
+        });
       }
       case 'defaultPack':
         return DEFAULT_PACK;
@@ -384,29 +419,45 @@ export class EngineHost {
         this.deps.emit({ kind: 'slotsChanged', autosaved: false });
         return this.namesInfo();
       }
+      case 'speedInfo':
+        return this.speedInfo();
       case 'newGame': {
+        await this.flushAutosave();
         const { start, ...options } = request.args;
-        const layer = await this.startLayer(start);
-        this.game = createGame(layer === null ? options : { ...options, calibration: layer });
-        this.autosavedOn = this.game.today;
+        const ready = this.preview;
+        this.preview = null;
+        if (ready !== null && ready.key === worldKey(request.args)) this.game = ready.world;
+        else {
+          const layer = await this.startLayer(start);
+          this.game = createGame(layer === null ? options : { ...options, calibration: layer });
+        }
+        this.opened(this.game);
         this.invalidate();
         return null;
       }
       case 'closeGame': {
+        await this.flushAutosave();
         this.game = null;
+        this.preview = null;
         return null;
       }
       case 'advance': {
         const game = this.requireGame();
+        this.preview = null;
+        const clock = this.deps.clock ?? this.deps.now;
+        let from = clock();
         const result = advance(game, {
           maxDays: request.args.maxDays,
           onDay: (done, total) => {
+            const at = clock();
+            this.noteDay(at - from);
+            from = at;
             if (total > 1) this.deps.emit({ kind: 'progress', done, total });
           },
         });
         this.invalidate();
         // Otomatik kayıt: sezon sonu durağında ve maçsız dönemde haftada bir (maç sonları ayrıca kaydedilir).
-        if (result.stop === 'seasonEnd' || game.today - this.autosavedOn >= AUTOSAVE_EVERY_DAYS) await this.autosave(game);
+        if (result.stop === 'seasonEnd' || game.today - this.autosavedOn >= AUTOSAVE_EVERY_DAYS) await this.autosaveSoon(game);
         return result;
       }
       case 'autosave':
@@ -427,13 +478,15 @@ export class EngineHost {
         return this.mutate((g) => userMatchPlan(g, request.args.plan, request.args.permanent === true, request.args.mirror ?? -1, request.args.outlet ?? -1)) ?? null;
       case 'matchShape':
         return this.mutate((g) => userMatchShape(g, request.args.formation, request.args.variant ?? 0, request.args.permanent === true)) ?? null;
+      case 'matchSecond':
+        return this.mutate((g) => userMatchSecond(g, request.args.formation, request.args.variant ?? 0, request.args.permanent === true)) ?? null;
       case 'matchCover':
         return this.mutate((g) => userMatchCover(g, request.args.mode)) ?? null;
       case 'matchFinish': {
         const game = this.requireGame();
         finishUserMatch(game);
         this.invalidate();
-        await this.autosave(game);
+        await this.autosaveSoon(game);
         return null;
       }
       case 'ackSeasonEnd':
@@ -460,6 +513,10 @@ export class EngineHost {
         return this.mutate((g) => setUserFormation(g, request.args.formation, request.args.variant ?? 0)) ?? null;
       case 'setVariant':
         return this.mutate((g) => setUserVariant(g, request.args.variant)) ?? null;
+      case 'setSecond':
+        return this.mutate((g) => setUserSecond(g, request.args.formation, request.args.variant ?? 0)) ?? null;
+      case 'swapSecond':
+        return this.mutate((g) => swapUserSecond(g, request.args.a, request.args.b)) ?? null;
       case 'setPlan':
         return this.mutate((g) => setUserPlan(g, request.args.plan, request.args.once === true, request.args.mirror ?? -1, request.args.outlet ?? -1));
       case 'clearOneOff':
@@ -510,6 +567,14 @@ export class EngineHost {
         return this.mutate((g) => shiftBudget(g, request.args.amount, request.args.back)) ?? null;
       case 'startProject':
         return this.mutate((g) => startUserProject(g, request.args.kind)) ?? null;
+      case 'setProgram':
+        return this.mutate((g) => setProgram(g, request.args.mode)) ?? null;
+      case 'setProgramDay':
+        return this.mutate((g) => setProgramDay(g, request.args.weekday, request.args.job)) ?? null;
+      case 'setProgramPreset':
+        return this.mutate((g) => setProgramPreset(g, request.args.preset)) ?? null;
+      case 'recallLoan':
+        return this.mutate((g) => recallLoan(g, request.args.playerId)) ?? null;
       case 'setTraining':
         return this.mutate((g) => setTraining(g, request.args.intensity, request.args.focus)) ?? null;
       case 'setPlayerFocus':
@@ -555,15 +620,20 @@ export class EngineHost {
           if (!existing) throw new HostError('host.unknownSlot', { slotId });
           target = { id: existing.id, name: name === undefined ? existing.name : this.cleanName(name, existing.name), kind: existing.kind };
         }
-        const info = await this.writeSlot(target, serializeGame(game));
+        const texts = saveTexts(game);
+        const info = await this.writeSlot(target, texts);
+        // Bekleyen otomatik kayıt aynı metinle hemen yazılır: elle kaydeden oyuncu çoğu kez uygulamayı kapatır.
+        await this.flushAutosave(texts);
         this.deps.emit({ kind: 'slotsChanged', autosaved: false });
         return info;
       }
       case 'loadGame': {
+        await this.flushAutosave();
         const envelope = await this.deps.store.read(request.args.slotId);
         if (!envelope) throw new HostError('host.unknownSlot', { slotId: request.args.slotId });
+        this.preview = null;
         this.game = deserializeGame(envelope);
-        this.autosavedOn = this.game.today;
+        this.opened(this.game);
         this.invalidate();
         return null;
       }
@@ -573,11 +643,13 @@ export class EngineHost {
         return (await this.deps.store.list()).map((record) => toSlotInfo(record, book));
       }
       case 'deleteSlot': {
+        await this.flushAutosave();
         await this.deps.store.remove(request.args.slotId);
         this.deps.emit({ kind: 'slotsChanged', autosaved: false });
         return null;
       }
       case 'exportSlot': {
+        await this.flushAutosave();
         const envelope = await this.deps.store.read(request.args.slotId);
         if (!envelope) throw new HostError('host.unknownSlot', { slotId: request.args.slotId });
         const d = dateView(envelope.summary.today);
@@ -595,22 +667,89 @@ export class EngineHost {
         // Yüklenebildiğini doğrula ve güncel şema sürümüyle sakla.
         const state = deserializeGame(imported);
         const target: SlotTarget = { id: this.newSlotId(), name: state.meta.managerName, kind: 'manual' };
-        const info = await this.writeSlot(target, serializeGame(state));
+        const info = await this.writeSlot(target, saveTexts(state));
         this.deps.emit({ kind: 'slotsChanged', autosaved: false });
         return info;
       }
     }
   }
 
-  private async autosave(game: GameState): Promise<SlotInfo> {
-    const info = await this.writeSlot({ id: AUTOSAVE_SLOT_ID, name: '', kind: 'auto' }, serializeGame(game));
+  private async autosave(game: GameState, ready?: SaveTexts): Promise<SlotInfo> {
+    this.saveDue = false;
+    const clock = this.deps.clock ?? this.deps.now;
+    const from = clock();
+    const info = await this.writeSlot({ id: AUTOSAVE_SLOT_ID, name: '', kind: 'auto' }, ready ?? saveTexts(game));
+    this.lastSaveMs = clock() - from;
     this.autosavedOn = game.today;
     this.deps.emit({ kind: 'slotsChanged', autosaved: true });
     return info;
   }
 
-  private async writeSlot(target: SlotTarget, envelope: SaveEnvelope): Promise<SlotInfo> {
-    const { record } = await this.deps.store.write(target, envelope, this.deps.now());
+  /**
+   * Kaydı komutun yanıtından sonraya bırakır: oyuncu yeni ekranı beklemeden görür, kayıt sorgular bitince yazılır. Arka arkaya gelen istekler tek
+   * kayda iner; kayıt `AUTOSAVE_LAG_DAYS` günden çok geride kalacaksa beklenir.
+   */
+  private async autosaveSoon(game: GameState): Promise<void> {
+    if (!this.deps.later || (this.saveDue && game.today - this.autosavedOn >= AUTOSAVE_LAG_DAYS)) {
+      await this.autosave(game);
+      return;
+    }
+    if (!this.saveDue) this.saveDueAt = this.deps.now();
+    this.saveDue = true;
+    this.armAutosave();
+  }
+
+  private armAutosave(): void {
+    if (this.saveArmed || !this.deps.later) return;
+    this.saveArmed = true;
+    this.deps.later(() => {
+      this.saveArmed = false;
+      if (!this.saveDue) return;
+      const now = this.deps.now();
+      if (now - this.lastRequestAt < AUTOSAVE_QUIET_MS && now - this.saveDueAt < AUTOSAVE_WAIT_MS) {
+        this.armAutosave();
+        return;
+      }
+      this.queue = this.queue.then(() => this.flushAutosave());
+    }, AUTOSAVE_QUIET_MS);
+  }
+
+  /** Bekleyen otomatik kaydı yazar (oyun değişmeden ya da kapanmadan önce de çağrılır). Yazılamazsa arayüze bildirilir, asıl komut sürer. */
+  private async flushAutosave(ready?: SaveTexts): Promise<void> {
+    if (!this.saveDue) return;
+    this.saveDue = false;
+    if (!this.game) return;
+    try {
+      await this.autosave(this.game, ready);
+    } catch (error) {
+      this.deps.emit({ kind: 'autosaveFailed', error: toErrorInfo(error) });
+    }
+  }
+
+  /** Yeni açılan oyun: kayıt sayacı ve hız ölçümü baştan başlar (dünyanın büyüklüğü değişmiş olabilir). */
+  private opened(game: GameState): void {
+    this.autosavedOn = game.today;
+    this.dayMs = [];
+    this.worstWeekMs = 0;
+  }
+
+  private noteDay(ms: number): void {
+    this.dayMs.push(ms);
+    if (this.dayMs.length > SPEED_DAYS) this.dayMs.shift();
+    if (this.dayMs.length === SPEED_DAYS) this.worstWeekMs = Math.max(this.worstWeekMs, this.weekMs());
+  }
+
+  private weekMs(): number {
+    return this.dayMs.reduce((sum, ms) => sum + ms, 0);
+  }
+
+  private speedInfo(): SpeedInfo {
+    const full = this.dayMs.length === SPEED_DAYS;
+    return { weekMs: full ? this.weekMs() : null, worstMs: full ? this.worstWeekMs : null, saveMs: this.lastSaveMs };
+  }
+
+  private async writeSlot(target: SlotTarget, save: SaveTexts): Promise<SlotInfo> {
+    const { record } = await this.deps.store.write(target, save, this.deps.now());
     await this.ensureNames();
     return toSlotInfo(record, this.activeBook());
   }

@@ -216,7 +216,8 @@ describe('gelişim', () => {
     const g = newGame();
     const club = g.clubs[g.user.clubId]!;
     setTraining(g, 2, 3);
-    expect(club.regime).toEqual({ intensity: 2, focus: 3 });
+    // Haftalık düzen: gün gün program açılmadıkça boştur (şema v22).
+    expect(club.regime).toEqual({ intensity: 2, focus: 3, week: [], assist: false, done: [] });
     expect(() => setTraining(g, 3, 0)).toThrow(/badCommand/);
     setTraining(g, 1, TEAM_FOCUS_COUNT - 1);
     expect(club.regime.focus).toBe(7);

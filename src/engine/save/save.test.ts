@@ -14,8 +14,8 @@ import { newGame, play, playToFirstMatch, playUntilSeason } from '../testkit';
 import { cashDeal } from '../transfer/deal';
 import { simpleTerms } from '../transfer/offers';
 import {
-  decodeSaveFile, deserializeGame, encodeSaveFile, expandPlayerRecords, expandPlayerRows, migrateEnvelope, MIGRATIONS, MIN_SUPPORTED_VERSION,
-  SCHEMA_VERSION, serializeGame, type Migration, type SaveEnvelope,
+  decodeSaveFile, deserializeGame, encodeSaveFile, envelopeTexts, expandPlayerRecords, expandPlayerRows, migrateEnvelope, MIGRATIONS, MIN_SUPPORTED_VERSION,
+  parseChunk, saveTexts, SCHEMA_VERSION, serializeGame, type Migration, type SaveEnvelope,
 } from './save';
 
 function build() {
@@ -156,6 +156,44 @@ describe('serializeGame / deserializeGame', () => {
 
   it('kayıt boyutu bütçenin çok altındadır', () => {
     expect(encodeSaveFile(sampleEnvelope()).length).toBeLessThan(4 * 1024 * 1024);
+  });
+});
+
+describe('yazılmaya hazır metinler (hızlı kayıt yolu)', () => {
+  const same = (g: ReturnType<typeof newGame>) => {
+    const before = hashGame(g);
+    const save = saveTexts(g);
+    const slow = serializeGame(g);
+    // Durum değişmez; açılan parçalar yavaş yolun parçalarına eşittir ve aynı duruma yüklenir.
+    expect(hashGame(g)).toBe(before);
+    const chunks = Object.fromEntries(Object.entries(save.texts).map(([key, text]) => [key, parseChunk(text)]));
+    const { texts: _texts, ...head } = save;
+    expect({ ...head, chunks }).toEqual(slow);
+    expect(hashGame(deserializeGame({ ...head, chunks }))).toBe(before);
+  };
+
+  it('yeni oyunda ve sezon içinde serializeGame ile aynı içeriği taşır', () => {
+    const g = newGame('hizli-kayit');
+    same(g);
+    play(g, 120);
+    same(g);
+  });
+
+  it('oynanmakta olan maçta da aynıdır', () => {
+    const g = newGame('hizli-mac');
+    playToFirstMatch(g);
+    startUserMatch(g);
+    stepUserMatch(g, 900);
+    same(g);
+  });
+
+  it('içe aktarılan zarfın metinleri de aynı parçalara açılır; serileştirilemeyen durum kaydedilmez', () => {
+    const g = newGame('hizli-zarf');
+    const envelope = serializeGame(g);
+    const { texts } = envelopeTexts(envelope);
+    expect(Object.fromEntries(Object.entries(texts).map(([key, text]) => [key, parseChunk(text)]))).toEqual(envelope.chunks);
+    g.players[3]!.cond = NaN;
+    expect(() => saveTexts(g)).toThrow(TypeError);
   });
 });
 

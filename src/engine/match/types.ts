@@ -87,9 +87,10 @@ export const COACH = {
   undo: 23,
   /**
    * V4.1 / M1 maç önü: `planShape` diziliş ve varyant seçimi (n görülen maç, of bakılan maç), `planLoad` kendi ya da
-   * rakibin yorgunluğu ve Avrupa yükü (n dinlenme günü), `planAir` hava topu ve duran top dengesi.
+   * rakibin yorgunluğu ve Avrupa yükü (n dinlenme günü), `planAir` hava topu ve duran top dengesi. `planSecond`: top
+   * rakipteyken ayrı diziliş (n o dizilişin sırası, of varyantı).
    */
-  planShape: 24, planLoad: 25, planAir: 26,
+  planShape: 24, planLoad: 25, planAir: 26, planSecond: 27,
 } as const;
 
 /**

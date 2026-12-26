@@ -172,10 +172,13 @@ export function worldCensus(state: GameState): CensusView {
 /**
  * Yeni oyun ekranının sayımı: verilen seçeneklerle (tohum, kulüp, ülkeler, kıta havuzu, paket) dünya oyunda nasıl
  * kurulacaksa öyle kurulur ve `worldCensus` ile sayılır. Oyun başlatıldığında `dataInfo` aynı sayıları verir.
+ * Menajer adı verildiyse kurulan dünya `keep` ile çağırana da verilir: aynı seçeneklerle başlatılan oyun onu yeniden kurmaz (bkz. worker/host.ts).
  */
-export function censusPreview(options: Omit<NewGameOptions, 'managerName'>): CensusView {
-  return worldCensus(createGame({ ...options, managerName: PREVIEW_MANAGER }));
+export function censusPreview(options: Omit<NewGameOptions, 'managerName'> & { managerName?: string }, keep?: (world: GameState) => void): CensusView {
+  const world = createGame({ ...options, managerName: options.managerName ?? PREVIEW_MANAGER });
+  if (options.managerName !== undefined) keep?.(world);
+  return worldCensus(world);
 }
 
-/** Ön izleme dünyasının menajer adı: sayıma girmez (oyuncu ve kulüp üretimi menajer adını okumaz). */
+/** Adsız ön izleme dünyasının menajer adı: sayıma girmez (oyuncu ve kulüp üretimi menajer adını okumaz). */
 const PREVIEW_MANAGER = '-';

@@ -28,6 +28,7 @@ import { injuryDays as injuryDays_i, pickInjuryKind as pickInjuryKind_i, relapse
 import { bigMatchForm as bigMatchForm_i } from '../player/personality';
 import { bookCards as bookCards_i, cardRulesOf as cardRulesOf_i, fixtureComp as fixtureComp_i, fixtureDisc as fixtureDisc_i, fixtureScope as fixtureScope_i, recordMatch as recordMatch_i, serveBan as serveBan_i, statLine as statLine_i, yellowLimitOf as yellowLimitOf_i } from '../player/stats';
 import { physioFactor as physioFactor_i } from '../staff/staff';
+import { meanRun as meanRun_i } from '../tactics/secondShape';
 import { condFactor as condFactor_i, staminaFactor as staminaFactor_i } from './planLoad';
 import { selectionScore as selectionScore_i } from '../tactics/select';
 import { pressFreshness as pressFreshness_i } from '../tactics/shape';
@@ -93,6 +94,7 @@ const yellowLimitOf = yellowLimitOf_i;
 const physioFactor = physioFactor_i;
 const condFactor = condFactor_i;
 const staminaFactor = staminaFactor_i;
+const meanRun = meanRun_i;
 const selectionScore = selectionScore_i;
 const pressFreshness = pressFreshness_i;
 const noteAppearance = noteAppearance_i;
@@ -122,13 +124,15 @@ const MIN_FAMILIARITY = 10;
  * Oyun planının hızlı maçtaki karşılığı. Plan adından değil taktiğin kendisinden (takım ayarları ve oyuncu
  * hareketleri) okunur; elle kurulan "Özel" taktik de aynı ölçüyle değerlendirilir. Varsayılan ayarlarda hepsi 0'dır.
  * `open`: öne atılan oyuncu ve alınan risk (−1 kapalı … +1 açık); `pace`: oyunun hızı (−1 rölanti … +1 hızlı);
- * `press`: önde baskı (−1 … +1); `counter`: kontra beklentisi (0/1).
+ * `press`: önde baskı (−1 … +1); `counter`: kontra beklentisi (0/1). `shift`: iki diziliş arasında gidip gelmenin ek koşusu
+ * (0 tek diziliş … 1); yalnız yorar, güç ya da gol vermez.
  */
 export interface QuickStyle {
   open: number;
   pace: number;
   press: number;
   counter: number;
+  shift?: number;
 }
 
 const NO_STYLE: QuickStyle = { open: 0, pace: 0, press: 0, counter: 0 };
@@ -154,6 +158,7 @@ export function quickStyle(tactic: Tactic): QuickStyle {
     pace: clamp((tactic.tempo - 2) * W[3]! + (tactic.passing - 2) * W[4]! + risk * W[5]!, -1, 1),
     press: clamp((tactic.pressing - 2) * W[6]! + (tactic.defLine - 2) * W[7]! + hunt * W[8]! + tactic.counterPress * W[9]!, -1, 1),
     counter: tactic.counter ? 1 : 0,
+    ...(tactic.defShape ? { shift: Math.min(1, meanRun(tactic, tactic.defShape)) } : {}),
   };
 }
 
@@ -793,7 +798,7 @@ function playSide(
   const delta = S.moraleResult[2 - outcome]!;
   // Planın kondisyon bedeli: önde baskı ve açık oyun yorar, rölanti ve kapalı oyun korur (nötr taktikte tam 1).
   const style = side.style ?? NO_STYLE;
-  const effort = 1 + Q.style.cond * clamp(Q.style.effort[0]! * style.press + Q.style.effort[1]! * style.open + Q.style.effort[2]! * style.pace, -1, 1);
+  const effort = 1 + Q.style.cond * clamp(Q.style.effort[0]! * style.press + Q.style.effort[1]! * style.open + Q.style.effort[2]! * style.pace, -1, 1) + Q.style.shift * (style.shift ?? 0);
   let best: Player | null = null;
   let bestLine: PlayerStats | null = null;
   let bestRating = 0;

@@ -8,7 +8,7 @@
 
 import { coachStyle, coachTraits } from '../career/coach';
 import { identFor, rankShares } from '../transfer/identity';
-import { canonicalParse, canonicalStringify, hashHex } from '../core/hash';
+import { canonicalParse, canonicalStringify, hashHex, plainStringify } from '../core/hash';
 import { fromYmd, toYmd, type Day } from '../core/gameDate';
 import { DEFAULT_PACK } from '../datapack/defaultPack';
 import { neutraliseSourceList, neutralisePlayers } from './neutralSources';
@@ -27,7 +27,7 @@ import { rateOf, wageSteps } from '../world/dealCost';
 import { playerDataOf } from '../world/packData';
 
 export const SAVE_FORMAT = 'tdsave';
-export const SCHEMA_VERSION = 21;
+export const SCHEMA_VERSION = 22;
 /** Açılabilen en eski şema sürümü. Daha eskisi `save.tooOld` ile reddedilir (v1 = Faz 0 iskeleti). */
 export const MIN_SUPPORTED_VERSION = 2;
 
@@ -49,6 +49,14 @@ export interface SaveEnvelope {
   packId: string;
   summary: SaveSummary;
   chunks: SaveChunks;
+}
+
+/**
+ * Yazılmaya hazır zarf: her parça JSON metnidir. Durumun nesne kopyası çıkarılmaz; metin zaten durumdan bağımsızdır (anlık görüntü).
+ * `parseChunk` ile açılan parçalar `serializeGame`in parçalarına eşittir.
+ */
+export interface SaveTexts extends Omit<SaveEnvelope, 'chunks'> {
+  texts: Record<string, string>;
 }
 
 /** `MIGRATIONS[i]`, şema sürümü `MIN_SUPPORTED_VERSION + i` olan parçaları bir sonraki sürüme taşır. Saf fonksiyon olmalıdır. */
@@ -1018,7 +1026,34 @@ function v20to21(chunks: Record<string, unknown>): Record<string, unknown> {
   return chunks;
 }
 
-export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14, v14to15, v15to16, v16to17, v17to18, v18to19, v19to20, v20to21];
+/**
+ * v21 → v22. İki diziliş: bütün taktiklerde (kulüp, kayıtlı düzen, geri alma yığını, tek maçlık plan, süren maç) `defShape` null
+ * gelir, yani takım eskisi gibi tek dizilişle oynar. Antrenman: kulübün günlük programı (`regime.week`) boş gelir ve "Yardımcıya
+ * bırak" kapalıdır; boş program eski haftalık yoğunluk ve odakla aynı işler.
+ */
+function v21to22(chunks: SaveChunks): SaveChunks {
+  const tactic = (t: Raw): Raw => ({ ...t, defShape: null });
+  const maybe = (t: unknown): unknown => (isRecord(t) ? tactic(t as Raw) : t);
+  const sim = chunks.sim as Raw;
+  const user = sim.user as Raw;
+  const live = chunks.live as Raw | null;
+  return {
+    ...chunks,
+    clubs: (chunks.clubs as Raw[]).map((c) => ({ ...c, tactic: tactic(c.tactic as Raw), regime: { ...(c.regime as Raw), week: [], assist: false, done: [] } })),
+    live: live ? { ...live, teams: (live.teams as Raw[]).map((t) => ({ ...t, tactic: tactic(t.tactic as Raw) })) } : live,
+    sim: {
+      ...sim,
+      user: {
+        ...user,
+        undo: (user.undo as unknown[]).map(maybe),
+        oneOff: maybe(user.oneOff),
+        presets: (user.presets as unknown[]).map(maybe),
+      },
+    },
+  };
+}
+
+export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14, v14to15, v15to16, v16to17, v17to18, v18to19, v19to20, v20to21, v21to22];
 
 function deepCopy<T>(value: T): T {
   return canonicalParse(canonicalStringify(value)) as T;
@@ -1031,7 +1066,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /** Durumun parçalara ayrıldığı alanlar. `sim` küçük sayaçları ve kuyruğu bir arada tutar. */
 const ARRAY_CHUNKS = ['inbox', 'nations', 'clubs', 'players', 'comps', 'fixtures', 'friendlies', 'archive', 'cups', 'managers', 'news'] as const;
 
-/** Durumun kayıt zarfı. Dönen değer durumdan bağımsız bir kopyadır. */
 /**
  * Oyuncu sezon geçmişi (`PlayerSeasonLine`) kayıtta anahtarsız dizi olarak yazılır: geçmiş satırları kaydın en büyük
  * parçasıdır (on sezonda yarıdan fazlası) ve alan adları satırın üçte ikisini tutar. Sıra bu listedir; okurken iki
@@ -1132,21 +1166,20 @@ export function expandPlayerRows(chunks: SaveEnvelope['chunks']): SaveEnvelope['
   return copy;
 }
 
-function packPlayers(players: unknown): void {
-  if (!Array.isArray(players)) return;
-  const list = players as unknown[];
-  for (let i = 0; i < list.length; i++) {
-    const p = list[i];
-    if (!isRecord(p)) continue;
-    p.history = mapList(p.history, (h) => toRow(HISTORY_KEYS, h));
-    p.stats = toRow(STATS_KEYS, p.stats);
-    p.lines = mapList(p.lines, (l) => (isRecord(l) ? toRow(LINE_KEYS, { ...l, stats: toRow(STATS_KEYS, l.stats) }) : l));
-    if (isRecord(p.contract)) p.contract = toRow(CONTRACT_KEYS, { ...p.contract, steps: mapList(p.contract.steps, (s) => toRow(STEP_KEYS, s)) });
-    p.seasonAvail = toRow(AVAIL_KEYS, p.seasonAvail);
-    p.deals = mapList(p.deals, (d) => toRow(DEAL_KEYS, d));
-    list[i] = toPlayerRow(p);
-  }
+/** Oyuncunun kayıt satırı. Girdi değişmez; satır oyuncunun dizilerine (özellikler vb.) başvurur. */
+function packPlayer(p: Raw): unknown {
+  return toPlayerRow({
+    ...p,
+    history: mapList(p.history, (h) => toRow(HISTORY_KEYS, h)),
+    stats: toRow(STATS_KEYS, p.stats),
+    lines: mapList(p.lines, (l) => (isRecord(l) ? toRow(LINE_KEYS, { ...l, stats: toRow(STATS_KEYS, l.stats) }) : l)),
+    contract: isRecord(p.contract) ? toRow(CONTRACT_KEYS, { ...p.contract, steps: mapList(p.contract.steps, (s) => toRow(STEP_KEYS, s)) }) : p.contract,
+    seasonAvail: toRow(AVAIL_KEYS, p.seasonAvail),
+    deals: mapList(p.deals, (d) => toRow(DEAL_KEYS, d)),
+  });
 }
+
+const packList = (players: unknown): unknown => mapList(players, (p) => (isRecord(p) ? packPlayer(p) : p));
 
 /** Oyuncu kayıtlarını satırdan nesneye açar (alt kayıtlar olduğu gibi kalır). */
 function unpackPlayerRecords(players: unknown): void {
@@ -1185,14 +1218,32 @@ function unpackPlayers(players: unknown, legacy = false): void {
   }
 }
 
+/** Durumun kayıt zarfı. Dönen değer durumdan bağımsız bir kopyadır. */
 export function serializeGame(state: GameState): SaveEnvelope {
-  const envelope = serializeRaw(state);
-  eachPlayerList(envelope.chunks as Record<string, unknown>, packPlayers);
-  return envelope;
+  return deepCopy<SaveEnvelope>(envelopeView(state));
 }
 
-function serializeRaw(state: GameState): SaveEnvelope {
-  return deepCopy<SaveEnvelope>({
+/** Yazılmaya hazır zarf (otomatik ve elle kayıt). `serializeGame` ile aynı içeriktedir, onlarca kat hızlıdır. */
+export function saveTexts(state: GameState): SaveTexts {
+  return envelopeTexts(envelopeView(state));
+}
+
+/** Var olan zarfın yazılmaya hazır biçimi (içe aktarılan kayıt, testler). */
+export function envelopeTexts(envelope: SaveEnvelope): SaveTexts {
+  const { chunks, ...head } = envelope;
+  const texts: Record<string, string> = {};
+  for (const key of Object.keys(chunks).sort()) texts[key] = plainStringify(chunks[key]);
+  return { ...head, summary: { ...head.summary }, texts };
+}
+
+/** `SaveTexts` parçasının değeri. */
+export function parseChunk(text: string): unknown {
+  return canonicalParse(text);
+}
+
+/** Durumun zarf görünümü: kopya değildir, durumun kendi nesnelerine başvurur. Hemen kopyalanır ya da metne çevrilir; değiştirilmez. */
+function envelopeView(state: GameState): SaveEnvelope {
+  return {
     format: SAVE_FORMAT,
     schemaVersion: SCHEMA_VERSION,
     engineVersion: ENGINE_VERSION,
@@ -1215,8 +1266,8 @@ function serializeRaw(state: GameState): SaveEnvelope {
       },
       inbox: state.inbox,
       nations: state.nations,
-      clubs: state.clubs,
-      players: state.players,
+      clubs: state.clubs.map((c) => ({ ...c, u19: packList(c.u19), reserve: packList(c.reserve) })),
+      players: packList(state.players),
       comps: state.comps,
       fixtures: state.fixtures,
       friendlies: state.friendlies,
@@ -1231,7 +1282,7 @@ function serializeRaw(state: GameState): SaveEnvelope {
       intl: state.intl,
       news: state.news,
     },
-  });
+  };
 }
 
 /** Bilinmeyen bir değerin zarf biçiminde olduğunu doğrular (içeriği taşımaz, kopyalamaz). */
@@ -1441,8 +1492,7 @@ export function decodeSaveFile(text: string): SaveEnvelope {
   return parsed;
 }
 
-/** Bir parçanın özeti ve yaklaşık boyutu; kabuk, değişmeyen parçaları yeniden yazmamak için kullanır. */
-export function digestChunk(chunk: unknown): { hash: string; size: number } {
-  const text = canonicalStringify(chunk);
+/** Parça metninin özeti ve boyutu; kabuk, değişmeyen parçaları yeniden yazmamak için kullanır. */
+export function digestChunk(text: string): { hash: string; size: number } {
   return { hash: hashHex(text), size: text.length };
 }

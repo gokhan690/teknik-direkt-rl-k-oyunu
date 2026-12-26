@@ -1,5 +1,6 @@
 /** Kadro, oyuncu detayı ve oyuncu arama görünümleri. */
 
+import { recallState, type RecallState } from '../youth/recall';
 import { ageOn } from '../core/gameDate';
 import { EngineError } from '../model/errors';
 import { POS_COMPETENT, POS_COUNT } from '../model/attrs';
@@ -237,6 +238,8 @@ export interface PlayerView {
    * değilse `from` null, `owner` sahibin paketteki adıdır (bilinmiyorsa null).
    */
   loan: { from: ClubRef | null; owner: string | null; until: DateView; share: number; option: number } | null;
+  /** Kiraya verdiğin oyuncuyu geri çağırma: neden (kadroda kriz / az süre) ve engel; senin kiralığın değilse null. */
+  recall: RecallState | null;
   /** Gelecek sezon için ön anlaşma imzaladığı kulüp. */
   pre: ClubRef | null;
   stats: PlayerStats;
@@ -469,6 +472,7 @@ export function playerView(state: GameState, id: number): PlayerView {
           share: p.loan.share, option: p.loan.option,
         }
       : null,
+    recall: recallState(state, p),
     pre: p.pre ? clubRefById(state, p.pre.club) : null,
     stats: { ...p.stats },
     lines: compLines(state, p),

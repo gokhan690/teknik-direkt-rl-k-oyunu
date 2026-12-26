@@ -10,7 +10,8 @@
  *  - Kiralık: kadroda süre bulamayacak gelecek vaat eden genç, gerçekten oynayacağı (ilk 11'ine gireceği) ve düzeyi
  *    gencin düzeyine yakın, oyun anlayışı gence uyan bir kulübe gider (`aiYouthLoan`).
  *  - Geri çağırma (kış dönemi): kiralıktaki genç süre hedefinin gerisinde kaldıysa ya da ana kulübün o mevkide sağlam
- *    oyuncusu dizilişin istediğinden azsa (sakatlık krizi) geri çağrılır; sonraki dönemde yeni kulüp aranır.
+ *    oyuncusu dizilişin istediğinden azsa (sakatlık krizi) geri çağrılır; sonraki dönemde yeni kulüp aranır. Aynı kış
+ *    kiraya verilen oyuncu yalnız krizde çağrılır, kira bedeli geri ödenir (`market.ts recallFromLoan`).
  *  - Altyapıdan A takıma çıkarma: planda eksiği olan mevkideki genç öne alınır (`promotionTalent`).
  *
  * Bütün kararlar kulübün potansiyel TAHMİNİNİ (`insight.ts aiUpside`: algılanan potansiyelin belirsizlik payı düşülmüş açığı) kullanır, gizli gerçek potansiyeli okumaz.
@@ -32,7 +33,7 @@ import { homegrownAt as homegrownAt_i, identOf as identOf_i } from '../transfer/
 import { aiUpside as aiUpside_i } from '../transfer/insight';
 import { wageBill as wageBill_i } from '../finance/finance';
 import { loanPackage as loanPackage_i } from '../transfer/loanTerms';
-import { endLoan as endLoan_i, hasForeignRoom as hasForeignRoom_i, isWindowOpen as isWindowOpen_i, loansIn as loansIn_i, signRenewal as signRenewal_i, startLoan as startLoan_i } from '../transfer/market';
+import { hasForeignRoom as hasForeignRoom_i, isWindowOpen as isWindowOpen_i, loansIn as loansIn_i, signRenewal as signRenewal_i, recallFromLoan as recallFromLoan_i, startLoan as startLoan_i, winterLoan as winterLoan_i } from '../transfer/market';
 import { promoteReserve as promoteReserve_i } from './reserve';
 import { isPlanned as isPlanned_i } from '../transfer/planned';
 import { aiRenewal as aiRenewal_i } from '../transfer/renewal';
@@ -64,7 +65,8 @@ const styleFit = styleFit_i;
 const homegrownAt = homegrownAt_i;
 const identOf = identOf_i;
 const aiUpside = aiUpside_i;
-const endLoan = endLoan_i;
+const recallFromLoan = recallFromLoan_i;
+const winterLoan = winterLoan_i;
 const hasForeignRoom = hasForeignRoom_i;
 const isWindowOpen = isWindowOpen_i;
 const loansIn = loansIn_i;
@@ -265,9 +267,23 @@ export function youthCareWeek(state: GameState): void {
   }
 }
 
-/** Kiralık oyuncunun kiralayan kulüpte beklenen süre payı (gerçekten oynasın diye gönderildi: rotasyon). */
-function loanTarget(): number {
-  return SP.minutes[1]!;
+/** Geri çağırma nedeni: ana kulüpte o mevkide kriz ya da kiralıkta az süre. */
+export type RecallReason = 'crisis' | 'minutes';
+
+/** Kiradaki oyuncu geri çağrılabilir mi (kullanıcı ve YZ aynı kuralı kullanır)? Neden yoksa null. */
+export function recallReason(state: GameState, p: Player, plan: SquadPlan, squad: readonly Player[]): RecallReason | null {
+  if (p.clubId === null) return null;
+  const g = groupOf(p);
+  // Ana kulüpte o mevkide oynayabilir (sakat ya da izinli olmayan) oyuncu dizilişin istediğinden az: kriz.
+  let fit = 0;
+  for (const q of squad) if (groupOf(q) === g && q.injury === null && q.away <= state.today) fit++;
+  if (fit < Math.max(1, plan.slots[g]!)) return 'crisis';
+  // Bu kış giden oyuncunun yeni kulübünün sonbahar maçları süresine sayılamaz.
+  if (winterLoan(state, p) !== null) return null;
+  // Gerçekten oynasın diye gönderildi: beklenen süre rotasyon oyuncusununkidir.
+  const borrower = state.clubs[p.clubId]!;
+  const games = clubGames(squadOf(state, borrower), borrower.id);
+  return games >= YC.recallGames && minsAt(p, borrower.id) / (games * 90) < SP.minutes[1]! * YC.recallShare ? 'minutes' : null;
 }
 
 /** Kış dönemi geri çağırma (yukarıdaki açıklama). */
@@ -275,18 +291,11 @@ function recallLoans(state: GameState, club: Club, plan: SquadPlan, squad: reado
   for (const id of [...club.loanedOut]) {
     const p = findPlayer(state, id);
     if (!p || p.loan === null || p.loan.from !== club.id || p.clubId === null) continue;
-    const g = groupOf(p);
-    // Ana kulüpte o mevkide oynayabilir (sakat ya da izinli olmayan) oyuncu dizilişin istediğinden az: kriz.
-    let fit = 0;
-    for (const q of squad) if (groupOf(q) === g && q.injury === null && q.away <= state.today) fit++;
-    const crisis = fit < Math.max(1, plan.slots[g]!);
-    const borrower = state.clubs[p.clubId]!;
-    const games = clubGames(squadOf(state, borrower), borrower.id);
-    const short = games >= YC.recallGames && minsAt(p, borrower.id) / (games * 90) < loanTarget() * YC.recallShare;
-    if (!crisis && !short) continue;
-    if (squad.length >= T.squadMax) continue;
-    endLoan(state, p);
-    noteWhy(state, p.id, borrower.id, club.id, WHY.recall, crisis ? 1 : 0, 0);
+    const reason = recallReason(state, p, plan, squad);
+    if (reason === null || squad.length >= T.squadMax) continue;
+    const borrower = p.clubId;
+    recallFromLoan(state, p);
+    noteWhy(state, p.id, borrower, club.id, WHY.recall, reason === 'crisis' ? 1 : 0, 0);
   }
 }
 

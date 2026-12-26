@@ -92,6 +92,18 @@ describe('oyun deposu (arayüz ↔ köprü ↔ motor sunucusu uçtan uca)', () =
     expect(store.getState().slots.map((s) => s.kind)).toEqual(['auto']);
   });
 
+  it('komut sürerken gizlenen uygulama: kayıt komutun hemen arkasından yazılır', async () => {
+    const store = setup();
+    await store.getState().newGame('depo', 'Ece', 0);
+    const ticks = store.getState().autosaveTick;
+    const running = store.getState().advance();
+    expect(store.getState().busy).toBe(true);
+    await Promise.all([running, store.getState().autosave()]);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(store.getState().autosaveTick).toBeGreaterThan(ticks);
+    expect(store.getState().error).toBeNull();
+  });
+
   it('motorun reddettiği komut hatayı depoya yazar ve undefined döner', async () => {
     const store = setup();
     await store.getState().newGame('depo', 'Ece', 0);
