@@ -503,7 +503,15 @@ function Table({ comp, onComp }: { comp: number | undefined; onComp: (id: number
                   )}
                 </span>
                 <span className="w-9 shrink-0 text-center text-[13px] tabular-nums">{row.gf - row.ga > 0 ? `+${row.gf - row.ga}` : row.gf - row.ga}</span>
-                <span className="w-8 shrink-0 text-center text-[15px] font-bold tabular-nums">{row.pts}</span>
+                <span className="w-8 shrink-0 text-center text-[15px] font-bold tabular-nums">
+                  {row.pts}
+                  {row.ded > 0 && (
+                    <sup className="text-[9px] font-normal text-danger" data-testid="table-deducted">
+                      <span aria-hidden="true">−{row.ded}</span>
+                      <span className="sr-only">{t('competition.deducted', { count: row.ded })}</span>
+                    </sup>
+                  )}
+                </span>
               </button>
             </li>
           );
@@ -566,6 +574,7 @@ function Table({ comp, onComp }: { comp: number | undefined; onComp: (id: number
                 </div>
               ))}
             </div>
+            {open.row.ded > 0 && <p className="text-[13px] text-danger">{t('competition.deducted', { count: open.row.ded })}</p>}
             {open.row.inHand > 0 && <p className="text-[13px] text-warn">{t('competition.inHand', { count: open.row.inHand })}</p>}
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted">{t('competition.form')}</span>

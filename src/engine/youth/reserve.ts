@@ -22,7 +22,7 @@ import { pushDeal } from '../player/deals';
 import { PROGRAM, programOf, weekFocus } from '../player/weekPlan';
 import { developPlayer, retirementChance } from '../player/develop';
 import { emptyStats } from '../player/generate';
-import { coachFactor } from '../staff/staff';
+import { coachRate, SKILL } from '../staff/staff';
 import { GROUP_MIN, groupCounts, groupOf } from '../player/groups';
 import { bestPosition } from '../player/rating';
 import { P } from '../model/attrs';
@@ -136,7 +136,7 @@ export function releaseUserReserve(state: GameState, playerId: number): void {
 export function developReserve(state: GameState, rng: Rng): void {
   const plan = { rate: 1, team: 0, own: 0 };
   for (const club of state.clubs) {
-    plan.rate = coachFactor(club);
+    plan.rate = coachRate(club, SKILL.coach.youth);
     const week = programOf(state, club) === PROGRAM.basic ? null : club.regime.done;
     plan.team = club.regime.focus;
     for (const p of club.reserve) {

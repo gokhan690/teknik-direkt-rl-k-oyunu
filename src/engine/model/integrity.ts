@@ -3,12 +3,13 @@
  * dosyayı yakalamak ve testlerde simülasyonun durumu tutarlı bıraktığını doğrulamak için kullanılır.
  */
 
+import { LONG_PLANS } from '../finance/longDebt';
 import { SCOPE_COUNT } from '../player/stats';
 import { intlNationCount } from '../world/pack';
 import { ATTR_COUNT, HIDDEN_COUNT } from './attrs';
 import { FRIENDLY_ID, fixtureById, isFriendly } from './friendly';
 import { HABIT_COUNT, HABIT_MAX, habitsConflict } from './habits';
-import { EXTERNAL_OWNER, MAX_BOARD_NOTES, type GameState, type Player } from './state';
+import { EXTERNAL_OWNER, MAX_BOARD_NOTES, type GameState, type Player, type Staff } from './state';
 
 /** Bulunan sorunların listesi (boş = tutarlı). En fazla `limit` sorun döner. */
 export function stateProblems(state: GameState, limit = 20): string[] {
@@ -45,7 +46,7 @@ export function stateProblems(state: GameState, limit = 20): string[] {
       seen.add(id);
     }
     const fin = club.fin;
-    if (fin.debt < 0 || !Number.isInteger(fin.longDebt) || fin.longDebt < 0 || !Number.isInteger(fin.wageShift) || fin.wageShift < 0 || !Number.isInteger(fin.shiftCovered) || fin.shiftCovered < 0 || fin.shiftCovered > fin.wageShift || fin.seasonTickets < 0 || fin.seasonTickets > club.stadium || fin.ledger.length !== fin.prev.length) add(`kulüp ${i}: finans`);
+    if (fin.debt < 0 || !Number.isInteger(fin.longDebt) || fin.longDebt < 0 || LONG_PLANS[fin.longPlan] === undefined || !Number.isInteger(fin.planSeason) || !Number.isInteger(fin.breach) || fin.breach < 0 || !Number.isInteger(fin.ban) || fin.ban < 0 || !Number.isInteger(fin.points) || fin.points < 0 || !Number.isInteger(fin.wageShift) || fin.wageShift < 0 || !Number.isInteger(fin.shiftCovered) || fin.shiftCovered < 0 || fin.shiftCovered > fin.wageShift || fin.seasonTickets < 0 || fin.seasonTickets > club.stadium || fin.ledger.length !== fin.prev.length) add(`kulüp ${i}: finans`);
     if (fin.ticket < 0 || fin.ticket > 4 || fin.sponsor.amount < 0) add(`kulüp ${i}: bilet/sponsor`);
     if (club.training < 1 || club.training > 10 || club.youth < 1 || club.youth > 10 || club.projects.length > 3) add(`kulüp ${i}: tesis`);
     const r = club.regime;
@@ -86,7 +87,7 @@ export function stateProblems(state: GameState, limit = 20): string[] {
     if (state.world.active.includes(n) || state.comps.filter((c) => c.nation === n).length !== 1) add(`arka plan ülkesi ${n}: lig düzeni`);
   }
   for (const m of state.scouting.missions) {
-    if (m.id >= state.scouting.nextId || m.kind < 0 || m.kind > 3 || m.until < m.start) add(`gözlem görevi ${m.id}`);
+    if (m.id >= state.scouting.nextId || m.kind < 0 || m.kind > 4 || m.until < m.start || (m.kind === 4) !== (m.filter !== null)) add(`gözlem görevi ${m.id}`);
   }
   state.cups.forEach((cup, i) => {
     if (cup.id !== i) add(`kupa kimliği: ${cup.id}`);
@@ -147,10 +148,12 @@ export function stateProblems(state: GameState, limit = 20): string[] {
     if (club.id === state.user.clubId && club.manager !== null) add('kullanıcı kulübünde menajer');
   }
   const staffIds = new Set<number>();
-  const checkStaff = (list: readonly { id: number; role: number; skill: number }[], where: string) => {
+  const checkStaff = (list: readonly Staff[], where: string) => {
     for (const st of list) {
       if (st.id >= state.nextStaffId || staffIds.has(st.id)) add(`personel kimliği: ${st.id} (${where})`);
-      if (st.role < 0 || st.role > 3 || st.skill < 1 || st.skill > 20) add(`personel ${st.id}: görev/nitelik`);
+      if (st.role < 0 || st.role > 4 || st.skill < 1 || st.skill > 20) add(`personel ${st.id}: görev/nitelik`);
+      if (!Array.isArray(st.attrs) || st.attrs.length !== 3 || st.attrs.some((v) => !Number.isInteger(v) || v < 1 || v > 20)) add(`personel ${st.id}: ayrı nitelikler`);
+      if (!Number.isInteger(st.until) || st.until < 0 || !Number.isInteger(st.since) || st.since < 0 || st.since > state.today) add(`personel ${st.id}: sözleşme`);
       staffIds.add(st.id);
     }
   };
@@ -166,6 +169,10 @@ export function stateProblems(state: GameState, limit = 20): string[] {
     else for (const r of offer.rivals) if (!state.clubs[r.club] || r.club === offer.from) add(`teklif ${offer.id}: rakip kulüp`);
   }
   checkStaff(state.staffPool, 'havuz');
+  if (!Array.isArray(state.staffBids)) add('personel teklifleri');
+  else for (const b of state.staffBids) {
+    if (!state.clubs[b.club] || !state.clubs[state.user.clubId]?.staff.some((st) => st.id === b.staff)) add(`personel teklifi: ${b.staff}`);
+  }
   for (const f of state.intl.fixtures) {
     if (f.stage === 0 && (!state.nations[f.home] || !state.nations[f.away] || f.home === f.away)) add(`milli maç: ${f.id}`);
     if (f.played && (f.home < 0 || f.away < 0)) add(`milli maç oynandı ama takımı yok: ${f.id}`);

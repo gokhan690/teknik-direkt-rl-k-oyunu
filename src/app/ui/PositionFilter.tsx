@@ -48,8 +48,13 @@ export function positionText(t: TFunction, catalog: CatalogView, pick: PositionP
   return pick.playable ? t('posFilter.playableOf', { list }) : list;
 }
 
-/** On dört mevki tek tek ve çoklu seçilir; gruplar kısayoldur. Arama ve kadro süzgeçleri ortak kullanır. */
-export function PositionFilter({ catalog, value, onChange }: { catalog: CatalogView; value: PositionPick; onChange: (value: PositionPick) => void }) {
+/** On dört mevki tek tek ve çoklu seçilir; gruplar kısayoldur. Arama, kadro ve gözlem süzgeçleri ortak kullanır (`mainOnly`: yalnız asıl mevki). */
+export function PositionFilter({ catalog, value, onChange, mainOnly = false }: {
+  catalog: CatalogView;
+  value: PositionPick;
+  onChange: (value: PositionPick) => void;
+  mainOnly?: boolean;
+}) {
   const { t } = useTranslation();
   const chosen = new Set(value.positions);
   const pick = (next: Iterable<number>) => onChange({ ...value, positions: [...new Set(next)].sort((a, b) => a - b) });
@@ -91,7 +96,7 @@ export function PositionFilter({ catalog, value, onChange }: { catalog: CatalogV
       </div>
       <div className="grid grid-cols-3 gap-1.5">{PITCH.map(button)}</div>
       <div className="mt-1.5 grid grid-cols-2 gap-1.5">{BACK.map(button)}</div>
-      {chosen.size > 0 && (
+      {chosen.size > 0 && !mainOnly && (
         <div className="mt-2">
           <Segment
             label={t('posFilter.match')}

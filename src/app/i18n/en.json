@@ -1195,7 +1195,8 @@
       "refusesClub": "Won't join your club for now; he lowers his sights the longer he is without one.",
       "closedJoin": "Window closed: if agreed, he joins on {{date}}.",
       "foreignRoom": "Make room",
-      "leaves": "Sale agreed: he moves to {{club}} on {{date}}."
+      "leaves": "Sale agreed: he moves to {{club}} on {{date}}.",
+      "transferBan": "You have a transfer ban: no signings for a fee or on loan this window."
     },
     "keep": "Not for sale",
     "setKeep": "Mark as not for sale",
@@ -1557,7 +1558,8 @@
       }
     },
     "inHandNote": "* Has a postponed match (match in hand).",
-    "inHand": "{{count}} postponed match(es) in hand."
+    "inHand": "{{count}} postponed match(es) in hand.",
+    "deducted": "Financial penalty: {{count}} points deducted"
   },
   "form": {
     "0": "Defeat",
@@ -1769,7 +1771,7 @@
         "12": "Cash was above the owner's ceiling; the surplus went into the long-term debt first."
       }
     },
-    "warned": "The wage/income limit was exceeded last season: this season's transfer budget has been halved.",
+    "warned": "The wage-to-income limit was broken last season: this season's transfer budget has been halved.",
     "months": "Monthly balance sheet",
     "noMonths": "This will appear once the first month has closed.",
     "monthEnd": "Month",
@@ -1798,7 +1800,7 @@
     "longInterest": "This month's interest",
     "longPrincipal": "This month's principal",
     "longAdded": "Interest added to the debt",
-    "longHint": "Annual interest {{rate}}%; the payment leaves the balance automatically each month and tightens the budgets. Yearly payments cannot exceed {{cap}}% of expected income. “Repay debt” reduces the bank loan first, then this debt.",
+    "longHint": "Yearly interest {{rate}}%; payments leave the balance every month on their own and narrow the budgets. The yearly payment cannot exceed {{cap}}% of expected income.",
     "longCapped": "Payments are at their ceiling: the monthly payment will not fall until the debt drops below {{amount}}. Paying early shrinks the debt but does not free up the budgets until then; that takes another {{left}}.",
     "shift": {
       "title": "Budget split: transfers → wages",
@@ -1813,6 +1815,57 @@
       "frozen": "Budgets are frozen because of financial pressure; nothing can be moved this season.",
       "rule": "If the whole wage budget is used, wages reach {{pct}}% of expected income (limit {{limit}}%).",
       "over": "If wages are already above the budget, moving money makes room for a new signing, but the board does not count the part that covers the overspend in its end-of-season review."
+    },
+    "repayTo": "Where should the early payment go?",
+    "repayTarget": {
+      "0": "Loan first",
+      "1": "Loan only",
+      "2": "Long-term"
+    },
+    "repayEffect": "Paying {{amount}} early changes what you pay on the loan and the long-term debt together over the next 12 months from {{before}} to {{after}}.",
+    "repayNoEffect": "Paying {{amount}} early shrinks the debt, but what you pay on the loan and the long-term debt together over the next 12 months stays the same ({{before}}).",
+    "plan": {
+      "title": "Payment plan",
+      "name": {
+        "0": "Standard term",
+        "1": "Long term",
+        "2": "Short term"
+      },
+      "current": "current plan",
+      "line": "{{year}} in 12 months · {{rate}}% yearly interest",
+      "total": "{{total}} paid over {{count}} years, {{left}} still owed",
+      "pick": "Switch",
+      "sum": "Total to pay over {{count}} years",
+      "fee": "Bank fee, paid now",
+      "change": "{{from}} → {{to}}",
+      "confirmTitle": "Restructure the debt",
+      "confirm": "Switch to this plan",
+      "hint": "The plan can change once a season. No debt is erased and no cash comes in. Budgets follow the new payment from next season; if the yearly payment rises, the difference comes off this season's transfer budget.",
+      "block": {
+        "noDebt": "There is no debt to restructure.",
+        "planSame": "This plan is already in force.",
+        "planSeason": "You already changed it this season; it can change again next season.",
+        "planRefused": "The bank will not accept this given the club's finances today.",
+        "cash": "The balance does not cover the fee.",
+        "planBudget": "Yearly payments rise: the difference comes out of this season's transfer budget, and what is left does not cover it. You can look again next season."
+      },
+      "interest": "Interest over {{count}} years",
+      "left": "Debt left after {{count}} years",
+      "budget": "This season's transfer budget"
+    },
+    "penalty": {
+      "title": "Wage-to-income rule",
+      "breach": "You have finished above the limit {{count}} seasons in a row.",
+      "ban": "Transfer ban: you cannot sign players for a fee or on loan until this window closes. Sales, renewals, free agents and the academy stay open.",
+      "points": "You started this season with {{count}} points deducted.",
+      "forecast": "At this rate the season ends at about {{ratio}}% (limit {{limit}}%).",
+      "next": {
+        "1": "If the season ends like this you get a warning and next season's transfer budget is halved.",
+        "2": "If the season ends like this you get a transfer ban next summer.",
+        "3": "If the season ends like this you get a transfer ban and start the new season with points deducted."
+      },
+      "cut": "To escape, cut weekly wages by about {{amount}}; money from player sales does not count towards this ratio.",
+      "clears": "If the season ends below the limit the count goes back to zero."
     }
   },
   "ledger": {
@@ -2589,7 +2642,7 @@
     },
     "finPressure": {
       "title": "The club is under financial pressure",
-      "body": "The wage bill or the debt is close to its limit. This season the wage budget is frozen at the current bill and the transfer budget is cut."
+      "body": "The wage bill or the debt is close to the limit. The wage budget is frozen at today's bill this season and the transfer budget has been cut. If the club falls into crisis, a transfer ban follows next summer."
     },
     "finCrisis": {
       "title": "The club is in a financial crisis",
@@ -2597,7 +2650,7 @@
     },
     "wageRule": {
       "title": "Wage/income limit exceeded",
-      "body": "Last season wages reached {{ratio}}% of operating income (limit {{limit}}%). This season's transfer budget has been halved."
+      "body": "Wages reached {{ratio}}% of operating income last season (limit {{limit}}%). This season's transfer budget has been halved. Break it again this season and a transfer ban follows next summer; cut the wage bill to escape."
     },
     "seasonWages": {
       "title": "Contract wages moved to the new season",
@@ -2906,6 +2959,50 @@
     "preContractFailed": {
       "title": "Pre-contract with {{player}} fell through",
       "body": "{{player}} could not join the squad despite his pre-contract: {{cause}}. No money changed hands."
+    },
+    "staffLeft": {
+      "title": "Staff contract ended",
+      "body": "{{name}} ({{role}}) has left because the contract ran out. See the staff screen to hire a replacement."
+    },
+    "staffExpiring": {
+      "title": "Staff contracts running out",
+      "body": "{{count}} staff contracts end on 30 June. Anyone you do not renew will leave."
+    },
+    "staffBid": {
+      "title": "Offer for a staff member",
+      "body": "{{club}} offer {{amount}} in compensation for {{name}} ({{role}}). If you do not answer within {{days}} days, the offer counts as turned down and they leave when the contract ends."
+    },
+    "staffBidLapsed": {
+      "title": "The offer has expired",
+      "body": "The offer for {{name}} ({{role}}) counts as turned down. They will not renew and will leave when the contract ends."
+    },
+    "directorReport": {
+      "title": "Sporting director's suggestions are ready",
+      "body": "Sale, renewal and transfer suggestions for the {{window}} transfer window are ready. The decision is yours."
+    },
+    "penaltyBan": {
+      "title": "Transfer ban",
+      "body": "Wages broke the limit for a second season in a row ({{ratio}}%, limit {{limit}}%). You cannot sign players for a fee or on loan until the summer window closes; sales, renewals, free agents and the academy stay open. Break it again this season and points are deducted."
+    },
+    "penaltyCrisis": {
+      "title": "Financial crisis: transfer ban",
+      "body": "The club is in financial crisis. You cannot sign players for a fee or on loan until the summer window closes; sales, renewals, free agents and the academy stay open."
+    },
+    "penaltyPoints": {
+      "title": "Points deduction and transfer ban",
+      "body": "Wages broke the limit for a third season in a row or more ({{ratio}}%, limit {{limit}}%). You start the new season with {{points}} points deducted and cannot sign players for a fee or on loan until the summer window closes. Finish the season below the limit and the count goes back to zero."
+    },
+    "penaltyRisk1": {
+      "title": "Wages about to break the limit",
+      "body": "At this rate wages will reach {{ratio}}% of income by the end of the season (limit {{limit}}%). If they do, next season's transfer budget is halved. Cutting weekly wages by about {{amount}} keeps you at the limit."
+    },
+    "penaltyRisk2": {
+      "title": "Transfer ban looming",
+      "body": "At this rate wages will break the limit again by the end of the season ({{ratio}}%, limit {{limit}}%) and a transfer ban follows next summer. Cutting weekly wages by about {{amount}} avoids it; you can sell players in this window."
+    },
+    "penaltyRisk3": {
+      "title": "Points deduction looming",
+      "body": "At this rate wages will break the limit again by the end of the season ({{ratio}}%, limit {{limit}}%): a transfer ban follows and you start the new season with points deducted. Cutting weekly wages by about {{amount}} avoids it; you can sell players in this window."
     }
   },
   "error": {
@@ -3031,7 +3128,17 @@
       "recallPlaying": "The player is getting enough minutes at the loan club; no early return.",
       "trainingProgram": "This training programme could not be set.",
       "watch": "This player cannot be singled out.",
-      "watchFull": "You can single out three opponents at most."
+      "watchFull": "You can single out three opponents at most.",
+      "staffYears": "That contract length is not possible.",
+      "staffLeaving": "This person does not want to renew.",
+      "staffBid": "Answer the offer for this person first.",
+      "staffRefuses": "This person does not want to join your club.",
+      "scoutFilter": "Pick at least one criterion to search.",
+      "transferBan": "You have a transfer ban: no signings for a fee or on loan this window.",
+      "planSame": "This payment plan is already in force.",
+      "planSeason": "The payment plan can change once a season.",
+      "planRefused": "The bank will not accept this given the club's finances today.",
+      "planBudget": "Your remaining transfer budget does not cover the higher yearly payment of this plan."
     },
     "pack": {
       "invalid": "Invalid data pack ({{path}})."
@@ -3240,7 +3347,8 @@
       "0": "Player watch",
       "1": "League sweep",
       "2": "Young talents",
-      "3": "Free agents"
+      "3": "Free agents",
+      "4": "Custom search"
     },
     "kindNamed": {
       "0": "{{name}}",
@@ -3254,7 +3362,18 @@
     "noReports": "No reports yet.",
     "emptyReport": "No players to recommend.",
     "pickLeague": "Which league should be scouted?",
-    "leagueOf": "{{name}} ({{nation}})"
+    "leagueOf": "{{name}} ({{nation}})",
+    "filterOpen": "Search by country, position, age and value",
+    "filterTitle": "What should they look for?",
+    "country": "Country they play in",
+    "anyCountry": "All countries",
+    "maxAge": "Oldest age",
+    "maxValue": "Highest value",
+    "myBudget": "My budget",
+    "filterDays": "This search takes {{count}} days. Your scouts' contacts set the time and how many players they reach; their eye for ability sets how good the names are.",
+    "filterStart": "Send the scout",
+    "filterAge": "up to {{age}} years old",
+    "filterValue": "up to {{value}}"
   },
   "cup": {
     "rules": {
@@ -4111,7 +4230,10 @@
     "vowDodged": "{{journalist}}: \"I asked the {{club}} manager {{n}} times about the promise he broke and got no answer.\"",
     "leaguePostponed": "{{comp}}: {{home}} – {{away}} was moved from {{oldDate}} to {{newDate}} because of cup congestion.",
     "transferWhy": "{{player}} has moved from {{from}} to {{to}} for {{fee}}. {{reason}}",
-    "medicalCollapsed": "{{player}}'s move to {{club}} collapsed after the medical."
+    "medicalCollapsed": "{{player}}'s move to {{club}} collapsed after the medical.",
+    "penaltyBan": "{{club}} have been handed a transfer ban this summer for breaking the financial rule.",
+    "penaltyPoints": "{{club}} have repeatedly broken the financial rule: a transfer ban and a {{points}}-point deduction.",
+    "penaltyCrisis": "{{club}} have been handed a transfer ban this summer because they are in financial crisis."
   },
   "dynamics": {
     "atmosphere": "Atmosphere",
@@ -4235,19 +4357,22 @@
       "0": "Assistant manager",
       "1": "Coach",
       "2": "Scout",
-      "3": "Medical team"
+      "3": "Medical team",
+      "4": "Sporting director"
     },
     "roleHint": {
-      "0": "Suggests which tone will work in team talks; a better assistant gives more accurate advice.",
-      "1": "Better coaches speed up players' development in training.",
-      "2": "Each scout runs one assignment; a better scout gets to know players more quickly.",
-      "3": "A better medical team shortens injury lay-offs."
+      "0": "Helps players learn a new position, and gives advice in team talks and rival analysis.",
+      "1": "Sets how fast attackers, defenders and youngsters develop in training.",
+      "2": "Each scout runs one assignment. A good scout gets to know players faster and judges potential better.",
+      "3": "Affects injury length, training injuries and recovery between matches.",
+      "4": "Prepares sale, renewal and transfer suggestions. Never spends money alone, the decision is always yours."
     },
     "empty": {
       "0": "No assistant manager; you get no suggestions for team talks.",
       "1": "No coach; development slows down.",
       "2": "No scout; you cannot start a scouting assignment.",
-      "3": "No physio; injuries last longer."
+      "3": "No physio; injuries last longer.",
+      "4": "No sporting director; no suggestions are prepared."
     },
     "effect": {
       "growth": "Training development",
@@ -4256,12 +4381,85 @@
     },
     "line": "Age {{age}} · {{wage}} / week",
     "find": "Find candidates",
-    "hire": "Hire",
     "fire": "Dismiss",
     "candidates": "Candidates: {{role}}",
     "full": "There are no vacancies for this role; you must dismiss someone first.",
     "noCandidates": "No candidates available right now.",
-    "severance": "Dismissing him costs {{amount}} in severance pay."
+    "severance": "Dismissal costs {{amount}} in severance; they will not come back to you this season or next.",
+    "attr": {
+      "0": {
+        "0": "Tactics",
+        "1": "Man management",
+        "2": "Reading rivals"
+      },
+      "1": {
+        "0": "Attack",
+        "1": "Defence",
+        "2": "Youngsters"
+      },
+      "2": {
+        "0": "Judging ability",
+        "1": "Judging potential",
+        "2": "Contacts"
+      },
+      "3": {
+        "0": "Treatment",
+        "1": "Prevention",
+        "2": "Fitness"
+      },
+      "4": {
+        "0": "Sales",
+        "1": "Squad planning",
+        "2": "Contacts"
+      }
+    },
+    "effectOf": {
+      "0": {
+        "0": "Learning a new position"
+      },
+      "1": {
+        "0": "Attacking growth",
+        "1": "Defensive growth",
+        "2": "Youth growth"
+      },
+      "2": {
+        "0": "Speed of getting to know players",
+        "1": "Error in judging potential",
+        "2": "Searching abroad"
+      },
+      "3": {
+        "0": "Injury length",
+        "1": "Training injuries",
+        "2": "Recovery"
+      }
+    },
+    "until": "until summer {{year}}",
+    "free": "Free",
+    "freeLine": "{{age}} yrs · free",
+    "clubLine": "{{age}} yrs · {{club}}",
+    "chip": {
+      "ending": "Ending",
+      "leaving": "Leaving",
+      "bid": "Offer"
+    },
+    "contract": "Contract",
+    "perWeek": "{{wage}} / week",
+    "renew": "Renew contract",
+    "renewNone": "The contract already runs for the longest term.",
+    "leavingNote": "Will not renew because you turned down the offer. Leaves in summer {{year}}.",
+    "bidNote": "{{club}} want this person: {{fee}} in compensation for you, {{wage}} a week for them. {{days}} days left to answer.",
+    "bidRelease": "Let go, receive {{fee}}",
+    "bidMatch": "Keep, pay {{wage}} a week",
+    "bidRefuse": "Turn the offer down",
+    "bidRefuseHint": "If you turn it down they stay, but will not renew.",
+    "hireTitle": "Agree terms with {{name}}",
+    "hireFee": "You pay {{club}} {{fee}} in compensation.",
+    "hireFree": "Free, so no compensation is due.",
+    "hireBroke": "There is not enough cash for this compensation.",
+    "others": "At other clubs",
+    "pool": "Free",
+    "director": "See suggestions",
+    "years": "Seasons: {{count}}"
   },
   "intl": {
     "title": "National teams",
@@ -5306,5 +5504,47 @@
     "by": "{{name}} is on him",
     "idle": "not on the pitch",
     "full": "You already have {{max}} orders; remove one to add another."
+  },
+  "director": {
+    "title": "Sporting director's suggestions",
+    "subtitle": "{{name}} · countries known: {{lands}}",
+    "none": "The club has no sporting director. You can hire one on the staff screen.",
+    "toStaff": "Go to staff",
+    "decide": "These are only suggestions: the decision is always yours.",
+    "targets": "Transfer targets",
+    "budget": "Transfer budget {{budget}}",
+    "needLine": "Position: {{group}}",
+    "noNeed": "Sees no urgent gap in the squad.",
+    "noTarget": "Found nobody who fits the budget and the countries known.",
+    "ask": "Asking {{ask}}\nWage {{wage}} / wk",
+    "askFree": "Free agent\nWage {{wage}} / wk",
+    "watch": "Shortlist",
+    "watched": "Shortlisted",
+    "sales": "Could be sold",
+    "noSale": "Sees no surplus in the squad.",
+    "price": "Expected fee {{low}} – {{high}}",
+    "list": "Put up for sale",
+    "listed": "For sale",
+    "renewals": "Contracts",
+    "noRenewal": "No contracts coming up.",
+    "renewKeep": "Renew",
+    "renewDrop": "Let it run out",
+    "renewLine": "Ends summer {{year}} · {{wage}} → {{demand}}",
+    "need": {
+      "1": "Not enough players in this position.",
+      "2": "Short in numbers.",
+      "3": "A first-team player leaves at the end of the season.",
+      "4": "An ageing starter needs a younger successor.",
+      "5": "No left-footed player.",
+      "6": "The continental cup needs more depth.",
+      "7": "Quality should improve.",
+      "8": "Your formation needs more players here."
+    },
+    "why": {
+      "20": "Surplus in this position.",
+      "21": "Wage is high for the contribution.",
+      "22": "Getting older.",
+      "25": "Does not suit your formation."
+    }
   }
 }

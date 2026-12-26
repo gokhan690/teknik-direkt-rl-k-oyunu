@@ -6,7 +6,7 @@
 import { BALANCE as BALANCE_i } from '../balance';
 import { setEuropeGoals as setEuropeGoals_i } from '../career/board';
 import { boardSeasonEnd as boardSeasonEnd_i, managersNewSeason as managersNewSeason_i } from '../career/managers';
-import { staffNewSeason as staffNewSeason_i } from '../staff/staff';
+import { directorReport as directorReport_i, staffNewSeason as staffNewSeason_i } from '../staff/staffDeals';
 import { managerAward as managerAward_i, updateRecords as updateRecords_i, writeCareerLine as writeCareerLine_i } from '../career/records';
 import { intlNewSeason as intlNewSeason_i } from '../intl/intl';
 import { clamp as clamp_i } from '../core/detMath';
@@ -47,7 +47,8 @@ import { applyEuropeReputation as applyEuropeReputation_i, bindCupFixtures as bi
 import { refreshLeagueRules as refreshLeagueRules_i } from './rules';
 import { doubleRoundRobin as doubleRoundRobin_i, lightRoundRobin as lightRoundRobin_i, roundDays as roundDays_i, spreadDays as spreadDays_i } from './schedule';
 import { scheduleFriendlies } from './friendlies';
-import { createTable as createTable_i } from './table';
+import { createTable as createTable_i, sortTable as sortTable_i } from './table';
+import { penaltyNews as penaltyNews_i } from '../finance/penalty';
 import { applyCeilings as applyCeilings_i, driftIdentities as driftIdentities_i, noteSeasonTrade as noteSeasonTrade_i } from '../transfer/economy';
 import { runSeasonMoves } from '../transfer/planned';
 import { aiRenewal } from '../transfer/renewal';
@@ -60,6 +61,7 @@ const BALANCE = BALANCE_i;
 const setEuropeGoals = setEuropeGoals_i;
 const boardSeasonEnd = boardSeasonEnd_i;
 const managersNewSeason = managersNewSeason_i;
+const directorReport = directorReport_i;
 const staffNewSeason = staffNewSeason_i;
 const managerAward = managerAward_i;
 const updateRecords = updateRecords_i;
@@ -140,6 +142,8 @@ const lightRoundRobin = lightRoundRobin_i;
 const roundDays = roundDays_i;
 const spreadDays = spreadDays_i;
 const createTable = createTable_i;
+const sortTable = sortTable_i;
+const penaltyNews = penaltyNews_i;
 
 const Y = BALANCE.youth;
 const T = BALANCE.transfer;
@@ -158,6 +162,9 @@ export function scheduleFixtures(state: GameState): void {
   const fixtures: Fixture[] = [];
   for (const comp of state.comps) {
     comp.table = createTable(comp.clubs);
+    // Mali cezayla silinen puan (`finance/penalty.ts`): kulüp sezona eksiyle başlar.
+    for (const row of comp.table) row.pts -= state.clubs[row.club]!.fin.points;
+    sortTable(comp.table);
     const rng = deriveRng(state.meta.seed, 'fixtures', state.season, comp.id);
     // Hafif kıta ülkesinin kısa ligi: kulüp sayısı tek olabilir, çift devre tekrarlanır ve sezona yayılır.
     const light = state.world.light.includes(comp.nation) ? lightRoundRobin(comp.clubs, rng, BALANCE.cup.lightMatches) : null;
@@ -681,7 +688,7 @@ export function startSeason(state: GameState): void {
     const sponsor = state.clubs[state.user.clubId]!.fin.sponsor;
     addInboxItem(state, 'inbox.sponsorAuto', { amount: sponsor.amount, years: sponsor.until - state.season + 1 }, { t: 'finance', id: 0 });
   }
-  if (notes.wageRule > 0) addInboxItem(state, 'inbox.wageRule', { ratio: notes.wageRule, limit: Math.round(BALANCE.finance.wageRule * 100) }, { t: 'finance', id: 0 });
+  penaltyNews(state, notes.wageRule);
   if (notes.relegation.count > 0) {
     addInboxItem(state, 'inbox.relegationClause', { count: notes.relegation.count, amount: notes.relegation.weekly }, { t: 'finance', id: 0 });
   }
@@ -698,4 +705,5 @@ export function startSeason(state: GameState): void {
   state.lastMatch = null;
   const user = state.clubs[state.user.clubId]!;
   addInboxItem(state, 'inbox.newSeason', { season: state.season, comp: state.comps[user.comp]!.name }, { t: 'season', id: state.season });
+  directorReport(state);
 }

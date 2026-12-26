@@ -109,7 +109,7 @@ export function inCooldown(state: GameState, playerId: number, clubId: number): 
 }
 
 /** Teklifin gönderilemeyeceği neden (teklif kuralıyla aynı sıra, transfer/offers.ts `makeOffer`/`reviseOffer`). */
-export type OfferBlock = 'notForSale' | 'offerExists' | 'cooldown' | 'onLoan' | 'foreignLimit' | 'planned' | 'budget' | 'windowClosed' | 'preSigned';
+export type OfferBlock = 'notForSale' | 'offerExists' | 'cooldown' | 'onLoan' | 'foreignLimit' | 'planned' | 'budget' | 'windowClosed' | 'preSigned' | 'transferBan';
 
 /**
  * Bonservis paketini bugün gönderebilir mi: gönderilemiyorsa nedeni, gönderilebiliyorsa null. `revising` var olan

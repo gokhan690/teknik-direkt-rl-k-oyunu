@@ -133,7 +133,7 @@ export function homeView(state: GameState): HomeView {
   const index = comp.table.findIndex((r) => r.club === club.id);
   const from = Math.max(0, Math.min(comp.table.length - 5, index - 2));
   const table = comp.table.slice(from, from + 5).map((r) => ({
-    club: clubRef(state.clubs[r.club]!), p: r.p, w: r.w, d: r.d, l: r.l, gf: r.gf, ga: r.ga, pts: r.pts, form: [...r.form],
+    club: clubRef(state.clubs[r.club]!), p: r.p, w: r.w, d: r.d, l: r.l, gf: r.gf, ga: r.ga, pts: r.pts, ded: state.clubs[r.club]!.fin.points, form: [...r.form],
     inHand: matchesInHand(state, r.club, comp.id),
   }));
   let next = null;

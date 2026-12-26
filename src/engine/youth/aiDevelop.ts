@@ -361,7 +361,7 @@ function loanDestination(state: GameState, club: Club, player: Player, wage: num
     const to = state.clubs[(start + k) % n]!;
     if (to.id === club.id || to.id === state.user.clubId) continue;
     if (to.rep > club.rep * YC.loanRep[1]! || to.rep < club.rep * YC.loanRep[0]!) continue;
-    if (to.squad.length >= T.squadMax || loansIn(state, to) >= T.loansIn || !hasForeignRoom(state, to, player)) continue;
+    if (to.squad.length >= T.squadMax || to.fin.ban > 0 || loansIn(state, to) >= T.loansIn || !hasForeignRoom(state, to, player)) continue;
     looked++;
     const theirs = squadOf(state, to);
     const rank = rankInSquad(theirs, player);

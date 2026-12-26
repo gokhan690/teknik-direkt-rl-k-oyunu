@@ -7,12 +7,16 @@ import type { Club } from '../model/state';
 import { deserializeGame, serializeGame } from '../save/save';
 import { runQuery } from '../sim/queries';
 import { newGame, play, playToFirstMatch, playUntilSeason } from '../testkit';
-import { assistantSkill, coachFactor, fireStaff, hireStaff, physioFactor, ROLE, scoutFactor, staffOf, staffWage, staffWages } from './staff';
+import {
+  assistantSkill, coachFactor, coachRate, fitnessFactor, physioFactor, preventFactor, retrainFactor, ROLE, ROLE_COUNT, scoutEye, scoutFactor, scoutReach, SKILL, staffAttrs, staffOf,
+  staffWage, staffWages,
+} from './staff';
+import { fireStaff, hireStaff } from './staffDeals';
 
 const ST = BALANCE.staff;
 
 function setSkill(club: Club, role: number, skill: number): void {
-  for (const s of club.staff) if (s.role === role) s.skill = skill;
+  for (const s of club.staff) if (s.role === role) { s.skill = skill; s.attrs = [skill, skill, skill]; }
 }
 
 describe('personel', () => {
@@ -25,7 +29,7 @@ describe('personel', () => {
       expect(staffOf(club, ROLE.physio)).toHaveLength(ST.initial[3]!);
       for (const s of club.staff) expect(s.wage).toBe(staffWage(s.role, s.skill));
     }
-    for (let role = 0; role < 4; role++) expect(state.staffPool.filter((s) => s.role === role).length).toBeGreaterThanOrEqual(ST.pool);
+    for (let role = 0; role < ROLE_COUNT; role++) expect(state.staffPool.filter((s) => s.role === role).length).toBeGreaterThanOrEqual(ST.pool);
     // İtibarlı kulüplerin personeli ortalamada daha niteliklidir.
     const byRep = [...state.clubs].sort((a, b) => b.rep - a.rep);
     const avg = (clubs: Club[]) => clubs.flatMap((c) => c.staff).reduce((n, s) => n + s.skill, 0) / clubs.flatMap((c) => c.staff).length;
@@ -50,7 +54,47 @@ describe('personel', () => {
     expect(coachFactor(club)).toBeCloseTo(1 - ST.coachGrowth, 10);
     expect(physioFactor(club)).toBeCloseTo(1 + ST.physioDays, 10);
     expect(scoutFactor(club)).toBe(0.5);
-    expect(assistantSkill(club)).toBe(0);
+    for (const k of Object.values(SKILL.assistant)) expect(assistantSkill(club, k)).toBe(0);
+  });
+
+  it('üç ayrı nitelik: ortalaması genel niteliktir, 1..20 içindedir ve kimlikten türer', () => {
+    let spread = 0;
+    for (let id = 1; id <= 400; id++) {
+      const skill = 1 + (id % 20);
+      const a = staffAttrs('nitelik', id, skill);
+      expect(a).toEqual(staffAttrs('nitelik', id, skill));
+      expect(a[0] + a[1] + a[2]).toBe(3 * skill);
+      for (const v of a) { expect(v).toBeGreaterThanOrEqual(1); expect(v).toBeLessThanOrEqual(20); }
+      spread += Math.max(...a) - Math.min(...a);
+    }
+    expect(spread / 400).toBeGreaterThan(2);
+  });
+
+  it('her nitelik kendi işine yarar, ötekini değiştirmez; orta düzey etkisizdir', () => {
+    const state = newGame('ayri-etki', 0);
+    const club = state.clubs[0]!;
+    for (const role of [ROLE.assistant, ROLE.coach, ROLE.scout, ROLE.physio]) setSkill(club, role, 10);
+    const all = () => [
+      coachRate(club, 0), coachRate(club, 1), coachRate(club, 2), physioFactor(club), preventFactor(club), fitnessFactor(club),
+      scoutFactor(club), scoutEye(club), scoutReach(club), retrainFactor(club),
+    ];
+    const base = all();
+    for (const v of base) expect(v).toBeCloseTo(1, 10);
+    // [görev, nitelik, etkilenen satır, yön]
+    const cases: [number, number, number, number][] = [
+      [ROLE.coach, 0, 0, 1], [ROLE.coach, 1, 1, 1], [ROLE.coach, 2, 2, 1],
+      [ROLE.physio, 0, 3, -1], [ROLE.physio, 1, 4, -1], [ROLE.physio, 2, 5, 1],
+      [ROLE.scout, 0, 6, 1], [ROLE.scout, 1, 7, -1], [ROLE.scout, 2, 8, 1], [ROLE.assistant, 0, 9, 1],
+    ];
+    for (const [role, k, at, dir] of cases) {
+      const people = club.staff.filter((s) => s.role === role);
+      for (const s of people) s.attrs[k] = 18;
+      all().forEach((v, i) => {
+        if (i === at) expect((v - base[i]!) * dir, `${role}/${k}`).toBeGreaterThan(0.01);
+        else expect(v, `${role}/${k} → ${i}`).toBeCloseTo(base[i]!, 10);
+      });
+      for (const s of people) s.attrs[k] = 10;
+    }
   });
 
   it('işe alma ve çıkarma: kadro sınırı, tazminat ve havuz', () => {
@@ -65,15 +109,21 @@ describe('personel', () => {
     expect(() => hireStaff(state, assistant.id)).toThrow();
     expect(() => hireStaff(state, 999999)).toThrow();
     const before = club.fin.balance;
+    // Bir sezonluk sözleşme: anlaşılan maaşın `severanceWeeks` haftası ödenir (havuza dönen kişi olağan maaşını ister).
+    const wage = coach.wage;
     fireStaff(state, coach.id);
-    expect(club.fin.balance).toBe(before - coach.wage * ST.severanceWeeks);
+    expect(club.fin.balance).toBe(before - wage * ST.severanceWeeks);
     expect(state.staffPool.some((s) => s.id === coach.id)).toBe(true);
     expect(() => fireStaff(state, coach.id)).toThrow();
     const view = runQuery(state, 'personnel');
     expect(view.staff).toHaveLength(club.staff.length);
     expect(view.wages).toBe(staffWages(club));
     expect(view.slots[1]).toEqual([ST.initial[1], ST.slots[1]]);
-    expect(view.market.length).toBe(state.staffPool.length);
+    // Adaylar: boştakiler (işine yeni son verilen kişi dışında hepsi), ayrıca görev başına en çok `poachShown` başka kulüp çalışanı.
+    expect(view.market.filter((s) => s.club === null).map((s) => s.id).sort((a, b) => a - b))
+      .toEqual(state.staffPool.filter((s) => s.id !== coach.id).map((s) => s.id).sort((a, b) => a - b));
+    for (let role = 0; role < ROLE_COUNT; role++) expect(view.market.filter((s) => s.club !== null && s.role === role).length).toBeLessThanOrEqual(ST.poachShown);
+    expect(view.market.some((s) => s.club !== null && s.fee > 0)).toBe(true);
     expect(stateProblems(state)).toEqual([]);
   });
 

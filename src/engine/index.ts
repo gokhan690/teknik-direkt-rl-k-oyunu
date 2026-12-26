@@ -34,6 +34,7 @@ export {
   type OfferStatus,
   type PlayerSeasonLine,
   type PlayerStats,
+  type ScoutFilter,
   type SeasonAward,
   type SetPieces,
   type Tactic,
@@ -109,7 +110,7 @@ export type {
   ChangeView, ClaimView, CoverMoveView, DiagnosisView, EntryView, FlankView, SetPieceView, SpanView,
 } from './views/diagnosis';
 export type { FacilitiesView, FacilityRow } from './views/facilities';
-export type { ScoutingView, TrainingView, YouthRow, YouthView } from './views/staff';
+export type { ScoutFilterView, ScoutingView, TrainingView, YouthRow, YouthView } from './views/staff';
 export type { CupRef, CupRoundView, CupRowView, CupTag, CupTieView, CupView, EuroListRow, EuroListView, NationRankRow } from './views/cup';
 export type { RegListRow, RegListView } from './views/regList';
 export type { CupRuleKey, CupRuleRow, CupRulesView } from './views/cupRules';
@@ -117,8 +118,9 @@ export { TEAM_FOCUS_COUNT, setPlayerFocus, setPlayerHabit, setPlayerRetrain, set
 export { cancelScouting, startScouting } from './scout/scouting';
 export { promoteUserYouth, releaseUserYouth } from './youth/u19';
 export { demoteUserToReserve, promoteUserReserve, releaseUserReserve } from './youth/reserve';
-export type { FinanceView, OffersView, OfferView, PlannedMoveView, TransferRecordView } from './views/money';
+export type { DebtPreview, FinanceView, LongPlanView, PenaltyView, OffersView, OfferView, PlannedMoveView, TransferRecordView } from './views/money';
 export { CENSUS_MISSING, censusPreview, type CensusGroup, type CensusMissing, type CensusSplit, type CensusView } from './views/census';
+export { restructureDebt } from './finance/restructure';
 export { chooseSponsor, repayLoan, setTicketPrice, shiftBudget, startUserProject, takeLoan } from './finance/commands';
 export type { DealAction, DealActionView, DealBlock } from './views/dealAction';
 export type { HistoryLineView, PlayerPageView, PlayerView, SearchArgs, SearchView, SquadView, ValueWhyView } from './views/squad';
@@ -145,7 +147,8 @@ export type { CoverView } from './views/money';
 export type { JournalistView, MediaView, NewsItemView, PledgeView, PlanStoryView, PressMemoryView, PressQuestionView, PressView, StoryView, VowView } from './views/press';
 export { talkToPlayer, teamTalk, type TalkOutcome, type TeamTalkOutcome } from './dynamics/talks';
 export type { MoodFactor } from './dynamics/dynamics';
-export { fireStaff, hireStaff } from './staff/staff';
-export type { PersonnelView, StaffRow } from './views/personnel';
+export { answerStaffBid, fireStaff, hireStaff, poachStaff, renewStaff } from './staff/staffDeals';
+export type { DirectorNeed, DirectorRenewal, DirectorSale, DirectorTarget, DirectorView } from './views/director';
+export type { MarketRow, OwnStaffRow, PersonnelView, StaffBidRow, StaffRow } from './views/personnel';
 export type { IntlFixtureView, IntlSquadRow, IntlView, NationRef, RecordsView } from './views/intl';
 export type { DynamicsGroup, DynamicsRow, DynamicsView } from './views/dynamics';

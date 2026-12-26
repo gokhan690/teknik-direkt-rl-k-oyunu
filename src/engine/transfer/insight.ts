@@ -11,7 +11,7 @@ import { ageOn as ageOn_i } from '../core/gameDate';
 import { deriveRng as deriveRng_i, stableUnit as stableUnit_i } from '../core/rng';
 import type { Club, GameState, Player } from '../model/state';
 import { groupOf as groupOf_i } from '../player/groups';
-import { scoutFactor as scoutFactor_i } from '../staff/staff';
+import { scoutEye as scoutEye_i, scoutFactor as scoutFactor_i } from '../staff/staff';
 import { findPlayer as findPlayer_i } from '../world/lookup';
 import { ownerOf as ownerOf_i } from './owner';
 
@@ -22,6 +22,7 @@ const ageOn = ageOn_i;
 const deriveRng = deriveRng_i;
 const stableUnit = stableUnit_i;
 const groupOf = groupOf_i;
+const scoutEye = scoutEye_i;
 const scoutFactor = scoutFactor_i;
 const findPlayer = findPlayer_i;
 const ownerOf = ownerOf_i;
@@ -71,7 +72,7 @@ export function clubKnowledge(state: GameState, club: Club, p: Player): number {
 export function paSpread(state: GameState, club: Club, p: Player): number {
   const know = clubKnowledge(state, club, p);
   const age = ageOn(p.birth, state.today);
-  let width = I.paWidth * Math.max(I.ownWidth, 1 - know / 100);
+  let width = I.paWidth * Math.max(I.ownWidth, 1 - know / 100) * scoutEye(club);
   if (age <= I.youngAge) {
     width *= I.young;
     if (careerApps(p) < I.lowApps) width *= I.lowMinutes;

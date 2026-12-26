@@ -74,6 +74,7 @@ export function takeJob(state: GameState, clubId: number): void {
   state.transfers.offers = [];
   state.transfers.shortlist = [];
   for (const p of state.players) delete p.keep;
+  state.staffBids = [];
   state.scouting.missions = [];
   state.scouting.reports = [];
   state.live = null;

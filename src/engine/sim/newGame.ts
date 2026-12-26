@@ -320,6 +320,7 @@ export function createGame(options: NewGameOptions): GameState {
     media: emptyMedia(startDay),
     talk: { fixture: -1, used: 0 },
     staffPool: [],
+    staffBids: [],
     nextStaffId: 1,
     intl: emptyIntl(),
     records: [],

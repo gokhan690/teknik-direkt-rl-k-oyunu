@@ -25,10 +25,11 @@ export type DealAction = 'offer' | 'contract' | 'view' | 'option' | 'renew';
  * masadan kalktı, 'windowClosed' bonservisle satılık değil ve kiralama dönem açılınca konuşulur, 'dealsClosed' dönem kapalı ve kapalı dönemde
  * bonservis anlaşması kuralı kapalı (`transfer.closedWindowDeals`), 'foreignFull' yabancı sınırı dolu, 'notForSale' kulübü ne satıyor ne kiraya
  * veriyor, 'noOption' opsiyonsuz kiralık, 'budget' opsiyon bedeli bütçeyi aşıyor, 'loanedOut' kendi oyuncumuz kirada,
- * 'preSigned' oyuncu başka kulüple ön anlaşma imzaladı (başkasının oyuncusunda yalnız dönem kapalıyken engeldir), 'refusesClub' serbest oyuncu şimdilik kulübümüze gelmiyor.
+ * 'preSigned' oyuncu başka kulüple ön anlaşma imzaladı (başkasının oyuncusunda yalnız dönem kapalıyken engeldir), 'refusesClub' serbest oyuncu şimdilik kulübümüze gelmiyor,
+ * 'transferBan' mali ceza: bu dönem bonservisli ve kiralık alım kapalı.
  */
 export type DealBlock =
-  | 'onLoan' | 'planned' | 'cooldown' | 'windowClosed' | 'dealsClosed' | 'foreignFull' | 'notForSale' | 'noOption' | 'budget' | 'loanedOut' | 'preSigned' | 'refusesClub';
+  | 'onLoan' | 'planned' | 'cooldown' | 'windowClosed' | 'dealsClosed' | 'foreignFull' | 'notForSale' | 'noOption' | 'budget' | 'loanedOut' | 'preSigned' | 'refusesClub' | 'transferBan';
 
 export interface DealActionView {
   action: DealAction;
@@ -70,7 +71,7 @@ export function dealActionView(state: GameState, p: Player, offerId: number, ref
   if (p.clubId === club.id) {
     const option = p.loan?.option ?? 0;
     if (option <= 0) return view('option', ['noOption']);
-    return view('option', [...cooldown, ...(option > club.fin.transferBudget ? (['budget'] as const) : [])]);
+    return view('option', [...cooldown, ...(club.fin.ban > 0 ? (['transferBan'] as const) : []), ...(option > club.fin.transferBudget ? (['budget'] as const) : [])]);
   }
 
   const foreign: DealBlock[] = hasForeignRoom(state, club, p) ? [] : ['foreignFull'];

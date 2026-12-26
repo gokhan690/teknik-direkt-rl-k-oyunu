@@ -1195,7 +1195,8 @@
       "refusesClub": "Şimdilik kulübüne gelmiyor; kulüpsüz kaldıkça beklentisi iner.",
       "closedJoin": "Dönem kapalı: anlaşırsan {{date}} günü katılır.",
       "foreignRoom": "Yer aç",
-      "leaves": "Satışında anlaşıldı: {{date}} günü {{club}} kulübüne geçecek."
+      "leaves": "Satışında anlaşıldı: {{date}} günü {{club}} kulübüne geçecek.",
+      "transferBan": "Transfer yasağın var: bu dönem bonservisli ve kiralık oyuncu alamazsın."
     },
     "keep": "Satılık değil",
     "setKeep": "Satılık değil de",
@@ -1557,7 +1558,8 @@
       }
     },
     "inHandNote": "* Ertelenmiş maçı var (eksik maç).",
-    "inHand": "Ertelenmiş {{count}} maçı var (eksik maç)."
+    "inHand": "Ertelenmiş {{count}} maçı var (eksik maç).",
+    "deducted": "Mali ceza: {{count}} puan silindi"
   },
   "form": {
     "0": "Mağlubiyet",
@@ -1798,7 +1800,7 @@
     "longInterest": "Bu ayın faizi",
     "longPrincipal": "Bu ayın anaparası",
     "longAdded": "Borca eklenen faiz",
-    "longHint": "Yıllık faiz %{{rate}}; ödeme her ay kasadan kendiliğinden yapılır ve bütçeleri daraltır. Yıllık ödeme beklenen gelirin %{{cap}} payını aşamaz. “Borç öde” önce krediyi, kalanıyla bu borcu azaltır.",
+    "longHint": "Yıllık faiz %{{rate}}; ödeme her ay kasadan kendiliğinden yapılır ve bütçeleri daraltır. Yıllık ödeme beklenen gelirin %{{cap}} payını aşamaz.",
     "longCapped": "Ödeme üst sınırda: borç {{amount}} tutarının altına inene kadar aylık ödeme azalmaz. Erken ödeme borcu küçültür ama o zamana kadar bütçeleri açmaz; bunun için {{left}} daha ödenmeli.",
     "shift": {
       "title": "Bütçe dağılımı: transfer → maaş",
@@ -1813,6 +1815,57 @@
       "frozen": "Mali baskı nedeniyle bütçeler donduruldu; bu sezon kaydırma yapılamaz.",
       "rule": "Maaş bütçesinin tamamı kullanılırsa maaşlar beklenen gelirin %{{pct}} kadarı olur (sınır %{{limit}}).",
       "over": "Maaşlar bütçeyi şimdiden aşıyorsa kaydırma yeni imzaya yer açar, ama aşımı kapatan kısmı yönetim sezon sonu değerlendirmesinde saymaz."
+    },
+    "repayTo": "Erken ödeme nereye gitsin?",
+    "repayTarget": {
+      "0": "Önce kredi",
+      "1": "Yalnız kredi",
+      "2": "Uzun vadeli"
+    },
+    "repayEffect": "{{amount}} erken ödersen önümüzdeki 12 ayda krediye ve uzun vadeli borca toplam {{before}} yerine {{after}} ödersin.",
+    "repayNoEffect": "{{amount}} erken ödersen borç küçülür ama önümüzdeki 12 ayda krediye ve uzun vadeli borca ödeyeceğin toplam değişmez ({{before}}).",
+    "plan": {
+      "title": "Ödeme planı",
+      "name": {
+        "0": "Olağan vade",
+        "1": "Uzun vade",
+        "2": "Kısa vade"
+      },
+      "current": "bugünkü plan",
+      "line": "12 ayda {{year}} · yıllık faiz %{{rate}}",
+      "total": "{{count}} yılda toplam {{total}} ödenir, {{left}} borç kalır",
+      "pick": "Geç",
+      "sum": "{{count}} yılda ödenecek toplam",
+      "fee": "Bankaya peşin masraf",
+      "change": "{{from}} → {{to}}",
+      "confirmTitle": "Borcu yapılandır",
+      "confirm": "Bu plana geç",
+      "hint": "Plan sezonda bir kez değişir. Borç silinmez, kasaya para girmez. Bütçeler yeni ödemeye göre gelecek sezon başında kurulur; yıllık ödeme artarsa farkı bu sezonun transfer bütçesinden düşer.",
+      "block": {
+        "noDebt": "Yapılandırılacak borç yok.",
+        "planSame": "Bu plan zaten yürürlükte.",
+        "planSeason": "Bu sezon bir kez değiştirdin; gelecek sezon yeniden değişebilir.",
+        "planRefused": "Banka kulübün bugünkü mali durumunda bunu kabul etmiyor.",
+        "cash": "Kasa masrafa yetmiyor.",
+        "planBudget": "Yıllık ödeme artar: farkı bu sezonun transfer bütçesinden düşer ama kalan bütçen yetmiyor. Gelecek sezon yeniden bakabilirsin."
+      },
+      "interest": "{{count}} yılın faizi",
+      "left": "{{count}} yıl sonra kalan borç",
+      "budget": "Bu sezonun transfer bütçesi"
+    },
+    "penalty": {
+      "title": "Maaş/gelir kuralı",
+      "breach": "Üst üste {{count}} sezondur sınırın üstünde bitirdin.",
+      "ban": "Transfer yasağı: bu dönem kapanana kadar bonservisli ve kiralık oyuncu alamazsın. Satış, sözleşme yenileme, serbest oyuncu ve altyapı açık.",
+      "points": "Bu sezona {{count}} puan eksiyle başladın.",
+      "forecast": "Bu gidişle sezon sonu oranı yaklaşık %{{ratio}} (sınır %{{limit}}).",
+      "next": {
+        "1": "Sezon böyle biterse uyarı alırsın ve gelecek sezonun transfer bütçesi yarıya iner.",
+        "2": "Sezon böyle biterse gelecek yaz transfer yasağı gelir.",
+        "3": "Sezon böyle biterse transfer yasağı gelir ve yeni sezona eksi puanla başlarsın."
+      },
+      "cut": "Kurtulmak için haftalık maaşı yaklaşık {{amount}} azalt; oyuncu satışından gelen para bu orana sayılmaz.",
+      "clears": "Sezon sınırın altında biterse sayaç sıfırlanır."
     }
   },
   "ledger": {
@@ -2589,7 +2642,7 @@
     },
     "finPressure": {
       "title": "Kulüp mali baskı altında",
-      "body": "Maaş yükü ya da borç sınıra yaklaştı. Bu sezon maaş bütçesi bugünkü yükte donduruldu ve transfer bütçesi kısıldı."
+      "body": "Maaş yükü ya da borç sınıra yaklaştı. Bu sezon maaş bütçesi bugünkü yükte donduruldu ve transfer bütçesi kısıldı. Kulüp krize girerse gelecek yaz transfer yasağı da gelir."
     },
     "finCrisis": {
       "title": "Kulüp mali krizde",
@@ -2597,7 +2650,7 @@
     },
     "wageRule": {
       "title": "Maaş/gelir sınırı aşıldı",
-      "body": "Geçen sezon maaşlar işletme gelirinin %{{ratio}} kadarına ulaştı (sınır %{{limit}}). Bu sezonun transfer bütçesi yarıya indirildi."
+      "body": "Geçen sezon maaşlar işletme gelirinin %{{ratio}} kadarına ulaştı (sınır %{{limit}}). Bu sezonun transfer bütçesi yarıya indirildi. Bu sezon da aşılırsa gelecek yaz transfer yasağı gelir; kurtulmak için maaş yükünü azalt."
     },
     "seasonWages": {
       "title": "Sözleşme ücretleri yeni sezona geçti",
@@ -2906,6 +2959,50 @@
     "preContractFailed": {
       "title": "{{player}} ile ön anlaşma düştü",
       "body": "{{player}} ön anlaşmasına rağmen kadroya katılamadı: {{cause}}. Para el değiştirmedi."
+    },
+    "staffLeft": {
+      "title": "Personelin sözleşmesi bitti",
+      "body": "{{name}} ({{role}}) sözleşmesi bittiği için kulüpten ayrıldı. Yerine birini almak için personel ekranına bak."
+    },
+    "staffExpiring": {
+      "title": "Biten personel sözleşmeleri",
+      "body": "{{count}} çalışanının sözleşmesi 30 Haziran'da bitiyor. Yenilemezsen ayrılırlar."
+    },
+    "staffBid": {
+      "title": "Personeline teklif var",
+      "body": "{{club}}, {{name}} ({{role}}) için {{amount}} tazminat öneriyor. {{days}} gün içinde yanıt vermezsen teklif geri çevrilmiş sayılır ve sözleşmesi bitince ayrılır."
+    },
+    "staffBidLapsed": {
+      "title": "Teklifin süresi doldu",
+      "body": "{{name}} ({{role}}) için gelen teklif geri çevrilmiş sayıldı. Sözleşmesini yenilemeyecek, bitince ayrılacak."
+    },
+    "directorReport": {
+      "title": "Sportif direktörün önerileri hazır",
+      "body": "{{window}} transfer dönemi için satış, yenileme ve transfer önerilerini hazırladı. Karar senin."
+    },
+    "penaltyBan": {
+      "title": "Transfer yasağı",
+      "body": "Maaşlar üst üste ikinci sezon sınırı aştı (%{{ratio}}, sınır %{{limit}}). Yaz dönemi kapanana kadar bonservisli ve kiralık oyuncu alamazsın; satış, sözleşme yenileme, serbest oyuncu ve altyapı açık. Bu sezon da aşılırsa puan silinir."
+    },
+    "penaltyCrisis": {
+      "title": "Mali kriz: transfer yasağı",
+      "body": "Kulüp mali krizde. Yaz dönemi kapanana kadar bonservisli ve kiralık oyuncu alamazsın; satış, sözleşme yenileme, serbest oyuncu ve altyapı açık."
+    },
+    "penaltyPoints": {
+      "title": "Puan silme ve transfer yasağı",
+      "body": "Maaşlar üst üste üçüncü ya da daha çok sezon sınırı aştı (%{{ratio}}, sınır %{{limit}}). Yeni sezona {{points}} puan eksiyle başlıyorsun ve yaz dönemi kapanana kadar bonservisli ve kiralık oyuncu alamazsın. Sezonu sınırın altında bitirirsen sayaç sıfırlanır."
+    },
+    "penaltyRisk1": {
+      "title": "Maaşlar sınırı aşmak üzere",
+      "body": "Bu gidişle maaşlar sezon sonunda gelirin %{{ratio}} kadarına ulaşacak (sınır %{{limit}}). Aşılırsa gelecek sezonun transfer bütçesi yarıya iner. Haftalık maaşı yaklaşık {{amount}} azaltırsan sınırda kalırsın."
+    },
+    "penaltyRisk2": {
+      "title": "Transfer yasağı kapıda",
+      "body": "Bu gidişle maaşlar sezon sonunda yine sınırı aşacak (%{{ratio}}, sınır %{{limit}}) ve gelecek yaz transfer yasağı gelecek. Haftalık maaşı yaklaşık {{amount}} azaltırsan kurtulursun; ara dönemde oyuncu satabilirsin."
+    },
+    "penaltyRisk3": {
+      "title": "Puan silme kapıda",
+      "body": "Bu gidişle maaşlar sezon sonunda yine sınırı aşacak (%{{ratio}}, sınır %{{limit}}): transfer yasağı gelecek ve yeni sezona eksi puanla başlayacaksın. Haftalık maaşı yaklaşık {{amount}} azaltırsan kurtulursun; ara dönemde oyuncu satabilirsin."
     }
   },
   "error": {
@@ -3031,7 +3128,17 @@
       "recallPlaying": "Oyuncu kiralandığı kulüpte yeterince oynuyor; erken dönemez.",
       "trainingProgram": "Bu antrenman programı kurulamadı.",
       "watch": "Bu oyuncuya emir verilemez.",
-      "watchFull": "En çok üç rakibe emir verebilirsin."
+      "watchFull": "En çok üç rakibe emir verebilirsin.",
+      "staffYears": "Sözleşme süresi uygun değil.",
+      "staffLeaving": "Bu kişi sözleşmesini yenilemek istemiyor.",
+      "staffBid": "Önce bu kişiye gelen teklifi yanıtlamalısın.",
+      "staffRefuses": "Bu kişi senin kulübüne gelmek istemiyor.",
+      "scoutFilter": "Aramak için en az bir ölçüt seç.",
+      "transferBan": "Transfer yasağın var: bu dönem bonservisli ve kiralık oyuncu alamazsın.",
+      "planSame": "Bu ödeme planı zaten yürürlükte.",
+      "planSeason": "Ödeme planı sezonda bir kez değişir.",
+      "planRefused": "Banka kulübün bugünkü mali durumunda bunu kabul etmiyor.",
+      "planBudget": "Bu planın artırdığı yıllık ödemeye kalan transfer bütçen yetmiyor."
     },
     "pack": {
       "invalid": "Veri paketi geçersiz ({{path}})."
@@ -3240,7 +3347,8 @@
       "0": "Oyuncu izleme",
       "1": "Lig taraması",
       "2": "Genç yetenekler",
-      "3": "Serbest oyuncular"
+      "3": "Serbest oyuncular",
+      "4": "Özel arama"
     },
     "kindNamed": {
       "0": "{{name}}",
@@ -3254,7 +3362,18 @@
     "noReports": "Henüz rapor yok.",
     "emptyReport": "Önerilecek oyuncu çıkmadı.",
     "pickLeague": "Hangi lig taransın?",
-    "leagueOf": "{{name}} ({{nation}})"
+    "leagueOf": "{{name}} ({{nation}})",
+    "filterOpen": "Ülke, mevki, yaş ve değere göre ara",
+    "filterTitle": "Neyi arasın?",
+    "country": "Oynadığı ülke",
+    "anyCountry": "Bütün ülkeler",
+    "maxAge": "En büyük yaş",
+    "maxValue": "En yüksek değer",
+    "myBudget": "Bütçem",
+    "filterDays": "Bu arama {{count}} gün sürer. Süreyi ve kaç oyuncuya ulaşıldığını gözlemcilerinin çevresi, adayların kalitesini güç okuması belirler.",
+    "filterStart": "Gözlemciyi gönder",
+    "filterAge": "en çok {{age}} yaş",
+    "filterValue": "en çok {{value}}"
   },
   "cup": {
     "rules": {
@@ -4111,7 +4230,10 @@
     "vowDodged": "{{journalist}}: \"{{club}} menajeri tutmadığı sözün hesabını {{n}} kez sorduğum hâlde vermedi.\"",
     "leaguePostponed": "{{comp}}: {{home}} – {{away}} maçı kupa yoğunluğu yüzünden {{oldDate}} gününden {{newDate}} gününe ertelendi.",
     "transferWhy": "{{player}}, {{fee}} karşılığında {{from}} kulübünden {{to}} kulübüne transfer oldu. {{reason}}",
-    "medicalCollapsed": "{{player}} transferi {{club}} kulübünün sağlık kontrolünde takıldı; anlaşma bozuldu."
+    "medicalCollapsed": "{{player}} transferi {{club}} kulübünün sağlık kontrolünde takıldı; anlaşma bozuldu.",
+    "penaltyBan": "{{club}} mali kurala uymadığı için bu yaz transfer yasağı aldı.",
+    "penaltyPoints": "{{club}} mali kuralı üst üste aştı: transfer yasağı ve {{points}} puan silme cezası aldı.",
+    "penaltyCrisis": "{{club}} mali krizde olduğu için bu yaz transfer yasağı aldı."
   },
   "dynamics": {
     "atmosphere": "Atmosfer",
@@ -4235,19 +4357,22 @@
       "0": "Yardımcı antrenör",
       "1": "Antrenör",
       "2": "Gözlemci",
-      "3": "Sağlık ekibi"
+      "3": "Sağlık ekibi",
+      "4": "Sportif direktör"
     },
     "roleHint": {
-      "0": "Takım konuşmalarında hangi tonun işe yarayacağını önerir; nitelikli yardımcı daha isabetli konuşur.",
-      "1": "Antrenörlerin niteliği oyuncuların antrenmandaki gelişimini hızlandırır.",
-      "2": "Her gözlemci bir görev yürütür; nitelikli gözlemci oyuncuları daha çabuk tanır.",
-      "3": "Sağlık ekibinin niteliği sakatlıkların süresini kısaltır."
+      "0": "Oyuncuların yeni mevkiyi öğrenmesine yardım eder; takım konuşmasında ve rakip analizinde öneri verir.",
+      "1": "Hücumcuların, savunmacıların ve gençlerin antrenmandaki gelişimini belirler.",
+      "2": "Her gözlemci bir görev yürütür. İyi gözlemci oyuncuyu daha çabuk tanır, potansiyelini daha doğru tahmin eder.",
+      "3": "Sakatlık süresini, antrenman sakatlıklarını ve maçlar arasındaki toparlanmayı etkiler.",
+      "4": "Satış, yenileme ve transfer önerisi hazırlar. Kendi başına para harcamaz, karar hep senindir."
     },
     "empty": {
       "0": "Yardımcı antrenör yok; takım konuşmalarında öneri alamazsın.",
       "1": "Antrenör yok; gelişim yavaşlar.",
       "2": "Gözlemci yok; gözlem görevi başlatamazsın.",
-      "3": "Sağlıkçı yok; sakatlıklar uzun sürer."
+      "3": "Sağlıkçı yok; sakatlıklar uzun sürer.",
+      "4": "Sportif direktör yok; öneri listesi hazırlanmaz."
     },
     "effect": {
       "growth": "Antrenman gelişimi",
@@ -4256,12 +4381,85 @@
     },
     "line": "{{age}} yaş · {{wage}} / hafta",
     "find": "Aday bul",
-    "hire": "İşe al",
     "fire": "İşine son ver",
     "candidates": "Adaylar: {{role}}",
     "full": "Bu görevin kadrosu dolu; önce birinin işine son vermelisin.",
     "noCandidates": "Şu an boşta aday yok.",
-    "severance": "İşine son verirsen {{amount}} tazminat ödenir."
+    "severance": "İşine son verirsen {{amount}} tazminat ödersin; bu sezon ve gelecek sezon sana dönmez.",
+    "attr": {
+      "0": {
+        "0": "Taktik",
+        "1": "İnsan yönetimi",
+        "2": "Rakip okuma"
+      },
+      "1": {
+        "0": "Hücum",
+        "1": "Savunma",
+        "2": "Gençler"
+      },
+      "2": {
+        "0": "Güç okuma",
+        "1": "Potansiyel okuma",
+        "2": "Çevre"
+      },
+      "3": {
+        "0": "Tedavi",
+        "1": "Önleme",
+        "2": "Kondisyon"
+      },
+      "4": {
+        "0": "Satış",
+        "1": "Kadro planı",
+        "2": "İlişkiler"
+      }
+    },
+    "effectOf": {
+      "0": {
+        "0": "Yeni mevki öğrenme"
+      },
+      "1": {
+        "0": "Hücum gelişimi",
+        "1": "Savunma gelişimi",
+        "2": "Gençlerin gelişimi"
+      },
+      "2": {
+        "0": "Tanıma hızı",
+        "1": "Potansiyelde yanılma",
+        "2": "Yurt dışı arama"
+      },
+      "3": {
+        "0": "Sakatlık süresi",
+        "1": "Antrenman sakatlığı",
+        "2": "Toparlanma"
+      }
+    },
+    "until": "{{year}} yazına kadar",
+    "free": "Boşta",
+    "freeLine": "{{age}} yaş · boşta",
+    "clubLine": "{{age}} yaş · {{club}}",
+    "chip": {
+      "ending": "Bitiyor",
+      "leaving": "Ayrılacak",
+      "bid": "Teklif var"
+    },
+    "contract": "Sözleşme",
+    "perWeek": "{{wage}} / hafta",
+    "renew": "Sözleşmeyi yenile",
+    "renewNone": "Sözleşmesi zaten en uzun süreye kadar.",
+    "leavingNote": "Gelen teklifi geri çevirdiğin için sözleşmesini yenilemiyor. {{year}} yazında ayrılacak.",
+    "bidNote": "{{club}} bu kişiyi istiyor: sana {{fee}} tazminat, ona haftada {{wage}}. Yanıt için {{days}} gün var.",
+    "bidRelease": "Bırak, {{fee}} al",
+    "bidMatch": "Tut, haftada {{wage}} öde",
+    "bidRefuse": "Teklifi geri çevir",
+    "bidRefuseHint": "Geri çevirirsen kalır ama sözleşmesini yenilemez.",
+    "hireTitle": "{{name}} ile anlaş",
+    "hireFee": "{{club}} kulübüne {{fee}} tazminat ödersin.",
+    "hireFree": "Boşta olduğu için tazminat ödemezsin.",
+    "hireBroke": "Kasada bu tazminata yetecek para yok.",
+    "others": "Başka kulüplerde",
+    "pool": "Boştakiler",
+    "director": "Önerileri gör",
+    "years": "{{count}} sezon"
   },
   "intl": {
     "title": "Milli takımlar",
@@ -5306,5 +5504,47 @@
     "by": "{{name}} takip ediyor",
     "idle": "sahada değil",
     "full": "{{max}} oyuncuya emir verdin; yenisi için birini kaldır."
+  },
+  "director": {
+    "title": "Sportif direktörün önerileri",
+    "subtitle": "{{name}} · tanıdığı ülke: {{lands}}",
+    "none": "Kulüpte sportif direktör yok. Personel ekranından işe alabilirsin.",
+    "toStaff": "Personele git",
+    "decide": "Bunlar yalnız öneri: karar hep senin.",
+    "targets": "Transfer adayları",
+    "budget": "Transfer bütçesi {{budget}}",
+    "needLine": "{{group}} mevkisi",
+    "noNeed": "Kadroda acil bir eksik görmüyor.",
+    "noTarget": "Bütçeye ve tanıdığı ülkelere uyan aday bulamadı.",
+    "ask": "İstenen {{ask}}\nMaaş {{wage}} / hf",
+    "askFree": "Boşta\nMaaş {{wage}} / hf",
+    "watch": "Takibe al",
+    "watched": "Takipte",
+    "sales": "Satılabilecekler",
+    "noSale": "Kadroda fazlalık görmüyor.",
+    "price": "Beklediği bedel {{low}} – {{high}}",
+    "list": "Satışa çıkar",
+    "listed": "Satışta",
+    "renewals": "Sözleşmeler",
+    "noRenewal": "Yaklaşan sözleşme yok.",
+    "renewKeep": "Yenile",
+    "renewDrop": "Bitince bırak",
+    "renewLine": "{{year}} yazında bitiyor · {{wage}} → {{demand}}",
+    "need": {
+      "1": "Bu mevkide yeterli oyuncu yok.",
+      "2": "Sayıca eksik var.",
+      "3": "İlk 11 oyuncusu sezon sonunda ayrılıyor.",
+      "4": "Yaşlanan asın yerine genç biri gerekiyor.",
+      "5": "Sol ayaklı oyuncu yok.",
+      "6": "Kıta kupası için derinlik gerekiyor.",
+      "7": "Kalite artırılmalı.",
+      "8": "Dizilişin bu mevkide daha çok oyuncu istiyor."
+    },
+    "why": {
+      "20": "Mevkisinde fazlalık.",
+      "21": "Maaşı katkısına göre yüksek.",
+      "22": "Yaşı ilerliyor.",
+      "25": "Dizilişine uymuyor."
+    }
   }
 }

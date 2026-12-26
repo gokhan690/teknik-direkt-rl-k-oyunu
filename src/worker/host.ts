@@ -5,9 +5,9 @@
  */
 
 import {
-  acceptCounter, acknowledgeSeasonEnd, censusPreview, answerPress, talkToPlayer, teamTalk, hireStaff, fireStaff, loadPreset, savePreset, takeJob, advance, autoPickUserLineup, chooseRotation, counterOffer, createGame, dateView, deserializeGame, EngineError,
+  acceptCounter, acknowledgeSeasonEnd, censusPreview, answerPress, talkToPlayer, teamTalk, hireStaff, fireStaff, poachStaff, renewStaff, answerStaffBid, loadPreset, savePreset, takeJob, advance, autoPickUserLineup, chooseRotation, counterOffer, createGame, dateView, deserializeGame, EngineError,
   finishUserMatch, extendByOption, makeOffer, DEFAULT_PACK, packStats, markInboxRead, previewClubs, previewWorld, proposeContract, medicalDecision, releaseOwnPlayer, renewContract,
-  cancelScouting, chooseSponsor, demoteUserToReserve, promoteUserReserve, releaseUserReserve, promoteUserYouth, releaseUserYouth, repayLoan, setPlayerFocus, setPlayerHabit, setPlayerRetrain, setTraining, startScouting, respondOffer, reviseOffer, runQuery, saveTexts, setForLoan, setKeep, setListed, setTicketPrice, shiftBudget, startUserProject, takeLoan, setEuroList, setLeagueList, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
+  cancelScouting, chooseSponsor, demoteUserToReserve, promoteUserReserve, releaseUserReserve, promoteUserYouth, releaseUserYouth, repayLoan, restructureDebt, setPlayerFocus, setPlayerHabit, setPlayerRetrain, setTraining, startScouting, respondOffer, reviseOffer, runQuery, saveTexts, setForLoan, setKeep, setListed, setTicketPrice, shiftBudget, startUserProject, takeLoan, setEuroList, setLeagueList, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
   userMatchTactic, userSubstitute, withdrawOffer, parseLocalLayer, START_YEAR, NameBook, NamePackError, validateNamePack, namePackForStorage, DEFAULT_PACK_ID,
   clearUserOneOff, fixUserPlan, setUserLock, setUserMirror, setUserPlan, setUserVariant, undoUserTactic, userMatchCover, setUserSecond, setUserWatch, swapUserSecond, userMatchSecond, setProgram, setProgramDay, setProgramPreset, recallLoan, userMatchPlan, userMatchShape, type GameState, type NamePack, type NamePackCounts, type SaveTexts,
 } from '../engine';
@@ -502,9 +502,15 @@ export class EngineHost {
       case 'teamTalk':
         return this.mutate((g) => teamTalk(g, request.args.tone));
       case 'hireStaff':
-        return this.mutate((g) => hireStaff(g, request.args.staffId)) ?? null;
+        return this.mutate((g) => hireStaff(g, request.args.staffId, request.args.years)) ?? null;
+      case 'poachStaff':
+        return this.mutate((g) => poachStaff(g, request.args.staffId, request.args.years)) ?? null;
       case 'fireStaff':
         return this.mutate((g) => fireStaff(g, request.args.staffId)) ?? null;
+      case 'renewStaff':
+        return this.mutate((g) => renewStaff(g, request.args.staffId, request.args.years)) ?? null;
+      case 'answerStaffBid':
+        return this.mutate((g) => answerStaffBid(g, request.args.staffId, request.args.choice)) ?? null;
       case 'takeJob':
         return this.mutate((g) => takeJob(g, request.args.clubId)) ?? null;
       case 'setTactic':
@@ -564,7 +570,9 @@ export class EngineHost {
       case 'takeLoan':
         return this.mutate((g) => takeLoan(g, request.args.amount)) ?? null;
       case 'repayLoan':
-        return this.mutate((g) => repayLoan(g, request.args.amount)) ?? null;
+        return this.mutate((g) => repayLoan(g, request.args.amount, request.args.target)) ?? null;
+      case 'restructureDebt':
+        return this.mutate((g) => restructureDebt(g, request.args.plan)) ?? null;
       case 'shiftBudget':
         return this.mutate((g) => shiftBudget(g, request.args.amount, request.args.back)) ?? null;
       case 'startProject':
@@ -596,7 +604,7 @@ export class EngineHost {
       case 'releaseReserve':
         return this.mutate((g) => releaseUserReserve(g, request.args.playerId)) ?? null;
       case 'startScouting':
-        return this.mutate((g) => startScouting(g, request.args.kind, request.args.target));
+        return this.mutate((g) => startScouting(g, request.args.kind, request.args.target, request.args.filter));
       case 'cancelScouting':
         return this.mutate((g) => cancelScouting(g, request.args.id)) ?? null;
       case 'releasePlayer':

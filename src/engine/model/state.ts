@@ -639,6 +639,16 @@ export interface ClubFinance {
   debt: Money;
   /** Uzun vadeli (yapılandırılmış) borç: kariyer başında paketten gelir, yoksa 0 (bkz. `finance/longDebt.ts`). */
   longDebt: Money;
+  /** Uzun vadeli borcun ödeme planı: 0 olağan, 1 uzun, 2 kısa vade; ve son yapılandırmanın sezonu, yoksa 0 (bkz. `finance/restructure.ts`). */
+  longPlan: number;
+  planSeason: number;
+  /**
+   * Mali ceza (`finance/penalty.ts`): maaş/gelir kuralını üst üste aşan sezon sayısı, transfer yasağının kalan dönem sayısı (bonservisli ve
+   * kiralık alım kapalı) ve bu sezona eksi başlanan puan.
+   */
+  breach: number;
+  ban: number;
+  points: number;
   /** Aylık kapanışlar, eskiden yeniye (en çok 24). */
   months: MonthLine[];
   /** Maaş/gelir kuralını geçen sezon aştı: bu sezon transfer bütçesi kısılır. */
@@ -871,7 +881,7 @@ export interface BoardNote {
 }
 
 /** YZ menajer: taktik tercihleri kulübünün oyununu belirler; başarıya göre işini kaybeder ya da büyük kulübe geçer. */
-/** Personel üyesi. `role`: 0 yardımcı antrenör, 1 antrenör, 2 gözlemci, 3 sağlıkçı. */
+/** Personel üyesi. `role`: 0 yardımcı antrenör, 1 antrenör, 2 gözlemci, 3 sağlıkçı, 4 sportif direktör. */
 export interface Staff {
   id: number;
   first: string;
@@ -879,10 +889,29 @@ export interface Staff {
   nation: NationId;
   birth: Day;
   role: number;
-  /** Nitelik 1..20. */
+  /** Genel nitelik 1..20: göreve özgü üç niteliğin ortalaması. */
   skill: number;
+  /** Göreve özgü üç nitelik 1..20 (sıra ve etki: `staff/staff.ts SKILL`). */
+  attrs: [number, number, number];
   /** Haftalık maaş. */
   wage: Money;
+  /** Sözleşmenin bittiği yıl (30 Haziran); boştaki kişide 0, kullanıcıya dargın olanda dargınlığın bittiği sezon. */
+  until: number;
+  /** Başka kulübün teklifi geri çevrildi: sözleşmesini yenilemez, bitince ayrılır. Boştaki kişide: kullanıcıya dargın, ona dönmez. */
+  leaving: boolean;
+  /** Bugünkü kulübüne katıldığı gün (maaşı artınca aynı oranda öne kayar, bkz. `staffDeals.ts raiseWage`); dünya kurulurken oradaysa ya da boştaysa 0. */
+  since: Day;
+}
+
+/** Başka bir kulübün kullanıcının çalışanı için teklifi (bkz. `staff/staffDeals.ts`). */
+export interface StaffBid {
+  staff: number;
+  club: ClubId;
+  /** Kulübe ödenecek tazminat ve çalışana önerilen haftalık maaş. */
+  fee: Money;
+  wage: Money;
+  /** Yanıt için son gün; geçerse teklif geri çevrilmiş sayılır. */
+  until: Day;
 }
 
 export interface Manager {
@@ -1804,6 +1833,8 @@ export interface GameState {
   talk: TeamTalkState;
   /** Boştaki personel (kulüptekiler `Club.staff` içinde). */
   staffPool: Staff[];
+  /** Kullanıcının çalışanlarına gelen, yanıt bekleyen teklifler. */
+  staffBids: StaffBid[];
   nextStaffId: number;
   intl: IntlState;
   records: RecordEntry[];
@@ -1830,7 +1861,17 @@ export interface WorldSetup {
   prev: { nation: NationId; order: ClubId[]; cup: ClubId }[];
 }
 
-/** Gözlemci görevi: 0 oyuncu, 1 lig, 2 genç yetenekler (21 yaş altı), 3 serbest oyuncular. */
+/** Süzgeçli aramanın ölçütleri; "sınır yok" değerleri: ülke -1, mevki listesi boş, yaş ve değer 0. */
+export interface ScoutFilter {
+  /** Oyuncunun oynadığı ülke. */
+  nation: number;
+  /** Asıl mevkisi (POS indeksleri, küçükten büyüğe). */
+  positions: number[];
+  maxAge: number;
+  maxValue: Money;
+}
+
+/** Gözlemci görevi: 0 oyuncu, 1 lig, 2 genç yetenekler (21 yaş altı), 3 serbest oyuncular, 4 süzgeçli arama. */
 export interface ScoutMission {
   id: number;
   kind: number;
@@ -1840,6 +1881,8 @@ export interface ScoutMission {
   until: Day;
   /** Görev sırasında izlenen oyuncular (en çok 40). */
   found: PlayerId[];
+  /** Süzgeçli aramanın ölçütleri; diğer türlerde null. */
+  filter: ScoutFilter | null;
 }
 
 export interface ScoutReport {
@@ -1849,6 +1892,7 @@ export interface ScoutReport {
   target: number;
   /** Önerilen oyuncular, en iyisi başta. */
   players: PlayerId[];
+  filter: ScoutFilter | null;
 }
 
 export interface ScoutingState {

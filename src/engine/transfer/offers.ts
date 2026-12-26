@@ -343,6 +343,7 @@ export function makeOffer(state: GameState, playerId: number, input: number | Of
   // Kiraladığımız oyuncunun satın alma opsiyonu.
   if (player.clubId === club.id && player.loan) {
     if (kind !== 'transfer' || player.loan.option <= 0) bad('ownPlayer');
+    if (club.fin.ban > 0) bad('transferBan');
     if (player.loan.option > club.fin.transferBudget) bad('budget');
     return pushOffer(state, 'transfer', player, club.id, owner, cashDeal(player.loan.option), 'agreed');
   }

@@ -48,6 +48,12 @@ interface SearchFilters {
 
 const NO_FILTERS: SearchFilters = { scope: 'all', origin: 'all', sort: 'ovr', pos: ANY_POSITION, maxAge: 0, minOvr: 0, affordable: false };
 
+/** Mali cezayla gelen transfer yasağı: neyin kapalı olduğu. */
+function BanNote({ flush = false }: { flush?: boolean }) {
+  const { t } = useTranslation();
+  return <p className={`rounded-xl border border-danger/50 bg-danger/10 px-3 py-2 text-[13px] leading-snug text-danger ${flush ? '' : 'mx-3 mt-2'}`} data-testid="transfer-ban">{t('finance.penalty.ban')}</p>;
+}
+
 /** Oyuncu araması. Metin, süzgeçler, sıralama ve sütun seti kariyer oturumu boyunca durur (`store/kept.ts`). */
 function Search() {
   const { t } = useTranslation();
@@ -134,6 +140,7 @@ function Search() {
           {active > 0 ? t('common.filterCount', { count: active }) : t('common.filter')}
         </Button>
       </div>
+      {money?.banned && <BanNote />}
       <FilterStrip parts={parts} onOpen={() => setOpen(true)} onClear={() => setFilters(NO_FILTERS)} />
       <div className="px-3 pt-2">
         <Segment
@@ -465,6 +472,7 @@ function Offers() {
 
   return (
     <div className="flex flex-col gap-4 p-3">
+      {view.banned && <BanNote flush />}
       <div className="grid grid-cols-3 gap-2 text-center">
         {(
           [

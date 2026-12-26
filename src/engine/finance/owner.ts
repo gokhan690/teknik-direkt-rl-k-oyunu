@@ -177,7 +177,7 @@ export function settleOwner(state: GameState, club: Club, debtLimit: number, rat
     - (l[L.wages] ?? 0) - (l[L.operations] ?? 0) - (l[L.facilities] ?? 0) - (l[L.interest] ?? 0) - (l[L.agent] ?? 0)
     // Uzun vadeli borcun anaparası gelecek yılın planından alınır (faizi yukarıdaki kalemdedir). Defterdeki anapara kalemi
     // toplanmaz: erken ödemeyi ve sahibin yatırdığını da içerir, bunlar gelecek sezon yinelenmez.
-    - longDebtYear(fin.longDebt, e).principal;
+    - longDebtYear(fin.longDebt, e, fin.longPlan).principal;
   let deficitFlag = false;
   if (operating < 0) {
     const projected = fin.balance - owed + due + operating;

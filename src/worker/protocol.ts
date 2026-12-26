@@ -5,7 +5,7 @@
 
 import type {
   AdvanceResult, PressOutcome, TalkOutcome, TeamTalkOutcome, ClubChoice, ContractAnswer, ContractTerms, CounterResult, DateView, DealTerms, EngineErrorCode, Queries, QueryArgs, QueryResult, QueryResults,
-  QueryType, Tactic, DataPack, PackStats, PlanConflict, WorldPreview, CensusView, NamePackCounts, WorldMatch,
+  QueryType, ScoutFilter, Tactic, DataPack, PackStats, PlanConflict, WorldPreview, CensusView, NamePackCounts, WorldMatch,
 } from '../engine';
 
 export type SlotKind = 'auto' | 'manual';
@@ -174,8 +174,14 @@ export interface Commands {
   answerPress: { args: { tones: number[] }; result: PressOutcome };
   talkToPlayer: { args: { playerId: number; topic: number }; result: TalkOutcome };
   teamTalk: { args: { tone: number }; result: TeamTalkOutcome };
-  hireStaff: { args: { staffId: number }; result: null };
+  /** Boştaki kişiyi `years` (1..3) sezonluğuna işe alır; `poachStaff` başka kulübün çalışanını tazminatıyla alır. */
+  hireStaff: { args: { staffId: number; years: number }; result: null };
+  poachStaff: { args: { staffId: number; years: number }; result: null };
   fireStaff: { args: { staffId: number }; result: null };
+  /** Çalışanın sözleşmesini bu sezondan başlayarak `years` sezona uzatır. */
+  renewStaff: { args: { staffId: number; years: number }; result: null };
+  /** Çalışana gelen teklifi yanıtlar: 0 bırak, 1 aynı maaşı verip tut, 2 geri çevir. */
+  answerStaffBid: { args: { staffId: number; choice: number }; result: null };
 
   // Transfer ve sözleşme
   makeOffer: { args: { playerId: number; kind?: 'transfer' | 'loan' | 'pre'; terms?: Partial<DealTerms> }; result: null };
@@ -195,7 +201,9 @@ export interface Commands {
   setTicketPrice: { args: { level: number }; result: null };
   chooseSponsor: { args: { index: number }; result: null };
   takeLoan: { args: { amount: number }; result: null };
-  repayLoan: { args: { amount: number }; result: null };
+  repayLoan: { args: { amount: number; target?: number }; result: null };
+  /** Uzun vadeli borcun ödeme planı: 0 olağan, 1 uzun, 2 kısa vade. */
+  restructureDebt: { args: { plan: number }; result: null };
   /** Transfer bütçesi tutarını maaş bütçesine (`back` ise geri) kaydırır; haftalık karşılığı 52'ye bölünür. */
   shiftBudget: { args: { amount: number; back: boolean }; result: null };
   startProject: { args: { kind: number }; result: null };
@@ -217,8 +225,8 @@ export interface Commands {
   /** Kadrodaki oyuncuyu rezerve indirir (kimliği korunur). */
   demoteToReserve: { args: { playerId: number }; result: null };
   releaseReserve: { args: { playerId: number }; result: null };
-  /** Gözlemci görevi başlatır (tür 0 oyuncu, 1 lig, 2 gençler, 3 serbestler); görev kimliğini döndürür. */
-  startScouting: { args: { kind: number; target: number }; result: number };
+  /** Gözlemci görevi başlatır (tür 0 oyuncu, 1 lig, 2 gençler, 3 serbestler, 4 süzgeçli arama); görev kimliğini döndürür. */
+  startScouting: { args: { kind: number; target: number; filter?: ScoutFilter }; result: number };
   cancelScouting: { args: { id: number }; result: null };
   releasePlayer: { args: { playerId: number }; result: null };
   renewContract: { args: { playerId: number; terms: ContractTerms }; result: ContractAnswer };

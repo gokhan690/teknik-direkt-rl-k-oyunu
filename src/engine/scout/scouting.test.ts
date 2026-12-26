@@ -2,12 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../balance';
 import { ageOn } from '../core/gameDate';
 import type { EngineError } from '../model/errors';
+import type { GameState, ScoutFilter } from '../model/state';
 import { stateProblems } from '../model/integrity';
 import { runQuery } from '../sim/queries';
 import { newGame, play } from '../testkit';
 import { shownAttrs } from '../views/common';
 import { fogWidth, rawExtra } from '../views/fog';
-import { cancelScouting, SCOUT, scoutCount, scoutWeek, startScouting } from './scouting';
+import { bestPosition } from '../player/rating';
+import { deserializeGame, serializeGame } from '../save/save';
+import { ROLE } from '../staff/staff';
+import { newWorldGame } from '../testkit';
+import { cancelScouting, SCOUT, scoutCount, scoutDays, scoutWeek, startScouting } from './scouting';
 
 const S = BALANCE.scouting;
 
@@ -130,6 +135,102 @@ describe('scouting', () => {
     cancelScouting(g, id);
     expect(g.scouting.missions).toHaveLength(0);
   });
+
+  const ANY: ScoutFilter = { nation: -1, positions: [], maxAge: 0, maxValue: 0 };
+  const setScouts = (g: GameState, attrs: [number, number, number]) => {
+    for (const s of g.clubs[g.user.clubId]!.staff) if (s.role === ROLE.scout) s.attrs = [...attrs];
+  };
+  const run = (g: GameState) => {
+    while (g.scouting.missions.length > 0) {
+      g.today += 7;
+      scoutWeek(g);
+    }
+    return g.scouting.reports[0]!;
+  };
+
+  it('süzgeçli arama: rapordaki herkes ülke, mevki, yaş ve değer ölçütlerine uyar; ölçütler görevde, raporda ve kayıtta durur', () => {
+    const g = newWorldGame('suzgec', 0, [0, 1, 2]);
+    const away = g.clubs.find((c) => c.nation !== g.clubs[g.user.clubId]!.nation)!.nation;
+    const filter: ScoutFilter = { nation: away, positions: [4, 1, 4], maxAge: 26, maxValue: 8_000_000 };
+    startScouting(g, SCOUT.filter, 99, filter);
+    const clean = { ...filter, positions: [1, 4] };
+    expect(g.scouting.missions[0]).toMatchObject({ kind: SCOUT.filter, target: -1, filter: clean });
+    expect(stateProblems(g)).toEqual([]);
+    expect(deserializeGame(serializeGame(g)).scouting).toEqual(g.scouting);
+    const report = run(g);
+    expect(report.filter).toEqual(clean);
+    expect(report.players.length).toBeGreaterThan(0);
+    for (const id of report.players) {
+      const p = g.players.find((x) => x.id === id)!;
+      expect(g.clubs[p.clubId!]!.nation).toBe(away);
+      expect([1, 4]).toContain(bestPosition(p.attrs, p.pos));
+      expect(ageOn(p.birth, g.today)).toBeLessThanOrEqual(27);
+      expect(p.value).toBeLessThanOrEqual(8_000_000 * 1.5);
+      expect(p.known).toBeGreaterThan(S.knownNation);
+    }
+    const view = runQuery(g, 'scouting');
+    expect(view.reports[0]!.filter).toEqual({ nation: g.nations[away]!.name, positions: [1, 4], maxAge: 26, maxValue: 8_000_000 });
+    expect(view.nations[0]!.id).toBe(g.clubs[g.user.clubId]!.nation);
+  });
+
+  it('süzgeçli arama: görev sürerken ölçütten çıkan oyuncu rapora girmez', () => {
+    const start = () => {
+      const g = newWorldGame('suzgec', 0, [0, 1, 2]);
+      const away = g.clubs.find((c) => c.nation !== g.clubs[g.user.clubId]!.nation)!.nation;
+      startScouting(g, SCOUT.filter, 99, { nation: away, positions: [1, 4], maxAge: 26, maxValue: 0 });
+      return g;
+    };
+    const first = run(start()).players;
+    expect(first.length).toBeGreaterThan(1);
+    const g = start();
+    // Aynı dünya: raporun birincisi görev bitmeden 26 yaşını geçer.
+    g.players.find((p) => p.id === first[0])!.birth -= 15 * 365;
+    const found = run(g).players;
+    expect(found).not.toContain(first[0]);
+    expect(found).toContain(first[1]);
+  });
+
+  it('süzgeç: ölçütsüz ya da geçersiz arama reddedilir; aynı arama iki kez başlamaz, farklısı başlar', () => {
+    const g = newGame();
+    const go = (f?: Partial<ScoutFilter>) => reason(() => startScouting(g, SCOUT.filter, -1, f && { ...ANY, ...f }));
+    expect(go()).toBe('scoutFilter');
+    expect(go({})).toBe('scoutFilter');
+    expect(go({ positions: [99] })).toBe('scoutFilter');
+    expect(go({ nation: 9999 })).toBe('scoutFilter');
+    expect(go({ maxAge: -3 })).toBe('scoutFilter');
+    expect(go({ maxAge: 21 })).toBe(null);
+    expect(go({ maxAge: 21 })).toBe('scoutDuplicate');
+    expect(go({ maxAge: 24 })).toBe(scoutCount(g) >= 2 ? null : 'scoutsBusy');
+  });
+
+  it('gözlemcinin nitelikleri: çevre süreyi kısaltıp ulaşılan oyuncuyu artırır, güç okuma bulunanın kalitesini yükseltir', () => {
+    const base = newWorldGame('gozlemci', 0, [0, 1, 2]);
+    const home = base.clubs[base.user.clubId]!.nation;
+    setScouts(base, [10, 10, 10]);
+    expect(scoutDays(base, SCOUT.filter, home)).toBe(S.days[SCOUT.filter]);
+    expect(scoutDays(base, SCOUT.filter)).toBeGreaterThan(scoutDays(base, SCOUT.filter, home));
+    setScouts(base, [10, 10, 20]);
+    const quick = scoutDays(base, SCOUT.filter);
+    setScouts(base, [10, 10, 2]);
+    expect(quick).toBeLessThan(scoutDays(base, SCOUT.filter));
+
+    const quality = (attrs: [number, number, number]) => {
+      let ca = 0;
+      let n = 0;
+      for (let i = 0; i < 12; i++) {
+        const g = newWorldGame(`kalite${i}`, 0, [0, 1, 2]);
+        setScouts(g, attrs);
+        startScouting(g, SCOUT.filter, -1, { ...ANY, maxAge: 24 });
+        g.today += 7;
+        scoutWeek(g);
+        for (const id of g.scouting.missions[0]!.found) { ca += g.players.find((p) => p.id === id)!.ca; n++; }
+      }
+      return { ca: ca / n, n };
+    };
+    const [weak, strong] = [quality([2, 10, 10]), quality([19, 10, 10])];
+    expect(strong.ca).toBeGreaterThan(weak.ca);
+    expect(quality([10, 10, 19]).n).toBeGreaterThan(quality([10, 10, 3]).n);
+  }, 60000);
 
   it('kullanıcının maçında oynayan rakipler daha iyi tanınır', () => {
     const g = newGame();

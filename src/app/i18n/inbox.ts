@@ -111,7 +111,7 @@ export function inboxTarget(item: Pick<InboxItemView, 'ref'> & { key?: string })
     case 'scout':
       return '/game/transfers?tab=scout';
     case 'staff':
-      return '/game/staff';
+      return ref.id === 1 ? '/game/director' : '/game/staff';
     case 'intl':
       return '/game/competition?tab=intl';
     case 'board':

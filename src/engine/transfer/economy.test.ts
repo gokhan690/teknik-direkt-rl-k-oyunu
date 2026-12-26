@@ -277,11 +277,17 @@ describe('hafif kıta kulübünün bedelli dış takviyesi (V4.1)', () => {
     expect(lightShiftCa(moved, moved.clubs[0]!)).toBe(0);
   });
 
-  it('ödeyemeyen kulüp almaz: oyuncu dünyaya girmez, kimlik tüketilmez', () => {
+  it('ödeyemeyen ya da transfer yasağındaki kulüp almaz: oyuncu dünyaya girmez, kimlik tüketilmez', () => {
     const { g, club } = lightWorld();
     club.fin.transferBudget = 0;
     const ids = g.nextPlayerId;
     const players = g.players.length;
+    expect(lightImport(g, club)).toBe(0);
+    club.fin.transferBudget = 50_000_000;
+    club.fin.balance = 60_000_000;
+    club.fin.wageBudget = 10_000_000;
+    club.trade = [100_000_000, 0];
+    club.fin.ban = 1;
     expect(lightImport(g, club)).toBe(0);
     expect(g.nextPlayerId).toBe(ids);
     expect(g.players.length).toBe(players);

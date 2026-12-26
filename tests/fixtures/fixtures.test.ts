@@ -121,7 +121,11 @@ function buildSample(): GameState {
   startScouting(game, 0, others[4]!.id);
   const mission = startScouting(game, 1, 0);
   game.scouting.missions.find((m) => m.id === mission)!.found.push(others[5]!.id);
-  game.scouting.reports.push({ id: game.scouting.nextId++, day: game.today, kind: 3, target: -1, players: [others[6]!.id] });
+  game.scouting.reports.push({ id: game.scouting.nextId++, day: game.today, kind: 3, target: -1, players: [others[6]!.id], filter: null });
+  // Şema v24: süzgeçli gözlem görevi ve raporu.
+  const wanted = { nation: -1, positions: [1, 4], maxAge: 23, maxValue: 5_000_000 };
+  game.scouting.missions.push({ id: game.scouting.nextId++, kind: 4, target: -1, start: game.today, until: game.today + 20, found: [], filter: wanted });
+  game.scouting.reports.push({ id: game.scouting.nextId++, day: game.today, kind: 4, target: -1, players: [others[6]!.id], filter: { ...wanted } });
   // Şema v9: boş bir koltuk (iş ilanı) ve kullanıcıya açık bir kapı.
   const seat = game.clubs[2]!;
   const boss = game.managers.find((m) => m.id === seat.manager);
@@ -216,6 +220,12 @@ function buildSample(): GameState {
     season: game.season, before: 900_000, cap: 823_457, floor: 10, take: 0, kept: 0, repaid: 76_543, give: 0, loan: 0, sales: 0, purchases: 0,
     euro: 0, wageRatio: 50, reasons: [12], owed: 0, due: 0,
   };
+  // Şema v24: yapılandırılmış borç, mali ceza, ayrılacağını söylemiş personel ve personele gelen teklif.
+  owing.longPlan = 1;
+  owing.planSeason = game.season;
+  owing.breach = 1;
+  club.staff[0]!.leaving = true;
+  game.staffBids.push({ staff: club.staff[1]!.id, club: 2, fee: 12_000, wage: club.staff[1]!.wage + 100, until: game.today + 10 });
   return game;
 }
 

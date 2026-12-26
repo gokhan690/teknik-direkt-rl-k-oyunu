@@ -165,9 +165,10 @@ function buildFocusedWeights(weights: readonly number[], plan: TrainingPlan): re
 
 /**
  * Mevki öğrenme: oyuncu hedef mevkide haftada en çok bir basamak yatkınlık kazanır. Genç, çok yönlü oyuncu ve
- * aynı hattaki mevki daha hızlı öğrenilir. Doğal düzeye (18) ulaşınca çalışma biter ve true döner.
+ * aynı hattaki mevki daha hızlı öğrenilir. Doğal düzeye (18) ulaşınca çalışma biter ve true döner. `rate`: yardımcının taktik
+ * bilgisinin çarpanı (`staff/staff.ts retrainFactor`).
  */
-export function retrainPlayer(rng: Rng, p: Player, today: Day): boolean {
+export function retrainPlayer(rng: Rng, p: Player, today: Day, rate = 1): boolean {
   const target = p.retrain;
   if (target < 0) return false;
   if (p.pos[target]! >= POS_NATURAL) {
@@ -178,7 +179,7 @@ export function retrainPlayer(rng: Rng, p: Player, today: Day): boolean {
   const byAge = T.retrainAge[age <= 23 ? 0 : age <= 28 ? 1 : 2]!;
   const sameLine = POS_LINE[bestPosition(p.attrs, p.pos)] === POS_LINE[target] ? T.retrainSameLine : 1;
   const versatility = 0.7 + (0.6 * p.hidden[H.versatility]!) / 20;
-  if (rng.float() >= T.retrainChance * byAge * sameLine * versatility) return false;
+  if (rng.float() >= T.retrainChance * byAge * sameLine * versatility * rate) return false;
   p.pos[target]!++;
   dataEpoch.n++;
   if (p.pos[target]! < POS_NATURAL) return false;

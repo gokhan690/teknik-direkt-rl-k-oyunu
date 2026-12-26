@@ -267,7 +267,7 @@ describe('hafif kıta kulübünün yurt içi takviyesi', () => {
     const grow = (coachSkill: number, focus: number): number => {
       const g = newGame('u19-antrenor', 0);
       const club = g.clubs[1]!;
-      for (const s of club.staff) if (s.role === ROLE.coach) s.skill = coachSkill;
+      for (const s of club.staff) if (s.role === ROLE.coach) { s.skill = coachSkill; s.attrs = [coachSkill, coachSkill, coachSkill]; }
       club.regime.focus = 0;
       for (const p of club.u19) { p.focus = focus; p.pa = Math.min(200, p.ca + 60); }
       const before = club.u19.reduce((s, p) => s + p.ca, 0);

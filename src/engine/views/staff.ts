@@ -3,11 +3,11 @@
 import { BALANCE } from '../balance';
 import { compareRows } from '../comp/table';
 import { ageOn, fromYmd } from '../core/gameDate';
-import type { GameState, Player } from '../model/state';
+import type { GameState, Player, ScoutFilter } from '../model/state';
 import { bestPosition, naturalPositions, otherPositions, ratingAt } from '../player/rating';
 import { learnableHabits, retrainable } from '../player/training';
 import { DAY_JOB, jobsFrom, matchesBetween, nightFactor, PROGRAM, programOf, weekEffect } from '../player/weekPlan';
-import { scoutCount } from '../scout/scouting';
+import { SCOUT, scoutCount, scoutDays } from '../scout/scouting';
 import { hasSquadPlace } from '../transfer/market';
 import { estimatePa } from '../transfer/insight';
 import { findPlayer, squadOf } from '../world/lookup';
@@ -182,11 +182,37 @@ export interface ScoutingView {
     /** Hedefin adı (oyuncu ya da lig; diğer türlerde boş) ve ligse ülkesi (aynı adlı ligler ayrılsın; değilse boş). */
     name: string; nation: string;
     until: DateView; daysLeft: number; found: number;
+    /** Süzgeçli aramanın ölçütleri (diğer türlerde null). */
+    filter: ScoutFilterView | null;
   }[];
-  reports: { id: number; kind: number; name: string; nation: string; date: DateView; players: PlayerRow[] }[];
+  reports: { id: number; kind: number; name: string; nation: string; date: DateView; players: PlayerRow[]; filter: ScoutFilterView | null }[];
   comps: { id: number; name: string; nation: string }[];
   /** Görev türü başına süre (gün). */
   days: number[];
+  /** Süzgeçli aramada seçilebilen ülkeler (oynanan kulübü olanlar; kullanıcının ülkesi başta) ve o ülkedeki arama süresi. */
+  nations: { id: number; name: string; days: number }[];
+  /** Ülke seçilmeden aramanın süresi. */
+  anyDays: number;
+  /** Kulübün transfer bütçesi ("bütçem kadar" ölçütü). */
+  budget: number;
+}
+
+export interface ScoutFilterView {
+  /** Ülkenin adı; bütün ülkelerse boş. */
+  nation: string;
+  positions: number[];
+  maxAge: number;
+  maxValue: number;
+}
+
+function filterView(state: GameState, f: ScoutFilter | null): ScoutFilterView | null {
+  return f && { nation: f.nation < 0 ? '' : (state.nations[f.nation]?.name ?? ''), positions: [...f.positions], maxAge: f.maxAge, maxValue: f.maxValue };
+}
+
+function scoutNations(state: GameState): ScoutingView['nations'] {
+  const home = state.clubs[state.user.clubId]!.nation;
+  const ids = [...new Set(state.clubs.map((c) => c.nation))].sort((a, b) => Number(b === home) - Number(a === home) || a - b);
+  return ids.map((id) => ({ id, name: state.nations[id]?.name ?? '', days: scoutDays(state, SCOUT.filter, id) }));
 }
 
 function targetName(state: GameState, kind: number, target: number): string {
@@ -210,13 +236,17 @@ export function scoutingView(state: GameState): ScoutingView {
     busy: sc.missions.length,
     missions: sc.missions.map((m) => ({
       id: m.id, kind: m.kind, target: m.target, name: targetName(state, m.kind, m.target), nation: targetNation(state, m.kind, m.target),
-      until: dateView(m.until), daysLeft: Math.max(0, m.until - state.today), found: m.found.length,
+      until: dateView(m.until), daysLeft: Math.max(0, m.until - state.today), found: m.found.length, filter: filterView(state, m.filter),
     })),
     reports: sc.reports.map((r) => ({
       id: r.id, kind: r.kind, name: targetName(state, r.kind, r.target), nation: targetNation(state, r.kind, r.target), date: dateView(r.day),
       players: r.players.map((id) => findPlayer(state, id)).filter((p): p is Player => p !== undefined).map((p) => playerRow(state, p)),
+      filter: filterView(state, r.filter),
     })),
     comps: state.comps.map((c) => ({ id: c.id, name: c.name, nation: state.nations[c.nation]?.name ?? '' })),
     days: [...BALANCE.scouting.days],
+    nations: scoutNations(state),
+    anyDays: scoutDays(state, SCOUT.filter),
+    budget: Math.max(0, state.clubs[state.user.clubId]!.fin.transferBudget),
   };
 }

@@ -257,12 +257,12 @@ function lightSpare(state: GameState, club: Club, below: number): Player | null 
  * Hafif kıta kulübünün dünya dışı pazardan (ligi oynanmayan yurt içi pazarı) bonservisli alımı. Ligi oynanmadığı için
  * yurt içi pazarı dünyada yoktur; kulüp önce dünya içinden alır (`ai.ts aiBuy`), yaz döneminin son günlerinde hâlâ
  * eksikse buradan tamamlar. Bedel oyuncunun değeri × `lightFee`, kulübün bütçesinden dünya dışına ödenir; maaş maaş
- * bütçesine sığmalıdır. Ödeyemeyen kulüp almaz (kadro güvencesi altyapıdan genç çıkarır). Kendi RNG akışı vardır.
+ * bütçesine sığmalıdır. Ödeyemeyen ya da transfer yasağındaki kulüp almaz (kadro güvencesi altyapıdan genç çıkarır). Kendi RNG akışı vardır.
  * Alınan oyuncu sayısını döndürür.
  */
 export function lightImport(state: GameState, club: Club): number {
   const need = lightNeed(state, club);
-  if (need <= 0) return 0;
+  if (need <= 0 || club.fin.ban > 0) return 0;
   const rng = deriveRng(state.meta.seed, 'hafif-takviye', `${state.season}-${club.id}-${state.today}`);
   const nation = packNation(state, club.nation);
   const squadLevel = clubLevel(state, club);

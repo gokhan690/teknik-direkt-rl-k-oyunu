@@ -14,6 +14,8 @@ import { packNation as packNation_i } from '../world/pack';
 import { aiInvest as aiInvest_i, upkeep as upkeep_i } from './facilities';
 import { annualIncome as annualIncome_i } from './income';
 import { longDebtDue as longDebtDue_i, longDebtLoad as longDebtLoad_i } from './longDebt';
+import { settlePenalty as settlePenalty_i } from './penalty';
+import { aiRestructure as aiRestructure_i } from './restructure';
 import { relegatedNow as relegatedNow_i, settleOwner as settleOwner_i } from './owner';
 import { agentFee as agentFee_i } from '../transfer/contract';
 import { installmentTotals as installmentTotals_i } from '../transfer/deal';
@@ -35,6 +37,8 @@ const annualIncome = annualIncome_i;
 const settleOwner = settleOwner_i;
 const longDebtDue = longDebtDue_i;
 const longDebtLoad = longDebtLoad_i;
+const settlePenalty = settlePenalty_i;
+const aiRestructure = aiRestructure_i;
 const relegatedNow = relegatedNow_i;
 const agentFee = agentFee_i;
 const installmentTotals = installmentTotals_i;
@@ -97,15 +101,31 @@ export function agentBill(state: GameState, club: Club): number {
  */
 export function debtLimit(state: GameState, club: Club): number {
   const e = expectedIncome(state, club);
-  return roundMoney((e - longDebtLoad(club.fin.longDebt, e)) * F.debtLimit);
+  return roundMoney((e - longDebtLoad(club.fin.longDebt, e, club.fin.longPlan)) * F.debtLimit);
 }
 
 /** Kredinin bu ayki faizi ve zorunlu anapara ödemesi. */
 export function debtPayment(state: GameState, club: Club): { interest: number; principal: number } {
-  const debt = club.fin.debt;
+  return loanDue(club.fin.debt, club.fin.debt > 0 ? debtLimit(state, club) : 0);
+}
+
+/** `limit` sınırlı kulüpte `debt` tutarındaki kredinin bir aylık ödemesi. */
+function loanDue(debt: number, limit: number): { interest: number; principal: number } {
   if (debt <= 0) return { interest: 0, principal: 0 };
-  const floor = debtLimit(state, club) * F.debtRepay * 0.25;
+  const floor = limit * F.debtRepay * 0.25;
   return { interest: Math.round((debt * F.debtRate) / 12), principal: Math.min(debt, Math.round(Math.max(debt * F.debtRepay, floor))) };
+}
+
+/** Kredinin önümüzdeki on iki aydaki ödemesi (faiz + anapara). */
+export function loanYear(debt: number, limit: number): number {
+  let left = debt;
+  let sum = 0;
+  for (let month = 0; month < 12 && left > 0; month++) {
+    const due = loanDue(left, limit);
+    sum += due.interest + due.principal;
+    left -= due.principal;
+  }
+  return sum;
 }
 
 /** Ayı kapatır: son kapanıştan bu yana gelir ve gider, ay sonu kasası. Aynı gün ikinci kez çağrılırsa yazmaz. */
@@ -128,18 +148,11 @@ export function closeMonth(state: GameState, club: Club): void {
 export function monthlyFinance(state: GameState): void {
   for (const club of state.clubs) closeMonth(state, club);
   for (const comp of state.comps) {
-    let pool = 0;
-    let total = 0;
-    for (const id of comp.clubs) {
-      const e = expectedIncome(state, state.clubs[id]!);
-      pool += e * F.tvShare;
-      total += e;
-    }
+    const tvYear = tvShares(state, comp);
     for (const id of comp.clubs) {
       const club = state.clubs[id]!;
       const e = expectedIncome(state, club);
-      const tv = pool * (F.tvEqual / comp.clubs.length + ((1 - F.tvEqual) * e) / total);
-      earn(club, L.tv, Math.round(tv / 12));
+      earn(club, L.tv, Math.round(tvYear(e) / 12));
       earn(club, L.sponsor, Math.round(club.fin.sponsor.amount / 12));
       spend(club, L.operations, Math.round((e * F.operationsShare) / 12));
       spend(club, L.facilities, Math.round(upkeep(club, e) / 12));
@@ -151,7 +164,7 @@ export function monthlyFinance(state: GameState): void {
       if (due.principal > 0) spend(club, L.principal, due.principal);
       club.fin.debt -= due.principal;
       if (club.fin.longDebt > 0) {
-        const long = longDebtDue(club.fin.longDebt, e);
+        const long = longDebtDue(club.fin.longDebt, e, club.fin.longPlan);
         if (long.interest > 0) spend(club, L.interest, long.interest);
         if (long.principal > 0) spend(club, L.principal, long.principal);
         club.fin.longDebt += long.added - long.principal;
@@ -161,15 +174,52 @@ export function monthlyFinance(state: GameState): void {
   }
 }
 
+/** Ligin yayın havuzundan, beklenen geliri `e` olan kulübün yıllık payı. */
+function tvShares(state: GameState, comp: Competition): (e: number) => number {
+  let pool = 0;
+  let total = 0;
+  for (const id of comp.clubs) {
+    const e = expectedIncome(state, state.clubs[id]!);
+    pool += e * F.tvShare;
+    total += e;
+  }
+  return (e) => pool * (F.tvEqual / comp.clubs.length + ((1 - F.tvEqual) * e) / total);
+}
+
+/** Kulübün aylık yayın geliri. */
+export function tvMonth(state: GameState, club: Club): number {
+  return tvShares(state, state.comps[club.comp]!)(expectedIncome(state, club)) / 12;
+}
+
 /** Sezon sonu sıralama ödülleri: havuz, şampiyondan sonuncuya doğrusal azalan paylarla dağıtılır. */
 export function payPrizes(state: GameState, comp: Competition): void {
+  const share = prizeShares(state, comp);
+  comp.table.forEach((row, i) => earn(state.clubs[row.club]!, L.prize, share(i)));
+}
+
+/** Ligin sıraya göre ödülü (0 tabanlı sıra). */
+function prizeShares(state: GameState, comp: Competition): (index: number) => number {
   const n = comp.table.length;
   let pool = 0;
   for (const id of comp.clubs) pool += expectedIncome(state, state.clubs[id]!) * F.prizeShare;
   let weightSum = 0;
   const weight = (i: number) => (n <= 1 ? 1 : F.prizeTopRatio - ((F.prizeTopRatio - 1) * i) / (n - 1));
   for (let i = 0; i < n; i++) weightSum += weight(i);
-  comp.table.forEach((row, i) => earn(state.clubs[row.club]!, L.prize, Math.round((pool * weight(i)) / weightSum)));
+  return (i) => Math.round((pool * weight(i)) / weightSum);
+}
+
+/** Kulübün bugünkü sırasında bitirirse alacağı lig ödülü; ligde hiç maç oynanmadıysa sıra itibara göre alınır. */
+export function prizeShareOf(state: GameState, club: Club): number {
+  const comp = state.comps[club.comp]!;
+  let index = comp.table.findIndex((r) => r.club === club.id);
+  if (index >= 0 && comp.table.every((r) => r.p === 0)) {
+    index = 0;
+    for (const id of comp.clubs) {
+      const rival = state.clubs[id]!;
+      if (rival.rep > club.rep || (rival.rep === club.rep && id < club.id)) index++;
+    }
+  }
+  return index < 0 ? 0 : prizeShares(state, comp)(index);
 }
 
 /**
@@ -221,6 +271,9 @@ export function rolloverFinance(state: GameState): RolloverNotes {
     // Sahibin müdahalesi ve mali durum (bkz. owner.ts): satış kazancı korunur, açık sahibin tutumuna göre kapanır.
     settleOwner(state, club, debtLimit(state, club), ratio);
     club.fin.warned = ratio > F.wageRule;
+    settlePenalty(club, ratio);
+    // Yapılandırma bütçelerden önce: yeni sezonun planı yeni ödemeye göre kurulur.
+    if (!user) aiRestructure(state, club);
     if (user && club.fin.warned) notes.wageRule = Math.round(ratio * 100);
     closeMonth(state, club);
     const fullSeason = state.today - club.fin.ledgerFrom >= F.planMinDays;
@@ -301,7 +354,7 @@ export function setBudgets(state: GameState, club: Club, fullSeason = false): vo
   // Uzun vadeli borcun önümüzdeki yılki ödemesi (faiz + anapara) sabit giderdir: transfer bütçesinde hem kasadan (taksitler
   // gibi ayrılmış para) hem gelir payından, maaş bütçesinde işletme ve bakım gideriyle birlikte gelirden düşer. Borçsuz
   // kulüpte 0'dır.
-  const load = longDebtLoad(fin.longDebt, e);
+  const load = longDebtLoad(fin.longDebt, e, fin.longPlan);
   const cash = fin.balance - owed - load;
   // Taksitin alındığı sezon bütçesinden düşülmeyen payı (bkz. transfer/deal.ts budgetCost) gelecek bütçelerden düşer.
   const cap = plan * F.transferBudgetIncome - load + fin.reinvest * F.reinvestShare - owed * (1 - BALANCE.transfer.laterBudgetShare);

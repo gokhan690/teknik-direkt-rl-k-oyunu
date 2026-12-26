@@ -147,6 +147,10 @@ describe('kayıtlı transfer: son gün as stopere gelen teklif', () => {
 
   it('stoper arayan kulüp değerinin üstünde teklif yapar; teklif ekranı yerine kimin oynayacağını söyler', () => {
     const { g, cb, buyer } = scene();
+    // Transfer yasağındaki kulüp ödeyemeyeceği teklifi hiç yapmaz.
+    buyer.fin.ban = 1;
+    expect(aiDeadlineBid(g, deriveRng('songun', 'teklif'), buyer)).toBe(false);
+    buyer.fin.ban = 0;
     expect(aiDeadlineBid(g, deriveRng('songun', 'teklif'), buyer)).toBe(true);
     const offer = g.transfers.offers[g.transfers.offers.length - 1]!;
     expect(offer).toMatchObject({ kind: 'transfer', player: cb.id, from: buyer.id, to: USER, status: 'pending' });

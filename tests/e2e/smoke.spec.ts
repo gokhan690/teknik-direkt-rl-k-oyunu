@@ -893,7 +893,9 @@ test('basın, haberler ve taktik derinliği: oyuncu talimatı, kayıtlı düzen,
   await page.getByTestId('staff-find-1').click();
   await expect(page.getByTestId('staff-candidate').first()).toBeVisible();
   await shot(page, '75-personel-adaylar');
-  await page.getByTestId('staff-hire').first().click();
+  await page.getByTestId('staff-candidate').first().click();
+  await expect(page.getByTestId('staff-hire-sheet')).toBeVisible();
+  await page.getByTestId('staff-hire-1').click();
   await expect(page.getByTestId('staff-row')).toHaveCount(staffCount + 1);
   await page.keyboard.press('Escape');
   await page.getByTestId('staff-role-1').getByTestId('staff-row').first().click();

@@ -2,13 +2,16 @@
 
 import { medicalOf, medicalPasses } from '../transfer/medical';
 import { BALANCE } from '../balance';
-import { debtLimit, debtPayment, expectedIncome, wageBill, wageRatio } from '../finance/finance';
+import { debtLimit, debtPayment, expectedIncome, loanYear, wageBill, wageRatio } from '../finance/finance';
 import { SHIFT_WEEKS, shiftLimits } from '../finance/budgetShift';
-import { longDebtCapped, longDebtDue, longDebtYear } from '../finance/longDebt';
+import { splitRepay } from '../finance/commands';
+import { LONG_PLANS, longDebtCapped, longDebtDue, longDebtLoad, longDebtAhead, LONG_HORIZON, longDebtYear } from '../finance/longDebt';
+import { penaltyStep, ratioForecast } from '../finance/penalty';
+import { planBudget, planFee, userPlanBlock, type PlanBlock } from '../finance/restructure';
 import { seatPrice } from '../finance/tickets';
 import { sellNeeded } from '../finance/owner';
 import { ledgerExpense, ledgerIncome } from '../finance/ledger';
-import type { ContractTerms, DealTerms, GameState, Offer, OwnerNote, Player, Sponsor, Talks, TransferRecord } from '../model/state';
+import type { Club, ContractTerms, DealTerms, GameState, Offer, OwnerNote, Player, Sponsor, Talks, TransferRecord } from '../model/state';
 import { careerGoal } from '../transfer/choice';
 import { installmentTotals } from '../transfer/deal';
 import { resaleRate, sellOnTable, type SellOnRow } from '../transfer/sellOn';
@@ -115,6 +118,8 @@ export interface OffersView {
   /** 0 kapalı, 1 yaz, 2 kış. */
   window: number;
   windowOpen: boolean;
+  /** Mali ceza: bu dönem bonservisli ve kiralık alım kapalı (`finance/penalty.ts`). */
+  banned: boolean;
   transferBudget: number;
   wageBudget: number;
   wageBill: number;
@@ -250,6 +255,7 @@ export function offersView(state: GameState): OffersView {
   return {
     window: state.transfers.window,
     windowOpen: isWindowOpen(state),
+    banned: club.fin.ban > 0,
     transferBudget: club.fin.transferBudget,
     wageBudget: club.fin.wageBudget,
     wageBill: wageBill(state, club),
@@ -341,6 +347,8 @@ export interface FinanceView {
   longRate: number;
   longCap: number;
   longCapped: number;
+  /** Uzun vadeli borcun ödeme planları (0 olağan, 1 uzun, 2 kısa vade); borç yoksa boş. */
+  plans: LongPlanView[];
   overdraftRate: number;
   /**
    * Transfer bütçesini maaşa kaydırma: haftalık maaşın transfer bütçesindeki karşılığı (hafta), bu sezon kaydırılmış haftalık tutar,
@@ -353,6 +361,7 @@ export interface FinanceView {
   wageRatio: number;
   wageRule: number;
   warned: boolean;
+  penalty: PenaltyView;
   /** A6: kulüp sahibinin tutumu (0 temkinli, 1 dengeli, 2 yatırımcı), mali durum (0 sağlam, 1 baskı, 2 kriz). */
   owner: number;
   stress: number;
@@ -367,14 +376,82 @@ export interface FinanceView {
   ownerNote: OwnerNote | null;
 }
 
+/** Uzun vadeli borcun bir ödeme planı ve bugün o plana geçmenin sonucu. */
+export interface LongPlanView {
+  plan: number;
+  current: boolean;
+  /** Yıllık faiz (%), önümüzdeki ayın ve on iki ayın ödemesi. */
+  rate: number;
+  monthly: number;
+  year: number;
+  /** Bugünkü gelirle `horizon` yılda ödenecek toplam, bunun faizi ve o gün kalan borç. */
+  horizon: number;
+  total: number;
+  interest: number;
+  left: number;
+  /** Bankaya peşin ödenecek masraf, bu sezonun transfer bütçesinden düşecek tutar ve geçişin engeli. */
+  fee: number;
+  budget: number;
+  block: PlanBlock | null;
+}
+
+/** Mali ceza durumu (bkz. `finance/penalty.ts`). */
+export interface PenaltyView {
+  /** Üst üste aşılan sezon sayısı, süren transfer yasağı (dönem) ve bu sezona eksi başlanan puan. */
+  breach: number;
+  ban: number;
+  points: number;
+  /** Bu sezon da aşılırsa gelecek basamak (1 uyarı, 2 yasak, 3 yasak ve puan). */
+  next: number;
+  /** Sezon sonu maaş/gelir tahmini (%) ve sınırda bitmek için haftalık maaşın ne kadar inmesi gerektiği (aşım beklenmiyorsa 0). */
+  forecast: number;
+  cut: number;
+}
+
+function planRows(state: GameState, club: Club, expected: number): LongPlanView[] {
+  const debt = club.fin.longDebt;
+  if (debt <= 0) return [];
+  return LONG_PLANS.map((p, plan) => {
+    const due = longDebtDue(debt, expected, plan);
+    const ahead = longDebtAhead(debt, expected, plan);
+    const current = club.fin.longPlan === plan;
+    return {
+      plan, current, rate: Math.round(p.rate * 1000) / 10, monthly: due.interest + due.principal, year: longDebtLoad(debt, expected, plan),
+      horizon: LONG_HORIZON, total: ahead.interest + ahead.principal, interest: ahead.interest, left: ahead.left, fee: current ? 0 : planFee(club), budget: planBudget(state, club, plan), block: current ? null : userPlanBlock(state, club, plan),
+    };
+  });
+}
+
+export interface DebtPreview {
+  /** Ödemenin krediye ve uzun vadeli borca giden kısmı. */
+  loan: number;
+  long: number;
+  /** Önümüzdeki on iki ayın toplam borç ödemesi (kredi + uzun vadeli borç): bugünkü durumda ve bu ödemeden sonra. */
+  before: number;
+  after: number;
+}
+
+/** Erken ödemenin yıllık ödemeye etkisi (`finance/commands.ts repayLoan` ile aynı dağılım). */
+export function debtPreview(state: GameState, amount: number, target: number): DebtPreview {
+  const club = state.clubs[state.user.clubId]!;
+  const { debt, longDebt, longPlan } = club.fin;
+  const { loan, long } = splitRepay(club, Math.max(0, amount), target);
+  const expected = expectedIncome(state, club);
+  const limit = debtLimit(state, club);
+  const year = (a: number, b: number) => loanYear(a, limit) + longDebtLoad(b, expected, longPlan);
+  return { loan, long, before: year(debt, longDebt), after: year(debt - loan, longDebt - long) };
+}
+
 export function financeView(state: GameState): FinanceView {
   const club = state.clubs[state.user.clubId]!;
   const fin = club.fin;
   const installments = installmentTotals(state, club.id);
   const expected = expectedIncome(state, club);
   const due = debtPayment(state, club);
-  const long = longDebtDue(fin.longDebt, expected);
-  const year = longDebtYear(fin.longDebt, expected);
+  const long = longDebtDue(fin.longDebt, expected, fin.longPlan);
+  const year = longDebtYear(fin.longDebt, expected, fin.longPlan);
+  const plan = LONG_PLANS[fin.longPlan]!;
+  const forecast = ratioForecast(state, club);
   const shift = shiftLimits(state, club);
   return {
     balance: fin.balance,
@@ -411,9 +488,10 @@ export function financeView(state: GameState): FinanceView {
     longYearInterest: year.interest,
     longYearPrincipal: year.principal,
     // Faiz yarım puanlı olabilir: bir ondalıkla.
-    longRate: Math.round(F.longDebtRate * 1000) / 10,
-    longCap: Math.round(F.longDebtCap * 1000) / 10,
-    longCapped: longDebtCapped(fin.longDebt, expected),
+    longRate: Math.round(plan.rate * 1000) / 10,
+    longCap: Math.round(plan.cap * 1000) / 10,
+    longCapped: longDebtCapped(fin.longDebt, expected, fin.longPlan),
+    plans: planRows(state, club, expected),
     overdraftRate: Math.round(F.overdraftRate * 100),
     shift: {
       weeks: SHIFT_WEEKS, moved: fin.wageShift, covered: fin.shiftCovered, toWage: shift.toWage * SHIFT_WEEKS, toTransfer: shift.toTransfer * SHIFT_WEEKS, frozen: shift.frozen,
@@ -423,6 +501,9 @@ export function financeView(state: GameState): FinanceView {
     wageRatio: Math.round(wageRatio(fin.ledger) * 100),
     wageRule: Math.round(F.wageRule * 100),
     warned: fin.warned,
+    penalty: {
+      breach: fin.breach, ban: fin.ban, points: fin.points, next: penaltyStep(fin.breach + 1, 0), forecast: Math.round(forecast.ratio * 100), cut: forecast.cut,
+    },
     owner: fin.owner,
     stress: fin.stress,
     mustSell: fin.mustSell,

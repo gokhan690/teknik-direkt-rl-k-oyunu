@@ -43,6 +43,8 @@ export interface TableRowView {
   gf: number;
   ga: number;
   pts: number;
+  /** Mali cezayla silinen puan (`pts` bunu düşülmüş sayar); yoksa 0. */
+  ded: number;
   form: number[];
   /** Ertelenmiş, asıl günü geçmiş lig maçı sayısı ("eksik maç", V4.1 / D9.4). */
   inHand: number;
@@ -150,7 +152,7 @@ export function tableView(state: GameState, compId?: number): TableView {
     comp: compRef(state, id),
     comps: state.comps.map((c) => compRef(state, c.id)),
     rows: comp.table.map((r) => ({
-      club: clubRef(state.clubs[r.club]!), p: r.p, w: r.w, d: r.d, l: r.l, gf: r.gf, ga: r.ga, pts: r.pts, form: [...r.form],
+      club: clubRef(state.clubs[r.club]!), p: r.p, w: r.w, d: r.d, l: r.l, gf: r.gf, ga: r.ga, pts: r.pts, ded: state.clubs[r.club]!.fin.points, form: [...r.form],
       inHand: matchesInHand(state, r.club, comp.id),
     })),
     promoted: hasUpper ? comp.rules.promoted - (playoff > 0 ? 1 : 0) : 0,

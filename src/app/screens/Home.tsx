@@ -150,7 +150,15 @@ export function Home() {
                 <span className={`line-clamp-2 min-w-0 flex-1 text-[14px] leading-tight ${own ? 'font-semibold' : ''}`}>{row.club.short}</span>
                 <FormDots form={row.form} small />
                 <span className="w-7 shrink-0 text-center text-[13px] text-muted tabular-nums">{row.p}</span>
-                <span className="w-8 shrink-0 text-center text-[14px] font-bold tabular-nums">{row.pts}</span>
+                <span className="w-8 shrink-0 text-center text-[14px] font-bold tabular-nums">
+                  {row.pts}
+                  {row.ded > 0 && (
+                    <sup className="text-[9px] font-normal text-danger">
+                      <span aria-hidden="true">−{row.ded}</span>
+                      <span className="sr-only">{t('competition.deducted', { count: row.ded })}</span>
+                    </sup>
+                  )}
+                </span>
               </div>
             );
           })}

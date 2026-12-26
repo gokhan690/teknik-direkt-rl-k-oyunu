@@ -1054,9 +1054,26 @@ export const BALANCE = {
     longDebtRepay: 0.02,
     longDebtCap: 0.07,
     longDebtFloor: 0.005,
+    /**
+     * Yapılandırma (`finance/restructure.ts`): olağan planın (yukarıdaki dört sayı) yanında uzun ve kısa vade: yıllık faiz, anapara
+     * payı, gelire bağlı üst sınır ve en az anapara. Uzun vadede yıllık ödeme düşer, faiz ve toplam ödeme artar; kısada tersi.
+     * Uzun planda da faiz üst sınırın altında kalır (0,05 / 0,013 = 3,8 yıllık gelir; paketteki en ağır oran 3,4): borç büyümez.
+     */
+    longPlans: [[0.013, 0.008, 0.05, 0.003], [0.008, 0.04, 0.1, 0.01]],
+    /** Yapılandırma masrafı (kalan borcun payı); krizde vade uzatmak için banka kredisinin sınıra oranı en çok; YZ'nin olağan vadeye dönmeden beklediği sezon. */
+    longPlanFee: 0.005,
+    longPlanLoan: 0.5,
+    longPlanBack: 2,
     /** Finansal kural: sezonluk maaş / işletme geliri bu oranı aşarsa gelecek sezonun transfer bütçesi kısılır. */
     wageRule: 0.8,
     wageRulePenalty: 0.5,
+    /**
+     * Mali ceza basamakları (`finance/penalty.ts`): üst üste ikinci aşımda ya da krizde bir dönem transfer yasağı, üçüncüden başlayarak
+     * puan silme. Silinen puan [en az, en çok]; aşımın her `penaltyStep` payı ve üçüncüden sonraki her sezon en az tutar kadar artar.
+     * Ölçüm (222 kulüp, dört tohum, ikişer-dörder sezon): sezonda en çok bir kulüp aşar, üst üste aşan yok; ceza seyrektir.
+     */
+    penaltyPoints: [3, 9],
+    penaltyStep: 0.15,
     /** Aylık kapanış geçmişi (ay). */
     monthsKept: 24,
     /**
@@ -1375,8 +1392,8 @@ export const BALANCE = {
   /** Personel. Görev sırası: yardımcı, antrenör, gözlemci, sağlıkçı. */
   staff: {
     /** Kulüp başına en çok ve dünya kurulurken verilen kişi sayısı. */
-    slots: [1, 3, 3, 2],
-    initial: [1, 2, 2, 1],
+    slots: [1, 3, 3, 2, 1],
+    initial: [1, 2, 2, 1, 0],
     extraScoutRep: 6000,
     /** Kulüp personelinin niteliği: taban + itibar payı, sapma. */
     skillBase: 5,
@@ -1388,13 +1405,66 @@ export const BALANCE = {
     poolSd: 3.6,
     /** Haftalık maaş = taban × nitelik² / 100 × görev katsayısı (adıma yuvarlanır). */
     wageBase: 1500,
-    roleWage: [1.5, 1, 0.8, 0.9],
+    roleWage: [1.5, 1, 0.8, 0.9, 1.6],
     wageStep: 50,
+    /** Üç ayrı niteliğin genel nitelikten en çok sapması (ortalama her zaman genel niteliktir). */
+    attrSpread: 4,
+    /** Sözleşme en çok kaç sezon; işten çıkarma tazminatı: kalan her sezon için hafta (kalan süreyi aşmaz). */
+    yearsMax: 3,
     severanceWeeks: 8,
     retireAge: 66,
-    /** Antrenörlerin gelişime, sağlık ekibinin sakatlık süresine en çok etkisi (±). */
+    /** Antrenörlerin gelişime (hücum, savunma, gençler ayrı) ve sağlık ekibinin sakatlık süresine en çok etkisi (±). */
     coachGrowth: 0.15,
     physioDays: 0.2,
+    /** Sağlık ekibi: antrenman sakatlığı olasılığına ve gece toparlanmasına en çok etkisi (±). */
+    physioPrevent: 0.15,
+    physioFitness: 0.04,
+    /** A takımda bu yaşa kadar gelişimi gençlik antrenörlüğü belirler. */
+    youthAge: 20,
+    /** Gözlemcinin potansiyel okuması: potansiyel tahminindeki sapmaya en çok etkisi (±). */
+    scoutEye: 0.2,
+    /** Yardımcının taktik bilgisi: oyuncunun yeni mevkiyi öğrenme hızına en çok etkisi (±). */
+    assistantRetrain: 0.2,
+    /** Yeni sözleşmede istenen maaş: uzun söz veren kulüpten biraz az, bir sezonluk sözleşmede biraz çok. */
+    yearWage: [1.1, 1, 0.95],
+    /** Kulüpler arası geçiş: tazminat (kalan sözleşme bedelinin payı, en az hafta) ve önerilen maaş çarpanı. */
+    buyoutShare: 0.5,
+    buyoutMinWeeks: 8,
+    /** Kulübüne geleli bu kadar hafta olmayan çalışan kulüp değiştirmez; sezonun bitmesine bu kadar hafta kala imzalanan sözleşme gelecek sezondan sayılır. */
+    settleWeeks: 26,
+    lateWeeks: 10,
+    poachWage: 1.25,
+    /** Kişi, itibarı kendi kulübünün en az bu katı olan kulübe gider; aday listesinde görev başına gösterilen başka kulüp çalışanı. */
+    joinRep: 0.9,
+    poachShown: 10,
+    /** Kullanıcının çalışanına ayda bir teklif: olasılık = nitelik farkı × çarpan (tavanlı); yanıt süresi (gün). */
+    bidChance: 0.03,
+    bidMax: 0.15,
+    bidDays: 14,
+    /** YZ kulübü: biten sözleşmede kulübün düzeyinden bu kadar zayıf/iyi olan ayrılabilir; olasılıkları. */
+    aiGap: 3,
+    aiRelease: 0.6,
+    aiAmbition: 0.5,
+    /** YZ kulübünün sezon başında küçük kulüpten çalışan alma olasılığı ve gereken nitelik farkı. */
+    aiPoach: 0.35,
+    aiPoachGain: 3,
+    /** Sportif direktörün önerileri (`views/director.ts`; yalnız görünüm). */
+    director: {
+      /** En çok kaç ihtiyaca aday arar; ihtiyaç başına en çok kaç adayın bedelini hesaplar; üçüncü aday için gereken ilişki. */
+      needs: 3,
+      checks: 30,
+      moreTargets: 12,
+      /** Az tanınan adayın gücünü en çok bu kadar yanlış tartar (CA) ve bedel tahmininin en geniş payı. */
+      blur: 14,
+      priceMargin: 0.35,
+      /** Bütçenin en çok bu katı değerdeki oyuncuya bakar; bedelin puandaki yükü ve gencin potansiyel payı. */
+      reachOver: 1.3,
+      priceLoad: 6,
+      upside: 0.35,
+      /** Adayın en büyük yaşı ve rotasyon oyuncusuna yenileme önermeyi bıraktığı yaş. */
+      targetAge: 32,
+      oldAge: 33,
+    },
     /** Yardımcı: bu niteliğin altında öneri vermez; bu niteliğin üstünde en iyi tonu bilir. */
     adviceMin: 7,
     adviceSharp: 13,
@@ -2156,8 +2226,12 @@ export const BALANCE = {
     /** Bilgi bu düzeye ulaşınca özellikler tam görünür; altında her `step` puan için ±1 belirsizlik. */
     exact: 90,
     step: 15,
-    /** Görev süreleri (gün): oyuncu, lig, genç yetenekler, serbest oyuncular. */
-    days: [10, 28, 35, 21],
+    /** Görev süreleri (gün): oyuncu, lig, genç yetenekler, serbest oyuncular, süzgeçli arama (kendi ülkesinde, orta çevreyle). */
+    days: [10, 28, 35, 21, 21],
+    /** Süzgeçli arama: yurt dışında ya da ülke seçilmeden süre çarpanı; çevrenin süreyi en çok kısaltacağı ve uzatacağı çarpan. */
+    abroad: 1.5,
+    reachMin: 0.7,
+    reachMax: 1.5,
     /** Havuz görevlerinde haftada izlenen oyuncu sayısı ve izlemenin bilgi katkısı; raporda önerilen oyuncu sayısı. */
     perWeek: 6,
     gain: 40,

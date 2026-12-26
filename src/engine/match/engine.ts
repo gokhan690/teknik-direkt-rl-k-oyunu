@@ -2940,7 +2940,6 @@ function act(ms: MatchState, rng: Rng): void {
   // Pas riski ayarı (2 = etkisiz): güvenli oyunda ileri pas, ara pası ve uzak şut azalır, isabet artar.
   const R = M.riskDial;
   const rk: number = tt.risk === 1 ? 0 : tt.risk === 3 ? 1 : -1;
-  const metric = T.metric;
   const aggression = (slot: number): number => {
     const p = playerAt(ms, opp, slot);
     if (!p) return 0;
@@ -2953,42 +2952,7 @@ function act(ms: MatchState, rng: Rng): void {
 
   // ---- Ceza sahası
   if (band === 5) {
-    const wide = lane !== 1;
-    const wShoot = M.boxActions[0] * tc.shoot[carrier]! * (wide ? 0.4 : 1);
-    const wCut = M.boxActions[1] * (wide ? 2.2 : 1);
-    const wDrib = M.boxActions[2] * tc.dribble[carrier]!;
-    const r = rng.float() * (wShoot + wCut + wDrib);
-    const quality =
-      (ms.via === 2 ? M.quality.dribble : ms.via === 3 ? M.quality.cutback : M.quality.pass) * (wide ? M.quality.angle : 1);
-    if (r < wShoot) {
-      shot(ms, rng, C, SHOT.close, carrier, quality);
-      return;
-    }
-    if (r < wShoot + wCut) {
-      const recv = pickBox(rng, tc, carrier);
-      const marker = watcher(tc, recv, pick(rng, dc.defW, 16, dc.defSum[16]!, 0));
-      count(ms, side, carrier, CT.pass);
-      T.stats.passes++;
-      metric[MT.passTry]!++;
-      metric[MT.riskyPass]!++;
-      spend(ms, M.time.pass * tempo);
-      const p = clampP(0.5 + M.passSpread * 1.5 * (duel(sk(tc, SK.pass, carrier), sk(dc, SK.intc, marker)) - 0.5) * 2 - heat - closeness(tc, recv));
-      if (recv >= 0 && rng.float() < p) {
-        count(ms, side, carrier, CT.passOk);
-        T.stats.passOk++;
-        ms.lane = 1;
-        ms.assist = carrier;
-        ms.carrier = recv;
-        shot(ms, rng, C, SHOT.close, recv, M.quality.cutback);
-      } else {
-        count(ms, opp, marker, CT.intercept);
-        count(ms, side, carrier, CT.lost);
-        turnover(ms, marker, 5, 1);
-      }
-      return;
-    }
-    // dripling: aşağıdaki ortak dripling koduna düşer
-    dribble(ms, rng, C, pressure, aggression);
+    inTheBox(ms, rng, C, pressure, heat, tempo, aggression);
     return;
   }
 
@@ -3027,179 +2991,13 @@ function act(ms: MatchState, rng: Rng): void {
 
   // ---- Kısa pas
   if ((r -= wPass) < 0) {
-    const dir = M.passDir[band]!;
-    const forward =
-      dir[0]! * (1 + M.mentalityForward * (tt.mentality - 3)) * (breaking ? M.counterForward : 1) * (1 - M.wasteForward * waste) *
-      (rk < 0 ? 1 : R.forward[rk]!) * pull;
-    const rd = rng.float() * (forward + dir[1]! + dir[2]!);
-    let tb = band;
-    let tl = lane;
-    let basePass: number;
-    let spread = M.passSpread;
-    // Yüklenilen kanat: kanada açılan top o yana gider.
-    const flankLeft = tt.flank === 1 ? M.flankBias : tt.flank === 2 ? 1 - M.flankBias : 0.5;
-    // Kanada açılan top, genişliği veren oyuncunun olduğu yana daha sık gider (iki yanda varlık eşitse etkisiz).
-    const toLeft = (to: number): number => {
-      const l = tc.atkSum[to * 3]!;
-      const r = tc.atkSum[to * 3 + 2]!;
-      const lean = l + r > 0 ? 1 + M.move.laneLean * ((l - r) / (l + r)) : 1;
-      return Math.max(0.05, Math.min(0.95, flankLeft * lean));
-    };
-    if (rd < forward) {
-      tb = band + 1;
-      // Hücum yönü: kanat oyununda merkezden kanada, merkez oyununda kanattan içeri geçiş artar.
-      const toWide = lane === 1;
-      const sw0 = tt.focus === 0 ? M.laneSwitch : (tt.focus === 1) === toWide ? 2 * M.laneSwitch - M.laneFocus : M.laneFocus;
-      // V4.1 / M1b: hedef dilimde merkez kalabalıksa merkezdeki top kanada açılır, kanattaki top içeri daha az girer.
-      const crowd = TA.crowdLane * (dsum[tb * 3 + 1]! / (dsum[tb * 3]! + dsum[tb * 3 + 1]! + dsum[tb * 3 + 2]! + 1e-9) - TA.crowdMid);
-      // V4.1 / M3a: aynı dilimde kendi adamların kanat koridorlarındaki payı yüksekse top kanada daha sık açılır (kanatta duran
-      // oyuncu kanada top çeker); merkezde yığılan takım içeride kalır. Savunmanın kalabalığıyla toplanır.
-      const aw = tc.atkSum[tb * 3]! + tc.atkSum[tb * 3 + 2]!;
-      const lanes = TA.presLane * (aw / (aw + tc.atkSum[tb * 3 + 1]! + 1e-9) - TA.presMid);
-      const sw = Math.max(0.02, Math.min(0.95, sw0 + (toWide ? crowd + lanes : -(crowd + lanes))));
-      if (rng.float() < sw) tl = toWide ? (rng.float() < toLeft(tb) ? 0 : 2) : 1;
-      basePass = M.passBase[tb - 1]!;
-    } else if (rd < forward + dir[1]!) {
-      tl = lane === 1 ? (rng.float() < toLeft(tb) ? 0 : 2) : 1;
-      basePass = M.passSide;
-      spread *= 0.4;
-    } else {
-      tb = Math.max(0, band - 1);
-      basePass = M.passBack;
-      spread *= 0.3;
-    }
-    const tz = tb * 3 + tl;
-    let recv = pick(rng, tc.atkW, tz, tc.atkSum[tz]!, carrier);
-    if (recv < 0) recv = anyOutfield(T, carrier);
-    const marker = watcher(tc, recv, pick(rng, dc.defW, tz, dc.defSum[tz]!, 0));
-    const targetPressure = dsum[tz]! / (dsum[tz]! + tc.atkSum[tz]! + 1e-9);
-    const a = sk(tc, SK.pass, carrier) * 0.6 + sk(tc, SK.recv, recv) * 0.4;
-    notePass(ms, opp, tt.slots[carrier]!.pos);
-    const p = clampP(
-      basePass + W.pass[sky]! + spread * (duel(a, sk(dc, SK.intc, marker)) - 0.5) * 2 - M.pressEffect * (1 + M.pressTempo * (referenceOf(tt)[1]! - T.base[2]!)) * (targetPressure - 0.5) -
-        M.tempoRisk * (tt.tempo - 2) +
-        // Kontrada ileri pas: rakip ne kadar öndeyse arkasında o kadar boşluk var.
-        (breaking && tb > band ? M.counterPass + M.counterLine * (dt.defLine - 2) + M.counterLine * (dt.mentality - 3) * 0.5 : 0) +
-        // M3b-2: rakip yarı sahada top kaybettiyse hücuma katılanlar topun önünde kalır; ilk ileri paslar kolaylaşır, etki söner.
-        (tb > band ? hole * M.trans.hole.pass : 0) -
-        (hounded ? M.counterPressPass : 0) +
-        // Geniş savunma merkezi açar, dar savunma kanadı bırakır.
-        M.widthDefence * (dt.width - 2) * (tl === 1 ? 1 : -1) +
-        guardShift(dt, tl, tb) -
-        (tb > band ? (CL.stretch + (breaking ? CL.stretchBreak : 0)) * deepT + (CL.planStretch + (breaking ? CL.planBreak : 0)) * startT + CL.planOverreach * openT : 0) +
-        (tb > band && tb <= 4 ? CL.cede * deepD + CL.planCede * startD : 0) -
-        // Rakibe özel talimat: üstüne basılanın pası ve yakından izlenene giden pas zorlaşır.
-        heat -
-        closeness(tc, recv) -
-        // İkinci diziliş: geri çekilenler top kazanılınca hücum yerine henüz varmamıştır.
-        (tb > band && since < M.second.lagWindow && T.win >= 0 ? M.second.lag * tc.lag : 0) +
-        (rk < 0 ? 0 : R.pass[rk]!) -
-        // Geri dönenler ceza sahasını ve önünü (orta koridor) kapatır.
-        (tb === 5 || (tb === 4 && tl === 1) ? M.move.guardPass * dc.guard : 0) +
-        // V4.1 / M1b: geride kurulan hat ceza sahası önünü açar; derin blok ceza sahasını kapatır; merkez orta sahacıya
-        // basılır; ilk topu kazanan takımın hemen ardındaki pası geri dönenlere karşı zordur (ikinci top).
-        (tb === 4 && tl === 1 ? -lever(dc, tc, -TA.lineGap * (2 - dt.defLine)) : 0) -
-        (tb === 5 ? lever(dc, tc, TA.block * (dc.block - TA.blockMid)) : 0) -
-        (tb <= 3 && MIDS[tt.slots[recv]!.pos] === 1 ? TA.harass * Math.min(TA.harassMax, dc.harass) : 0) -
-        (T.obs && T.obs[OBS.lobAt]! > 0 && ms.steps - (T.obs[OBS.lobAt]! - 1) <= AI.secondWindow + 1 ? TA.second * dc.guard : 0),
-    );
-    count(ms, side, carrier, CT.pass);
-    T.stats.passes++;
-    metric[MT.passTry]!++;
-    // Riskli pas: son iki dilime ileri pas (uzun top, ara pası ve orta ayrıca sayılır). Güvenli pas: yana ve geriye.
-    if (tb > band) {
-      if (tb >= 4) {
-        metric[MT.riskyPass]!++;
-        xc(ms, side, carrier, AX.risky);
-      }
-    } else metric[MT.safePass]!++;
-    // Sayaçlar (V4.1 / M2): rakip yarı sahadaki baskı, kendi üçüncü bölgede kurma pası, kalecinin pası.
-    if (tb <= 2) xc(ms, opp, marker, AX.press);
-    const own = band <= 1;
-    if (own) gkc(ms, side, GKC.ownThirdPass);
-    if (carrier === 0) gkc(ms, side, GKC.keeperPass);
-    spend(ms, M.time.pass * tempo);
-    if (rng.float() < p) {
-      count(ms, side, carrier, CT.passOk);
-      T.stats.passOk++;
-      xc(ms, side, recv, AX.recv);
-      if (own) gkc(ms, side, GKC.ownThirdPassOk);
-      if (keep === 0) gkc(ms, side, GKC.buildShortOk);
-      if (recv === 0 && carrier !== 0) gkc(ms, side, GKC.backRecv);
-      ms.band = tb;
-      ms.lane = tl;
-      ms.assist = carrier;
-      ms.carrier = recv;
-      ms.via = tb === 5 ? 1 : 0;
-      if (tb === 5 && band === 4) entry(ms, recv, carrier, ENTRY.pass, tl, band, lane, marker);
-      if (ms.verbose && tb === 4 && band === 3 && ms.steps % 3 === 0) emit(ms, EV.attack, side, idAt(ms, side, recv), -1);
-      if (marker >= 0 && rng.float() < M.foulOnPass * aggression(marker) * (tb >= 2 ? 1 : 0.5) * (closeness(tc, recv) > 0 ? 1 + M.watch.foul : 1)) {
-        foul(ms, rng, C, marker, recv, false);
-      }
-    } else {
-      count(ms, opp, marker, CT.intercept);
-      count(ms, side, carrier, CT.lost);
-      if (ms.verbose && tb >= 3 && ms.steps % 4 === 0) {
-        ms.band = tb;
-        ms.lane = tl;
-        emit(ms, EV.tackle, opp, idAt(ms, opp, marker), idAt(ms, side, carrier));
-      }
-      turnover(ms, marker, tb, tl);
-    }
+    shortPass(ms, rng, C, dsum, hole, heat, deepD, deepT, startD, startT, openT, waste, tempo, since, breaking, hounded, pull, keep, aggression);
     return;
   }
 
   // ---- Uzun top
   if ((r -= wLong) < 0) {
-    const tb = band <= 1 ? (rng.float() < 0.5 ? 3 : 4) : 4;
-    const rl = rng.float();
-    const wideLeft = tt.flank === 1 ? M.flankLong : tt.flank === 2 ? 0.5 - M.flankLong : 0.25;
-    const tl = rl < wideLeft ? 0 : rl < wideLeft + 0.5 ? 1 : 2;
-    const tz = tb * 3 + tl;
-    let recv = pick(rng, tc.atkW, tz, tc.atkSum[tz]!, carrier, tc.target);
-    if (recv < 0) recv = anyOutfield(T, carrier);
-    const marker = watcher(tc, recv, pick(rng, dc.defW, tz, dc.defSum[tz]!, 0));
-    const a = sk(tc, SK.lpass, carrier) * 0.4 + sk(tc, SK.headA, recv) * 0.6;
-    notePass(ms, opp, tt.slots[carrier]!.pos);
-    const p = clampP(M.longBase + W.long[sky]! + M.longSpread * (duel(a, sk(dc, SK.headD, marker)) - 0.5) * 2 - heat - closeness(tc, recv));
-    count(ms, side, carrier, CT.pass);
-    count(ms, side, recv, CT.aerial);
-    count(ms, opp, marker, CT.aerial);
-    T.stats.passes++;
-    T.longs++;
-    metric[MT.passTry]!++;
-    metric[MT.riskyPass]!++;
-    // Sayaçlar (V4.1 / M2): uzun top, hedefi, kendi üçüncü bölgeden çıkış, kalecinin uzun vuruşu.
-    xc(ms, side, carrier, AX.long);
-    xc(ms, side, carrier, AX.risky);
-    xc(ms, side, recv, AX.longRecv);
-    const ownLong = band <= 1;
-    if (ownLong) gkc(ms, side, GKC.ownThirdPass);
-    if (carrier === 0) gkc(ms, side, GKC.keeperPass);
-    spend(ms, M.time.long * tempo);
-    if (rng.float() < p) {
-      count(ms, side, carrier, CT.passOk);
-      count(ms, side, recv, CT.aerialWon);
-      T.stats.passOk++;
-      if (ownLong) gkc(ms, side, GKC.ownThirdPassOk);
-      ms.band = tb;
-      ms.lane = tl;
-      ms.assist = carrier;
-      ms.carrier = recv;
-      ms.via = 0;
-      // Sırtı dönük forvet topu tuttu: koşanlar yetişir, kontra penceresi uzar.
-      if (toFeet) ms.since = Math.max(0, ms.since - R.outletHold);
-      // V4.1 gözlemi: ilk topu hücum eden kazandı (savunanın sayacı); ikinci topun sahibi `turnover` içinde bulunur.
-      const own = T.obs;
-      const against = ms.teams[opp]!.obs;
-      if (own && against) {
-        against[OBS.lobs]!++;
-        own[OBS.lobAt] = ms.steps + 1;
-      }
-    } else {
-      count(ms, opp, marker, CT.aerialWon);
-      turnover(ms, marker, tb, tl);
-    }
+    longBall(ms, rng, C, heat, tempo, toFeet);
     return;
   }
 
@@ -3211,118 +3009,409 @@ function act(ms: MatchState, rng: Rng): void {
 
   // ---- Ara pası
   if ((r -= wThru) < 0) {
-    let recv = pickBox(rng, tc, carrier);
-    if (recv < 0) recv = anyOutfield(T, carrier);
-    const marker = watcher(tc, recv, pick(rng, dc.defW, 16, dc.defSum[16]!, 0));
-    count(ms, side, carrier, CT.pass);
-    T.stats.passes++;
-    metric[MT.passTry]!++;
-    metric[MT.riskyPass]!++;
-    metric[MT.boxRun]!++;
-    count(ms, side, recv, CT.run);
-    xc(ms, side, carrier, AX.thru);
-    xc(ms, side, carrier, AX.risky);
-    // V4.1 gözlemi: savunmamızın arkasına koşan oyuncuya atılan ara pası (ofsayt ve kesilen dahil; savunan takımın sayacı).
-    const behind = ms.teams[1 - side]!.obs;
-    if (behind) behind[OBS.behind]!++;
-    spend(ms, M.time.through * tempo);
-    const edge = (sk(tc, SK.run, recv) - sk(dc, SK.cover, marker)) / 1000;
-    if (rng.float() < M.offsideBase + M.offsideLine * (dt.defLine - 2) + M.trapOffside * dt.offsideTrap - edge) {
-      T.stats.offsides++;
-      xc(ms, side, recv, AX.offside);
-      ms.band = 5;
-      ms.lane = 1;
-      emit(ms, EV.offside, side, idAt(ms, side, recv), -1);
-      if (ms.verbose) traceOffside(ms, recv);
-      spend(ms, M.time.offside, 0.5);
-      // Top ağlara gitmiş, ofsayt video hakemle anlaşılmıştır: gol hiç yazılmaz, oyun yine savunmanın topuyla başlar.
-      if (varOffside(ms)) {
-        emit(ms, EV.var, side, idAt(ms, side, recv), -1, VAR.goalOff);
-        spend(ms, M.time.varCheck, 1);
-      }
-      turnover(ms, marker, 5, 1, false);
-      return;
-    }
-    const a = sk(tc, SK.thru, carrier) * 0.5 + sk(tc, SK.run, recv) * 0.5;
-    // Tuzağı aşan koşu savunmayı arkada yakalar; kontrada da savunma dengesizdir.
-    const p = clampP(
-      M.throughBase + M.throughSpread * (duel(a, sk(dc, SK.cover, marker)) - 0.5) * 2 + M.trapBeaten * dt.offsideTrap +
-        -lever(dc, tc, TA.lineThruP * (2 - dt.defLine)) - lever(dc, tc, TA.block * (dc.block - TA.blockMid)) +
-        // M3b-2: geçiş anında hücuma katılanların açtığı boşluk (savunma arkası).
-        hole * M.trans.hole.thru +
-        (breaking ? M.counterPass : 0) + guardShift(dt, lane, band) - heat - closeness(tc, recv),
-    );
-    const roll = rng.float();
-    if (roll < p) {
-      // Top savunmanın arkasında. V4.1 / M2 karar a: kaleci çıkar mı, topa önce ulaşır mı (bkz. `keeperRush`).
-      const rush = keeperRush(ms, C, carrier, recv, dt.defLine, lane);
-      if (rush === RUSH.won) return;
-      count(ms, side, carrier, CT.passOk);
-      count(ms, side, recv, CT.runOk);
-      T.stats.passOk++;
-      ms.band = 5;
-      ms.lane = 1;
-      ms.assist = carrier;
-      ms.carrier = recv;
-      entry(ms, recv, carrier, ENTRY.through, lane, band, lane, marker);
-      if (rush === RUSH.foulOut) {
-        // Kaleci ceza sahası dışında forveti düşürdü: serbest vuruş, yüksek kırmızı kart riski.
-        ms.band = 4;
-        foul(ms, rng, C, 0, recv, true, 1);
-      } else if (rush === RUSH.foulIn) foul(ms, rng, C, 0, recv, true, 2);
-      else if (rush === RUSH.beaten) shot(ms, rng, C, SHOT.oneOnOne, recv, MG.rush.stranded, true);
-      // Son adam faulü: kırmızı kart ve penaltı riski.
-      else if (marker >= 0 && rng.float() < 0.05 * aggression(marker)) foul(ms, rng, C, marker, recv, true);
-      else shot(ms, rng, C, SHOT.oneOnOne, recv, KP.behindQuality(dt.defLine));
-    } else {
-      count(ms, opp, marker, CT.intercept);
-      count(ms, side, carrier, CT.lost);
-      // Kademe: koşuyu kapatan savunmacı pası kesti (izlenen maçta kayda geçer).
-      if (ms.verbose) {
-        emit(ms, EV.cover, opp, idAt(ms, opp, marker), idAt(ms, side, recv));
-        traceCover(ms, marker, recv, lane);
-      }
-      turnover(ms, marker, 5, 1);
-    }
+    throughBall(ms, rng, C, hole, heat, tempo, breaking, aggression);
     return;
   }
 
   // ---- Orta
   if (r < wCross) {
-    const near = pick(rng, dc.defW, zone, dc.defSum[zone]!, 0);
-    const closer = hunter >= 0 ? hunter : near;
-    count(ms, side, carrier, CT.pass);
-    T.stats.passes++;
-    metric[MT.passTry]!++;
-    metric[MT.riskyPass]!++;
-    metric[MT.boxRun]!++;
-    // Sayaçlar (V4.1 / M2): orta ve çizgiye inip (son dilim, kanat) açılan orta.
-    xc(ms, side, carrier, AX.cross);
-    if (band === 4 && lane !== 1) xc(ms, side, carrier, AX.byline);
-    // Gözlem (M3b): kanattan denenen orta, savunan takımın sayacına (rakibin sol kanadı bizim sağımızdır); sonucu değiştirmez.
-    if (lane !== 1) {
-      const seen = ms.teams[opp]!.obs;
-      if (seen) seen[lane === 0 ? OBS.crossR : OBS.crossL] = (seen[lane === 0 ? OBS.crossR : OBS.crossL] ?? 0) + 1;
-    }
-    spend(ms, M.time.cross * tempo);
-    // Ceza sahasındaki sayı üstünlüğü: içeride bekleyen hücumcular ortayı karşılar, kalabalık savunma uzaklaştırır.
-    const inBox = tc.atkSum[16]! / (tc.atkSum[16]! + boxD + 1e-9);
-    const p = clampP(
-      M.crossBase + W.cross[sky]! + M.crossSpread * (duel(sk(tc, SK.cross, carrier), sk(dc, SK.intc, closer)) - 0.5) * 2 + guardShift(dt, lane, band) +
-        M.move.boxPresence * (inBox - M.move.boxPresenceMid) - lever(dc, tc, TA.block * (dc.block - TA.blockMid)) - heat,
-    );
-    if (rng.float() < p) {
-      xc(ms, side, carrier, AX.crossOk);
-      entry(ms, carrier, -1, ENTRY.cross, lane, band, lane, closer);
-      aerialInBox(ms, rng, C, carrier, 0);
-    }
-    else if (rng.float() < M.crossBlockedCorner) corner(ms, rng, C);
-    else turnover(ms, closer, band, lane);
+    crossBall(ms, rng, C, boxD, hunter, heat, tempo);
     return;
   }
 
   // ---- Uzak şut
   shot(ms, rng, C, SHOT.long, carrier, W.longShot[sky]!);
+}
+
+/*
+ * Eylemler ayrı işlevlerdedir: JS motoru uzun bir işlevi ancak çok çalıştıktan sonra hızlandırır (bkz. `match/prepare.ts`).
+ * Rastgele sayıların sırası ve hesap aynıdır.
+ */
+
+/** Ceza sahasında: şut, içeri çevirme ya da dripling. */
+function inTheBox(ms: MatchState, rng: Rng, C: [TeamCache, TeamCache], pressure: number, heat: number, tempo: number, aggression: (slot: number) => number): void {
+  const side = ms.side;
+  const opp = 1 - side;
+  const tc = C[side]!;
+  const dc = C[opp]!;
+  const T = ms.teams[side]!;
+  const carrier = ms.carrier;
+  const metric = T.metric;
+  const lane = ms.lane;
+  const wide = lane !== 1;
+  const wShoot = M.boxActions[0] * tc.shoot[carrier]! * (wide ? 0.4 : 1);
+  const wCut = M.boxActions[1] * (wide ? 2.2 : 1);
+  const wDrib = M.boxActions[2] * tc.dribble[carrier]!;
+  const r = rng.float() * (wShoot + wCut + wDrib);
+  const quality =
+    (ms.via === 2 ? M.quality.dribble : ms.via === 3 ? M.quality.cutback : M.quality.pass) * (wide ? M.quality.angle : 1);
+  if (r < wShoot) {
+    shot(ms, rng, C, SHOT.close, carrier, quality);
+    return;
+  }
+  if (r < wShoot + wCut) {
+    const recv = pickBox(rng, tc, carrier);
+    const marker = watcher(tc, recv, pick(rng, dc.defW, 16, dc.defSum[16]!, 0));
+    count(ms, side, carrier, CT.pass);
+    T.stats.passes++;
+    metric[MT.passTry]!++;
+    metric[MT.riskyPass]!++;
+    spend(ms, M.time.pass * tempo);
+    const p = clampP(0.5 + M.passSpread * 1.5 * (duel(sk(tc, SK.pass, carrier), sk(dc, SK.intc, marker)) - 0.5) * 2 - heat - closeness(tc, recv));
+    if (recv >= 0 && rng.float() < p) {
+      count(ms, side, carrier, CT.passOk);
+      T.stats.passOk++;
+      ms.lane = 1;
+      ms.assist = carrier;
+      ms.carrier = recv;
+      shot(ms, rng, C, SHOT.close, recv, M.quality.cutback);
+    } else {
+      count(ms, opp, marker, CT.intercept);
+      count(ms, side, carrier, CT.lost);
+      turnover(ms, marker, 5, 1);
+    }
+    return;
+  }
+  // dripling: aşağıdaki ortak dripling koduna düşer
+  dribble(ms, rng, C, pressure, aggression);
+}
+
+/** Kısa pas: yönü, alıcısı ve sonucu. */
+function shortPass(
+  ms: MatchState, rng: Rng, C: [TeamCache, TeamCache], dsum: Float64Array, hole: number, heat: number,
+  deepD: number, deepT: number, startD: number, startT: number, openT: number, waste: number, tempo: number, since: number,
+  breaking: boolean, hounded: boolean, pull: number, keep: number, aggression: (slot: number) => number,
+): void {
+  const side = ms.side;
+  const opp = 1 - side;
+  const tc = C[side]!;
+  const dc = C[opp]!;
+  const T = ms.teams[side]!;
+  const tt = T.tactic;
+  const dt = ms.teams[opp]!.tactic;
+  const carrier = ms.carrier;
+  const metric = T.metric;
+  const sky = ms.weather ?? 0;
+  const band = ms.band;
+  const lane = ms.lane;
+  const R = M.riskDial;
+  const rk: number = tt.risk === 1 ? 0 : tt.risk === 3 ? 1 : -1;
+  const dir = M.passDir[band]!;
+  const forward =
+    dir[0]! * (1 + M.mentalityForward * (tt.mentality - 3)) * (breaking ? M.counterForward : 1) * (1 - M.wasteForward * waste) *
+    (rk < 0 ? 1 : R.forward[rk]!) * pull;
+  const rd = rng.float() * (forward + dir[1]! + dir[2]!);
+  let tb = band;
+  let tl = lane;
+  let basePass: number;
+  let spread = M.passSpread;
+  // Yüklenilen kanat: kanada açılan top o yana gider.
+  const flankLeft = tt.flank === 1 ? M.flankBias : tt.flank === 2 ? 1 - M.flankBias : 0.5;
+  // Kanada açılan top, genişliği veren oyuncunun olduğu yana daha sık gider (iki yanda varlık eşitse etkisiz).
+  const toLeft = (to: number): number => {
+    const l = tc.atkSum[to * 3]!;
+    const r = tc.atkSum[to * 3 + 2]!;
+    const lean = l + r > 0 ? 1 + M.move.laneLean * ((l - r) / (l + r)) : 1;
+    return Math.max(0.05, Math.min(0.95, flankLeft * lean));
+  };
+  if (rd < forward) {
+    tb = band + 1;
+    // Hücum yönü: kanat oyununda merkezden kanada, merkez oyununda kanattan içeri geçiş artar.
+    const toWide = lane === 1;
+    const sw0 = tt.focus === 0 ? M.laneSwitch : (tt.focus === 1) === toWide ? 2 * M.laneSwitch - M.laneFocus : M.laneFocus;
+    // V4.1 / M1b: hedef dilimde merkez kalabalıksa merkezdeki top kanada açılır, kanattaki top içeri daha az girer.
+    const crowd = TA.crowdLane * (dsum[tb * 3 + 1]! / (dsum[tb * 3]! + dsum[tb * 3 + 1]! + dsum[tb * 3 + 2]! + 1e-9) - TA.crowdMid);
+    // V4.1 / M3a: aynı dilimde kendi adamların kanat koridorlarındaki payı yüksekse top kanada daha sık açılır (kanatta duran
+    // oyuncu kanada top çeker); merkezde yığılan takım içeride kalır. Savunmanın kalabalığıyla toplanır.
+    const aw = tc.atkSum[tb * 3]! + tc.atkSum[tb * 3 + 2]!;
+    const lanes = TA.presLane * (aw / (aw + tc.atkSum[tb * 3 + 1]! + 1e-9) - TA.presMid);
+    const sw = Math.max(0.02, Math.min(0.95, sw0 + (toWide ? crowd + lanes : -(crowd + lanes))));
+    if (rng.float() < sw) tl = toWide ? (rng.float() < toLeft(tb) ? 0 : 2) : 1;
+    basePass = M.passBase[tb - 1]!;
+  } else if (rd < forward + dir[1]!) {
+    tl = lane === 1 ? (rng.float() < toLeft(tb) ? 0 : 2) : 1;
+    basePass = M.passSide;
+    spread *= 0.4;
+  } else {
+    tb = Math.max(0, band - 1);
+    basePass = M.passBack;
+    spread *= 0.3;
+  }
+  const tz = tb * 3 + tl;
+  let recv = pick(rng, tc.atkW, tz, tc.atkSum[tz]!, carrier);
+  if (recv < 0) recv = anyOutfield(T, carrier);
+  const marker = watcher(tc, recv, pick(rng, dc.defW, tz, dc.defSum[tz]!, 0));
+  const targetPressure = dsum[tz]! / (dsum[tz]! + tc.atkSum[tz]! + 1e-9);
+  const a = sk(tc, SK.pass, carrier) * 0.6 + sk(tc, SK.recv, recv) * 0.4;
+  notePass(ms, opp, tt.slots[carrier]!.pos);
+  const p = clampP(
+    basePass + W.pass[sky]! + spread * (duel(a, sk(dc, SK.intc, marker)) - 0.5) * 2 - M.pressEffect * (1 + M.pressTempo * (referenceOf(tt)[1]! - T.base[2]!)) * (targetPressure - 0.5) -
+      M.tempoRisk * (tt.tempo - 2) +
+      // Kontrada ileri pas: rakip ne kadar öndeyse arkasında o kadar boşluk var.
+      (breaking && tb > band ? M.counterPass + M.counterLine * (dt.defLine - 2) + M.counterLine * (dt.mentality - 3) * 0.5 : 0) +
+      // M3b-2: rakip yarı sahada top kaybettiyse hücuma katılanlar topun önünde kalır; ilk ileri paslar kolaylaşır, etki söner.
+      (tb > band ? hole * M.trans.hole.pass : 0) -
+      (hounded ? M.counterPressPass : 0) +
+      // Geniş savunma merkezi açar, dar savunma kanadı bırakır.
+      M.widthDefence * (dt.width - 2) * (tl === 1 ? 1 : -1) +
+      guardShift(dt, tl, tb) -
+      (tb > band ? (CL.stretch + (breaking ? CL.stretchBreak : 0)) * deepT + (CL.planStretch + (breaking ? CL.planBreak : 0)) * startT + CL.planOverreach * openT : 0) +
+      (tb > band && tb <= 4 ? CL.cede * deepD + CL.planCede * startD : 0) -
+      // Rakibe özel talimat: üstüne basılanın pası ve yakından izlenene giden pas zorlaşır.
+      heat -
+      closeness(tc, recv) -
+      // İkinci diziliş: geri çekilenler top kazanılınca hücum yerine henüz varmamıştır.
+      (tb > band && since < M.second.lagWindow && T.win >= 0 ? M.second.lag * tc.lag : 0) +
+      (rk < 0 ? 0 : R.pass[rk]!) -
+      // Geri dönenler ceza sahasını ve önünü (orta koridor) kapatır.
+      (tb === 5 || (tb === 4 && tl === 1) ? M.move.guardPass * dc.guard : 0) +
+      // V4.1 / M1b: geride kurulan hat ceza sahası önünü açar; derin blok ceza sahasını kapatır; merkez orta sahacıya
+      // basılır; ilk topu kazanan takımın hemen ardındaki pası geri dönenlere karşı zordur (ikinci top).
+      (tb === 4 && tl === 1 ? -lever(dc, tc, -TA.lineGap * (2 - dt.defLine)) : 0) -
+      (tb === 5 ? lever(dc, tc, TA.block * (dc.block - TA.blockMid)) : 0) -
+      (tb <= 3 && MIDS[tt.slots[recv]!.pos] === 1 ? TA.harass * Math.min(TA.harassMax, dc.harass) : 0) -
+      (T.obs && T.obs[OBS.lobAt]! > 0 && ms.steps - (T.obs[OBS.lobAt]! - 1) <= AI.secondWindow + 1 ? TA.second * dc.guard : 0),
+  );
+  count(ms, side, carrier, CT.pass);
+  T.stats.passes++;
+  metric[MT.passTry]!++;
+  // Riskli pas: son iki dilime ileri pas (uzun top, ara pası ve orta ayrıca sayılır). Güvenli pas: yana ve geriye.
+  if (tb > band) {
+    if (tb >= 4) {
+      metric[MT.riskyPass]!++;
+      xc(ms, side, carrier, AX.risky);
+    }
+  } else metric[MT.safePass]!++;
+  // Sayaçlar (V4.1 / M2): rakip yarı sahadaki baskı, kendi üçüncü bölgede kurma pası, kalecinin pası.
+  if (tb <= 2) xc(ms, opp, marker, AX.press);
+  const own = band <= 1;
+  if (own) gkc(ms, side, GKC.ownThirdPass);
+  if (carrier === 0) gkc(ms, side, GKC.keeperPass);
+  spend(ms, M.time.pass * tempo);
+  if (rng.float() < p) {
+    count(ms, side, carrier, CT.passOk);
+    T.stats.passOk++;
+    xc(ms, side, recv, AX.recv);
+    if (own) gkc(ms, side, GKC.ownThirdPassOk);
+    if (keep === 0) gkc(ms, side, GKC.buildShortOk);
+    if (recv === 0 && carrier !== 0) gkc(ms, side, GKC.backRecv);
+    ms.band = tb;
+    ms.lane = tl;
+    ms.assist = carrier;
+    ms.carrier = recv;
+    ms.via = tb === 5 ? 1 : 0;
+    if (tb === 5 && band === 4) entry(ms, recv, carrier, ENTRY.pass, tl, band, lane, marker);
+    if (ms.verbose && tb === 4 && band === 3 && ms.steps % 3 === 0) emit(ms, EV.attack, side, idAt(ms, side, recv), -1);
+    if (marker >= 0 && rng.float() < M.foulOnPass * aggression(marker) * (tb >= 2 ? 1 : 0.5) * (closeness(tc, recv) > 0 ? 1 + M.watch.foul : 1)) {
+      foul(ms, rng, C, marker, recv, false);
+    }
+  } else {
+    count(ms, opp, marker, CT.intercept);
+    count(ms, side, carrier, CT.lost);
+    if (ms.verbose && tb >= 3 && ms.steps % 4 === 0) {
+      ms.band = tb;
+      ms.lane = tl;
+      emit(ms, EV.tackle, opp, idAt(ms, opp, marker), idAt(ms, side, carrier));
+    }
+    turnover(ms, marker, tb, tl);
+  }
+}
+
+/** Uzun top: hava topu mücadelesi. */
+function longBall(ms: MatchState, rng: Rng, C: [TeamCache, TeamCache], heat: number, tempo: number, toFeet: boolean): void {
+  const side = ms.side;
+  const opp = 1 - side;
+  const tc = C[side]!;
+  const dc = C[opp]!;
+  const T = ms.teams[side]!;
+  const tt = T.tactic;
+  const carrier = ms.carrier;
+  const metric = T.metric;
+  const sky = ms.weather ?? 0;
+  const band = ms.band;
+  const tb = band <= 1 ? (rng.float() < 0.5 ? 3 : 4) : 4;
+  const rl = rng.float();
+  const wideLeft = tt.flank === 1 ? M.flankLong : tt.flank === 2 ? 0.5 - M.flankLong : 0.25;
+  const tl = rl < wideLeft ? 0 : rl < wideLeft + 0.5 ? 1 : 2;
+  const tz = tb * 3 + tl;
+  let recv = pick(rng, tc.atkW, tz, tc.atkSum[tz]!, carrier, tc.target);
+  if (recv < 0) recv = anyOutfield(T, carrier);
+  const marker = watcher(tc, recv, pick(rng, dc.defW, tz, dc.defSum[tz]!, 0));
+  const a = sk(tc, SK.lpass, carrier) * 0.4 + sk(tc, SK.headA, recv) * 0.6;
+  notePass(ms, opp, tt.slots[carrier]!.pos);
+  const p = clampP(M.longBase + W.long[sky]! + M.longSpread * (duel(a, sk(dc, SK.headD, marker)) - 0.5) * 2 - heat - closeness(tc, recv));
+  count(ms, side, carrier, CT.pass);
+  count(ms, side, recv, CT.aerial);
+  count(ms, opp, marker, CT.aerial);
+  T.stats.passes++;
+  T.longs++;
+  metric[MT.passTry]!++;
+  metric[MT.riskyPass]!++;
+  // Sayaçlar (V4.1 / M2): uzun top, hedefi, kendi üçüncü bölgeden çıkış, kalecinin uzun vuruşu.
+  xc(ms, side, carrier, AX.long);
+  xc(ms, side, carrier, AX.risky);
+  xc(ms, side, recv, AX.longRecv);
+  const ownLong = band <= 1;
+  if (ownLong) gkc(ms, side, GKC.ownThirdPass);
+  if (carrier === 0) gkc(ms, side, GKC.keeperPass);
+  spend(ms, M.time.long * tempo);
+  if (rng.float() < p) {
+    count(ms, side, carrier, CT.passOk);
+    count(ms, side, recv, CT.aerialWon);
+    T.stats.passOk++;
+    if (ownLong) gkc(ms, side, GKC.ownThirdPassOk);
+    ms.band = tb;
+    ms.lane = tl;
+    ms.assist = carrier;
+    ms.carrier = recv;
+    ms.via = 0;
+    // Sırtı dönük forvet topu tuttu: koşanlar yetişir, kontra penceresi uzar.
+    if (toFeet) ms.since = Math.max(0, ms.since - M.riskDial.outletHold);
+    // V4.1 gözlemi: ilk topu hücum eden kazandı (savunanın sayacı); ikinci topun sahibi `turnover` içinde bulunur.
+    const own = T.obs;
+    const against = ms.teams[opp]!.obs;
+    if (own && against) {
+      against[OBS.lobs]!++;
+      own[OBS.lobAt] = ms.steps + 1;
+    }
+  } else {
+    count(ms, opp, marker, CT.aerialWon);
+    turnover(ms, marker, tb, tl);
+  }
+}
+
+/** Ara pası: ofsayt, kalecinin çıkışı ve karşı karşıya kalan oyuncu. */
+function throughBall(
+  ms: MatchState, rng: Rng, C: [TeamCache, TeamCache], hole: number, heat: number, tempo: number, breaking: boolean, aggression: (slot: number) => number,
+): void {
+  const side = ms.side;
+  const opp = 1 - side;
+  const tc = C[side]!;
+  const dc = C[opp]!;
+  const T = ms.teams[side]!;
+  const dt = ms.teams[opp]!.tactic;
+  const carrier = ms.carrier;
+  const metric = T.metric;
+  const band = ms.band;
+  const lane = ms.lane;
+  let recv = pickBox(rng, tc, carrier);
+  if (recv < 0) recv = anyOutfield(T, carrier);
+  const marker = watcher(tc, recv, pick(rng, dc.defW, 16, dc.defSum[16]!, 0));
+  count(ms, side, carrier, CT.pass);
+  T.stats.passes++;
+  metric[MT.passTry]!++;
+  metric[MT.riskyPass]!++;
+  metric[MT.boxRun]!++;
+  count(ms, side, recv, CT.run);
+  xc(ms, side, carrier, AX.thru);
+  xc(ms, side, carrier, AX.risky);
+  // V4.1 gözlemi: savunmamızın arkasına koşan oyuncuya atılan ara pası (ofsayt ve kesilen dahil; savunan takımın sayacı).
+  const behind = ms.teams[1 - side]!.obs;
+  if (behind) behind[OBS.behind]!++;
+  spend(ms, M.time.through * tempo);
+  const edge = (sk(tc, SK.run, recv) - sk(dc, SK.cover, marker)) / 1000;
+  if (rng.float() < M.offsideBase + M.offsideLine * (dt.defLine - 2) + M.trapOffside * dt.offsideTrap - edge) {
+    T.stats.offsides++;
+    xc(ms, side, recv, AX.offside);
+    ms.band = 5;
+    ms.lane = 1;
+    emit(ms, EV.offside, side, idAt(ms, side, recv), -1);
+    if (ms.verbose) traceOffside(ms, recv);
+    spend(ms, M.time.offside, 0.5);
+    // Top ağlara gitmiş, ofsayt video hakemle anlaşılmıştır: gol hiç yazılmaz, oyun yine savunmanın topuyla başlar.
+    if (varOffside(ms)) {
+      emit(ms, EV.var, side, idAt(ms, side, recv), -1, VAR.goalOff);
+      spend(ms, M.time.varCheck, 1);
+    }
+    turnover(ms, marker, 5, 1, false);
+    return;
+  }
+  const a = sk(tc, SK.thru, carrier) * 0.5 + sk(tc, SK.run, recv) * 0.5;
+  // Tuzağı aşan koşu savunmayı arkada yakalar; kontrada da savunma dengesizdir.
+  const p = clampP(
+    M.throughBase + M.throughSpread * (duel(a, sk(dc, SK.cover, marker)) - 0.5) * 2 + M.trapBeaten * dt.offsideTrap +
+      -lever(dc, tc, TA.lineThruP * (2 - dt.defLine)) - lever(dc, tc, TA.block * (dc.block - TA.blockMid)) +
+      // M3b-2: geçiş anında hücuma katılanların açtığı boşluk (savunma arkası).
+      hole * M.trans.hole.thru +
+      (breaking ? M.counterPass : 0) + guardShift(dt, lane, band) - heat - closeness(tc, recv),
+  );
+  const roll = rng.float();
+  if (roll < p) {
+    // Top savunmanın arkasında. V4.1 / M2 karar a: kaleci çıkar mı, topa önce ulaşır mı (bkz. `keeperRush`).
+    const rush = keeperRush(ms, C, carrier, recv, dt.defLine, lane);
+    if (rush === RUSH.won) return;
+    count(ms, side, carrier, CT.passOk);
+    count(ms, side, recv, CT.runOk);
+    T.stats.passOk++;
+    ms.band = 5;
+    ms.lane = 1;
+    ms.assist = carrier;
+    ms.carrier = recv;
+    entry(ms, recv, carrier, ENTRY.through, lane, band, lane, marker);
+    if (rush === RUSH.foulOut) {
+      // Kaleci ceza sahası dışında forveti düşürdü: serbest vuruş, yüksek kırmızı kart riski.
+      ms.band = 4;
+      foul(ms, rng, C, 0, recv, true, 1);
+    } else if (rush === RUSH.foulIn) foul(ms, rng, C, 0, recv, true, 2);
+    else if (rush === RUSH.beaten) shot(ms, rng, C, SHOT.oneOnOne, recv, MG.rush.stranded, true);
+    // Son adam faulü: kırmızı kart ve penaltı riski.
+    else if (marker >= 0 && rng.float() < 0.05 * aggression(marker)) foul(ms, rng, C, marker, recv, true);
+    else shot(ms, rng, C, SHOT.oneOnOne, recv, KP.behindQuality(dt.defLine));
+  } else {
+    count(ms, opp, marker, CT.intercept);
+    count(ms, side, carrier, CT.lost);
+    // Kademe: koşuyu kapatan savunmacı pası kesti (izlenen maçta kayda geçer).
+    if (ms.verbose) {
+      emit(ms, EV.cover, opp, idAt(ms, opp, marker), idAt(ms, side, recv));
+      traceCover(ms, marker, recv, lane);
+    }
+    turnover(ms, marker, 5, 1);
+  }
+}
+
+/** Orta: açılırsa ceza sahasında hava topu, kesilirse korner ya da top kaybı. */
+function crossBall(ms: MatchState, rng: Rng, C: [TeamCache, TeamCache], boxD: number, hunter: number, heat: number, tempo: number): void {
+  const side = ms.side;
+  const opp = 1 - side;
+  const tc = C[side]!;
+  const dc = C[opp]!;
+  const T = ms.teams[side]!;
+  const dt = ms.teams[opp]!.tactic;
+  const carrier = ms.carrier;
+  const metric = T.metric;
+  const sky = ms.weather ?? 0;
+  const band = ms.band;
+  const lane = ms.lane;
+  const zone = band * 3 + lane;
+  const near = pick(rng, dc.defW, zone, dc.defSum[zone]!, 0);
+  const closer = hunter >= 0 ? hunter : near;
+  count(ms, side, carrier, CT.pass);
+  T.stats.passes++;
+  metric[MT.passTry]!++;
+  metric[MT.riskyPass]!++;
+  metric[MT.boxRun]!++;
+  // Sayaçlar (V4.1 / M2): orta ve çizgiye inip (son dilim, kanat) açılan orta.
+  xc(ms, side, carrier, AX.cross);
+  if (band === 4 && lane !== 1) xc(ms, side, carrier, AX.byline);
+  // Gözlem (M3b): kanattan denenen orta, savunan takımın sayacına (rakibin sol kanadı bizim sağımızdır); sonucu değiştirmez.
+  if (lane !== 1) {
+    const seen = ms.teams[opp]!.obs;
+    if (seen) seen[lane === 0 ? OBS.crossR : OBS.crossL] = (seen[lane === 0 ? OBS.crossR : OBS.crossL] ?? 0) + 1;
+  }
+  spend(ms, M.time.cross * tempo);
+  // Ceza sahasındaki sayı üstünlüğü: içeride bekleyen hücumcular ortayı karşılar, kalabalık savunma uzaklaştırır.
+  const inBox = tc.atkSum[16]! / (tc.atkSum[16]! + boxD + 1e-9);
+  const p = clampP(
+    M.crossBase + W.cross[sky]! + M.crossSpread * (duel(sk(tc, SK.cross, carrier), sk(dc, SK.intc, closer)) - 0.5) * 2 + guardShift(dt, lane, band) +
+      M.move.boxPresence * (inBox - M.move.boxPresenceMid) - lever(dc, tc, TA.block * (dc.block - TA.blockMid)) - heat,
+  );
+  if (rng.float() < p) {
+    xc(ms, side, carrier, AX.crossOk);
+    entry(ms, carrier, -1, ENTRY.cross, lane, band, lane, closer);
+    aerialInBox(ms, rng, C, carrier, 0);
+  }
+  else if (rng.float() < M.crossBlockedCorner) corner(ms, rng, C);
+  else turnover(ms, closer, band, lane);
 }
 
 /** V4.1 / M1b gözlemi (sonucu değiştirmez): merkez orta sahacının pası savunan takımın sayacına yazılır. */

@@ -15,7 +15,7 @@ import { EngineError as EngineError_i } from '../model/errors';
 import type { Club, Competition, GameState, Player } from '../model/state';
 import { PROGRAM, programOf, weekFocus } from '../player/weekPlan';
 import { developPlayer as developPlayer_i } from '../player/develop';
-import { coachFactor as coachFactor_i } from '../staff/staff';
+import { coachRate as coachRate_i, SKILL as SKILL_i } from '../staff/staff';
 import { createPlayer as createPlayer_i, emptyStats as emptyStats_i } from '../player/generate';
 import { pushDeal as pushDeal_i } from '../player/deals';
 import { valueOf as valueOf_i } from '../player/value';
@@ -45,7 +45,8 @@ const deriveRng = deriveRng_i;
 const P = P_i;
 const EngineError = EngineError_i;
 const developPlayer = developPlayer_i;
-const coachFactor = coachFactor_i;
+const coachRate = coachRate_i;
+const SKILL = SKILL_i;
 const createPlayer = createPlayer_i;
 const emptyStats = emptyStats_i;
 const pushDeal = pushDeal_i;
@@ -248,7 +249,7 @@ export function developU19(state: GameState, rng: Rng): void {
   for (const club of state.clubs) {
     // Takımın teknik ekibi (antrenör becerisi), takım odağı ve gencin kendi odağı altyapıya da işler; yoğunluk (A takımın
     // sakatlık/hazırlık bedeliyle birlikte gelen hız çarpanı) işlemez.
-    plan.rate = coachFactor(club);
+    plan.rate = coachRate(club, SKILL.coach.youth);
     const week = programOf(state, club) === PROGRAM.basic ? null : club.regime.done;
     plan.team = club.regime.focus;
     for (const p of club.u19) {

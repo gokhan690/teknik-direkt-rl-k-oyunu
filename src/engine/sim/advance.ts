@@ -10,10 +10,15 @@ import { developU19 as developU19_i, playU19Round as playU19Round_i } from '../y
 import { developReserve } from '../youth/reserve';
 import { scoutWeek as scoutWeek_i } from '../scout/scouting';
 import { completeProjects as completeProjects_i } from '../finance/facilities';
+import { closePenaltyWindow as closePenaltyWindow_i, penaltyRisk as penaltyRisk_i } from '../finance/penalty';
 import { dynamicsWeek as dynamicsWeek_i } from '../dynamics/dynamics';
 import { monthAward as monthAward_i } from '../career/records';
 import { intlDay as intlDay_i } from '../intl/intl';
-import { coachFactor as coachFactor_i, ensureStaff as ensureStaff_i, physioFactor as physioFactor_i } from '../staff/staff';
+import {
+  coachRate as coachRate_i, ensureStaff as ensureStaff_i, fitnessFactor as fitnessFactor_i, physioFactor as physioFactor_i, preventFactor as preventFactor_i,
+  refreshPool as refreshPool_i, retrainFactor as retrainFactor_i, SKILL as SKILL_i,
+} from '../staff/staff';
+import { directorReport as directorReport_i, expiringStaff as expiringStaff_i, lapseStaffBids as lapseStaffBids_i, staffBidMonth as staffBidMonth_i } from '../staff/staffDeals';
 import { BALANCE as BALANCE_i } from '../balance';
 import { boardFirst as boardFirst_i, boardMonth as boardMonth_i, fillVacancies as fillVacancies_i } from '../career/managers';
 import { expirePress as expirePress_i, openPress as openPress_i } from '../career/press';
@@ -22,13 +27,14 @@ import { SEASON_KICKOFF as SEASON_KICKOFF_i } from '../comp/schedule';
 import { syncRegistrations as syncRegistrations_i } from '../comp/lists';
 import { reviewRest as reviewRest_i } from '../comp/postpone';
 import { endSeason as endSeason_i, ensureSquad as ensureSquad_i, startSeason as startSeason_i } from '../comp/season';
-import { fromYmd as fromYmd_i, toYmd as toYmd_i } from '../core/gameDate';
+import { ageOn as ageOn_i, fromYmd as fromYmd_i, toYmd as toYmd_i } from '../core/gameDate';
 import { deriveRng as deriveRng_i } from '../core/rng';
 import { expectedIncome as expectedIncome_i, monthlyFinance as monthlyFinance_i } from '../finance/finance';
 import { A as A_i, H as H_i } from '../model/attrs';
 import type { MatchState } from '../match/types';
 import type { Club, Fixture, GameState, ScheduledEvent } from '../model/state';
 import { youthCareWeek } from '../youth/aiDevelop';
+import { groupOf as groupOf_i } from '../player/groups';
 import { developPlayer as developPlayer_i, retrainPlayer as retrainPlayer_i } from '../player/develop';
 import { trainHabit as trainHabit_i } from '../player/habits';
 import { withRatingTrust } from '../player/rating';
@@ -56,12 +62,23 @@ const developU19 = developU19_i;
 const playU19Round = playU19Round_i;
 const scoutWeek = scoutWeek_i;
 const completeProjects = completeProjects_i;
+const closePenaltyWindow = closePenaltyWindow_i;
+const penaltyRisk = penaltyRisk_i;
 const dynamicsWeek = dynamicsWeek_i;
 const monthAward = monthAward_i;
 const intlDay = intlDay_i;
-const coachFactor = coachFactor_i;
+const coachRate = coachRate_i;
 const ensureStaff = ensureStaff_i;
 const physioFactor = physioFactor_i;
+const preventFactor = preventFactor_i;
+const fitnessFactor = fitnessFactor_i;
+const refreshPool = refreshPool_i;
+const retrainFactor = retrainFactor_i;
+const SKILL = SKILL_i;
+const directorReport = directorReport_i;
+const expiringStaff = expiringStaff_i;
+const lapseStaffBids = lapseStaffBids_i;
+const staffBidMonth = staffBidMonth_i;
 const BALANCE = BALANCE_i;
 const boardFirst = boardFirst_i;
 const boardMonth = boardMonth_i;
@@ -76,6 +93,7 @@ const reviewRest = reviewRest_i;
 const endSeason = endSeason_i;
 const ensureSquad = ensureSquad_i;
 const startSeason = startSeason_i;
+const ageOn = ageOn_i;
 const fromYmd = fromYmd_i;
 const toYmd = toYmd_i;
 const deriveRng = deriveRng_i;
@@ -83,6 +101,7 @@ const expectedIncome = expectedIncome_i;
 const monthlyFinance = monthlyFinance_i;
 const A = A_i;
 const H = H_i;
+const groupOf = groupOf_i;
 const developPlayer = developPlayer_i;
 const retrainPlayer = retrainPlayer_i;
 const trainHabit = trainHabit_i;
@@ -151,6 +170,7 @@ function nightly(state: GameState): void {
     if (own.regime.done.length > 7) own.regime.done.shift();
   }
   let back = 0;
+  const fitness = state.clubs.map((c) => fitnessFactor(c));
   for (const p of state.players) {
     if (p.away !== 0 && p.away <= today) {
       p.away = 0;
@@ -171,8 +191,8 @@ function nightly(state: GameState): void {
       // Ağır maçtan sonraki ilk geceler toparlanma yavaştır.
       const heavy = p.played > 0 && today - p.played <= S.slowNights ? S.slowRecovery : 1;
       // Toparlanma: doğal kondisyon (V3) ağır basar, dayanıklılık da katkı verir.
-      const fitness = p.attrs[A.naturalFitness]! * 0.6 + p.attrs[A.stamina]! * 0.4;
-      const gain = S.recovery * heavy * (0.6 + (0.4 * fitness) / 100) * (p.injury !== null ? 0.5 : 1) * night;
+      const body = p.attrs[A.naturalFitness]! * 0.6 + p.attrs[A.stamina]! * 0.4;
+      const gain = S.recovery * heavy * (0.6 + (0.4 * body) / 100) * (p.injury !== null ? 0.5 : 1) * night * (p.clubId === null ? 1 : fitness[p.clubId]!);
       p.cond = Math.min(100, Math.round(p.cond + gain));
     }
   }
@@ -197,7 +217,14 @@ function weekly(state: GameState): void {
   const user = state.user.clubId;
   // Eski kayıtta personel yoksa ilk haftada oluşur.
   if (state.nextStaffId === 1) ensureStaff(state, deriveRng(state.meta.seed, 'staff', 0));
-  const coach = state.clubs.map((c) => coachFactor(c));
+  refreshPool(state);
+  lapseStaffBids(state);
+  // Antrenörlerin üç alanı ayrı işler: hücumcular, savunmacılar (orta saha ikisinin ortası) ve gençler.
+  const attack = state.clubs.map((c) => coachRate(c, SKILL.coach.attack));
+  const defence = state.clubs.map((c) => coachRate(c, SKILL.coach.defence));
+  const young = state.clubs.map((c) => coachRate(c, SKILL.coach.youth));
+  const prevent = state.clubs.map((c) => preventFactor(c));
+  const learn = state.clubs.map((c) => retrainFactor(c));
   const physio = state.clubs.map((c) => physioFactor(c));
   const retrainRng = deriveRng(state.meta.seed, 'retrain', state.today);
   // Hastalık kendi RNG akışını kullanır: gelişim ve antrenman sakatlığı çekilişlerini kaydırmaz.
@@ -218,7 +245,7 @@ function weekly(state: GameState): void {
   for (const p of state.players) {
     const before = p.clubId === user ? attrTotal(p.attrs) : 0;
     const learning = p.retrain;
-    if (learning >= 0 && retrainPlayer(retrainRng, p, state.today) && p.clubId === user) {
+    if (learning >= 0 && retrainPlayer(retrainRng, p, state.today, p.clubId === null ? 1 : learn[p.clubId]!) && p.clubId === user) {
       addInboxItem(state, 'inbox.retrained', { player: fullName(p), learned: learning }, { t: 'player', id: p.id });
     }
     const club = p.clubId === null ? null : state.clubs[p.clubId]!;
@@ -230,7 +257,10 @@ function weekly(state: GameState): void {
     const effect = p.clubId === user ? program : null;
     let plan: typeof planScratch | undefined;
     if (club) {
-      planScratch.rate = (effect ? effect.growth : TR.growth[level]!) * coach[club.id]!;
+      const group = groupOf(p);
+      const coach = ageOn(p.birth, state.today) <= BALANCE.staff.youthAge ? young[club.id]!
+        : group <= 2 ? defence[club.id]! : group === 3 ? (attack[club.id]! + defence[club.id]!) / 2 : attack[club.id]!;
+      planScratch.rate = (effect ? effect.growth : TR.growth[level]!) * coach;
       planScratch.team = effect ? weekFocus(done, p.id, weekNo) : club.regime.focus;
       planScratch.own = p.focus;
       plan = planScratch;
@@ -247,7 +277,7 @@ function weekly(state: GameState): void {
     } else {
       p.sharp = Math.max(S.sharpFloor, Math.round(p.sharp - S.sharpDecay * (effect ? effect.sharpDecay : TR.sharpDecay[level]!)));
     }
-    if (club && p.injury === null && p.away <= state.today && rng.float() < (S.trainingInjury * (effect ? effect.injury : TR.injury[level]!) * p.hidden[H.injuryProne]!) / 10) {
+    if (club && p.injury === null && p.away <= state.today && rng.float() < (S.trainingInjury * (effect ? effect.injury : TR.injury[level]!) * prevent[club.id]! * p.hidden[H.injuryProne]!) / 10) {
       const kind = pickInjuryKind(rng);
       const days = Math.max(1, Math.round(injuryDays(rng, kind) * physio[club.id]!));
       recordInjury(state, p, kind, state.today + days);
@@ -307,16 +337,24 @@ function handleEvent(state: GameState, event: ScheduledEvent): StopReason | null
       if (club.fin.balance < 0) addInboxItem(state, 'inbox.inDebt', { balance: club.fin.balance }, { t: 'finance', id: 0 });
       monthAward(state, month);
       const board = boardMonth(state);
+      staffBidMonth(state);
+      if (month === 4 || month === 6) {
+        const ending = expiringStaff(state);
+        if (ending > 0) addInboxItem(state, 'inbox.staffExpiring', { count: ending }, { t: 'staff', id: 0 });
+      }
       if ((month === 1 || month === 4) && contractWarnings(state)) return 'inbox';
       return board ? 'inbox' : null;
     }
     case 'windowOpen':
       state.transfers.window = event.arg;
       addInboxItem(state, 'inbox.windowOpen', { window: event.arg });
+      if (event.arg === 2) penaltyRisk(state);
+      directorReport(state);
       return null;
     case 'windowClose':
       addInboxItem(state, 'inbox.windowClosed', { window: state.transfers.window });
       state.transfers.window = 0;
+      closePenaltyWindow(state);
       refreshEuroLists(state);
       return null;
     case 'seasonEnd':

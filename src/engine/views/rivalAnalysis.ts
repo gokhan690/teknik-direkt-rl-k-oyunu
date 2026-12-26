@@ -28,7 +28,7 @@ import { REACT } from '../match/reading';
 import { isContinental } from '../comp/cup';
 import { nextMatchOf } from '../model/friendly';
 import type { Club, CoachMemo, Fixture, GameState, Tactic } from '../model/state';
-import { assistantSkill } from '../staff/staff';
+import { assistantSkill, SKILL } from '../staff/staff';
 import { findPlayer } from '../world/lookup';
 import { clubRef, joinName, type ClubRef } from './common';
 import { fixtureView, type FixtureView } from './comp';
@@ -823,7 +823,7 @@ export function rivalAnalysisView(state: GameState): RivalAnalysisView | null {
 
   // Yardımcının önerisi: vasat yardımcı en önemli açık önlemi (zayıf kanıt olsa da) önerir; iyi yardımcı zayıf kanıta
   // dayanan bulguyu önermez. Uygulanmış önlem ve tek ayara bağlanmayan tavsiye önerilmez. Öneri yalnızca işarettir.
-  const skill = assistantSkill(user);
+  const skill = assistantSkill(user, SKILL.assistant.rivals);
   let suggest = -1;
   let advice: number = ADVICE.none;
   if (skill >= BALANCE.staff.adviceMin && findings.length > 0) {

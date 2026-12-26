@@ -83,13 +83,17 @@ export function squadAverage(squad: readonly Player[]): number {
   return sum / k;
 }
 
-/** Kulübün harcayabileceği para: transfer bütçesi, kasadaki parayı aşamaz. */
+/** Kulübün harcayabileceği para: transfer bütçesi, kasadaki parayı aşamaz. Transfer yasağındaki kulüp (`finance/penalty.ts`) bedel ödeyemez. */
 export function spendable(club: Club): number {
+  if (club.fin.ban > 0) return 0;
   return Math.min(club.fin.transferBudget, Math.max(0, club.fin.balance));
 }
 
-/** Bugün yeni bir alım için harcanabilecek para: katılma günü ödenecek, anlaşılmış peşinatlar kasada ayrılmıştır (`pending.ts`). */
+/**
+ * Bugün yeni bir alım için harcanabilecek para: katılma günü ödenecek, anlaşılmış peşinatlar kasada ayrılmıştır (`pending.ts`).
+ */
 export function spendableNow(state: GameState, club: Club): number {
+  if (club.fin.ban > 0) return 0;
   const { fee } = promisedFees(state, club.id);
   return fee === 0 ? spendable(club) : Math.min(club.fin.transferBudget, Math.max(0, club.fin.balance - fee));
 }
@@ -102,7 +106,7 @@ export function spendableNow(state: GameState, club: Club): number {
  */
 export function deferRoom(state: GameState, club: Club): number {
   const e = expectedIncome(state, club);
-  const next = (e * F.transferBudgetIncome - longDebtLoad(club.fin.longDebt, e)) * F.stressBudget[club.fin.stress]!;
+  const next = (e * F.transferBudgetIncome - longDebtLoad(club.fin.longDebt, e, club.fin.longPlan)) * F.stressBudget[club.fin.stress]!;
   return Math.max(0, Math.round(next - installmentTotals(state, club.id).owed - promisedFees(state, club.id).later));
 }
 
@@ -111,7 +115,7 @@ export function deferRoom(state: GameState, club: Club): number {
  * sınırlı), taksitli kısmı gelecek bütçelerin odasına sığmalı. Toplam bedel ikisinin toplamını aşamaz.
  */
 export function canPay(state: GameState, club: Club, terms: DealTerms): boolean {
-  return budgetCost(terms) <= spendableNow(state, club) && terms.later <= deferRoom(state, club);
+  return club.fin.ban === 0 && budgetCost(terms) <= spendableNow(state, club) && terms.later <= deferRoom(state, club);
 }
 
 /**

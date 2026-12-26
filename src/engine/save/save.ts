@@ -23,11 +23,12 @@ import { deriveRng } from '../core/rng';
 import { generateHabits } from '../player/habits';
 import { bestPosition, computeCa } from '../player/rating';
 import { initialKnown } from '../scout/scouting';
+import { staffAttrs, staffTerm } from '../staff/staff';
 import { rateOf, wageSteps } from '../world/dealCost';
 import { playerDataOf } from '../world/packData';
 
 export const SAVE_FORMAT = 'tdsave';
-export const SCHEMA_VERSION = 23;
+export const SCHEMA_VERSION = 24;
 /** Açılabilen en eski şema sürümü. Daha eskisi `save.tooOld` ile reddedilir (v1 = Faz 0 iskeleti). */
 export const MIN_SUPPORTED_VERSION = 2;
 
@@ -1080,7 +1081,31 @@ function v22to23(chunks: SaveChunks): SaveChunks {
   };
 }
 
-export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14, v14to15, v15to16, v16to17, v17to18, v18to19, v19to20, v20to21, v21to22, v22to23];
+/**
+ * v23 → v24 (Paket 3: kulüp). Çalışanlar üç ayrı nitelik (genel niteliğin çevresinde, kimlikten), sözleşme ve ayrılma işareti alır; sportif
+ * direktör adayları ilk hafta havuza gelir (`staff.ts refreshPool`). Gözlem görevleri ve raporları süzgeç alanı alır (null: süzgeçsiz).
+ * Geçen sezon maaş kuralını aşan kulüp (`warned`) cezanın birinci basamağından sürer; yasak ve puan silme geriye dönük kesilmez.
+ */
+function v23to24(chunks: SaveChunks): SaveChunks {
+  const sim = chunks.sim as Raw;
+  const seed = String((chunks.meta as Raw).seed);
+  const season = sim.season as number;
+  const scouting = chunks.scouting as Raw;
+  const open = (r: Raw): Raw => ({ ...r, filter: null });
+  const person = (hired: boolean) => (raw: unknown): unknown => {
+    const s = raw as Raw;
+    const id = s.id as number;
+    return { ...s, attrs: staffAttrs(seed, id, s.skill as number), until: hired ? staffTerm(seed, id, season) : 0, leaving: false, since: 0 };
+  };
+  return {
+    ...chunks,
+    clubs: (chunks.clubs as Raw[]).map((c) => ({ ...c, staff: (c.staff as unknown[]).map(person(true)), fin: { ...(c.fin as Raw), longPlan: 0, planSeason: 0, breach: (c.fin as Raw).warned === true ? 1 : 0, ban: 0, points: 0 } })),
+    sim: { ...sim, staffPool: (sim.staffPool as unknown[]).map(person(false)), staffBids: [] },
+    scouting: { ...scouting, missions: (scouting.missions as Raw[]).map(open), reports: (scouting.reports as Raw[]).map(open) },
+  };
+}
+
+export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14, v14to15, v15to16, v16to17, v17to18, v18to19, v19to20, v20to21, v21to22, v22to23, v23to24];
 
 function deepCopy<T>(value: T): T {
   return canonicalParse(canonicalStringify(value)) as T;
@@ -1289,7 +1314,7 @@ function envelopeView(state: GameState): SaveEnvelope {
         today: state.today, season: state.season, nextSeq: state.nextSeq, nextInboxId: state.nextInboxId,
         nextPlayerId: state.nextPlayerId, queue: state.queue, pending: state.pending, user: state.user,
         nextManagerId: state.nextManagerId, jobs: state.jobs, nextNewsId: state.nextNewsId, press: state.press, media: state.media, talk: state.talk,
-        staffPool: state.staffPool, nextStaffId: state.nextStaffId, records: state.records, monthAwards: state.monthAwards,
+        staffPool: state.staffPool, staffBids: state.staffBids, nextStaffId: state.nextStaffId, records: state.records, monthAwards: state.monthAwards,
       },
       inbox: state.inbox,
       nations: state.nations,
@@ -1479,6 +1504,7 @@ export function deserializeGame(input: unknown): GameState {
     media: rec(sim.media, 'sim.media'),
     talk: rec(sim.talk, 'sim.talk'),
     staffPool: arr(sim.staffPool, 'sim.staffPool'),
+    staffBids: arr(sim.staffBids, 'sim.staffBids'),
     nextStaffId: num(sim.nextStaffId, 'sim.nextStaffId'),
     intl: rec(chunks.intl, 'intl'),
     records: arr(sim.records, 'sim.records'),

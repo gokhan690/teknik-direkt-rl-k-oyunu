@@ -103,11 +103,25 @@ describe('V4 kayıt göçü: eski kariyer taşınır, kazanılmış veri yeniden
       // V4.1 varsayılanı: rezerv listesi göçte boş gelir; eski kayıtta bu alan yoktur. Başka hiçbir alan farkı gizlenmez:
       // `reserve` ve `ident` çıkarıldıktan sonra kalan bütün alanlar eski kulüple birebir aynıdır.
       const { ident, reserve, ...rest } = now;
+      // v24 varsayılanı: çalışan üç ayrı nitelik (ortalaması eski niteliği), sözleşme ve ayrılma işareti alır; öbür alanları aynıdır.
+      rest.staff = (rest.staff as Raw[]).map((s) => {
+        const { attrs, until, leaving, since, ...old } = s;
+        expect(since, `personelin katıldığı gün ${String(s.id)}`).toBe(0);
+        const list = attrs as number[];
+        expect(list.reduce((a, b) => a + b, 0), `ayrı nitelikler ${String(s.id)}`).toBe(3 * (s.skill as number));
+        expect(until as number, `personel sözleşmesi ${String(s.id)}`).toBeGreaterThan(game.season);
+        expect(leaving).toBe(false);
+        return old;
+      });
+      expect((c.staff as Raw[]).some((s) => 'attrs' in s || 'until' in s), `eski kayıtta personel sözleşmesi yok (${String(c.id)})`).toBe(false);
       expect(reserve, `rezerv listesi ${String(c.id)}`).toEqual([]);
       expect(c.reserve, `eski kayıtta rezerv alanı yok (${String(c.id)})`).toBeUndefined();
       // v20 varsayılanı: uzun vadeli borç 0 gelir (sahibin kararı varsa borca yatırılan tutar da 0'dır); eski kayıtta ikisi de yoktur.
       // Defterler sona eklenen iki kalemle (borç anaparası, çekilen kredi) uzar: 0.
-      const { longDebt, wageShift, shiftCovered, ...fin } = rest.fin as Raw;
+      const { longDebt, wageShift, shiftCovered, longPlan, planSeason, breach, ban, points, ...fin } = rest.fin as Raw;
+      // v24 varsayılanı: borcun olağan ödeme planı ve temiz mali sicil; eski kayıtta bu alanlar yoktur.
+      expect([longPlan, planSeason, breach, ban, points], `plan ve ceza ${String(c.id)}`).toEqual([0, 0, fin.warned ? 1 : 0, 0, 0]);
+      expect(['longPlan', 'planSeason', 'breach', 'ban', 'points'].filter((k) => k in (c.fin as Raw)), `eski kayıtta plan ve ceza alanı yok (${String(c.id)})`).toEqual([]);
       for (const key of ['ledger', 'prev']) {
         const list = fin[key] as number[];
         expect(list.slice(-2), `yeni defter kalemleri ${String(c.id)}`).toEqual([0, 0]);

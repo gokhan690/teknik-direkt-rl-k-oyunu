@@ -12,6 +12,7 @@ import { openingAsk, standardTerms } from '../transfer/contract';
 import { cashDeal } from '../transfer/deal';
 import { executeTransfer } from '../transfer/market';
 import { makeOffer, proposeContract, resolveOffers, respondOffer } from '../transfer/offers';
+import { MED_FINDING, medicalReport } from '../transfer/medical';
 import { ownerOf } from '../transfer/owner';
 import { findPlayer, squadOf } from '../world/lookup';
 import { answerPress, expirePress, openPress, personalDelta, pressAfterMatch, pressEffect, PRESS_EVENT, resetPressForNewClub } from './press';
@@ -57,7 +58,8 @@ function agreedBid(from: GameState, skipClub = -1): { state: GameState; offer: O
       syncStories(state);
       offer.day = state.today - 1;
       resolveOffers(state);
-      if (offer.status === 'agreed') return { state, offer, player: findPlayer(state, cand.id)! };
+      // Senaryo sözleşmenin imzasına kadar gider: sağlık raporunda bulgu çıkacak oyuncu uymaz.
+      if (offer.status === 'agreed' && medicalReport(state, findPlayer(state, cand.id)!).finding === MED_FINDING.clean) return { state, offer, player: findPlayer(state, cand.id)! };
     } catch {
       // Bu oyuncuya teklif yapılamıyor (yabancı sınırı vb.): sıradaki denenir.
     }

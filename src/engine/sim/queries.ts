@@ -11,6 +11,7 @@ import { clubView as clubView_i, fixturesView as fixturesView_i, seasonSummaryVi
 import { careerView as careerView_i, type CareerView } from '../views/career';
 import { dataInfoView as dataInfoView_i, type DataInfoView } from '../views/data';
 import { dynamicsView as dynamicsView_i, type DynamicsView } from '../views/dynamics';
+import { directorView as directorView_i, type DirectorView } from '../views/director';
 import { personnelView as personnelView_i, type PersonnelView } from '../views/personnel';
 import { intlView as intlView_i, recordsView as recordsView_i, type IntlView, type RecordsView } from '../views/intl';
 import { briefView as briefView_i, type BriefView } from '../views/brief';
@@ -23,7 +24,7 @@ import { matchView as matchView_i, reportView as reportView_i, type MatchView, t
 import { facilitiesView as facilitiesView_i, type FacilitiesView } from '../views/facilities';
 import { scoutingView as scoutingView_i, trainingView as trainingView_i, youthView as youthView_i, type ScoutingView, type TrainingView, type YouthView } from '../views/staff';
 import { expiringView as expiringView_i, type ExpiringView } from '../views/expiring';
-import { financeView as financeView_i, offersView as offersView_i, type FinanceView, type OffersView } from '../views/money';
+import { debtPreview as debtPreview_i, financeView as financeView_i, offersView as offersView_i, type DebtPreview, type FinanceView, type OffersView } from '../views/money';
 import { playerPageView as playerPageView_i, playerView as playerView_i, searchView as searchView_i, squadView as squadView_i, type PlayerPageView, type PlayerView, type SearchArgs, type SearchView, type SquadView } from '../views/squad';
 import { catalogView as catalogView_i, planPreviewView as planPreviewView_i, tacticView as tacticView_i, type CatalogView, type TacticView } from '../views/tacticView';
 import type { PlanPreview } from '../tactics/plans';
@@ -45,6 +46,7 @@ const tableView = tableView_i;
 const careerView = careerView_i;
 const dataInfoView = dataInfoView_i;
 const dynamicsView = dynamicsView_i;
+const directorView = directorView_i;
 const personnelView = personnelView_i;
 const intlView = intlView_i;
 const recordsView = recordsView_i;
@@ -66,6 +68,7 @@ const scoutingView = scoutingView_i;
 const trainingView = trainingView_i;
 const youthView = youthView_i;
 const financeView = financeView_i;
+const debtPreview = debtPreview_i;
 const offersView = offersView_i;
 const expiringView = expiringView_i;
 const playerView = playerView_i;
@@ -134,6 +137,8 @@ export interface Queries {
   watch: { args: NoArgs; result: WatchView | null };
   dynamics: { args: NoArgs; result: DynamicsView };
   personnel: { args: NoArgs; result: PersonnelView };
+  /** Sportif direktörün önerileri (yalnız görünüm). */
+  director: { args: NoArgs; result: DirectorView };
   intl: { args: { nation?: number }; result: IntlView };
   records: { args: NoArgs; result: RecordsView };
   news: { args: NoArgs; result: NewsItemView[] };
@@ -141,6 +146,7 @@ export interface Queries {
   /** Sözleşmesi bu sezonun sonunda biten kendi oyuncularımız, yenileme talebiyle. */
   expiring: { args: NoArgs; result: ExpiringView };
   finance: { args: NoArgs; result: FinanceView };
+  debtPreview: { args: { amount: number; target: number }; result: DebtPreview };
   facilities: { args: NoArgs; result: FacilitiesView };
   training: { args: NoArgs; result: TrainingView };
   youth: { args: NoArgs; result: YouthView };
@@ -157,7 +163,7 @@ export type QueryResults = { [K in QueryType]: Queries[K]['result'] };
 
 export const QUERY_TYPES: readonly QueryType[] = [
   'shell', 'home', 'inbox', 'debug', 'dataInfo', 'catalog', 'squad', 'player', 'playerPage', 'search', 'contractCost', 'wageInfo', 'compare', 'postMatch', 'desk', 'tactic', 'planPreview', 'table', 'fixtures', 'stats',
-  'cups', 'cup', 'club', 'career', 'press', 'media', 'brief', 'rivalAnalysis', 'watch', 'dynamics', 'personnel', 'intl', 'records', 'news', 'offers', 'expiring', 'finance', 'facilities', 'training', 'youth', 'scouting', 'match', 'report', 'seasonSummary',
+  'cups', 'cup', 'club', 'career', 'press', 'media', 'brief', 'rivalAnalysis', 'watch', 'dynamics', 'personnel', 'director', 'intl', 'records', 'news', 'offers', 'expiring', 'finance', 'debtPreview', 'facilities', 'training', 'youth', 'scouting', 'match', 'report', 'seasonSummary',
 ];
 
 export function hashGame(state: GameState): string {
@@ -238,6 +244,8 @@ export function runQuery(state: GameState, type: QueryType, rawArgs: unknown = {
       return dynamicsView(state);
     case 'personnel':
       return personnelView(state);
+    case 'director':
+      return directorView(state);
     case 'intl':
       return intlView(state, (a as AnyArgs['intl']).nation);
     case 'records':
@@ -250,6 +258,8 @@ export function runQuery(state: GameState, type: QueryType, rawArgs: unknown = {
       return expiringView(state);
     case 'finance':
       return financeView(state);
+    case 'debtPreview':
+      return debtPreview(state, (a as Partial<AnyArgs['debtPreview']>).amount ?? 0, (a as Partial<AnyArgs['debtPreview']>).target ?? 0);
     case 'facilities':
       return facilitiesView(state);
     case 'training':

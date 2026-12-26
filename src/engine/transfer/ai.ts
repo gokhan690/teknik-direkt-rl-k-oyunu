@@ -1015,7 +1015,7 @@ function aiLoanOut(state: GameState, rng: Rng, club: Club): boolean {
     const to = state.clubs[rng.int(0, state.clubs.length - 1)]!;
     if (to.id === club.id || to.id === state.user.clubId) continue;
     if (to.rep > club.rep * 0.95 || to.rep < club.rep * 0.4) continue;
-    if (to.squad.length >= T.squadMax || loansIn(state, to) >= T.loansIn || !wouldPlay(state, to, player)) continue;
+    if (to.squad.length >= T.squadMax || to.fin.ban > 0 || loansIn(state, to) >= T.loansIn || !wouldPlay(state, to, player)) continue;
     if (!hasForeignRoom(state, to, player)) continue;
     const deal = loanPackage(state, player, club, to, rng.int(5, 10) * 10);
     if (!deal) continue;
@@ -1102,7 +1102,7 @@ export function aiOfferToUser(state: GameState, rng: Rng, club: Club): boolean {
   const loanable = squad.filter(
     (p) => !ahead && p.forLoan && p.loan === null && !hasPendingOffer(state, p.id) && !isPlanned(state, p.id) && wouldPlay(state, club, p) && hasForeignRoom(state, club, p),
   );
-  if (loanable.length > 0 && club.rep < userClub.rep && loansIn(state, club) < T.loansIn && userClub.loanedOut.length < T.loansOut) {
+  if (loanable.length > 0 && club.rep < userClub.rep && club.fin.ban === 0 && loansIn(state, club) < T.loansIn && userClub.loanedOut.length < T.loansOut) {
     const player = rng.pick(loanable);
     const deal = loanPackage(state, player, userClub, club, rng.int(5, 10) * 10);
     if (deal) {

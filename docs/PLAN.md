@@ -35,7 +35,8 @@ Faz 0 sonrası); her faz "kapanış kapısı"ndan geçer ve kısa bir durum notu
 | Kusurlu oyuncular, ikinci tarama: gerçek değerler, güç kuralları, kadrolar, kimlikler, eklenen 54 oyuncu (şema değişmedi) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; çok ülkeli hafta süresinin 5 ölçütü bu makinede dışarıda (yayındaki sürüm de aşıyor). 25 Aralık'ta bu durum bildirilerek kullanıcı onayıyla gönderildi |
 | Kusurlu oyuncular, üçüncü ve dördüncü tarama: düzey adımı, sözleşmeler, kiralıklar, teknik direktörler, potansiyel aralığı, bu sezonun kanıtı (şema değişmedi) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; çok ülkeli hafta süresinin 5 ölçütü bu makinede dışarıda (yayındaki sürüm de aşıyor). 25 Aralık'ta bu durum bildirilerek kullanıcı onayıyla gönderildi |
 | 18 maddelik liste, Paket 1: hız, 20 takımlı üç lig, iki diziliş, günlük antrenman, kiralığı geri çağırma (şema v22) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; hafta süresinin 9 ölçütü bu makinede dışarıda (yayındaki sürüm de aşıyor, yeni sürüm %3–6 yavaş). 26 Aralık'ta bu durum bildirilerek kullanıcı onayıyla gönderildi; GitHub testleri yeşil (hız dahil 109/109 ölçüt, 62 ekran testi) |
-| 18 maddelik liste, Paket 2: rakibe özel talimat, duran top düzeni, rakip analizi, hızlı maç, hava ve VAR (şema v23) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; hafta süresinin 6 ölçütü bu makinede dışarıda (Paket 1'de 9'u dışarıdaydı, GitHub'da hepsi geçmişti). Yayımlandı (26 Aralık 2026) |
+| 18 maddelik liste, Paket 2: rakibe özel talimat, duran top düzeni, rakip analizi, hızlı maç, hava ve VAR (şema v23) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; hafta süresinin 6 ölçütü bu makinede dışarıda (Paket 1'de 9'u dışarıdaydı, GitHub'da hepsi geçmişti). Yayımlandı (26 Aralık 2026); GitHub testinde birim testleri ve 107/109 denge ölçütü geçti, ilk maç haftasının iki hız ölçütü sınırı aştı, bu yüzden derleme ve ekran adımları orada koşmadı (düzeltmesi Paket 3'te) |
+| 18 maddelik liste, Paket 3: personel nitelikleri ve sözleşmesi, sportif direktör, süzgeçli gözlem, borç yapılandırma, mali ceza (şema v24) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; hafta süresinin 10 ölçütü bu makinede dışarıda (aynı gün yeniden ölçülen yayındaki Paket 2'de 9'u; yan yana ölçümde yeni kod daha yavaş değil). 26 Aralık'ta bu durum bildirilerek kullanıcı onayıyla gönderildi |
 
 ### Verilen kararlar (Faz 0 sonrası)
 
@@ -2565,6 +2566,51 @@ Süren kariyerde de çalışır: hız, iki diziliş, antrenman, geri çağırma.
 - Donmuş özet değerleri bilerek güncellendi: başlangıç dünyası yeni iki alan dışında birebir aynıdır (alanlar çıkarılınca özet eşit).
 - Örneği büyütülen testler (eşikler ve tohum dizileri aynı, seçme yok): 4-4-2'de koşan forvetin şut payı 360 → 1.200 maç (360 maçta eski/yeni 0,089 / 0,051; 2.800 maçta 0,082 / 0,083), kısa dinlenmenin sakatlığı 8 → 48 dünya, geliştir-sat kulübünün satış yaşı 6 → 24 dünya, duran top antrenmanı 8 → 40 maç. Dördünde de etki yayındaki sürümdeki gibi sürüyor ya da büyük örnekte açıkça görülüyor.
 - Kurduğu durum bozulan testler: devre arası yargısı artık devre arasından önce kırmızı kart gören takımı saymaz (kart denemeyi kural gereği keser; en az 25 uygulanabilir dünya koşulu aynı); çıkan oyuncunun mevki puanı testi, hocanın o ana kadar yerini değiştirmediği oyuncuyu seçer.
+
+### Paket 3: personel, süzgeçli gözlem, borç yapılandırma, mali ceza (kullanıcı isteği, 26 Aralık 2026) — şema v24
+
+18 maddelik listenin 11, 12, 14 ve 15. maddeleri (plan onaylı). Süren kariyerde de çalışır. Genel kural: masraf, süre ve ceza bütün kulüpler için aynıdır; kimseye para eklenmez, borç silinmez.
+
+| İş | Kapsam | Durum |
+|---|---|---|
+| 3-A | Personel: üç ayrı nitelik, sözleşme, kulüpler arası geçiş, sportif direktör | ✅ |
+| 3-B | Gözlem: ülke, mevki, yaş ve değere göre arama | ✅ |
+| 3-C | Kulüp borcu: ödeme planı değiştirme, erken ödemenin hedefi ve önceden yazan etkisi | ✅ |
+| 3-D | Mali ceza: uyarı, transfer yasağı, puan silme | ✅ |
+| 3-E | Şema v24: göç, örnek kayıt, kapanış kapısı | ✅ |
+
+#### 3-A — personel (`staff/staff.ts`, `staff/staffDeals.ts`, `views/director.ts`)
+- Her çalışanın göreve özgü üç niteliği var; `skill` bunların ortalaması olarak kaldı, ortalama kulübün etkisi değişmedi. Antrenör: hücum, savunma, gençler. Gözlemci: güç okuma, potansiyel okuma, çevre. Sağlıkçı: tedavi, önleme, kondisyon. Yardımcı: taktik, insan yönetimi, rakip okuma.
+- Sözleşme 30 Haziran'da biter, kendiliğinden yenilenmez. Süren sözleşmeyi bozan kulüp tazminat öder. Büyük kulüp küçüğün iyi çalışanını isteyebilir: bırak, önerilen maaşı ver ya da geri çevir (o zaman sözleşmesi bitince ayrılır).
+- Kötüye kullanıma kapalı: yeni gelen yarım sezon kulüp değiştirmez, tazminat kulübünün ona ödediği maaşı aşmaz (bedelsiz alınanı satarak para kazanılmaz; maaşı artırılınca geçen süre yeni maaşla yeniden ölçülür), tazminatı ödeyemeyen kulüp teklif vermez; işine son verilen ya da küsüp giden kişi o sezon ve sonraki sezon boşta kalır, dönmez (araya başka kulüp girip süreyi kısaltamaz). Sezonun son 10 haftasında imzalanan sözleşme gelecek sezondan sayılır.
+- Sportif direktör (en çok 1): ihtiyaca göre aday, satılabilecek oyuncu ve sözleşme önerisi. Yalnız görünümdür; para harcamaz, teklif göndermez. En iyi direktör de tanınmayan adayın gerçek gücünü bilmez. İsabeti kendi niteliklerine bağlıdır, adayın gizli değeri gösterilmez.
+- basitleştirildi: yapay zekâ kulüplerinin sportif direktörü yoktur (kararlarını zaten kulüp aklı verir).
+
+#### 3-B — gözlem (`scout/scouting.ts`)
+- "Ülke, mevki, yaş ve değere göre ara": süre gözlemcinin çevresine ve aramanın yurt dışında olmasına, bulunanların kalitesi güç okumasına bağlı. Rapor ve oyuncu bilgisi (`player.known`) öteki görevlerle aynı düzende. Görev sürerken ölçütten çıkan oyuncu rapora girmez.
+
+#### 3-C — kulüp borcu (`finance/longDebt.ts`, `finance/restructure.ts`)
+- Üç ödeme planı: olağan, uzun vade (yıllık ödeme yaklaşık üçte bir düşer, faiz %1 → %1,3), kısa vade (ödeme artar, faiz %0,8). Sezonda bir kez, borcun %0,5'i masrafla. Mali krizde ya da kredisi dolu kulüpte banka vade uzatmaz. Yıllık ödeme artarsa farkı o sezonun transfer bütçesinden düşer; bütçe harcandıysa geçiş gelecek sezona kalır (uzun vadenin bütçesiyle sezona girip hemen dönmek kazandırmaz).
+- Ekran planları on yıllık toplamla karşılaştırır: ödeme borçla birlikte azaldığından büyük borcun kesin bir bitiş yılı yoktur (ilk hâlinde "bitiş yılı" yazılıyordu, büyük borçta yüz yılı aşıyordu).
+- Erken ödeme kredi, uzun vadeli borç ya da sırayla ikisine gider; önümüzdeki 12 ayın ödemesine etkisi ödemeden önce yazar.
+- Yapay zekâ kulübü mali baskıda aynı kuralla vade uzatır, düzelince olağan plana döner.
+
+#### 3-D — mali ceza (`finance/penalty.ts`)
+- Kural zaten vardı (maaş / işletme geliri en çok %80; aşan kulübün transfer bütçesi yarıya iner). Yeni basamaklar: üst üste ikinci aşım ya da mali kriz yaz dönemi boyunca transfer yasağı (bonservisli ve kiralık alım kapalı; satış, yenileme, serbest oyuncu, altyapı açık); üst üste üçüncü aşım yasak ve yeni sezona 3, 6 ya da 9 eksi puan. Sınırın altında biten sezon sayacı sıfırlar.
+- Uyarı: Mali ekranı sezon sonu oranını tahmin eder, sıradaki basamağı ve haftalık maaşın ne kadar inmesi gerektiğini yazar; ara dönem açılırken gelen kutusu da uyarır. Silinen puan tabloda ayrı görünür. Tahmin kalan ay başlarını takvimden, kalan iç saha gelirini seyirci hesabından alır; ödenmiş lig ödülünü ikinci kez saymaz; ilk maçtan önce sıra itibara göre alınır.
+- basitleştirildi: yasak yalnız yaz dönemini kapsar; tahmin kalan kupa gelirini saymaz.
+- Ölçüm (4 dünya × 6 sezon, 222 kulüp, güncel kadro; kullanıcı kulübü de kendi hâline bırakıldı): dört dünyanın toplamında sezon başına 2–4 kulüp sınırı aşıyor, altı sezonda yalnız 1 transfer yasağı, puan silme ve mali kriz yok. Kulüplerin 1–6'sı uzun vadeli ödeme planında. Ekonomi Paket 2 ile yan yana aynı: kasa / yıllık gelir 0,62 → 0,88 (Paket 2: 0,63 → 0,89), maaş / gelir 0,45 → 0,44 (0,45 → 0,45), borç / gelir 0,98 → 0,72 (0,98 → 0,72).
+
+#### 3-E — şema v24
+- Yeni alanlar: `Staff.attrs/until/leaving/since`, `staffBids`, gözlem görevi ve raporunda `filter`, `ClubFinance.longPlan/planSeason/breach/ban/points`. Göç nitelikleri `skill`'den türetir (ortalaması aynı), çalışanlara 1–3 sezonluk sözleşme verir, aşım sayısını geçen sezon sınırı aşan kulüpte 1, öbürlerinde 0 başlatır. Örnek kayıt `tests/fixtures/saves/v24.json`; eski örnekler değişmedi.
+- Hız: Paket 2'nin GitHub testinde iki hız ölçütü sınırı aştı (en yavaş hafta 430,7 / 330 ms, hızlı modda 611,5 / 528 ms); ortalamalar değişmemişti. Neden yalnız sezonun ilk maç haftasıydı: Paket 2 maç kodunu uzatınca JS motoru onu daha geç hızlandırıyordu. `match/prepare.ts` ve `match/engine.ts` içindeki iki uzun işlev, hesabın sırası değişmeden küçük işlevlere bölündü (donmuş durum özetleri aynı). O hafta tek çekirdekte 800 → 520 ms (Paket 1: 485), hızlı modda 1150 → 845 ms (Paket 1: 730). Sınırlar yükseltilmedi.
+- Eşli hız (son kod, Paket 2'nin yayındaki kodu ile sırayla 6'şar koşu): ortalama hafta hızlı modda −%2,1 (±3,4), tam modda −%6,0 (±4,6); en yavaş hafta −%11 (±12) ve −%12 (±7).
+- Bağımsız inceleme iki turda yapıldı (yalnız okuma): ilki 12, düzeltmelerden sonraki ikinci tur (beş alan, bulguları ayrı okuyucu çürütmeye çalıştı) 6 küçük bulgu verdi; hepsi kodda doğrulanıp düzeltildi ve her birine sınama yazıldı. Bölünen maç kodu ve transfer yasağı yolları ikinci turda bulgusuz.
+
+#### Doğrulama
+- Birim testleri: 3.625 geçti, başarısız yok; 12 atlanan önceki sürümde de atlananlardır. Tip denetimi, lint ve üretim derlemesi temiz. Ekran testleri 68/68 (360×740); yeni ekranların görüntüleri ayrıca gözle denetlendi.
+- Denge: 109 ölçütün 99'u aralıkta. Dışarıda kalan 10'u yalnız hafta süresidir ve bu makineye bağlıdır: yayındaki Paket 2 aynı gün yeniden koşulunca onun da 9'u dışarıda kaldı (sabah 6'ydı). Onuncusu (yurt dışı ortalama haftası) Paket 2'de 328,9 ms ile 330 sınırının ucundaydı, burada 391,0 ms. Gerçekçilik, ekonomi ve kayıt boyutu aralıkta.
+- Gönderilirken GitHub'daki sonuç bilinmiyordu: ilk maç haftası düzeltmesi yalnız burada ölçüldü. Sınır yükseltilmedi, test silinmedi, maç motorunun donmuş özetleri değişmedi.
 
 ## 7. Riskler ve açık sorular
 

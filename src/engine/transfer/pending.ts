@@ -28,9 +28,11 @@ export function dealsOpen(state: GameState): boolean {
 /**
  * Başka kulübün oyuncusuna bu tür teklif dönem kuralı yüzünden bugün verilemiyorsa nedeni, verilebiliyorsa null (`makeOffer`, transfer
  * masası ve oyuncu ekranı aynı kuralı okur). Kiralama yalnız dönem açıkken konuşulur. Sıradaki dönemi bekleyecek bonservis anlaşması,
- * oyuncunun sezon sonu için imzaladığı ön anlaşmayı çiğnemez (YZ kulüpleri de böyle oyuncuya bakmaz).
+ * oyuncunun sezon sonu için imzaladığı ön anlaşmayı çiğnemez (YZ kulüpleri de böyle oyuncuya bakmaz). Mali ceza alan kullanıcı
+ * kulübü o dönem bonservisli ve kiralık alım yapamaz ('transferBan', `finance/penalty.ts`); bedelsiz ön anlaşma açıktır.
  */
-export function closedBlock(state: GameState, kind: OfferKind, player: Player): 'windowClosed' | 'preSigned' | null {
+export function closedBlock(state: GameState, kind: OfferKind, player: Player): 'windowClosed' | 'preSigned' | 'transferBan' | null {
+  if (kind !== 'pre' && state.clubs[state.user.clubId]!.fin.ban > 0) return 'transferBan';
   if (state.transfers.window !== 0) return null;
   if (kind === 'loan' || (kind === 'transfer' && !dealsOpen(state))) return 'windowClosed';
   return kind === 'transfer' && player.pre ? 'preSigned' : null;

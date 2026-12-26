@@ -43,7 +43,7 @@ function setResult(f: Fixture, goals: [number, number, number][]): void {
 function setAssistant(g: GameState, skill: number): void {
   const club = g.clubs[USER]!;
   const a = club.staff.find((s) => s.role === ROLE.assistant);
-  if (a) a.skill = skill;
+  if (a) { a.skill = skill; a.attrs = [skill, skill, skill]; }
   else throw new Error('yardımcı yok');
 }
 

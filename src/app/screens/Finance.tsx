@@ -5,6 +5,7 @@ import { formatMoney, formatNumber } from '../i18n/format';
 import { useGame, useQuery } from '../store';
 import { Button } from '../ui/Button';
 import { MoneyInput, niceStep } from '../ui/MoneyInput';
+import { Sheet } from '../ui/Sheet';
 import { Loading, SectionTitle } from '../ui/SubHeader';
 import { Segment } from '../ui/Tabs';
 import { useReturnState } from '../ui/useReturn';
@@ -15,8 +16,97 @@ const PARTS: readonly Part[] = ['summary', 'ledger', 'decisions'];
 function Row({ label, value, tone }: { label: string; value: React.ReactNode; tone?: string }) {
   return (
     <div className="flex min-h-9 items-center justify-between gap-3 border-b border-line px-3 py-1.5 text-[13px] last:border-b-0">
-      <span className="max-w-[60%] shrink-0 text-muted">{label}</span>
-      <span className={`min-w-0 text-right tabular-nums ${tone ?? ''}`}>{value}</span>
+      <span className="max-w-[60%] text-muted">{label}</span>
+      <span className={`min-w-min text-right tabular-nums ${tone ?? ''}`}>{value}</span>
+    </div>
+  );
+}
+
+/** Maaş/gelir kuralı: üst üste aşım, süren ceza, sezon sonu tahmini ve sıradaki basamak. Aşım da ceza da yoksa çizilmez. */
+function Penalty({ view }: { view: FinanceView }) {
+  const { t } = useTranslation();
+  const p = view.penalty;
+  const risk = p.forecast > view.wageRule;
+  if (p.breach === 0 && p.ban === 0 && p.points === 0 && !risk) return null;
+  return (
+    <div className="flex flex-col gap-1.5 rounded-xl border border-danger/50 bg-danger/10 px-3 py-2 text-[13px] leading-snug" data-testid="penalty">
+      <p className="font-semibold text-danger">{t('finance.penalty.title')}</p>
+      {p.breach > 0 && <p>{t('finance.penalty.breach', { count: p.breach })}</p>}
+      {view.warned && <p>{t('finance.warned')}</p>}
+      {p.ban > 0 && <p data-testid="penalty-ban">{t('finance.penalty.ban')}</p>}
+      {p.points > 0 && <p data-testid="penalty-points">{t('finance.penalty.points', { count: p.points })}</p>}
+      <p>{t('finance.penalty.forecast', { ratio: p.forecast, limit: view.wageRule })}</p>
+      {risk ? (
+        <p className="text-danger" data-testid="penalty-next">
+          {t(`finance.penalty.next.${p.next}`)} {p.cut > 0 && t('finance.penalty.cut', { amount: formatMoney(t, p.cut) })}
+        </p>
+      ) : p.breach > 0 && <p className="text-good">{t('finance.penalty.clears')}</p>}
+    </div>
+  );
+}
+
+/** Uzun vadeli borcun ödeme planları: her birinin ödemesi, bitişi ve toplamı; geçiş onayla ve masrafıyla. */
+function Plans({ view }: { view: FinanceView }) {
+  const { t } = useTranslation();
+  const cmd = useGame((s) => s.cmd);
+  const busy = useGame((s) => s.busy);
+  const [picked, setPicked] = useState<number | null>(null);
+  if (view.plans.length === 0) return null;
+  const pick = view.plans.find((p) => p.plan === picked);
+  const now = view.plans.find((p) => p.current)!;
+  const money = (value: number) => formatMoney(t, value);
+  const change = (from: string, to: string) => <span className="whitespace-nowrap">{t('finance.plan.change', { from, to })}</span>;
+  return (
+    <div className="mt-3" data-testid="debt-plans">
+      <p className="mb-1.5 text-sm text-muted">{t('finance.plan.title')}</p>
+      <div className="flex flex-col gap-2">
+        {view.plans.map((p) => (
+          <div key={p.plan} className={`rounded-xl border px-3 py-2 ${p.current ? 'border-accent bg-accent/10' : 'border-line bg-surface'}`} data-testid={`debt-plan-${p.plan}`}>
+            <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <p className="text-[14px] font-semibold">
+                  {t(`finance.plan.name.${p.plan}`)}
+                  {p.current && <span className="font-normal text-accent"> · {t('finance.plan.current')}</span>}
+                </p>
+                <p className="text-[13px] leading-snug tabular-nums">{t('finance.plan.line', { year: money(p.year), rate: formatNumber(p.rate) })}</p>
+                <p className="text-[12px] leading-snug text-muted tabular-nums">{t('finance.plan.total', { count: p.horizon, total: money(p.total), left: money(p.left) })}</p>
+              </div>
+              {!p.current && (
+                <Button className="shrink-0 px-3" disabled={busy || p.block !== null} onClick={() => setPicked(p.plan)} data-testid={`debt-plan-pick-${p.plan}`}>
+                  {t('finance.plan.pick')}
+                </Button>
+              )}
+            </div>
+            {p.block && <p className="mt-1 text-[12px] leading-snug text-warn">{t(`finance.plan.block.${p.block}`)}</p>}
+          </div>
+        ))}
+      </div>
+      <Sheet open={pick !== undefined} title={t('finance.plan.confirmTitle')} onClose={() => setPicked(null)}>
+        {pick && (
+          <div className="flex flex-col gap-3 pb-2" data-testid="debt-plan-sheet">
+            <p className="text-[15px] font-semibold">{t(`finance.plan.name.${pick.plan}`)}</p>
+            <div className="overflow-hidden rounded-xl border border-line">
+              <Row label={t('finance.longYear')} value={change(money(now.year), money(pick.year))} />
+              <Row label={t('finance.plan.sum', { count: pick.horizon })} value={change(money(now.total), money(pick.total))} />
+              <Row label={t('finance.plan.interest', { count: pick.horizon })} value={change(money(now.interest), money(pick.interest))} />
+              <Row label={t('finance.plan.left', { count: pick.horizon })} value={change(money(now.left), money(pick.left))} />
+              <Row label={t('finance.plan.fee')} value={money(pick.fee)} tone="text-warn" />
+              {pick.budget > 0 && <Row label={t('finance.plan.budget')} value={money(-pick.budget)} tone="text-warn" />}
+            </div>
+            <p className="text-[12px] text-muted">{t('finance.plan.hint')}</p>
+            <Button
+              variant="primary"
+              block
+              className="h-12"
+              disabled={busy}
+              onClick={() => void cmd('restructureDebt', { plan: pick.plan }).then(() => setPicked(null))}
+              data-testid="debt-plan-confirm"
+            >
+              {t('finance.plan.confirm')}
+            </Button>
+          </div>
+        )}
+      </Sheet>
     </div>
   );
 }
@@ -64,7 +154,7 @@ function Summary({ view }: { view: FinanceView }) {
           />
         )}
       </div>
-      {view.warned && <p className="rounded-xl border border-danger/50 bg-danger/10 px-3 py-2 text-sm text-danger">{t('finance.warned')}</p>}
+      <Penalty view={view} />
       <Owner view={view} />
       <section>
         <SectionTitle>{t('finance.months')}</SectionTitle>
@@ -260,6 +350,10 @@ function Decisions({ view }: { view: FinanceView }) {
   const cmd = useGame((s) => s.cmd);
   const step = niceStep(view.debtLimit);
   const [amount, setAmount] = useState(step * 2);
+  // Erken ödeme hangi borca: iki borç birden varken seçilir (0 önce kredi, 1 yalnız kredi, 2 yalnız uzun vadeli borç).
+  const [target, setTarget] = useState<0 | 1 | 2>(0);
+  const to = view.debt > 0 && view.longDebt > 0 ? target : 0;
+  const preview = useQuery('debtPreview', { amount, target: to }, view.debt + view.longDebt > 0);
   const season = useGame((s) => s.shell?.season ?? 0);
   const chosen = view.sponsorOffers.length === 1;
   const sponsorLine = (s: FinanceView['sponsor']) =>
@@ -332,14 +426,28 @@ function Decisions({ view }: { view: FinanceView }) {
             )}
           </div>
         )}
+        <Plans view={view} />
         <div className="mt-3">
           <MoneyInput label={t('finance.amount')} value={amount} onChange={setAmount} step={step} min={step} testId="loan-amount" />
         </div>
+        {view.debt > 0 && view.longDebt > 0 && (
+          <div className="mt-2">
+            <p className="mb-1.5 text-sm text-muted">{t('finance.repayTo')}</p>
+            <Segment label={t('finance.repayTo')} value={target} onChange={setTarget} options={([0, 1, 2] as const).map((value) => ({ value, label: t(`finance.repayTarget.${value}`) }))} testId="repay-target" />
+          </div>
+        )}
+        {preview && preview.loan + preview.long > 0 && (
+          <p className="mt-2 text-[12px] leading-snug text-muted" data-testid="repay-preview">
+            {t(preview.after < preview.before ? 'finance.repayEffect' : 'finance.repayNoEffect', {
+              amount: formatMoney(t, preview.loan + preview.long), before: formatMoney(t, preview.before), after: formatMoney(t, preview.after),
+            })}
+          </p>
+        )}
         <div className="mt-2 flex gap-2">
           <Button block className="h-12" disabled={view.debt + amount > view.debtLimit} onClick={() => void cmd('takeLoan', { amount })} data-testid="loan-take">
             {t('finance.takeLoan')}
           </Button>
-          <Button block className="h-12" disabled={view.debt + view.longDebt <= 0} onClick={() => void cmd('repayLoan', { amount })} data-testid="loan-repay">
+          <Button block className="h-12" disabled={view.debt + view.longDebt <= 0} onClick={() => void cmd('repayLoan', { amount, target: to })} data-testid="loan-repay">
             {t('finance.repayLoan')}
           </Button>
         </div>

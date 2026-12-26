@@ -11,7 +11,7 @@ import { invalidateCache as invalidateCache_i } from '../match/prepare';
 import { H as H_i } from '../model/attrs';
 import { EngineError as EngineError_i } from '../model/errors';
 import type { Fixture, GameState, Player } from '../model/state';
-import { assistantSkill as assistantSkill_i } from '../staff/staff';
+import { assistantSkill as assistantSkill_i, SKILL as SKILL_i } from '../staff/staff';
 import { findPlayer as findPlayer_i } from '../world/lookup';
 import { clubMood as clubMood_i, moodFactors as moodFactors_i } from './dynamics';
 
@@ -25,6 +25,7 @@ const invalidateCache = invalidateCache_i;
 const H = H_i;
 const EngineError = EngineError_i;
 const assistantSkill = assistantSkill_i;
+const SKILL = SKILL_i;
 const findPlayer = findPlayer_i;
 const clubMood = clubMood_i;
 const moodFactors = moodFactors_i;
@@ -210,7 +211,7 @@ function personal(p: { pro: number; morale: number }, tone: number): number {
  */
 export function suggestTone(state: GameState): number {
   const phase = teamTalkPhase(state);
-  const skill = assistantSkill(state.clubs[state.user.clubId]!);
+  const skill = assistantSkill(state.clubs[state.user.clubId]!, SKILL.assistant.people);
   if (phase === 0 || skill < BALANCE.staff.adviceMin) return -1;
   const row = D.team[phase === TALK_PHASE.pre ? 0 : phase === TALK_PHASE.half ? 1 : 2]![teamTalkContext(state)]!;
   if (skill >= BALANCE.staff.adviceSharp) {

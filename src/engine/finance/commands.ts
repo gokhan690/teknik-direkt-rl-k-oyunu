@@ -45,15 +45,25 @@ export function takeLoan(state: GameState, value: number): void {
   earn(club, L.loan, amount);
 }
 
-/** Erken ödeme: önce (faizi yüksek olan) banka kredisi, artanı uzun vadeli borç azalır. */
-export function repayLoan(state: GameState, value: number): void {
+/** Erken ödemenin nereye gideceği: önce (faizi yüksek olan) banka kredisi sonra uzun vadeli borç, yalnız kredi, yalnız uzun vadeli borç. */
+export const REPAY = { both: 0, loan: 1, long: 2 } as const;
+
+/** Tutarın iki borca dağılımı (borçtan fazlası ödenmez). */
+export function splitRepay(club: Club, value: number, target: number = REPAY.both): { loan: number; long: number } {
+  const loan = target === REPAY.long ? 0 : Math.min(value, club.fin.debt);
+  const long = target === REPAY.loan ? 0 : Math.min(value - loan, club.fin.longDebt);
+  return { loan, long };
+}
+
+/** Erken ödeme. */
+export function repayLoan(state: GameState, value: number, target: number = REPAY.both): void {
   const club = userClub(state);
-  const amount = Math.min(amountOf(value), club.fin.debt + club.fin.longDebt);
+  const { loan, long } = splitRepay(club, amountOf(value), target);
+  const amount = loan + long;
   if (amount <= 0) bad('noDebt');
   if (amount > club.fin.balance) bad('cash');
-  const loan = Math.min(amount, club.fin.debt);
   club.fin.debt -= loan;
-  club.fin.longDebt -= amount - loan;
+  club.fin.longDebt -= long;
   spend(club, L.principal, amount);
 }
 
