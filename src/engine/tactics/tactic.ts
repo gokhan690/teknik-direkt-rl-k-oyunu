@@ -1,6 +1,6 @@
 /** Taktik kurma ve doğrulama. */
 
-import type { DefShape, Duty, Tactic, TacticSlot } from '../model/state';
+import type { DefShape, Duty, SetPieces, Tactic, TacticSlot, WatchOrder } from '../model/state';
 import { FORMATIONS as FORMATIONS_i, layoutOf as layoutOf_i, variantMove as variantMove_i } from './formations';
 import { defaultDuty as defaultDuty_i, defaultRole as defaultRole_i, roleAllowed as roleAllowed_i } from './roles';
 import { remapSecond as remapSecond_i } from './secondShape';
@@ -16,6 +16,15 @@ const roleAllowed = roleAllowed_i;
 const remapSecond = remapSecond_i;
 
 export const BENCH_MAX = 12;
+
+/** Rakibe özel emir: en çok kaç oyuncu; türler (`WatchOrder.mode`). */
+export const WATCH_MAX = 3;
+export const WATCH = { mark: 1, press: 2 } as const;
+
+/** Karışık duran top düzeni: hiçbir özel seçim yok. */
+export function mixedPieces(): SetPieces {
+  return { att: 0, def: 0, men: 0, fk: 0 };
+}
 
 export function slotsFor(formation: number, variant = 0): TacticSlot[] {
   return layoutOf({ formation, variant }).map((slot, index) => {
@@ -59,6 +68,8 @@ export function createTactic(formation: number, variant = 0): Tactic {
     freeKicks: null,
     corners: null,
     captain: null,
+    watch: [],
+    pieces: mixedPieces(),
   };
 }
 
@@ -109,7 +120,7 @@ export function tacticProblems(
     !inRange(tactic.pressing, 1, 3) || !inRange(tactic.defLine, 1, 3) || !inRange(tactic.passing, 1, 3) || !inRange(tactic.focus, 0, 2) || !inRange(tactic.flank, 0, 2) || !inRange(tactic.guard, 0, 2) ||
     !inRange(tactic.counter, 0, 1) || !inRange(tactic.counterPress, 0, 1) || !inRange(tactic.timeWasting, 1, 3) ||
     !inRange(tactic.offsideTrap, 0, 1) || !inRange(tactic.plan, -1, 5) || !inRange(tactic.mirror, 0, 1) ||
-    !inRange(tactic.risk, 1, 3) || !inRange(tactic.outlet, 0, 2)
+    !inRange(tactic.risk, 1, 3) || !inRange(tactic.outlet, 0, 2) || !validWatch(tactic.watch) || !validPieces(tactic.pieces)
   ) {
     problems.add('instruction');
   }
@@ -125,9 +136,22 @@ function validSecond(second: DefShape | null): boolean {
   return new Set(second.map).size === 11 && second.map.every((v) => inRange(v, 0, 10));
 }
 
+/** Emirler: en çok `WATCH_MAX`, bir oyuncuya bir emir, bilinen tür. */
+function validWatch(watch: readonly WatchOrder[]): boolean {
+  if (!Array.isArray(watch) || watch.length > WATCH_MAX || new Set(watch.map((w) => w.id)).size !== watch.length) return false;
+  return watch.every((w) => Number.isInteger(w.id) && inRange(w.mode, 1, 2));
+}
+
+function validPieces(pieces: SetPieces): boolean {
+  return pieces !== null && typeof pieces === 'object' && inRange(pieces.att, 0, 3) && inRange(pieces.def, 0, 2) && inRange(pieces.men, 0, 2) && inRange(pieces.fk, 0, 2);
+}
+
 export function cloneTactic(tactic: Tactic): Tactic {
   const defShape = tactic.defShape ? { ...tactic.defShape, map: [...tactic.defShape.map] } : null;
-  return { ...tactic, defShape, slots: tactic.slots.map((s) => ({ ...s, ins: [...s.ins], mv: [...s.mv] })), bench: [...tactic.bench] };
+  return {
+    ...tactic, defShape, slots: tactic.slots.map((s) => ({ ...s, ins: [...s.ins], mv: [...s.mv] })), bench: [...tactic.bench],
+    watch: tactic.watch.map((w) => ({ ...w })), pieces: { ...tactic.pieces },
+  };
 }
 
 export function setDuty(slot: TacticSlot, duty: Duty): void {

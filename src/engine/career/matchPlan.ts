@@ -28,6 +28,7 @@ import { findPlayer as findPlayer_i } from '../world/lookup';
 import { COACH as COACH_i } from '../match/types';
 import { managerOf as managerOf_i } from './managers';
 import { chooseSecond as chooseSecond_i } from './secondChoice';
+import { choosePieces as choosePieces_i, chooseWatch as chooseWatch_i } from './setChoice';
 import { estimateStyle as estimateStyle_i, SOURCE as SOURCE_i, type StyleEstimate } from './observe';
 import { MEMO as MEMO_i, usableMemory as usableMemory_i, type MemoFinding } from './coachStyle';
 
@@ -49,6 +50,8 @@ const findPlayer = findPlayer_i;
 const COACH = COACH_i;
 const managerOf = managerOf_i;
 const chooseSecond = chooseSecond_i;
+const choosePieces = choosePieces_i;
+const chooseWatch = chooseWatch_i;
 const estimateStyle = estimateStyle_i;
 const SOURCE = SOURCE_i;
 const MEMO = MEMO_i;
@@ -335,6 +338,9 @@ export function planMatch(state: GameState, club: Club, opponent: Club, home: bo
   // Top rakipteyken ayrı diziliş (kullanıcının alanıyla aynı, bedeli aynı); ihtiyaç yoksa tek dizilişle oynar.
   tactic.defShape = chooseSecond(state, tactic, lineup, edge, manager.adapt, 3 - manager.risk);
   if (tactic.defShape) log.push(COACH.planSecond, tactic.defShape.formation, tactic.defShape.variant);
+  // Rakibe özel talimat ve duran top düzeni (şema v23): kullanıcının alanlarıyla aynı, bedeli aynı.
+  tactic.watch = chooseWatch(state, lineup, manager.adapt);
+  tactic.pieces = choosePieces(state, tactic, lineup, manager.risk, manager.adapt);
   // Rakibin planına dair tahmin: yalnızca sahada görülenlerden.
   const guess = guessPlan(seen);
   if (guess >= 0 && seen.source === SOURCE.matches) log.push(COACH.planGuess, Math.max(seen.seen[1]!, seen.seen[2]!), seen.of);

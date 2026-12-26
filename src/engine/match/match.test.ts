@@ -168,8 +168,11 @@ describe('maç motoru — tutarlılık', () => {
     stepMatch(ms, 1800);
     const team = ms.teams[0]!;
     // Bir saha oyuncusunu, en yatkın olduğu mevkiden farklı bir mevkide oynarken oyundan al.
+    // Yalnız yeri hiç değişmemiş oyuncular: hoca o ana kadar dizilişi değiştirdiyse puan en uzun oynanan mevkiden verilir (ayrı test).
+    const settled = (s: number) => ms.players[team.xi[s]!]!.posSec.every((v) => v === 0);
     let slot = -1;
     for (let s = 1; s < team.xi.length && slot < 0; s++) {
+      if (!settled(s)) continue;
       const p = ms.players[team.xi[s]!]!;
       let best = 0;
       for (let i = 1; i < p.fam.length; i++) if (p.fam[i]! > p.fam[best]!) best = i;
@@ -177,7 +180,7 @@ describe('maç motoru — tutarlılık', () => {
     }
     if (slot < 0) {
       // Herkes doğal mevkisindeyse birinin yatkınlığını değiştirerek durumu kur (puan hesabı yalnızca `fam`a bakardı).
-      slot = 5;
+      slot = team.xi.findIndex((_, s) => s > 0 && settled(s));
       const p = ms.players[team.xi[slot]!]!;
       p.fam = p.fam.map(() => 1);
       p.fam[team.tactic.slots[slot]!.pos === 13 ? 2 : 13] = 20;
@@ -390,7 +393,8 @@ describe('maç motoru — takım talimatları (kontra, karşı baskı, ofsayt tu
     const play = (focus: number) => {
       const g = newGame('odak-mac');
       const scores: number[] = [];
-      for (let i = 0; i < 8; i++) {
+      // Duran top odağı korner başına ≈0,03 olasılıkla sonucu değiştirir: 8 maçta (≈40 korner) dörtte bir hiç görünmezdi, 40 maçta görünür.
+      for (let i = 0; i < 40; i++) {
         const fixture = g.fixtures[i]!;
         g.clubs[fixture.home]!.regime.focus = focus;
         const ms = setupMatch(g, fixture, false, [true, true]);

@@ -10,6 +10,7 @@ import { GK_LINE, keeperLine } from '../match/keeper';
 import { defensiveLine, teamSpots } from '../match/spots';
 import { injuryGaps } from '../match/engine';
 import { ratingOf } from '../match/rating';
+import { varOn } from '../match/var';
 import { ratingAt } from '../player/rating';
 import { fixtureDisc } from '../player/stats';
 import type { MatchEvent, MatchReport, MatchState, ReportPlayer, Shootout, TeamStats } from '../match/types';
@@ -121,6 +122,9 @@ export interface MatchView {
   vacant: { slot: number; pos: number; player: number }[];
   /** Yalnız başlama vuruşundan önce: ilk 11'de oynayamayacak oyuncular ve bu maçlık yerlerine girenler. */
   swaps: LineupSwapView[];
+  /** Hava (`CatalogView.weathers` sırası) ve maçta video hakem olup olmadığı. */
+  weather: number;
+  video: boolean;
 }
 
 /** Sakatlıktan boş kalan, doldurulabilir yerler (hak ve oyuna girmemiş yedek varsa). */
@@ -253,6 +257,8 @@ export function matchView(state: GameState, from = 0): MatchView | null {
     cover: { men: mine.xi.filter((index) => index >= 0).length, mode: mine.cover, pending: mine.hole >= 0 },
     vacant: vacantView(ms, userSide),
     swaps: ms.period === 0 ? swapViews(state, fixtureDisc(state, fixture)).filter((s) => ms.players.some((p) => p.id === s.in && p.slot >= 0)) : [],
+    weather: ms.weather ?? 0,
+    video: varOn(ms),
   };
 }
 

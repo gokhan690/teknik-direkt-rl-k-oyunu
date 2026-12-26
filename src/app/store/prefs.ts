@@ -29,6 +29,8 @@ export interface Prefs {
   /** Canlı maçın son seçilen hızı (`MATCH_SPEEDS` değeri). */
   matchSpeed: number;
   matchFeed: MatchFeed;
+  /** Canlı maçta tribün ve düdük sesi. */
+  matchSound: boolean;
 }
 
 interface PrefsState extends Prefs {
@@ -39,7 +41,7 @@ interface PrefsState extends Prefs {
 
 const PREFS_KEY = 'td.prefs.v1';
 const PACK_KEY = 'td.pack.v1';
-const DEFAULTS: Prefs = { language: 'tr', zoom: 0, palette: 'default', guideSeen: false, usePack: false, matchSpeed: 1, matchFeed: 'key' };
+const DEFAULTS: Prefs = { language: 'tr', zoom: 0, palette: 'default', guideSeen: false, usePack: false, matchSpeed: 1, matchFeed: 'key', matchSound: true };
 
 function read<T>(key: string): T | null {
   try {
@@ -70,11 +72,12 @@ export function sanitizePrefs(raw: unknown): Prefs {
     usePack: r.usePack === true,
     matchSpeed: (MATCH_SPEEDS as readonly unknown[]).includes(r.matchSpeed) ? (r.matchSpeed as number) : 1,
     matchFeed: r.matchFeed === 'all' ? 'all' : 'key',
+    matchSound: r.matchSound !== false,
   };
 }
 
 const prefsOf = (s: PrefsState): Prefs => ({
-  language: s.language, zoom: s.zoom, palette: s.palette, guideSeen: s.guideSeen, usePack: s.usePack, matchSpeed: s.matchSpeed, matchFeed: s.matchFeed,
+  language: s.language, zoom: s.zoom, palette: s.palette, guideSeen: s.guideSeen, usePack: s.usePack, matchSpeed: s.matchSpeed, matchFeed: s.matchFeed, matchSound: s.matchSound,
 });
 
 export const prefsStore = createStore<PrefsState>()((set, get) => ({

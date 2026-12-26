@@ -15,6 +15,7 @@ import { personnelView as personnelView_i, type PersonnelView } from '../views/p
 import { intlView as intlView_i, recordsView as recordsView_i, type IntlView, type RecordsView } from '../views/intl';
 import { briefView as briefView_i, type BriefView } from '../views/brief';
 import { rivalAnalysisView as rivalAnalysisView_i, type RivalAnalysisView } from '../views/rivalAnalysis';
+import { watchView as watchView_i, type WatchView } from '../views/watchView';
 import { mediaView as mediaView_i, newsView as newsView_i, pressView as pressView_i, type MediaView, type NewsItemView, type PressView } from '../views/press';
 import { cupsView as cupsView_i, cupView as cupView_i, type CupRef, type CupView } from '../views/cup';
 import { homeView as homeView_i, inboxView as inboxView_i, shellView as shellView_i, type HomeView, type InboxItemView, type ShellView } from '../views/home';
@@ -49,6 +50,7 @@ const intlView = intlView_i;
 const recordsView = recordsView_i;
 const briefView = briefView_i;
 const rivalAnalysisView = rivalAnalysisView_i;
+const watchView = watchView_i;
 const mediaView = mediaView_i;
 const newsView = newsView_i;
 const pressView = pressView_i;
@@ -128,6 +130,8 @@ export interface Queries {
   brief: { args: NoArgs; result: BriefView };
   /** Sıradaki rakibin son maçlarından bulgular, önlemler ve yardımcının önerisi (D11); sıradaki maç yoksa null. */
   rivalAnalysis: { args: NoArgs; result: RivalAnalysisView | null };
+  /** Rakibe özel talimat paneli; sıradaki ya da süren maçın rakibi belli değilse null. */
+  watch: { args: NoArgs; result: WatchView | null };
   dynamics: { args: NoArgs; result: DynamicsView };
   personnel: { args: NoArgs; result: PersonnelView };
   intl: { args: { nation?: number }; result: IntlView };
@@ -153,7 +157,7 @@ export type QueryResults = { [K in QueryType]: Queries[K]['result'] };
 
 export const QUERY_TYPES: readonly QueryType[] = [
   'shell', 'home', 'inbox', 'debug', 'dataInfo', 'catalog', 'squad', 'player', 'playerPage', 'search', 'contractCost', 'wageInfo', 'compare', 'postMatch', 'desk', 'tactic', 'planPreview', 'table', 'fixtures', 'stats',
-  'cups', 'cup', 'club', 'career', 'press', 'media', 'brief', 'rivalAnalysis', 'dynamics', 'personnel', 'intl', 'records', 'news', 'offers', 'expiring', 'finance', 'facilities', 'training', 'youth', 'scouting', 'match', 'report', 'seasonSummary',
+  'cups', 'cup', 'club', 'career', 'press', 'media', 'brief', 'rivalAnalysis', 'watch', 'dynamics', 'personnel', 'intl', 'records', 'news', 'offers', 'expiring', 'finance', 'facilities', 'training', 'youth', 'scouting', 'match', 'report', 'seasonSummary',
 ];
 
 export function hashGame(state: GameState): string {
@@ -228,6 +232,8 @@ export function runQuery(state: GameState, type: QueryType, rawArgs: unknown = {
       return briefView(state);
     case 'rivalAnalysis':
       return rivalAnalysisView(state);
+    case 'watch':
+      return watchView(state);
     case 'dynamics':
       return dynamicsView(state);
     case 'personnel':

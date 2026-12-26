@@ -1,8 +1,10 @@
 /** Kabuk (her ekranda görünen üst bilgi), ana sayfa ve gelen kutusu görünümleri. */
 
+import { hasVar } from '../comp/cup';
 import { matchesInHand } from '../comp/postpone';
 import { fromYmd } from '../core/gameDate';
 import { wageBill } from '../finance/finance';
+import { weatherOf } from '../match/weather';
 import { POS_KEYS } from '../model/attrs';
 import { clubMatches } from '../model/friendly';
 import type { GameState, InboxParams, InboxRef } from '../model/state';
@@ -101,6 +103,9 @@ export interface HomeView {
   next: FixtureView | null;
   /** Sıradaki maça kalan gün (maç günü 0). */
   nextIn: number;
+  /** Sıradaki maçın havası (`CatalogView.weathers` sırası) ve maçta video hakem olup olmadığı; maç yoksa 0 / false. */
+  weather: number;
+  video: boolean;
   last: FixtureView | null;
   injured: number;
   suspended: number;
@@ -163,6 +168,8 @@ export function homeView(state: GameState): HomeView {
     tableFrom: from + 1,
     next: next ? fixtureView(state, next) : null,
     nextIn: next ? next.day - state.today : -1,
+    weather: next ? weatherOf(state, next) : 0,
+    video: next ? hasVar(state, next) : false,
     last: last ? fixtureView(state, last) : null,
     injured,
     suspended,

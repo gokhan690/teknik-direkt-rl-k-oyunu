@@ -17,7 +17,7 @@
  * değerleri okunmaz. Lig tipik değeri rakibin liginde bu sezon oynanmış maçlardan aynı yolla hesaplanır.
  *
  * Kayıtlarda olmayan (gösterilmez, uydurulmaz): orta sayısı, korner sayısı, duran toptan gelen pozisyon (yalnızca gol
- * bilinir), kornerden gelen gol (kafa golü kornerden mi ortadan mı ayrılamaz), savunma hattının yüksekliği, topu
+ * bilinir; kornerden gelen gol şema v23'ten beri yazılır), savunma hattının yüksekliği, topu
  * sahanın neresinde kazandığı, kalecinin çıkıp çıkmadığı (`UNAVAILABLE`).
  */
 
@@ -25,6 +25,7 @@ import { BALANCE } from '../balance';
 import { analysisDepth } from '../career/observe';
 import { answerOf, MEMO } from '../career/coachStyle';
 import { REACT } from '../match/reading';
+import { isContinental } from '../comp/cup';
 import { nextMatchOf } from '../model/friendly';
 import type { Club, CoachMemo, Fixture, GameState, Tactic } from '../model/state';
 import { assistantSkill } from '../staff/staff';
@@ -36,33 +37,36 @@ const K = BALANCE.rivalAnalysis;
 const M = BALANCE.match;
 const STRIDE = 3;
 
-/** Gol üçlüsünün bayrakları (sim/matchday.ts): 1 deplasman, 2 penaltı, 4 kendi kalesine, 8 türü yazılı, 16 kafa, 32 doğrudan serbest vuruş. */
-export const GOAL_FLAG = { away: 1, pen: 2, own: 4, typed: 8, header: 16, freeKick: 32 } as const;
+/** Gol üçlüsünün bayrakları (sim/matchday.ts): 1 deplasman, 2 penaltı, 4 kendi kalesine, 8 türü yazılı, 16 kafa, 32 doğrudan serbest vuruş,
+ * 64 kornerden, 128 kornerden olup olmadığı biliniyor (şema v23'ten sonra oynanan maç). */
+export const GOAL_FLAG = { away: 1, pen: 2, own: 4, typed: 8, header: 16, freeKick: 32, corner: 64, cornerKnown: 128 } as const;
 
 /** Bulgu türleri (arayüz anahtarı `rivalAnalysis.finding.<key>`). Sıra kayıtla ilgisizdir; yalnızca görünümde kullanılır. */
 export const FINDING = {
   scoresMany: 0, concedesMany: 1, lateGoals: 2, lateConcedes: 3, pressHigh: 4, pressLow: 5, longBall: 6, shortPass: 7, topScorer: 8,
   flankAttack: 9, flankWeak: 10, setPieceFor: 11, setPieceAgainst: 12, aerialFor: 13, aerialAgainst: 14, behind: 15, central: 16,
-  secondBalls: 17, pressWins: 18, beatsPress: 19, strugglesPress: 20, leadSlips: 21, comeback: 22,
+  secondBalls: 17, pressWins: 18, beatsPress: 19, strugglesPress: 20, leadSlips: 21, comeback: 22, cornerFor: 23, cornerAgainst: 24, busy: 25,
 } as const;
 export const FINDING_KEYS = [
   'scoresMany', 'concedesMany', 'lateGoals', 'lateConcedes', 'pressHigh', 'pressLow', 'longBall', 'shortPass', 'topScorer',
   'flankAttack', 'flankWeak', 'setPieceFor', 'setPieceAgainst', 'aerialFor', 'aerialAgainst', 'behind', 'central',
   'secondBalls', 'pressWins', 'beatsPress', 'strugglesPress', 'leadSlips', 'comeback',
+  'cornerFor', 'cornerAgainst', 'busy',
 ] as const;
 
 /**
  * Bulgunun dayanağı (arayüz `rivalAnalysis.obs.<source>`): `score` herkese açık skorlar (gol), `goals` dakikası ve atanı
  * bilinen goller, `typed` türü yazılı goller, `state` skor durumuna göre maçlar (öndeyken / gerideyken), `shown` sahada
- * gösterilen oyun (izlenen maç), `notes` rakiplerinin hocalarının saha notu olan maçlar.
+ * gösterilen oyun (izlenen maç), `notes` rakiplerinin hocalarının saha notu olan maçlar, `corners` kornerden olup olmadığı
+ * yazılı goller, `calendar` maç takvimi.
  */
-export type FindingSource = 'score' | 'goals' | 'typed' | 'state' | 'shown' | 'notes';
+export type FindingSource = 'score' | 'goals' | 'typed' | 'state' | 'shown' | 'notes' | 'corners' | 'calendar';
 
 /** Kayıtlarda bulunmayan, bu yüzden bulgu üretilmeyen gözlemler (arayüz `rivalAnalysis.unavailable.<key>`). */
-export const UNAVAILABLE = ['crosses', 'corners', 'chances', 'cornerGoals', 'defLine', 'winZone', 'keeper'] as const;
+export const UNAVAILABLE = ['crosses', 'corners', 'chances', 'defLine', 'winZone', 'keeper'] as const;
 
-/** Önlemin değiştirdiği taktik ayarı: yalnızca `Tactic` üzerindeki tek bir sayısal talimat. */
-export type MeasureField = 'mentality' | 'tempo' | 'width' | 'pressing' | 'defLine' | 'passing' | 'flank' | 'timeWasting' | 'guard';
+/** Önlemin değiştirdiği taktik ayarı: yalnızca `Tactic` üzerindeki tek bir sayısal talimat (`pieces.` duran top düzeni). */
+export type MeasureField = 'mentality' | 'tempo' | 'width' | 'pressing' | 'defLine' | 'passing' | 'flank' | 'timeWasting' | 'guard' | 'pieces.def' | 'pieces.men';
 
 export interface RivalMeasure {
   /** `rivalAnalysis.measure.<key>`. */
@@ -141,8 +145,22 @@ export interface RivalAnalysisView {
   oneOff: boolean;
   /** "Geç gol" sayılan dakika (metin parametresi). */
   lateFrom: number;
+  /** Rakibin takvim yükü (maç takviminden; bulgu eşiğine bakılmaz). */
+  load: RivalLoad;
   /** Kayıtlarda olmadığı için bakılamayan gözlemler. */
   unavailable: string[];
+}
+
+/** Rakibin yorgunluğu: herkesin bildiği maç takviminden. */
+export interface RivalLoad {
+  /** Son maçından bu maça kaç gün dinlenmiş olacak (bilinmiyorsa -1). */
+  rest: number;
+  /** Bu maçtan önceki `loadDays` günde oynadığı (oynayacağı) maç sayısı ve ligindeki ortalama ×10. */
+  recent: number;
+  typical: number;
+  days: number;
+  /** En yakın Avrupa maçı: bu maçtan kaç gün önce (eksi) ya da sonra (artı); yakında yoksa 0. */
+  euro: number;
 }
 
 interface Candidate {
@@ -263,6 +281,12 @@ interface Tally {
   spAg: number;
   hdFor: number;
   hdAg: number;
+  /** Kornerden olup olmadığı yazılı goller: maç; attığı ve yediği; bunların kornerden gelenleri. */
+  ck: number;
+  cFor: number;
+  cAg: number;
+  ckFor: number;
+  ckAg: number;
   /** Saha notlu maç ve notlar: rakibin hangi kanadından tehlike yendi / bulundu (rakibin bakışıyla [sol, orta, sağ]). */
   notes: number;
   hurtL: number[];
@@ -279,7 +303,7 @@ function tally(state: GameState, club: number, notes: NoteIndex): { t: Tally; re
   const recent = recentOf(state, club);
   const t: Tally = {
     n: recent.length, gf: 0, ga: 0, det: 0, lateFor: 0, allFor: 0, lateAg: 0, allAg: 0, led: 0, slipped: 0, trailed: 0, replied: 0,
-    typ: 0, tFor: 0, tAg: 0, spFor: 0, spAg: 0, hdFor: 0, hdAg: 0, notes: 0, hurtL: [0, 0, 0], hitL: [0, 0, 0],
+    typ: 0, tFor: 0, tAg: 0, spFor: 0, spAg: 0, hdFor: 0, hdAg: 0, ck: 0, cFor: 0, cAg: 0, ckFor: 0, ckAg: 0, notes: 0, hurtL: [0, 0, 0], hitL: [0, 0, 0],
     pressHeld: 0, pressBroken: 0, behind: 0, central: 0, seconds: 0, pressLoss: 0,
   };
   for (const f of recent) {
@@ -290,6 +314,8 @@ function tally(state: GameState, club: number, notes: NoteIndex): { t: Tally; re
       t.det++;
       const isTyped = typed(f);
       if (isTyped) t.typ++;
+      const corners = isTyped && (f.goals[2]! & GOAL_FLAG.cornerKnown) !== 0;
+      if (corners) t.ck++;
       let before = 0;
       let lateFor = 0;
       let lateAg = 0;
@@ -308,6 +334,16 @@ function tally(state: GameState, club: number, notes: NoteIndex): { t: Tally; re
         if (isTyped) {
           const sp = (flags & (GOAL_FLAG.pen | GOAL_FLAG.freeKick)) !== 0;
           const hd = (flags & GOAL_FLAG.header) !== 0;
+          if (corners) {
+            const ck = (flags & GOAL_FLAG.corner) !== 0 ? 1 : 0;
+            if (ours) {
+              t.cFor++;
+              t.ckFor += ck;
+            } else {
+              t.cAg++;
+              t.ckAg += ck;
+            }
+          }
           if (ours) {
             t.tFor++;
             if (sp) t.spFor++;
@@ -377,6 +413,8 @@ interface LeagueBase {
   /** Türü yazılı gollerde duran top ve kafa payı (%; atılan ve yenen gol aynı havuz). */
   setPiece: number;
   header: number;
+  /** Kornerden gol payı (%). */
+  corner: number;
   /** Notlu maçlarda bir kanattan tehlike yeme / bulunma, pres tutma / kırılma, tepki türleri payı (%). */
   hurtLane: number;
   hitLane: number;
@@ -414,7 +452,7 @@ function leagueBase(state: GameState, comp: number, notes: NoteIndex): LeagueBas
   let shownN = 0;
   const sum: Tally = {
     n: 0, gf: 0, ga: 0, det: 0, lateFor: 0, allFor: 0, lateAg: 0, allAg: 0, led: 0, slipped: 0, trailed: 0, replied: 0,
-    typ: 0, tFor: 0, tAg: 0, spFor: 0, spAg: 0, hdFor: 0, hdAg: 0, notes: 0, hurtL: [0, 0, 0], hitL: [0, 0, 0],
+    typ: 0, tFor: 0, tAg: 0, spFor: 0, spAg: 0, hdFor: 0, hdAg: 0, ck: 0, cFor: 0, cAg: 0, ckFor: 0, ckAg: 0, notes: 0, hurtL: [0, 0, 0], hitL: [0, 0, 0],
     pressHeld: 0, pressBroken: 0, behind: 0, central: 0, seconds: 0, pressLoss: 0,
   };
   for (const club of state.clubs) {
@@ -439,6 +477,8 @@ function leagueBase(state: GameState, comp: number, notes: NoteIndex): LeagueBas
     sum.tFor += t.tFor;
     sum.spFor += t.spFor;
     sum.hdFor += t.hdFor;
+    sum.cFor += t.cFor;
+    sum.ckFor += t.ckFor;
     sum.notes += t.notes;
     sum.hurtL[0]! += t.hurtL[0]! + t.hurtL[2]!;
     sum.hitL[0]! += t.hitL[0]! + t.hitL[2]!;
@@ -460,6 +500,7 @@ function leagueBase(state: GameState, comp: number, notes: NoteIndex): LeagueBas
     // Her gol bir takımın attığı, öbürünün yediğidir: atılan goller havuzu yeter.
     setPiece: pct(sum.spFor, sum.tFor),
     header: pct(sum.hdFor, sum.tFor),
+    corner: pct(sum.ckFor, sum.cFor),
     // Bir kanat: iki kanadın toplamının yarısı (notlu maç başına).
     hurtLane: sum.notes > 0 ? Math.round((sum.hurtL[0]! * 100) / (2 * sum.notes)) : -1,
     hitLane: sum.notes > 0 ? Math.round((sum.hitL[0]! * 100) / (2 * sum.notes)) : -1,
@@ -541,6 +582,12 @@ function measureFor(kind: number, lane: number): MeasureSpec {
       return { key: 'fouls', field: null, value: 0, risk: unmeasured('fouls') };
     case FINDING.setPieceAgainst:
       return { key: 'takers', field: null, value: 0, risk: unmeasured('takers') };
+    case FINDING.cornerFor:
+      return { key: 'cornerMan', field: 'pieces.def', value: 1, risk: measured('nearPost', 'match.pieces.edge', { pct: pct(M.pieces.edge[1]![1]!) }) };
+    case FINDING.cornerAgainst:
+      return { key: 'cornerMany', field: 'pieces.men', value: 2, risk: measured('breakOut', 'match.pieces.breakOut', { pct: pct(M.pieces.breakOut) }) };
+    case FINDING.busy:
+      return { key: 'tempoTire', field: 'tempo', value: 3, risk: measured('tempoRisk', 'match.tempoRisk', { permille: permille(M.tempoRisk) }) };
     case FINDING.secondBalls:
       return { key: 'tracking', field: null, value: 0, risk: unmeasured('tracking') };
     default:
@@ -559,7 +606,9 @@ function relevanceOf(kind: number, lane: number, t: Tactic, applied: boolean): n
     case F.scoresMany: return t.mentality >= 4 ? 150 : 100;
     case F.concedesMany: case F.leadSlips: return t.mentality <= 2 ? 150 : 100;
     case F.lateGoals: case F.comeback: return t.timeWasting === 1 ? 130 : 100;
-    case F.lateConcedes: return t.tempo <= 2 ? 120 : 100;
+    case F.cornerFor: return t.pieces.def === 2 ? 130 : 100;
+    case F.cornerAgainst: return t.pieces.att === 3 || t.pieces.men === 1 ? 70 : 100;
+    case F.lateConcedes: case F.busy: return t.tempo <= 2 ? 120 : 100;
     case F.pressHigh: case F.pressWins: return t.passing === 1 ? 150 : 100;
     case F.pressLow: return t.passing === 3 ? 130 : 100;
     case F.longBall: case F.behind: case F.secondBalls: return t.defLine === 3 || t.offsideTrap === 1 ? 150 : 100;
@@ -579,9 +628,38 @@ function evidenceOf(matches: number, thin: boolean): number {
 }
 
 /** Olay (gol) sayan dayanaklar: az örneklemde olay sayısına da bakılır (maç sonu ekranının kuralı). */
-const EVENT_SOURCES: readonly FindingSource[] = ['score', 'goals', 'typed'];
+const EVENT_SOURCES: readonly FindingSource[] = ['score', 'goals', 'typed', 'corners'];
 
-function candidates(state: GameState, user: Club, opp: Club): { list: Candidate[]; matches: number; shown: number; det: number; typ: number; notes: number } {
+/** Kulübün `day` gününden önceki `K.loadDays` gündeki maç sayısı (oynanmış ya da takvimde). */
+function gamesBefore(state: GameState, club: number, day: number): number {
+  let n = 0;
+  for (const f of state.fixtures) if ((f.home === club || f.away === club) && f.day < day && f.day >= day - K.loadDays) n++;
+  return n;
+}
+
+function loadOf(state: GameState, opp: Club, fixture: Fixture): RivalLoad {
+  let last = -1;
+  let euro = 0;
+  const near = BALANCE.rotation.gapDays;
+  for (const f of state.fixtures) {
+    if (f.id === fixture.id || (f.home !== opp.id && f.away !== opp.id)) continue;
+    const gap = f.day - fixture.day;
+    if (gap < 0 && f.day > last) last = f.day;
+    if (gap === 0 || Math.abs(gap) > near || f.cup < 0 || !isContinental(state.cups[f.cup]!)) continue;
+    if (euro === 0 || Math.abs(gap) < Math.abs(euro)) euro = gap;
+  }
+  const league = state.clubs.filter((c) => c.comp === opp.comp);
+  const sum = league.reduce((n, c) => n + gamesBefore(state, c.id, fixture.day), 0);
+  return {
+    rest: last < 0 ? -1 : fixture.day - last,
+    recent: gamesBefore(state, opp.id, fixture.day),
+    typical: Math.round((sum * 10) / Math.max(1, league.length)),
+    days: K.loadDays,
+    euro,
+  };
+}
+
+function candidates(state: GameState, user: Club, opp: Club, load: RivalLoad): { list: Candidate[]; matches: number; shown: number; det: number; typ: number; notes: number } {
   const notes = noteIndex(state);
   const { t, recent } = tally(state, opp.id, notes);
   const n = recent.length;
@@ -629,6 +707,17 @@ function candidates(state: GameState, user: Club, opp: Club): { list: Candidate[
       list.push({ kind: FINDING.aerialFor, value: share(t.hdFor, t.tFor), typical: base.header, unit: 'share', matches: t.typ, events: t.hdFor, source: 'typed', player: head, lane: head >= 0 ? laneOf(state, head) : 1 });
     }
     if (t.tAg >= K.minGoals && t.hdAg > 0) list.push({ kind: FINDING.aerialAgainst, value: share(t.hdAg, t.tAg), typical: base.header, unit: 'share', matches: t.typ, events: t.hdAg, source: 'typed', ...none });
+  }
+
+  // Kornerden goller (şema v23'ten sonra oynanan maçlar).
+  if (base.corner >= 0) {
+    if (t.cFor >= K.minGoals && t.ckFor > 0) list.push({ kind: FINDING.cornerFor, value: share(t.ckFor, t.cFor), typical: base.corner, unit: 'share', matches: t.ck, events: t.ckFor, source: 'corners', ...none });
+    if (t.cAg >= K.minGoals && t.ckAg > 0) list.push({ kind: FINDING.cornerAgainst, value: share(t.ckAg, t.cAg), typical: base.corner, unit: 'share', matches: t.ck, events: t.ckAg, source: 'corners', ...none });
+  }
+
+  // Yoğun takvim: bu maçtan önceki günlerde ligindeki takımlardan çok maç oynayan rakip yorgundur.
+  if (load.recent >= 2) {
+    list.push({ kind: FINDING.busy, value: load.recent * 100, typical: load.typical * 10, unit: 'rate', matches: K.window, events: load.recent, source: 'calendar', ...none });
   }
 
   // Rakiplerinin hocalarının saha notları: kanat, pres, maç içi tepki gerektiren oyun.
@@ -683,7 +772,8 @@ export function rivalAnalysisView(state: GameState): RivalAnalysisView | null {
   const user = state.clubs[id]!;
   const opp = state.clubs[fixture.home === id ? fixture.away : fixture.home]!;
   const tactic: Tactic = user.tactic;
-  const { list, matches, shown, det, typ, notes } = candidates(state, user, opp);
+  const load = loadOf(state, opp, fixture);
+  const { list, matches, shown, det, typ, notes } = candidates(state, user, opp, load);
   const minEvents = BALANCE.postMatch.minEvents;
 
   const all: RivalFinding[] = [];
@@ -691,7 +781,7 @@ export function rivalAnalysisView(state: GameState): RivalAnalysisView | null {
     const dev = deviation(c);
     if (dev < K.minDev) continue;
     const m = measureFor(c.kind, c.lane);
-    const current = m.field === null ? 0 : tactic[m.field];
+    const current = m.field === null ? 0 : m.field === 'pieces.def' ? tactic.pieces.def : m.field === 'pieces.men' ? tactic.pieces.men : tactic[m.field];
     const applied = m.field !== null && current === m.value;
     const thin = c.matches < K.thin || (EVENT_SOURCES.includes(c.source) && c.events < minEvents);
     const relevance = relevanceOf(c.kind, c.lane, tactic, applied);
@@ -758,6 +848,7 @@ export function rivalAnalysisView(state: GameState): RivalAnalysisView | null {
     shown,
     detailed: det,
     typed: typ,
+    load,
     notes,
     findings,
     more,

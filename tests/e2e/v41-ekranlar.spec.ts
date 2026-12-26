@@ -132,7 +132,8 @@ test('rakip kartı ve rakip analizi: dayanak, önlemin bedeli, diğer bulgular, 
   // Kayıtlarda olmayanlar açıkça yazılır (uydurulmaz).
   const missing = analysis.getByTestId('rival-unavailable');
   await missing.locator('summary').click();
-  await expect(missing.locator('li')).toHaveCount(7);
+  // Korner golleri şema v23'ten beri kaydedilir: listede altı satır kaldı.
+  await expect(missing.locator('li')).toHaveCount(6);
   await noOverflow(page, 'rakip analizi · kayıtlarda olmayanlar');
 
   // İlk üçe girmeyen bulgular ayrı alt sayfada; geri dönünce analiz yeniden görünür.

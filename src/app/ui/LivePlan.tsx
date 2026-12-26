@@ -10,6 +10,8 @@ import type { CatalogView, MatchView, PlanSlot, TacticView } from '../../engine'
 import { useGame } from '../store';
 import { Button } from './Button';
 import { CheckRow } from './CheckRow';
+import { cloneTactic } from './cloneTactic';
+import { PieceDials } from './PieceDials';
 import { Pitch } from './Pitch';
 import { ChangeList, CoverChooser, HabitNoteList, PhaseOverlay, PhaseSwitch, phaseSpot, PlanGrid, SecondCost, SlotPlanInfo, type Phase } from './PlanParts';
 import { changeLines, layoutSlots, planStatusText, presetText, shapeName, slotDiffText, variantDiff, variantName } from './planText';
@@ -17,6 +19,7 @@ import { PlanSheet } from './PlanSheet';
 import { ShapeSelect } from './ShapeSelect';
 import { Sheet } from './Sheet';
 import { SectionTitle } from './SubHeader';
+import { WatchPanel } from './WatchPanel';
 
 /** Son plan değişikliğinden önceki görevler: değişiklikten sonra kimin görevinin değiştiği bununla gösterilir. */
 interface Before {
@@ -37,6 +40,11 @@ export function LivePlan({ match, catalog, compact = false, onSheet }: { match: 
   // Pencere açıkken maç saati de durur (çağıran ekran bilsin).
   const setShapeOpen = (open: boolean) => {
     setShapeSheet(open);
+    onSheet?.(open);
+  };
+  const [piecesOpen, setPiecesSheet] = useState(false);
+  const setPiecesOpen = (open: boolean) => {
+    setPiecesSheet(open);
     onSheet?.(open);
   };
   const [formation, setFormation] = useState(match.tactic.formation);
@@ -185,6 +193,22 @@ export function LivePlan({ match, catalog, compact = false, onSheet }: { match: 
       >
         {t('tactic.plan.live.shape')}
       </Button>
+
+      <WatchPanel catalog={catalog} disabled={finished} {...(onSheet ? { onSheet } : {})} />
+
+      <Button block disabled={finished || busy} onClick={() => setPiecesOpen(true)} data-testid="live-pieces-open">
+        {t('tactic.pieces.title')}
+      </Button>
+      <Sheet open={piecesOpen} title={t('tactic.pieces.title')} onClose={() => setPiecesOpen(false)}>
+        <div className="flex flex-col gap-3 pb-2">
+          <p className="text-[13px] leading-snug text-muted">{t('tactic.pieces.live')}</p>
+          <PieceDials
+            value={tactic.pieces}
+            disabled={finished || busy}
+            onChange={(pieces) => void cmd('matchTactic', { tactic: { ...cloneTactic(tactic), pieces } }, { quiet: true })}
+          />
+        </div>
+      </Sheet>
 
       {(match.cover.men < 11 || match.cover.pending) && (
         <CoverChooser cover={match.cover} disabled={finished || busy} onPick={(mode) => void cmd('matchCover', { mode }, { quiet: true })} />

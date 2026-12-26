@@ -9,7 +9,7 @@ import {
   finishUserMatch, extendByOption, makeOffer, DEFAULT_PACK, packStats, markInboxRead, previewClubs, previewWorld, proposeContract, medicalDecision, releaseOwnPlayer, renewContract,
   cancelScouting, chooseSponsor, demoteUserToReserve, promoteUserReserve, releaseUserReserve, promoteUserYouth, releaseUserYouth, repayLoan, setPlayerFocus, setPlayerHabit, setPlayerRetrain, setTraining, startScouting, respondOffer, reviseOffer, runQuery, saveTexts, setForLoan, setKeep, setListed, setTicketPrice, shiftBudget, startUserProject, takeLoan, setEuroList, setLeagueList, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
   userMatchTactic, userSubstitute, withdrawOffer, parseLocalLayer, START_YEAR, NameBook, NamePackError, validateNamePack, namePackForStorage, DEFAULT_PACK_ID,
-  clearUserOneOff, fixUserPlan, setUserLock, setUserMirror, setUserPlan, setUserVariant, undoUserTactic, userMatchCover, setUserSecond, swapUserSecond, userMatchSecond, setProgram, setProgramDay, setProgramPreset, recallLoan, userMatchPlan, userMatchShape, type GameState, type NamePack, type NamePackCounts, type SaveTexts,
+  clearUserOneOff, fixUserPlan, setUserLock, setUserMirror, setUserPlan, setUserVariant, undoUserTactic, userMatchCover, setUserSecond, setUserWatch, swapUserSecond, userMatchSecond, setProgram, setProgramDay, setProgramPreset, recallLoan, userMatchPlan, userMatchShape, type GameState, type NamePack, type NamePackCounts, type SaveTexts,
 } from '../engine';
 import type { NameStore } from './nameStore';
 import { packSaveFile, unpackSaveFile, type SaveStore, type SlotRecord, type SlotTarget } from './persistence';
@@ -517,6 +517,8 @@ export class EngineHost {
         return this.mutate((g) => setUserSecond(g, request.args.formation, request.args.variant ?? 0)) ?? null;
       case 'swapSecond':
         return this.mutate((g) => swapUserSecond(g, request.args.a, request.args.b)) ?? null;
+      case 'setWatch':
+        return this.mutate((g) => setUserWatch(g, request.args.playerId, request.args.mode)) ?? null;
       case 'setPlan':
         return this.mutate((g) => setUserPlan(g, request.args.plan, request.args.once === true, request.args.mirror ?? -1, request.args.outlet ?? -1));
       case 'clearOneOff':

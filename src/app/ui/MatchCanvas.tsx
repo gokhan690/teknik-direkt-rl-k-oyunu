@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { drawWeather } from './pitchWeather';
 import { goalPoint, spotTarget, trimFrames, zonePoint, type Frame, type Point } from './pitchLayout';
 
 export interface CanvasDot {
@@ -29,6 +30,8 @@ interface Props {
   /** İki kulübün kısa kodu: köşede hücum yönü okuyla yazılır. */
   codes: readonly [string, string];
   label: string;
+  /** Hava (`CatalogView.weathers` adı): zemin tonu ve yağış izleri. */
+  weather?: string;
 }
 
 const PAD = 6;
@@ -136,11 +139,11 @@ function drawName(ctx: CanvasRenderingContext2D, w: number, x: number, y: number
  * en gerideki saha oyuncusundan ince bir ofsayt çizgisi geçer. Topu taşıyanın adı noktasının yanında, iki takımın
  * hücum yönü üst köşelerde yazılır. Maçın sonucuna hiçbir etkisi yoktur (yalnızca çizer).
  */
-export function MatchCanvas({ dots, events, count, now, stepMs, colors, codes, label }: Props) {
+export function MatchCanvas({ dots, events, count, now, stepMs, colors, codes, label, weather = 'clear' }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const live = useRef<Live | null>(null);
-  const props = useRef({ dots, colors, codes });
-  props.current = { dots, colors, codes };
+  const props = useRef({ dots, colors, codes, weather });
+  props.current = { dots, colors, codes, weather };
 
   const seen = useRef(-1);
 
@@ -211,7 +214,7 @@ export function MatchCanvas({ dots, events, count, now, stepMs, colors, codes, l
       state.ball.x += (ballTarget.x - state.ball.x) * fast;
       state.ball.y += (ballTarget.y - state.ball.y) * fast;
 
-      const { dots: list, colors: kit, codes: tags } = props.current;
+      const { dots: list, colors: kit, codes: tags, weather: sky } = props.current;
       for (const dot of list) {
         let target = spotTarget(dot, origin, frame.side);
         const placed = frame.moves?.find((m) => m.id === dot.id);
@@ -229,6 +232,7 @@ export function MatchCanvas({ dots, events, count, now, stepMs, colors, codes, l
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       drawPitch(ctx, cssW, cssH);
+      drawWeather(ctx, cssW, cssH, sky, still ? 0 : now);
       const px = (p: Point) => PAD + p.x * (cssW - PAD * 2);
       const py = (p: Point) => PAD + p.y * (cssH - PAD * 2);
 
@@ -338,6 +342,7 @@ export function MatchCanvas({ dots, events, count, now, stepMs, colors, codes, l
       role="img"
       aria-label={label}
       data-testid="match-pitch"
+      data-weather={weather}
       className="block w-full rounded-xl border border-line"
       style={{ aspectRatio: `1 / ${RATIO}` }}
     />

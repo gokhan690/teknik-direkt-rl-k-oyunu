@@ -486,7 +486,8 @@ describe('C8 — dört kimlik tipi ve altyapı güveni ölçülebilir biçimde f
       expect(gap(ofType(seller, metric.netSales), ofType(STAR, metric.netSales)).lo, `net satış/gelir: ${NAMES[seller]} − yıldız`).toBeGreaterThan(0);
     }
     expect(gap(ofType(D, metric.sold), ofType(STAR, metric.sold)).lo, 'satış sayısı: geliştir-sat − yıldız').toBeGreaterThan(0);
-    expect(gap(ofType(D, metric.soldAge), ofType(FRUGAL, metric.soldAge)).hi, 'satış yaşı: geliştir-sat − düşük bütçe').toBeLessThan(0);
+    // Satış yaşı farkı küçüktür (≈0,5 yaş) ve 6 tohumda sınırdadır: bu iddia da 24 tohumda sınanır (eşik aynı).
+    expect(gap(ofTypeWide(D, metric.soldAge), ofTypeWide(FRUGAL, metric.soldAge)).hi, 'satış yaşı: geliştir-sat − düşük bütçe').toBeLessThan(0);
   }, 1_800_000);
 
   it('altyapıya güvenen kulüp (aynı tür karışımında) altyapıdan çıkanlara ve 21 yaş altına daha çok süre verir, daha az kiralık gönderir', () => {

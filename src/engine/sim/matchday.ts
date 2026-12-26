@@ -6,7 +6,7 @@
 import { drillOf } from '../player/weekPlan';
 import { watchMatch as watchMatch_i } from '../scout/scouting';
 import { BALANCE as BALANCE_i } from '../balance';
-import { applyCupResult as applyCupResult_i, applyLeagueResult as applyLeagueResult_i, fixtureRules as fixtureRules_i, isBigMatch as isBigMatch_i, isContinental as isContinental_i, isNeutral as isNeutral_i, noteFirstLeg as noteFirstLeg_i, tieContext as tieContext_i, wipeYellowsAfter as wipeYellowsAfter_i } from '../comp/cup';
+import { applyCupResult as applyCupResult_i, applyLeagueResult as applyLeagueResult_i, fixtureRules as fixtureRules_i, hasVar, isBigMatch as isBigMatch_i, isContinental as isContinental_i, isNeutral as isNeutral_i, noteFirstLeg as noteFirstLeg_i, tieContext as tieContext_i, wipeYellowsAfter as wipeYellowsAfter_i } from '../comp/cup';
 import { applyTravel as applyTravel_i } from '../comp/travel';
 import { applyRestRisk as applyRestRisk_i } from '../comp/restRisk';
 import { stakeOutcome as stakeOutcome_i } from '../comp/tie';
@@ -27,6 +27,7 @@ import { matchRatings as matchRatings_i, minutesPlayed as minutesPlayed_i, posit
 import { planLog as planLog_i } from '../match/planLog';
 import { keeperLine as keeperLine_i } from '../match/keeper';
 import { penSideOfMatch as penSideOfMatch_i } from '../match/shootout';
+import { weatherOf } from '../match/weather';
 import { COACH as COACH_i, CT as CT_i, EV as EV_i, SHOT as SHOT_i, type MatchReport, type MatchState, type ReportPlayer } from '../match/types';
 import { injuryDays as injuryDays_i } from '../player/injury';
 import { pickLineup as pickLineup_i } from '../tactics/select';
@@ -245,13 +246,16 @@ function fillForMatch(state: GameState, club: Club, base: Tactic, disc: number):
 /**
  * Kullanıcının bu maç için seçtiği taktik (yeni nesne): "yalnızca bu maç" planı varsa o, yoksa kalıcı taktik. Tek maçlık
  * plan kalıcı taktikle aynı dizilişteyse ilk 11, yedekler, kaptan ve duran top oyuncuları kalıcı taktikten alınır (plan
- * kurulduktan sonra yapılan kadro değişiklikleri geçerli kalsın); yapısı bozuk tek maçlık plan yok sayılır.
+ * kurulduktan sonra yapılan kadro değişiklikleri geçerli kalsın); yapısı bozuk tek maçlık plan yok sayılır. Duran top düzeni
+ * plana aittir (kayıtlı düzenle gelebilir); sonradan elle değiştirilen ayarı `setUserTactic` plana da yazar.
  */
 function chosenTactic(state: GameState, club: Club): Tactic {
   const once = state.user.oneOff;
   const base = club.tactic;
   if (!once) return cloneTactic(base);
   const next = cloneTactic(once);
+  // Rakibe özel talimat sıradaki rakibe verilir: hangi düzenle çıkılırsa çıkılsın geçerlidir.
+  next.watch = base.watch.map((w) => ({ ...w }));
   if (next.formation === base.formation && next.variant === base.variant) {
     next.slots.forEach((slot, i) => (slot.player = base.slots[i]!.player));
     next.bench = [...base.bench];
@@ -337,6 +341,8 @@ export function setupMatch(state: GameState, fixture: Fixture, verbose: boolean,
     big: isBigMatch(state, fixture),
     today: state.today,
     hands,
+    weather: weatherOf(state, fixture),
+    video: hasVar(state, fixture),
     // Turu belirleyen kupa maçı: toplam skor eşit biterse uzatma oynanır.
     ...(tieAgg ? { tieAgg } : {}),
   });
@@ -353,6 +359,12 @@ export function bump(list: number[], value: number, max: number): void {
 }
 
 /** Biten maçın sonucunu dünyaya işler: fikstür, tablo, oyuncu istatistikleri, kondisyon, kart, sakatlık, gelir. */
+/** Yalnız oynanan maç için verilenler biter: tek maçlık plan ve rakibe özel talimat. */
+export function closeOneMatch(state: GameState): void {
+  state.user.oneOff = null;
+  state.clubs[state.user.clubId]!.tactic.watch = [];
+}
+
 export function applyMatchResult(
   state: GameState, fixture: Fixture, ms: MatchState, expectedIncome: (club: Club) => number,
 ): MatchReport {
@@ -362,7 +374,7 @@ export function applyMatchResult(
   const userClub = state.user.clubId;
   const involvesUser = home.id === userClub || away.id === userClub;
   // Yalnızca bu maç için kurulan plan maçla birlikte biter.
-  if (involvesUser) state.user.oneOff = null;
+  if (involvesUser) closeOneMatch(state);
 
   fixture.played = true;
   fixture.hg = hg;
@@ -370,10 +382,10 @@ export function applyMatchResult(
   fixture.att = attendance(state, home, away);
   fixture.goals = [];
   for (const e of ms.events) {
-    // Bayraklar (views/rivalAnalysis.ts GOAL_FLAG): taraf, 2 penaltı; V4.1: 8 türü yazılı, 16 kafa, 32 doğrudan serbest vuruş
+    // Bayraklar (views/rivalAnalysis.ts GOAL_FLAG): taraf, 2 penaltı; V4.1: 8 türü yazılı, 16 kafa, 32 doğrudan serbest vuruş, 64 kornerden, 128 korner bilgisi var
     // (rakip analizinde duran top ve hava topu bulgusu; eski kayıttaki gollerde 8 yoktur, türü bilinmez sayılır).
     if (e.t === EV.goal) {
-      const kind = (e.x === SHOT.penalty ? 2 : 0) + 8 + (e.x === SHOT.header ? 16 : 0) + (e.x === SHOT.freeKick ? 32 : 0);
+      const kind = (e.x === SHOT.penalty ? 2 : 0) + 8 + (e.x === SHOT.header ? 16 : 0) + (e.x === SHOT.freeKick ? 32 : 0) + (e.ck === 1 ? 64 : 0) + 128;
       fixture.goals.push(e.m, e.p, e.s + kind);
     }
   }

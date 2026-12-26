@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { FORMATIONS } from '../tactics/formations';
 import { PLAN } from '../tactics/plans';
+import { cloneTactic } from '../tactics/tactic';
 import { newGame, playToFirstMatch } from '../testkit';
 import { tacticView } from '../views/tacticView';
-import { finishUserMatch, loadPreset, savePreset, setUserFormation, setUserPlan, startUserMatch, userSide } from './userMatch';
+import { finishUserMatch, loadPreset, savePreset, setUserFormation, setUserPlan, setUserTactic, startUserMatch, userSide } from './userMatch';
 
 const F433 = FORMATIONS.findIndex((f) => f.key === '4-3-3');
 const F541 = FORMATIONS.findIndex((f) => f.key === '5-4-1');
@@ -50,6 +51,24 @@ describe('kayıtlı düzen: yalnızca bu maç / kalıcı', () => {
     expect(g.user.oneOff).toBeNull();
     expect(club.tactic.formation).toBe(F433);
     expect(club.tactic.plan).toBe(PLAN.attack);
+  });
+
+  it('tek maçlık düzen kendi korner düzeniyle çıkar; sonradan elle değiştirilen ayar o maça da işler', () => {
+    const g = newGame('duzen-duran-top');
+    playToFirstMatch(g);
+    const club = g.clubs[g.user.clubId]!;
+    const short = cloneTactic(club.tactic);
+    short.pieces = { att: 3, def: 1, men: 0, fk: 0 };
+    setUserTactic(g, short);
+    savePreset(g, 0);
+    setUserTactic(g, { ...cloneTactic(club.tactic), pieces: { att: 0, def: 0, men: 0, fk: 0 } });
+    loadPreset(g, 0, true);
+    expect(club.tactic.pieces.att).toBe(0);
+    setUserTactic(g, { ...cloneTactic(club.tactic), pieces: { ...club.tactic.pieces, fk: 2 } });
+    const ms = startUserMatch(g);
+    expect(ms.teams[userSide(g, g.fixtures[ms.fixture]!)]!.tactic.pieces).toEqual({ att: 3, def: 1, men: 0, fk: 2 });
+    finishUserMatch(g);
+    expect(club.tactic.pieces).toEqual({ att: 0, def: 0, men: 0, fk: 2 });
   });
 
   it('kalıcı yükleme bekleyen tek maçlık planı siler', () => {

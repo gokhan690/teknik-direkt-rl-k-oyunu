@@ -34,7 +34,8 @@ Faz 0 sonrası); her faz "kapanış kapısı"ndan geçer ve kısa bir durum notu
 | Bütün oyuncuların gerçek piyasa değeri, lig piyasası, güç–değer kuralı, iki büyük kulübün eşitlenmesi (şema v21) | kod ve testler bitti (çok ülkeli hafta süresi ölçütleri bu makinede dışarıda, yayındaki sürümle aynı hız); 25 Aralık'ta kullanıcı onayıyla gönderildi |
 | Kusurlu oyuncular, ikinci tarama: gerçek değerler, güç kuralları, kadrolar, kimlikler, eklenen 54 oyuncu (şema değişmedi) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; çok ülkeli hafta süresinin 5 ölçütü bu makinede dışarıda (yayındaki sürüm de aşıyor). 25 Aralık'ta bu durum bildirilerek kullanıcı onayıyla gönderildi |
 | Kusurlu oyuncular, üçüncü ve dördüncü tarama: düzey adımı, sözleşmeler, kiralıklar, teknik direktörler, potansiyel aralığı, bu sezonun kanıtı (şema değişmedi) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; çok ülkeli hafta süresinin 5 ölçütü bu makinede dışarıda (yayındaki sürüm de aşıyor). 25 Aralık'ta bu durum bildirilerek kullanıcı onayıyla gönderildi |
-| 18 maddelik liste, Paket 1: hız, 20 takımlı üç lig, iki diziliş, günlük antrenman, kiralığı geri çağırma (şema v22) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; hafta süresinin 9 ölçütü bu makinede dışarıda (yayındaki sürüm de aşıyor, yeni sürüm %3–6 yavaş). 26 Aralık'ta bu durum bildirilerek kullanıcı onayıyla gönderildi |
+| 18 maddelik liste, Paket 1: hız, 20 takımlı üç lig, iki diziliş, günlük antrenman, kiralığı geri çağırma (şema v22) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; hafta süresinin 9 ölçütü bu makinede dışarıda (yayındaki sürüm de aşıyor, yeni sürüm %3–6 yavaş). 26 Aralık'ta bu durum bildirilerek kullanıcı onayıyla gönderildi; GitHub testleri yeşil (hız dahil 109/109 ölçüt, 62 ekran testi) |
+| 18 maddelik liste, Paket 2: rakibe özel talimat, duran top düzeni, rakip analizi, hızlı maç, hava ve VAR (şema v23) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; hafta süresinin 6 ölçütü bu makinede dışarıda (Paket 1'de 9'u dışarıdaydı, GitHub'da hepsi geçmişti). Yayımlandı (26 Aralık 2026) |
 
 ### Verilen kararlar (Faz 0 sonrası)
 
@@ -2510,10 +2511,60 @@ Süren kariyerde de çalışır: hız, iki diziliş, antrenman, geri çağırma.
 - Denge (tek başına, son kod): 109 ölçütün 100'ü içeride; gerçekçilik, ekonomi, dünya bütünlüğü ve kayıt boyutunun hepsi içeride (222 kulüp, para yılda +%4,36, maaş/gelir %48,8, en büyük kayıt 15,49 MB).
 - **Dışarıda kalan 9 ölçütün hepsi hafta süresidir** (ms; sınır): hızlı mod en yavaş 704 (330), devir 973 (750), ortalama 303 (165), hoca değişen dünya ortalaması 407 (330), tam mod ortalaması 447 (330); kıta havuzlu en yavaş 839 (450), devir 1.544 (750), ortalama 450 (330), hoca değişen en yavaş 1.564 (900). Sınırlar yükseltilmedi.
 - Yayındaki sürümle aynı anda, ayrı çekirdeklerde (ortalama ms/hafta): hızlı 302 → 316, havuzlu 407 → 421, tam 448 → 471. Yeni sürüm %3–6 yavaş. Bu bilgisayar o saatte sabahkinden ≈1,5 kat yavaştı (yayındaki sürüm sabah 199, akşam 299); yayındaki sürüm de aynı sınırları aşıyor.
-- GitHub testlerinin son yeşil koşusunda hızlı modun en yavaş haftası 518 ms, oradaki sınır 528: bu paket orada kırmızı verebilir.
+- GitHub testlerinin önceki yeşil koşusunda hızlı modun en yavaş haftası 518 ms, oradaki sınır 528: bu paketin orada kırmızı verebileceği düşünülmüştü. Yayından sonraki koşu yeşil: 416 ms, 109 ölçütün hepsi içeride.
 - Ekran testleri: 61/61 geçti, ardından eklenen aynı kış geri çağırma testiyle 62. İlk koşuda üçü kırıktı: elle kayıttan hemen sonra sayfa yenilenince bekleyen otomatik kayıt yazılmamış oluyordu (elle kayıt artık onu da yazar), editör testi 216 kulüp bekliyordu, kupa ülkeleriyle yeni oyun bu bilgisayarda 5 saniyelik sınırı aşıyordu (yayındaki sürüm de aşıyor; dünya artık bir kez kurulur, sınır değişmedi).
 - Beklentisi değişen testler: kulüp sayısı 216 → 222 (denge ölçütü ve editör ekranı), gömülü verinin sayımları (altı kulübün kayıtları), İngiltere 38 kulüp olunca kayan kulüp sırası, düzen nesnesinin yeni alanları, sayım kaynağının taranan satırı. `fixtures.test.ts` içindeki oyun döngüsü kovulunca sonsuza dönüyordu: artık hata verir; v14 dünyasının testi yönetim güvenini sabit tutar (o dünyada pasif hoca altı takımlı ligde haklı olarak kovuluyordu), denetledikleri değişmedi.
 - `kovulma.test.ts` 15/15 geçer, ama tohuma duyarlıdır: S40 dünyası gün içinde bir ara sınırı aşmıştı.
+
+### Paket 2: rakibe özel talimat, duran top düzeni, rakip analizi, hızlı maç, hava ve VAR (kullanıcı isteği, 26 Aralık 2026) — şema v23
+
+18 maddelik listenin 5–9. maddeleri (plan onaylı). Hepsi süren kariyerde de çalışır. Genel kural: seçim yapılmazsa ("yok", "karışık") oyun eskisi gibidir; etki ve bedel iki takım için aynıdır; rakip hocalar aynı alanları kullanır.
+
+| İş | Kapsam | Durum |
+|---|---|---|
+| 2-A | Rakibe özel talimat: en çok üç oyuncuya yakın markaj ya da "üstüne bas" | ✅ |
+| 2-B | Duran top düzeni: korner atarken, ileri giden sayısı, korner savunurken, kaleye yakın frikik | ✅ |
+| 2-C | Rakip analizi: yorgunluk, Avrupa yükü, korner golleri | ✅ |
+| 2-D | Hızlı maç: kaleci ve dizilişteki açıklar hesaba katılır | ✅ |
+| 2-E | Hava, VAR, maç sesi | ✅ |
+| 2-F | Şema v23: göç, örnek kayıt, kapanış kapısı | ✅ yayımlandı (26 Aralık 2026) |
+
+#### 2-A — rakibe özel talimat (`match/watch.ts`, `views/watchView.ts`)
+- Maç öncesinde ve canlı maçta "Rakibe özel talimat". Adamı kimin izleyeceğini takım bulur; canlı maçta adı yazar. Emir o maç içindir, bitince silinir; kayıtlı düzene girmez.
+- Bedel: izleyen oyuncu yerinden kayar, başka yere yetişemez, daha çok yorulur ve faul yapar (`match.watch`).
+- Laboratuvar (1.040 eşli maç): en iyi forvete markaj onun şutunu 2,77'den 2,20'ye, golünü 0,38'den 0,27'ye indirir; takımın yorgunluğu +0,3 puan, faulü +0,3. Maçın gol beklentisi farkına etkisi ölçüm oynamasının içindedir (−0,01 ± 0,06): boşalan pay takım arkadaşlarına geçer. En zayıf hücumcuya adam vermek de kazandırmaz (+0,01 ± 0,06).
+- Rakip hocalar: uyumlu hoca, ilk 11'de belirgin öne çıkan tek oyuncu varsa kullanır (`career/setChoice.ts`).
+- Bağımsız incelemede bulunan ve düzeltilen: canlı maçta oyundan çıkan (ya da hiç başlamayan) rakibe verilmiş emir listede görünmüyor, kaldırılamıyor, ama üç haktan birini tutuyordu. Artık "sahada değil" diye görünür ve kaldırılır.
+
+#### 2-B — duran top düzeni (`tactics/tactic.ts SetPieces`)
+- Taktik ekranında kalıcı, canlı maçta yalnız o maç için. Ön direk adam adama savunmaya, arka direk alan savunmasına karşı iyidir; tersi kötüdür. Çok adam gol şansını ve kontra riskini birlikte artırır; kısa korner ortayı atlar, topu tutar.
+- Laboratuvar (800 eşli maç, gol beklentisi farkı): doğru eşleşme +0,03, yanlış eşleşme −0,02 (± 0,015). Tek doğru seçim yoktur.
+- "Yalnız bu maç" yüklenen kayıtlı düzen kendi korner düzeniyle çıkar; sonradan elle değiştirilen ayar o maça da işler (incelemede bulundu: diziliş aynıysa düzenin seçimi yok sayılıyordu).
+- Rakip hocalar kendi kadrosuna göre seçer; rakibin hava gücüne yalnız uyumu en az 3 olan hoca bakar (birim testi yakaladı: rakibe göre plan değiştirmeyen hoca da korner düzenini değiştiriyordu).
+
+#### 2-C — rakip analizi (`views/rivalAnalysis.ts`)
+- Yeni satır: rakibin dinlenme günü, son 14 gündeki maç sayısı ve yakındaki Avrupa maçı. Yeni bulgular: kornerden attığı ve yediği goller; önlem duran top düzenine tek dokunuşla yazılır. Gol kaydına "kornerden" bilgisi eklendi (bu sürümden önce oynanan maçlarda yoktur, sayılmaz).
+
+#### 2-D — hızlı maç (`sim/quick.ts`)
+- İyi kaleci daha az gol yer; süpürücü kaleci önde savunmada işe yarar. Beksiz kanat ve ön liberosuz merkez, rakip oradan geliyorsa bedel getirir. Katsayılar tam motorda oynanan 12.540 maçtan ölçüldü; gol ortalaması değişmesin diye ortalama diziliş nötrdür.
+
+#### 2-E — hava, VAR, ses (`match/weather.ts`, `match/var.ts`, `app/audio/matchSound.ts`)
+- Hava ülkenin ikliminden ve aydan, maçın kendi rastgele akışıyla gelir; maç önünde, canlı maçta ve sahada görünür. Tam motorda (1.087 eşli maç) gol beklentisi: yağmur −%1, kar −%3, rüzgâr −%2, sıcak değişmez ama takım yorulur (maç sonu kondisyonu 83,5 yerine 81,6).
+- VAR birinci liglerde ve Avrupa kupalarında: maç başına 0,17 gol ve 0,06 penaltı iptal eder, 0,06 penaltı verir. İki takıma aynı olasılık; toplam gol değişmez (+%0,5, ölçüm oynaması).
+- Ses dosyası yoktur: düdük, tribün ve gol sesi tarayıcıda üretilir. Maç ekranındaki düğmeyle kapanır, tercih saklanır. Maç durunca susar; bitiş düdüğünden sonra tribün sekiz saniyede söner.
+- basitleştirildi: iklim oranları kabaca ortalamadır, ölçüm değildir; rakip hoca havaya göre plan değiştirmez; hızlı oynanan maçta VAR kararı ayrıca yazılmaz (toplam golü değiştirmediği için etkisi de yoktur).
+
+#### 2-F — şema v23
+- Yeni alanlar: `Tactic.watch`, `Tactic.pieces`; süren maçta isteğe bağlı `weather`, `varRng`. Göç eski kariyeri talimatsız ve karışık düzenle açar; yarım kalmış maç açık havada, VAR'sız biter. Örnek kayıt `tests/fixtures/saves/v23.json`; eski örnekler değişmedi.
+- Hız: ilk hâli haftaları %5–6, en yavaş haftayı %13–21 uzatıyordu. İki düzeltme (sonuç birebir aynı): maç belleği her olayda yeniden aranmaz (`prepare.ts cacheOf`), maç nesnesi her maçta aynı alanlarla kurulur (`engine.ts`). Yayındaki sürüme göre eşli ölçüm (6 dünya): varsayılan kipte ortalama hafta +%2,3 ± 3,8; bütün ülkelerin tam oynandığı kipte +%5,3 ± 1,3, en yavaş hafta 697 → 819 ms (tarayıcının ilk maç haftasında kodu ısıtması; ısındıktan sonra maç başına ≈0,1 ms fark kalır).
+- **Ölçülürken görülen, düzeltilmeyen bulgu:** tek başına derin savunma hattı takımı bütünüyle zayıflatıyor (2.156 eşli maç: attığı 1,55 → 0,98, yediği 1,31 → 1,55 gol; puan 1,58 → 1,05). Yayındaki şema v22 sürümünde de aynıdır (2.271 eşli maç: attığı 1,55 → 1,03, yediği 1,37 → 1,53; puan 1,53 → 1,10); bu paketin kapsamında değildir, kullanıcıya bildirildi.
+
+#### Doğrulama
+- Birim: 3.575 geçti, 0 kırık. Ekran: 64/64. Tip, lint ve derleme temiz.
+- Denge: 109 ölçütün 103'ü aralıkta. Dışarıda kalan altısı yalnız hafta süresidir ve bu makineye bağlıdır; aynı kodun iki koşusunda aynı ölçüt 878 ve 1.042 ms çıktı. Gerçekçilik, ekonomi ve kayıt boyutu (15,6 MB) aralıkta.
+- Donmuş özet değerleri bilerek güncellendi: başlangıç dünyası yeni iki alan dışında birebir aynıdır (alanlar çıkarılınca özet eşit).
+- Örneği büyütülen testler (eşikler ve tohum dizileri aynı, seçme yok): 4-4-2'de koşan forvetin şut payı 360 → 1.200 maç (360 maçta eski/yeni 0,089 / 0,051; 2.800 maçta 0,082 / 0,083), kısa dinlenmenin sakatlığı 8 → 48 dünya, geliştir-sat kulübünün satış yaşı 6 → 24 dünya, duran top antrenmanı 8 → 40 maç. Dördünde de etki yayındaki sürümdeki gibi sürüyor ya da büyük örnekte açıkça görülüyor.
+- Kurduğu durum bozulan testler: devre arası yargısı artık devre arasından önce kırmızı kart gören takımı saymaz (kart denemeyi kural gereği keser; en az 25 uygulanabilir dünya koşulu aynı); çıkan oyuncunun mevki puanı testi, hocanın o ana kadar yerini değiştirmediği oyuncuyu seçer.
 
 ## 7. Riskler ve açık sorular
 

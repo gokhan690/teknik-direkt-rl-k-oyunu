@@ -223,6 +223,7 @@ describe('maç içinde tepki, yargı ve geri alma', () => {
     // 2880-3010 sn'de bittiği için bekleme devre arasından sonra dolar (eski 2100 anında 660 sn devre arasından önce doluyordu).
     // Uygulanabilir tohum: flood'dan önce hiçbir tepki yapılmamış (organik bir tepki sayaçları karıştırır; bunlar önceki ölçümde
     // "devre arasından önce yargı" sanılıyordu) ve flood'lu dilimde tam bir tepki yapılmış, maç devre arasında durmuş.
+    // Devre arasından önce kırmızı kart gören takım sayılmaz: kart denemeyi kural gereği yarıda keser (üstteki test).
     // Uygulanabilirlerin TAMAMINDA: devre arasından önce yargı ve kesinti yok (gol düşse bile; golde sabır dolmadan yargı yok), devre
     // arasında hamle yargılanıp kapanır (kalır ya da geri alınır).
     let applicable = 0;
@@ -238,7 +239,7 @@ describe('maç içinde tepki, yargı ve geri alma', () => {
       const judged = () => tallyOf(ms, REACT.centre, TALLY.kept) + tallyOf(ms, REACT.centre, TALLY.undone);
       // İlk çağrı devre arasında durur.
       stepMatch(ms, 2700 + 600);
-      if (organic !== 0 || fired !== 1 || ms.period !== 2) continue;
+      if (organic !== 0 || fired !== 1 || ms.period !== 2 || ms.teams[0]!.xi.includes(-1)) continue;
       applicable++;
       expect(judged(), `devre arasından önce yargı yok (${i})`).toBe(0);
       expect(tallyOf(ms, REACT.centre, TALLY.cut), `kesinti yok (${i})`).toBe(0);

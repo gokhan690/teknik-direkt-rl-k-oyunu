@@ -148,6 +148,12 @@ export function isContinental(cup: Cup): boolean {
   return cup.nation < 0;
 }
 
+/** Maçta video hakem var mı: ülkenin en üst ligi ya da kıta kupası (hazırlık maçında ve ulusal kupada yok). */
+export function hasVar(state: GameState, fixture: Fixture): boolean {
+  if (fixture.cup >= 0) return isContinental(state.cups[fixture.cup]!);
+  return state.comps[fixture.comp]?.tier === 1;
+}
+
 /**
  * Maçın kuralları (yedek/değişiklik): lig maçında ligin, ulusal kupada ev sahibinin liginin kuralları; kıta
  * kupasının kendi kuralı vardır (daha geniş yedek kulübesi).

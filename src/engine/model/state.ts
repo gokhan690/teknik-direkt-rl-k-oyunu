@@ -529,6 +529,24 @@ export interface DefShape {
   map: number[];
 }
 
+/** Rakip oyuncuya özel emir (şema v23): 1 yakın markaj, 2 üstüne bas (bkz. `match/watch.ts`). */
+export interface WatchOrder {
+  id: PlayerId;
+  mode: number;
+}
+
+/**
+ * Duran top düzeni (şema v23; hepsi 0 = karışık, eski davranış; bkz. `BALANCE.match.pieces`). `att`: hücum korneri 1 ön direk,
+ * 2 arka direk, 3 kısa; `def`: korner savunması 1 adam adama, 2 alan; `men`: kornerde öne giden 1 az, 2 çok; `fk`: ceza sahası
+ * önündeki serbest vuruş 1 orta, 2 şut.
+ */
+export interface SetPieces {
+  att: number;
+  def: number;
+  men: number;
+  fk: number;
+}
+
 export interface Tactic {
   /** FORMATIONS indeksi. */
   formation: number;
@@ -584,6 +602,9 @@ export interface Tactic {
   freeKicks: PlayerId | null;
   corners: PlayerId | null;
   captain: PlayerId | null;
+  /** Rakibin oyuncularına özel emirler (en çok `WATCH_MAX`); o oyuncu karşıda sahada değilse emir işlemez. */
+  watch: WatchOrder[];
+  pieces: SetPieces;
 }
 
 // ---------------------------------------------------------------------------------------------

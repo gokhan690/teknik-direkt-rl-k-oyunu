@@ -147,6 +147,8 @@ export interface Commands {
   /** Top rakipteyken alınacak ikinci diziliş (`formation` -1: tek diziliş) ve orada iki oyuncunun yerini değiştirme. */
   setSecond: { args: { formation: number; variant?: number }; result: null };
   swapSecond: { args: { a: number; b: number }; result: null };
+  /** Rakibe özel talimat: 0 kaldır, 1 yakın markaj, 2 üstüne bas (maç sürerken o maça, değilse sıradaki maça). */
+  setWatch: { args: { playerId: number; mode: number }; result: null };
   /**
    * Oyun planı (PLAN 0..5). `once`: yalnızca sıradaki maç için (kalıcı taktik değişmez). İlk 11, yedekler, kaptan,
    * duran toplar ve kilitli görevler korunur. Kalan çakışmaları önerilen çözümleriyle döndürür.

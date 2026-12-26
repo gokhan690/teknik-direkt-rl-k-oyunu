@@ -45,6 +45,8 @@ export const EV = {
   cover: 30,
   /** Kaleci çıkışı: kaleci ceza sahasına gelen yüksek topu havada aldı (taraf savunan; p kaleci, q topu gönderen). */
   claim: 31,
+  /** Video hakem kararı (`x` = `VAR` türü, bkz. match/var.ts; taraf hücum eden; p ofsaytta kalan ya da faul yapılan, q faul yapan). */
+  var: 32,
 } as const;
 
 /** Tehlikeli girişin türü (olayın `x` alanında). */
@@ -88,9 +90,9 @@ export const COACH = {
   /**
    * V4.1 / M1 maç önü: `planShape` diziliş ve varyant seçimi (n görülen maç, of bakılan maç), `planLoad` kendi ya da
    * rakibin yorgunluğu ve Avrupa yükü (n dinlenme günü), `planAir` hava topu ve duran top dengesi. `planSecond`: top
-   * rakipteyken ayrı diziliş (n o dizilişin sırası, of varyantı).
+   * rakipteyken ayrı diziliş (n o dizilişin sırası, of varyantı). `watchMark` / `watchPress`: rakibe özel talimat (şema v23; p izlenen oyuncu).
    */
-  planShape: 24, planLoad: 25, planAir: 26, planSecond: 27,
+  planShape: 24, planLoad: 25, planAir: 26, planSecond: 27, watchMark: 28, watchPress: 29,
 } as const;
 
 /**
@@ -214,6 +216,8 @@ export interface MatchEvent {
   tc?: number[];
   /** Olay kullanıcının kendi komutu (D11; oyuncu değişikliğinde yardımcının zorunlu değişikliğinden ayırmak için). */
   u?: number;
+  /** Gol kornerden geldi (yalnız `EV.goal`; şema v23). */
+  ck?: number;
 }
 
 /**
@@ -469,6 +473,10 @@ export interface MatchState {
    * 4 sayı). Eski kayıttaki süren maçta yoksa maçın kimliğinden türetilir.
    */
   gkRng?: number[];
+  /** Hava (`WEATHER`; şema v23): iki takıma da aynı işler. Yoksa açık hava. */
+  weather?: number;
+  /** Video hakemin kendi RNG akışı (4 sayı; şema v23). VAR olmayan maçta boştur; eski kayıttan süren maçta yoktur (`varOn`). */
+  varRng?: number[];
 }
 
 export interface ReportPlayer {

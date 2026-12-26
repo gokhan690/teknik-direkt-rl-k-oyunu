@@ -9,6 +9,7 @@ import { cloneTactic } from '../tactics/tactic';
 import { newGame, play } from '../testkit';
 import { answerValue, MEMO } from '../career/coachStyle';
 import { managerOf } from '../career/managers';
+import { isContinental } from '../comp/cup';
 import { REACT } from '../match/reading';
 import { ADVICE, FINDING, GOAL_FLAG, rivalAnalysisView, UNAVAILABLE } from './rivalAnalysis';
 
@@ -308,5 +309,63 @@ describe('D11 — rakip analizi', () => {
     const slips = [...view.findings, ...view.more].find((f) => f.kind === FINDING.leadSlips)!;
     expect(slips).toMatchObject({ value: 100, matches: 4, events: 4, source: 'state' });
     expect(slips.typical).toBeLessThan(100);
+  });
+
+  it('kornerden goller: yalnız kornerden olup olmadığı yazılı maçlardan; önlem korner savunması ve kornere giden sayı', () => {
+    const g = leagueGame('d11-rakip-korner');
+    const opp = nextOpponent(g);
+    const next = nextFixture(g);
+    const T = GOAL_FLAG.typed + GOAL_FLAG.cornerKnown;
+    const mine = g.fixtures.filter((f) => f.comp === opp.comp && f !== next && f.home !== USER && f.away !== USER && (f.home === opp.id || f.away === opp.id));
+    for (const f of mine.slice(0, 4)) {
+      const side = f.home === opp.id ? 0 : 1;
+      const other = g.clubs[f.home === opp.id ? f.away : f.home]!;
+      setResult(f, [[10, opp.squad[1]!, side + T + GOAL_FLAG.corner], [50, opp.squad[2]!, side + T], [70, other.squad[1]!, 1 - side + T + GOAL_FLAG.corner]]);
+    }
+    let filler = 0;
+    for (const f of g.fixtures) {
+      if (filler >= 20) break;
+      if (f.played || f.comp !== opp.comp || f.home === USER || f.away === USER || f.home === opp.id || f.away === opp.id) continue;
+      setResult(f, [[30, g.clubs[f.home]!.squad[filler % 5]!, T + (filler % 10 === 0 ? GOAL_FLAG.corner : 0)], [40, g.clubs[f.away]!.squad[filler % 5]!, 1 + T]]);
+      filler++;
+    }
+    const all = () => {
+      const view = rivalAnalysisView(g)!;
+      return [...view.findings, ...view.more];
+    };
+    expect(all().find((f) => f.kind === FINDING.cornerFor)!).toMatchObject({ value: 50, matches: 4, events: 4, source: 'corners' });
+    expect(all().find((f) => f.kind === FINDING.cornerFor)!.measure).toMatchObject({ field: 'pieces.def', value: 1, applied: false });
+    const against = all().find((f) => f.kind === FINDING.cornerAgainst)!;
+    expect(against).toMatchObject({ value: 100, events: 4, source: 'corners' });
+    expect(against.measure).toMatchObject({ field: 'pieces.men', value: 2 });
+    expect(against.risk).toMatchObject({ measured: true, params: { pct: Math.round(BALANCE.match.pieces.breakOut * 100) } });
+    // Önlem taktikte zaten varsa öyle görünür.
+    g.clubs[USER]!.tactic.pieces.def = 1;
+    expect(all().find((f) => f.kind === FINDING.cornerFor)!.measure.applied).toBe(true);
+    // Bilgi yazılmamış (eski) gol "kornerden değil" sayılmaz.
+    for (const f of g.fixtures) for (let i = 2; i < f.goals.length; i += 3) f.goals[i] = f.goals[i]! & ~GOAL_FLAG.cornerKnown;
+    expect(all().some((f) => f.kind === FINDING.cornerFor || f.kind === FINDING.cornerAgainst)).toBe(false);
+  });
+
+  it('takvim yükü: dinlenme günü, son iki haftadaki maç sayısı ve yakındaki Avrupa maçı; yoğun takvim bulgu olur', () => {
+    const { g, opp } = scenario('d11-rakip-yuk', 3);
+    const next = nextFixture(g);
+    const day = next.day;
+    const theirs = g.fixtures.filter((f) => f !== next && (f.home === opp.id || f.away === opp.id));
+    for (const f of theirs) if (Math.abs(f.day - day) <= 30) f.day = day + 60;
+    const quiet = rivalAnalysisView(g)!;
+    expect(quiet.load).toMatchObject({ days: K.loadDays, recent: 0, euro: 0 });
+    expect([...quiet.findings, ...quiet.more].some((f) => f.kind === FINDING.busy)).toBe(false);
+    const others = theirs.filter((f) => !f.played).slice(0, 4);
+    others.forEach((f, i) => (f.day = day - 3 * (i + 1)));
+    g.cups.push({ ...g.cups[0]!, nation: -1 });
+    expect(isContinental(g.cups.at(-1)!)).toBe(true);
+    others[0]!.cup = g.cups.length - 1;
+    const busy = rivalAnalysisView(g)!;
+    expect(busy.load).toMatchObject({ rest: 3, recent: 4, euro: -3 });
+    const finding = [...busy.findings, ...busy.more].find((f) => f.kind === FINDING.busy)!;
+    expect(finding).toMatchObject({ value: 400, source: 'calendar', measure: { field: 'tempo', value: 3 } });
+    others[0]!.day = day + 2;
+    expect(rivalAnalysisView(g)!.load.euro).toBe(2);
   });
 });

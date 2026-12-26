@@ -871,6 +871,56 @@
       "far": "Yeri en uzak olanlar: {{names}}",
       "swapHint": "İki oyuncunun savunmadaki yerini değiştirmek için ikisine sırayla dokun.",
       "swapPick": "{{name}} seçildi. Yer değiştireceği oyuncuya dokun."
+    },
+    "pieces": {
+      "title": "Korner ve frikik düzeni",
+      "live": "Yalnız bu maç için geçerlidir.",
+      "att": {
+        "label": "Korner atarken",
+        "0": "Karışık",
+        "1": "Ön direk",
+        "2": "Arka direk",
+        "3": "Kısa",
+        "hint": {
+          "0": "Orta her yere gelebilir; rakip hazırlanamaz ama özel bir üstünlük de çıkmaz.",
+          "1": "Adam adama savunan rakibe karşı iyi, alan savunan rakibe karşı kötü.",
+          "2": "Alan savunan rakibe karşı iyi, adam adama savunan rakibe karşı kötü.",
+          "3": "Orta yerine kısa pasla oyun kurulur. Hava topunda zayıf takıma uygun."
+        }
+      },
+      "men": {
+        "label": "Kornerde ileri giden",
+        "0": "Normal",
+        "1": "Az",
+        "2": "Çok",
+        "hint": {
+          "0": "Dengeli.",
+          "1": "Kornerden gol zorlaşır, kontraya kapalı kalırsın.",
+          "2": "Kornerden gol kolaylaşır; top dönerse arkan boş kalır."
+        }
+      },
+      "def": {
+        "label": "Korner savunurken",
+        "0": "Karma",
+        "1": "Adam adama",
+        "2": "Alan",
+        "hint": {
+          "0": "İkisi birlikte: özel bir açık yok, özel bir üstünlük de yok.",
+          "1": "En iyi kafacın onların en iyisini tutar. Ön direk ortasına açıktır.",
+          "2": "Herkes kendi bölgesini tutar. Arka direk ortasına açıktır."
+        }
+      },
+      "fk": {
+        "label": "Kaleye yakın frikikte",
+        "0": "Karışık",
+        "1": "Orta",
+        "2": "Şut",
+        "hint": {
+          "0": "Atan oyuncu duruma göre karar verir.",
+          "1": "Çoğunda ceza sahasına orta açılır; iyi kafacıların varsa seç.",
+          "2": "Çoğunda doğrudan kaleye vurulur; usta bir frikikçin varsa seç."
+        }
+      }
     }
   },
   "problem": {
@@ -1848,7 +1898,42 @@
     },
     "swapFix": "Taktiği aç",
     "vacantUnknown": "Sakatlanan oyuncunun yeri boş.",
-    "friendlyNote": "Hazırlık maçı puan tablosuna, istatistiklere ve cezalara sayılmaz. Oyuncular yorulur ve sakatlanabilir."
+    "friendlyNote": "Hazırlık maçı puan tablosuna, istatistiklere ve cezalara sayılmaz. Oyuncular yorulur ve sakatlanabilir.",
+    "weather": {
+      "clear": {
+        "name": "Hava açık",
+        "short": "normal zemin",
+        "hint": "Zemin iyi, oyunu etkilemez."
+      },
+      "rain": {
+        "name": "Yağmur",
+        "short": "kısa pas zorlaşır",
+        "hint": "Islak zeminde kısa pas, orta ve çalım zorlaşır; kaleciden daha çok top döner. İki takıma da aynı."
+      },
+      "snow": {
+        "name": "Kar",
+        "short": "kısa pas ve çalım zor",
+        "hint": "Karlı zeminde kısa pas ve çalım belirgin zorlaşır, uzun top daha az bozulur, oyuncular daha çok yorulur. İki takıma da aynı."
+      },
+      "heat": {
+        "name": "Sıcak",
+        "short": "oyuncular çabuk yorulur",
+        "hint": "Oyuncular sıcakta daha çabuk yorulur: pres ve yüksek tempo pahalıya gelir. İki takıma da aynı."
+      },
+      "wind": {
+        "name": "Rüzgâr",
+        "short": "uzun top ve orta zor",
+        "hint": "Rüzgârda uzun top, orta ve uzaktan şut zorlaşır; yerden oyun etkilenmez. İki takıma da aynı."
+      }
+    },
+    "video": "VAR var",
+    "videoHint": "Bu maçta VAR var.",
+    "sound": "Maç sesi",
+    "varBanner": {
+      "goalOff": "VAR: gol iptal",
+      "penaltyOff": "VAR: penaltı iptal",
+      "penaltyOn": "VAR: penaltı"
+    }
   },
   "matchStat": {
     "possession": "Topla oynama",
@@ -2252,6 +2337,14 @@
       "planSecond": [
         "{{club}} top rakipteyken ayrı bir dizilişle bekliyor.",
         "{{club}} hocası savunmada başka bir yerleşim kurdu."
+      ],
+      "watchMark": [
+        "{{club}} {{p, dative}} adam verdi: {{q}} peşinden ayrılmayacak.",
+        "{{club}} hocası {{p, accusative}} yakın markaja aldırdı."
+      ],
+      "watchPress": [
+        "{{club}} topu {{p, ablative}} almak istiyor: {{q}} üstüne basacak.",
+        "{{club}} hocası {{p, dative}} rahat top kullandırmamaya kararlı."
       ]
     },
     "normalEnd": [
@@ -2277,7 +2370,21 @@
     "claim": [
       "Kaleci {{p}} çizgisinden çıktı ve {{q, genitive}} gönderdiği topu aldı.",
       "{{p}} kalesinden çıkıp topu kontrol etti; tehlike büyümeden bitti."
-    ]
+    ],
+    "var": {
+      "goalOff": [
+        "Top ağlardaydı ama VAR ofsaytı gördü: {{p}} öndeymiş, gol iptal.",
+        "{{club}} golü kutluyordu; VAR incelemesinde {{p}} ofsaytta çıktı, gol sayılmadı."
+      ],
+      "penaltyOff": [
+        "Hakem penaltıyı gösterdi, VAR'dan döndü: faul ceza sahasının dışında, serbest vuruş {{club}} takımının.",
+        "VAR incelemesi: {{p}} ceza sahasının dışında düşürülmüş. Penaltı iptal, serbest vuruş."
+      ],
+      "penaltyOn": [
+        "Hakem devam dedi ama VAR çağırdı: {{p}} ceza sahasında düşürülmüş, penaltı!",
+        "VAR incelemesi {{club}} lehine: ceza sahasındaki faul penaltı."
+      ]
+    }
   },
   "inbox": {
     "go": {
@@ -2922,7 +3029,9 @@
       "recallWindow": "Oyuncu yalnız kış transfer döneminde geri çağrılabilir.",
       "recallNew": "Oyuncu bu kış kiraya verildi; kadronda o mevkide eksik yokken geri çağrılamaz.",
       "recallPlaying": "Oyuncu kiralandığı kulüpte yeterince oynuyor; erken dönemez.",
-      "trainingProgram": "Bu antrenman programı kurulamadı."
+      "trainingProgram": "Bu antrenman programı kurulamadı.",
+      "watch": "Bu oyuncuya emir verilemez.",
+      "watchFull": "En çok üç rakibe emir verebilirsin."
     },
     "pack": {
       "invalid": "Veri paketi geçersiz ({{path}})."
@@ -4339,7 +4448,9 @@
       "planShape": "Maç önü: yerleşimini bu maça göre seçti",
       "planLoad": "Maç önü: yorgunluğu ve takvimi hesaba kattı",
       "planAir": "Maç önü: hava topu dengesine göre pas oyununu ayarladı",
-      "planSecond": "Maç önü: top rakipteyken {{shape}} dizilişine geçmeyi seçti"
+      "planSecond": "Maç önü: top rakipteyken {{shape}} dizilişine geçmeyi seçti",
+      "watchMark": "{{p}} için özel markaj verdi",
+      "watchPress": "{{p}} için özel pres verdi"
     },
     "none": "Henüz tehlikeli giriş yok.",
     "minutes": "Dakikalar: {{list}}",
@@ -4822,7 +4933,9 @@
       "typed": "Dayanak: golleri türüyle kayıtlı {{matches}} maç, {{events}} gol.",
       "led": "Dayanak: önde girdiği {{matches}} maçın {{events}} tanesi.",
       "trailed": "Dayanak: geride girdiği {{matches}} maçın {{events}} tanesi.",
-      "notes": "Dayanak: rakip hocaların saha notu olan {{matches}} maçın {{events}} tanesi."
+      "notes": "Dayanak: rakip hocaların saha notu olan {{matches}} maçın {{events}} tanesi.",
+      "corners": "Dayanak: kornerden gelip gelmediği yazılı {{matches}} maç, kornerden {{events}} gol.",
+      "calendar": "Dayanak: maç takvimi."
     },
     "finding": {
       "scoresMany": "Maç başına {{value}} gol atıyor; ligde bir takım ortalama {{typical}} atıyor.",
@@ -4847,7 +4960,10 @@
       "beatsPress": "Rakiplerinin presini oyun kurarak kırdı: notlu maç payı %{{value}} (ligde %{{typical}}).",
       "strugglesPress": "Rakiplerinin presi karşısında oyun kuramadı (pres tuttu): notlu maç payı %{{value}} (ligde %{{typical}}).",
       "leadSlips": "{{minute}}. dakikaya önde girdiği maçlarda sonradan gol yeme payı: %{{value}} (ligde %{{typical}}).",
-      "comeback": "{{minute}}. dakikaya geride girdiği maçlarda sonradan gol atma payı: %{{value}} (ligde %{{typical}})."
+      "comeback": "{{minute}}. dakikaya geride girdiği maçlarda sonradan gol atma payı: %{{value}} (ligde %{{typical}}).",
+      "cornerFor": "Gollerinde korner payı: %{{value}} (ligde %{{typical}}).",
+      "cornerAgainst": "Yediği gollerde korner payı: %{{value}} (ligde %{{typical}}).",
+      "busy": "Takvimi yoğun: bu maçtan önceki iki haftada {{value}} maç (ligde ortalama {{typical}})."
     },
     "lane": {
       "0": "rakibin sol kanadı",
@@ -4873,7 +4989,10 @@
       "aerialXI": "Hava topu güçlü stoperleri ilk 11'e al; ortaları ve kornerleri onlar karşılasın.",
       "fouls": "Ceza sahası çevresinde faul riskini azalt: kartlı ve sert savunmacıları gözden geçir.",
       "takers": "Duran topları en iyi vuruşçulara ver (Taktik → Duran toplar).",
-      "tracking": "Orta sahacılara geri dönüş hareketi ver; ikinci topları toplasınlar (Taktik → mevki)."
+      "tracking": "Orta sahacılara geri dönüş hareketi ver; ikinci topları toplasınlar (Taktik → mevki).",
+      "cornerMan": "Kornerde adam adama savun: en iyi kafacılarını en iyi kafacın tutsun.",
+      "cornerMany": "Kornerlere çok adamla git: savunmaları bu toplarda zorlanıyor.",
+      "tempoTire": "Tempoyu artır: yorgun takımı koştur."
     },
     "riskLine": "Riski:",
     "risk": {
@@ -4894,7 +5013,9 @@
       "aerialXI": "Kadro değişikliği başka bir mevkide güç kaybı getirebilir.",
       "fouls": "Daha temkinli müdahale top kazanmayı zorlaştırabilir.",
       "takers": "Bilinen bir bedeli yok; etkisi vuruşçunun becerisine bağlı.",
-      "tracking": "Hücuma koşan adam azalır; ceza sahasında daha az oyuncu olur."
+      "tracking": "Hücuma koşan adam azalır; ceza sahasında daha az oyuncu olur.",
+      "nearPost": "Rakip ön direğe oynarsa kafa şutunun tehlikesi %{{pct}} artar.",
+      "breakOut": "Uzaklaştırılan kornerlerin %{{pct}} kadarında rakip orta sahayı geçip kontraya çıkar."
     },
     "suggest": "Yardımcının önerisi",
     "advice": {
@@ -4919,10 +5040,15 @@
       "crosses": "Orta sayısı saklanmıyor; yalnızca kafa golleri bilinir.",
       "corners": "Korner sayısı saklanmıyor.",
       "chances": "Duran toptan gelen pozisyonlar saklanmıyor; yalnızca goller bilinir.",
-      "cornerGoals": "Kafa golünün kornerden mi ortadan mı geldiği ayrılamıyor.",
       "defLine": "Savunma hattının yüksekliği gözlenmiyor; yalnızca arkaya ara pası notları var.",
       "winZone": "Topu sahanın neresinde kazandığı saklanmıyor; yalnızca pres altında kayıp notları var.",
       "keeper": "Kalecinin çizgide mi kaldığı, öne mi çıktığı saklanmıyor."
+    },
+    "load": {
+      "title": "Yorgunluk",
+      "rest": "Bu maça {{rest}} gün dinlenerek çıkacak. Önceki {{days}} günde maç sayısı: {{recent}} (ligde ortalama {{typical}}).",
+      "euroAfter": "Bu maçtan {{count}} gün sonra Avrupa maçı var; en iyileri dinlenebilir.",
+      "euroBefore": "Bu maçtan {{count}} gün önce Avrupa maçı oynuyor."
     }
   },
   "compare": {
@@ -5164,5 +5290,21 @@
     "kept": "Teklif reddedildi; {{name}} artık satılık değil.",
     "leavesOn": "Transfer dönemi kapalı: kabul edersen {{name}} {{date}} gününe kadar kadronda kalır, o gün ayrılır.",
     "confirmTransferLater": "{{club}}, {{name}} için toplam {{fee}} ödeyecek. Oyuncu {{date}} günü ayrılır; ödeme de o gün başlar."
+  },
+  "watch": {
+    "title": "Rakibe özel talimat",
+    "none": "Hiçbir rakip oyuncuya adam vermedin.",
+    "open": "Oyuncu seç",
+    "sheet": "{{club}}: kime adam verilsin?",
+    "hint": "En çok {{max}} oyuncu. Yakın markaj o oyuncunun top almasını ve şutunu zorlaştırır; üstüne bas, top ayağındayken pasını ve çalımını bozar. Bedeli: takip eden oyuncun yerinden kayar, daha çok yorulur ve faul yapar. Sıradan bir oyuncuya adam vermek boşa gider.",
+    "lineupNote": "Rakibin son ilk 11'i. Seçtiğin oyuncu maça başlamazsa emir, o oyuna girince işler.",
+    "mode": {
+      "0": "Yok",
+      "1": "Yakın markaj",
+      "2": "Üstüne bas"
+    },
+    "by": "{{name}} takip ediyor",
+    "idle": "sahada değil",
+    "full": "{{max}} oyuncuya emir verdin; yenisi için birini kaldır."
   }
 }

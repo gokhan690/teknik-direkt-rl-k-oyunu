@@ -1,23 +1,15 @@
 import { useCallback, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import type { RivalAnalysisView, RivalFinding, Tactic } from '../../engine';
+import type { RivalAnalysisView, RivalFinding } from '../../engine';
 import { formatNumber } from '../i18n/format';
 import { useGame, useQuery } from '../store';
 import { Button } from './Button';
+import { cloneTactic } from './cloneTactic';
 import { Sheet } from './Sheet';
 
 /** Yardımcının durumu (engine/views/rivalAnalysis.ts ADVICE): 1 öneri var. */
 const ADVICE_SUGGEST = 1;
-
-function cloneTactic(tactic: Tactic): Tactic {
-  return {
-    ...tactic,
-    defShape: tactic.defShape ? { ...tactic.defShape, map: [...tactic.defShape.map] } : null,
-    slots: tactic.slots.map((s) => ({ ...s, ins: [...s.ins], mv: [...s.mv] })),
-    bench: [...tactic.bench],
-  };
-}
 
 /** Yüzde ya da maç başına değer: oranlar ×100 saklanır (1,5 gol), paylar yüzde. */
 function shown(f: RivalFinding, n: number): string {
@@ -117,6 +109,21 @@ function FindingCard({ view, f, suggested, canApply, onApply }: FindingCardProps
   );
 }
 
+/** Rakibin takvim yükü: dinlenme günü, son günlerdeki maç sayısı ve yakındaki Avrupa maçı. */
+function LoadLine({ load }: { load: RivalAnalysisView['load'] }) {
+  const { t } = useTranslation();
+  if (load.rest < 0 && load.euro === 0) return null;
+  return (
+    <div className="rounded-xl border border-line bg-surface-2 p-3" data-testid="rival-load">
+      <p className="font-medium">{t('rivalAnalysis.load.title')}</p>
+      {load.rest >= 0 && (
+        <p>{t('rivalAnalysis.load.rest', { rest: load.rest, days: load.days, recent: load.recent, typical: formatNumber(load.typical / 10, 1) })}</p>
+      )}
+      {load.euro !== 0 && <p className="text-warn">{t(load.euro > 0 ? 'rivalAnalysis.load.euroAfter' : 'rivalAnalysis.load.euroBefore', { count: Math.abs(load.euro) })}</p>}
+    </div>
+  );
+}
+
 /**
  * Rakip analizi (D11): son maçlardan en önemli üç bulgu, dayandığı gözlem, olası önlem ve riski; kalanlar ayrı alt
  * sayfada. Yardımcının önerisi yalnızca işarettir; önlem kullanıcı "uygula"ya basınca olağan `setTactic` komutuyla
@@ -127,9 +134,10 @@ function RivalAnalysisBody({ view, onMore }: { view: RivalAnalysisView; onMore: 
   const { canApply, apply } = useApply();
   if (view.matches === 0) {
     return (
-      <p className="py-2 text-[14px] leading-snug" data-testid="rival-analysis-none">
-        {t('rivalAnalysis.none', { club: view.opponent.short })}
-      </p>
+      <div className="flex flex-col gap-2 py-2 text-[14px] leading-snug">
+        <p data-testid="rival-analysis-none">{t('rivalAnalysis.none', { club: view.opponent.short })}</p>
+        <LoadLine load={view.load} />
+      </div>
     );
   }
   return (
@@ -138,6 +146,7 @@ function RivalAnalysisBody({ view, onMore }: { view: RivalAnalysisView; onMore: 
       <p className="text-[12px] text-muted" data-testid="rival-sources">
         {t('rivalAnalysis.sources', { detailed: view.detailed, typed: view.typed, notes: view.notes, shown: view.shown })}
       </p>
+      <LoadLine load={view.load} />
       {view.findings.length === 0 && <p data-testid="rival-analysis-empty">{t('rivalAnalysis.empty')}</p>}
       {view.findings.map((f, i) => (
         <FindingCard key={f.kind} view={view} f={f} suggested={view.suggest === i} canApply={canApply} onApply={apply} />
@@ -175,7 +184,12 @@ function useApply() {
   const canApply = !!tacticView && !live && !busy;
   const apply = (f: RivalFinding) => {
     if (!tacticView || live || f.measure.field === null) return;
-    void cmd('setTactic', { tactic: { ...cloneTactic(tacticView.tactic), [f.measure.field]: f.measure.value } }, { quiet: true });
+    const next = cloneTactic(tacticView.tactic);
+    const { field, value } = f.measure;
+    if (field === 'pieces.def') next.pieces.def = value;
+    else if (field === 'pieces.men') next.pieces.men = value;
+    else next[field] = value;
+    void cmd('setTactic', { tactic: next }, { quiet: true });
   };
   return { canApply, apply };
 }

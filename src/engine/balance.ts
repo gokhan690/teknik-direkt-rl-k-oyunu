@@ -270,7 +270,7 @@ export const BALANCE = {
     falloffX: 1.6,
     falloffY: 1.0,
     /** Eylem süreleri (sn). */
-    time: { pass: 4.4, dribble: 5.2, cross: 5.5, long: 6, through: 4.5, shot: 5, goal: 58, foul: 26, corner: 28, goalKick: 22, penalty: 75, injury: 70, sub: 28, offside: 18, out: 12 },
+    time: { pass: 4.4, dribble: 5.2, cross: 5.5, long: 6, through: 4.5, shot: 5, goal: 58, foul: 26, corner: 28, goalKick: 22, penalty: 75, injury: 70, sub: 28, offside: 18, out: 12, varCheck: 80 },
     /** Tempo ayarının (1..3) eylem süresi çarpanı ve pas isabetine etkisi. */
     tempoTime: [1.14, 1, 0.88],
     tempoRisk: 0.014,
@@ -604,6 +604,40 @@ export const BALANCE = {
      * isabetinden düşen pay (geri çekilenler hücum yerine henüz varmamıştır; takımın ortalama ek koşusuyla çarpılır).
      */
     second: { late: 0.2, tire: 0.08, lag: 0.05, lagWindow: 3 },
+    /**
+     * Rakibe özel talimat (şema v23, bkz. match/watch.ts). `talent`: takipçi seçiminde yatkınlığın mesafeye karşı payı; `pull`:
+     * takipçinin savunma yerinin hedefe kayan payı; `tied`: takipçinin savunma varlığından düşen pay (başka yere yetişemez);
+     * `shy`: markajdaki oyuncunun top alma payından takım arkadaşlarına kayan; `tight`: ona giden pasın isabetinden, `press`: üstüne
+     * basılan oyuncunun pas, orta, ara pası ve çalım başarısından düşen; `shotTight` / `shotPress`: izlenen oyuncunun şutunun
+     * kalite çarpanı; `foul`: takipçinin faul çarpanına, `tire`: yorulmasına eklenen.
+     */
+    watch: { talent: 0.6, pull: 0.5, tied: 0.7, shy: 0.35, tight: 0.025, press: 0.035, shotTight: 0.72, shotPress: 0.93, foul: 0.4, tire: 0.2 },
+    /**
+     * Hava (şema v23; `WEATHER` sırasıyla açık, yağmur, kar, sıcak, rüzgâr): iki takıma da aynı işler. Kısa pas, uzun top, orta ve çalımın
+     * başarısına eklenen; yorulmanın, kaleciden dönen topun ve uzak şut kalitesinin çarpanı. Islak ve karlı zemin kısa pası bozar (uzun
+     * oyuna göreli üstünlük), rüzgâr havadan oyunu bozar, sıcak yorar.
+     */
+    weather: {
+      pass: [0, -0.01, -0.025, 0, 0], long: [0, 0, -0.01, 0, -0.035], cross: [0, -0.01, -0.02, 0, -0.035], dribble: [0, -0.012, -0.025, 0, 0],
+      tire: [1, 1.03, 1.07, 1.12, 1.02], rebound: [1, 1.25, 1.15, 1, 1], longShot: [1, 1, 0.95, 1, 0.88],
+    },
+    /**
+     * Video hakem (şema v23): ofsaytın ağlara giden toptan sonra VAR'la anlaşılma payı ve hakemin verdiği penaltının geri alınma
+     * olasılığı. VAR'ın verdiği penaltı aynı sıklıktadır (`match/var.ts VAR_GIVEN`): toplam gol ve penaltı sayısı değişmez.
+     */
+    varCheck: { offsideGoal: 0.05, penaltyOff: 0.2 },
+    /**
+     * Duran top düzeni (şema v23, `Tactic.pieces`; 0 = karışık, hepsi etkisiz). `edge[hücum][savunma]`: kornerden kafa şutunun
+     * kalitesine eklenen pay (ön direk adam adama savunmayı, arka direk alan savunmasını zorlar; tersi savunmanın lehine). `few` / `many`: öne az /
+     * çok adam giden kornerde aynı pay; `rebound`: az adam gidince ceza sahası önünde beklenen dönen topun payı; `breakOut`: çok adam
+     * gidince uzaklaşan topla rakibin kontraya çıkma olasılığı. Kısa korner: `shortOk` olasılıkla takım kanatta topla kalır.
+     * `fk[tür]`: ceza sahası önündeki serbest vuruşta [şut, orta] çarpanı.
+     */
+    pieces: {
+      edge: [[0, 0, 0], [0, 0.35, -0.35], [0, -0.35, 0.35]],
+      few: -0.35, many: 0.35, rebound: 0.12, breakOut: 0.5, shortOk: 0.8,
+      fk: [[1, 1], [0.35, 2.6], [1.45, 0.5]],
+    },
     /**
      * Geçiş anı. `window`: top kaybından sonra rakibin bu kadar eylemi boyunca açıkta kalan oyuncular savunmaya
      * katılamaz (`expose`: tam açıkta kalanın savunma varlığından düşen pay). Kırılan pres: önde basan takımın
@@ -1807,6 +1841,30 @@ export const BALANCE = {
       effort: [0.6, 0.2, 0.2],
       shift: 0.12,
     },
+    /**
+     * Kaleci ve diziliş (sim/quick.ts `keeperEffect`, `shapeEffect`). Tam motorda rastgele diziliş, kaleci gücü, süpürücü
+     * alışkanlığı ve savunma hattıyla oynanan 12.540 maçtan (25.080 takım) Poisson bağlanımıyla ölçüldü: kaleci puanı başına
+     * yenen gol −0,0065 (gücün on birde biri zaten 0,0018 sayar), süpürücü önde savunmada −0,05, öbür hatlarda etkisiz;
+     * hücum varlığı ve boşluk katsayıları hata payı ±0,013–0,019. `mid`: rakip hocaların seçtiği dizilişlerin
+     * ortalaması; böylece gol ortalaması değişmez.
+     */
+    keeper: { skill: 0.0045, mid: 0, sweeper: [0, 0, -0.05] },
+    shapeMap: {
+      attack: [
+        [0, 0.35, 0, 0, 0.5, 0, 0, 0.7, 0, 0, 1, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0.15, 0, 0.45, 0, 0, 1, 0, 0],
+        [0, 0, 0, 0.35, 0, 0.5, 0, 0, 0, 0.7, 0, 0, 1, 0],
+      ],
+      cover: [
+        [0, 0.7, 0, 0, 0.7, 0, 0, 0.3, 0, 0, 0.1, 0, 0, 0],
+        [0, 0, 0, 0, 0, 0, 0.55, 0, 0.2, 0, 0, 0, 0, 0],
+        [0, 0, 0, 0.7, 0, 0.7, 0, 0, 0, 0.3, 0, 0, 0.1, 0],
+      ],
+      third: 0.3,
+    },
+    /** Havanın gol beklentisine etkisi (log; iki takıma aynı; `WEATHER` sırasıyla). Tam motorda ölçüldü. */
+    weatherGoal: [0, -0.01, -0.035, 0, -0.025],
+    shapeGoal: { front: 0.21, wing: 0.11, centre: 0.105, gapWing: 0.105, gapCentre: 0.135, mid: 0.727 },
     planFrom: 60,
     chaseFor: 0.12,
     chaseAgainst: 0.16,
@@ -2727,6 +2785,16 @@ export const BALANCE = {
      * `misfit`: yeni yerine yatkın olmayan oyuncunun bedeli.
      */
     second: { adaptFrom: 3, maxRun: 0.3, deeper: 1, need: 0.2, deep: 0.5, edgeUnit: 0.12, run: 2, misfit: 0.5 },
+    /**
+     * Rakibe özel talimat (şema v23, career/setChoice.ts): uyumu en az `adaptFrom` olan hoca, ilk 11'inin ortalamasından `standout`
+     * kadar iyi (uyum basamağı başına `perAdapt` daha az aranır) hücumcuya ya da orta sahaya adam verir.
+     */
+    watch: { adaptFrom: 3, standout: 0.16, perAdapt: 0.02 },
+    /**
+     * Duran top düzeni (iç ölçek 10..200): `airGap`: en iyi dört kafacının farkı (yalnız uyumu en az `adaptFrom` olan hoca bakar); `near` / `far`: en iyi kafacının çevikliği eksi sıçraması
+     * (en az `near` ise ön, en çok `far` ise arka direk; kafacıların çoğunda eksidir); `defGap`: adam takibi ile yer tutma farkı; `shooter`: doğrudan vuran usta; `shyRisk`: az adam yollayan risk iştahı.
+     */
+    pieces: { adaptFrom: 3, airGap: 12, near: -15, far: -50, defGap: 8, shooter: 130, shyRisk: 1 },
     /** Plan seçimi: plan ayarlarının hocanın o maçtaki ayarlarına uzaklığı (ağırlıklar: zihniyet, tempo, pres, hat, pas, kontra) ve ek paylar. */
     planDist: [0.6, 1, 1, 1, 1, 1.2],
     planSquad: 0.35,
@@ -3262,6 +3330,28 @@ export const BALANCE = {
    * pay (%); minGoals: dakikası ve atanı bilinen gole dayanan bulgular (geç gol, tek golcü) için en az gol; maxFindings:
    * en çok bulgu.
    */
+  /**
+   * İklim (şema v23; `match/weather.ts`): bölgelerin ülke kodları (yazılmayan ülke karasaldır) ve her bölgenin mevsimlere (kış, ilkbahar,
+   * yaz, sonbahar) göre yüzde olarak [yağmur, kar, sıcak, rüzgâr]; kalanı açık havadır. Kabaca iklim ortalamalarıdır, ölçüm değildir.
+   */
+  climate: {
+    regions: [
+      '',
+      'ENG SCO WAL NIR IRL NED BEL FRA LUX DEN ISL FRO',
+      'ESP POR ITA GRE ALB CYP MLT ISR AND MAR ALG TUN LBY EGY LIB PLE SYR',
+      'TUR',
+      'KSA QAT UAE IRQ IRN JOR MTN NIG CHA MLI',
+      'BRA COL ECU VEN PER PAN CRC HON NCA CUB DOM HAI JAM TRI MTQ GLP CUW SUR GUF SEN CIV NGA GHA CMR COD CGO GAM GUI GNB ANG GAB BFA CPV BEN TOG ZAM EQG CAF TAN MAD ZIM COM SLE MOZ BAN KEN BDI LBR MWI UGA RWA PHI THA IDN',
+    ],
+    odds: [
+      [[20, 22, 0, 8], [26, 2, 0, 8], [20, 0, 18, 4], [28, 2, 0, 8]],
+      [[38, 5, 0, 14], [30, 0, 0, 10], [20, 0, 6, 5], [36, 0, 0, 12]],
+      [[28, 1, 0, 10], [20, 0, 3, 8], [5, 0, 42, 5], [22, 0, 8, 6]],
+      [[28, 10, 0, 8], [24, 1, 2, 8], [6, 0, 42, 5], [20, 1, 8, 6]],
+      [[6, 0, 5, 8], [5, 0, 45, 10], [0, 0, 80, 5], [3, 0, 45, 6]],
+      [[34, 0, 28, 3], [34, 0, 24, 3], [34, 0, 24, 3], [34, 0, 26, 3]],
+    ],
+  },
   rivalAnalysis: {
     window: 6,
     thin: 3,
@@ -3274,6 +3364,8 @@ export const BALANCE = {
     maxFindings: 3,
     /** V4.1: sıralamada sapmanın tavanı (%); sıralama puanı = min(sapma, devCap) × kanıt × kullanıcının taktiğine göre önem. */
     devCap: 300,
+    /** Takvim yükü: maçtan önceki kaç güne bakılır. */
+    loadDays: 14,
   },
   /**
    * Yerel kalibrasyonda gizli potansiyel (PA) kuralı (`datapack/localCalibration.ts calibratePlayer`; kullanıcı kararı 19 Aralık:

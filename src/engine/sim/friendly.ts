@@ -24,7 +24,7 @@ import { physioFactor } from '../staff/staff';
 import { cloneTactic } from '../tactics/tactic';
 import { findPlayer } from '../world/lookup';
 import { addInboxItem } from './inbox';
-import { matchReport, reportPlayer } from './matchday';
+import { closeOneMatch, matchReport, reportPlayer } from './matchday';
 import { quickMatch, quickMinutes } from './quick';
 
 const F = BALANCE.friendly;
@@ -66,13 +66,14 @@ function quickFriendly(state: GameState, fixture: Fixture): void {
   const clubs: [Club, Club] = [state.clubs[fixture.home]!, state.clubs[fixture.away]!];
   const kept = clubs.map((c) => cloneTactic(c.tactic));
   const rng = deriveRng(state.meta.seed, 'friendlyMatch', state.season, fixture.id);
-  const { match } = quickMatch(state, fixture, rng);
+  const { match, sides } = quickMatch(state, fixture, rng);
+  const hot = BALANCE.match.weather.tire[sides[0].sky ?? 0]!;
   settle(state, fixture, [match.goals[0].length, match.goals[1].length]);
   match.parts.forEach((parts, i) => {
     for (const x of parts) {
       const clock = Math.max(1, x.to - x.from);
       // Yük tam motorun hesabıyla: hızlı modelin kendi yükü daha ağırdır ve kullanıcının rakiplerini lige yorgun çıkarırdı.
-      applyLoad(state, x.p, x.p.cond - (matchDrain(x.p, x.pos, clubs[i]!.tactic) * clock) / 90, clock, quickMinutes(x));
+      applyLoad(state, x.p, x.p.cond - (matchDrain(x.p, x.pos, clubs[i]!.tactic) * hot * clock) / 90, clock, quickMinutes(x));
       if (x.hurt >= 0) applyInjury(state, rng, x.p, x.hurt);
     }
   });
@@ -82,7 +83,7 @@ function quickFriendly(state: GameState, fixture: Fixture): void {
 /** Kullanıcının biten hazırlık maçını dünyaya işler; rapor oyuncuların maçtan önceki ve sonraki durumunu da taşır. */
 export function applyFriendlyResult(state: GameState, fixture: Fixture, ms: MatchState): MatchReport {
   // Yalnızca bu maç için kurulan plan maçla birlikte biter.
-  state.user.oneOff = null;
+  closeOneMatch(state);
   settle(state, fixture, ms.score);
   const { ratings, motm } = matchRatings(ms);
   const rng = deriveRng(state.meta.seed, 'injury', state.season, fixture.id);

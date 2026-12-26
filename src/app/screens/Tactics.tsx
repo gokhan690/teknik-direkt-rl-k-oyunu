@@ -5,7 +5,9 @@ import { useGame, useQuery, useStale } from '../store';
 import { Chip, OvrBadge, ovrTier, pctClass, PosTag } from '../ui/badges';
 import { Button } from '../ui/Button';
 import { CandidateHead, CandidateRow } from '../ui/CandidateRow';
+import { cloneTactic } from '../ui/cloneTactic';
 import { CloseIcon } from '../ui/icons';
+import { PieceDials } from '../ui/PieceDials';
 import { Pitch } from '../ui/Pitch';
 import { spreadSpots } from '../ui/pitchSpread';
 import { ActorList, ConflictList, HabitNoteList, PhaseOverlay, PhaseSwitch, phaseSpot, PlanGrid, SecondCost, SlotPlanInfo, type Phase } from '../ui/PlanParts';
@@ -42,15 +44,6 @@ const PRESET_LETTERS = ['A', 'B', 'C'];
 const SET_PIECES = ['captain', 'pens', 'freeKicks', 'corners'] as const;
 
 const selectClass = 'h-11 w-full rounded-xl border border-line bg-surface-2 px-3 text-[15px] text-ink focus:border-accent focus:outline-none';
-
-function clone(tactic: Tactic): Tactic {
-  return {
-    ...tactic,
-    defShape: tactic.defShape ? { ...tactic.defShape, map: [...tactic.defShape.map] } : null,
-    slots: tactic.slots.map((s) => ({ ...s, ins: [...s.ins], mv: [...s.mv] })),
-    bench: [...tactic.bench],
-  };
-}
 
 /** Sahadaki kısa işaret: oyuncu sıradaki maçta neden yok (sakat, cezalı, milli izin ya da kayıt/hak engeli). */
 function missingKey(p: TacticPlayerView): 'injured' | 'suspended' | 'away' | 'other' {
@@ -132,7 +125,7 @@ export function Tactics() {
   const showBlocked = blockedOpen ?? blocked.some((p) => p.blocks.some((b) => b.startsWith('euro')));
 
   const assign = (index: number, playerId: number) => {
-    const next = clone(tactic);
+    const next = cloneTactic(tactic);
     const target = next.slots[index]!;
     const previous = target.player;
     const otherSlot = next.slots.findIndex((s) => s.player === playerId);
@@ -441,7 +434,7 @@ export function Tactics() {
                   type="button"
                   disabled={live}
                   aria-label={t('tactic.removeFromBench', { name: name(p) })}
-                  onClick={() => apply({ ...clone(tactic), bench: tactic.bench.filter((b) => b !== id) })}
+                  onClick={() => apply({ ...cloneTactic(tactic), bench: tactic.bench.filter((b) => b !== id) })}
                   className="flex size-11 shrink-0 items-center justify-center text-muted active:bg-surface-2"
                 >
                   <CloseIcon className="size-5" />
@@ -473,7 +466,7 @@ export function Tactics() {
                 label={t(`tactic.${key}.label`)}
                 value={tactic[key]}
                 testId={`instruction-${key}`}
-                onChange={(value) => !live && apply({ ...clone(tactic), [key]: value })}
+                onChange={(value) => !live && apply({ ...cloneTactic(tactic), [key]: value })}
                 options={Array.from({ length: levels }, (_, i) => ({ value: i + 1, label: t(`tactic.${key}.${i + 1}`) }))}
               />
             </div>
@@ -485,7 +478,7 @@ export function Tactics() {
                 label={t(`tactic.${key}.label`)}
                 value={tactic[key]}
                 testId={`instruction-${key}`}
-                onChange={(value) => !live && apply({ ...clone(tactic), [key]: value })}
+                onChange={(value) => !live && apply({ ...cloneTactic(tactic), [key]: value })}
                 options={[0, 1].map((value) => ({ value, label: t(`tactic.toggle.${value}`) }))}
               />
               <p className="mt-1 text-[12px] leading-snug text-muted">{t(`tactic.${key}.hint`)}</p>
@@ -497,7 +490,7 @@ export function Tactics() {
               label={t('tactic.timeWasting.label')}
               value={tactic.timeWasting}
               testId="instruction-timeWasting"
-              onChange={(value) => !live && apply({ ...clone(tactic), timeWasting: value })}
+              onChange={(value) => !live && apply({ ...cloneTactic(tactic), timeWasting: value })}
               options={[1, 2, 3].map((value) => ({ value, label: t(`tactic.timeWasting.${value}`) }))}
             />
           </div>
@@ -507,7 +500,7 @@ export function Tactics() {
               label={t('tactic.focus.label')}
               value={tactic.focus}
               testId="instruction-focus"
-              onChange={(value) => !live && apply({ ...clone(tactic), focus: value })}
+              onChange={(value) => !live && apply({ ...cloneTactic(tactic), focus: value })}
               options={[0, 1, 2].map((value) => ({ value, label: t(`tactic.focus.${value}`) }))}
             />
           </div>
@@ -517,7 +510,7 @@ export function Tactics() {
               label={t('tactic.flank.label')}
               value={tactic.flank}
               testId="instruction-flank"
-              onChange={(value) => !live && apply({ ...clone(tactic), flank: value })}
+              onChange={(value) => !live && apply({ ...cloneTactic(tactic), flank: value })}
               options={[0, 1, 2].map((value) => ({ value, label: t(`tactic.flank.${value}`) }))}
             />
             <p className="mt-1 text-[12px] leading-snug text-muted">{t('tactic.flank.hint')}</p>
@@ -528,7 +521,7 @@ export function Tactics() {
               label={t('tactic.guard.label')}
               value={tactic.guard}
               testId="instruction-guard"
-              onChange={(value) => !live && apply({ ...clone(tactic), guard: value })}
+              onChange={(value) => !live && apply({ ...cloneTactic(tactic), guard: value })}
               options={[0, 1, 2].map((value) => ({ value, label: t(`tactic.guard.${value}`) }))}
             />
             <p className="mt-1 text-[12px] leading-snug text-muted">{t('tactic.guard.hint')}</p>
@@ -539,7 +532,7 @@ export function Tactics() {
               label={t('tactic.plan.riskDial.label')}
               value={tactic.risk}
               testId="instruction-risk"
-              onChange={(value) => !live && apply({ ...clone(tactic), risk: value })}
+              onChange={(value) => !live && apply({ ...cloneTactic(tactic), risk: value })}
               options={[1, 2, 3].map((value) => ({ value, label: t(`tactic.plan.riskDial.${value}`) }))}
             />
           </div>
@@ -549,7 +542,7 @@ export function Tactics() {
               label={t('tactic.plan.outlet.label')}
               value={tactic.outlet}
               testId="instruction-outlet"
-              onChange={(value) => !live && apply({ ...clone(tactic), outlet: value })}
+              onChange={(value) => !live && apply({ ...cloneTactic(tactic), outlet: value })}
               options={[0, 1, 2].map((value) => ({ value, label: t(`tactic.plan.outlet.${value}`) }))}
             />
           </div>
@@ -603,7 +596,7 @@ export function Tactics() {
                 className={selectClass}
                 value={tactic[key] ?? ''}
                 disabled={live}
-                onChange={(e) => apply({ ...clone(tactic), [key]: e.target.value === '' ? null : Number(e.target.value) })}
+                onChange={(e) => apply({ ...cloneTactic(tactic), [key]: e.target.value === '' ? null : Number(e.target.value) })}
               >
                 <option value="">{t('tactic.auto')}</option>
                 {eleven.map((p) => (
@@ -615,6 +608,8 @@ export function Tactics() {
             </label>
           ))}
         </div>
+        <p className="mb-2 mt-4 text-[13px] font-semibold">{t('tactic.pieces.title')}</p>
+        <PieceDials value={tactic.pieces} disabled={live} onChange={(pieces) => apply({ ...cloneTactic(tactic), pieces })} />
       </section>
 
       <Sheet
@@ -700,7 +695,7 @@ export function Tactics() {
                     value={slot.role}
                     data-testid="role"
                     onChange={(e) => {
-                      const next = clone(tactic);
+                      const next = cloneTactic(tactic);
                       next.slots[slotIndex]!.role = Number(e.target.value);
                       apply(next);
                     }}
@@ -727,7 +722,7 @@ export function Tactics() {
                     label={t('tactic.duty')}
                     value={slot.duty}
                     onChange={(value) => {
-                      const next = clone(tactic);
+                      const next = cloneTactic(tactic);
                       next.slots[slotIndex]!.duty = value as Duty;
                       apply(next);
                     }}
@@ -743,7 +738,7 @@ export function Tactics() {
                         value={slot.ins[k] ?? 1}
                         testId={`ins-${key}`}
                         onChange={(value) => {
-                          const next = clone(tactic);
+                          const next = cloneTactic(tactic);
                           next.slots[slotIndex]!.ins[k] = value;
                           apply(next);
                         }}
@@ -762,7 +757,7 @@ export function Tactics() {
                           value={slot.mv[k] ?? 1}
                           testId={`mv-${key}`}
                           onChange={(value) => {
-                            const next = clone(tactic);
+                            const next = cloneTactic(tactic);
                             next.slots[slotIndex]!.mv[k] = value;
                             apply(next);
                           }}
@@ -793,7 +788,7 @@ export function Tactics() {
               <button
                 type="button"
                 onClick={() => {
-                  apply({ ...clone(tactic), bench: [...tactic.bench, p.id] });
+                  apply({ ...cloneTactic(tactic), bench: [...tactic.bench, p.id] });
                   if (tactic.bench.length + 1 >= view.benchSize) setBenchOpen(false);
                 }}
                 className="flex min-h-12 w-full items-center gap-2 px-3 text-left active:bg-surface-2"

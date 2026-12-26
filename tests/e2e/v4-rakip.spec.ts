@@ -122,6 +122,8 @@ test('rakip analizi: bulgular gözlem sayısıyla gelir, önlem yalnızca "uygul
     await expect(row.getByTestId('rival-apply').or(row.getByTestId('rival-manual'))).toHaveCount(1);
   }
   expect(await findings.getByTestId('rival-apply').count()).toBeGreaterThan(0);
+  // Takvim yükü: rakip lig maçı oynadıysa dinlenme günü yazar.
+  await expect(analysis.getByTestId('rival-load')).toContainText(/\d+/);
   await expectNoHorizontalScroll(page);
   await expectSheetTouchTargets(page);
 

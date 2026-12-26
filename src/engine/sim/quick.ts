@@ -21,6 +21,7 @@ import { deriveRng as deriveRng_i, type Rng } from '../core/rng';
 import { earn as earn_i, L as L_i, spend as spend_i } from '../finance/ledger';
 import { attendance as attendance_i, matchdayIncome as matchdayIncome_i } from '../finance/tickets';
 import { penSideOfPlayers as penSideOfPlayers_i } from '../match/shootout';
+import { weatherOf } from '../match/weather';
 import { A as A_i, H as H_i, P as P_i, POS_LINE as POS_LINE_i } from '../model/attrs';
 import { isFriendly } from '../model/friendly';
 import type { Club, Fixture, GameState, Player, PlayerStats, Tactic } from '../model/state';
@@ -28,6 +29,8 @@ import { injuryDays as injuryDays_i, pickInjuryKind as pickInjuryKind_i, relapse
 import { bigMatchForm as bigMatchForm_i } from '../player/personality';
 import { bookCards as bookCards_i, cardRulesOf as cardRulesOf_i, fixtureComp as fixtureComp_i, fixtureDisc as fixtureDisc_i, fixtureScope as fixtureScope_i, recordMatch as recordMatch_i, serveBan as serveBan_i, statLine as statLine_i, yellowLimitOf as yellowLimitOf_i } from '../player/stats';
 import { physioFactor as physioFactor_i } from '../staff/staff';
+import { HB as HB_i } from '../model/habits';
+import { layoutOf as layoutOf_i } from '../tactics/formations';
 import { meanRun as meanRun_i } from '../tactics/secondShape';
 import { condFactor as condFactor_i, staminaFactor as staminaFactor_i } from './planLoad';
 import { selectionScore as selectionScore_i } from '../tactics/select';
@@ -95,6 +98,8 @@ const physioFactor = physioFactor_i;
 const condFactor = condFactor_i;
 const staminaFactor = staminaFactor_i;
 const meanRun = meanRun_i;
+const layoutOf = layoutOf_i;
+const HB = HB_i;
 const selectionScore = selectionScore_i;
 const pressFreshness = pressFreshness_i;
 const noteAppearance = noteAppearance_i;
@@ -178,6 +183,70 @@ function styleEffect(style: QuickStyle, fresh: number, rival: number): [number, 
   ];
 }
 
+/**
+ * Dizilişin sahadaki karşılığı. `front`: santrfor sayısı; `attack`: hücumda [sol, merkez, sağ] varlığı; `gap`: savunmada
+ * [sol, merkez, sağ] açığı (0 kapalı … 1 boş). İki dizilişli takımın açığı top rakipteki dizilişinden okunur. Mevkisini
+ * bilmeyen oyuncu (yedeği kalmamış bek yerine giren orta saha gibi) o yeri kapatmış sayılmaz.
+ */
+export interface QuickShape {
+  front: number;
+  attack: readonly [number, number, number];
+  gap: readonly [number, number, number];
+}
+
+export function quickShape(tactic: Tactic, eleven: readonly Player[], pos: readonly number[]): QuickShape {
+  const W = Q.shapeMap;
+  const attack: [number, number, number] = [0, 0, 0];
+  let front = 0;
+  for (const x of pos) {
+    if (x === P.ST) front++;
+    for (let lane = 0; lane < 3; lane++) attack[lane]! += W.attack[lane]![x]!;
+  }
+  const def = tactic.defShape;
+  const layout = def ? layoutOf(def) : null;
+  const cover: [number, number, number] = [0, 0, 0];
+  let centre = 0;
+  for (let i = 0; i < pos.length; i++) {
+    // Tek dizilişte yerin sahibi bellidir; iki dizilişte yalnız dizilişin kendisine bakılır.
+    const x = layout ? layout[i]?.pos ?? P.GK : pos[i]!;
+    if (!layout && eleven[i]!.pos[x]! < MIN_FAMILIARITY) continue;
+    if (x === P.DC) centre++;
+    for (let lane = 0; lane < 3; lane++) cover[lane]! += W.cover[lane]![x]!;
+  }
+  // Üçüncü stoper iki kenarı da biraz kapatır.
+  if (centre >= 3) {
+    cover[0] += W.third;
+    cover[2] += W.third;
+  }
+  const open = (v: number): number => clamp(1 - v, 0, 1);
+  return { front, attack, gap: [open(cover[0]), open(cover[1]), open(cover[2])] };
+}
+
+/** Hücum eden takımın gol beklentisine (logaritmik) etkisi: öne yığdığı adam ve bunun rakibin açıklarına denk gelmesi. */
+export function shapeEffect(own: QuickShape, rival: QuickShape): number {
+  const W = Q.shapeGoal;
+  const a = own.attack;
+  // Bir takımın solu rakibin sağına oynar.
+  const wing = a[0] * rival.gap[2] + a[2] * rival.gap[0];
+  return W.front * own.front + W.wing * (a[0] + a[2]) + W.centre * a[1] + W.gapWing * wing + W.gapCentre * a[1] * rival.gap[1] - W.mid;
+}
+
+/**
+ * Kalecinin rakibin gol beklentisine (logaritmik) etkisi. `power` kaleciyi on birde bir sayar; oysa kaleci yalnız yenen
+ * golü belirler: takımının ortalamasından iyi kaleci ek olarak gol önler. Süpürücü kaleci yüksek hattın arkasını kapatır.
+ */
+function keeperEffect(team: Team): number {
+  const K = Q.keeper;
+  for (const x of team.parts) {
+    if (!onPitch(x) || !inGoal(x)) continue;
+    // Kaledeki saha oyuncusunun bedeli ayrıca sayılır (`gloves`).
+    if (x.goalFrom >= 0) return 0;
+    const sweeper = x.p.habits.includes(HB.sweeperKeeper);
+    return -K.skill * (x.p.ca - team.side.strength - K.mid) + (sweeper ? K.sweeper[clamp(team.side.line ?? 2, 1, 3) - 1]! : 0);
+  }
+  return 0;
+}
+
 export interface QuickSide {
   /** İlk 11: [0] kaleci (varsa), sonra dizilişin mevki sırasıyla. */
   eleven: Player[];
@@ -188,6 +257,11 @@ export interface QuickSide {
   strength: number;
   /** Kulübün taktiğinden okunan plan karşılığı (verilmezse nötr). */
   style?: QuickStyle;
+  /** Dizilişin varlığı ve boşlukları (verilmezse etkisi yok) ve savunma hattı (1 derin … 3 önde). */
+  shape?: QuickShape;
+  line?: number;
+  /** Maçın havası (`WEATHER`; iki takımda aynı); verilmezse açık. */
+  sky?: number;
 }
 
 /**
@@ -257,7 +331,7 @@ export function quickSide(state: GameState, club: Club, benchSize = 9, disc = 0)
   }
   let sum = 0;
   for (let i = 0; i < 11; i++) sum += eleven[i]?.ca ?? MISSING_CA;
-  return { eleven, pos, bench, strength: sum / 11, style: quickStyle(club.tactic) };
+  return { eleven, pos, bench, strength: sum / 11, style: quickStyle(club.tactic), shape: quickShape(club.tactic, eleven, pos), line: club.tactic.defLine };
 }
 
 /** Maçta süre alan oyuncu: oynadığı mevki ve sahada olduğu dakika aralığı [from, to). */
@@ -615,6 +689,10 @@ export function playQuick(
       stance[s]![0] += plan[0];
       stance[s]![1] += plan[1];
     }
+    // Kaleci ve sahadaki boşluklar (tam motorda ölçülmüştür; ortalaması 0).
+    const keep = [keeperEffect(teams[0]), keeperEffect(teams[1])];
+    const [homeShape, awayShape] = [teams[0].side.shape, teams[1].side.shape];
+    const shapes = homeShape && awayShape ? [shapeEffect(homeShape, awayShape), shapeEffect(awayShape, homeShape)] : [0, 0];
     // Kalite düzeyi: iyi kadroların maçında daha çok gol olur (tam motorun ölçülen eğilimi; bkz. balance `level`).
     const half = Q.halfGoals[t0 >= 45 ? 1 : 0]! * exp(Q.level * ((power(teams[0], t0) + power(teams[1], t0)) / 2 - Q.levelMid));
     for (let s = 0; s < 2; s++) {
@@ -622,7 +700,7 @@ export function playQuick(
       // Dilim içinde eksilen oyuncu yarım sayılır.
       const lost = start[s]! - (before[s]! + menOn(teams[s]!)) / 2;
       const lostOther = start[o]! - (before[o]! + menOn(teams[o]!)) / 2;
-      const log = (s === 0 ? strength + edge : -strength - edge) + stance[s]![0] + stance[o]![1]
+      const log = (s === 0 ? strength + edge : -strength - edge) + stance[s]![0] + stance[o]![1] + keep[o]! + shapes[s]! + Q.weatherGoal[teams[s]!.side.sky ?? 0]!
         - Q.manFor * lost + Q.manAgainst * lostOther + Q.gloves * gloves[o]!;
       const n = poisson(rng, Q.goals * exp(log) * ((t1 - t0) / FULL_TIME) * half);
       for (let g = 0; g < n; g++) teams[s]!.goals.push(rng.int(t0, t1 - 1));
@@ -799,6 +877,7 @@ function playSide(
   // Planın kondisyon bedeli: önde baskı ve açık oyun yorar, rölanti ve kapalı oyun korur (nötr taktikte tam 1).
   const style = side.style ?? NO_STYLE;
   const effort = 1 + Q.style.cond * clamp(Q.style.effort[0]! * style.press + Q.style.effort[1]! * style.open + Q.style.effort[2]! * style.pace, -1, 1) + Q.style.shift * (style.shift ?? 0);
+  const load = effort * BALANCE.match.weather.tire[side.sky ?? 0]!;
   let best: Player | null = null;
   let bestLine: PlayerStats | null = null;
   let bestRating = 0;
@@ -840,7 +919,7 @@ function playSide(
     }
     noteAppearance(state, p);
     // Planın fiziksel maliyeti (oyun planının yükü) ve dayanıklılık: ertesi maça bu kondisyonla girilir.
-    p.cond = Math.max(1, p.cond - Math.max(1, Math.round(rng.int(Q.cond[0]!, Q.cond[1]!) * share * effort * staminaFactor(p))));
+    p.cond = Math.max(1, p.cond - Math.max(1, Math.round(rng.int(Q.cond[0]!, Q.cond[1]!) * share * load * staminaFactor(p))));
     if (mins >= S.heavyMins) p.played = state.today;
     p.sharp = Math.min(100, p.sharp + Math.round(S.sharpGain * share));
     if (counted) bump(p.form, rating, 5);
@@ -873,6 +952,7 @@ export function quickMatch(state: GameState, fixture: Fixture, rng: Rng): { matc
   });
   const h = quickSide(state, home, rules.bench, disc);
   const a = quickSide(state, away, rules.bench, disc);
+  h.sky = a.sky = weatherOf(state, fixture);
   const edge = isNeutral(state, fixture) ? 0 : Q.home / 2;
   const tie = fixture.cup >= 0 ? tieContext(state, fixture) : null;
   const big = isBigMatch(state, fixture);

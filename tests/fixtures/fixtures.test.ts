@@ -188,6 +188,13 @@ function buildSample(): GameState {
   // Şema v22: top rakipteyken ikinci diziliş (kulüpte ve kayıtlı düzende) ve gün gün antrenman programı (işlenmiş günleriyle).
   setUserSecond(game, club.tactic.formation === 0 ? 12 : 0);
   if (preset) preset.defShape = JSON.parse(JSON.stringify(club.tactic.defShape)) as typeof club.tactic.defShape;
+  // Şema v23: rakibe özel talimat ve duran top düzeni (kulüpte ve kayıtlı düzende).
+  club.tactic.watch = [{ id: game.clubs.find((c) => c.id !== club.id)!.tactic.slots[9]!.player!, mode: 1 }];
+  club.tactic.pieces = { att: 1, def: 2, men: 1, fk: 2 };
+  if (preset) {
+    preset.watch = club.tactic.watch.map((w) => ({ ...w }));
+    preset.pieces = { ...club.tactic.pieces };
+  }
   setProgram(game, 1);
   club.regime.done = [1, 0];
   const reporter = game.media.journalists[0]!;

@@ -675,6 +675,9 @@ describe(`C7 aynı plan, başka taşıyıcı: 3-5-2 kanat bekleri, 4-4-2 çift f
 
   // M3b-2: geçiş bedeli yolları kaydırdı; 40 maçlık örnek eşiklerin çevresinde dalgalanıyordu: örnek 9 katına çıkarıldı (360 maç), eşik aynı.
   const ATK_SEEDS = SEEDS * 9;
+  // Forvet şutu payının örnekleme hatası büyüktür: 360 maçta ±0,029, eşikle gerçek etkinin (0,083; 2.800 maç) arası 0,023. 26 Aralık'ta bu
+  // yüzden tohuma göre 0,051 ile 0,089 arasında oynadı; örnek 1.200 maça çıkarıldı (±0,016), eşik aynı.
+  const PAIR_ATK_SEEDS = SEEDS * 30;
   it('atak: 3-5-2\'de yüklenen kanat beki, 4-4-2\'de koşan forvet, 4-2-3-1\'de 10 numara öne çıkar', () => {
     const rows: string[][] = [];
     // 3-5-2: kanat bekleri mevki 4 (yüklenen, sol) ve 5 (uzak). Son üçte bir dokunuş farkı yüklenen kanada kayar.
@@ -685,8 +688,8 @@ describe(`C7 aynı plan, başka taşıyıcı: 3-5-2 kanat bekleri, 4-4-2 çift f
     rows.push(['3-5-2', 'Kanat beklerinin son üçte bir dokunuş farkı (yüklenen − uzak)', fmt(a0), fmt(a1), signed(a1 - a0)]);
     // 4-4-2: forvetler mevki 9 (topu tutan) ve 10 (koşan). Forvet şutlarında koşanın payı artar.
     const st = (s: ShapeStats): number => ratio(s.slots[10]!.shots, s.slots[9]!.shots + s.slots[10]!.shots);
-    const b0 = st(stats(F('4-4-2'), 0, PLAN.balanced, ATK_SEEDS));
-    const b1 = st(stats(F('4-4-2'), 0, PLAN.attack, ATK_SEEDS));
+    const b0 = st(stats(F('4-4-2'), 0, PLAN.balanced, PAIR_ATK_SEEDS));
+    const b1 = st(stats(F('4-4-2'), 0, PLAN.attack, PAIR_ATK_SEEDS));
     expect(b1 - b0, `4-4-2 ${fmt(b0, 3)} → ${fmt(b1, 3)}`).toBeGreaterThan(0.06);
     rows.push(['4-4-2', 'Forvet şutlarında koşan forvetin payı', fmt(b0, 3), fmt(b1, 3), signed(b1 - b0, 3)]);
     // 4-2-3-1: 10 numara (mevki 8) santrforun yanına koşar ve şuta gider.

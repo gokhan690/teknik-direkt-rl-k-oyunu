@@ -89,7 +89,9 @@ function measure(base: string, gap: number, on: boolean, quick: boolean): Sample
 }
 
 describe('kontrollü ölçüm: kısa dinlenme sakatlığı artırır (tohumlar üzerinden toplanmış)', () => {
-  const seeds = ['dinlenme-1', 'dinlenme-2', 'dinlenme-3', 'dinlenme-4', 'dinlenme-5', 'dinlenme-6', 'dinlenme-7', 'dinlenme-8'];
+  // 48 tohum (aynı dizinin devamı; seçme yok, eşikler aynı): 8 tohumda ≈40 sakatlıkla "dinlenmiş kadro" kıyası gürültüdeydi. Tam motorda
+  // kısa / çarpansız / dinlenmiş: 8 tohumda 43 / 31 / 42, 48 tohumda 297 / 244 / 241 (şema v22 sürümü: 45 / 37 / 38 ve 278 / 232 / 236).
+  const seeds = Array.from({ length: 48 }, (_, i) => `dinlenme-${i + 1}`);
   // Türkiye ligi tam motorla, öbür ülkeler (kupa rakibi) hızlı sonuçla oynar.
   const bases = seeds.map((seed) => JSON.stringify(serializeGame(createGame({ seed, managerName: 'Test Menajer', clubId: 0, background: [1, 2, 3, 4, 5] }))));
 

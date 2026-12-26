@@ -20,6 +20,7 @@ import { habitKey as habitKey_i, habitMods as habitMods_i, has as has_i, type Ha
 import { aggLead as aggLead_i } from './lead';
 import { SK as SK_i, SK_COUNT as SK_COUNT_i } from './skills';
 import { markStintsDirty as markStintsDirty_i } from './stints';
+import { shadowsOf as shadowsOf_i, type Shadow } from './watch';
 import type { Tactic, TacticSlot } from '../model/state';
 import type { MatchState } from './types';
 
@@ -42,6 +43,8 @@ const aggLead = aggLead_i;
 const SK = SK_i;
 const SK_COUNT = SK_COUNT_i;
 const markStintsDirty = markStintsDirty_i;
+const shadowsOf = shadowsOf_i;
+const NO_SHADOW: readonly Shadow[] = [];
 
 export const ZONES = 18;
 /** Top kazanan rolü (bkz. tactics/roles.ts): merkez orta sahaya baskıda yarım pay ekler. */
@@ -127,6 +130,12 @@ export interface TeamCache {
   /** Talimata karşı gelen alışkanlık sayısı ve plana uyan − ters düşen alışkanlık farkı (bkz. match/habits.ts). */
   clashes: number;
   habitFit: number;
+  /**
+   * Rakibe özel talimat (match/watch.ts): bu takımın oyuncusunu yakın markajla (`tight`) ya da üstüne basarak (`hunt`) izleyen
+   * rakibin yeri, yer sırasıyla; izleyen yoksa -1. Rakibin emri yoksa null.
+   */
+  tight: Int8Array | null;
+  hunt: Int8Array | null;
 }
 
 const caches = new WeakMap<MatchState, [TeamCache, TeamCache]>();
@@ -284,7 +293,12 @@ function build(ms: MatchState, side: number): TeamCache {
     edge: take(SLOTS),
     clashes: 0,
     habitFit: 0,
+    tight: null,
+    hunt: null,
   };
+  // Rakibe özel talimat: bu takımın takipçileri (savunma yeri hedefe kayar) ve bu takımı izleyen rakipler.
+  const shadows = t.watch.length > 0 ? shadowsOf(ms, side) : NO_SHADOW;
+  const hunters = ms.teams[1 - side]!.tactic.watch.length > 0 ? shadowsOf(ms, 1 - side) : NO_SHADOW;
   const V = M.move;
   const T = M.trans;
   const press = 1 + M.pressWeight * (t.pressing - 2);
@@ -366,7 +380,15 @@ function build(ms: MatchState, side: number): TeamCache {
       continue;
     }
 
-    const { dx, dy } = shape;
+    let { dx, dy } = shape;
+    let tied = 1;
+    for (const w of shadows) {
+      if (w.slot !== slot) continue;
+      const at = slotShape(ms.teams[1 - side]!.tactic, w.target);
+      dx += M.watch.pull * (2 - at.ax - dx);
+      dy += M.watch.pull * (5 - at.ay - dy);
+      tied = 1 - M.watch.tied;
+    }
     // Alışkanlığın konumu: kanada açılan (içeri kat eden) oyuncu koridorundan dışa (içe), öne çıkan (geride kalan)
     // oyuncu dilimden öne (geriye) kayar.
     let ax = shape.ax;
@@ -421,7 +443,7 @@ function build(ms: MatchState, side: number): TeamCache {
         // Geri dönen oyuncunun dikey erimi geniştir: yerinden geriye doğru daha çok alanı kapatır.
         const dd = 1 + M.falloffX * ex * ex + M.falloffY * (ey > 0 ? shape.reach : 1) * ey * ey;
         // Rakip yarı sahadaki (rakibin dilimi ≤ 2) varlık baskı ayarıyla artar.
-        const w = (stamina * role.press * hm.mark * (band <= 2 ? press * (1 + extra) * coord : 1)) / dd;
+        const w = (stamina * role.press * hm.mark * tied * (band <= 2 ? press * (1 + extra) * coord : 1)) / dd;
         cache.defW[zone * SLOTS + slot] = w;
         if (dpos === P.DC) cache.cbW[zone] = cache.cbW[zone]! + w;
         // Eksilen varlık biriktirilir; toplamdan aşağıda düşülür (talimatsız takımda eksik 0, toplamlar aynı kalır).
@@ -431,6 +453,7 @@ function build(ms: MatchState, side: number): TeamCache {
     }
     cache.box[slot] = (1 + V.runBox * (ts.mv[0]! - 1)) * hm.box * role.box;
   }
+  if (hunters.length > 0) underWatch(cache, hunters);
   for (let zone = 0; zone < ZONES; zone++) {
     let a = 0;
     let d = 0;
@@ -502,17 +525,49 @@ function build(ms: MatchState, side: number): TeamCache {
   return cache;
 }
 
+/** İzlenen oyuncular: takipçiler yazılır, yakın markajdakinin top alma payı bölgede takım arkadaşlarına kayar (toplam değişmez). */
+function underWatch(cache: TeamCache, hunters: readonly Shadow[]): void {
+  cache.tight = new Int8Array(SLOTS).fill(-1);
+  cache.hunt = new Int8Array(SLOTS).fill(-1);
+  const w = cache.atkW;
+  for (const h of hunters) {
+    if (h.mode !== 1) {
+      cache.hunt[h.target] = h.slot;
+      continue;
+    }
+    cache.tight[h.target] = h.slot;
+    for (let zone = 3; zone < ZONES; zone++) {
+      const base = zone * SLOTS;
+      let rest = 0;
+      for (let s = 1; s < SLOTS; s++) if (s !== h.target) rest += w[base + s]!;
+      const cut = w[base + h.target]! * BALANCE.match.watch.shy;
+      if (rest <= 0) continue;
+      w[base + h.target] = w[base + h.target]! - cut;
+      const grow = 1 + cut / rest;
+      for (let s = 1; s < SLOTS; s++) if (s !== h.target) w[base + s] = w[base + s]! * grow;
+    }
+  }
+}
+
+/** Son sorulan maçın belleği: motor tek maçı art arda sorar, her olayda `WeakMap` araması ölçülebilir süre alıyordu (sonuç aynı). */
+let lastMatch: MatchState | null = null;
+let lastCache: [TeamCache, TeamCache] | null = null;
+
 export function cacheOf(ms: MatchState): [TeamCache, TeamCache] {
+  if (ms === lastMatch && lastCache !== null) return lastCache;
   let c = caches.get(ms);
   if (!c) {
     c = [build(ms, 0), build(ms, 1)];
     caches.set(ms, c);
   }
+  lastMatch = ms;
+  lastCache = c;
   return c;
 }
 
 /** Kadro, taktik veya kondisyon değişince çağrılır. */
 export function invalidateCache(ms: MatchState): void {
   caches.delete(ms);
+  if (ms === lastMatch) lastMatch = lastCache = null;
   markStintsDirty(ms);
 }

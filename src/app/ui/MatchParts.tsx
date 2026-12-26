@@ -13,6 +13,8 @@ export interface GoalFlash {
   text: string;
   club: string;
   mine: boolean;
+  /** Video hakem kararı (gol değil): bant daha sakin renktedir. */
+  check?: boolean;
 }
 
 interface ScoreboardProps {
@@ -76,8 +78,8 @@ export function Scoreboard({ clubs, score, status, meta, note, goals, flash }: S
         <div
           key={flash.key}
           role="status"
-          className={`absolute inset-x-0 top-full z-10 flex min-h-15 animate-[fade-in_150ms_ease-out] flex-col items-center justify-center px-3 py-2 text-center shadow-lg ${flash.mine ? 'bg-accent text-on-accent' : 'bg-danger text-bg'}`}
-          data-testid="goal-banner"
+          className={`absolute inset-x-0 top-full z-10 flex min-h-15 animate-[fade-in_150ms_ease-out] flex-col items-center justify-center px-3 py-2 text-center shadow-lg ${flash.check ? 'bg-surface-2 text-warn' : flash.mine ? 'bg-accent text-on-accent' : 'bg-danger text-bg'}`}
+          data-testid={flash.check ? 'var-banner' : 'goal-banner'}
           data-mine={flash.mine ? '1' : '0'}
         >
           <span className="text-xl leading-tight font-bold">{flash.text}</span>

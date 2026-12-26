@@ -27,7 +27,7 @@ import { rateOf, wageSteps } from '../world/dealCost';
 import { playerDataOf } from '../world/packData';
 
 export const SAVE_FORMAT = 'tdsave';
-export const SCHEMA_VERSION = 22;
+export const SCHEMA_VERSION = 23;
 /** Açılabilen en eski şema sürümü. Daha eskisi `save.tooOld` ile reddedilir (v1 = Faz 0 iskeleti). */
 export const MIN_SUPPORTED_VERSION = 2;
 
@@ -1053,7 +1053,34 @@ function v21to22(chunks: SaveChunks): SaveChunks {
   };
 }
 
-export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14, v14to15, v15to16, v16to17, v17to18, v18to19, v19to20, v20to21, v21to22];
+/**
+ * v22 → v23. Rakibe özel talimat (`Tactic.watch`) boş, duran top düzeni (`Tactic.pieces`) karışık gelir: ikisi de eski davranıştır. Alanlar
+ * v22'deki `defShape` ile aynı yerlere eklenir. Süren maçta hava (`live.weather`) ve video hakem (`live.varRng`) yoktur: maç açık havada
+ * ve VAR'sız biter; ikisi de isteğe bağlı alandır, sonraki maçtan itibaren yazılır.
+ */
+function v22to23(chunks: SaveChunks): SaveChunks {
+  const tactic = (t: Raw): Raw => ({ ...t, watch: [], pieces: { att: 0, def: 0, men: 0, fk: 0 } });
+  const maybe = (t: unknown): unknown => (isRecord(t) ? tactic(t as Raw) : t);
+  const sim = chunks.sim as Raw;
+  const user = sim.user as Raw;
+  const live = chunks.live as Raw | null;
+  return {
+    ...chunks,
+    clubs: (chunks.clubs as Raw[]).map((c) => ({ ...c, tactic: tactic(c.tactic as Raw) })),
+    live: live ? { ...live, teams: (live.teams as Raw[]).map((t) => ({ ...t, tactic: tactic(t.tactic as Raw) })) } : live,
+    sim: {
+      ...sim,
+      user: {
+        ...user,
+        undo: (user.undo as unknown[]).map(maybe),
+        oneOff: maybe(user.oneOff),
+        presets: (user.presets as unknown[]).map(maybe),
+      },
+    },
+  };
+}
+
+export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14, v14to15, v15to16, v16to17, v17to18, v18to19, v19to20, v20to21, v21to22, v22to23];
 
 function deepCopy<T>(value: T): T {
   return canonicalParse(canonicalStringify(value)) as T;

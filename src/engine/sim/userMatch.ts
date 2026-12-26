@@ -8,7 +8,7 @@ import { applyRotation } from '../career/rotation';
 import { closeRotationNote, openRotationNote } from '../career/rotationNote';
 import { expectedIncome } from '../finance/finance';
 import { EngineError } from '../model/errors';
-import { fixtureById, isFriendly } from '../model/friendly';
+import { fixtureById, isFriendly, nextMatchOf } from '../model/friendly';
 import type { Fixture, GameState, Tactic } from '../model/state';
 import { applyMatchPlan, applyMatchSecond, applyMatchShape, applyMatchTactic, isFinished, playToEnd, setMatchCover, stepMatch, substitute } from '../match/engine';
 import { nextPeriod } from '../match/clock';
@@ -17,9 +17,9 @@ import { FORMATION_COUNT, variantCount } from '../tactics/formations';
 import { applyFix, applyPlan, PLAN_COUNT, planConflicts, planStatus, type PlanConflict } from '../tactics/plans';
 import { knownShape, setSecond } from '../tactics/secondShape';
 import { pickLineup } from '../tactics/select';
-import { changeFormation, cloneTactic, tacticProblems } from '../tactics/tactic';
+import { changeFormation, cloneTactic, tacticProblems, WATCH, WATCH_MAX } from '../tactics/tactic';
 import { nextDisc } from '../player/stats';
-import { benchFor, canPlay, squadOf } from '../world/lookup';
+import { benchFor, canPlay, findPlayer, squadOf } from '../world/lookup';
 import { applyFriendlyResult } from './friendly';
 import { applyMatchResult, setupMatch } from './matchday';
 
@@ -129,6 +129,42 @@ export function userMatchSecond(state: GameState, formation: number, variant = 0
   }
 }
 
+/** Kullanıcının sıradaki (ya da süren) maçtaki rakibinin kimliği; rakip belli değilse -1. */
+export function rivalOf(state: GameState): number {
+  const me = state.user.clubId;
+  const fixture = state.pending?.kind === 'match' ? pendingFixture(state) : nextMatchOf(state, me);
+  return !fixture || fixture.home < 0 || fixture.away < 0 ? -1 : fixture.home === me ? fixture.away : fixture.home;
+}
+
+/**
+ * Rakibe özel talimat: rakibin bir oyuncusuna adam verir (`mode` 1 yakın markaj, 2 üstüne bas, 0 emri kaldır). Maç sürerken yalnız o
+ * maçın taktiğine, maç dışında sıradaki maç için kulübün taktiğine yazılır; maç bitince emirler silinir. En çok `WATCH_MAX` oyuncu.
+ */
+export function setUserWatch(state: GameState, player: number, mode: number): void {
+  const rival = state.clubs[rivalOf(state)];
+  if (!rival || ![0, WATCH.mark, WATCH.press].includes(mode)) bad('watch');
+  const ms = state.live;
+  const side = ms ? userSide(state, pendingFixture(state)) : -1;
+  const club = state.clubs[state.user.clubId]!;
+  const tactic = ms ? ms.teams[side]!.tactic : club.tactic;
+  // Başka rakipten kalan emir sayılmaz.
+  const known = (id: number) => (ms ? ms.players.some((p) => p.id === id && p.side !== side) : rival.squad.includes(id));
+  if (mode !== 0 && (!known(player) || !findPlayer(state, player))) bad('watch');
+  const at = tactic.watch.findIndex((w) => w.id === player);
+  const next = tactic.watch.filter((w) => known(w.id) && w.id !== player);
+  if (mode !== 0) {
+    if (next.length >= WATCH_MAX) bad('watchFull');
+    next.splice(at < 0 ? next.length : Math.min(at, next.length), 0, { id: player, mode });
+  }
+  if (!ms) {
+    club.tactic.watch = next;
+    return;
+  }
+  const changed = cloneTactic(tactic);
+  changed.watch = next;
+  if (!applyMatchTactic(ms, side, changed)) bad('tactic');
+}
+
 /** Eksik kalınca boşalan bölge: 1 hücumdan çek, 2 orta sahadan çek, 3 boş bırak, 0 yardımcıya bırak. */
 export function userMatchCover(state: GameState, mode: number): void {
   const ms = live(state);
@@ -192,6 +228,9 @@ export function setUserTactic(state: GameState, tactic: Tactic): void {
   next.freeKicks = check(next.freeKicks);
   next.corners = check(next.corners);
   next.captain = check(next.captain);
+  // Bekleyen tek maçlık plan varken değiştirilen duran top ayarı o maça da işler (son seçim geçerlidir).
+  const once = state.user.oneOff;
+  if (once) for (const key of ['att', 'def', 'men', 'fk'] as const) if (next.pieces[key] !== club.tactic.pieces[key]) once.pieces[key] = next.pieces[key];
   pushUndo(state);
   club.tactic = next;
 }
@@ -223,6 +262,8 @@ export function undoUserTactic(state: GameState): void {
   prev.freeKicks = check(prev.freeKicks);
   prev.corners = check(prev.corners);
   prev.captain = check(prev.captain);
+  // Rakibe özel talimat taktik değişikliği değildir: geri alma onu bozmaz.
+  prev.watch = club.tactic.watch;
   club.tactic = prev;
 }
 
@@ -386,7 +427,10 @@ function presetSlot(slot: number): number {
 export function savePreset(state: GameState, slot: number): void {
   const index = presetSlot(slot);
   while (state.user.presets.length < PRESET_SLOTS) state.user.presets.push(null);
-  state.user.presets[index] = cloneTactic(state.clubs[state.user.clubId]!.tactic);
+  const saved = cloneTactic(state.clubs[state.user.clubId]!.tactic);
+  // Rakibe özel talimat sıradaki maça aittir; düzenle birlikte saklanmaz.
+  saved.watch = [];
+  state.user.presets[index] = saved;
 }
 
 /**
@@ -418,5 +462,6 @@ export function loadPreset(state: GameState, slot: number, once = false): void {
   }
   pushUndo(state);
   state.user.oneOff = null;
+  next.watch = club.tactic.watch;
   club.tactic = next;
 }

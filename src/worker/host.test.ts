@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import type { AdvanceResult, CareerView, DebugView, FacilitiesView, ScoutingView, TrainingView, YouthView, FinanceView, InboxItemView, MatchView, PlayerView, ReportView, SearchView, ShellView, SquadView, TacticView } from '../engine';
+import type { AdvanceResult, CareerView, DebugView, FacilitiesView, ScoutingView, TrainingView, YouthView, FinanceView, InboxItemView, MatchView, PlayerView, ReportView, SearchView, ShellView, SquadView, TacticView, WatchView } from '../engine';
 import { AUTOSAVE_SLOT_ID, EngineHost } from './host';
 import { DexieSaveStore, packSaveFile } from './persistence';
 import type { CommandName, Commands, ExportedSave, Push, QueryType, Response, SlotInfo } from './protocol';
@@ -34,6 +34,32 @@ function setup(extra: Partial<ConstructorParameters<typeof EngineHost>[0]> = {})
 }
 
 describe('EngineHost — oyun', () => {
+  it('rakibe özel talimat maçtan önce de maçta da verilir; en çok üç kişiye, yalnız o maçın rakibine', async () => {
+    const { cmd, query, errorOf } = setup();
+    await cmd('newGame', { seed: 'talimat', managerName: 'Ayşe', clubId: 3, nations: [0], active: [0], background: [], light: false });
+    for (let i = 0; i < 60 && (await query<ShellView>('shell')).pending !== 'match'; i++) await cmd('advance', { maxDays: 7 });
+    expect((await query<ShellView>('shell')).pending).toBe('match');
+    const rivals = async () => (await query<WatchView>('watch')).targets;
+    const ids = (await rivals()).map((p) => p.id);
+    expect(ids.length).toBe(10);
+    await cmd('setWatch', { playerId: ids[0]!, mode: 1 });
+    await cmd('setWatch', { playerId: ids[1]!, mode: 2 });
+    await cmd('setWatch', { playerId: ids[2]!, mode: 1 });
+    expect((await errorOf('setWatch', { playerId: ids[3]!, mode: 1 }))?.params).toEqual({ reason: 'watchFull' });
+    const own = (await query<SquadView>('squad')).players[0]!.id;
+    expect((await errorOf('setWatch', { playerId: own, mode: 1 }))?.params).toEqual({ reason: 'watch' });
+    await cmd('setWatch', { playerId: ids[2]!, mode: 0 });
+    expect((await rivals()).filter((p) => p.mode > 0).map((p) => [p.id, p.mode])).toEqual([[ids[0], 1], [ids[1], 2]]);
+    await cmd('matchStart', {});
+    const live = await query<MatchView>('match', {});
+    expect(live.tactic.watch).toEqual([{ id: ids[0], mode: 1 }, { id: ids[1], mode: 2 }]);
+    await cmd('setWatch', { playerId: ids[1]!, mode: 0 });
+    expect((await query<MatchView>('match', {})).tactic.watch).toEqual([{ id: ids[0], mode: 1 }]);
+    await cmd('matchFinish', {});
+    // Talimat o maç içindir: sonraki maça kalmaz.
+    expect((await query<TacticView>('tactic')).tactic.watch).toEqual([]);
+  });
+
   it('oyun yokken sorgu ve ilerleme hata döner', async () => {
     const { host, errorOf } = setup();
     const res = await host.handle({ id: 7, kind: 'query', type: 'shell' });

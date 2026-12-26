@@ -35,6 +35,7 @@ export {
   type PlayerSeasonLine,
   type PlayerStats,
   type SeasonAward,
+  type SetPieces,
   type Tactic,
   type TacticSlot,
   type Talks,
@@ -80,7 +81,7 @@ export {
 export {
   acknowledgeSeasonEnd, autoPickUserLineup, chooseRotation, finishUserMatch, setUserFormation, setUserTactic, startUserMatch, stepUserMatch,
   loadPreset, savePreset, userMatchTactic, userSubstitute,
-  setUserSecond, swapUserSecond, userMatchSecond,
+  setUserSecond, setUserWatch, swapUserSecond, userMatchSecond,
   clearUserOneOff, fixUserPlan, setUserLock, setUserMirror, setUserPlan, setUserVariant, undoUserTactic, userMatchCover, userMatchPlan, userMatchShape,
 } from './sim/userMatch';
 export type { TacticProblem } from './tactics/tactic';
@@ -102,6 +103,7 @@ export type {
 export type { DataInfoView, DataSourceRef, PlayerBioView, PlayerDataView } from './views/data';
 export type { HomeView, InboxItemView, ShellView } from './views/home';
 export type { ExpiringRow, ExpiringView } from './views/expiring';
+export type { WatchTargetView, WatchView } from './views/watchView';
 export type { MatchPlayerView, MatchView, PrepRowView, ReportView } from './views/matchView';
 export type {
   ChangeView, ClaimView, CoverMoveView, DiagnosisView, EntryView, FlankView, SetPieceView, SpanView,
@@ -138,7 +140,7 @@ export type { BoardSourceView, CareerView, JobRow } from './views/career';
 export { answerPress, type PressOutcome, type PressReaction } from './career/press';
 export type { BriefView, LegBrief, PayoffGroup, PayoffRowView, PayoffView, RotationRowView, RotationView, TravelBrief } from './views/brief';
 export type { RivalCoachProfile, RivalCoachView, RivalMemoryView } from './views/rivalCoach';
-export type { MeasureField, RivalAnalysisView, RivalFinding, RivalMeasure, RivalRisk } from './views/rivalAnalysis';
+export type { MeasureField, RivalAnalysisView, RivalFinding, RivalLoad, RivalMeasure, RivalRisk } from './views/rivalAnalysis';
 export type { CoverView } from './views/money';
 export type { JournalistView, MediaView, NewsItemView, PledgeView, PlanStoryView, PressMemoryView, PressQuestionView, PressView, StoryView, VowView } from './views/press';
 export { talkToPlayer, teamTalk, type TalkOutcome, type TeamTalkOutcome } from './dynamics/talks';

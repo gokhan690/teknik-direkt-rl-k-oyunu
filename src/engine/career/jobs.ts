@@ -11,6 +11,7 @@ import { addInboxItem } from '../sim/inbox';
 import { addNews } from '../sim/news';
 import { dismiss, isVacant } from './managers';
 import { resetPressForNewClub } from './press';
+import { mixedPieces } from '../tactics/tactic';
 
 const B = BALANCE.board;
 
@@ -56,8 +57,10 @@ export function takeJob(state: GameState, clubId: number): void {
   // Sahada gösterilen oyun hocayla birlikte gider: rakipler kullanıcıyı yeni kulübünde de son maçlarından tanır.
   club.shown = old.shown;
   old.shown = [];
-  // İkinci diziliş de kullanıcınındır: yeni hoca maç başına kendisi karar verir (`career/secondChoice.ts`).
+  // İkinci diziliş, rakibe özel talimat ve duran top düzeni de kullanıcınındır: yeni hoca maç başına kendisi karar verir (`career/secondChoice.ts`).
   old.tactic.defShape = null;
+  old.tactic.watch = [];
+  old.tactic.pieces = mixedPieces();
   if (!state.jobs.some((j) => j.club === old.id)) state.jobs.push({ club: old.id, day: state.today });
   old.board.confidence = Math.max(old.board.confidence, 50);
   old.board.warned = false;

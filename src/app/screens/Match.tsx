@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { cueOf, matchSound, topCue, type Cue } from '../audio/matchSound';
 import { matchMeta } from '../i18n/cup';
 import { Navigate, useNavigate } from 'react-router-dom';
 import type { MatchPlayerView } from '../../engine';
@@ -22,6 +23,8 @@ import { Sheet } from '../ui/Sheet';
 import { Loading } from '../ui/SubHeader';
 import { Segment, Tabs } from '../ui/Tabs';
 import { TeamTalk } from '../ui/TeamTalk';
+import { WatchPanel } from '../ui/WatchPanel';
+import { WeatherLine } from '../ui/WeatherLine';
 
 /**
  * Hız kademesi → her adımda oynanan maç saniyesi (adımlar 450 ms arayla atılır) ve golde / kurtarışta ve direkte
@@ -41,7 +44,7 @@ const BANNER_MIN_MS = 1500;
 const CONFIRM_MS = 3500;
 /** Kondisyonu bunun altına düşen oyuncu devre arasında "yorgun" diye yazılır. */
 const TIRED_COND = 70;
-const NEAR = new Set(['shotSaved', 'post', 'penaltyMissed']);
+const NEAR = new Set(['shotSaved', 'post', 'penaltyMissed', 'var']);
 /** Maçı engellemeyen kadro sorunları: motor maçlık yedeği kendisi koyar. */
 const SELF_FILLED = new Set(['unavailable', 'bench', 'empty', 'notInSquad']);
 
@@ -105,8 +108,10 @@ function PreMatch() {
             {t('match.friendlyNote')}
           </p>
         )}
+        {catalog && <WeatherLine weather={home.weather} video={home.video} catalog={catalog} />}
         <p className="text-sm text-muted">{t('match.preHint')}</p>
         {catalog && <PrePlan view={tactic} catalog={catalog} />}
+        {catalog && <WatchPanel catalog={catalog} />}
         <TeamTalk />
         <Button block className="h-12" onClick={() => navigate('/game/squad?tab=tactic')} data-testid="pre-tactic">
           {t('match.toTactic')}
@@ -145,6 +150,7 @@ function LiveMatch() {
   const [playing, setPlaying] = useState(true);
   const speed = usePrefs((s) => s.matchSpeed);
   const feedMode = usePrefs((s) => s.matchFeed);
+  const sound = usePrefs((s) => s.matchSound);
   const setPrefs = usePrefs((s) => s.set);
   const [tab, setTab] = useState<Tab>('feed');
   const [subOut, setSubOut] = useState<SubTarget | null>(null);
@@ -184,6 +190,17 @@ function LiveMatch() {
     return () => clearInterval(timer);
   }, [running, speed]);
 
+  // Tribün sesi maç duraklatılınca ve ekrandan çıkınca susar; devre arasında sürer (bitiş düdüğü yarıda kesilmesin).
+  const audible = sound && match !== undefined && match !== null && (playing || !inPlay);
+  useEffect(() => {
+    if (!audible) return;
+    matchSound.start();
+    return () => matchSound.stop();
+  }, [audible]);
+  useEffect(() => {
+    if (audible && period === 4) matchSound.hush();
+  }, [audible, period]);
+
   const names = useMemo(() => new Map((match?.players ?? []).map((p) => [p.id, p.name])), [match]);
 
   // Yeni olaylar: golde bant ve bekleme, kurtarış ile direkte kısa bekleme. Ekrana dönüşte eski goller yeniden gösterilmez.
@@ -193,9 +210,14 @@ function LiveMatch() {
     seenEvents.current = match.eventCount;
     if (from < 0 || match.eventCount <= from) return;
     let hold = 0;
+    const cues: (Cue | null)[] = [];
     match.events.slice(from).forEach((event, i) => {
       const kind = catalog.events[event.t] ?? '';
       const side = goalSide(kind, event.s);
+      cues.push(cueOf(kind, side === match.userSide));
+      if (kind === 'var') {
+        setFlash({ key: from + i, text: t(`match.varBanner.${catalog.videoCalls[event.x] ?? 'goalOff'}`), club: match.clubs[event.s === 1 ? 1 : 0].short, mine: false, check: true });
+      }
       if (side >= 0) {
         hold = Math.max(hold, speedOf(speed).goalMs);
         const mark = kind === 'ownGoal' ? ` ${t('match.ownMark')}` : catalog.shots[event.x] === 'penalty' ? ` ${t('match.penMark')}` : '';
@@ -207,6 +229,8 @@ function LiveMatch() {
         });
       } else if (NEAR.has(kind)) hold = Math.max(hold, speedOf(speed).nearMs);
     });
+    const cue = topCue(cues);
+    if (cue) matchSound.play(cue);
     if (hold > 0) holdUntil.current = performance.now() + hold;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnız olay sayısı artınca çalışır
   }, [match?.eventCount, catalog]);
@@ -456,7 +480,27 @@ function LiveMatch() {
             colors={pitch.colors}
             codes={[match.clubs[0].code, match.clubs[1].code]}
             label={t('match.pitchLabel', { home: match.clubs[0].short, away: match.clubs[1].short })}
+            weather={catalog.weathers[match.weather] ?? 'clear'}
           />
+          <div className="flex min-h-8 items-center gap-2 px-1">
+            <div className="min-w-0 flex-1">
+              <WeatherLine weather={match.weather} video={match.video} catalog={catalog} brief />
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={sound}
+              aria-label={t('match.sound')}
+              onClick={() => setPrefs({ matchSound: !sound })}
+              className="-my-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-muted active:bg-surface-2"
+              data-testid="match-sound"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M4 10v4h3l5 4V6L7 10H4Z" />
+                <path d={sound ? 'M15.5 9.5a4 4 0 0 1 0 5M18 7a8 8 0 0 1 0 10' : 'm16 10 4 4M20 10l-4 4'} />
+              </svg>
+            </button>
+          </div>
         </div>
       )}
       {tab === 'feed' && (

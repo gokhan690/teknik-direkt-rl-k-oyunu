@@ -72,6 +72,8 @@ describe('çeviri kapsamı', () => {
       ...catalog.outcomes.map((key) => `diag.outcome.${key}`),
       ...catalog.coach.map((key) => `diag.coachMove.${key}`),
       ...catalog.entries.map((key) => `diag.kind.${key}`),
+      ...catalog.weathers.flatMap((key) => ['name', 'short', 'hint'].map((part) => `match.weather.${key}.${part}`)),
+      ...catalog.videoCalls.map((key) => `match.varBanner.${key}`),
     ];
     expect(missing(wanted)).toEqual([]);
   });
@@ -85,6 +87,8 @@ describe('çeviri kapsamı', () => {
           ? catalog.entries.map((entry) => `ev.entry.${entry}`)
           : kind === 'coach'
             ? catalog.coach.map((move) => `ev.coach.${move}`)
+            : kind === 'var'
+              ? catalog.videoCalls.map((call) => `ev.var.${call}`)
             : [`ev.${kind}`],
     );
     expect(missing(wanted, isVariants)).toEqual([]);

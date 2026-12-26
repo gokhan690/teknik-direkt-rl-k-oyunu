@@ -122,7 +122,10 @@ describe('V4 kayıt göçü: eski kariyer taşınır, kazanılmış veri yeniden
       expect((c.fin as Raw).shiftCovered, `eski kayıtta aşım payı alanı yok (${String(c.id)})`).toBeUndefined();
       // v22 varsayılanı: ikinci diziliş yok, günlük antrenman programı boş; eski kayıtta bu alanlar yoktur. Taktiğin ve antrenman
       // düzeninin öbür alanları aynıdır.
-      const { defShape, ...tactic } = rest.tactic as Raw;
+      const { defShape, watch, pieces, ...tactic } = rest.tactic as Raw;
+      // v23 varsayılanı: rakibe özel talimat yok, duran top düzeni karışık; eski kayıtta ikisi de yoktur.
+      expect({ watch, pieces }, `v23 varsayılanları ${String(c.id)}`).toEqual({ watch: [], pieces: { att: 0, def: 0, men: 0, fk: 0 } });
+      expect([(c.tactic as Raw).watch, (c.tactic as Raw).pieces], `eski kayıtta talimat alanı yok (${String(c.id)})`).toEqual([undefined, undefined]);
       const { week, assist, done, ...regime } = rest.regime as Raw;
       expect({ defShape, week, assist, done }, `v22 varsayılanları ${String(c.id)}`).toEqual({ defShape: null, week: [], assist: false, done: [] });
       expect((c.tactic as Raw).defShape, `eski kayıtta ikinci diziliş alanı yok (${String(c.id)})`).toBeUndefined();
@@ -152,13 +155,13 @@ describe('V4 kayıt göçü: eski kariyer taşınır, kazanılmış veri yeniden
     expect(plain(game.transfers.clauses)).toEqual(t18.clauses);
     expect(plain(game.transfers.offers)).toEqual(t18.offers);
     expect(game.transfers.heat).toEqual(t18.heat);
-    // v22 varsayılanı: kayıtlı düzenlerde ve geri alma yığınında ikinci diziliş yoktur; öbür bütün alanlar aynıdır.
+    // v22 / v23 varsayılanı: kayıtlı düzenlerde ve geri alma yığınında ikinci diziliş ve talimat yoktur, duran top karışıktır; öbür bütün alanlar aynıdır.
     const user18 = (before.sim as Raw).user as Raw;
-    const single = (t: unknown) => (t === null || t === undefined ? t : { ...(t as Raw), defShape: null });
-    const v22: Raw = { ...user18 };
-    for (const key of ['undo', 'presets']) if (Array.isArray(user18[key])) v22[key] = (user18[key] as unknown[]).map(single);
-    if ('oneOff' in user18) v22.oneOff = single(user18.oneOff);
-    expect(plain(game.user)).toEqual(v22);
+    const single = (t: unknown) => (t === null || t === undefined ? t : { ...(t as Raw), defShape: null, watch: [], pieces: { att: 0, def: 0, men: 0, fk: 0 } });
+    const latest: Raw = { ...user18 };
+    for (const key of ['undo', 'presets']) if (Array.isArray(user18[key])) latest[key] = (user18[key] as unknown[]).map(single);
+    if ('oneOff' in user18) latest.oneOff = single(user18.oneOff);
+    expect(plain(game.user)).toEqual(latest);
     expect(plain(game.archive)).toEqual(before.archive);
     expect(plain(game.news)).toEqual(before.news);
 

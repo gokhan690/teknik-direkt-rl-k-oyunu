@@ -871,6 +871,56 @@
       "far": "Furthest to run: {{names}}",
       "swapHint": "Tap two players one after the other to swap their defensive positions.",
       "swapPick": "{{name}} selected. Tap the player to swap with."
+    },
+    "pieces": {
+      "title": "Corners and free kicks",
+      "live": "Applies to this match only.",
+      "att": {
+        "label": "Attacking corners",
+        "0": "Mixed",
+        "1": "Near",
+        "2": "Far",
+        "3": "Short",
+        "hint": {
+          "0": "The delivery can go anywhere: hard to prepare for, but no special edge.",
+          "1": "Good against man marking, poor against zonal marking.",
+          "2": "Good against zonal marking, poor against man marking.",
+          "3": "Play it short instead of crossing. Suits a side that is weak in the air."
+        }
+      },
+      "men": {
+        "label": "Players sent forward",
+        "0": "Normal",
+        "1": "Few",
+        "2": "Many",
+        "hint": {
+          "0": "Balanced.",
+          "1": "Harder to score from corners, but safe against the break.",
+          "2": "Easier to score from corners, but you are open if the ball breaks loose."
+        }
+      },
+      "def": {
+        "label": "Defending corners",
+        "0": "Mixed",
+        "1": "Man",
+        "2": "Zonal",
+        "hint": {
+          "0": "A bit of both: no special weakness, no special edge.",
+          "1": "Your best header takes theirs. Open to near-post deliveries.",
+          "2": "Everyone holds a zone. Open to far-post deliveries."
+        }
+      },
+      "fk": {
+        "label": "Free kicks near goal",
+        "0": "Mixed",
+        "1": "Cross",
+        "2": "Shoot",
+        "hint": {
+          "0": "The taker decides.",
+          "1": "Mostly crossed into the box; pick it if you have good headers.",
+          "2": "Mostly struck at goal; pick it if you have a specialist."
+        }
+      }
     }
   },
   "problem": {
@@ -1848,7 +1898,42 @@
     },
     "swapFix": "Open tactics",
     "vacantUnknown": "The injured player's spot is empty.",
-    "friendlyNote": "Friendlies do not count for the table, statistics or suspensions. Players still tire and can get injured."
+    "friendlyNote": "Friendlies do not count for the table, statistics or suspensions. Players still tire and can get injured.",
+    "weather": {
+      "clear": {
+        "name": "Clear weather",
+        "short": "normal pitch",
+        "hint": "Good pitch, no effect on play."
+      },
+      "rain": {
+        "name": "Rain",
+        "short": "short passing is harder",
+        "hint": "On a wet pitch short passes, crosses and dribbles are harder and keepers spill more shots. Same for both teams."
+      },
+      "snow": {
+        "name": "Snow",
+        "short": "passing and dribbling harder",
+        "hint": "On snow short passes and dribbles get much harder, long balls suffer less and players tire more. Same for both teams."
+      },
+      "heat": {
+        "name": "Heat",
+        "short": "players tire quickly",
+        "hint": "Players tire faster in the heat: pressing and a high tempo cost more. Same for both teams."
+      },
+      "wind": {
+        "name": "Wind",
+        "short": "long balls, crosses harder",
+        "hint": "In the wind long balls, crosses and long shots are harder; play on the ground is unaffected. Same for both teams."
+      }
+    },
+    "video": "VAR in use",
+    "videoHint": "VAR is in use for this match.",
+    "sound": "Match sound",
+    "varBanner": {
+      "goalOff": "VAR: goal disallowed",
+      "penaltyOff": "VAR: no penalty",
+      "penaltyOn": "VAR: penalty"
+    }
   },
   "matchStat": {
     "possession": "Possession",
@@ -2252,6 +2337,14 @@
       "planSecond": [
         "{{club}} are defending in a different shape.",
         "{{club}} set up a separate shape for when they lose the ball."
+      ],
+      "watchMark": [
+        "{{club}} have put a man on {{p}}: {{q}} will follow him everywhere.",
+        "The {{club}} coach wants {{p}} marked tightly."
+      ],
+      "watchPress": [
+        "{{club}} want the ball off {{p}}: {{q}} will press him.",
+        "The {{club}} coach is determined to give {{p}} no time on the ball."
       ]
     },
     "normalEnd": [
@@ -2277,7 +2370,21 @@
     "claim": [
       "Keeper {{p}} comes off the line and claims the ball sent in by {{q}}.",
       "{{p}} comes out and gathers; the danger is over before it grows."
-    ]
+    ],
+    "var": {
+      "goalOff": [
+        "The ball was in the net but VAR spotted it: {{p}} was offside, no goal.",
+        "{{club}} were celebrating, but the VAR check had {{p}} offside. Goal disallowed."
+      ],
+      "penaltyOff": [
+        "The referee pointed to the spot, but VAR overturned it: the foul was outside the box, free kick to {{club}}.",
+        "VAR check: {{p}} was brought down outside the box. Penalty cancelled, free kick given."
+      ],
+      "penaltyOn": [
+        "The referee waved play on, but VAR called him over: {{p}} was fouled in the box, penalty!",
+        "The VAR check goes {{club}}'s way: foul in the box, penalty."
+      ]
+    }
   },
   "inbox": {
     "go": {
@@ -2922,7 +3029,9 @@
       "recallWindow": "The player can only be recalled in the winter transfer window.",
       "recallNew": "The player was loaned out this winter and your squad is not short in this position.",
       "recallPlaying": "The player is getting enough minutes at the loan club; no early return.",
-      "trainingProgram": "This training programme could not be set."
+      "trainingProgram": "This training programme could not be set.",
+      "watch": "This player cannot be singled out.",
+      "watchFull": "You can single out three opponents at most."
     },
     "pack": {
       "invalid": "Invalid data pack ({{path}})."
@@ -4339,7 +4448,9 @@
       "planShape": "Before the match: picked the shape for this opponent",
       "planLoad": "Before the match: allowed for fatigue and the fixture load",
       "planAir": "Before the match: adjusted the passing to the aerial balance",
-      "planSecond": "Before the match: chose to defend in a {{shape}}"
+      "planSecond": "Before the match: chose to defend in a {{shape}}",
+      "watchMark": "Assigned a marker to {{p}}",
+      "watchPress": "Assigned a presser to {{p}}"
     },
     "none": "No dangerous entries yet.",
     "minutes": "Minutes: {{list}}",
@@ -4822,7 +4933,9 @@
       "typed": "Basis: {{matches}} matches with goal types recorded, {{events}} goals.",
       "led": "Basis: {{events}} of {{matches}} matches they led at that point.",
       "trailed": "Basis: {{events}} of {{matches}} matches they trailed at that point.",
-      "notes": "Basis: {{events}} of {{matches}} matches with opposing coaches' pitch notes."
+      "notes": "Basis: {{events}} of {{matches}} matches with opposing coaches' pitch notes.",
+      "corners": "Based on {{matches}} matches with corner goals recorded, {{events}} from corners.",
+      "calendar": "Based on the fixture list."
     },
     "finding": {
       "scoresMany": "They score {{value}} goals per match; a league side averages {{typical}}.",
@@ -4847,7 +4960,10 @@
       "beatsPress": "They played through their opponents' press: {{value}}% of noted matches (league {{typical}}%).",
       "strugglesPress": "They could not build up against their opponents' press (the press held): {{value}}% of noted matches (league {{typical}}%).",
       "leadSlips": "When leading at minute {{minute}}, share of matches in which they concede afterwards: {{value}}% (league {{typical}}%).",
-      "comeback": "When trailing at minute {{minute}}, share of matches in which they score afterwards: {{value}}% (league {{typical}}%)."
+      "comeback": "When trailing at minute {{minute}}, share of matches in which they score afterwards: {{value}}% (league {{typical}}%).",
+      "cornerFor": "Share of their goals from corners: {{value}}% (league {{typical}}%).",
+      "cornerAgainst": "Share of goals conceded from corners: {{value}}% (league {{typical}}%).",
+      "busy": "A crowded schedule: {{value}} matches in the two weeks before this one (league average {{typical}})."
     },
     "lane": {
       "0": "their left flank",
@@ -4873,7 +4989,10 @@
       "aerialXI": "Pick centre-backs who are strong in the air; let them deal with crosses and corners.",
       "fouls": "Cut the risk of fouls around the box: review booked and rash defenders.",
       "takers": "Give set pieces to your best takers (Tactics → Set pieces).",
-      "tracking": "Give midfielders a tracking-back movement so they collect second balls (Tactics → position)."
+      "tracking": "Give midfielders a tracking-back movement so they collect second balls (Tactics → position).",
+      "cornerMan": "Mark man for man at corners: put your best header on theirs.",
+      "cornerMany": "Send many players up for corners: they struggle to defend them.",
+      "tempoTire": "Raise the tempo: make a tired side run."
     },
     "riskLine": "Risk:",
     "risk": {
@@ -4894,7 +5013,9 @@
       "aerialXI": "A line-up change can cost strength in another position.",
       "fouls": "More careful tackling can make winning the ball harder.",
       "takers": "No known cost; the effect depends on the taker's skill.",
-      "tracking": "Fewer runners go forward; fewer players reach the box."
+      "tracking": "Fewer runners go forward; fewer players reach the box.",
+      "nearPost": "If they aim for the near post, their headers are {{pct}}% more dangerous.",
+      "breakOut": "After about {{pct}}% of cleared corners they break past midfield."
     },
     "suggest": "Assistant's suggestion",
     "advice": {
@@ -4919,10 +5040,15 @@
       "crosses": "Cross counts are not stored; only headed goals are known.",
       "corners": "Corner counts are not stored.",
       "chances": "Set-piece chances are not stored; only goals are known.",
-      "cornerGoals": "Headed goals cannot be split into corners and crosses.",
       "defLine": "The height of their defensive line is not observed; only notes on through balls in behind exist.",
       "winZone": "Where they win the ball is not stored; only notes on balls lost under their press exist.",
       "keeper": "Whether their keeper sweeps or stays on the line is not stored."
+    },
+    "load": {
+      "title": "Workload",
+      "rest": "Will have had {{rest}} days of rest. Matches in the previous {{days}} days: {{recent}} (league average {{typical}}).",
+      "euroAfter": "They play in Europe {{count}} days after this match; key players may be rested.",
+      "euroBefore": "They play in Europe {{count}} days before this match."
     }
   },
   "compare": {
@@ -5164,5 +5290,21 @@
     "kept": "Offer rejected; {{name}} is now marked as not for sale.",
     "leavesOn": "The transfer window is closed: if you accept, {{name}} stays in your squad until {{date}} and leaves that day.",
     "confirmTransferLater": "{{club}} will pay a total of {{fee}} for {{name}}. He leaves on {{date}}, and payment starts that day."
+  },
+  "watch": {
+    "title": "Opposition instructions",
+    "none": "No opponent is being singled out.",
+    "open": "Choose a player",
+    "sheet": "{{club}}: who to single out?",
+    "hint": "Up to {{max}} players. Tight marking makes it harder for him to receive and shoot; pressing disrupts his passing and dribbling. The cost: your man leaves his position, tires faster and fouls more. It is wasted on an ordinary player.",
+    "lineupNote": "Their latest starting XI. If he does not start, the order applies when he comes on.",
+    "mode": {
+      "0": "None",
+      "1": "Tight mark",
+      "2": "Press him"
+    },
+    "by": "{{name}} is on him",
+    "idle": "not on the pitch",
+    "full": "You already have {{max}} orders; remove one to add another."
   }
 }

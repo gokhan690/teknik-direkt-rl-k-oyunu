@@ -13,7 +13,7 @@ export interface CommentaryLine {
 const TONES: Record<string, string> = {
   goal: 'goal', ownGoal: 'goal', penalty: 'card', yellow: 'card', red: 'card', secondYellow: 'card', kickoff: 'info',
   halfTime: 'info', secondHalf: 'info', fullTime: 'info', sub: 'info', injury: 'card', coach: 'info',
-  normalEnd: 'info', extraStart: 'info', extraHalf: 'info', extraSecond: 'info',
+  var: 'card', normalEnd: 'info', extraStart: 'info', extraHalf: 'info', extraSecond: 'info',
 };
 
 /** "Önemli anlar" süzgecinde gizlenen sıradan olaylar; listede olmayan (yeni) tür gösterilir. */
@@ -89,9 +89,11 @@ export function describeEvent(
         ? `ev.entry.${catalog.entries[event.x] ?? 'pass'}`
         : kind === 'coach'
           ? `ev.coach.${catalog.coach[event.x] ?? 'cover'}`
-          : kind === 'tactic' && event.x > 0
-            ? 'ev.planChange'
-            : `ev.${kind}`;
+          : kind === 'var'
+            ? `ev.var.${catalog.videoCalls[event.x] ?? 'goalOff'}`
+            : kind === 'tactic' && event.x > 0
+              ? 'ev.planChange'
+              : `ev.${kind}`;
   // Olayın koridoru hücum edenin bakışıyla (mutlak bölge ev sahibinin solundan sayılır).
   const lane = event.s === 1 ? 2 - (event.z % 3) : event.z % 3;
   const variants = t(key, { returnObjects: true }) as unknown;

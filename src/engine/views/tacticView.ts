@@ -4,6 +4,8 @@ import { BALANCE } from '../balance';
 import { continentalCupOf, euroListOpen } from '../comp/cup';
 import { isIncome, LEDGER_KEYS } from '../finance/ledger';
 import { COACH, ENTRY, EV, OUTCOME, SHOT } from '../match/types';
+import { VAR } from '../match/var';
+import { WEATHER } from '../match/weather';
 import { ATTR_GROUPS, ATTR_KEYS, DISPLAY_INJURY, HIDDEN_KEYS, POS_COUNT, POS_KEYS, POS_LINE, POS_NATURAL } from '../model/attrs';
 import { HABIT_KEYS } from '../model/habits';
 import { fixtureById } from '../model/friendly';
@@ -62,6 +64,9 @@ export interface CatalogView {
   /** Tehlikeli giriş türleri (ENTRY) ve YZ menajer hamleleri (COACH): sayı → ad. */
   entries: string[];
   coach: string[];
+  /** Hava (WEATHER) ve video hakem kararları (VAR): sayı → ad. */
+  weathers: string[];
+  videoCalls: string[];
   /** Pozisyon sonuçları (OUTCOME): sayı → ad (0 boştur). */
   outcomes: string[];
   /** Alışkanlık adları (HABIT_KEYS sırası) ve kişilik özellikleri (HIDDEN_KEYS sırası; V3). */
@@ -103,6 +108,8 @@ export function catalogView(): CatalogView {
     shots: namesByIndex(SHOT),
     entries: namesByIndex(ENTRY),
     coach: namesByIndex(COACH),
+    weathers: namesByIndex(WEATHER),
+    videoCalls: namesByIndex(VAR),
     outcomes: namesByIndex(OUTCOME),
     habits: [...HABIT_KEYS],
     traits: [...HIDDEN_KEYS],
