@@ -143,7 +143,7 @@ function fixtureMarket(state: GameState, season: number): FixtureMarket {
   const played = new Array<number>(state.clubs.length).fill(0);
   const total = new Array<number>(state.clubs.length).fill(0);
   for (const comp of state.comps) {
-    const games = Math.max(1, (comp.table.length - 1) * 2);
+    const games = Math.max(1, comp.conf ? comp.rounds : (comp.table.length - 1) * 2);
     for (const row of comp.table) total[row.club] = games;
   }
   // Oynanan maçlar fikstürden sayılır (puan tablosu değil): sezon devrinde tablo yeni fikstür kurulana dek eski

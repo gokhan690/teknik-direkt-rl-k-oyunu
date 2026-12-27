@@ -13,6 +13,7 @@ import {
   leagueMonthDelta as leagueMonthDelta_i, leagueSeasonDelta as leagueSeasonDelta_i, logBoard as logBoard_i, seasonZone as seasonZone_i, zoneOf as zoneOf_i,
 } from './board';
 import { coachStyle as coachStyle_i, coachTraits as coachTraits_i } from './coach';
+import { shownKind } from '../comp/cup';
 import type { Club, GameState, Manager } from '../model/state';
 import { addInboxItem as addInboxItem_i } from '../sim/inbox';
 import { addNews as addNews_i } from '../sim/news';
@@ -343,8 +344,8 @@ function earnedRep(club: Club, pos: number): number {
 export function boardSeasonEnd(state: GameState): boolean {
   let fired = false;
   const winners = new Map<number, number>();
-  // Süper kupa ve yükselme play-off'u kupa primi sayılmaz (play-off'un karşılığı ligdeki hedeftir).
-  for (const cup of state.cups) if (cup.winner >= 0 && cup.kind !== 1 && cup.kind !== 5 && !winners.has(cup.winner)) winners.set(cup.winner, cup.kind);
+  // Süper kupa ve yükselme play-off'u kupa primi sayılmaz (play-off'un karşılığı ligdeki hedeftir); şampiyonluk play-off'u sayılır.
+  for (const cup of state.cups) if (cup.winner >= 0 && cup.kind !== 1 && (cup.kind !== 5 || shownKind(state, cup) !== 5) && !winners.has(cup.winner)) winners.set(cup.winner, cup.kind);
   for (const club of state.clubs) {
     const board = club.board;
     if (board.target === 0) continue;

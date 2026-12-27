@@ -119,7 +119,7 @@ test('yeni oyun → kulüp seç → kaydet → yenile → yükle: durum birebir 
   await page.getByTestId('seed').fill('E2E-TOHUM');
   await page.getByTestId('to-clubs').click();
   // Altı ülke seçilebilir; bu test yalnızca kendi ülkesiyle (küçük dünya) oynar.
-  await expect(page.getByTestId('nation-choice')).toHaveCount(6);
+  await expect(page.getByTestId('nation-choice')).toHaveCount(9);
   await page.getByTestId('world-open').click();
   await page.getByTestId('world-off').click();
   await page.getByTestId('world-done').click();

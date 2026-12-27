@@ -13,8 +13,13 @@ export function compareRows(a: TableRow, b: TableRow): number {
   );
 }
 
-export function sortTable(table: TableRow[]): void {
-  table.sort(compareRows);
+/** Zincir 4: puan → galibiyet → averaj → atılan gol → kulüp kimliği. */
+function compareWins(a: TableRow, b: TableRow): number {
+  return b.pts - a.pts || b.w - a.w || compareRows(a, b);
+}
+
+export function sortTable(table: TableRow[], rules?: LeagueRules): void {
+  table.sort(rules?.tie === 4 ? compareWins : compareRows);
 }
 
 function pushForm(row: TableRow, result: number): void {
@@ -55,17 +60,17 @@ export function applyResult(
     pushForm(h, 1);
     pushForm(a, 1);
   }
-  sortTable(table);
+  sortTable(table, rules);
 }
 
-/** Kuralın eşitlik bozma zinciri (0–3; `LeagueRules.tie`). Eski kayıtlarda alan yoktur: `h2h` alanından okunur. */
+/** Kuralın eşitlik bozma zinciri (0–4; `LeagueRules.tie`). Eski kayıtlarda alan yoktur: `h2h` alanından okunur. */
 export function tieMode(rules: LeagueRules): number {
   return rules.tie ?? (rules.h2h ? 1 : 0);
 }
 
 /**
  * İkili averaj, ligin zincirine göre. Zincir 1'de puanı eşit kulüpler, 3'te puanı ve averajı eşit kulüpler,
- * 2'de puanı, averajı ve attığı gol eşit kulüpler bir küme sayılır. Kümedeki kulüplerin aralarındaki bütün lig
+ * 2'de puanı, averajı ve attığı gol, 4'te bunlarla birlikte galibiyeti de eşit kulüpler bir küme sayılır. Kümedeki kulüplerin aralarındaki bütün lig
  * maçları oynandıysa küme önce o maçlarda toplanan puana, sonra o maçlardaki averaja ve gole göre sıralanır
  * (üç ve daha çok kulüp tek küçük lig olarak; kural yeniden uygulanmaz); hâlâ eşitlerse genel sıra (averaj,
  * atılan gol …) geçerlidir. Aralarındaki maçlar bitmediyse genel sıra değişmez. Zincir 0'da ikili averaj yoktur.
@@ -75,7 +80,7 @@ export function applyHeadToHead(table: TableRow[], rules: LeagueRules, fixtures:
   const mode = tieMode(rules);
   if (mode === 0) return;
   const same = (a: TableRow, b: TableRow): boolean =>
-    a.pts === b.pts && (mode === 1 || a.gf - a.ga === b.gf - b.ga) && (mode !== 2 || a.gf === b.gf);
+    a.pts === b.pts && (mode === 1 || a.gf - a.ga === b.gf - b.ga) && ((mode !== 2 && mode !== 4) || a.gf === b.gf) && (mode !== 4 || a.w === b.w);
   const group = new Map<ClubId, number>();
   const runs: [number, number][] = [];
   for (let i = 0; i < table.length; ) {

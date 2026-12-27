@@ -61,6 +61,8 @@ export interface CareerView {
   board: {
     /** Beklenen lig sırası (0: henüz belirlenmedi). */
     target: number;
+    /** İki konferanslı lig: hedef ve sıra konferansın değil, ligin genel tablosunundur. */
+    overall: boolean;
     pos: number;
     played: number;
     /** 0..100. */
@@ -142,7 +144,7 @@ export function careerView(state: GameState, limit = 12): CareerView {
     since: dateView(state.user.since),
     fired: state.user.fired,
     board: {
-      target: club.board.target, pos: index + 1, played: index >= 0 ? table[index]!.p : 0, confidence: c,
+      target: club.board.target, overall: comp.conf !== undefined, pos: index + 1, played: index >= 0 ? table[index]!.p : 0, confidence: c,
       mood: c < B.fireAtSeason ? 0 : c < 50 ? 1 : c < 75 ? 2 : 3, warned: club.board.warned,
       europe: start && now && board.euroGoal >= 0
         ? { cup: start.kind, goal: stageCode(start, board.euroGoal), nowCup: now.kind, now: stageCode(now, europeReached(now, club.id)) }

@@ -11,6 +11,7 @@ export function leagueRules(league: Omit<PackLeague, 'teams'>, season: number): 
   const r = leagueSeasonRules(league, season);
   return {
     ...(r.relPlayoff > 0 ? { relPlayoff: r.relPlayoff } : {}),
+    ...(league.title ? { title: league.title } : {}),
     pointsWin: 3, pointsDraw: 1, promoted: r.promoted, relegated: r.relegated, subs: r.subs ?? 5, bench: r.bench ?? 9,
     yellowLimit: r.yellowLimit ?? BALANCE.sim.yellowLimit, h2h: r.h2h, playoff: r.playoff,
     // Kart kuralları da o sezonun kuralıdır: paket vermediyse oyun varsayılanı.

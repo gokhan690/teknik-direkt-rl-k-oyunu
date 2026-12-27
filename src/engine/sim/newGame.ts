@@ -17,7 +17,7 @@ import { scheduleFixtures, scheduleRecurring, scheduleSeasonEvents } from '../co
 import { europeShape, type EuropeShape } from '../comp/cup';
 import { syncRegistrations } from '../comp/lists';
 import { fromYmd } from '../core/gameDate';
-import { DEFAULT_PACK } from '../datapack/defaultPack';
+import { OUTER_NATIONS, withOuter } from '../datapack/outer';
 import { parseLocalLayer, playerKey, type LocalCalibration } from '../datapack/localCalibration';
 import { isSourced, packDataInfo, packRules, packView, validatePack, type DataPack, type PackNation } from '../datapack/schema';
 import { BALANCE } from '../balance';
@@ -84,10 +84,12 @@ export interface ClubChoice {
   nation: number;
   nationCode: string;
   nationName: string;
+  /** Avrupa dışı lig (`datapack/outer.ts`): varsayılan kapalıdır, kıta kupalarına girmez. */
+  outside: boolean;
 }
 
 function resolvePack(raw: unknown): DataPack {
-  return raw === undefined || raw === null ? DEFAULT_PACK : validatePack(raw);
+  return raw === undefined || raw === null ? withOuter(OUTER_NATIONS) : validatePack(raw);
 }
 
 function checkSeed(raw: string): string {
@@ -207,11 +209,12 @@ export function previewWorld(rawPack: unknown, nations: readonly number[], backg
   const pool = lightNations(pack);
   const has = (n: number) => Number.isInteger(n) && (pack.nations[n]?.leagues.length ?? 0) > 0;
   const loaded = [...new Set(nations)].filter(has);
-  const back = [...new Set(background)].filter((n) => has(n) && !loaded.includes(n));
+  const back = [...new Set(background)].filter((n) => has(n) && !loaded.includes(n) && !pack.nations[n]!.outside);
   const counts = new Map<number, number>();
   let clubs = 0;
   for (const n of loaded) {
-    counts.set(n, pack.nations[n]!.leagues[0]!.clubs);
+    // Avrupa dışı ülke kulüp sayısına girer, kıta kupalarına girmez.
+    if (!pack.nations[n]!.outside) counts.set(n, pack.nations[n]!.leagues[0]!.clubs);
     clubs += pack.nations[n]!.leagues.reduce((sum, l) => sum + l.clubs, 0);
   }
   for (const n of back) {
@@ -235,13 +238,15 @@ export function previewWorld(rawPack: unknown, nations: readonly number[], backg
 
 /** Yeni oyun ekranı için: bu tohumla üretilecek dünyanın kulüpleri. */
 export function previewClubs(rawSeed: string, rawPack?: unknown): ClubChoice[] {
-  const world = buildWorld(resolvePack(rawPack), checkSeed(rawSeed));
+  const pack = resolvePack(rawPack);
+  const world = buildWorld(pack, checkSeed(rawSeed));
   return world.clubs.map((club) => {
     const comp = world.comps[club.comp]!;
     return {
       id: club.id, name: club.name, city: club.city, colors: [...club.colors], comp: comp.id, compName: comp.name,
       tier: comp.tier, rep: club.rep, balance: club.fin.balance, longDebt: club.fin.longDebt, stadium: club.stadium,
       nation: club.nation, nationCode: world.nations[club.nation]!.code, nationName: world.nations[club.nation]!.name,
+      outside: pack.nations[club.nation]!.outside === true,
     };
   });
 }
@@ -252,9 +257,9 @@ export function createGame(options: NewGameOptions): GameState {
   if (managerName.length === 0 || managerName.length > MAX_NAME_LENGTH) {
     throw new EngineError('game.invalidOptions', { field: 'managerName' });
   }
-  const pack = resolvePack(options.pack);
+  const whole = resolvePack(options.pack);
   // Kulüp kimliği bütün paketin dünyasındaki sıradır (`previewClubs`); yüklenen ülkelere göre yeniden hesaplanır.
-  const sizes = pack.nations.map((n) => n.leagues.reduce((sum, l) => sum + l.clubs, 0));
+  const sizes = whole.nations.map((n) => n.leagues.reduce((sum, l) => sum + l.clubs, 0));
   let nation = -1;
   let index = Number.isInteger(options.clubId) && options.clubId >= 0 ? options.clubId : -1;
   for (let i = 0; i < sizes.length && index >= 0; i++) {
@@ -279,6 +284,11 @@ export function createGame(options: NewGameOptions): GameState {
   if (background.some((n) => !Number.isInteger(n) || (sizes[n] ?? 0) <= 0 || loaded.includes(n))) {
     throw new EngineError('game.invalidOptions', { field: 'background' });
   }
+  // Yerleşik pakette Avrupa dışı ligler yalnız açılanlarla dünyaya girer: kapalıyken paket birebir ana pakettir.
+  if (background.some((n) => whole.nations[n]!.outside)) throw new EngineError('game.invalidOptions', { field: 'background' });
+  const builtin = options.pack === undefined || options.pack === null;
+  const outer = builtin ? OUTER_NATIONS.filter((n) => loaded.includes(n)) : [];
+  const pack = builtin ? withOuter(outer) : whole;
   const view = worldPack(pack, background);
   const inWorld = [...loaded, ...background].sort((a, b) => a - b);
   const light = options.light === true ? lightNations(pack) : [];
@@ -291,11 +301,11 @@ export function createGame(options: NewGameOptions): GameState {
   const startDay = fromYmd(START_YEAR, 7, 1);
   const state: GameState = {
     meta: {
-      seed, packId: pack === DEFAULT_PACK ? DEFAULT_PACK_ID : pack.id, managerName, startDay, realCalendar: options.realCalendar === true,
-      data: { ...packDataInfo(pack), gen: PACK_GEN, rules: pack === DEFAULT_PACK ? packRules(pack) : null },
+      seed, packId: builtin ? DEFAULT_PACK_ID : pack.id, managerName, startDay, realCalendar: options.realCalendar === true,
+      data: { ...packDataInfo(pack), gen: PACK_GEN, rules: builtin ? packRules(pack) : null },
       ...(calibration ? { calib: { kip: calibration.kip, digest: calibration.digest } } : {}),
     },
-    pack: pack === DEFAULT_PACK ? null : pack,
+    pack: builtin ? null : pack,
     today: startDay,
     season: START_YEAR,
     nextSeq: 0,
@@ -331,7 +341,7 @@ export function createGame(options: NewGameOptions): GameState {
     archive: [],
     scouting: { missions: [], reports: [], nextId: 1 },
     // Hafif kıta ülkeleri de arka plan ülkesidir (ulusal kupa, alt lig ve iş teklifi yok); `light` onları ayırır.
-    world: { active, background: [...background, ...light].sort((a, b) => a - b), light, prev },
+    world: { active, background: [...background, ...light].sort((a, b) => a - b), light, prev, outer },
     cups: [],
   };
   ensureManagers(state, deriveRng(seed, 'managers', 0));

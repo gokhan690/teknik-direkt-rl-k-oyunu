@@ -2,7 +2,7 @@
 
 import { EngineError } from '../model/errors';
 import type { Cup, CupRound, Fixture, GameState } from '../model/state';
-import { continentalCupOf, nationRanking, roundSize, STAGE_PRE, STAGE_QUAL, stageOf, tieOf } from '../comp/cup';
+import { continentalCupOf, nationRanking, roundSize, shownKind, STAGE_PRE, STAGE_QUAL, stageOf, tieOf } from '../comp/cup';
 import { tieResult } from '../comp/tie';
 import { clubRef, clubRefById, dateView, type ClubRef, type DateView } from './common';
 import { cupRulesView, type CupRulesView } from './cupRules';
@@ -61,7 +61,7 @@ export function tieView(state: GameState, f: Fixture): TieView | null {
 
 export function cupRef(state: GameState, cup: Cup): CupRef {
   return {
-    id: cup.id, kind: cup.kind, nation: cup.nation, nationName: cup.nation >= 0 ? state.nations[cup.nation]!.name : '',
+    id: cup.id, kind: shownKind(state, cup), nation: cup.nation, nationName: cup.nation >= 0 ? state.nations[cup.nation]!.name : '',
     mine: cup.clubs.includes(state.user.clubId),
   };
 }

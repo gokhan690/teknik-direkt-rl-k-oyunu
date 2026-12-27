@@ -186,8 +186,12 @@ export function cupRulesView(state: GameState, cup: Cup): CupRulesView {
       teams: slots, matches: cup.groupRounds, direct: cup.direct, playoff, out: Math.max(0, slots - cup.direct - playoff), rounds: cup.rounds.length, legs,
     });
   } else if (cup.groups.length > 0) add('format', 'groups', { groups: cup.groups.length, matches: cup.groupRounds, rounds: cup.rounds.length, legs });
-  else if (cup.rounds.length <= 1 && cup.clubs.length <= 2) add('format', 'single', { clubs: cup.clubs.length });
-  else add('format', 'knockout', { clubs: cup.clubs.length, rounds: cup.rounds.length, legs });
+  else {
+    // Play-off'un kulüpleri lig bitince belli olur ama sayısı baştan bellidir: bay geçilmez, her tur kulüp sayısını yarıya indirir.
+    const clubs = cup.kind === CUP.playoff && cup.clubs.length === 0 ? cup.rounds.reduce((n) => n * 2, 1) : cup.clubs.length;
+    if (cup.rounds.length <= 1 && clubs <= 2) add('format', 'single', { clubs });
+    else add('format', 'knockout', { clubs, rounds: cup.rounds.length, legs });
+  }
   if (cont) {
     const qual = cup.qual ? cup.qual.fixtures.length / cup.qual.legs : 0;
     const pre = cup.pre ?? [];

@@ -95,7 +95,9 @@
       "kip-uyusmuyor": "Yerel katman geçersiz ({{kip}}): katman başka bir başlangıç kipi için üretilmiş. Katmanı veri aracıyla yeniden üretin.",
       "other": "Yerel katman geçersiz ({{kip}}): doğrulama reddetti ({{code}}){{who}}. Katmanı veri aracıyla yeniden üretin.",
       "player": " (oyuncu {{player}})"
-    }
+    },
+    "outsideTitle": "Avrupa dışı ligler",
+    "outsideHint": "Bu ligler kapalı başlar; istediğini aç. Bir kulübünü seçersen ligi kendiliğinden açılır. Avrupa kupalarına katılmazlar, küme düşme yoktur ve sezon ağustosta başlar. Açık her lig haftaları biraz yavaşlatır, kaydı büyütür."
   },
   "saves": {
     "title": "Kayıtlar",
@@ -215,6 +217,7 @@
     "lowCondition": "İlk 11'de {{count}} yorgun oyuncu",
     "overWageBudget": "Maaşlar bütçeyi aşıyor",
     "tableTitle": "{{comp}} · {{pos}}. sıra",
+    "tableTitleConf": "{{conf}} {{confPos}}. · Genel {{pos}}. sıra",
     "fullTable": "Tümü",
     "finance": "Mali durum",
     "balance": "Kasa",
@@ -1517,7 +1520,8 @@
       "0": "Puan eşitliğinde sırayla genel averaja, atılan gole ve galibiyet sayısına bakılır.",
       "1": "Puan eşitliğinde önce ikili averaja bakılır: aralarındaki maçların puanı, sonra o maçların averajı; ardından genel averaj ve atılan gol.",
       "2": "Puan eşitliğinde önce genel averaja, sonra atılan gole, ardından aralarındaki maçların puanına bakılır.",
-      "3": "Puan eşitliğinde önce genel averaja, sonra aralarındaki maçların puanına ve averajına, ardından atılan gole bakılır."
+      "3": "Puan eşitliğinde önce genel averaja, sonra aralarındaki maçların puanına ve averajına, ardından atılan gole bakılır.",
+      "4": "Puan eşitliğinde önce galibiyet sayısına, sonra genel averaja ve atılan gole, ardından aralarındaki maçların puanına bakılır."
     },
     "rules": {
       "open": "Lig kuralları",
@@ -1559,12 +1563,27 @@
         "foreign14": "Gerçekte A takım listesine yabancı sayılan en çok 14 oyuncu yazılır; bunların en az 4'ü 1 Ocak 2003 ve sonrasında doğmuş olmalıdır (10+4). Gerçekte millî takıma uygun çifte uyruklular yabancı sayılmaz. Oyunda oyuncunun yalnız ilk uyruğuna bakılır, bu yüzden çifte uyruklular da yabancı sayılabilir; sınır buna göre 16'dır ve yaş koşulu aranmaz.",
         "bansSeries": "Gerçekte sarı kart cezası sezonun belli haftalarına kadar sayılır; oyunda bütün sezon aynı sınır geçerlidir.",
         "relPlayoffPath": "Gerçekte alt ligin 3-5. sıradaki kulüpleri önce kendi aralarında oynar, kazanan düşme play-off'una çıkar; oyunda alt ligin üçüncüsü doğrudan çıkar. Gerçekte ilk maç alt lig kulübünün sahasındadır; oyunda üst lig kulübünün.",
-        "homegrownApplied": "Gerçekte yetişmiş sayılmak için 21 yaşına kadar en az 3 yıl o ülkenin kulüplerinde oynamış olmak gerekir, uyruğa bakılmaz. Oyunda kariyerin başından önceki yıllar için oyuncu kendi ülkesinde yetişmiş sayılır."
-      }
+        "homegrownApplied": "Gerçekte yetişmiş sayılmak için 21 yaşına kadar en az 3 yıl o ülkenin kulüplerinde oynamış olmak gerekir, uyruğa bakılmaz. Oyunda kariyerin başından önceki yıllar için oyuncu kendi ülkesinde yetişmiş sayılır.",
+        "noDown": "Gerçekte bu ligden kulüp düşer; alt ligi oyunda olmadığı için oyunda kimse düşmez.",
+        "matchForeign": "Gerçekte 9 yabancı sınırı maç kadrosu içindir, kulübün kadrosunda sınır yoktur; oyunda kadroya uygulanır.",
+        "foreignU21": "Gerçekte 10 yabancının yalnız sekizi lig maçı kadrosuna girer; oyunda hepsi girebilir.",
+        "slots": "Gerçekte ligde toplam 241 yabancı kontenjanı vardır, kulüpler bunları takas eder; oyunda yabancı sınırı yok.",
+        "titleShort": "Gerçekte her konferanstan 9 kulüp çıkar, son ikisi tek maçlı ön tur oynar ve ilk tur üç maç üzerindendir; oyunda 8 kulüp çıkar ve bütün turlar tek maçtır.",
+        "calendar": "Gerçekte 2026 sezonu bir takvim yılı içinde oynandı; oyunda lig ağustos–mayıs arasındadır.",
+        "noCont": "Gerçekte bu ligin kulüpleri kendi kıtasının kupalarına katılır; o kupalar oyunda yok."
+      },
+      "titleValue": "Her konferansın ilk {{count}} kulübü şampiyonluk play-off'una girer: {{total}} kulüp, tek maçlı turlar, ligde üstte bitiren ev sahibi. Şampiyon play-off'un galibidir."
     },
     "inHandNote": "* Ertelenmiş maçı var (eksik maç).",
     "inHand": "Ertelenmiş {{count}} maçı var (eksik maç).",
-    "deducted": "Mali ceza: {{count}} puan silindi"
+    "deducted": "Mali ceza: {{count}} puan silindi",
+    "conf": {
+      "label": "Tablo",
+      "0": "Doğu",
+      "1": "Batı",
+      "2": "Genel"
+    },
+    "zoneTitle": "Şampiyonluk play-off'u"
   },
   "form": {
     "0": "Mağlubiyet",
@@ -2050,6 +2069,7 @@
     "pick": "Sezon",
     "userLine": "{{club}} · {{comp}} · {{pos}}. sıra",
     "promoted": "Yükselenler:",
+    "playoffChampion": "Şampiyon (play-off)",
     "relegated": "Düşenler:",
     "awards": "Ödüller",
     "award": {
@@ -3037,6 +3057,14 @@
     "penaltyRisk3": {
       "title": "Puan silme kapıda",
       "body": "Bu gidişle maaşlar sezon sonunda yine sınırı aşacak (%{{ratio}}, sınır %{{limit}}): transfer yasağı gelecek ve yeni sezona eksi puanla başlayacaksın. Haftalık maaşı yaklaşık {{amount}} azaltırsan kurtulursun; ara dönemde oyuncu satabilirsin."
+    },
+    "titleWon": {
+      "title": "Şampiyonsun: {{comp}}!",
+      "body": "Finalde {{opp}} karşısında kazandın ve {{comp}} şampiyonu oldun."
+    },
+    "titleLost": {
+      "title": "Şampiyonluk finali kaybedildi",
+      "body": "Finalde {{opp}} karşısında kaybettin; {{comp}} şampiyonluğu rakibe gitti."
     }
   },
   "error": {
@@ -3496,7 +3524,8 @@
       "2": "Kıta Yıldızlar Kupası",
       "3": "Kıta Kupası",
       "4": "Kıta Konferans Kupası",
-      "5": "{{nation}} yükselme play-off'u"
+      "5": "{{nation}} yükselme play-off'u",
+      "6": "{{nation}} şampiyonluk play-off'u"
     },
     "short": {
       "0": "Kupa",
@@ -3504,7 +3533,8 @@
       "2": "Yıldızlar K.",
       "3": "Kıta K.",
       "4": "Konferans K.",
-      "5": "Play-off"
+      "5": "Play-off",
+      "6": "Play-off"
     },
     "stage": {
       "group": "Grup aşaması",
@@ -3566,9 +3596,11 @@
     "board": "Yönetim kurulu",
     "target": "Sezon beklentisi",
     "targetLine": "En az {{pos}}. sıra",
+    "targetLineOverall": "Genel tabloda en az {{pos}}. sıra",
     "noTarget": "Yeni sezonda belirlenecek",
     "position": "Lig sırası",
     "positionLine": "{{pos}}. sıra · {{played}} maç",
+    "positionLineOverall": "Genel tabloda {{pos}}. · {{played}} maç",
     "confidence": "Yönetimin güveni",
     "mood": {
       "0": "Koltuk tehlikede",
@@ -4278,7 +4310,8 @@
     "medicalCollapsed": "{{player}} transferi {{club}} kulübünün sağlık kontrolünde takıldı; anlaşma bozuldu.",
     "penaltyBan": "{{club}} mali kurala uymadığı için bu yaz transfer yasağı aldı.",
     "penaltyPoints": "{{club}} mali kuralı üst üste aştı: transfer yasağı ve {{points}} puan silme cezası aldı.",
-    "penaltyCrisis": "{{club}} mali krizde olduğu için bu yaz transfer yasağı aldı."
+    "penaltyCrisis": "{{club}} mali krizde olduğu için bu yaz transfer yasağı aldı.",
+    "titleStart": "{{comp}} şampiyonluk play-off'u belli oldu: {{count}} kulüp kupa için oynayacak."
   },
   "dynamics": {
     "atmosphere": "Atmosfer",

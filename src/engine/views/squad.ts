@@ -6,7 +6,7 @@ import { ageOn } from '../core/gameDate';
 import { EngineError } from '../model/errors';
 import { POS_COMPETENT, POS_COUNT } from '../model/attrs';
 import { BALANCE } from '../balance';
-import { continentalCupOf, euroListOpen } from '../comp/cup';
+import { continentalCupOf, euroListOpen, shownKind } from '../comp/cup';
 import { wageBill } from '../finance/finance';
 import { EXTERNAL_OWNER, type Club, type ContractTerms, type GameState, type Player, type PlayerSeasonLine, type PlayerStats, type SquadRole } from '../model/state';
 import { GROUP_OF_POS, groupOf } from '../player/groups';
@@ -88,7 +88,7 @@ export interface HistoryLineView extends PlayerSeasonLine {
 /** Bu sezonun kulüp + yarışma satırı. */
 export interface CompLineView {
   club: string;
-  /** 0 lig; kupalarda kupa türü + 1. */
+  /** 0 lig; kupalarda gösterilen kupa türü (`shownKind`) + 1. */
   scope: number;
   /** Ligde lig adı; kupada boş (ad, türden ve ülkeden çevrilir). */
   name: string;
@@ -306,7 +306,7 @@ function compLines(state: GameState, p: Player): CompLineView[] {
       const cup = line.scope === SCOPE_LEAGUE ? undefined : state.cups[line.comp];
       return {
         club: clubRefById(state, line.club)?.name ?? '',
-        scope: line.scope,
+        scope: cup ? shownKind(state, cup) + 1 : line.scope,
         name: line.scope === SCOPE_LEAGUE ? (state.comps[line.comp]?.name ?? '') : '',
         nationName: cup && cup.nation >= 0 ? state.nations[cup.nation]!.name : '',
         stats: { ...line.stats },

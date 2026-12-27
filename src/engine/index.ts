@@ -6,6 +6,7 @@
 export type { Day, Weekday, Ymd } from './core/gameDate';
 export { hashHex } from './core/hash';
 export { DEFAULT_PACK } from './datapack/defaultPack';
+export { OUTER_NATIONS, withOuter } from './datapack/outer';
 export { CALIBRATION_KIPS, parseLocalLayer, type CalibrationKip, type LocalCalibration } from './datapack/localCalibration';
 export { PACK_FORMAT, PACK_VERSION, packStats, validatePack, type DataPack, type PackLeague, type PackNation, type PackStats } from './datapack/schema';
 export { EV, SHOT, type MatchEvent, type MatchReport, type MatchState, type ReportPlayer, type TeamStats } from './match/types';

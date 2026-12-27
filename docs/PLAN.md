@@ -37,7 +37,8 @@ Faz 0 sonrası); her faz "kapanış kapısı"ndan geçer ve kısa bir durum notu
 | 18 maddelik liste, Paket 1: hız, 20 takımlı üç lig, iki diziliş, günlük antrenman, kiralığı geri çağırma (şema v22) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; hafta süresinin 9 ölçütü bu makinede dışarıda (yayındaki sürüm de aşıyor, yeni sürüm %3–6 yavaş). 26 Aralık'ta bu durum bildirilerek kullanıcı onayıyla gönderildi; GitHub testleri yeşil (hız dahil 109/109 ölçüt, 62 ekran testi) |
 | 18 maddelik liste, Paket 2: rakibe özel talimat, duran top düzeni, rakip analizi, hızlı maç, hava ve VAR (şema v23) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; hafta süresinin 6 ölçütü bu makinede dışarıda (Paket 1'de 9'u dışarıdaydı, GitHub'da hepsi geçmişti). Yayımlandı (26 Aralık 2026); GitHub testinde birim testleri ve 107/109 denge ölçütü geçti, ilk maç haftasının iki hız ölçütü sınırı aştı, bu yüzden derleme ve ekran adımları orada koşmadı (düzeltmesi Paket 3'te) |
 | 18 maddelik liste, Paket 3: personel nitelikleri ve sözleşmesi, sportif direktör, süzgeçli gözlem, borç yapılandırma, mali ceza (şema v24) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; hafta süresinin 10 ölçütü bu makinede dışarıda (aynı gün yeniden ölçülen yayındaki Paket 2'de 9'u; yan yana ölçümde yeni kod daha yavaş değil). 26 Aralık'ta bu durum bildirilerek kullanıcı onayıyla gönderildi; GitHub testleri yeşil (hız dahil bütün denge ölçütleri ve ekran testleri) |
-| 18 maddelik liste, Paket 4: Avrupa'da üçüncü ön eleme turu, milli takım hocalığı (şema v25) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; hafta süresinin 7 ölçütü bu makinede dışarıda (yayındaki Paket 3'te 10'uydu, GitHub'da hepsi geçmişti; yan yana ölçümde yeni kod aynı hızda). 27 Aralık 2026'da kullanıcı onayıyla gönderildi |
+| 18 maddelik liste, Paket 4: Avrupa'da üçüncü ön eleme turu, milli takım hocalığı (şema v25) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; hafta süresinin 7 ölçütü bu makinede dışarıda (yayındaki Paket 3'te 10'uydu, GitHub'da hepsi geçmişti; yan yana ölçümde yeni kod aynı hızda). 27 Aralık 2026'da kullanıcı onayıyla gönderildi; GitHub testleri yeşil (birim 3.665, denge 109/109, ekran 70/70) |
+| 18 maddelik liste, Paket 5: Suudi Arabistan, Brezilya ve ABD ligleri (şema v26) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; hafta süresinin 11 ölçütü bu makinede dışarıda (yedisi eski dünya: Paket 4'te GitHub'da hepsi geçti; dördü yeni ligler). 27 Aralık 2026'da kullanıcı onayıyla gönderildi |
 
 ### Verilen kararlar (Faz 0 sonrası)
 
@@ -2667,6 +2668,52 @@ Süren kariyerde de çalışır: hız, iki diziliş, antrenman, geri çağırma.
   aynı makinede başka bir ölçüm de sürüyordu. Gerçekçilik, ekonomi ve kayıt boyutu aralıkta.
 - Eşli hız (yayındaki `d61cd26` ile sırayla 6'şar koşu): ortalama hafta hızlı modda +%3,2 (±2,9), tam modda −%2,6 (±5,1); en yavaş hafta −%4,4 (±8,3) ve −%4,3 (±10,6).
 - Test sınırı yükseltilmedi, test silinmedi.
+
+### Paket 5: Suudi Arabistan, Brezilya ve ABD ligleri (kullanıcı isteği, 26–27 Aralık 2026) — şema v26
+
+| Görev | Durum |
+| --- | --- |
+| 5-A: yer açma (ayrı veri parçası, kayıt sıkıştırma) | ✅ |
+| 5-B: Avrupa dışı lig düzeneği | ✅ |
+| 5-C: Suudi Arabistan (18 kulüp) | ✅ |
+| 5-D: Brezilya (20 kulüp) ve ABD (30 kulüp, iki konferans, play-off) | ✅ |
+| 5-E: inceleme, kapanış kapısı, yayın onayı | ✅ |
+
+**Sonuç notları.** Üç lig yeni kariyer ekranında tek tek açılır; varsayılan kapalıdır ve süren kariyere girmez. Kapalıyken dünya Paket 4 ile birebir aynıdır: varsayılan
+dünya 420 gün, havuzlu dünya 200 gün ilerletildi, yeni `world.outer` alanı çıkarılınca durum özeti aynı çıktı.
+- **Veri** (`datapack/outerLeagues.ts`, `datapack/outer.ts withOuter`): 68 kulüp, 1.935 oyuncu, Aralık 2026 kadroları. Ana paketten ayrı bir derleme parçasıdır (`dis-ligler`, 276 KB): motor dosyası
+  çevrimdışı sınırını aşmasın diye ayrıldı, oyunla birlikte okunur ve çevrimdışı çalışır. Gerçek adlar, değer (1.739), sözleşme (1.425) ve kiralık (151) bilgisi iki gömülü dosyadadır. Doğum tarihi hiçbir kaynakta bulunamayan 73 oyuncu (çoğu altyapıdan)
+  alınmadı. Bir ABD kulübünün teknik direktör koltuğu kaynağa göre boştur, oyundaki hocası üretilmiştir.
+- **Kurallar** kaynaktan (26 Aralık 2026): yabancı sınırı Suudi 10, Brezilya 9, ABD yok; sarı kart cezası Brezilya 3, ABD 5; eşitlik bozma zinciri 4 (galibiyet, averaj, atılan gol, ikili maç) Brezilya ve ABD,
+  Suudi'de önce ikili maç. ABD: 15'erli iki konferans, 34 maç, konferansın ilk sekizi play-off'a (`CUP.playoff`), şampiyon oradan çıkar. Ligin gerçekten farkı kural sayfasında yazar.
+- Bu ülkeler kıta kupalarına, ülke sıralamasına ve milli eleme grubuna girmez (`PackNation.outside`). İş teklifi, transfer, mali kural ve yönetim hedefi öbür liglerle aynı çalışır.
+- **Kayıt**: özellik, mevki ve gizli özellik listeleri kısa metin olarak yazılır (`save.ts packBytes`, `packSmall`; kayıpsız, küçük harfsiz alfabe). En büyük dünya 11 sezon sonunda 21,13 MB'tan 18,90 MB'a indi
+  (sınır 20,97 MB, değişmedi); varsayılan dünyanın kaydı da küçüldü.
+- **Hız** (Paket 4 ile yan yana, altı eşli koşu): varsayılan dünya hızlı modda −%2,5 (±6,2), tam modda −%0,7 (±4,8), yani fark yok. Üç lig birden açılınca hafta ortalama hızlı modda %26 (±4), tam modda %12 (±2) uzar; yeni oyun ekranı açılan her ligin haftaları yavaşlattığını ve kaydı büyüttüğünü yazar.
+- **Denge** (`tests/balance/disLig.test.ts`, 380 kulüplü en büyük dünya, 10 sezon, var olan sınırlarla): güç kayması −%1,0; maaş/gelir Brezilya %45,4, ABD %49,6, Suudi %40,2; iflas yok; kadrolar 21–31.
+- Basitleştirildi: üç lig de ağustos–mayıs oynanır (Brezilya ve ABD gerçekte takvim yılı); alt lig olmadığından küme düşme yok; Asya, Güney ve Kuzey Amerika kupaları yok; ABD play-off'u konferans başına
+  8 kulüp ve tek maçtır; Kanada kulüpleri ABD kupasında oynar; yönetim hedefi 30 kulüplük genel sıraya göredir; Brezilya'nın maç başına 9 yabancı kuralı kadroya uygulanır; Suudi'nin "10 kayıtlı, 8 maç
+  kadrosu" ayrımı ve ABD'nin uluslararası kontenjanları yoktur; değişiklik hakkı, yedek sayısı ve kırmızı kart cezası bu ligler için doğrulanamadı, oyunun genel değeri kullanılır.
+
+**İnceleme notları** (beş alanlı bağımsız inceleme; hepsi doğrulanıp düzeltildi ve teste bağlandı):
+- Oyunun veri sürümü değişince süren ABD kariyerinde şampiyonluk play-off'u sonraki sezon kayboluyordu (`packRules` `title` alanını saklamıyordu); artık ligin bütün kural alanları saklanır.
+- Sezon sonu ekranı play-off şampiyonunu göstermiyor, tablo birincisini şampiyon gibi vurguluyordu; oyuncu sayfası bu maçlara "yükselme play-off'u" diyordu.
+- Ana ekran konferans sırasını, kariyer ekranı genel sırayı yazıyordu; ikisi de adıyla yazılır, hedef "genel tabloda" diye belirtilir.
+- "1 Temmuz 2026" başlangıcında yazın bu liglere giden 54 oyuncunun çoğu hem eski hem yeni kulübündeydi; kişi bir kez başlar (`PackSquadPlayer.twin`): 1 Temmuz'da o günkü, güncel kadroda bugünkü kulübünde.
+- Milli takım ekranı bu liglerin menajerine adsız kadro açıyordu; grubun ilk ülkesi açılır.
+- Veri: beş ABD kulübünde hoca yerine kulüp yöneticisinin adı, birinde "boş" sözcüğü okunmuştu (68 hocanın hepsi kaynak sayfasıyla karşılaştırıldı); iki oyuncu iki kulüpte birden vardı; Grenadalı bir oyuncunun uyruğu yanlıştı.
+- İkinci inceleme (düzeltmeler, üç alan): yeni liglerdeki 10 kiralık oyuncunun Avrupa'daki sahibi başka yazımla geçtiği için eşleşmemişti, oyuncu dönem bitince oyundan siliniyordu; biri yanlış kulübe
+  bağlanmıştı. Sahipler artık yalnız birebir adla eşleşir; Avrupa'da oynayıp sahibi yeni liglerde olan 11 oyuncu da bağlandı. Aynı taramada ana paketteki dört kiralığın sahibi (oyunda olan dört kulüp) yazıldı:
+  **varsayılan dünyada değişen tek şey budur**, bu dört oyuncu dönem bitince sahibine döner. Avrupa'dan bu liglere giden 41 oyuncunun ölçülmüş özellikleri yeni kaydına taşındı.
+- Play-off'un kural sayfası kura çekilene kadar "0 kulüplü eleme" diyordu (eski liglerde de); kulüp sayısı artık baştan yazar.
+
+**Kapanış kapısı** (27 Aralık 2026, yerel): tip denetimi, lint ve derleme temiz; birim testleri 3.701 geçti, 12 bilinçli atlama; ekran testleri 74/74; denge 116/127.
+  İlk tam koşuda bir birim testi kırılmıştı (aşağıda); ikinci incelemenin düzeltmelerinden sonra hepsi yeniden koşuldu.
+- Dengede sınır dışında kalan 11 ölçütün hepsi bu makinedeki hafta süresidir (yedisi Paket 4'te de ölçülen dünya, dördü yeni ligler). Sınırlar değişmedi.
+- En dar pay yeni liglerin sezon devri haftasında: dengi olan havuzlu dünyanın iki koşuda da 1,27–1,29 katı. Havuzlu dünya GitHub'da Paket 3'te 862, Paket 4'te 645 ms ölçüldü; beklenen 830–1.100 ms,
+  oradaki sınır 1.200 ms. Profilde tek bir yavaş adım yok, yük eklenen kulüplerle orantılı.
+- Kırılan birim testi `player/worth.test.ts`: "düzey adımından geçen küçük liglerin payı artar" ölçüsü, güçleri baştan bu ölçekte yazılan üç yeni ligi de sayıyordu. Eski 27 lig için sınır (%90) aynı kaldı,
+  üç yeni lig için payın iki tabloda birebir aynı olması ayrıca denetlenir.
 
 ## 7. Riskler ve açık sorular
 

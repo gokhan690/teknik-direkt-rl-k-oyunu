@@ -19,6 +19,8 @@ import { Segment } from '../ui/Tabs';
 /** Bir ülkenin oyundaki yeri: kapalı, yalnız kıta kupası rakibi (hafif model), hızlı sonuç, tam motor. */
 type LeagueMode = 'off' | 'cups' | 'quick' | 'full';
 const MODES = ['off', 'cups', 'quick', 'full'] as const;
+/** Avrupa dışı ligin seçenekleri: kıta kupası rakibi olamaz. */
+const OUTSIDE_MODES = ['off', 'quick', 'full'] as const;
 
 /** Yerel katman ret uyarısı: bilinen neden kodu için özel metin, değilse genel metin (+ kod). Oyuncu alanı özet kimliğidir, ad değil. */
 const LAYER_REASONS = new Set(['sure', 'kip-uyusmuyor']);
@@ -57,6 +59,22 @@ interface WorldOutcome {
 }
 
 /** Yeni oyun: önce menajer adı ve dünya tohumu, sonra o tohumdan çıkan kulüplerden biri seçilir. */
+
+/** Seçilen dünya: kulübün ülkesi tam motorla oynanır; öbürleri seçilen kiptedir (seçilmediyse Avrupa hızlı sonuçla açık, Avrupa dışı kapalı). */
+function worldOf(clubs: readonly ClubChoice[], clubId: number | null, nation: number, modes: Record<number, LeagueMode>) {
+  const all = [...new Set(clubs.map((c) => c.nation))];
+  const outside = new Set(clubs.filter((c) => c.outside).map((c) => c.nation));
+  const own = clubs.find((c) => c.id === clubId)?.nation ?? nation;
+  const modeOf = (n: number): LeagueMode => (n === own ? 'full' : (modes[n] ?? (outside.has(n) ? 'off' : 'quick')));
+  return {
+    own, outside, modeOf,
+    loaded: all.filter((n) => modeOf(n) === 'quick' || modeOf(n) === 'full'),
+    active: all.filter((n) => modeOf(n) === 'full'),
+    background: all.filter((n) => modeOf(n) === 'cups'),
+    /** Kıta kupası rakibi olabilecek öbür ülkeler. */
+    rivals: all.filter((n) => n !== own && !outside.has(n)),
+  };
+}
 
 export function NewGame() {
   const { t } = useTranslation();
@@ -123,14 +141,10 @@ export function NewGame() {
   useEffect(() => {
     if (clubs === null) return;
     let stale = false;
-    const all = [...new Set(clubs.map((c) => c.nation))];
-    const own = clubs.find((c) => c.id === clubId)?.nation ?? nation;
-    const modeOf = (n: number): LeagueMode => (n === own ? 'full' : (modes[n] ?? 'quick'));
-    const loaded = all.filter((n) => modeOf(n) === 'quick' || modeOf(n) === 'full');
-    const background = all.filter((n) => modeOf(n) === 'cups');
+    const { own, loaded, background, rivals } = worldOf(clubs, clubId, nation, modes);
     void (async () => {
       const current = await cmd('previewWorld', { pack, nations: loaded, background, light: pool }, { quiet: true });
-      const solo = await cmd('previewWorld', { pack, nations: [own], background: all.filter((n) => n !== own), light: true }, { quiet: true });
+      const solo = await cmd('previewWorld', { pack, nations: [own], background: rivals, light: true }, { quiet: true });
       const off = await cmd('previewWorld', { pack, nations: [own], background: [], light: false }, { quiet: true });
       if (!stale && current && solo && off) setOutcome({ current, solo, off });
     })();
@@ -149,15 +163,12 @@ export function NewGame() {
     }
     let stale = false;
     setCensus('loading');
-    const own = clubs.find((c) => c.id === clubId)!.nation;
-    const all = [...new Set(clubs.map((c) => c.nation))];
-    const modeOf = (n: number): LeagueMode => (n === own ? 'full' : (modes[n] ?? 'quick'));
+    // Kulüp seçiliyken ülke sekmesi (`nation`) dünyayı değiştirmez.
+    const { loaded, active, background } = worldOf(clubs, clubId, 0, modes);
     const args = {
       // Ad da gider: kurulan dünya saklanır, "Başla" onu yeniden kurmadan açar.
       seed, managerName: name, clubId, pack, light: pool, realCalendar,
-      nations: all.filter((n) => modeOf(n) === 'quick' || modeOf(n) === 'full'),
-      active: all.filter((n) => modeOf(n) === 'full'),
-      background: all.filter((n) => modeOf(n) === 'cups'),
+      nations: loaded, active, background,
       start: layers.guncel ? start : undefined,
     };
     const timer = setTimeout(() => {
@@ -174,12 +185,7 @@ export function NewGame() {
 
   const onStart = async () => {
     if (clubId === null || clubs === null) return;
-    const own = clubs.find((c) => c.id === clubId)!.nation;
-    const all = [...new Set(clubs.map((c) => c.nation))];
-    const modeOf = (n: number): LeagueMode => (n === own ? 'full' : (modes[n] ?? 'quick'));
-    const loaded = all.filter((n) => modeOf(n) === 'quick' || modeOf(n) === 'full');
-    const active = all.filter((n) => modeOf(n) === 'full');
-    const background = all.filter((n) => modeOf(n) === 'cups');
+    const { loaded, active, background } = worldOf(clubs, clubId, nation, modes);
     starting.current = true;
     const ok = await newGame(seed, name, clubId, loaded, active, pack, background, pool, realCalendar, layers.guncel ? start : undefined);
     starting.current = false;
@@ -198,9 +204,10 @@ export function NewGame() {
     const nations = [...new Map(clubs.map((c) => [c.nation, { id: c.nation, code: c.nationCode, name: c.nationName }])).values()];
     const inNation = clubs.filter((c) => c.nation === nation);
     const tiers = [...new Set(inNation.map((c) => c.tier))].sort((a, b) => a - b);
-    const own = clubs.find((c) => c.id === clubId)?.nation ?? nation;
-    const modeOf = (n: number): LeagueMode => (n === own ? 'full' : (modes[n] ?? 'quick'));
+    const { own, outside, modeOf } = worldOf(clubs, clubId, nation, modes);
     const count = (mode: LeagueMode) => nations.filter((n) => modeOf(n.id) === mode).length;
+    /** Kıta kupaları yalnız Avrupa ülkeleriyle kurulur. */
+    const europe = nations.filter((n) => !outside.has(n.id));
     /** Hazır seçeneğin tek satırlık sonucu: kulüp sayısı ve üç kupanın takım × maç biçimi. */
     const resultLine = (preview: WorldPreview | undefined) => {
       if (!preview) return '';
@@ -208,7 +215,7 @@ export function NewGame() {
       return t('newGame.worldResult', { clubs: preview.clubs, cups: preview.cups.map((c) => t('newGame.worldResultCup', { teams: c.teams, matches: c.matches })).join(' · ') });
     };
     const current = outcome?.current;
-    const europeOn = current ? current.cups.length > 0 : nations.length - count('off') >= EUROPE_MIN_NATIONS;
+    const europeOn = current ? current.cups.length > 0 : europe.filter((n) => modeOf(n.id) !== 'off').length >= EUROPE_MIN_NATIONS;
     return (
       <Screen
         title={t('newGame.pickClub')}
@@ -260,7 +267,7 @@ export function NewGame() {
                   aria-checked={n.id === nation}
                   onClick={() => setNation(n.id)}
                   data-testid="nation-choice"
-                  className={`min-h-11 truncate rounded-xl border px-2 text-[14px] ${n.id === nation ? 'border-accent bg-accent/10 font-semibold text-accent' : 'border-line bg-surface'}`}
+                  className={`min-h-11 rounded-xl border px-2 py-1 text-[14px] leading-tight ${n.id === nation ? 'border-accent bg-accent/10 font-semibold text-accent' : 'border-line bg-surface'}`}
                 >
                   {n.name}
                 </button>
@@ -299,27 +306,39 @@ export function NewGame() {
                   </CheckRow>
                   <p className="text-[13px] leading-snug text-muted">{t('newGame.realCalendarHint')}</p>
                 </div>
-                {nations.map((n) => (
-                  <div key={n.id} data-testid="world-nation">
-                    <p className="mb-1 text-[14px]">
-                      {n.name}
-                      {n.id === own && <span className="text-muted"> · {t('newGame.worldOwn')}</span>}
-                    </p>
-                    {n.id !== own && (
-                      <Segment
-                        label={n.name}
-                        value={modeOf(n.id)}
-                        onChange={(mode) => setModes((m) => ({ ...m, [n.id]: mode }))}
-                        options={MODES.map((value) => ({ value, label: t(`newGame.mode.${value}`) }))}
-                      />
-                    )}
-                  </div>
-                ))}
+                {[europe, nations.filter((n) => outside.has(n.id))].map((group, k) =>
+                  group.length === 0 ? null : (
+                    <div key={k} className="flex flex-col gap-3" data-testid={k === 0 ? 'world-europe-nations' : 'world-outside-nations'}>
+                      {k === 1 && (
+                        <div>
+                          <p className="text-sm font-semibold">{t('newGame.outsideTitle')}</p>
+                          <p className="text-[13px] leading-snug text-muted">{t('newGame.outsideHint')}</p>
+                        </div>
+                      )}
+                      {group.map((n) => (
+                        <div key={n.id} data-testid="world-nation">
+                          <p className="mb-1 text-[14px]">
+                            {n.name}
+                            {n.id === own && <span className="text-muted"> · {t('newGame.worldOwn')}</span>}
+                          </p>
+                          {n.id !== own && (
+                            <Segment
+                              label={n.name}
+                              value={modeOf(n.id)}
+                              onChange={(mode) => setModes((m) => ({ ...m, [n.id]: mode }))}
+                              options={(k === 1 ? OUTSIDE_MODES : MODES).map((value) => ({ value, label: t(`newGame.mode.${value}`) }))}
+                            />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ),
+                )}
                 <Button
                   block
                   className="min-h-12"
                   onClick={() => {
-                    setModes(Object.fromEntries(nations.map((n) => [n.id, 'cups' as LeagueMode])));
+                    setModes(Object.fromEntries(nations.map((n) => [n.id, (outside.has(n.id) ? 'off' : 'cups') as LeagueMode])));
                     setPool(true);
                   }}
                   data-testid="world-solo"

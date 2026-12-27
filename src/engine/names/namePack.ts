@@ -32,7 +32,7 @@ const LEN_STAMP = 40;
 const PLAYER_KEY = /^h[0-9a-f]{16}$/;
 const CLUB_KEY = /^k[0-9a-f]{16}$/;
 const LEAGUE_KEY = /^[A-Z0-9]{2,5}\|\d{1,2}$/;
-const CUP_KEY = /^[0-5]\|([A-Z0-9]{2,5}|-)$/;
+const CUP_KEY = /^[0-6]\|([A-Z0-9]{2,5}|-)$/;
 const CODE = /^[\p{L}\p{N}]{3}$/u;
 
 /**

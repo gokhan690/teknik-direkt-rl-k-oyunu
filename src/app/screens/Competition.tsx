@@ -431,7 +431,7 @@ function RulesSheet({ view, open, onClose }: { view: TableView; open: boolean; o
     ['tie', t(`competition.tie.${view.tie}`)],
     ['down', clubs(view.relegated)],
     ['up', clubs(view.promoted)],
-    ['playoff', view.relPlayoff > 0 ? t('competition.rules.relPlayoffValue') : view.playoffVsUpper ? t('competition.rules.playoffVsUpperValue') : clubs(view.playoff)],
+    ['playoff', view.relPlayoff > 0 ? t('competition.rules.relPlayoffValue') : view.playoffVsUpper ? t('competition.rules.playoffVsUpperValue') : view.conf ? t('competition.rules.titleValue', { count: view.conf.title, total: view.conf.title * 2 }) : clubs(view.playoff)],
     ['foreign', r.foreign > 0 ? t('competition.rules.foreignValue', { count: r.foreign }) : t('competition.rules.foreignNone')],
     ['subs', t('competition.rules.subsValue', { subs: r.subs, bench: r.bench })],
     ['list', r.regList ? t('competition.rules.listRegValue', { count: r.squadMax, max: r.regList.max, local: r.regList.local }) : t('competition.rules.listValue', { count: r.squadMax })],
@@ -475,10 +475,28 @@ function Table({ comp, onComp }: { comp: number | undefined; onComp: (id: number
   const stale = useStale('table', args);
   const [open, setOpen] = useState<{ row: TableRowView; pos: number } | null>(null);
   const [rules, setRules] = useState(false);
+  /** İki konferanslı ligde açık tablo (0, 1 konferans, 2 genel); seçilmediyse kulübün konferansı. */
+  const [group, setGroup] = useState<number | null>(null);
   if (!view) return <Loading />;
+  // İki konferanslı lig: önce kulübün (yoksa ilk) konferansı, istenirse öbürü ya da genel tablo.
+  const own = view.conf?.clubs.findIndex((list) => list.includes(view.userClub)) ?? -1;
+  const side = group ?? Math.max(0, own);
+  const conf = view.conf && side < 2 ? { clubs: view.conf.clubs[side]!, title: view.conf.title } : null;
+  const shown = conf ? conf.clubs.map((id) => view.rows.find((r) => r.club.id === id)!) : view.rows;
   return (
     <>
       <CompPicker comps={view.comps} value={view.comp.id} onChange={onComp} />
+      {view.conf && (
+        <div className="px-3 pt-2">
+          <Segment
+            label={t('competition.conf.label')}
+            value={String(side)}
+            onChange={(v) => setGroup(Number(v))}
+            options={['0', '1', '2'].map((value) => ({ value, label: t(`competition.conf.${value}`) }))}
+            testId="table-conf"
+          />
+        </div>
+      )}
       <p className="px-3 py-2 text-[12px] text-muted">{t('competition.progress', { played: view.played, rounds: view.rounds })}</p>
       <div className="flex h-8 items-center gap-2 border-y border-line bg-bg px-3 text-[11px] text-muted">
         <span className="w-6 shrink-0 text-center">#</span>
@@ -488,9 +506,9 @@ function Table({ comp, onComp }: { comp: number | undefined; onComp: (id: number
         <span className="w-8 shrink-0 text-center">{t('cols.points')}</span>
       </div>
       <ul className="divide-y divide-line" data-testid="league-table" aria-busy={stale}>
-        {view.rows.map((row, i) => {
+        {shown.map((row, i) => {
           const pos = i + 1;
-          const zone = pos <= view.promoted ? 'border-l-good' : pos <= view.promoted + view.playoff ? 'border-l-sky' : pos > view.rows.length - view.relegated ? 'border-l-danger' : pos > view.rows.length - view.relegated - view.relPlayoff ? 'border-l-warn' : 'border-l-transparent';
+          const zone = conf ? (pos <= conf.title ? 'border-l-sky' : 'border-l-transparent') : pos <= view.promoted ? 'border-l-good' : pos <= view.promoted + view.playoff ? 'border-l-sky' : pos > view.rows.length - view.relegated ? 'border-l-danger' : pos > view.rows.length - view.relegated - view.relPlayoff ? 'border-l-warn' : 'border-l-transparent';
           const own = row.club.id === view.userClub;
           return (
             <li key={row.club.id}>
@@ -532,6 +550,12 @@ function Table({ comp, onComp }: { comp: number | undefined; onComp: (id: number
           <span className="flex items-center gap-1.5">
             <span className="h-3 w-1 rounded bg-good" />
             {t('competition.zoneUp')}
+          </span>
+        )}
+        {conf && (
+          <span className="flex items-center gap-1.5" data-testid="zone-title">
+            <span className="h-3 w-1 rounded bg-sky" />
+            {t('competition.zoneTitle')}
           </span>
         )}
         {view.playoff > 0 && (

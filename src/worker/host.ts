@@ -6,7 +6,7 @@
 
 import {
   acceptCounter, acknowledgeSeasonEnd, censusPreview, answerPress, talkToPlayer, teamTalk, hireStaff, fireStaff, poachStaff, renewStaff, answerStaffBid, loadPreset, savePreset, takeJob, advance, autoPickUserLineup, chooseRotation, counterOffer, createGame, dateView, deserializeGame, EngineError,
-  finishUserMatch, extendByOption, makeOffer, DEFAULT_PACK, packStats, markInboxRead, previewClubs, previewWorld, proposeContract, medicalDecision, releaseOwnPlayer, renewContract,
+  finishUserMatch, extendByOption, makeOffer, DEFAULT_PACK, OUTER_NATIONS, withOuter, packStats, markInboxRead, previewClubs, previewWorld, proposeContract, medicalDecision, releaseOwnPlayer, renewContract,
   cancelScouting, chooseSponsor, demoteUserToReserve, promoteUserReserve, releaseUserReserve, promoteUserYouth, releaseUserYouth, repayLoan, restructureDebt, setPlayerFocus, setPlayerHabit, setPlayerRetrain, setTraining, startScouting, respondOffer, reviseOffer, runQuery, saveTexts, setForLoan, setKeep, setListed, setTicketPrice, shiftBudget, startUserProject, takeLoan, setEuroList, setLeagueList, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
   userMatchTactic, userSubstitute, withdrawOffer, parseLocalLayer, START_YEAR, NameBook, NamePackError, validateNamePack, namePackForStorage, DEFAULT_PACK_ID,
   acceptNational, assistantNational, refuseNational, resignNational, swapNational,
@@ -307,7 +307,7 @@ export class EngineHost {
     this.namePack = valid.pack;
     this.nameBuiltIn = builtIn;
     this.nameCounts = valid.counts;
-    this.nameBook = new NameBook(valid.pack, DEFAULT_PACK);
+    this.nameBook = new NameBook(valid.pack, withOuter(OUTER_NATIONS));
   }
 
   private clearNamePack(): void {

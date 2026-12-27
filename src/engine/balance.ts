@@ -3336,6 +3336,8 @@ export const BALANCE = {
         POR: [0.5], UKR: [0.4], GRE: [0.4], CYP: [0.4], BUL: [0.4], NED: [0.38], SRB: [0.3], DEN: [0.3], BEL: [0.28], SVK: [0.27],
         AUT: [0.26], CRO: [0.26], CZE: [0.26], NOR: [0.26], ROU: [0.26], SUI: [0.26], ARM: [0.26], LVA: [0.26], FIN: [0.25], BIH: [0.25],
         SCO: [0.24], SWE: [0.24], AZE: [0.24], ISR: [0.24], HUN: [0.24], POL: [0.22], SVN: [0.2],
+        // Avrupa dışı ligler: lig değiştiren oyuncuların gerçek değerindeki değişimden (26 Aralık 2026).
+        KSA: [0.55], BRA: [0.65], USA: [0.7],
       },
       light: 0.25,
       settle: 0.6,
@@ -3347,6 +3349,7 @@ export const BALANCE = {
           UKR: [0.78], POR: [0.7], NED: [0.63], AUT: [0.62], BEL: [0.57], GRE: [0.55], NOR: [0.55], CZE: [0.54], DEN: [0.54], SUI: [0.51], SWE: [0.5],
           CYP: [0.48], SRB: [0.47], CRO: [0.46], BUL: [0.44], ROU: [0.43], AZE: [0.42], LVA: [0.41], ISR: [0.4], SCO: [0.4], SVK: [0.39], POL: [0.37],
           ARM: [0.36], BIH: [0.36], HUN: [0.36], SVN: [0.35], FIN: [0.24],
+          KSA: [0.55], BRA: [0.65], USA: [0.7],
         },
         light: 0.44,
       },
@@ -3575,6 +3578,8 @@ export const BALANCE = {
       TUR2: 2, ENG2: 2.6, ESP2: 3.9, ITA2: 3.6, GER2: 2.8, FRA2: 3.6,
       AUTh: -4.3, AZEh: -1.9, BELh: -3.4, CROh: -2.7, CYPh: -0.9, CZEh: -3.9, DENh: -2.4, FINh: -0.1, GREh: -1.9, HUNh: -2.2, NEDh: -2.7,
       NORh: -3.3, POLh: -2.2, PORh: -3, ROUh: -2.3, SCOh: -2.3, SUIh: -3.1, SWEh: -3.1, UKRh: -3.9,
+      // Avrupa dışı liglerin güçleri pakete doğrudan bu ölçekte yazılmıştır.
+      KSA1: 0, BRA1: 0, USA1: 0,
     },
     other: -3.3,
     base: 63.4,
@@ -3584,6 +3589,7 @@ export const BALANCE = {
       TUR2: 0.4, ENG2: 1.8, ESP2: 3, ITA2: 2.5, GER2: 2, FRA2: 2,
       AUTh: -1.7, AZEh: -0.1, BELh: -1, CROh: -0.8, CYPh: 0.1, CZEh: -1.2, DENh: -0.5, FINh: 0.1, GREh: 0.3, HUNh: -0.5, NEDh: -0.1,
       NORh: -1.3, POLh: -0.4, PORh: 0.2, ROUh: -0.9, SCOh: 0.1, SUIh: -1.6, SWEh: -1.5, UKRh: -1.5,
+      KSA1: 0.9, BRA1: 0.9, USA1: 0.5,
     },
     ages: [19, 21, 24, 27, 30, 33],
     age: [0, 0.6, 1.5, 2.2, 2.7, 4.4, 6.4],

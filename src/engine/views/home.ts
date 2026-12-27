@@ -96,7 +96,10 @@ export function inboxView(state: GameState, limit = 200): InboxItemView[] {
 export interface HomeView {
   club: ClubRef;
   comp: string;
+  /** Ligin genel tablosundaki sıra (yönetimin hedefi buna göredir). */
   pos: number;
+  /** İki konferanslı ligde kulübün konferansı (0 ya da 1) ve oradaki sırası; tek tabloda null. */
+  conf: { side: number; pos: number } | null;
   /** Kullanıcının çevresindeki puan durumu satırları ve ilk satırın sırası. */
   table: TableRowView[];
   tableFrom: number;
@@ -134,9 +137,13 @@ export interface HomeView {
 export function homeView(state: GameState): HomeView {
   const club = state.clubs[state.user.clubId]!;
   const comp = state.comps[club.comp]!;
-  const index = comp.table.findIndex((r) => r.club === club.id);
-  const from = Math.max(0, Math.min(comp.table.length - 5, index - 2));
-  const table = comp.table.slice(from, from + 5).map((r) => ({
+  // İki konferanslı ligde kulübün kendi konferansı gösterilir (play-off sırası odur).
+  const own = comp.conf?.find((list) => list.includes(club.id));
+  const rows = own ? comp.table.filter((r) => own.includes(r.club)) : comp.table;
+  const index = rows.findIndex((r) => r.club === club.id);
+  const overall = comp.table.findIndex((r) => r.club === club.id);
+  const from = Math.max(0, Math.min(rows.length - 5, index - 2));
+  const table = rows.slice(from, from + 5).map((r) => ({
     club: clubRef(state.clubs[r.club]!), p: r.p, w: r.w, d: r.d, l: r.l, gf: r.gf, ga: r.ga, pts: r.pts, ded: state.clubs[r.club]!.fin.points, form: [...r.form],
     inHand: matchesInHand(state, r.club, comp.id),
   }));
@@ -169,7 +176,8 @@ export function homeView(state: GameState): HomeView {
   return {
     club: clubRef(club),
     comp: comp.name,
-    pos: index + 1,
+    pos: overall + 1,
+    conf: own ? { side: comp.conf!.indexOf(own), pos: index + 1 } : null,
     table,
     tableFrom: from + 1,
     next: next ? fixtureView(state, next) : null,

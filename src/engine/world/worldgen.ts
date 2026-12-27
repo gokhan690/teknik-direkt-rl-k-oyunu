@@ -361,8 +361,9 @@ function generateSquad(
   const chance = pack.nations.length > 1 ? clamp((club.rep - W.foreignRepFrom) * W.foreignPerRep, 0, W.foreignMax) : 0;
   const cap = nation.foreignLimit > 0 ? nation.foreignLimit - 2 : W.squadSize;
   // Yabancı uyruk ligi olan ülkelerden üretilir; ligsiz ülkeler yalnızca paketteki adlı oyuncularla gelir.
+  // Avrupa dışı ligin kulübü bütün ligli ülkelerden, öbürleri yalnız Avrupa'nın ligli ülkelerinden alır (yeni lig açılınca değişmezler).
   let playable = 0;
-  for (const n of pack.nations) if (n.leagues.length > 0) playable++;
+  for (const n of pack.nations) if (n.leagues.length > 0 && !n.outside) playable++;
   let foreigners = 0;
   const pay = payFactor(annualIncome(club.rep, nation.wealth));
   // Başlangıçtan sonra gelen adlı oyuncular kadro planına kendi yerleriyle girer ama üretilmez: 1 Temmuz'da o yuvada
@@ -450,7 +451,7 @@ function generateSquad(
     const growth = age <= 23 ? (24 - age) * rng.range(1.5, 6) + rng.range(0, 8) : age <= 26 ? rng.range(0, 5) : 0;
     let origin = nationId;
     const foreignRoll = foreignRng.float();
-    const foreignPick = playable > 1 ? (nationId + foreignRng.int(1, playable - 1)) % playable : nationId;
+    const foreignPick = playable > 1 ? (nation.outside ? foreignRng.int(0, playable - 1) : (nationId + foreignRng.int(1, playable - 1)) % playable) : nationId;
     if (entry) {
       // Adlı oyuncu: kimliği ve bütün tahminî alanları kendi kalıcı akışından gelir; kariyer tohumu karışmaz.
       const natIndex = entry.nat === undefined ? nationId : pack.nations.findIndex((n) => n.code === entry.nat);
@@ -767,6 +768,7 @@ function generateNation(
       table: [],
       rounds: (league.clubs - 1) * 2,
       weekday: league.weekday,
+      ...(league.title ? { conf: [0, 1].map((k) => clubIds.filter((_, i) => league.teams![i]!.conf === k)) } : {}),
       u19: { table: [], round: 0 },
     });
   });
@@ -848,6 +850,15 @@ export function worldRoster(pack: DataPack, startDay: Day, calibration?: LocalCa
   }
   const size = BALANCE.world.squadSize;
   const key = (e: PackSquadPlayer) => keys.get(e) ?? '';
+  // Hem ana pakette hem Avrupa dışı ligde kaydı olan kişi bir kez başlar (`PackSquadPlayer.twin`): güncel kadroyla bugünkü kulübünde, 1 Temmuz
+  // kadrosuyla o gün oynadığı eski kulübünde.
+  if (base.nations.some((n) => n.outside)) {
+    const twins = new Set([...keys.keys()].map((e) => e.twin));
+    const placed = new Set([...[...roster.squads.values()].flat(), ...roster.free.map((f) => f.entry)].map(key));
+    const stays = (e: PackSquadPlayer) => (calibration?.squad ? !twins.has(key(e)) : e.twin === undefined || !placed.has(e.twin));
+    for (const [club, list] of roster.squads) roster.squads.set(club, list.filter(stays));
+    roster.free = roster.free.filter((f) => stays(f.entry));
+  }
   const year = toYmd(startDay).year;
   const info = startClubInfo(base);
   const reserveOn = (BALANCE.world.startReserve as number) === 1;

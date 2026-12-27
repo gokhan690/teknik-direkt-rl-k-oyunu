@@ -95,7 +95,9 @@
       "kip-uyusmuyor": "Local layer invalid ({{kip}}): the layer was built for a different start mode. Regenerate the layer with the data tool.",
       "other": "Local layer invalid ({{kip}}): validation rejected it ({{code}}){{who}}. Regenerate the layer with the data tool.",
       "player": " (player {{player}})"
-    }
+    },
+    "outsideTitle": "Leagues outside Europe",
+    "outsideHint": "These leagues start switched off; turn on the ones you want. Picking one of their clubs turns its league on. They do not enter the European cups, have no relegation and start in August. Every league you turn on makes weeks a little slower and the save larger."
   },
   "saves": {
     "title": "Saves",
@@ -215,6 +217,7 @@
     "lowCondition": "Tired players in the XI: {{count}}",
     "overWageBudget": "Wages exceed the budget",
     "tableTitle": "{{comp}} · Pos. {{pos}}",
+    "tableTitleConf": "{{conf}} pos. {{confPos}} · Overall {{pos}}",
     "fullTable": "All",
     "finance": "Finances",
     "balance": "Balance",
@@ -1517,7 +1520,8 @@
       "0": "Teams level on points are separated by goal difference, then goals scored, then wins.",
       "1": "Teams level on points are separated head-to-head first: points in the matches between them, then goal difference in those matches; after that overall goal difference and goals scored.",
       "2": "Teams level on points are separated by goal difference, then goals scored, then points in the matches between them.",
-      "3": "Teams level on points are separated by goal difference, then points and goal difference in the matches between them, then goals scored."
+      "3": "Teams level on points are separated by goal difference, then points and goal difference in the matches between them, then goals scored.",
+      "4": "Teams level on points are separated by wins, then goal difference, then goals scored, then points in the matches between them."
     },
     "rules": {
       "open": "League rules",
@@ -1559,12 +1563,27 @@
         "foreign14": "In reality at most 14 players counted as foreign can be on the first-team list, and at least 4 of them must be born on or after 1 January 2003 (10+4). In reality dual nationals eligible for the national team do not count as foreign. The game looks only at a player's first nationality, so dual nationals may count as foreign too; that is why the limit is 16, with no age condition.",
         "bansSeries": "In reality yellow-card bans are counted up to set matchweeks; the game uses one limit all season.",
         "relPlayoffPath": "In reality the lower league's 3rd to 5th placed clubs play each other first and the winner goes to the relegation play-off; in the game the lower league's third-placed club goes straight in. In reality the first leg is at the lower-league club; in the game it is at the upper-league club.",
-        "homegrownApplied": "In reality a player is home-grown after at least 3 years at that country's clubs up to the age of 21, whatever his nationality. In the game a player counts as trained in his own country for the years before the career starts."
-      }
+        "homegrownApplied": "In reality a player is home-grown after at least 3 years at that country's clubs up to the age of 21, whatever his nationality. In the game a player counts as trained in his own country for the years before the career starts.",
+        "noDown": "In reality clubs go down from this league; the game has no lower league here, so nobody goes down.",
+        "matchForeign": "In reality the limit of 9 foreign players is for the matchday squad and the club squad has no limit; the game applies it to the squad.",
+        "foreignU21": "In reality only eight of the 10 foreign players can be in a league matchday squad; in the game all of them can.",
+        "slots": "In reality the league shares 241 international slots and clubs trade them; the game has no foreign limit here.",
+        "titleShort": "In reality 9 clubs per conference qualify, the last two play a single-match preliminary and the first round is a best-of-three; in the game 8 clubs qualify and every round is a single match.",
+        "calendar": "In reality the 2026 season was played within one calendar year; in the game the league runs from August to May.",
+        "noCont": "In reality clubs from this league enter the cups of their own continent; those cups are not in the game."
+      },
+      "titleValue": "The top {{count}} clubs of each conference enter the championship play-offs: {{total}} clubs, single-match rounds, the club that finished higher in the league at home. The play-off winner is the champion."
     },
     "inHandNote": "* Has a postponed match (match in hand).",
     "inHand": "{{count}} postponed match(es) in hand.",
-    "deducted": "Financial penalty: {{count}} points deducted"
+    "deducted": "Financial penalty: {{count}} points deducted",
+    "conf": {
+      "label": "Table",
+      "0": "East",
+      "1": "West",
+      "2": "Overall"
+    },
+    "zoneTitle": "Championship play-offs"
   },
   "form": {
     "0": "Defeat",
@@ -2050,6 +2069,7 @@
     "pick": "Season",
     "userLine": "{{club}} · {{comp}} · Pos. {{pos}}",
     "promoted": "Promoted:",
+    "playoffChampion": "Champions (play-off)",
     "relegated": "Relegated:",
     "awards": "Awards",
     "award": {
@@ -3037,6 +3057,14 @@
     "penaltyRisk3": {
       "title": "Points deduction looming",
       "body": "At this rate wages will break the limit again by the end of the season ({{ratio}}%, limit {{limit}}%): a transfer ban follows and you start the new season with points deducted. Cutting weekly wages by about {{amount}} avoids it; you can sell players in this window."
+    },
+    "titleWon": {
+      "title": "You are the {{comp}} champions!",
+      "body": "You beat {{opp}} in the final and won the {{comp}} title."
+    },
+    "titleLost": {
+      "title": "Championship final lost",
+      "body": "You lost the final to {{opp}}; the {{comp}} title went to your opponent."
     }
   },
   "error": {
@@ -3496,7 +3524,8 @@
       "2": "Continental Stars Cup",
       "3": "Continental Cup",
       "4": "Continental Conference Cup",
-      "5": "{{nation}} promotion play-off"
+      "5": "{{nation}} promotion play-off",
+      "6": "{{nation}} championship play-offs"
     },
     "short": {
       "0": "Cup",
@@ -3504,7 +3533,8 @@
       "2": "Stars Cup",
       "3": "Cont. Cup",
       "4": "Conf. Cup",
-      "5": "Play-off"
+      "5": "Play-off",
+      "6": "Play-offs"
     },
     "stage": {
       "group": "Group stage",
@@ -3566,9 +3596,11 @@
     "board": "Board",
     "target": "Season target",
     "targetLine": "Position {{pos}} or better",
+    "targetLineOverall": "At least {{pos}} in the overall table",
     "noTarget": "To be set in the new season",
     "position": "League position",
     "positionLine": "Pos. {{pos}} · played {{played}}",
+    "positionLineOverall": "{{pos}} in the overall table · {{played}} played",
     "confidence": "Board confidence",
     "mood": {
       "0": "Job at risk",
@@ -4278,7 +4310,8 @@
     "medicalCollapsed": "{{player}}'s move to {{club}} collapsed after the medical.",
     "penaltyBan": "{{club}} have been handed a transfer ban this summer for breaking the financial rule.",
     "penaltyPoints": "{{club}} have repeatedly broken the financial rule: a transfer ban and a {{points}}-point deduction.",
-    "penaltyCrisis": "{{club}} have been handed a transfer ban this summer because they are in financial crisis."
+    "penaltyCrisis": "{{club}} have been handed a transfer ban this summer because they are in financial crisis.",
+    "titleStart": "The {{comp}} championship play-offs are set: {{count}} clubs will play for the title."
   },
   "dynamics": {
     "atmosphere": "Atmosphere",

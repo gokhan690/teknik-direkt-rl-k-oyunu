@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { createGame, parseLocalLayer, previewClubs, START_YEAR, validateNamePack, type GameState } from '../../src/engine';
+import { createGame, OUTER_NATIONS, parseLocalLayer, previewClubs, START_YEAR, validateNamePack, withOuter, type GameState } from '../../src/engine';
 import { BALANCE } from '../../src/engine/balance';
 import { ageOn, fromYmd } from '../../src/engine/core/gameDate';
 import { DEFAULT_PACK } from '../../src/engine/datapack/defaultPack';
@@ -32,9 +32,14 @@ import { playerDataView } from '../../src/engine/views/data';
 const katman = JSON.parse(readFileSync(join(__dirname, '../../src/worker/veri/guncel-kadro.json'), 'utf8')) as Record<string, unknown>;
 const cal = parseLocalLayer(katman, START_YEAR);
 const seed = 'gercek-deger';
-const nations = [...new Set(previewClubs(seed).map((c) => c.nation))].sort((a, b) => a - b);
+const nations = [...new Set(previewClubs(seed).filter((c) => !c.outside).map((c) => c.nation))].sort((a, b) => a - b);
 const kur = (calibration: unknown): GameState => createGame({ seed, managerName: 'Denetim', clubId: 1, nations, active: [0], light: true, calibration });
 const game = kur(katman);
+/** Avrupa dışı liglerin oyuncuları: ligi açılmayan dünyada yokturlar; açık dünyada ayrıca denetlenir (dosyanın sonu). */
+const DIS_PAKET = withOuter(OUTER_NATIONS);
+const anaAnahtar = new Set([...packKeys(DEFAULT_PACK).values()].map(playerKey));
+const disAnahtar = new Set([...packKeys(DIS_PAKET).values()].map(playerKey).filter((key) => !anaAnahtar.has(key)));
+const disKulup = new Set(OUTER_NATIONS.flatMap((n) => DIS_PAKET.nations[n]!.leagues[0]!.teams!.map((t) => clubKey(DIS_PAKET.nations[n]!.code, t.name))));
 /** Aynı dünya, düzey adımı (`guc`) ve kulüp güç ayarı olmadan: yalnız değer kuralı işler. */
 const orta = kur({ ...katman, guc: undefined, kulupAyari: undefined });
 /** Aynı dünya, piyasa değerleri, düzey adımı ve kulüp güç ayarı olmadan. */
@@ -85,6 +90,7 @@ describe('güncel piyasa değerleri (yeni kariyer)', () => {
     let eksik = 0;
     const sapan: string[] = [];
     for (const [key, w] of cal.worth!) {
+      if (disAnahtar.has(key)) continue;
       const p = simdi.get(key);
       if (!p) eksik++;
       // Oyunun para yuvarlaması (iki anlamlı basamak) dışında sapma yoktur.
@@ -271,7 +277,8 @@ describe('güncel piyasa değerleri (yeni kariyer)', () => {
     const hocalar = game.clubs.map((c) => ({ m: game.managers.find((m) => m.clubId === c.id && m.id === c.manager), anahtar: clubKey(DEFAULT_PACK.nations[c.nation]!.code, c.name), user: c.id === game.user.clubId }));
     const kurgusal = hocalar.map((x) => (x.m ? `${x.m.first} ${x.m.last}` : ''));
     expect(hocalar.length).toBe(312);
-    expect(Object.keys(paket.hocalar).length).toBe(312);
+    // 312 kulüp + Avrupa dışı liglerin 68 kulübü; birinin koltuğu kaynağa göre boştur (adı yazılmaz).
+    expect(Object.keys(paket.hocalar).length).toBe(379);
     const yanlis: string[] = [];
     defter.withDisplay(game, () => {
       for (const x of hocalar) {
@@ -342,10 +349,12 @@ describe('güncel piyasa değerleri (yeni kariyer)', () => {
   it('bilinen her kiralık kiralık başlar; sezon bitince sahibine döner, sahibi oyunda olmayan ayrılır, kiralayan kulüpte yalnız satın alınan kalır', () => {
     const kiralik = new Map([...simdi].filter(([, p]) => p.loan !== null).map(([key, p]) => [key, { id: p.id, loan: p.loan!, at: p.clubId }]));
     for (const [key, l] of cal.loans!) {
+      if (disAnahtar.has(key)) continue;
       const k = kiralik.get(key);
       expect(k, key).toBeDefined();
       expect(k!.loan.until, key).toBe(fromYmd(l.until, 6, 30));
-      if (l.owner !== null) {
+      if (l.owner !== null && disKulup.has(l.owner)) expect(k!.loan.from, key).toBe(EXTERNAL_OWNER); // sahibinin ligi kapalı
+      else if (l.owner !== null) {
         const sahibi = game.clubs[k!.loan.from];
         expect(sahibi && clubKey(DEFAULT_PACK.nations[sahibi.nation]!.code, sahibi.name), key).toBe(l.owner);
       }
@@ -402,5 +411,176 @@ describe('güncel piyasa değerleri (yeni kariyer)', () => {
     // Eşitlik, iki takım da Süper Lig'in zirvesindeyken sağlanır (Galatasaroy'ın iki yıldızı düzey adımında indi, Fenerbahça ona göre ayarlandı).
     expect(fb.genel).toBeGreaterThan(80);
     expect([...cal.adjust!.values()].every((a) => a.pa === 0)).toBe(true);
+  });
+});
+
+describe('Avrupa dışı ligler açık dünya', () => {
+  const dunya = createGame({ seed, managerName: 'Denetim', clubId: 1, nations: [...nations, ...OUTER_NATIONS], active: [0], light: true, calibration: katman });
+  const herkes = adli(dunya);
+
+  it('bu liglerin her oyuncusu oyundadır; bilinen değeri, sözleşme bitişi, ayağı ve kiralığı katmandaki gibidir', () => {
+    expect(disAnahtar.size).toBe(1935);
+    const say = { deger: 0, bitis: 0, ayak: 0, kira: 0 };
+    const sapan: string[] = [];
+    for (const key of disAnahtar) {
+      const p = herkes.get(key);
+      expect(p, key).toBeDefined();
+      const w = cal.worth!.get(key);
+      if (w) {
+        say.deger++;
+        if (Math.abs(p!.value - roundMoney(w.value)) > roundMoney(w.value) * 0.03) sapan.push(`${key}: ${p!.value} / ${w.value}`);
+      }
+      const yil = cal.ends!.get(key);
+      if (yil !== undefined && p!.contract) {
+        say.bitis++;
+        expect(p!.contract.end, key).toBe(fromYmd(yil, 6, 30));
+      }
+      const foot = cal.body!.get(key)?.foot;
+      if (foot !== undefined) {
+        say.ayak++;
+        expect(p!.foot, key).toBe(foot);
+      }
+      const l = cal.loans!.get(key);
+      if (l) {
+        say.kira++;
+        expect(p!.loan?.until, key).toBe(fromYmd(l.until, 6, 30));
+        const sahibi = l.owner === null ? undefined : dunya.clubs[p!.loan!.from];
+        expect(sahibi && clubKey(DIS_PAKET.nations[sahibi.nation]!.code, sahibi.name), key).toBe(l.owner ?? undefined);
+      }
+    }
+    expect(sapan).toEqual([]);
+    expect(say.deger).toBe(1739);
+    expect(say.bitis).toBeGreaterThan(1300);
+    expect(say.kira).toBe(151);
+    expect(stateProblems(dunya)).toEqual([]);
+  });
+
+  it('ana dünyanın oyuncuları bu ligler açılınca da aynı kulüpte ve aynı değerdedir; kimse iki kez yoktur', () => {
+    const adlar = (JSON.parse(readFileSync(join(__dirname, '../../src/worker/veri/isimler.json'), 'utf8')) as { oyuncular: Record<string, { ad?: string; soyad: string }> }).oyuncular;
+    const gorulen = new Map<string, string>();
+    const cift: string[] = [];
+    let farkli = 0;
+    let disSahipli = 0;
+    for (const [key, p] of herkes) {
+      const ad = adlar[key];
+      const kimlik = ad ? `${ad.ad ?? ''}|${ad.soyad}|${p.birth}`.toLocaleLowerCase('tr') : key;
+      if (gorulen.has(kimlik)) cift.push(`${gorulen.get(kimlik)} = ${key}`);
+      else gorulen.set(kimlik, key);
+      const o = simdi.get(key);
+      if (!o) continue;
+      const kulup = (g: GameState, x: Player) => (x.clubId === null ? '' : g.clubs[x.clubId]!.name);
+      // Kiralığın değeri sahibinin ligine göredir: sahibi yeni liglerde olan 11 oyuncunun değeri, ligi açılınca o lige göre hesaplanır.
+      const sahibiDista = p.loan !== null && p.loan.from >= 0 && OUTER_NATIONS.includes(dunya.clubs[p.loan.from]!.nation);
+      if (kulup(game, o) !== kulup(dunya, p) || (o.value !== p.value && !sahibiDista)) farkli++;
+      if (sahibiDista) disSahipli++;
+    }
+    expect(cift).toEqual([]);
+    expect(farkli).toBe(0);
+    expect(disSahipli).toBe(11);
+  });
+
+  it('ana pakette de kaydı olan oyuncu bir kez başlar: güncel kadroda bugünkü kulübünde, 1 Temmuz kadrosunda o günkü kulübünde', () => {
+    const adlar = (JSON.parse(readFileSync(join(__dirname, '../../src/worker/veri/isimler.json'), 'utf8')) as { oyuncular: Record<string, { ad?: string; soyad: string }> }).oyuncular;
+    const kisi = (key: string, p: Player) => `${adlar[key]?.ad ?? ''}|${adlar[key]?.soyad ?? key}|${p.birth}`.toLocaleLowerCase('tr');
+    const temmuz = adli(createGame({ seed, managerName: 'Denetim', clubId: 1, nations: [...nations, ...OUTER_NATIONS], active: [0], light: true }));
+    const ikizler = [...packKeys(DIS_PAKET).keys()].filter((e) => e.twin !== undefined);
+    const paketAnahtari = packKeys(DIS_PAKET);
+    expect(ikizler.length).toBe(54);
+    for (const e of ikizler) {
+      const dis = playerKey(paketAnahtari.get(e)!);
+      const ana = playerKey(e.twin!);
+      expect(anaAnahtar.has(ana), e.twin).toBe(true);
+      expect(herkes.has(dis), e.twin).toBe(true);
+      expect(herkes.has(ana), e.twin).toBe(false);
+      expect(temmuz.has(dis) && temmuz.has(ana), e.twin).toBe(false);
+    }
+    expect(ikizler.filter((e) => temmuz.has(playerKey(e.twin!))).length).toBeGreaterThan(40);
+    const gorulen = new Set<string>();
+    const cift: string[] = [];
+    for (const [key, p] of temmuz) {
+      if (gorulen.has(kisi(key, p))) cift.push(key);
+      gorulen.add(kisi(key, p));
+    }
+    expect(cift).toEqual([]);
+  });
+
+  it('bu liglerin paketinde hiçbir oyuncu, kulüp ve lig gerçek adıyla yazılmaz', () => {
+    const isim = JSON.parse(readFileSync(join(__dirname, '../../src/worker/veri/isimler.json'), 'utf8')) as Record<'oyuncular' | 'kulupler' | 'ligler', Record<string, { ad?: string; soyad?: string }>>;
+    const duz = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const ayni: string[] = [];
+    let oyuncu = 0;
+    let kulup = 0;
+    for (const [e, id] of packKeys(DIS_PAKET)) {
+      const key = playerKey(id);
+      if (!disAnahtar.has(key)) continue;
+      oyuncu++;
+      const g = isim.oyuncular[key]!;
+      if (duz(`${e.first} ${e.last}`) === duz(`${g.ad ?? ''} ${g.soyad}`)) ayni.push(id);
+    }
+    for (const n of OUTER_NATIONS) {
+      const nation = DIS_PAKET.nations[n]!;
+      expect(duz(nation.leagues[0]!.name)).not.toBe(duz(isim.ligler[`${nation.code}|1`]!.ad!));
+      for (const team of nation.leagues[0]!.teams!) {
+        kulup++;
+        if (duz(team.name) === duz(isim.kulupler[clubKey(nation.code, team.name)]!.ad!)) ayni.push(team.name);
+      }
+    }
+    expect([oyuncu, kulup]).toEqual([1935, 68]);
+    expect(ayni).toEqual([]);
+  });
+
+  it('sahibi bilinen kiralık, ligler açıkken sahibine bağlıdır ve dönem bitince ona döner; iki dünyada da olmayan kulübün kiralığı ayrılır', () => {
+    const adi = (id: number) => clubKey(DIS_PAKET.nations[dunya.clubs[id]!.nation]!.code, dunya.clubs[id]!.name);
+    const yazi = structuredClone(dunya);
+    yazi.today = fromYmd(START_YEAR + 1, 7, 1);
+    returnLoans(yazi);
+    const sonra = new Map(yazi.players.map((p) => [p.id, p]));
+    const say = { disaDonen: 0, distanDonen: 0, ikizDonen: 0, ayrilan: 0 };
+    const ikiz = new Set([...packKeys(DIS_PAKET)].filter(([e]) => e.twin !== undefined).map(([, id]) => playerKey(id)));
+    for (const [key, l] of cal.loans!) {
+      const p = herkes.get(key);
+      expect(p?.loan, key).toBeTruthy();
+      const dista = disAnahtar.has(key);
+      if (l.owner === null) {
+        if (dista) {
+          expect(p!.loan!.from, key).toBe(EXTERNAL_OWNER);
+          expect(sonra.has(p!.id), key).toBe(false);
+          say.ayrilan++;
+        }
+        continue;
+      }
+      expect(adi(p!.loan!.from), key).toBe(l.owner);
+      if (p!.loan!.option > 0 || l.until !== START_YEAR + 1) continue;
+      expect(adi(sonra.get(p!.id)!.clubId!), key).toBe(l.owner);
+      if (disKulup.has(l.owner) && !dista) say.disaDonen++;
+      if (dista && !disKulup.has(l.owner)) say.distanDonen++;
+      if (ikiz.has(key)) say.ikizDonen++;
+    }
+    // Avrupa'daki kiralığı biten 11 oyuncu yeni liglerdeki kulübüne, yeni liglerdeki 29 oyuncu Avrupa'daki kulübüne döner.
+    expect(say).toEqual({ disaDonen: 11, distanDonen: 29, ikizDonen: 18, ayrilan: 45 });
+  });
+
+  it('Avrupa liglerinden yeni liglere giden oyuncunun ölçülmüş özellikleri yeni kulübünde de aynıdır', () => {
+    let say = 0;
+    for (const [e, id] of packKeys(DIS_PAKET)) {
+      const eski = e.twin === undefined ? undefined : cal.players.get(playerKey(e.twin));
+      if (!eski) continue;
+      expect(cal.players.get(playerKey(id)), id).toEqual(eski);
+      say++;
+    }
+    expect(say).toBe(41);
+  });
+
+  it('teknik direktörler gerçek adıyla görünür; koltuğu kaynağa göre boş olan tek kulübünki üretilmiş kalır', () => {
+    const paket = validateNamePack(JSON.parse(readFileSync(join(__dirname, '../../src/worker/veri/isimler.json'), 'utf8'))).pack;
+    const defter = new NameBook(paket, DIS_PAKET);
+    const hocalar = dunya.clubs.filter((c) => DIS_PAKET.nations[c.nation]!.outside).map((c) => ({ m: dunya.managers.find((m) => m.id === c.manager), ad: paket.hocalar[clubKey(DIS_PAKET.nations[c.nation]!.code, c.name)], kulup: c.name }));
+    const yanlis: string[] = [];
+    defter.withDisplay(dunya, () => {
+      for (const x of hocalar) if (x.ad && (!x.m || x.m.last !== x.ad.soyad || x.m.first !== (x.ad.ad ?? ''))) yanlis.push(x.kulup);
+    });
+    expect(hocalar.length).toBe(68);
+    expect(hocalar.filter((x) => !x.ad).length).toBe(1);
+    expect(yanlis).toEqual([]);
   });
 });

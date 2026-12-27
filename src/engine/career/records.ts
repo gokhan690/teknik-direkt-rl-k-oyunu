@@ -93,9 +93,9 @@ export function writeCareerLine(state: GameState): void {
   const club = state.clubs[user.clubId]!;
   const comp = state.comps[club.comp]!;
   const index = comp.table.findIndex((r) => r.club === club.id);
-  let titles = index === 0 && comp.table[0]!.p > 0 && comp.table[0]!.p >= (comp.clubs.length - 1) * 2 ? 1 : 0;
-  // Yükselme play-off'u kupa değildir (tür 5): şampiyonluk sayılmaz.
-  for (const cup of state.cups) if (cup.winner === club.id && cup.kind !== 5) titles++;
+  let titles = !comp.conf && index === 0 && comp.table[0]!.p > 0 && comp.table[0]!.p >= (comp.clubs.length - 1) * 2 ? 1 : 0;
+  // Yükselme play-off'u kupa değildir (tür 5): şampiyonluk sayılmaz. İki konferanslı ligin play-off'u lig şampiyonluğudur.
+  for (const cup of state.cups) if (cup.winner === club.id && (cup.kind !== 5 || comp.conf)) titles++;
   const line: CareerLine = {
     season: state.season, club: club.id, clubName: club.name, compName: comp.name, pos: index + 1,
     pts: index >= 0 ? comp.table[index]!.pts : 0, target: club.board.target, titles,

@@ -68,6 +68,19 @@ describe('eşitlik bozma zinciri', () => {
     expect(pair(C, 0)).toEqual([1, 2]);
   });
 
+  it('zincir 4 (Brezilya, ABD): önce galibiyet, sonra averaj ve atılan gol; üçü de eşitse aralarındaki maçlar', () => {
+    // 1: bir galibiyet, iki yenilgi (3 puan, +4); 2: üç beraberlik (3 puan, 0). Averajı kötü olsa da galibiyeti çok olan öndedir.
+    const wins: Result[] = [[1, 3, 1, 0], [1, 4, 0, 4], [3, 1, 2, 0], [2, 3, 1, 1], [2, 4, 0, 0], [4, 2, 2, 2]];
+    expect(pair(wins, 4)).toEqual([1, 2]);
+    expect(pair(wins, 0)).toEqual([2, 1]);
+    // Puan (6), galibiyet (1), averaj (−1) ve atılan gol (2) eşit: aralarındaki maçları 2 önde bitirdi.
+    const level: Result[] = [
+      [2, 1, 1, 0], [1, 2, 0, 0], [1, 3, 1, 0], [3, 1, 0, 0], [1, 4, 1, 1], [4, 1, 1, 0], [2, 3, 0, 0], [3, 2, 0, 0], [2, 4, 0, 1], [4, 2, 2, 1],
+    ];
+    expect(pair(level, 4)).toEqual([2, 1]);
+    expect(pair(level, 0)).toEqual([1, 2]);
+  });
+
   it('zincir alanı olmayan eski kural `h2h` alanından okunur', () => {
     expect(tieMode({ ...base, h2h: true })).toBe(1);
     expect(tieMode({ ...base, h2h: false })).toBe(0);
@@ -154,7 +167,7 @@ describe('paketteki lig kuralları ve kaynakları', () => {
       return () => validatePack(pack);
     };
     expect(edit(() => undefined)).not.toThrow();
-    expect(edit((p) => (p.nations[0]!.leagues[0]!.tie = 4))).toThrow();
+    expect(edit((p) => (p.nations[0]!.leagues[0]!.tie = 5))).toThrow();
     expect(edit((p) => (p.nations[0]!.leagues[0]!.official!.status.tie = 3))).toThrow();
     expect(edit((p) => (p.nations[0]!.leagues[0]!.official!.notes = ['yok' as never]))).toThrow();
     expect(edit((p) => (p.nations[0]!.leagues[0]!.official!.date = '11 Aralık'))).toThrow();

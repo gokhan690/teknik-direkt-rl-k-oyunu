@@ -85,7 +85,7 @@ function guestPool(state: GameState): number[] {
   const nations = packOf(state).nations;
   const out: number[] = [];
   for (let n = intlNationCount(state); n < Math.min(nations.length, state.nations.length); n++) {
-    if (nations[n]!.coefRank === undefined && nations[n]!.leagues.length === 0) out.push(n);
+    if (nations[n]!.coefRank === undefined && (nations[n]!.leagues.length === 0 || nations[n]!.outside)) out.push(n);
   }
   return out;
 }

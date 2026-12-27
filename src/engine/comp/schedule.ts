@@ -184,6 +184,101 @@ export function leaguePhaseBy(teams: readonly number[], matches: number, rng: Rn
   return orientPairings(teams, order, best);
 }
 
+/** İki konferanslı ligde bütün kulüplerin öbür konferansla oynadığı tur sayısı (boş geçen turların maçları ayrıca). */
+const CONF_EXTRA = 4;
+
+/**
+ * İki konferanslı ligin fikstürü: konferansın içinde çift devre, öbür konferansla kulüp başına altı maç. Konferanslar tek sayıda
+ * kulüptür: her turda birer kulüp boşta kalır ve bu ikisi birbiriyle oynar; kalan dört turda bütün maçlar konferanslar arasıdır.
+ * Böylece her turda herkes sahadadır (15'er kulüpte 34 tur), kimse öbür konferanstan aynı rakiple iki kez karşılaşmaz ve herkes
+ * maçlarının yarısını içeride oynar.
+ */
+export function conferenceRounds(conf: readonly (readonly number[])[], rng: Rng): { pairings: Pairing[]; rounds: number } {
+  const [east, west] = [conf[0]!, conf[1]!];
+  const n = east.length;
+  if (n !== west.length || n < 7 || n % 2 === 0) throw new Error('konferanslar eşit ve tek sayıda olmalı');
+  // Tek devre: `turns[r]` turun maçları, `free[r]` o turda boşta kalan kulüp.
+  const single = (teams: readonly number[]) => {
+    const turns: [number, number][][] = [];
+    const free: number[] = [];
+    for (const p of doubleRoundRobin([...teams, -1], rng)) {
+      if (p.round > n) break;
+      const turn = (turns[p.round - 1] ??= []);
+      if (p.home < 0 || p.away < 0) free[p.round - 1] = p.home < 0 ? p.away : p.home;
+      else turn.push([p.home, p.away]);
+    }
+    return { turns, free };
+  };
+  const a = single(east);
+  const b = single(west);
+  const list: [number, number][][] = [];
+  const shift = Math.floor(n / 3);
+  for (let r = 0; r < n; r++) list.push([...a.turns[r]!, ...b.turns[r]!, [a.free[r]!, b.free[r]!]]);
+  for (let j = 0; j < n; j++) {
+    const s = (j + 1) % n;
+    const w = (s + shift) % n;
+    const back = (m: [number, number]): [number, number] => [m[1], m[0]];
+    list.push([...a.turns[s]!.map(back), ...b.turns[w]!.map(back), [b.free[w]!, a.free[s]!]]);
+  }
+  // Boşta kalma sırası `free` her konferansın bütün kulüplerini birer kez taşır: kaydırılmış eşleşmeler hep yeni rakiptir.
+  const offsets: number[] = [];
+  for (let k = 1; k < n && offsets.length < CONF_EXTRA; k++) if (k !== shift) offsets.push(k);
+  offsets.forEach((k, i) => {
+    const turn = a.free.map((home, r): [number, number] => {
+      const away = b.free[(r + k) % n]!;
+      return i % 2 === 0 ? [home, away] : [away, home];
+    });
+    list.splice(Math.floor(((i + 1) * n * 2) / (CONF_EXTRA + 1)) + i, 0, turn);
+  });
+  const pairings: Pairing[] = [];
+  list.forEach((turn, r) => turn.forEach(([home, away]) => pairings.push({ round: r + 1, home, away })));
+  return { pairings: spreadVenues(pairings, list.length, rng), rounds: list.length };
+}
+
+/** Art arda üçüncü ve sonraki iç saha (ya da deplasman) maçlarının bedeli. */
+function runCost(side: readonly boolean[]): number {
+  let cost = 0;
+  let run = 1;
+  for (let i = 1; i < side.length; i++) {
+    run = side[i] === side[i - 1] ? run + 1 : 1;
+    if (run > 2) cost += run * run;
+  }
+  return cost;
+}
+
+/**
+ * Uzun iç saha ve deplasman dizilerini kısaltır: birbiriyle iki kez oynayan kulüplerin iki maçının sahası, dizilerin toplam
+ * bedelini düşürüyorsa yer değiştirir (bedeli eşit bırakan değişiklik yarı olasılıkla yapılır: takılıp kalmasın). Dörtten
+ * uzun dizi kalmayınca biter. İç saha sayıları değişmez; eşleşmeler yerinde değiştirilir.
+ */
+function spreadVenues(pairings: Pairing[], rounds: number, rng: Rng): Pairing[] {
+  const side = new Map<number, boolean[]>();
+  const first = new Map<string, Pairing>();
+  const twice: [Pairing, Pairing][] = [];
+  for (const p of pairings) {
+    for (const club of [p.home, p.away]) if (!side.has(club)) side.set(club, new Array<boolean>(rounds).fill(false));
+    side.get(p.home)![p.round - 1] = true;
+    const back = first.get(`${p.away}-${p.home}`);
+    if (back) twice.push([back, p]);
+    else first.set(`${p.home}-${p.away}`, p);
+  }
+  const long = () => [...side.values()].some((list) => list.some((v, i) => i >= 4 && list.slice(i - 4, i).every((w) => w === v)));
+  for (let pass = 0; pass < 60 && (pass < 4 || long()); pass++) {
+    for (const [p, q] of twice) {
+      const [x, y] = [side.get(p.home)!, side.get(p.away)!];
+      const flip = () => {
+        for (const club of [x, y]) for (const m of [p, q]) club[m.round - 1] = !club[m.round - 1];
+      };
+      const before = runCost(x) + runCost(y);
+      flip();
+      const after = runCost(x) + runCost(y);
+      if (after < before || (after === before && rng.int(0, 1) === 1)) [p.home, p.away, q.home, q.away] = [p.away, p.home, q.away, q.home];
+      else flip();
+    }
+  }
+  return pairings;
+}
+
 /** Sezonun ilk lig haftası bu tarihten sonraki ilk maç günüdür. */
 export const SEASON_KICKOFF: readonly [number, number] = [8, 14];
 /** Lig en geç bu tarihte biter. */
@@ -191,11 +286,11 @@ export const SEASON_LAST: readonly [number, number] = [5, 31];
 
 /**
  * Tur başına maç günü. Haftada bir tur oynanır; takvim elverdiği ölçüde araya boş haftalar konur:
- * devre arasında en çok 3, milli maç aralarını temsilen dört noktada birer hafta.
+ * devre arasında en çok 3, milli maç aralarını temsilen dört noktada birer hafta. `after`: ligden sonraki play-off'a ayrılan hafta.
  */
-export function roundDays(year: number, weekday: number, rounds: number): Day[] {
+export function roundDays(year: number, weekday: number, rounds: number, after = 0): Day[] {
   const start = nextWeekday(fromYmd(year, SEASON_KICKOFF[0], SEASON_KICKOFF[1]), weekday as Weekday);
-  const last = fromYmd(year + 1, SEASON_LAST[0], SEASON_LAST[1]);
+  const last = fromYmd(year + 1, SEASON_LAST[0], SEASON_LAST[1]) - after * 7;
   const weeks = Math.floor((last - start) / 7) + 1;
   let spare = Math.max(0, weeks - rounds);
   const breakAfter = new Map<number, number>();

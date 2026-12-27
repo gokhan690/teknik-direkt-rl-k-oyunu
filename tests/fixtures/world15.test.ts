@@ -20,7 +20,7 @@ describe('v15 dünya kaydı (eski kıta kupası katılımı)', () => {
     const game = deserializeGame(envelope);
     expect(game.meta).toMatchObject({ seed: 'ornek-dunya-v15', managerName: 'Örnek Menajer' });
     // Yeni alanlar boş gelir: arka plan ülkesi yok; süren kariyerde paketin önceki sezon kaydı kullanılmaz.
-    expect(game.world).toEqual({ active: [0], background: [], light: [], prev: [] });
+    expect(game.world).toEqual({ active: [0], background: [], light: [], prev: [], outer: [] });
     expect(stateProblems(game)).toEqual([]);
     // Süren sezonun lig kurallarında zincir alanı yoktur: eşitlik eski `h2h` alanıyla bozulmaya devam eder.
     expect(game.comps.every((c) => c.rules.tie === undefined)).toBe(true);

@@ -53,8 +53,11 @@ describe('yeni oyun', () => {
   it('kulüp önizlemesi oluşan oyunla aynı kulüpleri verir', () => {
     const choices = previewClubs('onizleme');
     const g = newGame('onizleme', 3);
-    expect(choices).toHaveLength(222);
-    expect(new Set(choices.map((c) => c.nationCode))).toEqual(new Set(['TUR', 'ENG', 'GER', 'ESP', 'ITA', 'FRA']));
+    expect(choices.filter((c) => !c.outside)).toHaveLength(222);
+    expect(new Set(choices.filter((c) => !c.outside).map((c) => c.nationCode))).toEqual(new Set(['TUR', 'ENG', 'GER', 'ESP', 'ITA', 'FRA']));
+    // Avrupa dışı ligler (şema v26) işaretlidir: 18 + 20 + 30 kulüp.
+    expect(choices.filter((c) => c.outside)).toHaveLength(68);
+    expect(new Set(choices.filter((c) => c.outside).map((c) => c.nationCode))).toEqual(new Set(['KSA', 'BRA', 'USA']));
     // Varsayılan oyun yalnızca kulübün ülkesini yükler; o ülkenin kulüpleri önizlemeyle aynıdır.
     expect(choices.filter((c) => c.nation === 0).map((c) => c.name)).toEqual(g.clubs.map((c) => c.name));
     expect(choices[3]).toMatchObject({ id: 3, comp: g.clubs[3]!.comp, rep: g.clubs[3]!.rep });
@@ -87,7 +90,7 @@ describe('yeni oyun', () => {
     expect(hashGame(a)).toBe(hashGame(b));
     expect(hashGame(newGame('altin', 1))).not.toBe(hashGame(a));
     // Dondurulmuş altın değer: dünya üretimi değişirse kırılır (bilerek).
-    expect(hashGame(a)).toMatchInlineSnapshot(`"c7a7c9b2d0d0605f32ee2b8e781f0ea0"`);
+    expect(hashGame(a)).toMatchInlineSnapshot(`"c4e62378ff35151c83c15c241d863854"`);
   });
 });
 
@@ -132,7 +135,7 @@ describe('gün ilerletme', () => {
     };
     const first = run();
     expect(run()).toBe(first);
-    expect(first).toMatchInlineSnapshot(`"5036d9271084be6449452ea895e93051"`);
+    expect(first).toMatchInlineSnapshot(`"e6cc54a90b654bc38754512d7d88aa00"`);
   });
 
   it('adım büyüklüğü sonucu değiştirmez', () => {

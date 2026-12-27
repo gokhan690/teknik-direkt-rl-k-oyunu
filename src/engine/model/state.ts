@@ -1017,9 +1017,11 @@ export interface LeagueRules {
   playoff: number;
   /** Düşme play-off'u (1: var; yoksa alan bulunmaz): son düşme yerindeki kulüp alt ligin son yükselme yerindekiyle çift maç oynar. */
   relPlayoff?: number;
+  /** İki konferanslı ligde şampiyonluk play-off'una konferans başına giren kulüp sayısı (yoksa alan bulunmaz: şampiyon ligin birincisidir). */
+  title?: number;
   /**
    * Eşitlik bozma zinciri (organizasyonun kuralı; `comp/table.ts`): 0 averaj → gol, 1 ikili puan → ikili averaj →
-   * averaj → gol, 2 averaj → gol → ikili puan, 3 averaj → ikili puan → ikili averaj → gol. Yoksa `h2h` alanından (1 ya da 0).
+   * averaj → gol, 2 averaj → gol → ikili puan, 3 averaj → ikili puan → ikili averaj → gol, 4 galibiyet → averaj → gol → ikili puan. Yoksa `h2h` alanından (1 ya da 0).
    */
   tie?: number;
 }
@@ -1038,6 +1040,8 @@ export interface Competition {
   rounds: number;
   /** Maç günü: 0 pazartesi … 6 pazar. */
   weekday: number;
+  /** İki konferanslı ligin kulüpleri, konferans başına (`rules.title`); tek tablolu ligde alan bulunmaz. */
+  conf?: ClubId[][];
   /** Bu ligin kulüplerinin U19 ligi (hızlı sonuç): puan durumu ve oynanan tur sayısı. */
   u19: { table: TableRow[]; round: number };
 }
@@ -1417,8 +1421,10 @@ export interface SeasonAward {
 
 export interface SeasonCompSummary {
   comp: CompId;
-  /** Sıralı kulüp kimlikleri (şampiyon başta). */
+  /** Sıralı kulüp kimlikleri (lider başta). */
   order: ClubId[];
+  /** Şampiyonluk play-off'u oynanan ligin şampiyonu; alan yoksa şampiyon sıralamanın ilkidir (`championOf`). */
+  champ?: ClubId;
   pts: number[];
   promoted: ClubId[];
   relegated: ClubId[];
@@ -1934,6 +1940,8 @@ export interface WorldSetup {
    * ligin bitiş sırası ve kupa şampiyonu (-1: bilinmiyor). Sonraki sezonlarda arşiv (kariyer sonuçları) kullanılır.
    */
   prev: { nation: NationId; order: ClubId[]; cup: ClubId }[];
+  /** Açık Avrupa dışı ligler (şema v26, `datapack/outer.ts`): kıta kupalarına ve milli eleme grubuna girmeyen ülkeler. */
+  outer: NationId[];
 }
 
 /** Süzgeçli aramanın ölçütleri; "sınır yok" değerleri: ülke -1, mevki listesi boş, yaş ve değer 0. */

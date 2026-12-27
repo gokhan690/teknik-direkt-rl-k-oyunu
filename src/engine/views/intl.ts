@@ -61,7 +61,9 @@ export function intlView(state: GameState, nationArg?: number): IntlView {
   const ref = (id: number): NationRef => nationRef(state, id);
   const opt = (id: number) => (id >= 0 && state.nations[id] ? ref(id) : null);
   const userNation = state.clubs[state.user.clubId]!.nation;
-  const nation = nationArg !== undefined && nationArg >= 0 && nationArg < intlNationCount(state) ? nationArg : userNation;
+  const shown = (n: number | undefined): n is number => n !== undefined && n >= 0 && n < intlNationCount(state);
+  // Eleme grubunda olmayan (Avrupa dışı) ülkede çalışan menajere, varsa yönettiği milli takım, yoksa grubun ilk ülkesi açılır.
+  const nation = [nationArg, userNation, intl.job?.nation].find(shown) ?? 0;
   const user = state.user.clubId;
   const squad = nationSquad(state, nation).map((p) => {
     const row = playerRow(state, p);

@@ -28,7 +28,7 @@ import { rateOf, wageSteps } from '../world/dealCost';
 import { playerDataOf } from '../world/packData';
 
 export const SAVE_FORMAT = 'tdsave';
-export const SCHEMA_VERSION = 25;
+export const SCHEMA_VERSION = 26;
 /** Açılabilen en eski şema sürümü. Daha eskisi `save.tooOld` ile reddedilir (v1 = Faz 0 iskeleti). */
 export const MIN_SUPPORTED_VERSION = 2;
 
@@ -1113,7 +1113,12 @@ function v24to25(chunks: SaveChunks): SaveChunks {
   return { ...chunks, intl: { ...(chunks.intl as Raw), job: null, offer: null, quiet: 0, past: [], report: null } };
 }
 
-export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14, v14to15, v15to16, v16to17, v17to18, v18to19, v19to20, v20to21, v21to22, v22to23, v23to24, v24to25];
+/** v25 → v26 (Paket 5: yeni ligler). Süren kariyerde Avrupa dışı lig yoktur: alan boş gelir, dünya olduğu gibi sürer. */
+function v25to26(chunks: SaveChunks): SaveChunks {
+  return { ...chunks, world: { ...(chunks.world as Raw), outer: [] } };
+}
+
+export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14, v14to15, v15to16, v16to17, v17to18, v18to19, v19to20, v20to21, v21to22, v22to23, v23to24, v24to25, v25to26];
 
 function deepCopy<T>(value: T): T {
   return canonicalParse(canonicalStringify(value)) as T;
@@ -1226,10 +1231,74 @@ export function expandPlayerRows(chunks: SaveEnvelope['chunks']): SaveEnvelope['
   return copy;
 }
 
+/**
+ * Oyuncunun sayı listeleri (54 özellik, 14 mevki, 14 gizli özellik) kayıtta kısa metin olarak durur (şema 26, kodlama
+ * değişikliği; durum şekli aynı): üç yeni lig açıkken on sezonluk kayıt bu listelerle 21,2 MB'tı (bütçe 20 MB = 20,97 milyon bayt).
+ * `packBytes` 0..255 arası tam sayıları üçerli kümeyle dört harfe, `packSmall` 0..63 arası sayıları birer harfe yazar. Aralığın
+ * dışında sayı varsa liste olduğu gibi kalır. Rakamlarda küçük harf yoktur: rastgele bir dizi kayıtta oyuncu ya da kulüp adına benzemez. Okurken iki biçim de kabul edilir (göçlerden ve eski kayıtlardan liste gelir).
+ */
+const DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ!#$%&()*+,-./:;<=>?@[]^_{|}~';
+const DIGIT_OF: ReadonlyMap<string, number> = new Map([...DIGITS].map((c, i) => [c, i]));
+
+function within(list: unknown, max: number): list is number[] {
+  if (!Array.isArray(list) || list.length === 0) return false;
+  for (const v of list as unknown[]) if (typeof v !== 'number' || !Number.isInteger(v) || v < 0 || v > max) return false;
+  return true;
+}
+
+export function packBytes(list: unknown): unknown {
+  if (!within(list, 255)) return list;
+  let out = '';
+  for (let i = 0; i < list.length; i += 3) {
+    const left = list.length - i;
+    const n = list[i]! * 65536 + (left > 1 ? list[i + 1]! : 0) * 256 + (left > 2 ? list[i + 2]! : 0);
+    out += DIGITS[n >> 18]! + DIGITS[(n >> 12) & 63]!;
+    if (left > 1) out += DIGITS[(n >> 6) & 63]!;
+    if (left > 2) out += DIGITS[n & 63]!;
+  }
+  return out;
+}
+
+export function packSmall(list: unknown): unknown {
+  if (!within(list, 63)) return list;
+  let out = '';
+  for (const v of list) out += DIGITS[v]!;
+  return out;
+}
+
+function digit(text: string, i: number, path: string): number {
+  const v = DIGIT_OF.get(text[i]!);
+  if (v === undefined) corrupt(path);
+  return v;
+}
+
+export function unpackBytes(text: unknown, path: string): unknown {
+  if (typeof text !== 'string') return text;
+  if (text.length === 0 || text.length % 4 === 1) corrupt(path);
+  const out: number[] = [];
+  for (let i = 0; i < text.length; i += 4) {
+    const left = Math.min(4, text.length - i);
+    const n = digit(text, i, path) * 262144 + digit(text, i + 1, path) * 4096 + (left > 2 ? digit(text, i + 2, path) : 0) * 64 + (left > 3 ? digit(text, i + 3, path) : 0);
+    out.push(n >> 16);
+    if (left > 2) out.push((n >> 8) & 255);
+    if (left > 3) out.push(n & 255);
+  }
+  return out;
+}
+
+export function unpackSmall(text: unknown, path: string): unknown {
+  if (typeof text !== 'string') return text;
+  if (text.length === 0) corrupt(path);
+  return Array.from(text, (_, i) => digit(text, i, path));
+}
+
 /** Oyuncunun kayıt satırı. Girdi değişmez; satır oyuncunun dizilerine (özellikler vb.) başvurur. */
 function packPlayer(p: Raw): unknown {
   return toPlayerRow({
     ...p,
+    attrs: packBytes(p.attrs),
+    pos: packSmall(p.pos),
+    hidden: packSmall(p.hidden),
     history: mapList(p.history, (h) => toRow(HISTORY_KEYS, h)),
     stats: toRow(STATS_KEYS, p.stats),
     lines: mapList(p.lines, (l) => (isRecord(l) ? toRow(LINE_KEYS, { ...l, stats: toRow(STATS_KEYS, l.stats) }) : l)),
@@ -1263,6 +1332,9 @@ function unpackPlayers(players: unknown, legacy = false): void {
   unpackPlayerRecords(players);
   for (const p of players as Raw[]) {
     if (!isRecord(p)) continue;
+    p.attrs = unpackBytes(p.attrs, 'players.attrs');
+    p.pos = unpackSmall(p.pos, 'players.pos');
+    p.hidden = unpackSmall(p.hidden, 'players.hidden');
     p.history = mapList(p.history, (h) => fromRow(HISTORY_KEYS, h, 'players.history'));
     p.stats = fromRow(STATS_KEYS, p.stats, 'players.stats');
     p.lines = mapList(p.lines, (raw) => {
@@ -1458,6 +1530,7 @@ export function deserializeGame(input: unknown): GameState {
   arr(world.background, 'world.background');
   arr(world.light, 'world.light');
   arr(world.prev, 'world.prev');
+  arr(world.outer, 'world.outer');
 
   const state = {
     meta: {

@@ -99,7 +99,11 @@ export default defineConfig(({ mode }) => ({
       },
     }),
   ],
-  worker: { format: 'es' },
+  worker: {
+    format: 'es',
+    // Avrupa dışı liglerin kadroları motor dosyasından ayrı bir parçadır: motor dosyası çevrimdışı önbelleğin dosya sınırını aşmasın.
+    rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'dis-ligler', test: /datapack[\\/]outerLeagues\.ts$/ }] } } },
+  },
   // Dexie yalnızca Worker'dan import edilir; önceden paketlenmezse geliştirme sunucusu onu geç
   // keşfedip sayfayı yeniler ve açık oyun kaybolur.
   optimizeDeps: { include: ['dexie'] },

@@ -23,6 +23,18 @@ function world(light: boolean): GameState {
 }
 
 describe('kupa kuralları ve kaynak durumu', () => {
+  it('play-off kurası çekilmeden de katılacak kulüp sayısı bellidir: yükselmede 4, iki konferanslı ligin şampiyonluğunda 16, düşmede 2', () => {
+    const g = createGame({ seed: 'd9-kural', managerName: 'Test Menajer', clubId: 0, nations: [0, 1, 2, 3, 4, 5, 19] });
+    const sizes = g.cups.filter((c) => c.kind === CUP.playoff).map((cup) => {
+      expect(cup.clubs).toEqual([]);
+      const row = cupRulesView(g, cup).rows.find((r) => r.key === 'format')!;
+      expect(row.values.clubs).toBe([1, 2, 4, 8, 16][cup.rounds.length]);
+      expect(row.variant).toBe(cup.rounds.length === 1 ? 'single' : 'knockout');
+      return row.values.clubs;
+    });
+    expect(new Set(sizes)).toEqual(new Set([2, 4, 16]));
+  });
+
   it('künyesi olan başlık kaynaklı (kimlik, okunma günü, sezon), olmayan tahmin; kaynak uydurulmaz; değerler uygulanan kuralla aynıdır', () => {
     const g = world(false);
     expect(g.cups.length).toBeGreaterThan(0);

@@ -1,6 +1,7 @@
 /** Veri künyesi görünümleri: kariyerin veri sürümü, kapsamı ve oyuncunun alan bazında kaynak durumu. */
 
 import { DEFAULT_PACK } from '../datapack/defaultPack';
+import { withOuter } from '../datapack/outer';
 import { PACK_FACTS, packDataInfo, packJoin, packKeys, packRecordRef, packRecordUrl, packSource, type DataPack, type PackSquadPlayer } from '../datapack/schema';
 import {
   addToMeasure, allLabels, entryLabels, groupLabels, newMeasure, DATA_LABELS, LABEL_FIELDS, type DataLabel, type DataMeasure, type FieldLabels, type GroupLabel,
@@ -117,7 +118,7 @@ function termsOf(p: Player, state: GameState | undefined): PlayerDataView['terms
 function sourcePack(state: GameState): DataPack | null {
   if (state.pack) return state.pack;
   const info = packDataInfo(DEFAULT_PACK);
-  return state.meta.data.version === info.version && state.meta.data.date === info.date ? DEFAULT_PACK : null;
+  return state.meta.data.version === info.version && state.meta.data.date === info.date ? withOuter(state.world.outer) : null;
 }
 
 /** Biyografi ve basın teyidinin kaynağı: kaydın `bio`'su, verilmezse paketin ansiklopedi kaynağı (madde numarasıyla). */

@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PACK, fakeNamePack, type DebugView, type HomeView, type PressOutcome, type ShellView, type SquadView } from '../engine';
+import { fakeNamePack, OUTER_NATIONS, withOuter, type DebugView, type HomeView, type PressOutcome, type ShellView, type SquadView } from '../engine';
 import { EngineHost, NAMED_RESULTS } from './host';
 import { DexieNameStore, MemoryNameStore, type NameStore } from './nameStore';
 import { DexieSaveStore } from './persistence';
@@ -8,7 +8,7 @@ import type { CommandName, Commands, Push, QueryType, Response, SlotInfo } from 
 
 const MARK = 'Zz';
 let dbCounter = 0;
-const RAW_PACK = fakeNamePack(DEFAULT_PACK);
+const RAW_PACK = fakeNamePack(withOuter(OUTER_NATIONS)); // ana paket ve Avrupa dışı ligler
 
 function setup(names: NameStore | undefined = new MemoryNameStore(), store = new DexieSaveStore(`names-db-${dbCounter++}`)) {
   const pushes: Push[] = [];
@@ -55,7 +55,7 @@ describe('EngineHost — yerel isim paketi', () => {
     const fictional = await query<SquadView>('squad');
     const shellFict = await query<ShellView>('shell');
     const info = await cmd('namesLoad', { pack: RAW_PACK });
-    expect(info).toMatchObject({ present: true, mode: 'fiction', counts: { players: 9650, clubs: 312 }, cupNames: {} });
+    expect(info).toMatchObject({ present: true, mode: 'fiction', counts: { players: 11585, clubs: 380 }, cupNames: {} });
     expect(info.world?.players.matched).toBeGreaterThan(500);
     expect(info.world?.clubs).toEqual({ matched: 36, present: 36 });
     // Yüklemek modu değiştirmez.
@@ -96,7 +96,7 @@ describe('EngineHost — yerel isim paketi', () => {
     await first.cmd('namesMode', { mode: 'real' });
     const second = setup(names);
     const info = await second.cmd('namesInfo', {});
-    expect(info).toMatchObject({ present: true, mode: 'real', counts: { players: 9650 } });
+    expect(info).toMatchObject({ present: true, mode: 'real', counts: { players: 11585 } });
     const removed = await second.cmd('namesRemove', {});
     expect(removed).toMatchObject({ present: false, mode: 'fiction', counts: null });
     const third = setup(names);
@@ -225,12 +225,12 @@ describe('EngineHost — oyunla gelen isim paketi', () => {
       return res.data as Commands[K]['result'];
     };
   };
-  const OWN = fakeNamePack(DEFAULT_PACK, { mark: 'Qq' });
+  const OWN = fakeNamePack(withOuter(OUTER_NATIONS), { mark: 'Qq' });
 
   it('cihazda paket yokken gerçek adlarla açılır, depoya yazılmaz; kaldırılamaz, seçilen kip sonraki açılışta korunur', async () => {
     const names = new MemoryNameStore();
     const cmd = kur(names, async () => RAW_PACK);
-    expect(await cmd('namesInfo', {})).toMatchObject({ present: true, builtIn: true, mode: 'real', counts: { clubs: 312 } });
+    expect(await cmd('namesInfo', {})).toMatchObject({ present: true, builtIn: true, mode: 'real', counts: { clubs: 380 } });
     expect((await names.load()).pack).toBeNull();
     expect(JSON.stringify(await cmd('previewClubs', { seed: 'gomulu' }))).toContain(MARK);
     expect(await cmd('namesRemove', {})).toMatchObject({ present: true, builtIn: true, mode: 'real' });

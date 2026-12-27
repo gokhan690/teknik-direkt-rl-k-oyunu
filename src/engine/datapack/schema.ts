@@ -235,6 +235,11 @@ export interface PackSquadPlayer {
    * dayanır. Pakette tekildir.
    */
   sid?: string;
+  /**
+   * Avrupa dışı lig oyuncusu (`outerLeagues.ts`): aynı kişinin ana paketteki kaydının kimliği. 1 Temmuz başlangıcında oyuncu henüz eski kulübündeyse
+   * yalnız oradaki kaydı başlar (`worldgen.ts worldRoster`); güncel kadroyla başlayan dünyada ana kaydı zaten yoktur.
+   */
+  twin?: string;
   /** Doğum ayı ve günü ("AA-GG"). Verilmezse doğum yılı içinde bir kez üretilir ve oyunda tahmin olarak işaretlenir. */
   bd?: string;
   /**
@@ -516,6 +521,8 @@ export interface PackTeam {
   debt?: PackClubDebt;
   /** Kadro kaynağı ve kapsamı. */
   squad?: PackSquadSource;
+  /** İki konferanslı ligde kulübün konferansı (0 ya da 1; `PackLeague.title`). */
+  conf?: number;
 }
 
 export interface PackLeague {
@@ -542,9 +549,14 @@ export interface PackLeague {
   relPlayoff?: number;
   // --- ligler son ---
   /**
+   * İki konferanslı lig: şampiyonluk play-off'una konferans başına giren kulüp sayısı (2, 4 ya da 8). Kulüplerin konferansı
+   * `PackTeam.conf` alanındadır; konferanslar eşit ve tek sayıda kulüptür. Düşme ve yükselmeyle birlikte olmaz.
+   */
+  title?: number;
+  /**
    * Puan eşitliğini bozma zinciri (organizasyonun kuralı). 0: averaj → atılan gol → galibiyet; 1: ikili puan →
    * ikili averaj → averaj → atılan gol; 2: averaj → atılan gol → ikili puan; 3: averaj → ikili puan → ikili
-   * averaj → atılan gol. Verilmezse `h2h` alanına göre 1 ya da 0.
+   * averaj → atılan gol; 4: galibiyet → averaj → atılan gol → ikili puan. Verilmezse `h2h` alanına göre 1 ya da 0.
    */
   tie?: number;
   /** Kuralların kaynağı ve kural başına doğrulama durumu (bilgi; oyunun akışını değiştirmez). */
@@ -563,7 +575,8 @@ export const RULE_SOURCED = 0;
 export const RULE_GUESS = 1;
 export const RULE_UNREACHED = 2;
 /** Resmî kuralın oyunda uygulanmayan ya da ölçeklenen yanları (kod olarak; metni arayüz verir). */
-export const PACK_RULE_NOTES = ['clubs20', 'relPlayoff', 'tiePlayoff', 'tieFairPlay', 'tieAway', 'nonEu', 'homegrown', 'foreign14', 'bansSeries', 'relPlayoffPath'] as const;
+export const PACK_RULE_NOTES = ['clubs20', 'relPlayoff', 'tiePlayoff', 'tieFairPlay', 'tieAway', 'nonEu', 'homegrown', 'foreign14', 'bansSeries', 'relPlayoffPath',
+  'noDown', 'matchForeign', 'foreignU21', 'slots', 'titleShort', 'calendar', 'noCont'] as const;
 export type PackRuleNote = (typeof PACK_RULE_NOTES)[number];
 
 /** Bir ligin kurallarının dayandığı kaynak (paketin `sources` listesindeki kimlik), tarihi ve başlık başına durumu. */
@@ -705,6 +718,10 @@ export interface PackNation {
   /** Başlangıçtaki kıta sıralaması (1 en iyi; hedef sezonun erişim listesindeki ülke sırası). Verilmezse lig itibarından. */
   coefRank?: number;
   prev?: PackPrev;
+  /** Avrupa dışı ülke: ligi vardır ama kıta kupalarına ve milli eleme grubuna girmez (`datapack/outer.ts`). */
+  outside?: boolean;
+  /** Lig şampiyonu ile kupa şampiyonunun oynadığı süper kupa yok. */
+  noSuper?: boolean;
   /** Hafif kıta ülkesi kaydı (yalnızca ligi olmayan ülkede; `coefRank` ile birlikte verilir). */
   light?: PackLight;
 }
@@ -834,6 +851,7 @@ function validatePlayer(v: unknown, p: string): PackSquadPlayer {
     player.id = str(v.id, `${p}.id`, 48);
     if (!KEY.test(player.id)) fail(`${p}.id`);
   }
+  if (v.twin !== undefined) player.twin = str(v.twin, `${p}.twin`, 80);
   if (v.sid !== undefined) {
     player.sid = str(v.sid, `${p}.sid`, 32);
     if (!SID.test(player.sid)) fail(`${p}.sid`);
@@ -1175,6 +1193,7 @@ function validateTeam(raw: unknown, path: string): PackTeam {
   if (raw.rep !== undefined) team.rep = int(raw.rep, `${path}.rep`, 1, 10000);
   if (raw.debt !== undefined) team.debt = validateDebt(raw.debt, `${path}.debt`);
   if (raw.squad !== undefined) team.squad = validateSquadSource(raw.squad, `${path}.squad`);
+  if (raw.conf !== undefined) team.conf = int(raw.conf, `${path}.conf`, 0, 1);
   return team;
 }
 
@@ -1248,7 +1267,7 @@ function validatePrev(raw: unknown, path: string): PackPrev {
   if (!isRecord(raw)) fail(path);
   const out: PackPrev = {
     season: int(raw.season, `${path}.season`, 1900, 2200),
-    order: list(raw.order, `${path}.order`, 1, 24, (v, p) => str(v, p)),
+    order: list(raw.order, `${path}.order`, 1, 30, (v, p) => str(v, p)),
     src: str(raw.src, `${path}.src`, 40),
     date: str(raw.date, `${path}.date`, 10),
   };
@@ -1267,7 +1286,7 @@ function validateNation(raw: unknown, path: string): PackNation {
     const league: PackLeague = {
       name: str(v.name, `${p}.name`),
       short: str(v.short, `${p}.short`, 8),
-      clubs: int(v.clubs, `${p}.clubs`, 4, 24),
+      clubs: int(v.clubs, `${p}.clubs`, 4, 30),
       promoted: int(v.promoted, `${p}.promoted`, 0, 6),
       relegated: int(v.relegated, `${p}.relegated`, 0, 6),
       weekday: int(v.weekday, `${p}.weekday`, 0, 6),
@@ -1282,7 +1301,7 @@ function validateNation(raw: unknown, path: string): PackNation {
     }
     if (v.playoff !== undefined) league.playoff = int(v.playoff, `${p}.playoff`, 0, 4);
     if (v.relPlayoff !== undefined) league.relPlayoff = int(v.relPlayoff, `${p}.relPlayoff`, 0, 1);
-    if (v.tie !== undefined) league.tie = int(v.tie, `${p}.tie`, 0, 3);
+    if (v.tie !== undefined) league.tie = int(v.tie, `${p}.tie`, 0, 4);
     if (v.official !== undefined) league.official = validateOfficial(v.official, `${p}.official`);
     if (v.changes !== undefined) {
       league.changes = list(v.changes, `${p}.changes`, 0, 20, (c, cp): PackLeagueChange => {
@@ -1312,7 +1331,16 @@ function validateNation(raw: unknown, path: string): PackNation {
       // Değişiklikler sezon sırasıyla okunur.
       for (let c = 1; c < league.changes.length; c++) if (league.changes[c]!.from <= league.changes[c - 1]!.from) fail(`${p}.changes[${c}].from`);
     }
-    if (v.teams !== undefined) league.teams = list(v.teams, `${p}.teams`, 0, 24, validateTeam);
+    if (v.teams !== undefined) league.teams = list(v.teams, `${p}.teams`, 0, 30, validateTeam);
+    if (v.title !== undefined) {
+      league.title = int(v.title, `${p}.title`, 2, 8);
+      const half = league.clubs / 2;
+      const teams = league.teams ?? [];
+      // Konferanslar hazır kulüplerden kurulur: ikisi eşit ve tek sayıda olmalı (`comp/schedule.ts conferenceRounds`).
+      if (![2, 4, 8].includes(league.title) || half % 2 === 0 || half < 7 || league.title > half) fail(`${p}.title`);
+      if (teams.length !== league.clubs || teams.filter((t) => t.conf === 0).length !== half || teams.filter((t) => t.conf === 1).length !== half) fail(`${p}.teams`);
+      if (league.promoted + league.relegated > 0 || (league.playoff ?? 0) > 0) fail(`${p}.title`);
+    }
     return league;
   });
   // Kurallar her sezon için ayrı ayrı tutarlı olmalı: temel düzen ve her değişikliğin başladığı sezon denetlenir.
@@ -1363,6 +1391,14 @@ function validateNation(raw: unknown, path: string): PackNation {
   };
   if (raw.coefRank !== undefined) nation.coefRank = int(raw.coefRank, `${path}.coefRank`, 1, 99);
   if (raw.prev !== undefined) nation.prev = validatePrev(raw.prev, `${path}.prev`);
+  if (raw.outside !== undefined) {
+    if (raw.outside !== true || leagues.length === 0 || nation.coefRank !== undefined) fail(`${path}.outside`);
+    nation.outside = true;
+  }
+  if (raw.noSuper !== undefined) {
+    if (raw.noSuper !== true) fail(`${path}.noSuper`);
+    nation.noSuper = true;
+  }
   // --- ligler başlangıç ---
   if (raw.light !== undefined) {
     const v = raw.light;
@@ -1414,9 +1450,10 @@ export function validatePack(raw: unknown): DataPack {
   const nations = list(raw.nations, 'nations', 1, 300, validateNation);
   unique(nations.map((n) => n.code), 'nations');
   if (!nations.some((n) => n.leagues.length > 0)) fail('nations');
-  // Ligi olan ülkeler başta durur (milli turnuvaya yalnızca onlar katılır); ligsizler yalnızca uyruktur.
+  // Ligi olan ülkeler başta durur (milli turnuvaya yalnızca onlar katılır); ligsizler yalnızca uyruktur. Avrupa dışı ülke bu sayıya girmez.
+  const seated = (n: PackNation) => n.leagues.length > 0 && !n.outside;
   for (let i = 1; i < nations.length; i++) {
-    if (nations[i]!.leagues.length > 0 && nations[i - 1]!.leagues.length === 0) fail(`nations[${i}]`);
+    if (seated(nations[i]!) && !seated(nations[i - 1]!)) fail(`nations[${i}]`);
   }
   // Hazır oyuncu adları hiçbir ülkenin engel listesindeki (gerçek) ad-soyadla birebir aynı olamaz.
   const blocked = new Set<string>();
@@ -1583,6 +1620,7 @@ export function packRules(pack: DataPack): PackRules[] {
       if (l.playoff !== undefined) out.playoff = l.playoff;
       if (l.relPlayoff !== undefined) out.relPlayoff = l.relPlayoff;
       if (l.tie !== undefined) out.tie = l.tie;
+      if (l.title !== undefined) out.title = l.title;
       if (l.official !== undefined) out.official = { ...l.official, status: { ...l.official.status }, ...(l.official.notes ? { notes: [...l.official.notes] } : {}) };
       if (l.changes !== undefined) out.changes = l.changes.map((c) => ({ ...c }));
       return out;

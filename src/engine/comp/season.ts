@@ -43,9 +43,9 @@ import { packNation as packNation_i, packOf as packOf_i } from '../world/pack';
 import { repLeague, repTarget as repTarget_i } from '../world/worldgen';
 import { clubLevel as clubLevel_i, u19NewSeason as u19NewSeason_i } from '../youth/u19';
 import { reserveFill, reserveNewSeason } from '../youth/reserve';
-import { applyEuropeReputation as applyEuropeReputation_i, bindCupFixtures as bindCupFixtures_i, buildCups as buildCups_i, cupSummaries as cupSummaries_i, hasRelPlayoff as hasRelPlayoff_i, playoffCupOf as playoffCupOf_i, relPlayoffPair as relPlayoffPair_i, updateCoefficients as updateCoefficients_i } from './cup';
+import { applyEuropeReputation as applyEuropeReputation_i, bindCupFixtures as bindCupFixtures_i, buildCups as buildCups_i, cupSummaries as cupSummaries_i, hasRelPlayoff as hasRelPlayoff_i, playoffCupOf as playoffCupOf_i, relPlayoffPair as relPlayoffPair_i, titleRounds, updateCoefficients as updateCoefficients_i } from './cup';
 import { refreshLeagueRules as refreshLeagueRules_i } from './rules';
-import { doubleRoundRobin as doubleRoundRobin_i, lightRoundRobin as lightRoundRobin_i, roundDays as roundDays_i, spreadDays as spreadDays_i } from './schedule';
+import { conferenceRounds, doubleRoundRobin as doubleRoundRobin_i, lightRoundRobin as lightRoundRobin_i, roundDays as roundDays_i, spreadDays as spreadDays_i } from './schedule';
 import { scheduleFriendlies } from './friendlies';
 import { createTable as createTable_i, sortTable as sortTable_i } from './table';
 import { penaltyNews as penaltyNews_i } from '../finance/penalty';
@@ -167,9 +167,10 @@ export function scheduleFixtures(state: GameState): void {
     const rng = deriveRng(state.meta.seed, 'fixtures', state.season, comp.id);
     // Hafif kıta ülkesinin kısa ligi: kulüp sayısı tek olabilir, çift devre tekrarlanır ve sezona yayılır.
     const light = state.world.light.includes(comp.nation) ? lightRoundRobin(comp.clubs, rng, BALANCE.cup.lightMatches) : null;
-    comp.rounds = light ? light.rounds : (comp.clubs.length - 1) * 2;
-    const pairings = light ? light.pairings : doubleRoundRobin(comp.clubs, rng);
-    const days = light ? spreadDays(state.season, comp.weekday, comp.rounds) : roundDays(state.season, comp.weekday, comp.rounds);
+    const conf = comp.conf ? conferenceRounds(comp.conf, rng) : null;
+    comp.rounds = (light ?? conf)?.rounds ?? (comp.clubs.length - 1) * 2;
+    const pairings = (light ?? conf)?.pairings ?? doubleRoundRobin(comp.clubs, rng);
+    const days = light ? spreadDays(state.season, comp.weekday, comp.rounds) : roundDays(state.season, comp.weekday, comp.rounds, titleRounds(comp.rules));
     for (const pairing of pairings) {
       fixtures.push({
         id: 0, comp: comp.id, cup: -1, round: pairing.round, day: days[pairing.round - 1]!, home: pairing.home, away: pairing.away,
@@ -290,11 +291,13 @@ export function endSeason(state: GameState): void {
       if (pair && cup && cup.winner === pair[0]) promoted = promoted.filter((id) => id !== pair[1]);
     }
     // --- ligler son ---
-    comps.push({ comp: comp.id, order, pts: comp.table.map((r) => r.pts), promoted, relegated });
+    // İki konferanslı ligin şampiyonu play-off'un galibidir; haberi finalde yazılmıştır (`finishCup`).
+    const champ = titleRounds(comp.rules) > 0 ? (playoffCupOf(state, comp)?.winner ?? -1) : -1;
+    comps.push({ comp: comp.id, order, pts: comp.table.map((r) => r.pts), promoted, relegated, ...(champ >= 0 ? { champ } : {}) });
     awards.push(...compAwards(state, comp));
     const manager = managerAward(state, comp);
     if (manager) awards.push(manager);
-    if (order.length > 0) addNews(state, 'news.champion', { club: state.clubs[order[0]!]!.name, comp: comp.name }, { t: 'club', id: order[0]! });
+    if (order.length > 0 && champ < 0) addNews(state, 'news.champion', { club: state.clubs[order[0]!]!.name, comp: comp.name }, { t: 'club', id: order[0]! });
     payPrizes(state, comp);
 
     // V4.1 / P1c-2: hafif kıta ülkesinin kısa ligi de itibar basamağıdır (`repLeague`).

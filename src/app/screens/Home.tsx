@@ -158,7 +158,9 @@ export function Home() {
 
       <section>
         <SectionTitle trailing={<LinkButton label={t('home.fullTable')} onClick={() => navigate('/game/competition')} testId="to-table" />}>
-          {t('home.tableTitle', { comp: home.comp, pos: home.pos })}
+          {home.conf
+            ? t('home.tableTitleConf', { conf: t(`competition.conf.${home.conf.side}`), confPos: home.conf.pos, pos: home.pos })
+            : t('home.tableTitle', { comp: home.comp, pos: home.pos })}
         </SectionTitle>
         <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
           {home.table.map((row, i) => {

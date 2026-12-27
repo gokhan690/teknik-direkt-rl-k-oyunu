@@ -88,11 +88,20 @@ export function Season() {
           <section key={c.comp.id}>
             <SectionTitle>{c.comp.name}</SectionTitle>
             <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+              {c.playoff && (
+                <div className="flex min-h-11 items-center gap-2 px-3" data-testid="season-champion">
+                  <ClubBadge club={c.champion} size={24} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[12px] text-muted">{t('season.playoffChampion')}</span>
+                    <span className="block text-[14px] font-semibold text-good">{c.champion.name}</span>
+                  </span>
+                </div>
+              )}
               {c.top.map((row, i) => (
                 <div key={row.club.id} className="flex min-h-10 items-center gap-2 px-3">
                   <span className="w-6 shrink-0 text-center text-[13px] text-muted tabular-nums">{i + 1}</span>
                   <ClubBadge club={row.club} size={20} />
-                  <span className={`min-w-0 flex-1 truncate text-[14px] ${i === 0 ? 'font-semibold text-good' : ''}`}>{row.club.name}</span>
+                  <span className={`min-w-0 flex-1 truncate text-[14px] ${i === 0 && !c.playoff ? 'font-semibold text-good' : ''}`}>{row.club.name}</span>
                   <span className="shrink-0 text-[14px] font-bold tabular-nums">{row.pts}</span>
                 </div>
               ))}

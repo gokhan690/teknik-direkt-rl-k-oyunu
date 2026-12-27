@@ -49,12 +49,12 @@ export function Career() {
           <div className="flex min-h-9 items-center justify-between gap-3 border-b border-line py-1.5">
             <span className="text-[13px] text-muted">{t('career.target')}</span>
             <span className="text-[14px]" data-testid="career-target">
-              {board.target > 0 ? t('career.targetLine', { pos: board.target }) : t('career.noTarget')}
+              {board.target > 0 ? t(board.overall ? 'career.targetLineOverall' : 'career.targetLine', { pos: board.target }) : t('career.noTarget')}
             </span>
           </div>
           <div className="flex min-h-9 items-center justify-between gap-3 border-b border-line py-1.5">
             <span className="text-[13px] text-muted">{t('career.position')}</span>
-            <span className="text-[14px]">{t('career.positionLine', { pos: board.pos, played: board.played })}</span>
+            <span className="text-[14px]">{t(board.overall ? 'career.positionLineOverall' : 'career.positionLine', { pos: board.pos, played: board.played })}</span>
           </div>
           {board.danger && (
             <div className="flex min-h-9 items-center justify-between gap-3 border-b border-line py-1.5">

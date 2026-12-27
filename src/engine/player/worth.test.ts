@@ -4,6 +4,7 @@ import { BALANCE } from '../balance';
 import { exp, ln } from '../core/detMath';
 import { fromYmd } from '../core/gameDate';
 import { deriveRng } from '../core/rng';
+import { OUTER_NATIONS, withOuter } from '../datapack/outer';
 import { P } from '../model/attrs';
 import type { Player, PlayerDeal } from '../model/state';
 import { createPlayer } from './generate';
@@ -113,7 +114,12 @@ describe('liglerin piyasa payı', () => {
       if (row.length === 2) expect(row[1]!, code).toBeLessThan(once[1]!);
       expect(row.every((x) => x > 0.1 && x < 2), code).toBe(true);
     }
-    const hafif = Object.entries(L.table).filter(([, row]) => row.length === 1);
+    // Avrupa dışı liglerin güçleri pakete baştan bu ölçekte yazılmıştır, düzey adımından geçmezler: payları iki tabloda birebir aynıdır.
+    const disKod = OUTER_NATIONS.map((n) => withOuter(OUTER_NATIONS).nations[n]!.code);
+    expect(disKod).toHaveLength(3);
+    for (const code of disKod) expect((L.table as Record<string, readonly number[]>)[code], code).toEqual((K.table as Record<string, readonly number[]>)[code]);
+    const hafif = Object.entries(L.table).filter(([code, row]) => row.length === 1 && !disKod.includes(code));
+    expect(hafif.length).toBeGreaterThanOrEqual(27);
     expect(hafif.filter(([code, row]) => row[0]! > (K.table as Record<string, readonly number[]>)[code]![0]!).length).toBeGreaterThan(hafif.length * 0.9);
   });
 

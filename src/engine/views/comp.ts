@@ -3,7 +3,7 @@
 import { whyFor } from '../transfer/squadPlan';
 import { identOf } from '../transfer/identity';
 import { arrivalOf } from '../transfer/economy';
-import { CUP, hasRelPlayoff } from '../comp/cup';
+import { championOf, CUP, hasRelPlayoff } from '../comp/cup';
 import { matchesInHand } from '../comp/postpone';
 import { leagueListRule } from '../comp/ruleBook';
 import { leagueRegView, type RegListView } from './regList';
@@ -61,11 +61,13 @@ export interface TableView {
   relegated: number;
   /** Düşme play-off'u sırası (0 ya da 1): doğrudan düşenlerin hemen üstündeki sıra alt ligin kulübüyle çift maç oynar. */
   relPlayoff: number;
+  /** İki konferanslı ligde konferansların kulüpleri (ligin sırasıyla) ve şampiyonluk play-off'una giren kulüp sayısı; tek tablolu ligde null. */
+  conf: { clubs: number[][]; title: number } | null;
   /** Bu ligin play-off sırası üst ligin düşme play-off'una mı çıkıyor (yükselme play-off'u değil). */
   playoffVsUpper: boolean;
   /** Puan eşitliğinde ikili averaj mı (true) genel averaj mı (false) geçerli. */
   h2h: boolean;
-  /** Eşitlik bozma zinciri kodu (0–3; bkz. `LeagueRules.tie`). */
+  /** Eşitlik bozma zinciri kodu (0–4; bkz. `LeagueRules.tie`). */
   tie: number;
   rules: CompRulesView;
   userClub: number;
@@ -160,6 +162,7 @@ export function tableView(state: GameState, compId?: number): TableView {
     playoff,
     relegated: hasLower ? comp.rules.relegated - relPlayoff : 0,
     relPlayoff,
+    conf: comp.conf ? { clubs: comp.conf.map((list) => comp.table.filter((r) => list.includes(r.club)).map((r) => r.club)), title: comp.rules.title ?? 0 } : null,
     playoffVsUpper,
     h2h: comp.rules.h2h,
     tie: tieMode(comp.rules),
@@ -443,6 +446,8 @@ export interface SeasonSummaryView {
   comps: {
     comp: CompRef;
     champion: ClubRef;
+    /** Şampiyon play-off ile belli oldu: tablonun ilk sırası şampiyon demek değildir. */
+    playoff: boolean;
     top: { club: ClubRef; pts: number }[];
     promoted: ClubRef[];
     relegated: ClubRef[];
@@ -466,14 +471,15 @@ export function seasonSummaryView(state: GameState, season?: number): SeasonSumm
     userPos: archive.userPos,
     userComp: compRef(state, archive.userComp),
     userTitles: {
-      league: archive.userClub !== null && archive.comps.find((c) => c.comp === archive.userComp)?.order[0] === archive.userClub,
+      league: archive.userClub !== null && archive.comps.some((c) => c.comp === archive.userComp && championOf(c) === archive.userClub),
       cups: archive.cups
         .filter((c) => c.winner === archive.userClub && c.kind !== CUP.playoff)
         .map((c) => ({ kind: c.kind, nationName: state.nations[c.nation]?.name ?? '' })),
     },
     comps: archive.comps.map((c) => ({
       comp: compRef(state, c.comp),
-      champion: clubRef(state.clubs[c.order[0]!]!),
+      champion: clubRef(state.clubs[championOf(c)]!),
+      playoff: c.champ !== undefined,
       top: c.order.slice(0, 3).map((id, i) => ({ club: clubRef(state.clubs[id]!), pts: c.pts[i]! })),
       promoted: c.promoted.map((id) => clubRef(state.clubs[id]!)),
       relegated: c.relegated.map((id) => clubRef(state.clubs[id]!)),

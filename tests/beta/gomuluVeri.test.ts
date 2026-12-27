@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PACK, parseLocalLayer, START_YEAR, validateNamePack } from '../../src/engine';
+import { OUTER_NATIONS, parseLocalLayer, START_YEAR, validateNamePack, withOuter } from '../../src/engine';
 import { clubKey, playerKey } from '../../src/engine/datapack/localCalibration';
 import { packKeys, packSquadTeams } from '../../src/engine/datapack/schema';
 
@@ -19,6 +19,8 @@ interface Uretici {
 }
 const uretici = (await import(/* @vite-ignore */ new URL('../../scripts/beta/gomulu-veri.mjs', import.meta.url).href)) as Uretici;
 const oku = (ad: string): Nesne => JSON.parse(readFileSync(join(__dirname, '../../src/worker/veri', ad), 'utf8')) as Nesne;
+/** Ana paket ve Avrupa dışı ligler: gömülü dosyalar ikisinin oyuncularını da taşır. */
+const PAKET = withOuter(OUTER_NATIONS);
 const isimler = oku('isimler.json');
 const katman = oku('guncel-kadro.json');
 
@@ -142,14 +144,14 @@ describe('depodaki gömülü veri', () => {
     expect(ad.counts.skipped).toBe(0);
     expect(kat.counts.skipped).toBe(0);
     expect(kat.kip).toBe('guncel-2026-27');
-    const oyuncu = new Set([...packKeys(DEFAULT_PACK).values()].map(playerKey));
-    const kulup = new Set(packSquadTeams(DEFAULT_PACK.nations).map((team) => clubKey(team.nation.code, team.name)));
+    const oyuncu = new Set([...packKeys(PAKET).values()].map(playerKey));
+    const kulup = new Set(packSquadTeams(PAKET.nations).map((team) => clubKey(team.nation.code, team.name)));
     const yabanci = (liste: Iterable<string>, var_: Set<string>) => [...liste].filter((x) => !var_.has(x)).length;
     expect(yabanci(Object.keys(isimler.oyuncular as Nesne), oyuncu)).toBe(0);
     expect(yabanci(Object.keys(isimler.kulupler as Nesne), kulup)).toBe(0);
     expect(kat.adjust?.size ?? 0).toBe(8); // Fenerbahça ilk 11'inin güç ayarı
     // Güncel piyasa değerleri: her kayıt pakette olan bir oyuncunundur; bozuk kayıt yoktur (`skipped` 0).
-    expect(kat.counts.worth).toBe(8149);
+    expect(kat.counts.worth).toBe(9888); // ana paket 8.149, Avrupa dışı ligler 1.739
     expect(yabanci(kat.worth!.keys(), oyuncu)).toBe(0);
     // Güncel değeri bulunamayanın eski gerçek rakamı ayrı bölümdedir: güncelmiş gibi sayılmaz, ikisi birden olmaz.
     expect(kat.past!.size).toBe(89);
@@ -163,7 +165,7 @@ describe('depodaki gömülü veri', () => {
     expect(yabanci(kat.squad!.keys(), oyuncu)).toBe(0);
     expect(yabanci([...kat.squad!.values()].filter((c): c is string => c !== null), kulup)).toBe(0);
     // İlk bölümün doğum tarihi yalnız pakette tam tarihi (yıl + gün) olmayan oyuncuda bulunur; paketteki tam tarihi yalnız ek bölüm düzeltir.
-    const tarihsiz = new Set([...packKeys(DEFAULT_PACK)].filter(([p]) => p.born === undefined || p.bd === undefined).map(([, key]) => playerKey(key)));
+    const tarihsiz = new Set([...packKeys(PAKET)].filter(([p]) => p.born === undefined || p.bd === undefined).map(([, key]) => playerKey(key)));
     expect(kat.births?.size ?? 0).toBe(1115);
     expect([...kat.births!.values()].filter((b) => b.late).length).toBe(570); // yalnız yaşı düzeltir, potansiyele dokunmaz
     expect(yabanci([...kat.births!].filter(([, b]) => !b.late || b.first !== undefined).map(([key]) => key), tarihsiz)).toBe(0);
@@ -173,7 +175,7 @@ describe('depodaki gömülü veri', () => {
     // Kadro günü, sözleşme bitişleri, kiralıklar, ayak/boy ve tek tek güç hedefleri: oyuncusu da kiralığın sahibi de pakettedir.
     expect(kat.asOf).toBe('2026-12-25');
     for (const bolum of [kat.ends!, kat.loans!, kat.body!, kat.level!]) expect(yabanci(bolum.keys(), oyuncu)).toBe(0);
-    expect([kat.ends!.size, kat.loans!.size, kat.body!.size, kat.level!.size]).toEqual([5898, 657, 4031, 386]);
+    expect([kat.ends!.size, kat.loans!.size, kat.body!.size, kat.level!.size]).toEqual([7323, 808, 4031, 386]);
     expect(yabanci([...kat.loans!.values()].map((l) => l.owner).filter((c): c is string => c !== null), kulup)).toBe(0);
     expect(Math.min(...kat.ends!.values(), ...[...kat.loans!.values()].map((l) => l.until))).toBeGreaterThan(START_YEAR);
     // Kiralık oyuncu sahibinde değil, kiralandığı kulüptedir.

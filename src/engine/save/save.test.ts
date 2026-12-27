@@ -13,10 +13,7 @@ import { finishUserMatch, startUserMatch, stepUserMatch } from '../sim/userMatch
 import { newGame, play, playToFirstMatch, playUntilSeason } from '../testkit';
 import { cashDeal } from '../transfer/deal';
 import { simpleTerms } from '../transfer/offers';
-import {
-  decodeSaveFile, deserializeGame, encodeSaveFile, envelopeTexts, expandPlayerRecords, expandPlayerRows, migrateEnvelope, MIGRATIONS, MIN_SUPPORTED_VERSION,
-  parseChunk, saveTexts, SCHEMA_VERSION, serializeGame, type Migration, type SaveEnvelope,
-} from './save';
+import { decodeSaveFile, deserializeGame, encodeSaveFile, envelopeTexts, expandPlayerRecords, expandPlayerRows, migrateEnvelope, MIGRATIONS, MIN_SUPPORTED_VERSION, packBytes, packSmall, parseChunk, saveTexts, SCHEMA_VERSION, serializeGame, type Migration, type SaveEnvelope, unpackBytes, unpackSmall } from './save';
 
 function build() {
   const g = newGame('kayıt', 11);
@@ -363,6 +360,29 @@ describe('oyuncu kaydı kayıtta satır olarak yazılır (şema 19 kodlaması)',
     const row = (clash.chunks.players as unknown[][])[0]!;
     row.splice(width, row.length - width, { id: 5 });
     expect(() => deserializeGame(clash)).toThrow(EngineError);
+  });
+});
+
+describe('sayı listeleri kısa metinle (şema 26)', () => {
+  it('her uzunlukta ve sınır değerlerde birebir geri açılır; aralık dışı liste olduğu gibi kalır', () => {
+    for (let n = 1; n <= 60; n++) {
+      const bytes = Array.from({ length: n }, (_, i) => (i * 97 + n * 13) % 256);
+      const small = bytes.map((v) => v % 64);
+      expect(packBytes(bytes)).toMatch(/^[^a-z"\\\s\u0080-\uffff]+$/); // küçük harf, tırnak, ters bölü ve ASCII dışı harf yok
+      expect(unpackBytes(packBytes(bytes), 't')).toEqual(bytes);
+      expect(unpackSmall(packSmall(small), 't')).toEqual(small);
+    }
+    expect(unpackBytes(packBytes([0, 255, 0, 255]), 't')).toEqual([0, 255, 0, 255]);
+    for (const odd of [[], [256], [-1], [1.5], [1, null], 'metin', null, undefined]) {
+      expect(packBytes(odd)).toBe(odd);
+      expect(packSmall(odd)).toBe(odd);
+    }
+    expect(packSmall([64])).toEqual([64]);
+  });
+
+  it('bozuk metin kayıt hatasıdır', () => {
+    for (const bad of ['', 'A', 'AAAAA', 'AAaA', 'AAA ']) expect(() => unpackBytes(bad, 't'), bad).toThrow(EngineError);
+    for (const bad of ['', 'Aa', ' ']) expect(() => unpackSmall(bad, 't'), bad).toThrow(EngineError);
   });
 });
 
