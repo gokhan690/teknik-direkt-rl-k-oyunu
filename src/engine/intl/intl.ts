@@ -12,6 +12,7 @@
  */
 
 import { intlNationCount as intlNationCount_i, packOf as packOf_i } from '../world/pack';
+import { missingLevel as missingLevel_i } from './filler';
 import { BALANCE as BALANCE_i } from '../balance';
 import { exp as exp_i } from '../core/detMath';
 import { poisson as poisson_i } from '../core/dist';
@@ -31,6 +32,8 @@ import { recordInjury } from '../player/value';
 // bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
 const intlNationCount = intlNationCount_i;
 const packOf = packOf_i;
+/** Kadroda eksik kalan yerin düzeyi (`filler.ts`). */
+export const missingLevel = missingLevel_i;
 const BALANCE = BALANCE_i;
 const exp = exp_i;
 const poisson = poisson_i;
@@ -107,7 +110,10 @@ export function worldGuests(state: GameState): number[] {
 // --- ligler son ---
 
 export function emptyIntl(): GameState['intl'] {
-  return { season: 0, cycle: 0, table: [], fixtures: [], squads: [], history: [], called: false };
+  return {
+    season: 0, cycle: 0, table: [], fixtures: [], squads: [], history: [], called: false,
+    job: null, offer: null, quiet: 0, past: [], report: null,
+  };
 }
 
 /** Döngünün kaçıncı sezonu (0'dan); son sezonun yazında turnuva oynanır. */
@@ -120,7 +126,7 @@ export function isFinalsSeason(state: GameState): boolean {
   return state.intl.fixtures.some((f) => f.stage !== STAGE.group);
 }
 
-function compareRows(a: IntlRow, b: IntlRow): number {
+export function compareRows(a: IntlRow, b: IntlRow): number {
   return b.pts - a.pts || b.gf - b.ga - (a.gf - a.ga) || b.gf - a.gf || a.nation - b.nation;
 }
 
@@ -284,29 +290,19 @@ export function callUp(state: GameState, nation: number): Player[] {
   return [...keepers.slice(0, I.keepers), ...outfield.slice(0, I.squad - I.keepers)];
 }
 
-function eleven(squad: readonly Player[]): Player[] {
+/** Hızlı modelin ilk 11'i: bir kaleci ve o günkü en iyi on saha oyuncusu. */
+export function eleven(squad: readonly Player[]): Player[] {
   const score = (p: Player) => p.ca * (1 - Q.condWeight + (Q.condWeight * p.cond) / 100);
   const keeper = squad.filter((p) => p.pos[P.GK]! >= 15).sort((a, b) => score(b) - score(a) || a.id - b.id)[0];
   const rest = squad.filter((p) => p.pos[P.GK]! < 15).sort((a, b) => score(b) - score(a) || a.id - b.id);
   return keeper ? [keeper, ...rest.slice(0, 10)] : rest.slice(0, 11);
 }
 
-function strength(xi: readonly Player[], missing: number): number {
+/** On birin ortalama yeteneği; eksik yer `missing` düzeyinden sayılır. */
+export function strength(xi: readonly Player[], missing: number): number {
   let sum = 0;
   for (let i = 0; i < 11; i++) sum += xi[i]?.ca ?? missing;
   return sum / 11;
-}
-
-/**
- * Kadroda eksik kalan yerin sayıldığı düzey. Ligi bu oyuna yüklenmemiş ülkenin oyuncularının çoğu dünyada yoktur;
- * eksikleri o ülkenin üst liginin orta düzeyinden sayılır (yoksa milli takım hak etmediği kadar zayıf kalırdı).
- */
-export function missingLevel(state: GameState, nation: number): number {
-  for (const club of state.clubs) if (club.nation === nation) return I.missingCa;
-  const league = packOf(state).nations[nation]?.leagues[0];
-  // Ligi pakette olmayan ülke (dünya turnuvasının konuğu): eksikleri sabit bir itibar düzeyinden sayılır (tahmin).
-  if (!league) return nation >= intlNationCount(state) ? BALANCE.world.caBase + I.guestRep * BALANCE.world.caPerRep : I.missingCa;
-  return BALANCE.world.caBase + ((league.repTop + league.repBottom) / 2) * BALANCE.world.caPerRep;
 }
 
 function scorerWeight(p: Player): number {
@@ -338,6 +334,13 @@ function playSide(state: GameState, rng: Rng, xi: readonly Player[], goals: numb
   }
 }
 
+/** Hızlı modelin iki takım için gol beklentisi ve güç farkı. Final ve yarı finaller tarafsız sahada oynanır. */
+export function intlRates(state: GameState, f: IntlFixture, xi: readonly (readonly Player[])[]): { home: number; away: number; diff: number } {
+  const diff = ((strength(xi[0]!, missingLevel(state, f.home)) - strength(xi[1]!, missingLevel(state, f.away))) * Q.strength) / 2;
+  const edge = f.stage === STAGE.group ? Q.home / 2 : 0;
+  return { home: Q.goals * exp(diff + edge), away: Q.goals * exp(-diff - edge), diff };
+}
+
 function playFixture(state: GameState, f: IntlFixture): void {
   const intl = state.intl;
   const rng = deriveRng(state.meta.seed, 'intl', state.season, f.id);
@@ -345,53 +348,58 @@ function playFixture(state: GameState, f: IntlFixture): void {
   intl.squads[f.home] = squads[0]!.map((p) => p.id);
   intl.squads[f.away] = squads[1]!.map((p) => p.id);
   const xi = [eleven(squads[0]!), eleven(squads[1]!)];
-  const diff = ((strength(xi[0]!, missingLevel(state, f.home)) - strength(xi[1]!, missingLevel(state, f.away))) * Q.strength) / 2;
-  // Final ve yarı finaller tarafsız sahada oynanır.
-  const home = f.stage === STAGE.group ? Q.home / 2 : 0;
-  f.hg = poisson(rng, Q.goals * exp(diff + home));
-  f.ag = poisson(rng, Q.goals * exp(-diff - home));
+  const rates = intlRates(state, f, xi);
+  f.hg = poisson(rng, rates.home);
+  f.ag = poisson(rng, rates.away);
   f.played = true;
-  if (f.stage !== STAGE.group && f.hg === f.ag) f.pens = rng.float() < 0.5 + diff / 4 ? 0 : 1;
+  if (f.stage !== STAGE.group && f.hg === f.ag) f.pens = rng.float() < 0.5 + rates.diff / 4 ? 0 : 1;
   playSide(state, rng, xi[0]!, f.hg);
   playSide(state, rng, xi[1]!, f.ag);
-  // Yaz maçı (kulüp sezonu bitti): kadro maçtan sonra izne çıkar; turnuva oynayan daha geç döner.
+  summerLeave(state, f, squads);
+  bookTable(state, f);
+}
+
+/** Yaz maçı (kulüp sezonu bitti): kadro maçtan sonra izne çıkar; turnuva oynayan daha geç döner. */
+export function summerLeave(state: GameState, f: IntlFixture, squads: readonly (readonly Player[])[]): void {
   const month = toYmd(f.day).month;
-  if (month === 5 || month === 6) {
-    const worldCup = intl.fixtures.some((x) => x.stage === STAGE.quarter);
-    const back = f.day + (f.stage === STAGE.group ? I.restQual : worldCup ? I.restWorld : I.restFinals);
-    let count = 0;
-    for (const squad of squads) {
-      for (const p of squad) {
-        if (p.away >= back) continue;
-        if (p.away <= state.today && p.clubId === state.user.clubId) count++;
-        p.away = back;
-      }
+  if (month !== 5 && month !== 6) return;
+  const worldCup = state.intl.fixtures.some((x) => x.stage === STAGE.quarter);
+  const back = f.day + (f.stage === STAGE.group ? I.restQual : worldCup ? I.restWorld : I.restFinals);
+  let count = 0;
+  for (const squad of squads) {
+    for (const p of squad) {
+      if (p.away >= back) continue;
+      if (p.away <= state.today && p.clubId === state.user.clubId) count++;
+      p.away = back;
     }
-    if (count > 0) addInboxItem(state, 'inbox.intlLeave', { count, days: back - state.today }, { t: 'intl', id: 0 });
   }
-  if (f.stage === STAGE.group) {
-    const h = intl.table.find((r) => r.nation === f.home)!;
-    const a = intl.table.find((r) => r.nation === f.away)!;
-    h.p++;
-    a.p++;
-    h.gf += f.hg;
-    h.ga += f.ag;
-    a.gf += f.ag;
-    a.ga += f.hg;
-    if (f.hg > f.ag) {
-      h.w++;
-      a.l++;
-      h.pts += 3;
-    } else if (f.hg < f.ag) {
-      a.w++;
-      h.l++;
-      a.pts += 3;
-    } else {
-      h.d++;
-      a.d++;
-      h.pts++;
-      a.pts++;
-    }
+  if (count > 0) addInboxItem(state, 'inbox.intlLeave', { count, days: back - state.today }, { t: 'intl', id: 0 });
+}
+
+/** Eleme maçının sonucunu tabloya işler (turnuva maçının tablosu yoktur). */
+export function bookTable(state: GameState, f: IntlFixture): void {
+  if (f.stage !== STAGE.group) return;
+  const h = state.intl.table.find((r) => r.nation === f.home)!;
+  const a = state.intl.table.find((r) => r.nation === f.away)!;
+  h.p++;
+  a.p++;
+  h.gf += f.hg;
+  h.ga += f.ag;
+  a.gf += f.ag;
+  a.ga += f.hg;
+  if (f.hg > f.ag) {
+    h.w++;
+    a.l++;
+    h.pts += 3;
+  } else if (f.hg < f.ag) {
+    a.w++;
+    h.l++;
+    a.pts += 3;
+  } else {
+    h.d++;
+    a.d++;
+    h.pts++;
+    a.pts++;
   }
 }
 
@@ -402,7 +410,7 @@ export function intlWinner(f: IntlFixture): number {
 }
 
 /** Biten aşamadan sonra sıradaki maçların takımlarını belirler; final bittiyse şampiyonu yazar. */
-function progress(state: GameState): void {
+export function intlProgress(state: GameState): void {
   const intl = state.intl;
   const group = intl.fixtures.filter((f) => f.stage === STAGE.group);
   if (group.some((f) => !f.played)) return;
@@ -459,9 +467,13 @@ function progress(state: GameState): void {
   addNews(state, quarters.length > 0 ? 'news.intlWorldChampion' : 'news.intlChampion', { nation: state.nations[winner]!.name }, null);
 }
 
-/** Günün milli maçlarını oynatır. Sezonun ilk milli arasında kullanıcıya çağrılan oyuncuları bildirilir. */
+/**
+ * Günün milli maçlarını oynatır. Sezonun ilk milli arasında kullanıcıya çağrılan oyuncuları bildirilir. Kullanıcının yönettiği
+ * milli takımın maçı burada oynanmaz: oyun durur ve maç kulüp maçı gibi oynanır (`intl/match.ts`).
+ */
 export function intlDay(state: GameState): void {
   const intl = state.intl;
+  const own = intl.job ? intl.job.nation : -1;
   let played = false;
   for (const f of intl.fixtures) {
     if (f.played || f.day !== state.today || f.home < 0) continue;
@@ -469,11 +481,12 @@ export function intlDay(state: GameState): void {
       intl.called = true;
       const user = state.user.clubId;
       let count = 0;
-      for (let n = 0; n < intlNationCount(state); n++) for (const p of callUp(state, n)) if (p.clubId === user) count++;
+      for (let n = 0; n < intlNationCount(state); n++) if (n !== own) for (const p of callUp(state, n)) if (p.clubId === user) count++;
       if (count > 0) addInboxItem(state, 'inbox.callUps', { count }, { t: 'intl', id: 0 });
     }
+    if (own >= 0 && (f.home === own || f.away === own)) continue;
     playFixture(state, f);
     played = true;
   }
-  if (played) progress(state);
+  if (played) intlProgress(state);
 }

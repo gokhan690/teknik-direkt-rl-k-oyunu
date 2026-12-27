@@ -98,7 +98,7 @@ describe('kupa kuralları ve kaynak durumu', () => {
     // Ulusal kupada kapsam yoktur; kıta kupalarının hepsi aynı raporu taşır.
     for (const cup of g.cups) expect(cupRulesView(g, cup).coverage).toEqual(isContinental(cup) ? report : null);
     expect(report.cups.map((c) => c.kind)).toEqual([CUP.contA, CUP.contB, CUP.contC]);
-    // Oynanan turlar: play-off (kuradan önce yer tutucularından), üst kupada play-off'tan önceki iki ön tur, 36 takımlı
+    // Oynanan turlar: play-off (kuradan önce yer tutucularından), üst ve orta kupada play-off'tan önceki üç ön tur, 36 takımlı
     // lig aşaması, beş eleme turu; hızlı benzetimle oynanan maç sayısı kurası çekilmiş maçlardan büyük olamaz.
     for (const row of report.cups) {
       const cup = g.cups.find((c) => c.kind === row.kind)!;
@@ -108,7 +108,7 @@ describe('kupa kuralları ve kaynak durumu', () => {
       expect(row.rounds).toBe(5);
       expect(row.quick).toBeLessThanOrEqual(row.drawn);
     }
-    expect(report.cups.find((c) => c.kind === CUP.contA)!.pre).toEqual([8, 3]);
+    expect(report.cups.map((c) => c.pre)).toEqual([[2, 6, 10], [2, 5, 13], []]);
     // Kurası çekilmiş ilk ön turun maçlarının hepsi hafif ülke kulüpleri arasındadır: hızlı benzetimle oynanır.
     expect(report.cups.find((c) => c.kind === CUP.contA)!.quick).toBeGreaterThan(0);
     expect(report.cups.some((c) => c.qualTies > 0)).toBe(true);

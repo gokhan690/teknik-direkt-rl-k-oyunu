@@ -8,6 +8,7 @@ import { wageBill } from '../finance/finance';
 import type { Club, GameState } from '../model/state';
 import { clubRef, dateView, repStars, type ClubRef, type DateView } from './common';
 import { compRef, type CompRef } from './comp';
+import { moodOf, nationalPastView, nationRef, type NationalPastView, type NationRef } from './national';
 
 const B = BALANCE.board;
 
@@ -85,6 +86,12 @@ export interface CareerView {
     since: DateView | null;
   };
   jobs: JobRow[];
+  /** Milli takım hocalığı: süren görev, bekleyen teklif ve biten görevler. */
+  national: {
+    job: { nation: NationRef; since: DateView; confidence: number; mood: number; p: number; w: number; d: number; l: number; titles: number } | null;
+    offer: { nation: NationRef; days: number } | null;
+    past: NationalPastView[];
+  };
 }
 
 function jobRow(state: GameState, club: Club): JobRow {
@@ -92,6 +99,18 @@ function jobRow(state: GameState, club: Club): JobRow {
   return {
     club: clubRef(club), comp: compRef(state, comp.id), pos: comp.table.findIndex((r) => r.club === club.id) + 1,
     rep: repStars(club.rep), open: canTakeJob(state, club),
+  };
+}
+
+function nationalCareer(state: GameState): CareerView['national'] {
+  const { job, offer } = state.intl;
+  return {
+    job: job && {
+      nation: nationRef(state, job.nation), since: dateView(job.since), confidence: job.confidence, mood: moodOf(job.confidence), p: job.p, w: job.w, d: job.d, l: job.l,
+      titles: job.titles,
+    },
+    offer: offer && { nation: nationRef(state, offer.nation), days: Math.max(0, offer.until - state.today) },
+    past: nationalPastView(state),
   };
 }
 
@@ -136,6 +155,7 @@ export function careerView(state: GameState, limit = 12): CareerView {
       since: board.notes.length > 0 ? dateView(board.notes[0]!.day) : null,
     },
     jobs: openJobs(state).map((j) => jobRow(state, j)),
+    national: nationalCareer(state),
   };
 }
 

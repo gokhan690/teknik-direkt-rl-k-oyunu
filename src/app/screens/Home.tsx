@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import type { FixtureView } from '../../engine';
 import { matchMeta } from '../i18n/cup';
 import { useNavigate } from 'react-router-dom';
 import { formatDate, formatMoney } from '../i18n/format';
@@ -17,6 +18,29 @@ function LinkButton({ label, onClick, testId }: { label: string; onClick: () => 
     <button type="button" onClick={onClick} className="-my-2 flex min-h-11 items-center gap-0.5 rounded-lg px-1 text-[13px] text-accent active:bg-surface-2" data-testid={testId}>
       {label}
       <ChevronIcon className="size-4" />
+    </button>
+  );
+}
+
+/** Maç kartı: üst bilgi, iki takımın rozeti ve adı. */
+function NextCard({ fixture, when, active, onClick, testId }: { fixture: FixtureView; when: string; active: boolean; onClick: () => void; testId: string }) {
+  const { t } = useTranslation();
+  const side = (club: FixtureView['home']) => (
+    <span className="flex min-w-0 flex-1 flex-col items-center gap-1">
+      <ClubBadge club={club} size={40} />
+      <span className="max-w-full truncate text-[14px] font-medium">{club.short}</span>
+    </span>
+  );
+  return (
+    <button type="button" onClick={onClick} className={`w-full rounded-xl border bg-surface p-3 text-left active:bg-surface-2 ${active ? 'border-accent' : 'border-line'}`} data-testid={testId}>
+      <p className="mb-2 text-center text-[12px] text-muted">
+        {matchMeta(t, fixture)} · {when}
+      </p>
+      <div className="flex items-center gap-2">
+        {side(fixture.home)}
+        <span className="shrink-0 text-sm text-muted">{t('home.versus')}</span>
+        {side(fixture.away)}
+      </div>
     </button>
   );
 }
@@ -42,11 +66,16 @@ export function Home() {
   const matchDay = shell.pending === 'match';
   const lastResult = home.last ? resultOf(home.last, shell.club.id) : 1;
   const alerts: { key: string; text: string; to: string; tone: string }[] = [];
-  for (const problem of home.problems) {
+  if (home.nationalOffer) {
+    alerts.push({ key: 'national', text: t('home.nationalOffer', { nation: home.nationalOffer.nation, count: home.nationalOffer.days }), to: '/game/national', tone: 'text-accent' });
+  }
+  // Milli maç gününde taktik ekranı milli takımındır: kulüp taktiğinin uyarıları maçtan sonra yine görünür.
+  const clubTactic = home.national === null;
+  for (const problem of clubTactic ? home.problems : []) {
     // Oynayamayanın yerini maçta motor doldurur: bu yalnız hatırlatmadır.
     alerts.push({ key: `p-${problem}`, text: t(`problem.${problem}`), to: '/game/squad?tab=tactic', tone: problem === 'unavailable' ? 'text-warn' : 'text-danger' });
   }
-  if (home.leftOut) {
+  if (home.leftOut && clubTactic) {
     const { name, ovr, pos, xiName, xiOvr } = home.leftOut;
     alerts.push({ key: 'left-out', text: t('home.leftOut', { name, ovr, pos: t(`pos.${pos}`), xiName, xiOvr }), to: '/game/squad?tab=tactic', tone: 'text-warn' });
   }
@@ -57,7 +86,7 @@ export function Home() {
   }
   if (home.injured > 0) alerts.push({ key: 'injured', text: t('home.injured', { count: home.injured }), to: '/game/squad', tone: 'text-muted' });
   if (home.suspended > 0) alerts.push({ key: 'suspended', text: t('home.suspended', { count: home.suspended }), to: '/game/squad', tone: 'text-muted' });
-  if (home.lowCondition > 0) alerts.push({ key: 'tired', text: t('home.lowCondition', { count: home.lowCondition }), to: '/game/squad?tab=tactic', tone: 'text-muted' });
+  if (home.lowCondition > 0 && clubTactic) alerts.push({ key: 'tired', text: t('home.lowCondition', { count: home.lowCondition }), to: '/game/squad?tab=tactic', tone: 'text-muted' });
   if (home.wageBill > home.wageBudget) alerts.push({ key: 'wage', text: t('home.overWageBudget'), to: '/game/club?tab=finance', tone: 'text-warn' });
 
   return (
@@ -75,31 +104,22 @@ export function Home() {
           </Button>
         </section>
       )}
+      {home.national && (
+        <section>
+          <SectionTitle>{t('home.national')}</SectionTitle>
+          <NextCard fixture={home.national.fixture} when={t('home.today')} active onClick={() => navigate('/game/match')} testId="national-day" />
+        </section>
+      )}
       <section>
         <SectionTitle>{t(matchDay ? 'home.matchDay' : 'home.nextMatch')}</SectionTitle>
         {home.next ? (
-          <button
-            type="button"
+          <NextCard
+            fixture={home.next}
+            when={home.nextIn <= 0 ? t('home.today') : home.nextIn === 1 ? t('home.tomorrow') : formatDate(t, home.next.date)}
+            active={matchDay}
             onClick={() => navigate(matchDay ? '/game/match' : '/game/competition')}
-            className={`w-full rounded-xl border bg-surface p-3 text-left active:bg-surface-2 ${matchDay ? 'border-accent' : 'border-line'}`}
-            data-testid="next-match"
-          >
-            <p className="mb-2 text-center text-[12px] text-muted">
-              {matchMeta(t, home.next)} ·{' '}
-              {home.nextIn <= 0 ? t('home.today') : home.nextIn === 1 ? t('home.tomorrow') : formatDate(t, home.next.date)}
-            </p>
-            <div className="flex items-center gap-2">
-              <span className="flex min-w-0 flex-1 flex-col items-center gap-1">
-                <ClubBadge club={home.next.home} size={40} />
-                <span className="max-w-full truncate text-[14px] font-medium">{home.next.home.short}</span>
-              </span>
-              <span className="shrink-0 text-sm text-muted">{t('home.versus')}</span>
-              <span className="flex min-w-0 flex-1 flex-col items-center gap-1">
-                <ClubBadge club={home.next.away} size={40} />
-                <span className="max-w-full truncate text-[14px] font-medium">{home.next.away.short}</span>
-              </span>
-            </div>
-          </button>
+            testId="next-match"
+          />
         ) : (
           <p className="rounded-xl border border-line bg-surface p-3 text-center text-sm text-muted">{t('home.noMatch')}</p>
         )}
@@ -119,7 +139,7 @@ export function Home() {
         </section>
       )}
 
-      {!shell.live && <MatchBrief />}
+      {!shell.live && home.national === null && <MatchBrief />}
 
       {press && press.topics.length > 0 && !shell.live && (
         <button

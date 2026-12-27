@@ -7,6 +7,7 @@
 import { BALANCE } from '../balance';
 import { toYmd } from '../core/gameDate';
 import { deriveRng } from '../core/rng';
+import { teamNation } from '../model/friendly';
 import type { Fixture, GameState } from '../model/state';
 
 /** Hava: 0 açık (etkisiz), 1 yağmur, 2 kar, 3 sıcak, 4 rüzgâr. */
@@ -29,9 +30,10 @@ export function climateOf(code: string, month: number): readonly number[] {
 
 /** Maçın havası (`WEATHER`). */
 export function weatherOf(state: GameState, fixture: Pick<Fixture, 'home' | 'day'>): number {
-  const club = state.clubs[fixture.home];
-  if (!club) return WEATHER.clear;
-  const odds = climateOf(state.nations[club.nation]?.code ?? '', toYmd(fixture.day).month);
+  // Milli maçta ev sahibi ülkenin kendisi.
+  const nation = fixture.home < 0 ? teamNation(fixture.home) : state.clubs[fixture.home]?.nation;
+  if (nation === undefined || !state.nations[nation]) return WEATHER.clear;
+  const odds = climateOf(state.nations[nation].code, toYmd(fixture.day).month);
   let r = deriveRng(state.meta.seed, 'weather', fixture.home, fixture.day).float() * 100;
   for (let i = 0; i < odds.length; i++) if ((r -= odds[i]!) < 0) return i + 1;
   return WEATHER.clear;

@@ -47,12 +47,22 @@ describe('hazırlık maçı takvimi', () => {
     }
   });
 
-  it('çok ülkede kıta ön elemesi ve süper kupa oynayan kulüpler de çakışmaz; etkin ligin kulüpleri 3–4 maç oynar', () => {
+  it('çok ülkede kıta ön elemesi ve süper kupa oynayan kulüpler de çakışmaz; ilk resmî maçı ağustosta olan etkin lig kulüpleri 3–4 maç oynar', () => {
     const g = createGame({ seed: 'hazirlik-1', managerName: 'Test Menajer', clubId: 0, nations: [0, 1, 2, 3, 4, 5], active: [0], light: true });
     checkCalendar(g);
     const active = g.clubs.filter((c) => g.world.active.includes(c.nation));
     expect(active.length).toBeGreaterThan(30);
-    for (const club of active) expect([3, 4], club.name).toContain(gamesOf(g, club.id).length);
+    // Temmuzda ön eleme oynayan ya da süper kupası bu yüzden öne alınan kulübün hazırlığı kısalır (Paket 4): ilk resmî maçına
+    // en az `before` gün kalan turların hepsini oynar (tek kalan kulüp bir tur boş geçebilir).
+    const first = firstOfficialDays(g);
+    const early = active.filter((c) => first[c.id]! < fromYmd(g.season, 8, 5));
+    expect(early.length).toBeLessThanOrEqual(2);
+    for (const club of early) {
+      const open = friendlyDays(g.season).filter((day) => day + BALANCE.friendly.before <= first[club.id]!).length;
+      expect(open, club.name).toBeGreaterThanOrEqual(1);
+      expect([open - 1, open], club.name).toContain(gamesOf(g, club.id).length);
+    }
+    for (const club of active) if (!early.includes(club)) expect([3, 4], club.name).toContain(gamesOf(g, club.id).length);
     // Kullanıcı ile aynı ligdeki kulüpler aynı sayıda ya da bir eksik oynar: kimseye fazladan maç yoktur.
     for (const club of g.clubs) expect(gamesOf(g, club.id).length).toBeLessThanOrEqual(BALANCE.friendly.days.length);
   });

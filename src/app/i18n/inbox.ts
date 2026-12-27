@@ -30,6 +30,8 @@ export function inboxParams(t: TFunction, item: Pick<InboxItemView, 'params'>, c
   if (typeof out.role === 'number') out.role = t(`staff.role.${out.role}`);
   if (typeof out.window === 'number') out.window = t(`windowName.${out.window}`);
   if (typeof out.cup === 'number') out.cup = cupName(t, { kind: out.cup, nationName: String(out.nation ?? '') });
+  // Ön elemede elenenin geçtiği alt kupa.
+  if (typeof out.lower === 'number') out.lower = cupName(t, { kind: out.lower, nationName: '' });
   if (typeof out.left === 'number') out.stage = cupStage(t, out.left);
   if (typeof out.home === 'number') out.venue = t(`cup.venue.${out.home}`);
   if (typeof out.why === 'number') out.why = t(`press.why.${out.why}`);
@@ -113,7 +115,7 @@ export function inboxTarget(item: Pick<InboxItemView, 'ref'> & { key?: string })
     case 'staff':
       return ref.id === 1 ? '/game/director' : '/game/staff';
     case 'intl':
-      return '/game/competition?tab=intl';
+      return ref.id === 1 ? '/game/national' : '/game/competition?tab=intl';
     case 'board':
       return '/game/club?tab=career';
     case 'cup':

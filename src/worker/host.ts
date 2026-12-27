@@ -9,6 +9,7 @@ import {
   finishUserMatch, extendByOption, makeOffer, DEFAULT_PACK, packStats, markInboxRead, previewClubs, previewWorld, proposeContract, medicalDecision, releaseOwnPlayer, renewContract,
   cancelScouting, chooseSponsor, demoteUserToReserve, promoteUserReserve, releaseUserReserve, promoteUserYouth, releaseUserYouth, repayLoan, restructureDebt, setPlayerFocus, setPlayerHabit, setPlayerRetrain, setTraining, startScouting, respondOffer, reviseOffer, runQuery, saveTexts, setForLoan, setKeep, setListed, setTicketPrice, shiftBudget, startUserProject, takeLoan, setEuroList, setLeagueList, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
   userMatchTactic, userSubstitute, withdrawOffer, parseLocalLayer, START_YEAR, NameBook, NamePackError, validateNamePack, namePackForStorage, DEFAULT_PACK_ID,
+  acceptNational, assistantNational, refuseNational, resignNational, swapNational,
   clearUserOneOff, fixUserPlan, setUserLock, setUserMirror, setUserPlan, setUserVariant, undoUserTactic, userMatchCover, setUserSecond, setUserWatch, swapUserSecond, userMatchSecond, setProgram, setProgramDay, setProgramPreset, recallLoan, userMatchPlan, userMatchShape, type GameState, type NamePack, type NamePackCounts, type SaveTexts,
 } from '../engine';
 import type { NameStore } from './nameStore';
@@ -513,6 +514,16 @@ export class EngineHost {
         return this.mutate((g) => answerStaffBid(g, request.args.staffId, request.args.choice)) ?? null;
       case 'takeJob':
         return this.mutate((g) => takeJob(g, request.args.clubId)) ?? null;
+      case 'acceptNational':
+        return this.mutate((g) => acceptNational(g)) ?? null;
+      case 'refuseNational':
+        return this.mutate((g) => refuseNational(g)) ?? null;
+      case 'resignNational':
+        return this.mutate((g) => resignNational(g)) ?? null;
+      case 'swapNational':
+        return this.mutate((g) => swapNational(g, request.args.out, request.args.into)) ?? null;
+      case 'assistantNational':
+        return this.mutate((g) => assistantNational(g)) ?? null;
       case 'setTactic':
         return this.mutate((g) => setUserTactic(g, request.args.tactic)) ?? null;
       case 'setFormation':

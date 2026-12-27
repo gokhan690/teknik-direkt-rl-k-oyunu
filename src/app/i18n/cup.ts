@@ -47,11 +47,14 @@ interface Meta {
   comp: string;
   round: number;
   cup: { kind: number; nationName: string; left: number; leg?: number; first?: number[] } | null;
+  /** Yönetilen milli takımın maçı: aşama ve turnuva. */
+  intl?: { stage: number; kind: number } | null;
 }
 
-/** Maçın üst bilgisi: "Hazırlık maçı", "Lig · 5. hafta", "Kupa · Çeyrek final" ya da "Kupa · Çeyrek final · rövanş (ilk maç 1–2)". */
+/** Maçın üst bilgisi: "Hazırlık maçı", "Milli maç · Eleme", "Lig · 5. hafta", "Kupa · Çeyrek final" ya da "Kupa · Çeyrek final · rövanş (ilk maç 1–2)". */
 export function matchMeta(t: TFunction, fx: Meta): string {
   if (fx.friendly) return t('fixtures.friendly');
+  if (fx.intl) return `${fx.intl.stage === 0 ? t('intl.match') : t(`intl.kind.${fx.intl.kind}`)} · ${t(`intl.stage.${fx.intl.stage}`)}`;
   if (!fx.cup) return t('home.nextMeta', { comp: fx.comp, round: fx.round });
   const base = `${cupName(t, fx.cup)} · ${cupStage(t, fx.cup.left)}`;
   if (fx.cup.leg === 1) return `${base} · ${t('cup.leg.first')}`;

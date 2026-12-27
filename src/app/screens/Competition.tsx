@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { CompRef, CupRef, CupRoundView, CupTieView, CupView, RegListView, StatLine, TableRowView, TableView } from '../../engine';
@@ -208,6 +208,8 @@ function RegList({ list }: { list: RegListView }) {
 
 function RoundSection({ round, userClub }: { round: CupRoundView; userClub: number }) {
   const { t } = useTranslation();
+  // İki yollu ön elemede şampiyonlar yolu ile lig yolunun eşleşmeleri ayrı başlık altında durur.
+  const paths = [['champions', round.ties.slice(0, round.path)], ['league', round.ties.slice(round.path)]].filter(([, ties]) => ties!.length > 0) as [string, CupRoundView['ties']][];
   return (
     <section className="mt-3" data-testid="cup-round">
       <div className="flex h-8 items-center justify-between border-y border-line bg-bg px-3 text-[11px] text-muted">
@@ -218,13 +220,21 @@ function RoundSection({ round, userClub }: { round: CupRoundView; userClub: numb
         <span>{formatShortDate(t, round.date)}</span>
       </div>
       {round.ties.length === 0 ? (
-        <p className="px-3 py-3 text-[13px] text-muted">{t('cup.notDrawn')}</p>
+        <p className="px-3 py-3 text-[13px] text-muted">
+          {round.enter && <span className="font-semibold text-accent" data-testid="cup-enter">{t('cup.enter')} </span>}
+          {t('cup.notDrawn')}
+        </p>
       ) : (
-        <ul className="divide-y divide-line">
-          {round.ties.map((tie) => (
-            <TieRow key={tie.fixture} tie={tie} userClub={userClub} />
-          ))}
-        </ul>
+        paths.map(([key, ties]) => (
+          <Fragment key={key}>
+            {round.path > 0 && <p className="px-3 pt-2 text-[11px] text-muted" data-testid="cup-path">{t(`cup.path.${key}`)}</p>}
+            <ul className="divide-y divide-line">
+              {ties.map((tie) => (
+                <TieRow key={tie.fixture} tie={tie} userClub={userClub} />
+              ))}
+            </ul>
+          </Fragment>
+        ))
       )}
     </section>
   );

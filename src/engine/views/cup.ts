@@ -124,6 +124,10 @@ export interface CupRoundView {
   legs: number;
   /** Kura çekilmediyse boş. */
   ties: CupTieView[];
+  /** İki yollu ön elemede şampiyonlar yolunun eşleşme sayısı (ilk eşleşmeler; kalanı lig yolu); tek yolluysa 0. */
+  path: number;
+  /** Kullanıcının kulübü kuraya bu turda girecek (kura henüz çekilmedi). */
+  enter: boolean;
 }
 
 /** Kıta kupası listesindeki bir oyuncu satırı (kullanıcının kadrosu). */
@@ -167,8 +171,12 @@ export interface CupView {
   rules: CupRulesView;
 }
 
-function roundView(state: GameState, round: CupRound, left: number): CupRoundView {
+function roundView(state: GameState, cup: Cup, round: CupRound, left: number): CupRoundView {
+  const waits = left <= STAGE_PRE ? cup.pre?.[STAGE_PRE - left]?.enter : left === STAGE_QUAL ? cup.wait : undefined;
+  const champs = left <= STAGE_PRE || left === STAGE_QUAL ? round.ties.filter((t) => cup.champs?.includes(t.home) && cup.champs.includes(t.away)).length : 0;
   return {
+    path: champs < round.ties.length ? champs : 0,
+    enter: round.ties.length === 0 && waits !== undefined && waits.includes(state.user.clubId),
     left,
     date: dateView(round.day),
     legs: round.legs,
@@ -211,9 +219,9 @@ export function cupView(state: GameState, id = 0): CupView {
     phaseMatches: phase ? cup.groupRounds : 0,
     advance: phase ? cup.direct : cup.groups.length > 0 ? 2 : 0,
     playoff: phase && first ? (first.fixtures.length / first.legs) * 2 : 0,
-    pre: (cup.pre ?? []).map((round, j) => roundView(state, round, STAGE_PRE - j)),
-    qual: cup.qual ? roundView(state, cup.qual, STAGE_QUAL) : null,
-    rounds: cup.rounds.map((round, index) => roundView(state, round, roundSize(cup, index))),
+    pre: (cup.pre ?? []).map((round, j) => roundView(state, cup, round, STAGE_PRE - j)),
+    qual: cup.qual ? roundView(state, cup, cup.qual, STAGE_QUAL) : null,
+    rounds: cup.rounds.map((round, index) => roundView(state, cup, round, roundSize(cup, index))),
     list: cup.nation < 0 ? euroListView(state, cup) : null,
     winner: clubRefById(state, cup.winner >= 0 ? cup.winner : null),
     userClub: state.user.clubId,

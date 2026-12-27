@@ -323,6 +323,7 @@ export function PrePlan({ view, catalog }: { view: TacticView; catalog: CatalogV
         slots={tactic.slots}
         label={label}
         onClose={() => setOpen(null)}
+        national={view.national !== null}
       />
     </section>
   );

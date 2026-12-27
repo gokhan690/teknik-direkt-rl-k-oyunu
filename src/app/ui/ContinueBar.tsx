@@ -60,7 +60,7 @@ export function ContinueBar() {
   const goOn = async () => {
     const result = await advance();
     if (!result) return;
-    if (result.stop === 'match') navigate('/game/match');
+    if (result.stop === 'match' || result.stop === 'intl') navigate('/game/match');
     else if (result.stop === 'seasonEnd') navigate('/game/season');
     else if (result.stop === 'fired') navigate('/game/club?tab=career');
     else if (result.stop === 'inbox') {
@@ -79,8 +79,8 @@ export function ContinueBar() {
     onClick = primary.onClick;
     disabled = busy || primary.disabled === true;
     testId = primary.testId ?? 'continue';
-  } else if (shell.pending === 'match') {
-    label = t(shell.live ? 'continueBar.backToMatch' : 'continueBar.toMatch');
+  } else if (shell.pending === 'match' || shell.pending === 'intl') {
+    label = t(shell.live ? 'continueBar.backToMatch' : shell.pending === 'intl' ? 'continueBar.toNational' : 'continueBar.toMatch');
     onClick = () => navigate('/game/match');
   } else if (shell.pending === 'seasonEnd') {
     label = t('continueBar.toSeason');

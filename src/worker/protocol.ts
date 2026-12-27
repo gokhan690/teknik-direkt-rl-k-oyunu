@@ -139,6 +139,16 @@ export interface Commands {
   /** Başka bir kulübün başına geçer (boş koltuk ya da kovulduktan sonra kapısı açık kulüp). */
   takeJob: { args: { clubId: number }; result: null };
 
+  // Milli takım hocalığı
+  /** Bekleyen teklifi kabul eder / geri çevirir; görevden ayrılır. */
+  acceptNational: { args: NoArgs; result: null };
+  refuseNational: { args: NoArgs; result: null };
+  resignNational: { args: NoArgs; result: null };
+  /** Kadrodaki oyuncunun yerine başkasını çağırır. */
+  swapNational: { args: { out: number; into: number }; result: null };
+  /** Kadroyu ve ilk 11'i yardımcıya bırakır. */
+  assistantNational: { args: NoArgs; result: null };
+
   // Taktik
   setTactic: { args: { tactic: Tactic }; result: null };
   setFormation: { args: { formation: number; variant?: number }; result: null };

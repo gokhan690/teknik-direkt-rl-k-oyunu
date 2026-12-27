@@ -1082,13 +1082,20 @@ export interface CupRound {
 
 /**
  * Kıta kupasında play-off turundan önceki ön tur (V4.1 / D9.2): fikstürlerinin `round` değeri −1, −2 … (oynanış
- * sırasıyla). Kura tur günü yaklaşmadan, önceki ön tur bitince çekilir; en güçlüler (itibar sırası) bay geçer.
+ * sırasıyla). Kura, önceki ön tur ve bu tura kulüp düşüren üst kupa turları bitince çekilir (`comp/cup.ts drawEurope`).
  */
 export interface PreRound extends CupRound {
-  /** Bu turda kuraya ilk kez giren kulüpler. */
+  /** Bu turda kuraya ilk kez giren kulüpler; üst kupadan düşenler de elendikleri gün buraya yazılır. */
   enter: ClubId[];
   /** Turda oynanacak eşleşme sayısı (kuradan önce bilinir; fikstür yer tutucuları bu kadardır). */
   size: number;
+  /**
+   * Elenen nereye düşer (şema 25): [kupa türü, aşama] şampiyonlar yolu, ardından lig yolu. Aşama: 1 lig aşaması, 0 play-off,
+   * −n o kupanın n'inci ön turu; tür −1 ise elenir. Alan yoksa kupa eski düzendedir (elenen alt kupaya, `Cup.late`).
+   */
+  to?: number[];
+  /** İki yollu turda şampiyonlar yolunun eşleşme sayısı: turun ilk eşleşmeleridir. Tek yollu turda alan yok. */
+  path?: number;
 }
 
 export interface CupGroup {
@@ -1120,14 +1127,15 @@ export interface Cup {
   rounds: CupRound[];
   /**
    * Play-off turundan önceki ön turlar (V4.1 / D9.2, kıta havuzlu dünyada), oynanış sırasıyla; yoksa alan yok. Ön tur
-   * varken play-off kurası ön turlar bitince çekilir: `wait` play-off'a doğrudan girenler, `champs` şampiyonlar yolu.
+   * varken (ya da üst kupadan kulüp beklenirken) play-off kurası onlar bitince çekilir: `wait` play-off'a doğrudan girenler ve
+   * düşenler, `champs` şampiyonlar yolu.
    */
   pre?: PreRound[];
   wait?: ClubId[];
   champs?: ClubId[];
   /**
-   * Üst kupanın ön turlarında elenip bu kupaya düşecek kulüp sayısı (V4.1 / D9.2): `wait` varsa play-off'a, yoksa
-   * doğrudan lig aşamasına girerler. Yoksa alan yok.
+   * Yalnız şema 24 ve öncesinde kurulmuş kupada: üst kupanın ön turlarında elenip bu kupaya düşecek kulüp sayısı; `wait`
+   * varsa play-off'a, yoksa doğrudan lig aşamasına girerler. Yeni kupada düşme yeri `PreRound.to` içindedir.
    */
   late?: number;
   /** Kupayı kazanan; final oynanana kadar -1. */
@@ -1656,7 +1664,12 @@ export interface TeamTalkState {
 }
 
 /** Kullanıcıdan beklenen iş; varken gün ilerlemez. */
-export type Pending = { kind: 'match'; fixture: number } | { kind: 'seasonEnd'; season: number } | { kind: 'fired' };
+export type Pending =
+  | { kind: 'match'; fixture: number }
+  /** Kullanıcının yönettiği milli takımın maçı (`fixture`: `INTL_ID` + milli maç kimliği). */
+  | { kind: 'intl'; fixture: number }
+  | { kind: 'seasonEnd'; season: number }
+  | { kind: 'fired' };
 
 export interface UserState {
   clubId: ClubId;
@@ -1785,6 +1798,68 @@ export interface IntlState {
   history: { season: number; winner: NationId; runnerUp: NationId }[];
   /** Bu sezon çağrı bildirimi gönderildi mi. */
   called: boolean;
+  /** Kullanıcının milli takım görevi (şema 25); görevi yoksa null. */
+  job: NationalJob | null;
+  /** Yanıt bekleyen milli takım teklifi: `until` gününün sonunda düşer. */
+  offer: NationalOffer | null;
+  /** Bu günden önce yeni teklif gelmez (ret, ayrılık ya da düşen teklif sonrası bekleme). */
+  quiet: Day;
+  /** Biten milli takım görevleri, en eskisi başta. */
+  past: NationalPast[];
+  /** Yönetilen milli takımın son maçının raporu (`fixture`: `INTL_ID` + milli maç kimliği). */
+  report: MatchReport | null;
+}
+
+export interface NationalOffer {
+  nation: NationId;
+  until: Day;
+}
+
+/** Federasyonun güven kaydı: `kind` ve `a`/`b` için bkz. `intl/job.ts` `NATIONAL_NOTE`. */
+export interface NationalNote {
+  day: Day;
+  kind: number;
+  delta: number;
+  a: number;
+  b: number;
+}
+
+/** Kulüp işinin yanında yürüyen milli takım görevi. */
+export interface NationalJob {
+  nation: NationId;
+  since: Day;
+  /** Federasyonun güveni 0..100. */
+  confidence: number;
+  warned: boolean;
+  /** Eleme grubunda beklenen sıra (kadro gücüne göre; döngü başında ve göreve gelince belirlenir). */
+  target: number;
+  /** Kadroyu yardımcı mı kuruyor (her maçtan önce baştan); kullanıcı kadroya ya da ilk 11'e dokununca false olur. */
+  auto: boolean;
+  /** Aday kadro: her zaman `BALANCE.intl.squad` oyuncu (ülkenin oyuncusu yetmezse `intl/filler.ts` geçici oyuncuları). */
+  squad: PlayerId[];
+  /** Kullanıcının kadrosundan sakatlık yüzünden çıkan oyuncular ve yerlerine gelenler: iyileşen geri döner (`refreshNational`). */
+  cover: { out: PlayerId; into: PlayerId }[];
+  tactic: Tactic;
+  undo: Tactic[];
+  p: number;
+  w: number;
+  d: number;
+  l: number;
+  titles: number;
+  notes: NationalNote[];
+}
+
+/** Biten milli takım görevi. `reason`: 0 kendi ayrıldı, 1 görevden alındı, 2 döngü sonunda sözleşmesi yenilenmedi. */
+export interface NationalPast {
+  nation: NationId;
+  from: Day;
+  to: Day;
+  p: number;
+  w: number;
+  d: number;
+  l: number;
+  titles: number;
+  reason: number;
 }
 
 export interface GameState {

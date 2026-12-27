@@ -47,7 +47,7 @@ export function play(state: GameState, days: number): void {
 }
 
 export function resolveStop(state: GameState, stop: StopReason): void {
-  if (stop === 'match') finishUserMatch(state);
+  if (stop === 'match' || stop === 'intl') finishUserMatch(state);
   else if (stop === 'seasonEnd') acknowledgeSeasonEnd(state);
   else if (stop === 'fired') takeJob(state, state.user.offers[0]!);
 }

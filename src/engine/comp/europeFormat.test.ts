@@ -41,16 +41,16 @@ function playUntil(g: GameState, done: () => boolean, maxDays = 420): void {
 function earned(g: GameState): Map<number, number> {
   const out = new Map<number, number>();
   const add = (club: number, value: number) => out.set(club, (out.get(club) ?? 0) + value);
-  // Ön eleme katılımı kulübün kupadaki ilk eşleşmesinde bir kez yazılır (V4.1 / D9.2: ön turlar dahil; bay geçen
-  // oynamadığı tur için almaz). Üst kupanın ön turunda elenip alt kupanın play-off'una düşen ikinci kez almaz.
-  const prePlayers = new Set<number>();
-  for (const cup of continental(g)) for (const round of cup.pre ?? []) for (const tie of round.ties) prePlayers.add(tie.home).add(tie.away);
+  // Ön eleme katılımı kulübün o sezonki ilk ön eleme eşleşmesinde bir kez yazılır (V4.1 / D9.2: ön turlar dahil). Bir üst
+  // kupanın ön turunda elenip alt kupanın ön turuna ya da play-off'una düşen ikinci kez almaz.
+  const before = new Set<number>();
   for (const cup of continental(g)) {
     const k = cup.kind - CUP.contA;
     const paid = new Set<number>();
     for (const round of [...(cup.pre ?? []), ...(cup.qual ? [cup.qual] : [])]) {
-      for (const tie of round.ties) for (const club of [tie.home, tie.away]) if (!paid.has(club) && (cup.pre || !prePlayers.has(club))) paid.add(club);
+      for (const tie of round.ties) for (const club of [tie.home, tie.away]) if (!before.has(club)) paid.add(club);
     }
+    for (const club of paid) before.add(club);
     for (const club of paid) add(club, C.moneyQual[k]!);
     for (const club of cup.groups[0]?.clubs ?? []) add(club, C.moneyEntry[k]!);
     for (const f of phaseFixtures(g, cup)) {

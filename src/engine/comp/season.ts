@@ -8,7 +8,7 @@ import { setEuropeGoals as setEuropeGoals_i } from '../career/board';
 import { boardSeasonEnd as boardSeasonEnd_i, managersNewSeason as managersNewSeason_i } from '../career/managers';
 import { directorReport as directorReport_i, staffNewSeason as staffNewSeason_i } from '../staff/staffDeals';
 import { managerAward as managerAward_i, updateRecords as updateRecords_i, writeCareerLine as writeCareerLine_i } from '../career/records';
-import { intlNewSeason as intlNewSeason_i } from '../intl/intl';
+import { nationalNewSeason } from '../intl/job';
 import { clamp as clamp_i } from '../core/detMath';
 import { ageOn as ageOn_i, fromYmd as fromYmd_i, nextWeekday as nextWeekday_i } from '../core/gameDate';
 import { deriveRng as deriveRng_i, type Rng } from '../core/rng';
@@ -66,7 +66,6 @@ const staffNewSeason = staffNewSeason_i;
 const managerAward = managerAward_i;
 const updateRecords = updateRecords_i;
 const writeCareerLine = writeCareerLine_i;
-const intlNewSeason = intlNewSeason_i;
 const clamp = clamp_i;
 const ageOn = ageOn_i;
 const fromYmd = fromYmd_i;
@@ -200,7 +199,7 @@ export function scheduleSeasonEvents(state: GameState): void {
   scheduleEvent(state, fromYmd(year + 1, 2, 1), 'windowClose', PRIORITY.calendar);
   scheduleEvent(state, last + 1, 'seasonEnd', PRIORITY.season);
   scheduleEvent(state, fromYmd(year + 1, 7, 1), 'newSeason', PRIORITY.season);
-  intlNewSeason(state);
+  nationalNewSeason(state);
 }
 
 /** Oyunun başında bir kez: haftalık ve aylık işlerin ilk olayları (kendilerini yeniden kurarlar). */

@@ -16,6 +16,7 @@ import {
   SCHEMA_VERSION, serializeGame, setPlayerFocus, setProgram, setTraining, setUserSecond, startScouting, stateProblems, toggleShortlist, type DataPack, type GameState,
 } from '../../src/engine';
 import { L } from '../../src/engine/finance/ledger';
+import { startNational } from '../../src/engine/intl/job';
 
 const dir = path.resolve(__dirname, 'saves');
 const fileFor = (version: number) => path.join(dir, `v${version}.json`);
@@ -226,6 +227,11 @@ function buildSample(): GameState {
   owing.breach = 1;
   club.staff[0]!.leaving = true;
   game.staffBids.push({ staff: club.staff[1]!.id, club: 2, fee: 12_000, wage: club.staff[1]!.wage + 100, until: game.today + 10 });
+  // Şema v25: süren milli takım görevi (kadrosu, taktiği ve güven kaydıyla), biten görev ve teklif bekleme günü.
+  const job = startNational(game, 0);
+  job.notes.push({ day: game.today, kind: 0, delta: -4, a: 1, b: 102 });
+  game.intl.past.push({ nation: 0, from: game.today - 60, to: game.today - 5, p: 3, w: 1, d: 1, l: 1, titles: 0, reason: 0 });
+  game.intl.quiet = game.today + 90;
   return game;
 }
 

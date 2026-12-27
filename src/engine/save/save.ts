@@ -28,7 +28,7 @@ import { rateOf, wageSteps } from '../world/dealCost';
 import { playerDataOf } from '../world/packData';
 
 export const SAVE_FORMAT = 'tdsave';
-export const SCHEMA_VERSION = 24;
+export const SCHEMA_VERSION = 25;
 /** Açılabilen en eski şema sürümü. Daha eskisi `save.tooOld` ile reddedilir (v1 = Faz 0 iskeleti). */
 export const MIN_SUPPORTED_VERSION = 2;
 
@@ -1105,7 +1105,15 @@ function v23to24(chunks: SaveChunks): SaveChunks {
   };
 }
 
-export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14, v14to15, v15to16, v16to17, v17to18, v18to19, v19to20, v20to21, v21to22, v22to23, v23to24];
+/**
+ * v24 → v25 (Paket 4: dünya). Milli takım hocalığının alanları boş gelir: görev, teklif ve geçmiş yoktur, ilk teklif sonraki uygun ayda
+ * itibara göre gelebilir. Süren kıta kupaları kurulduğu düzenle biter; üçüncü ön eleme turu sonraki sezonun kurasında başlar.
+ */
+function v24to25(chunks: SaveChunks): SaveChunks {
+  return { ...chunks, intl: { ...(chunks.intl as Raw), job: null, offer: null, quiet: 0, past: [], report: null } };
+}
+
+export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14, v14to15, v15to16, v16to17, v17to18, v18to19, v19to20, v20to21, v21to22, v22to23, v23to24, v24to25];
 
 function deepCopy<T>(value: T): T {
   return canonicalParse(canonicalStringify(value)) as T;

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { matchMeta } from '../i18n/cup';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { eventMinute, goalSide } from '../i18n/commentary';
 import { formatDate, formatNumber, formatRating } from '../i18n/format';
 import { useQuery } from '../store';
@@ -22,21 +22,24 @@ import { PostMatch } from '../ui/PostMatch';
 export function Report() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const report = useQuery('report');
+  // `?intl=1`: yönetilen milli takımın son maçı; kulübe özgü bölümler (konuşma, analiz, rotasyon) orada yoktur.
+  const [params] = useSearchParams();
+  const intl = params.get('intl') === '1';
+  const report = useQuery('report', intl ? { intl } : {});
   const catalog = useQuery('catalog');
-  const [tab, setTab] = useReturnState<'summary' | 'stats' | 'diag' | 'ratings'>('report/tab', 'summary');
-  const [side, setSide] = useReturnState<number | null>('report/side', null);
+  const [tab, setTab] = useReturnState<'summary' | 'stats' | 'diag' | 'ratings'>(intl ? 'report/intl/tab' : 'report/tab', 'summary');
+  const [side, setSide] = useReturnState<number | null>(intl ? 'report/intl/side' : 'report/side', null);
   // Uzun analizler kapalı satırlarda durur; içeriği olmayan satır hiç gösterilmez.
   const [open, setOpen] = useState<'plans' | 'analysis' | 'rotation' | null>(null);
   const toggle = (id: 'plans' | 'analysis' | 'rotation') => setOpen(open === id ? null : id);
   const postMatch = useQuery('postMatch');
   const brief = useQuery('brief');
 
-  if (report === null) return <Navigate to="/game/home" replace />;
+  if (report === null) return <Navigate to={intl ? '/game/national' : '/game/home'} replace />;
   if (!report || !catalog) {
     return (
       <>
-        <SubHeader title={t('report.title')} backTo="/game/home" />
+        <SubHeader title={t('report.title')} backTo={intl ? '/game/national' : '/game/home'} />
         <Loading />
       </>
     );
@@ -49,17 +52,18 @@ export function Report() {
   const keyEvents = report.events.filter((e) => keyKinds.has(catalog.events[e.t] ?? ''));
   const players = report.players.filter((p) => p.side === shownSide && p.mins > 0).sort((a, b) => Number(b.started) - Number(a.started) || a.pos - b.pos);
   const motm = names.get(report.motm);
-  const analysis = postMatch != null && postMatch.available && postMatch.findings.length > 0;
-  const payoff = brief?.payoff != null && brief.payoff.following.id === report.fixture;
+  const fillers = new Set(report.players.filter((p) => p.filler).map((p) => p.id));
+  const analysis = !intl && postMatch != null && postMatch.available && postMatch.findings.length > 0;
+  const payoff = !intl && brief?.payoff != null && brief.payoff.following.id === report.fixture;
 
   return (
     <div data-testid="report">
-      <SubHeader title={t('report.title')} subtitle={formatDate(t, report.date)} backTo="/game/home" />
+      <SubHeader title={t('report.title')} subtitle={formatDate(t, report.date)} backTo={intl ? '/game/national' : '/game/home'} />
       <Scoreboard
         clubs={report.clubs}
         score={report.score}
         meta={matchMeta(t, report)}
-        status={`${t(report.reg.length === 2 ? 'match.afterExtra' : 'match.fullTime')}${report.cup && report.cup.pens.length === 2 ? ` · ${t('cup.pens', { home: report.cup.pens[0], away: report.cup.pens[1] })}` : ''}`}
+        status={`${t(report.reg.length === 2 ? 'match.afterExtra' : 'match.fullTime')}${report.cup && report.cup.pens.length === 2 ? ` · ${t('cup.pens', { home: report.cup.pens[0], away: report.cup.pens[1] })}` : report.intl && report.shootout ? ` · ${t('cup.pens', { home: report.shootout.score[0], away: report.shootout.score[1] })}` : ''}`}
       />
       <TieNote cup={report.cup} clubs={report.clubs} userSide={report.userSide} />
       <Tabs
@@ -121,17 +125,19 @@ export function Report() {
           )}
           <div className="rounded-xl border border-line bg-surface px-3">
             {motm !== undefined && (
-              <div className="flex min-h-10 items-center justify-between gap-3 border-b border-line">
+              <div className="flex min-h-10 items-center justify-between gap-3 border-b border-line last:border-b-0">
                 <span className="text-[13px] text-muted">{t('report.motm')}</span>
-                <button type="button" className="min-h-11 min-w-11 truncate text-[14px] text-accent" onClick={() => navigate(`/game/player/${report.motm}`)}>
+                <button type="button" className="min-h-11 min-w-11 truncate text-[14px] text-accent" disabled={fillers.has(report.motm)} onClick={() => navigate(`/game/player/${report.motm}`)}>
                   {motm}
                 </button>
               </div>
             )}
-            <div className="flex min-h-10 items-center justify-between gap-3">
-              <span className="text-[13px] text-muted">{t('report.attendance')}</span>
-              <span className="text-[14px] tabular-nums">{formatNumber(report.att)}</span>
-            </div>
+            {!report.intl && (
+              <div className="flex min-h-10 items-center justify-between gap-3">
+                <span className="text-[13px] text-muted">{t('report.attendance')}</span>
+                <span className="text-[14px] tabular-nums">{formatNumber(report.att)}</span>
+              </div>
+            )}
           </div>
           {report.friendly && (
             <section className="rounded-xl border border-line bg-surface p-3" data-testid="report-friendly">
@@ -159,7 +165,7 @@ export function Report() {
               </ul>
             </section>
           )}
-          <TeamTalk />
+          {!intl && <TeamTalk />}
           {(report.plans.length > 0 || report.rivalPlans.length > 0) && (
             <Fold title={t('tactic.plan.change.title')} open={open === 'plans'} onToggle={() => toggle('plans')} testId="fold-plans">
               <ChangeList lines={changeLines(t, catalog, report.plans)} testId="report-plan-changes" />
@@ -211,7 +217,7 @@ export function Report() {
           <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface" data-testid="report-ratings">
             {players.map((p) => (
               <li key={p.id}>
-                <button type="button" className="flex min-h-11 w-full items-center gap-2 px-3 text-left active:bg-surface-2" onClick={() => navigate(`/game/player/${p.id}`)}>
+                <button type="button" disabled={p.filler} className="flex min-h-11 w-full items-center gap-2 px-3 text-left active:bg-surface-2" onClick={() => navigate(`/game/player/${p.id}`)}>
                   {p.pos >= 0 ? <PosTag pos={catalog.positions[p.pos]!} line={catalog.posLine[p.pos]!} /> : <span className="w-10 shrink-0" />}
                   <span className={`min-w-0 flex-1 truncate text-[14px] ${p.id === report.motm ? 'font-semibold text-accent' : ''}`}>{p.name}</span>
                   <span className="w-8 shrink-0 text-center text-[13px] text-muted tabular-nums">{p.mins}</span>

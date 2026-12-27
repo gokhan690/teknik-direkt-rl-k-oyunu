@@ -8,6 +8,7 @@ import { dataEpoch } from '../core/dataEpoch';
 import { DISC_FRIENDLY } from '../model/friendly';
 import type { Club, GameState, Player, PlayerId } from '../model/state';
 import { isListYouth as isListYouth_i, regAllowed as regAllowed_i } from '../comp/registration';
+import { fillerPlayer, FILLER_ID } from '../intl/filler';
 
 // İçe aktarılan adlar Vitest'in modül dönüşümünde her okumada modül nesnesinin erişimcisinden geçer; sıcak döngülerde
 // bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
@@ -26,8 +27,9 @@ function indexOf(state: GameState): Map<PlayerId, Player> {
   return index;
 }
 
+/** Oyuncu; milli takım kadrosundaki geçici oyuncu (`intl/filler.ts`) da kimliğiyle bulunur. */
 export function findPlayer(state: GameState, id: PlayerId): Player | undefined {
-  return indexOf(state).get(id);
+  return indexOf(state).get(id) ?? (id >= FILLER_ID ? fillerPlayer(state, id) : undefined);
 }
 
 export function playerOf(state: GameState, id: PlayerId): Player {

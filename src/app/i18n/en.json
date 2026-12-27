@@ -194,12 +194,14 @@
     "progress": "Day {{done}} / {{total}}",
     "autosaved": "Autosaved",
     "toMatch": "Go to match",
+    "toNational": "Go to the national match",
     "backToMatch": "Back to match",
     "toSeason": "Season review",
     "toJobs": "Choose new club"
   },
   "home": {
     "matchDay": "Matchday",
+    "national": "National team match today",
     "nextMatch": "Next match",
     "nextMeta": "{{comp}} · Week {{round}}",
     "today": "today",
@@ -227,7 +229,8 @@
     "expiring": "Contracts ending this season: {{count}}",
     "windowDays": "Transfer window closes in {{count}} days",
     "windowLast": "Transfer window closes today",
-    "leftOut": "{{name}} is not in the matchday squad. Rated {{ovr}} at {{pos}}, while {{xiName}} in your XI is {{xiOvr}}"
+    "leftOut": "{{name}} is not in the matchday squad. Rated {{ovr}} at {{pos}}, while {{xiName}} in your XI is {{xiOvr}}",
+    "nationalOffer": "{{nation}} have offered you the national team job: {{count}} days to answer"
   },
   "squad": {
     "players": "Players",
@@ -476,6 +479,7 @@
     "formation": "Formation",
     "autoPick": "Pick best XI",
     "liveNote": "Match in progress: formation, roles and instructions change once the match is over. Substitutions and mentality are handled on the match screen.",
+    "national": "National team match today: this screen shows the {{nation}} line-up and tactics. Your club tactics stay as they are and return after the match.",
     "role": "Role",
     "duty": "Duty",
     "emptySlot": "Empty",
@@ -921,7 +925,8 @@
           "2": "Mostly struck at goal; pick it if you have a specialist."
         }
       }
-    }
+    },
+    "presetNational": "Saved set-ups belong to your club: you can load one here (places of club players are filled automatically), but the national team set-up is not saved over them."
   },
   "problem": {
     "variant": "Invalid formation variant.",
@@ -1889,6 +1894,7 @@
   "match": {
     "preHint": "Before kick-off you can review your first XI and tactics. Quick result plays the match without commentary.",
     "toTactic": "Tactics and first XI",
+    "toNational": "National team squad",
     "quickResult": "Quick result",
     "start": "Kick off",
     "pause": "Pause",
@@ -2674,7 +2680,7 @@
     },
     "cupOut": {
       "title": "{{cup}}: end of the road",
-      "body": "You were knocked out by {{opp}} ({{stage}})."
+      "body": "{{stage}}: you were knocked out by {{opp}}."
     },
     "cupGroupOut": {
       "title": "{{cup}}: out at the group stage",
@@ -2760,6 +2766,30 @@
       "title": "Internationals are back",
       "body": "Players back from leave: {{count}}. If they missed pre-season their match sharpness may lag behind the squad; check the squad screen."
     },
+    "intlOffer": {
+      "title": "{{nation}} want you as national team manager",
+      "body": "The {{nation}} federation want you to take charge of the national team. Your club job carries on. Answer by {{date}}."
+    },
+    "intlJob": {
+      "title": "You are in charge of {{nation}}",
+      "body": "The federation expect at least place {{target}} in qualifying. The game stops on national match days: set your squad, line-up and tactics, then play the match."
+    },
+    "intlWarning": {
+      "title": "The {{nation}} federation are worried",
+      "body": "Results are below expectations. If confidence keeps falling, your national team job ends."
+    },
+    "intlFired": {
+      "title": "Your {{nation}} job is over",
+      "body": "The federation have parted ways with you after results below expectations. Your club job carries on."
+    },
+    "intlExpired": {
+      "title": "{{nation}} did not renew your contract",
+      "body": "The cycle is over and the federation start the new one with another manager. Your club job carries on."
+    },
+    "intlRenewed": {
+      "title": "New cycle with {{nation}}",
+      "body": "The federation want you to stay. In the new qualifying campaign they expect at least place {{target}}."
+    },
     "cupDrawLegs": {
       "title": "{{cup}}: {{stage}} draw",
       "body": "You face {{opp}} in the {{cup}} {{stage}}. You play the first leg {{venue}} and the tie is decided on aggregate. If it is level after the second leg, it goes to penalties."
@@ -2783,6 +2813,10 @@
     "cupQualDrop": {
       "title": "{{cup}}: out in qualifying",
       "body": "You lost to {{opp}} in qualifying. You continue in the league phase of the cup below."
+    },
+    "cupPreDrop": {
+      "title": "{{cup}}: out in qualifying",
+      "body": "You lost to {{opp}} in qualifying. You continue in the {{lower}}. Your next stage: {{stage}}."
     },
     "playoffWon": {
       "title": "Play-off won: {{comp}} awaits!",
@@ -3138,7 +3172,12 @@
       "planSame": "This payment plan is already in force.",
       "planSeason": "The payment plan can change once a season.",
       "planRefused": "The bank will not accept this given the club's finances today.",
-      "planBudget": "Your remaining transfer budget does not cover the higher yearly payment of this plan."
+      "planBudget": "Your remaining transfer budget does not cover the higher yearly payment of this plan.",
+      "noNational": "You have no national team job.",
+      "noNationalOffer": "There is no national team offer to answer.",
+      "nationalSwap": "This player cannot be called up.",
+      "nationalKeeper": "Only a goalkeeper can replace a goalkeeper.",
+      "nationalPreset": "Saved set-ups belong to your club; they cannot be overwritten on a national match day."
     },
     "pack": {
       "invalid": "Invalid data pack ({{path}})."
@@ -3380,7 +3419,7 @@
       "open": "Cup rules",
       "diff": {
         "semi": "Differs from reality: the real semi-final is played over two legs; in the game every round is a single match.",
-        "qual": "Differs from reality: real qualifying has four rounds, with separate paths for champions and for clubs entering by league position; in the game the latter play only the play-off round.",
+        "qual": "Differs from reality: in reality more clubs take part and champions have their own path in all three cups; in the game there are fewer clubs, so some enter one round later and champions have their own path only in the top cup.",
         "tie": "Differs from reality: in reality further criteria are used if teams are still level; the game uses these three."
       },
       "title": "{{cup}}: rules",
@@ -3404,7 +3443,7 @@
         },
         "access": {
           "ranking": "Access follows the nation ranking and last season's league order. {{qual}} ties are played in qualifying; the real intermediate qualifying rounds are not in the game.",
-          "rankingPre": "Entry follows the country ranking and the previous season's league position. {{pre}} qualifying rounds ({{preTies}} ties) are played before the play-off; a team knocked out there drops into the lower cup's play-off. The play-off has {{qual}} ties."
+          "rankingPre": "Entry follows the country ranking and the previous season's league position. {{pre}} qualifying rounds ({{preTies}} ties) are played before the play-off: clubs from stronger countries enter later, and a team knocked out moves to a lower cup. The play-off has {{qual}} ties."
         },
         "tie": {
           "goalDiff": "Teams level on points are separated by goal difference, then goals scored, then wins."
@@ -3448,7 +3487,7 @@
         "cupPlay": "{{cup}}: {{ties}} play-off ties, a {{teams}}-team league phase, {{rounds}} knockout rounds.",
         "pre": "{{cup}}: {{count}} qualifying rounds before the play-off, {{ties}} ties in total.",
         "quick": "{{cup}}: {{quick}} of the {{total}} drawn matches are played by quick simulation instead of the full match engine (both clubs come from countries seen only in continental cups).",
-        "simulatedPre": "The top cup's league path and the middle and lower cups' qualifying rounds are squeezed into a single play-off round: only the rounds above are played as matches, and unplayed matches earn nothing."
+        "simulatedPre": "The lower cup has no early qualifying rounds in the game; its clubs enter at the play-off, because the game has fewer clubs than reality. Only the rounds above are played as matches, and unplayed matches earn nothing."
       }
     },
     "name": {
@@ -3478,7 +3517,7 @@
       "32": "Round of 64",
       "other": "Knockout round",
       "playoff": "Play-off round",
-      "qual": "Qualifying round",
+      "qual": "Qualifying play-off",
       "league": "League phase",
       "pre": "Qualifying round {{n}}"
     },
@@ -3516,6 +3555,11 @@
       "on": "Listed",
       "off": "Not listed",
       "youth": "Youngster, no listing needed"
+    },
+    "enter": "Your club enters in this round.",
+    "path": {
+      "champions": "Champions path",
+      "league": "League path"
     }
   },
   "career": {
@@ -4184,6 +4228,7 @@
     "sacked": "{{club}} have parted company with manager {{manager}}.",
     "appointed": "{{club}} have announced their new manager: {{manager}}.",
     "userJob": "{{manager}} has taken charge of {{club}}.",
+    "userIntlJob": "{{manager}} has taken charge of the {{nation}} national team.",
     "champion": "{{comp}}: {{club}} are champions.",
     "cupWinner": "{{cup}} winners: {{club}}.",
     "cupWinnerPens": "{{cup}} winners: {{club}}. They beat {{opp}} {{won}}–{{lost}} on penalties in the final.",
@@ -4463,6 +4508,7 @@
   },
   "intl": {
     "title": "National teams",
+    "match": "National team match",
     "part": {
       "table": "Table",
       "fixtures": "Fixtures",
@@ -4497,6 +4543,76 @@
     "kind": {
       "0": "Continental tournament",
       "1": "World tournament"
+    },
+    "job": {
+      "title": "National team job",
+      "open": "Your job, offers, squad and the reputation each nation wants.",
+      "noJob": "You have no national team job",
+      "none": "You have no national team job right now. Once you reach the reputation a nation is looking for, its federation may send you an offer; it arrives in your inbox.",
+      "offerTitle": "Offer: {{nation}} national team",
+      "offerBody": "If you accept, your club job carries on as before. During international breaks you pick the squad and manage the matches; they do not count towards your club's statistics, suspensions or finances.",
+      "offerTable": "They are number {{pos}} in qualifying ({{played}} played).",
+      "offerUntil": "Answer by {{date}} ({{count}} days).",
+      "offerDays": "{{count}} days to answer",
+      "accept": "Accept",
+      "refuse": "Decline",
+      "needs": "Reputation each nation wants",
+      "needOpen": "You qualify",
+      "needClosed": "Out of reach",
+      "needsHint": "The stars at the top right are your own reputation. What a nation wants depends on the clubs its best players play for. Even when you qualify, offers do not come every month; most come in the summer that starts a new qualifying cycle.",
+      "of": "{{nation}} national team",
+      "turn": "There is a match today. Set your squad and line-up, then go to the match.",
+      "live": "The national match is in progress.",
+      "toTactic": "Tactics and line-up",
+      "target": "Expectation",
+      "targetLine": "At least number {{pos}} in qualifying",
+      "pos": "Place in qualifying",
+      "posLine": "Number {{pos}}",
+      "noPos": "No match played yet",
+      "recordLabel": "With you",
+      "record": "{{p}} played: {{w}} W, {{d}} D, {{l}} L",
+      "titles": "{{count}} titles",
+      "confidence": "Federation confidence",
+      "warned": "The federation has warned you: below {{at}} you lose the job.",
+      "review": "Your job is reviewed in the summer of {{year}}. It continues if confidence is at least {{at}}.",
+      "leftOut": "Your own players who deserve a call-up but are left out: {{names}}. If you play the match like this, federation confidence and the player's morale drop.",
+      "favoured": "Your own players called up without deserving a place: {{names}}. If you play the match like this, federation confidence drops.",
+      "squadCount": "{{count}} players",
+      "auto": "Your assistant picks the squad.",
+      "manual": "You picked the squad.",
+      "swapHint": "Tap a player to replace them.",
+      "assistant": "Leave to assistant",
+      "lineup": {
+        "xi": "Line-up",
+        "bench": "Bench",
+        "out": "Not in the match squad"
+      },
+      "filler": "Lower league player",
+      "notes": "Confidence history",
+      "note": {
+        "0": "Match against {{nation}}: {{gf}}–{{ga}}",
+        "1": "You left out your own deserving players ({{a}})",
+        "2": "You called up your own players undeservedly ({{a}})",
+        "3": "Qualifying ended in place {{b}} (expected {{a}})",
+        "4": "You won the tournament",
+        "5": "You reached the final"
+      },
+      "resign": "Leave the job",
+      "resignBody": "You leave the {{nation}} national team. Your club job carries on; no new national team offer comes for a while.",
+      "resignOk": "Leave",
+      "swapTitle": "Who do you call up instead?",
+      "swapOut": "Leaving the squad: {{name}}",
+      "playerPage": "Player page",
+      "noCandidates": "No fit player can be called up for this place.",
+      "lastReport": "Last national match report",
+      "past": "Previous jobs",
+      "pastLine": "{{from}} – {{to}}",
+      "end": {
+        "0": "You left",
+        "1": "Dismissed",
+        "2": "Contract not renewed"
+      },
+      "afterMatch": "You can do this once today's match is over."
     }
   },
   "records": {

@@ -150,5 +150,9 @@ export type { MoodFactor } from './dynamics/dynamics';
 export { answerStaffBid, fireStaff, hireStaff, poachStaff, renewStaff } from './staff/staffDeals';
 export type { DirectorNeed, DirectorRenewal, DirectorSale, DirectorTarget, DirectorView } from './views/director';
 export type { MarketRow, OwnStaffRow, PersonnelView, StaffBidRow, StaffRow } from './views/personnel';
-export type { IntlFixtureView, IntlSquadRow, IntlView, NationRef, RecordsView } from './views/intl';
+export type { IntlFixtureView, IntlSquadRow, IntlView, RecordsView } from './views/intl';
+export { acceptNational, assistantNational, refuseNational, resignNational, swapNational } from './intl/job';
+export type {
+  IntlTag, NationalCandidatesView, NationalJobView, NationalNeedView, NationalNoteView, NationalOfferView, NationalPastView, NationalPlayerRow, NationalView, NationRef,
+} from './views/national';
 export type { DynamicsGroup, DynamicsRow, DynamicsView } from './views/dynamics';

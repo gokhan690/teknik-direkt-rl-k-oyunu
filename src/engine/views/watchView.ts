@@ -1,14 +1,17 @@
 /** Rakibe özel talimat paneli (şema v23): rakibin oyuncuları, verilen emirler ve emri sahada kimin üstlendiği. */
 
 import { P, POS_LINE } from '../model/attrs';
-import { fixtureById } from '../model/friendly';
+import { fixtureById, teamNation } from '../model/friendly';
 import type { GameState } from '../model/state';
 import { shadowsOf } from '../match/watch';
 import { ratingAt } from '../player/rating';
-import { rivalOf } from '../sim/userMatch';
+import { ownTactic, teamPlayers, userSide } from '../sim/ownTeam';
+import { NO_RIVAL, rivalOf } from '../sim/userMatch';
+import { bestNationalTactic } from '../intl/job';
 import { WATCH_MAX } from '../tactics/tactic';
 import { findPlayer } from '../world/lookup';
-import { clubRef, joinName, toOverall, type ClubRef } from './common';
+import { joinName, toOverall, type ClubRef } from './common';
+import { teamRef } from './national';
 
 export interface WatchTargetView {
   id: number;
@@ -33,12 +36,13 @@ export interface WatchView {
 
 /** Sıradaki ya da süren maçın rakibi için panel; rakip belli değilse null. Hücumcular başta, güçlü olan önde. */
 export function watchView(state: GameState): WatchView | null {
-  const rival = state.clubs[rivalOf(state)];
-  if (!rival) return null;
+  const rival = rivalOf(state);
+  if (rival === NO_RIVAL) return null;
   const ms = state.live;
-  const side = ms && fixtureById(state, ms.fixture)!.home !== state.user.clubId ? 1 : 0;
-  const orders = ms ? ms.teams[side]!.tactic.watch : state.clubs[state.user.clubId]!.tactic.watch;
-  const reachable = (id: number) => (ms ? ms.players.some((p) => p.id === id && p.side !== side) : rival.squad.includes(id));
+  const side = ms ? userSide(state, fixtureById(state, ms.fixture)!) : 0;
+  const orders = ms ? ms.teams[side]!.tactic.watch : ownTactic(state).watch;
+  const squad = ms ? [] : teamPlayers(state, rival);
+  const reachable = (id: number) => (ms ? ms.players.some((p) => p.id === id && p.side !== side) : squad.includes(id));
   const targets: WatchTargetView[] = [];
   const add = (id: number, pos: number, mode: number, by: string): void => {
     const p = findPlayer(state, id);
@@ -57,7 +61,10 @@ export function watchView(state: GameState): WatchView | null {
       add(id, foe.tactic.slots[slot]!.pos, mode, man ? joinName(man.first, man.last) : '');
     });
   } else {
-    for (const slot of rival.tactic.slots) {
+    // Milli takımın kalıcı taktiği yoktur: yardımcının sahaya süreceği 11 listelenir.
+    const nation = teamNation(rival);
+    const tactic = nation < 0 ? state.clubs[rival]!.tactic : bestNationalTactic(squad.flatMap((id) => findPlayer(state, id) ?? []));
+    for (const slot of tactic.slots) {
       if (slot.player !== null) add(slot.player, slot.pos, orders.find((w) => w.id === slot.player)?.mode ?? 0, '');
     }
   }
@@ -68,5 +75,5 @@ export function watchView(state: GameState): WatchView | null {
     if (p) add(w.id, p.pos.indexOf(Math.max(...p.pos)), w.mode, '');
   }
   targets.sort((a, b) => POS_LINE[b.pos]! - POS_LINE[a.pos]! || b.ovr - a.ovr || a.id - b.id);
-  return { opponent: clubRef(rival), live: ms !== null, max: WATCH_MAX, used: targets.filter((x) => x.mode !== 0).length, targets };
+  return { opponent: teamRef(state, rival), live: ms !== null, max: WATCH_MAX, used: targets.filter((x) => x.mode !== 0).length, targets };
 }

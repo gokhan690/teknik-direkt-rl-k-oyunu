@@ -20,6 +20,7 @@ import type { ClubSeasonLine, Fixture, GameState, Player, PlayerStats, SeasonAwa
 import { leagueClubs, leagueStats } from '../player/stats';
 import { FORMATIONS } from '../tactics/formations';
 import { squadOf } from '../world/lookup';
+import { intlTag, teamRef, type IntlTag } from './national';
 import { clubRef, clubRefById, dateView, joinName, playerRow, repStars, type ClubRef, type DateView, type PlayerRow } from './common';
 import { cupTag, type CupTag } from './cup';
 import { displayGround, displayManagerFull, displayPresident } from '../names/active';
@@ -186,13 +187,15 @@ export interface FixtureView {
   orig: DateView | null;
   /** Hazırlık maçı (`comp` ve `cup` boştur). */
   friendly: boolean;
+  /** Yönetilen milli takımın maçı (`comp` ve `cup` boştur). */
+  intl: IntlTag | null;
 }
 
 export function fixtureView(state: GameState, f: Fixture): FixtureView {
   return {
     id: f.id, comp: state.comps[f.comp]?.short ?? '', cup: cupTag(state, f), round: f.round, date: dateView(f.day),
-    home: clubRef(state.clubs[f.home]!), away: clubRef(state.clubs[f.away]!), played: f.played, hg: f.hg, ag: f.ag,
-    orig: f.orig !== undefined ? dateView(f.orig) : null, friendly: isFriendly(f),
+    home: teamRef(state, f.home), away: teamRef(state, f.away), played: f.played, hg: f.hg, ag: f.ag,
+    orig: f.orig !== undefined ? dateView(f.orig) : null, friendly: isFriendly(f), intl: intlTag(state, f),
   };
 }
 

@@ -10,7 +10,8 @@ import {
   contListRule, leagueListRule, RULE_FACTS, RULE_FAMILIES, RULE_GUESS, RULE_SAME, RULE_SEASON, RULE_SIMPLIFIED, RULE_SOURCED,
   RULE_SOURCES, RULE_UNKNOWN, ruleFact, ruleSource,
 } from './ruleBook';
-import { CONT_PRE_WEEKS, europeShape } from './cup';
+import { CONT_PRE_WEEKS, CUP, europeShape } from './cup';
+import { createGame } from '../sim/newGame';
 
 describe('kural künyeleri', () => {
   it('durum kodları veri paketindekilerle aynı', () => {
@@ -73,11 +74,20 @@ describe('kural künyeleri', () => {
     expect(q.game).toBe(RULE_SIMPLIFIED);
   });
 
-  it('takvim ailesi: oyunun iki ön turunun ilk maçları kaynaktaki 1. ve 2. ön eleme günlerine denk', () => {
-    const c = ruleFact('contA', 'calendar')!.real;
-    expect(CONT_PRE_WEEKS).toHaveLength(2);
-    // Ön tur haftaları play-off haftasına göre sayılır; gerçek günler kaynakta (7 ve 21 Temmuz).
-    expect(fromYmd(RULE_SEASON, c.q2m!, c.q2d!) - fromYmd(RULE_SEASON, c.q1m!, c.q1d!)).toBe(14);
-    expect((CONT_PRE_WEEKS[1]![0]! - CONT_PRE_WEEKS[0]![0]!) * 7).toBe(14);
+  it('takvim ailesi: üç kupada üç ön turun ve play-off\'un ilk maç günleri kaynaktakiyle aynı', () => {
+    expect(CONT_PRE_WEEKS).toHaveLength(3);
+    const g = createGame({ seed: 'takvim', managerName: 'Test Menajer', clubId: 0, background: [1, 2, 3, 4, 5], light: true });
+    expect(g.season).toBe(RULE_SEASON);
+    for (const [target, kind] of [['contA', CUP.contA], ['contB', CUP.contB], ['contC', CUP.contC]] as const) {
+      const fact = ruleFact(target, 'calendar')!;
+      const c = fact.real;
+      const cup = g.cups.find((x) => x.kind === kind && x.nation < 0)!;
+      const real = [[c.q1m, c.q1d], [c.q2m, c.q2d], [c.q3m, c.q3d]].map(([m, d]) => fromYmd(RULE_SEASON, m!, d!));
+      // Alt kupanın kendi ön turları yoktur (dünyadaki kulüpler yetmez): yalnız play-off günü karşılaştırılır.
+      if (kind === CUP.contC) expect(cup.pre ?? []).toEqual([]);
+      else expect(cup.pre!.map((r) => r.day)).toEqual(real);
+      expect(cup.qual!.day).toBe(fromYmd(RULE_SEASON, c.pom!, c.pod!));
+      expect(fact.game).toBe(kind === CUP.contC ? RULE_SIMPLIFIED : RULE_SAME);
+    }
   });
 });

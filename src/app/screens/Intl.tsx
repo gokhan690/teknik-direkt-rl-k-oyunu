@@ -4,6 +4,7 @@ import type { IntlFixtureView } from '../../engine';
 import { formatShortDate } from '../i18n/format';
 import { useQuery } from '../store';
 import { OvrBadge, PosTag } from '../ui/badges';
+import { ListCard, ListRow } from '../ui/ListRow';
 import { Loading, SectionTitle } from '../ui/SubHeader';
 import { useReturnState } from '../ui/useReturn';
 
@@ -32,6 +33,9 @@ export function Intl() {
           {t('intl.called', { count: view.called })}
         </p>
       )}
+      <ListCard>
+        <ListRow title={t('intl.job.title')} subtitle={t('intl.job.open')} onClick={() => navigate('/game/national')} chevron testId="national-open" />
+      </ListCard>
       <div role="group" aria-label={t('intl.title')} className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-surface p-1">
         {PARTS.map((p) => (
           <button
@@ -146,12 +150,12 @@ export function Intl() {
           <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
             {view.squad.map((p) => (
               <li key={p.id}>
-                <button type="button" onClick={() => navigate(`/game/player/${p.id}`)} className="flex min-h-12 w-full items-center gap-2 px-3 text-left" data-testid="intl-player">
+                <button type="button" disabled={p.filler} onClick={() => navigate(`/game/player/${p.id}`)} className="flex min-h-12 w-full items-center gap-2 px-3 text-left" data-testid="intl-player">
                   <PosTag pos={catalog.positions[p.pos]!} line={catalog.posLine[p.pos]!} />
                   <span className="min-w-0 flex-1">
                     <span className={`block truncate text-[14px] ${p.mine ? 'font-semibold text-accent' : ''}`}>{p.name}</span>
                     <span className="block truncate text-[12px] text-muted">
-                      {t('intl.playerLine', { club: p.club?.name ?? '', caps: p.caps, goals: p.goals })}
+                      {p.filler ? t('intl.job.filler') : t('intl.playerLine', { club: p.club?.name ?? '', caps: p.caps, goals: p.goals })}
                     </span>
                   </span>
                   <OvrBadge value={p.ovr} hi={p.ovrHi} />

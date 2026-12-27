@@ -8,8 +8,11 @@ import { VAR } from '../match/var';
 import { WEATHER } from '../match/weather';
 import { ATTR_GROUPS, ATTR_KEYS, DISPLAY_INJURY, HIDDEN_KEYS, POS_COUNT, POS_KEYS, POS_LINE, POS_NATURAL } from '../model/attrs';
 import { HABIT_KEYS } from '../model/habits';
+import { clamp } from '../core/detMath';
+import { nationalFit } from '../intl/job';
 import { fixtureById } from '../model/friendly';
-import type { GameState, Tactic } from '../model/state';
+import type { GameState, Player, Tactic } from '../model/state';
+import { nationalTurn, ownTactic, ownTeam, userSide } from '../sim/ownTeam';
 import { INJURIES } from '../player/injury';
 import { ratingAt } from '../player/rating';
 import { nextDisc } from '../player/stats';
@@ -23,11 +26,12 @@ import { GROUP_OF_POS } from '../player/groups';
 import { ROLES, ROLES_BY_POS } from '../tactics/roles';
 import { cloneTactic, tacticProblems, type TacticProblem } from '../tactics/tactic';
 import { lineupSwaps, type SwapReason } from '../sim/matchday';
-import { benchFor, canPlay, findPlayer, squadOf } from '../world/lookup';
+import { canPlay, findPlayer, squadOf } from '../world/lookup';
 import { habitFit, habitStance, obeyShare } from '../match/habits';
 import { awayDays, injuryView, joinName, toOverall, type InjuryView } from './common';
 import { PERSONALITY_KEYS } from '../player/personality';
 import { blockReasons, type BlockReason } from './eligibility';
+import { nationRef, seenShift, type NationRef } from './national';
 
 /** Bu yatkınlığın altındaki oyuncu mevkiye yabancı sayılır (taktik ekranı uyarır). */
 const POS_PLAYABLE = 12;
@@ -283,13 +287,12 @@ export function planPanel(tactic: Tactic, canUndo = false, oneOff: Tactic | null
  * oyuncular, en büyük risk ve çakışmalar. `inMatch`: maç içindeki taktik üzerinden (canlı maç varsa).
  */
 export function planPreviewView(state: GameState, args: { plan: number; mirror?: number; outlet?: number; inMatch?: boolean }): PlanPreview | null {
-  const club = state.clubs[state.user.clubId]!;
-  let tactic = club.tactic;
+  let tactic = ownTactic(state);
   if (args.inMatch) {
     const ms = state.live;
     if (ms === null) return null;
     const fixture = fixtureById(state, ms.fixture)!;
-    tactic = ms.teams[fixture.home === state.user.clubId ? 0 : 1]!.tactic;
+    tactic = ms.teams[userSide(state, fixture)]!.tactic;
   }
   if (!Number.isInteger(args.plan) || args.plan < 0 || args.plan >= PLAN_KEYS.length) return null;
   return previewPlan(tactic, args.plan, {
@@ -323,6 +326,8 @@ export interface TacticView {
    * girecekler. Kalıcı ilk 11 değişmez. Başka günlerde boş.
    */
   swaps: LineupSwapView[];
+  /** Milli maç durağında ekran milli takımın taktiğini gösterir: ülkesi; kulüp taktiğinde null. */
+  national: NationRef | null;
 }
 
 /** İlk 11'de bu maçlık değişiklik: oynayamayacak oyuncu, yerine giren ve nedeni. */
@@ -350,41 +355,55 @@ export function famLevel(fam: number): number {
 export function tacticPlayers(state: GameState, clubId: number): TacticPlayerView[] {
   const club = state.clubs[clubId]!;
   const disc = nextDisc(state, clubId);
-  return squadOf(state, club).map((p) => {
-    const posOvr: number[] = [];
-    let best = 0;
-    for (let pos = 0; pos < POS_COUNT; pos++) {
-      posOvr.push(toOverall(ratingAt(p.attrs, p.pos, pos)));
-      if (posOvr[pos]! > posOvr[best]!) best = pos;
-    }
-    return {
-      id: p.id, first: p.first, last: p.last, posOvr, fam: p.pos.map(famLevel), bestPos: best, cond: p.cond, sharp: p.sharp, morale: p.morale,
-      injury: injuryView(state, p), away: awayDays(state, p), susp: p.susp[disc] ?? 0, available: canPlay(state, club, p, disc),
-      blocks: blockReasons(state, club, p, disc),
-    };
+  return squadOf(state, club).map((p) => playerOf(state, p, p.susp[disc] ?? 0, canPlay(state, club, p, disc), blockReasons(state, club, p, disc)));
+}
+
+/** `shift`: ekranda yazan güç ile gerçek güç arasındaki fark (bilgi sisi; kendi oyuncusunda 0). */
+function playerOf(state: GameState, p: Player, susp: number, available: boolean, blocks: BlockReason[], shift = 0): TacticPlayerView {
+  const posOvr: number[] = [];
+  let best = 0;
+  for (let pos = 0; pos < POS_COUNT; pos++) {
+    posOvr.push(clamp(toOverall(ratingAt(p.attrs, p.pos, pos)) + shift, 1, 99));
+    if (posOvr[pos]! > posOvr[best]!) best = pos;
+  }
+  return {
+    id: p.id, first: p.first, last: p.last, posOvr, fam: p.pos.map(famLevel), bestPos: best, cond: p.cond, sharp: p.sharp, morale: p.morale,
+    injury: injuryView(state, p), away: awayDays(state, p), susp, available, blocks,
+  };
+}
+
+/** Milli takımın aday kadrosu: tek engel sakatlıktır, başka kulüplerin oyuncuları tanındığı kadar görünür. */
+function nationalPlayers(state: GameState, squad: readonly Player[]): TacticPlayerView[] {
+  return squad.map((p) => {
+    const fit = nationalFit(state, p);
+    return { ...playerOf(state, p, 0, fit, fit ? [] : ['injured'], seenShift(state, p)), away: 0 };
   });
 }
 
 export function tacticView(state: GameState): TacticView {
   const club = state.clubs[state.user.clubId]!;
-  const disc = nextDisc(state, club.id);
-  const problems = tacticProblems(club.tactic, new Set(club.squad), (id) => {
+  const job = nationalTurn(state);
+  const team = ownTeam(state);
+  const { tactic } = team;
+  const disc = job ? 0 : nextDisc(state, club.id);
+  const problems = tacticProblems(tactic, team.ids, (id) => {
     const p = findPlayer(state, id);
-    return p !== undefined && canPlay(state, club, p, disc);
+    return p !== undefined && team.can(p);
   });
-  const euroCup = continentalCupOf(state, club.id);
+  const euroCup = job ? undefined : continentalCupOf(state, club.id);
   return {
-    tactic: cloneTactic(club.tactic),
-    players: tacticPlayers(state, club.id),
+    tactic: cloneTactic(tactic),
+    players: job ? nationalPlayers(state, team.squad) : tacticPlayers(state, club.id),
     problems,
-    benchSize: benchFor(state, club, disc),
-    fits: club.tactic.slots.map((slot) => {
+    benchSize: team.bench,
+    fits: tactic.slots.map((slot) => {
       const p = slot.player === null ? undefined : findPlayer(state, slot.player);
       const keys = ROLES[slot.role]?.keyAttrs ?? [];
       if (!p || keys.length === 0) return { role: 0, fam: 2 };
       let sum = 0;
       for (const k of keys) sum += p.attrs[k]!;
-      return { role: toOverall(sum / keys.length), fam: famLevel(p.pos[slot.pos]!) };
+      // Başka kulübün oyuncusunda rol uyumu da ekrandaki güç kadar sislidir.
+      return { role: toOverall(sum / keys.length) + (job ? seenShift(state, p) : 0), fam: famLevel(p.pos[slot.pos]!) };
     }),
     presets: [0, 1, 2].map((i) => {
       const preset = state.user.presets[i];
@@ -396,11 +415,12 @@ export function tacticView(state: GameState): TacticView {
       const status = planStatus(preset);
       return { formation: preset.formation, variant: preset.variant, plan: status.plan, custom: status.custom };
     }),
-    plan: planPanel(club.tactic, state.user.undo.length > 0, state.user.oneOff, (id) => findPlayer(state, id)),
+    plan: planPanel(tactic, team.undo.length > 0, job ? null : state.user.oneOff, (id) => findPlayer(state, id)),
     scope: disc,
     euro: euroCup && club.euro.length > 0 && disc === 2
       ? { count: club.euro.filter((id) => club.squad.includes(id)).length, max: BALANCE.cup.listSize, open: euroListOpen(state, club), cup: euroCup.id }
       : null,
     swaps: state.pending?.kind === 'match' && state.live === null ? swapViews(state, disc) : [],
+    national: job ? nationRef(state, job.nation) : null,
   };
 }

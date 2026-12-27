@@ -194,12 +194,14 @@
     "progress": "{{done}} / {{total}} gün",
     "autosaved": "Otomatik kaydedildi",
     "toMatch": "Maça git",
+    "toNational": "Milli maça git",
     "backToMatch": "Maça dön",
     "toSeason": "Sezon özeti",
     "toJobs": "Yeni kulüp seç"
   },
   "home": {
     "matchDay": "Maç günü",
+    "national": "Bugün milli maç var",
     "nextMatch": "Sıradaki maç",
     "nextMeta": "{{comp}} · {{round}}. hafta",
     "today": "bugün",
@@ -227,7 +229,8 @@
     "expiring": "Sezon sonunda {{count}} sözleşme bitiyor",
     "windowDays": "Transfer dönemi {{count}} gün sonra kapanıyor",
     "windowLast": "Transfer dönemi bugün kapanıyor",
-    "leftOut": "{{name}} maç kadrosunun dışında. {{pos}} mevkisinde gücü {{ovr}}, ilk 11'de oynayan {{xiName}} {{xiOvr}}"
+    "leftOut": "{{name}} maç kadrosunun dışında. {{pos}} mevkisinde gücü {{ovr}}, ilk 11'de oynayan {{xiName}} {{xiOvr}}",
+    "nationalOffer": "{{nation}} milli takımı sana hocalık teklif etti: yanıt için {{count}} gün"
   },
   "squad": {
     "players": "Oyuncular",
@@ -476,6 +479,7 @@
     "formation": "Diziliş",
     "autoPick": "En iyi 11'i seç",
     "liveNote": "Maç sürüyor: diziliş, roller ve talimatlar maç bitince değişir. Oyuncu değişikliği ve oyun anlayışı maç ekranından yapılır.",
+    "national": "Bugün milli maç var: bu ekran {{nation}} milli takımının ilk 11'ini ve taktiğini gösterir. Kulübünün taktiği değişmez, maçtan sonra yine burada olur.",
     "role": "Rol",
     "duty": "Görev",
     "emptySlot": "Boş",
@@ -921,7 +925,8 @@
           "2": "Çoğunda doğrudan kaleye vurulur; usta bir frikikçin varsa seç."
         }
       }
-    }
+    },
+    "presetNational": "Kayıtlı düzenler kulübündür: buraya yüklenir (kulüp oyuncularının yeri otomatik dolar), ama milli takımın düzeni üstlerine kaydedilmez."
   },
   "problem": {
     "variant": "Dizilişin varyantı geçersiz.",
@@ -1889,6 +1894,7 @@
   "match": {
     "preHint": "Maça çıkmadan önce ilk 11'i ve taktiği gözden geçirebilirsin. Hızlı sonuç maçı anlatımsız oynatır.",
     "toTactic": "Taktik ve ilk 11",
+    "toNational": "Milli takım kadrosu",
     "quickResult": "Hızlı sonuç",
     "start": "Maçı başlat",
     "pause": "Duraklat",
@@ -2674,7 +2680,7 @@
     },
     "cupOut": {
       "title": "{{cup}}: yolun sonu",
-      "body": "{{stage}} turunda {{opp}} karşısında elendin."
+      "body": "{{stage}}: {{opp}} karşısında elendin."
     },
     "cupGroupOut": {
       "title": "{{cup}}: gruptan çıkamadın",
@@ -2760,6 +2766,30 @@
       "title": "Milli oyuncular döndü",
       "body": "İzni biten {{count}} oyuncu kulübe döndü. Kampı kaçırdılarsa maç hazırlıkları takımın gerisinde olabilir; kadro ekranından bak."
     },
+    "intlOffer": {
+      "title": "{{nation}} milli takımı seni istiyor",
+      "body": "{{nation}} federasyonu milli takımın başına geçmeni istiyor. Kulübündeki işin sürer. Son yanıt günü {{date}}."
+    },
+    "intlJob": {
+      "title": "{{nation}} milli takımının başındasın",
+      "body": "Federasyon elemelerde en az {{target}}. sırayı bekliyor. Milli maç günlerinde oyun durur: kadronu, ilk 11'ini ve taktiğini kurup maça çıkarsın."
+    },
+    "intlWarning": {
+      "title": "{{nation}} federasyonu kaygılı",
+      "body": "Sonuçlar beklentinin altında. Güven düşmeyi sürdürürse milli takımdaki görevin biter."
+    },
+    "intlFired": {
+      "title": "{{nation}} milli takımındaki görevin bitti",
+      "body": "Federasyon beklentinin altında kalan sonuçlar yüzünden seninle yollarını ayırdı. Kulübündeki işin sürüyor."
+    },
+    "intlExpired": {
+      "title": "{{nation}} ile sözleşmen uzatılmadı",
+      "body": "Döngü bitti ve federasyon yeni döngüye başka bir hocayla başlıyor. Kulübündeki işin sürüyor."
+    },
+    "intlRenewed": {
+      "title": "{{nation}} ile yeni döngü",
+      "body": "Federasyon görevine devam etmeni istedi. Yeni elemelerde beklenti en az {{target}}. sıra."
+    },
     "cupDrawLegs": {
       "title": "{{cup}}: {{stage}} kurası",
       "body": "{{cup}} {{stage}} eşleşmesinde rakibin {{opp}}. İlk maçı {{venue}} oynayacaksın, tur iki maçın toplam skoruyla belli olur. Eşitlikte rövanşın sonunda penaltılara gidilir."
@@ -2783,6 +2813,10 @@
     "cupQualDrop": {
       "title": "{{cup}}: ön elemede elendin",
       "body": "Ön elemede {{opp}} karşısında elendin. Yola bir alt kupanın lig aşamasında devam edeceksin."
+    },
+    "cupPreDrop": {
+      "title": "{{cup}}: ön elemede elendin",
+      "body": "Ön elemede {{opp}} karşısında elendin. Yola {{lower}} ile devam edeceksin. Oynayacağın aşama: {{stage}}."
     },
     "playoffWon": {
       "title": "Play-off senin: {{comp}} yolu açıldı!",
@@ -3138,7 +3172,12 @@
       "planSame": "Bu ödeme planı zaten yürürlükte.",
       "planSeason": "Ödeme planı sezonda bir kez değişir.",
       "planRefused": "Banka kulübün bugünkü mali durumunda bunu kabul etmiyor.",
-      "planBudget": "Bu planın artırdığı yıllık ödemeye kalan transfer bütçen yetmiyor."
+      "planBudget": "Bu planın artırdığı yıllık ödemeye kalan transfer bütçen yetmiyor.",
+      "noNational": "Milli takım görevin yok.",
+      "noNationalOffer": "Yanıt bekleyen milli takım teklifi yok.",
+      "nationalSwap": "Bu oyuncu milli takıma çağrılamaz.",
+      "nationalKeeper": "Kalecinin yerine yalnız kaleci çağrılabilir.",
+      "nationalPreset": "Kayıtlı düzenler kulübündür; milli maç gününde üstlerine kaydedilmez."
     },
     "pack": {
       "invalid": "Veri paketi geçersiz ({{path}})."
@@ -3380,7 +3419,7 @@
       "open": "Kupa kuralları",
       "diff": {
         "semi": "Gerçekten farkı: gerçekte yarı final iki maçlıdır; oyunda her tur tek maçtır.",
-        "qual": "Gerçekten farkı: gerçekte ön eleme dört turdur ve şampiyonlar ile lig sırasından gelenler ayrı yollardan oynar; oyunda lig sırasından gelenler yalnız play-off turunu oynar.",
+        "qual": "Gerçekten farkı: gerçekte daha çok kulüp katılır ve şampiyonların yolu üç kupada da ayrıdır; oyunda daha az kulüp olduğu için bazıları bir sonraki turdan girer ve şampiyonların yolu yalnız üst kupada ayrıdır.",
         "tie": "Gerçekten farkı: gerçekte eşitlik bozulmazsa başka ölçütlere de bakılır; oyunda bu üçü uygulanır."
       },
       "title": "{{cup}}: kurallar",
@@ -3404,7 +3443,7 @@
         },
         "access": {
           "ranking": "Katılım ülke sıralamasına ve bir önceki sezonun lig sırasına göre belirlenir. Ön elemede {{qual}} eşleşme oynanır; gerçekteki ara eleme turları oyunda yoktur.",
-          "rankingPre": "Katılım ülke sıralamasına ve bir önceki sezonun lig sırasına göre belirlenir. Play-off'tan önce {{pre}} ön tur oynanır ({{preTies}} eşleşme); ön turda elenen alt kupanın play-off'una düşer. Play-off'ta {{qual}} eşleşme oynanır."
+          "rankingPre": "Katılım ülke sıralamasına ve bir önceki sezonun lig sırasına göre belirlenir. Play-off'tan önce {{pre}} ön tur oynanır ({{preTies}} eşleşme): güçlü ülkenin kulübü daha geç turdan girer, elenen bir alt kupaya geçer. Play-off'ta {{qual}} eşleşme oynanır."
         },
         "tie": {
           "goalDiff": "Puan eşitliğinde sırayla averaja, atılan gole ve galibiyet sayısına bakılır."
@@ -3448,7 +3487,7 @@
         "cupPlay": "{{cup}}: play-off'ta {{ties}} eşleşme, {{teams}} takımlı lig aşaması, {{rounds}} eleme turu.",
         "pre": "{{cup}}: play-off'tan önce {{count}} ön tur, toplam {{ties}} eşleşme.",
         "quick": "{{cup}}: kurası çekilen {{total}} maçın {{quick}} tanesi kadrolu maç motoru yerine hızlı benzetimle oynanır (iki kulüp de yalnızca kıta kupasında görünen ülkelerden).",
-        "simulatedPre": "Üst kupanın lig yolu ile orta ve alt kupanın ön eleme turları tek play-off turuna sıkıştırılmıştır: oyunda maç olarak yalnızca yukarıdaki turlar oynanır, oynanmayan maç gelir getirmez."
+        "simulatedPre": "Alt kupanın kendi ön turları oyunda yoktur, kulüpleri play-off'tan girer: oyunda gerçektekinden az kulüp var. Maç olarak yalnızca yukarıdaki turlar oynanır, oynanmayan maç gelir getirmez."
       }
     },
     "name": {
@@ -3478,7 +3517,7 @@
       "32": "Son 64",
       "other": "Eleme turu",
       "playoff": "Play-off turu",
-      "qual": "Ön eleme turu",
+      "qual": "Ön eleme play-off'u",
       "league": "Lig aşaması",
       "pre": "{{n}}. ön tur"
     },
@@ -3516,6 +3555,11 @@
       "on": "Listede",
       "off": "Liste dışı",
       "youth": "Genç, liste gerekmez"
+    },
+    "enter": "Kulübün kupaya bu turda giriyor.",
+    "path": {
+      "champions": "Şampiyonlar yolu",
+      "league": "Lig yolu"
     }
   },
   "career": {
@@ -4184,6 +4228,7 @@
     "sacked": "{{club}}, menajer {{manager}} ile yollarını ayırdı.",
     "appointed": "{{club}} yeni menajerini duyurdu: {{manager}}.",
     "userJob": "{{manager}}, {{club}} kulübünün başına geçti.",
+    "userIntlJob": "{{manager}}, {{nation}} milli takımının başına geçti.",
     "champion": "{{comp}}: şampiyon {{club}}.",
     "cupWinner": "{{cup}} şampiyonu: {{club}}.",
     "cupWinnerPens": "{{cup}} şampiyonu: {{club}}. Finalde {{opp}} karşısında penaltılarla {{won}}–{{lost}} kazandı.",
@@ -4463,6 +4508,7 @@
   },
   "intl": {
     "title": "Milli takımlar",
+    "match": "Milli maç",
     "part": {
       "table": "Tablo",
       "fixtures": "Maçlar",
@@ -4497,6 +4543,76 @@
     "kind": {
       "0": "Kıta turnuvası",
       "1": "Dünya turnuvası"
+    },
+    "job": {
+      "title": "Milli takım hocalığı",
+      "open": "Görev, teklif, kadro ve ülkelerin aradığı itibar.",
+      "noJob": "Milli takım görevin yok",
+      "none": "Şu an bir milli takım görevin yok. Bir ülkenin aradığı itibara ulaşınca federasyon sana teklif gönderebilir; teklif gelen kutuna düşer.",
+      "offerTitle": "Teklif: {{nation}} milli takımı",
+      "offerBody": "Kabul edersen kulübündeki işin aynen sürer. Milli aralarda kadroyu sen seçer, maçları sen yönetirsin; milli maçlar kulübünün istatistiğine, cezalarına ve parasına işlemez.",
+      "offerTable": "Elemelerde {{pos}}. sıradalar ({{played}} maç).",
+      "offerUntil": "Son yanıt günü {{date}} ({{count}} gün).",
+      "offerDays": "Yanıt için {{count}} gün",
+      "accept": "Kabul et",
+      "refuse": "Geri çevir",
+      "needs": "Ülkelerin aradığı itibar",
+      "needOpen": "İtibarın yetiyor",
+      "needClosed": "İtibarın yetmiyor",
+      "needsHint": "Sağ üstteki yıldızlar senin itibarın. Aranan itibar, ülkenin en iyi oyuncularının oynadığı kulüplere göre değişir. İtibarın yetse de teklif her ay gelmez; en çok yeni eleme döngüsünün başındaki yazda gelir.",
+      "of": "{{nation}} milli takımı",
+      "turn": "Bugün maç var. Kadronu ve ilk 11'ini kur, sonra maça çık.",
+      "live": "Milli maç sürüyor.",
+      "toTactic": "Taktik ve ilk 11",
+      "target": "Beklenti",
+      "targetLine": "Elemelerde en az {{pos}}. sıra",
+      "pos": "Elemelerdeki yeri",
+      "posLine": "{{pos}}. sıra",
+      "noPos": "Henüz maç oynanmadı",
+      "recordLabel": "Seninle",
+      "record": "{{p}} maç: {{w}} G, {{d}} B, {{l}} M",
+      "titles": "{{count}} kupa",
+      "confidence": "Federasyonun güveni",
+      "warned": "Federasyon uyardı: güven {{at}} altına inerse görevin biter.",
+      "review": "Görevin {{year}} yazında değerlendirilir. Güven en az {{at}} ise sürer.",
+      "leftOut": "Hak ettiği hâlde çağırmadığın kendi oyuncuların: {{names}}. Milli maça böyle çıkarsan federasyonun güveni ve oyuncunun morali düşer.",
+      "favoured": "Yerini hak etmeden çağırdığın kendi oyuncuların: {{names}}. Milli maça böyle çıkarsan federasyonun güveni düşer.",
+      "squadCount": "{{count}} oyuncu",
+      "auto": "Kadroyu yardımcın kuruyor.",
+      "manual": "Kadroyu sen kurdun.",
+      "swapHint": "Değiştirmek için oyuncuya dokun.",
+      "assistant": "Yardımcıya bırak",
+      "lineup": {
+        "xi": "İlk 11",
+        "bench": "Yedekler",
+        "out": "Kadro dışı"
+      },
+      "filler": "Alt lig oyuncusu",
+      "notes": "Güven kayıtları",
+      "note": {
+        "0": "{{nation}} maçı: {{gf}}–{{ga}}",
+        "1": "Hak eden kendi oyuncunu çağırmadın ({{a}})",
+        "2": "Kendi oyuncunu hak etmeden çağırdın ({{a}})",
+        "3": "Elemeler {{b}}. sırada bitti (beklenti {{a}})",
+        "4": "Turnuvayı kazandınız",
+        "5": "Finale çıktınız"
+      },
+      "resign": "Görevi bırak",
+      "resignBody": "{{nation}} milli takımından ayrılırsın. Kulübündeki işin sürer; bir süre yeni milli takım teklifi gelmez.",
+      "resignOk": "Ayrıl",
+      "swapTitle": "Yerine kimi çağırıyorsun?",
+      "swapOut": "Kadrodan çıkacak: {{name}}",
+      "playerPage": "Oyuncu sayfası",
+      "noCandidates": "Bu yer için çağrılabilecek sağlam oyuncu yok.",
+      "lastReport": "Son milli maçın raporu",
+      "past": "Önceki görevler",
+      "pastLine": "{{from}} – {{to}}",
+      "end": {
+        "0": "Sen ayrıldın",
+        "1": "Görevden alındın",
+        "2": "Sözleşme uzatılmadı"
+      },
+      "afterMatch": "Bugünkü maçın bitince yapabilirsin."
     }
   },
   "records": {

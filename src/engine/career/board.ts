@@ -124,20 +124,18 @@ function topLevel(cup: Cup): number {
   return 2 + cup.rounds.length;
 }
 
-/** O basamağa (ya da ötesine) kalan takım sayısı: 0 katılan herkes, 1 lig aşaması, 2+i eleme turu i, en üstü şampiyon. */
+/** Lig aşamasındaki takım sayısı; kura çekilmediyse yer tutucu maçlardan okunur. */
+function phaseTeams(state: GameState, cup: Cup): number {
+  const drawn = cup.groups[0]?.clubs.length ?? 0;
+  if (drawn > 0) return drawn;
+  let slots = 0;
+  for (const f of state.fixtures) if (f.cup === cup.id && f.round === 1) slots += 2;
+  return slots;
+}
+
+/** O basamağa (ya da ötesine) kalan takım sayısı: 1 lig aşaması, 2+i eleme turu i, en üstü şampiyon. */
 function reach(state: GameState, cup: Cup, level: number): number {
-  // Play-off ve ön turların eşleşme sayısı kuradan önce de yer tutuculardan bilinir (V4.1 / D9.2: geç çekilen kura).
-  const tieCount = (round: { fixtures: number[]; legs: number } | null | undefined) => (round ? round.fixtures.length / round.legs : 0);
-  const qual = tieCount(cup.qual) + (cup.pre ?? []).reduce((n, r) => n + tieCount(r), 0);
-  const upper = cupOfKind(state, cup.kind - 1);
-  const drop = tieCount(upper?.qual);
-  // Üst kupanın ön turlarından düşecek, henüz kupaya yazılmamış kulüpler (alt kupa, play-off kurasından önce).
-  const top = (cup.late ?? 0) > 0 ? cupOfKind(state, CUP.contA) : undefined;
-  const arrived = top ? cup.clubs.filter((id) => (top.pre ?? []).some((r) => r.enter.includes(id))).length : 0;
-  const pending = Math.max(0, (cup.late ?? 0) - arrived);
-  const clubs = cup.clubs.length + pending;
-  if (level <= 0) return clubs + drop;
-  if (level === 1) return clubs - qual + drop;
+  if (level <= 1) return phaseTeams(state, cup);
   if (level >= topLevel(cup)) return 1;
   const round = cup.rounds[level - 2]!;
   const ties = round.fixtures.length / round.legs;

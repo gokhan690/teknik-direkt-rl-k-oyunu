@@ -1381,6 +1381,58 @@ export const BALANCE = {
     injury: 0.006,
     missingCa: 40,
     historyKept: 30,
+    /** Milli takım hocalığı (kullanıcının kulüp işinin yanında yürüyen görev; `intl/job.ts`). */
+    job: {
+      /** Teklif için gereken itibar: ülkenin en iyi 11'inin oynadığı kulüplerin ortalama itibarının bu payı. */
+      repShare: 0.88,
+      /** Kariyerin bu kadar gününden önce teklif gelmez. */
+      firstDay: 150,
+      /** Yardımcı yalnız yaygın dizilişlerden seçer: `tactics.formationWeight` ağırlığı en az bu kadar olanlar. */
+      commonFormation: 4,
+      /** Aylık teklif olasılığı: olağan ay ve yeni eleme döngüsünün başı (federasyonların hoca aradığı yaz). */
+      offerChance: 0.12,
+      offerSummer: 0.5,
+      /** Hangi ülkenin teklif edeceğinin ağırlığı: kulübünün ülkesi ve beklentisinin gerisinde kalan ülke öne çıkar. */
+      homeWeight: 3,
+      crisisWeight: 2,
+      /** Teklif bu kadar gün geçerlidir; ret, ayrılık ya da düşen teklif sonrası bu kadar gün yeni teklif gelmez. */
+      offerDays: 21,
+      quietDays: 180,
+      /** Federasyonun güveni: başlangıç, uyarı, görevden alma (en az `grace` maçtan sonra) ve döngü sonunda yenileme eşiği. */
+      confidence: 60,
+      warnAt: 35,
+      fireAt: 20,
+      grace: 4,
+      renewAt: 40,
+      /** Güven değişimi: beklenen puandan sapmanın her puanı; döngü sonunda beklenen sıradan sapmanın her basamağı (en az `minGames` maç). */
+      perPoint: 5,
+      perRank: 5,
+      minGames: 3,
+      /** Turnuva kazanmanın ve finali kaybetmenin güvene ve menajer itibarına etkisi [kıta, dünya]. */
+      title: 20,
+      final: 8,
+      repTitle: [150, 250],
+      repFinal: [60, 100],
+      /** Görevden alınan menajerin itibarı bu katsayıyla düşer. */
+      repFired: 0.98,
+      /**
+       * Kendi kulübünü kayırmanın bedeli. Yardımcının kadrosunda orta sıranın üstünde olan sağlam kendi oyuncusunu çağırmamak:
+       * oyuncu başına güven, en çok toplam ve oyuncunun morali. Kadronun en zayıfından `favourGap` puan daha zayıf kendi
+       * oyuncusunu çağırmak: oyuncu başına güven ve en çok toplam.
+       */
+      leftOut: 3,
+      leftOutMax: 9,
+      leftOutMorale: 6,
+      favour: 2,
+      favourMax: 6,
+      favourGap: 5,
+      /** Milli maçta yedek sayısı ve değişiklik hakkı; saklanan güven notu. */
+      bench: 12,
+      subs: 5,
+      /** Maç motorundaki sakatlık olasılığının çarpanı: milli maçtaki sıklık hızlı modelin `injury` sıklığıyla aynı olsun. */
+      injury: 0.2,
+      notes: 14,
+    },
   },
   /** Ödüller ve kariyer kayıtları. */
   records: {
@@ -1760,26 +1812,31 @@ export const BALANCE = {
     backgroundClubs: 8,
     // --- ligler başlangıç ---
     /**
-     * Kıta havuzu (hafif kıta ülkeleri) dünyadayken kullanılan erişim tablosu, ülke sırasına göre: 2026/27 erişim
-     * listesinin tek play-off turuna indirgenmiş hâli. Harfler: A üst kupanın lig aşaması; a üst kupa play-off'u
-     * (lig yolu), m üst kupa play-off'u (şampiyonlar yolu); B orta kupanın lig aşaması, K ulusal kupa şampiyonunun
-     * orta kupadaki lig aşaması yeri; b orta kupa play-off'u, k kupa şampiyonunun orta kupa play-off yeri; c alt
-     * kupa play-off'u. Toplamlar resmî düzendeki gibidir: üst kupa 29 doğrudan + 14 play-off (7 kazanan), orta kupa
-     * 17 doğrudan + 24 play-off (12 kazanan) + üst kupadan düşen 7, alt kupa 48 play-off (24 kazanan) + orta kupadan
-     * düşen 12; her lig aşaması 36 takımdır. Sıradan sonraki ülkeler son satırı kullanır.
+     * Kıta havuzu (hafif kıta ülkeleri) dünyadayken kullanılan erişim tablosu, ülke sırasına göre (2026/27 erişim listesi).
+     * Harf kupayı ve girilen turu gösterir (`comp/europePlan.ts`); sıradan sonraki ülkeler son satırı kullanır:
+     * - üst kupa: A lig aşaması; M / Q unvan sahiplerinden boşalan iki lig aşaması yeri (şampiyonlar / lig yolu); m play-off
+     *   (şampiyonlar yolu); q üçüncü, r ikinci tur (lig yolu); p ön turlar (şampiyonlar yolu);
+     * - orta kupa: B lig aşaması, K ulusal kupa şampiyonunun lig aşaması yeri; k play-off, h üçüncü, g ikinci, f birinci tur
+     *   (kupa şampiyonu); t ikinci tur (lig sırası);
+     * - alt kupa: c play-off.
+     * Toplamlar resmî düzendeki gibidir: üst kupa 29 doğrudan + 7 play-off kazananı, orta kupa 13 + 12 + üst kupadan düşen 11,
+     * alt kupa 24 + orta kupadan düşen 12; her lig aşaması 36 takımdır.
      *
-     * Play-off'tan önceki ön turlar (V4.1 / D9.2): p üst kupanın ön turları (şampiyonlar yolu). 17. sıradan sonraki
-     * ülkelerin şampiyonları üst kupanın ön turlarından girer (gerçekte 15–22. sıra ikinci, 23. sıradan sonrası birinci
-     * ön eleme turu); iki ön tur oynanır, play-off'a altısı çıkar (gerçekte üçüncü ön eleme turundan altı kazanan). Ön
-     * turda elenenler alt kupanın play-off'una düşer (gerçekte orta ya da alt kupanın ön elemesine); alt kupanın
-     * play-off'u yine 24 eşleşmedir. Basitleştirildi: üst kupanın lig yolu ile orta ve alt kupanın ön eleme turları
-     * tek play-off turuna sıkıştırılmış kalır; dünyadaki hafif ülkeler paketteki kulüp sayısı kadar yer alır.
+     * Basitleştirildi: dünyada gerçekteki ≈240 yerine 132 kupa kulübü vardır (hafif ülkeler paketteki kulüp sayısı kadar yer
+     * alır). Bu yüzden (1) harf en erken turu gösterir, kulüp sayısı yetmeyen turda kulüp bir sonraki turdan girer
+     * (şampiyonlar yolunda 16–23. sıra ve orta kupada 16–21. sıranın kupa şampiyonları ile lig üçüncüleri üçüncü turdan);
+     * (2) alt kupanın kendi ön turları yoktur, kulüpleri play-off'tan girer; (3) orta kupada şampiyonlar yolu ayrı çekilmez.
      */
     accessFull: [
-      'AAAAAKBc', 'AAAAAKBc', 'AAAAKBc', 'AAAAKBc', 'AAAaKBc', 'AAaKBc', 'AaKBc', 'AaKbc', 'AKbcc', 'AKbcc',
-      'Akbcc', 'Akbcc', 'mkbc', 'mkbc', 'mkbc', 'mkc', 'pkc', 'pkc', 'pkc', 'pkc', 'pkc', 'pkc',
-      'pkc', 'pkc', 'pkc', 'pkc', 'pc',
+      'AAAAAKBc', 'AAAAAKBc', 'AAAAKBc', 'AAAAKBc', 'AAAqKBc', 'AAqKtc', 'AQKtc', 'Aqktc', 'Aqktc', 'Arktc',
+      'Mqktc', 'mqktc', 'mrhc', 'mrhc', 'mrhc', 'pgc', 'pgc', 'pgc', 'pgc', 'pgc', 'pfc', 'pfc',
+      'pfc', 'pfc', 'pfc', 'pfc', 'pf',
     ],
+    /** Kupa başına play-off eşleşmesi [üst, orta, alt]; üst kupada bunların kaçı lig yolundadır. */
+    poTies: [7, 12, 24],
+    leagueTies: 2,
+    /** Play-off'a ön tur oynamadan giren kulüp: üst kupanın şampiyonlar yolu, orta kupa. */
+    poDirect: [4, 5],
     /** Kıta havuzlu dünyada lig aşamasının takım sayısı (yeterli kulüp yoksa en büyük çift sayıya iner). */
     phaseSize: 36,
     /** Hafif kıta ülkesinin kısa liginde kulüp başına en az maç (çift devre bu sayıya varana dek tekrarlanır). */

@@ -1,5 +1,6 @@
 /** Kadro, oyuncu detayı ve oyuncu arama görünümleri. */
 
+import { isFiller } from '../intl/filler';
 import { recallState, type RecallState } from '../youth/recall';
 import { ageOn } from '../core/gameDate';
 import { EngineError } from '../model/errors';
@@ -348,12 +349,12 @@ export interface PlayerPageView {
 }
 
 export function playerPageView(state: GameState, id: number): PlayerPageView {
-  if (findPlayer(state, id)) return { view: playerView(state, id), inReserve: false };
+  if (!isFiller(id) && findPlayer(state, id)) return { view: playerView(state, id), inReserve: false };
   return { view: null, inReserve: state.clubs[state.user.clubId]!.reserve.some((r) => r.id === id) };
 }
 
 export function playerView(state: GameState, id: number): PlayerView {
-  const p = findPlayer(state, id);
+  const p = isFiller(id) ? undefined : findPlayer(state, id);
   if (!p) throw new EngineError('game.badCommand', { reason: 'noPlayer' });
   const row = playerRow(state, p);
   const userClub = state.clubs[state.user.clubId]!;

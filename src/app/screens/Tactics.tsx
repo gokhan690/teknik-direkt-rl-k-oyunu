@@ -142,6 +142,11 @@ export function Tactics() {
 
   return (
     <div className="flex flex-col gap-4 p-3" data-testid="tactics" aria-busy={stale}>
+      {view.national && (
+        <p className="rounded-xl border border-accent bg-accent/10 px-3 py-2 text-sm leading-snug" data-testid="tactic-national">
+          {t('tactic.national', { nation: view.national.name })}
+        </p>
+      )}
       {live && <p className="rounded-xl border border-warn/50 bg-warn/10 px-3 py-2 text-sm text-warn">{t('tactic.liveNote')}</p>}
       {errors.length > 0 && (
         <div className="rounded-xl border border-danger/50 bg-danger/10 px-3 py-2 text-sm text-danger" role="alert" data-testid="tactic-problems">
@@ -566,24 +571,34 @@ export function Tactics() {
                   <Button className="min-w-0 flex-1 px-2" disabled={live || preset === null} onClick={() => void cmd('loadPreset', { slot: i }, { quiet: true })} data-testid="preset-load">
                     {t('tactic.presetLoad')}
                   </Button>
-                  <Button
-                    className="min-w-0 flex-1 px-2"
-                    disabled={live || preset === null}
-                    onClick={() => void cmd('loadPreset', { slot: i, once: true }, { quiet: true })}
-                    data-testid="preset-once"
-                  >
-                    {t('tactic.presetOnce')}
-                  </Button>
-                  <Button className="min-w-0 flex-1 px-2" onClick={() => void cmd('savePreset', { slot: i }, { quiet: true })} data-testid="preset-save">
-                    {t('tactic.presetSave')}
-                  </Button>
+                  {!view.national && (
+                    <Button
+                      className="min-w-0 flex-1 px-2"
+                      disabled={live || preset === null}
+                      onClick={() => void cmd('loadPreset', { slot: i, once: true }, { quiet: true })}
+                      data-testid="preset-once"
+                    >
+                      {t('tactic.presetOnce')}
+                    </Button>
+                  )}
+                  {!view.national && (
+                    <Button className="min-w-0 flex-1 px-2" onClick={() => void cmd('savePreset', { slot: i }, { quiet: true })} data-testid="preset-save">
+                      {t('tactic.presetSave')}
+                    </Button>
+                  )}
                 </div>
               </div>
             );
           })}
         </div>
-        <p className="mt-2 text-[12px] leading-snug text-muted">{t('tactic.presetHint')}</p>
-        <p className="mt-1 text-[12px] leading-snug text-muted">{t('tactic.plan.presetNote')}</p>
+        {view.national ? (
+          <p className="mt-2 text-[12px] leading-snug text-muted">{t('tactic.presetNational')}</p>
+        ) : (
+          <>
+            <p className="mt-2 text-[12px] leading-snug text-muted">{t('tactic.presetHint')}</p>
+            <p className="mt-1 text-[12px] leading-snug text-muted">{t('tactic.plan.presetNote')}</p>
+          </>
+        )}
       </section>
 
       <section>
@@ -812,6 +827,7 @@ export function Tactics() {
         slots={tactic.slots}
         label={slotName}
         onClose={() => setPreviewPlan(null)}
+        national={view.national !== null}
       />
     </div>
   );

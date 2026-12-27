@@ -1,7 +1,7 @@
 /** Maç görünümleri: oynanan maç (canlı) ve biten maçın raporu. */
 
 import { BALANCE } from '../balance';
-import { FRIENDLY_ID, fixtureById, isFriendly } from '../model/friendly';
+import { FRIENDLY_ID, fixtureById, INTL_ID, isFriendly, isNational } from '../model/friendly';
 import type { GameState, Tactic } from '../model/state';
 import { tieOf } from '../comp/cup';
 import { periodBase } from '../match/clock';
@@ -11,13 +11,17 @@ import { defensiveLine, teamSpots } from '../match/spots';
 import { injuryGaps } from '../match/engine';
 import { ratingOf } from '../match/rating';
 import { varOn } from '../match/var';
+import { clamp } from '../core/detMath';
 import { ratingAt } from '../player/rating';
 import { fixtureDisc } from '../player/stats';
 import type { MatchEvent, MatchReport, MatchState, ReportPlayer, Shootout, TeamStats } from '../match/types';
 import { layoutOf } from '../tactics/formations';
 import { cloneTactic } from '../tactics/tactic';
 import { findPlayer } from '../world/lookup';
-import { clubRef, dateView, joinName, toOverall, type ClubRef, type DateView } from './common';
+import { dateView, joinName, toOverall, type ClubRef, type DateView } from './common';
+import { isFiller } from '../intl/filler';
+import { intlTag, seenShift, teamRef, type IntlTag } from './national';
+import { userSide as sideOf } from '../sim/ownTeam';
 import { cupTag, type CupTag } from './cup';
 import { diagnose, type DiagnosisView } from './diagnosis';
 import { famLevel, planPanel, swapViews, type LineupSwapView, type PlanPanelView } from './tacticView';
@@ -57,6 +61,8 @@ export interface MatchView {
   cup: CupTag | null;
   /** Hazırlık maçı (`comp` ve `cup` boştur). */
   friendly: boolean;
+  /** Yönetilen milli takımın maçı (`comp` ve `cup` boştur). */
+  intl: IntlTag | null;
   round: number;
   clubs: [ClubRef, ClubRef];
   /**
@@ -179,14 +185,16 @@ function names(state: GameState, ms: MatchState): string[] {
 function benchFit(state: GameState, id: number): { ovr: number[]; fam: number[] } {
   const p = findPlayer(state, id);
   if (!p) return { ovr: [], fam: [] };
-  return { ovr: p.pos.map((_, pos) => toOverall(ratingAt(p.attrs, p.pos, pos))), fam: p.pos.map(famLevel) };
+  const shift = seenShift(state, p);
+  return { ovr: p.pos.map((_, pos) => clamp(toOverall(ratingAt(p.attrs, p.pos, pos)) + shift, 1, 99)), fam: p.pos.map(famLevel) };
 }
 
 export function matchView(state: GameState, from = 0): MatchView | null {
   const ms = state.live;
-  if (ms === null || state.pending?.kind !== 'match') return null;
+  if (ms === null || (state.pending?.kind !== 'match' && state.pending?.kind !== 'intl')) return null;
   const fixture = fixtureById(state, ms.fixture)!;
-  const userSide = fixture.home === state.user.clubId ? 0 : 1;
+  const userSide = sideOf(state, fixture);
+  const national = isNational(fixture);
   const playerNames = names(state, ms);
   const base = periodBase(ms.period, ms.reg.length > 0);
   const clock = Math.min(ms.sec, base);
@@ -203,7 +211,7 @@ export function matchView(state: GameState, from = 0): MatchView | null {
   // Penaltılara gidiş: turu belirleyen eleme maçı (tek maç ya da rövanş) bitti ve toplam skor eşit.
   const tie = tieOf(state, fixture);
   const firstLeg = tie && tie.second === fixture.id ? state.fixtures[tie.fixture] : undefined;
-  const deciding = tie !== undefined && (tie.second < 0 || tie.second === fixture.id);
+  const deciding = (tie !== undefined && (tie.second < 0 || tie.second === fixture.id)) || (national && ms.tieAgg.length === 2);
   // Toplam skor ilk maçın fikstüründen okunur (maçın kendi skoruyla karışmasın diye tek yerde hesaplanır).
   const agg: [number, number] = [ms.score[0] + (firstLeg ? firstLeg.ag : 0), ms.score[1] + (firstLeg ? firstLeg.hg : 0)];
   const level = agg[0] === agg[1];
@@ -212,8 +220,9 @@ export function matchView(state: GameState, from = 0): MatchView | null {
     comp: state.comps[fixture.comp]?.short ?? '',
     cup: cupTag(state, fixture),
     friendly: isFriendly(fixture),
+    intl: intlTag(state, fixture),
     round: fixture.round,
-    clubs: [clubRef(state.clubs[fixture.home]!), clubRef(state.clubs[fixture.away]!)],
+    clubs: [teamRef(state, fixture.home), teamRef(state, fixture.away)],
     period: ms.period,
     minute,
     added: ms.sec > base ? Math.floor((ms.sec - base) / 60) + 1 : 0,
@@ -256,7 +265,7 @@ export function matchView(state: GameState, from = 0): MatchView | null {
     changes: changeViews(planLog(ms)).filter((c) => c.side === userSide),
     cover: { men: mine.xi.filter((index) => index >= 0).length, mode: mine.cover, pending: mine.hole >= 0 },
     vacant: vacantView(ms, userSide),
-    swaps: ms.period === 0 ? swapViews(state, fixtureDisc(state, fixture)).filter((s) => ms.players.some((p) => p.id === s.in && p.slot >= 0)) : [],
+    swaps: ms.period === 0 && !national ? swapViews(state, fixtureDisc(state, fixture)).filter((s) => ms.players.some((p) => p.id === s.in && p.slot >= 0)) : [],
     weather: ms.weather ?? 0,
     video: varOn(ms),
   };
@@ -277,6 +286,8 @@ export interface ReportView {
   cup: CupTag | null;
   /** Hazırlık maçı (`comp` ve `cup` boştur) ve kullanıcının oynayan oyuncularına etkisi. */
   friendly: boolean;
+  /** Yönetilen milli takımın maçı (`comp` ve `cup` boştur). */
+  intl: IntlTag | null;
   prep: PrepRowView[];
   /** Maç hazırlığının hazırlık döneminde çıkabildiği en yüksek düzey. */
   prepCap: number;
@@ -287,7 +298,8 @@ export interface ReportView {
   stats: [TeamStats, TeamStats];
   /** Kaleci hareketleri [ev, deplasman] (`GK_LINE` sırasıyla); eski raporda null. */
   keeper: [KeeperLineView, KeeperLineView] | null;
-  players: ReportPlayer[];
+  /** `filler`: milli takımın geçici oyuncusu (oyuncu sayfası yoktur). */
+  players: (ReportPlayer & { filler: boolean })[];
   events: MatchEvent[];
   motm: number;
   att: number;
@@ -353,27 +365,28 @@ function prepViews(report: MatchReport): PrepRowView[] {
 
 export function reportView(state: GameState, report: MatchReport | null = state.lastMatch): ReportView | null {
   if (report === null) return null;
-  const home = state.clubs[report.clubs[0]];
-  const away = state.clubs[report.clubs[1]];
-  if (!home || !away) return null;
-  const userSide = home.id === state.user.clubId ? 0 : 1;
+  const national = report.fixture >= INTL_ID;
+  if (!national && (!state.clubs[report.clubs[0]] || !state.clubs[report.clubs[1]])) return null;
+  // Milli maçın raporu görev bittikten sonra da okunur: kullanıcının tarafını raporun kendisi taşır.
+  const userSide = national ? (report.intl?.side ?? 0) : report.clubs[0] === state.user.clubId ? 0 : 1;
   // Kanat savunmacısı: o mevkide en çok süre alan.
   const backs = report.players.filter((p) => p.side === userSide && p.mins > 0).sort((a, b) => b.mins - a.mins);
   return {
     fixture: report.fixture,
     comp: state.comps[report.comp]?.short ?? '',
     cup: reportCup(state, report),
-    friendly: report.fixture >= FRIENDLY_ID,
+    friendly: report.fixture >= FRIENDLY_ID && !national,
+    intl: national ? { stage: report.intl?.stage ?? 0, kind: report.intl?.kind ?? 0, pens: report.shootout ? (report.shootout.score[0] > report.shootout.score[1] ? 0 : 1) : -1 } : null,
     prep: prepViews(report),
     prepCap: BALANCE.sim.prepCap,
     round: report.round,
     date: dateView(report.day),
-    clubs: [clubRef(home), clubRef(away)],
+    clubs: [teamRef(state, report.clubs[0]), teamRef(state, report.clubs[1])],
     score: [report.score[0], report.score[1]],
     reg: [...report.reg],
     stats: [{ ...report.stats[0] }, { ...report.stats[1] }],
     keeper: report.keeper ? [lineView(report.keeper[0]), lineView(report.keeper[1])] : null,
-    players: report.players.map((p) => ({ ...p })),
+    players: report.players.map((p) => ({ ...p, filler: isFiller(p.id) })),
     events: report.events.map((e) => ({ ...e })),
     motm: report.motm,
     att: report.att,

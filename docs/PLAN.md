@@ -36,7 +36,8 @@ Faz 0 sonrası); her faz "kapanış kapısı"ndan geçer ve kısa bir durum notu
 | Kusurlu oyuncular, üçüncü ve dördüncü tarama: düzey adımı, sözleşmeler, kiralıklar, teknik direktörler, potansiyel aralığı, bu sezonun kanıtı (şema değişmedi) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; çok ülkeli hafta süresinin 5 ölçütü bu makinede dışarıda (yayındaki sürüm de aşıyor). 25 Aralık'ta bu durum bildirilerek kullanıcı onayıyla gönderildi |
 | 18 maddelik liste, Paket 1: hız, 20 takımlı üç lig, iki diziliş, günlük antrenman, kiralığı geri çağırma (şema v22) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; hafta süresinin 9 ölçütü bu makinede dışarıda (yayındaki sürüm de aşıyor, yeni sürüm %3–6 yavaş). 26 Aralık'ta bu durum bildirilerek kullanıcı onayıyla gönderildi; GitHub testleri yeşil (hız dahil 109/109 ölçüt, 62 ekran testi) |
 | 18 maddelik liste, Paket 2: rakibe özel talimat, duran top düzeni, rakip analizi, hızlı maç, hava ve VAR (şema v23) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; hafta süresinin 6 ölçütü bu makinede dışarıda (Paket 1'de 9'u dışarıdaydı, GitHub'da hepsi geçmişti). Yayımlandı (26 Aralık 2026); GitHub testinde birim testleri ve 107/109 denge ölçütü geçti, ilk maç haftasının iki hız ölçütü sınırı aştı, bu yüzden derleme ve ekran adımları orada koşmadı (düzeltmesi Paket 3'te) |
-| 18 maddelik liste, Paket 3: personel nitelikleri ve sözleşmesi, sportif direktör, süzgeçli gözlem, borç yapılandırma, mali ceza (şema v24) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; hafta süresinin 10 ölçütü bu makinede dışarıda (aynı gün yeniden ölçülen yayındaki Paket 2'de 9'u; yan yana ölçümde yeni kod daha yavaş değil). 26 Aralık'ta bu durum bildirilerek kullanıcı onayıyla gönderildi |
+| 18 maddelik liste, Paket 3: personel nitelikleri ve sözleşmesi, sportif direktör, süzgeçli gözlem, borç yapılandırma, mali ceza (şema v24) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; hafta süresinin 10 ölçütü bu makinede dışarıda (aynı gün yeniden ölçülen yayındaki Paket 2'de 9'u; yan yana ölçümde yeni kod daha yavaş değil). 26 Aralık'ta bu durum bildirilerek kullanıcı onayıyla gönderildi; GitHub testleri yeşil (hız dahil bütün denge ölçütleri ve ekran testleri) |
+| 18 maddelik liste, Paket 4: Avrupa'da üçüncü ön eleme turu, milli takım hocalığı (şema v25) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; hafta süresinin 7 ölçütü bu makinede dışarıda (yayındaki Paket 3'te 10'uydu, GitHub'da hepsi geçmişti; yan yana ölçümde yeni kod aynı hızda). 27 Aralık 2026'da kullanıcı onayıyla gönderildi |
 
 ### Verilen kararlar (Faz 0 sonrası)
 
@@ -2611,6 +2612,61 @@ Süren kariyerde de çalışır: hız, iki diziliş, antrenman, geri çağırma.
 - Birim testleri: 3.625 geçti, başarısız yok; 12 atlanan önceki sürümde de atlananlardır. Tip denetimi, lint ve üretim derlemesi temiz. Ekran testleri 68/68 (360×740); yeni ekranların görüntüleri ayrıca gözle denetlendi.
 - Denge: 109 ölçütün 99'u aralıkta. Dışarıda kalan 10'u yalnız hafta süresidir ve bu makineye bağlıdır: yayındaki Paket 2 aynı gün yeniden koşulunca onun da 9'u dışarıda kaldı (sabah 6'ydı). Onuncusu (yurt dışı ortalama haftası) Paket 2'de 328,9 ms ile 330 sınırının ucundaydı, burada 391,0 ms. Gerçekçilik, ekonomi ve kayıt boyutu aralıkta.
 - Gönderilirken GitHub'daki sonuç bilinmiyordu: ilk maç haftası düzeltmesi yalnız burada ölçüldü. Sınır yükseltilmedi, test silinmedi, maç motorunun donmuş özetleri değişmedi.
+
+### Paket 4: Avrupa'da üçüncü ön eleme turu ve milli takım hocalığı (kullanıcı isteği, 26 Aralık 2026) — şema v25
+
+| Görev | Durum |
+| --- | --- |
+| 4-A: üst ve orta kıta kupasında üçüncü ön eleme turu | ✅ |
+| 4-B: milli takım hocalığı, canlı maç dahil | ✅ |
+| 4-C: şema v25, inceleme, kapanış kapısı, yayın onayı | ✅ (27 Aralık 2026'da kullanıcı onayıyla gönderildi) |
+
+**4-A sonuç notları.** Hesap `comp/europePlan.ts` içindedir (kupayı kuran kod ve yeni oyun önizlemesi aynı plandan okur); kura akışı
+`comp/cup.ts drawEurope`. 2026/27 erişim listesi ve takvimi kupaların sezon sayfalarından okundu (26 Aralık 2026).
+- Üst kupa: 29 doğrudan, play-off 7; ön turlar 2, 6 (4 şampiyonlar + 2 lig yolu) ve 10 (6 + 4) eşleşme. Üçüncü turun iki yolu ve ikinci turun
+  lig yolu gerçekteki sayıdadır. Orta kupa: 13 doğrudan, play-off 12; ön turlar 2, 5 ve 13. Alt kupa: play-off 24. Her lig aşaması 36 takım.
+- Türkiye (10. sıra): lig ikincisi üst kupanın ikinci turundan, lig üçüncüsü orta kupanın üçüncü turundan başlar.
+- Elenen bir alt kupaya resmî düzendeki yerden girer; ön eleme primi kulübe sezonda bir kez yazılır. Turların günü gerçek takvimdir
+  (üst kupa 7, 21 Temmuz ve 4 Ağustos; orta kupa ikişer gün sonra). Süper kupa, kulüplerinden biri o hafta ön eleme oynayabilecekse 1–2 Ağustos'a alınır.
+- Süren kariyerde kurulu kupa eski düzeniyle biter; yeni düzen sonraki sezon başlar.
+- Basitleştirildi: dünyada 132 kupa kulübü var (gerçekte ≈240), üç lig aşamasında 108 yer. Bu yüzden alt kupanın kendi ön turları yok; üst kupanın ilk
+  turunda elenen doğrudan alt kupanın play-off'una düşer; şampiyonlar yolunda 16–23. sıra ve orta kupada lig üçüncüleri (Türkiye dahil) gerçekte
+  ikinci turdan, oyunda üçüncü turdan girer; orta kupada şampiyonlar yolu ayrı çekilmez; boşalan unvan yerleri kulüp katsayısı yerine ülke sırasıyla dağıtılır.
+- Ölçüm: 20.000 uydurma ülke/kulüp dağılımında tur sayıları tutar (`europePlan.test.ts`); üç dünya × üç sezonda üç kupa 36/36/36 kurulur, durum
+  denetimi ve kaydet–yükle temiz. Ekran sınaması: `tests/e2e/on-eleme.spec.ts`.
+
+**4-B sonuç notları.** Görev kulüp işinin yanında yürür (`intl/job.ts`, `intl/match.ts`, `intl/filler.ts`; ekran `screens/National.tsx`, yolu `/game/national`).
+- Teklif: kariyerin 150. gününden sonra ay başlarında, itibarı yeten ülkeden; en çok yeni eleme döngüsünün başındaki yazda. Aranan itibar, ülkenin en iyi 11'inin oynadığı
+  kulüplerin itibarına bağlıdır ve ekranda yıldızla yazar. Yönetilebilen ülkeler eleme grubundaki altı ülkedir. Kabul, ret ve ayrılma kullanıcınındır; kulüpten kovulmak görevi bitirmez.
+- Maç günü oyun durur (`StopReason 'intl'`, `pending.kind 'intl'`). 23 kişilik kadro (3 kaleci), ilk 11, diziliş ve bütün taktik ekranı o gün milli takımındır; aynı komutlar `sim/ownTeam.ts`
+  üzerinden milli takımın taktiğine yazar, kulübün taktiği değişmez. Dokunulmazsa yardımcı kurar; sakatlananın yeri dolar.
+- Maç kulüp maçıyla aynı motorda canlı ya da hızlı oynanır. Kulüp istatistiği, ceza, gelir, yönetim ve basın etkilenmez; yalnız milli maç, gol, yorgunluk ve sakatlık yazılır. Sakatlık sıklığı
+  hızlı milli maç modeline eşitlendi (`injury: 0.2`); 80+ dakikalık oyuncunun yorgunluğu kulüp maçıyla aynıdır (ölçüm: 14,8'e karşı 15,9).
+- Değerlendirme: beklenen sıra kadro gücünden, güven beklenen puandan sapmadan. Uyarı, görevden alma ve döngü sonunda uzatma eşikleri `BALANCE.intl.job` içindedir ve ekranda yazar.
+- Kayırmanın bedeli: hak eden sağlam kendi oyuncusunu çağırmamak federasyonun güvenini ve oyuncunun moralini düşürür, hak etmeyeni çağırmak güveni düşürür; ekran maçtan önce uyarır.
+- Görev yoksa milli maçlar yayındaki motorla birebir aynıdır (`intl/parity.test.ts`, altın değer yayındaki `d61cd26` ile üretildi).
+- Oyuncusu 23'e yetmeyen ülkenin boş yerini kaydedilmeyen geçici oyuncular doldurur ("alt lig oyuncusu"; sayfası yoktur, izlenemez).
+- Basitleştirildi: ayrı bir milli takım menajeri, basını ve soyunma odası konuşması yok; milli takım personeli yok; ligsiz ülkeler yönetilemez; milli maçta kart cezası sonraki milli maça taşınmaz.
+- Testler: `intl/job.test.ts` 16, `intl/liveMatch.test.ts` 10, `intl/parity.test.ts` 3, göç `tests/fixtures/dunya25.test.ts` 4; ekran sınaması `tests/e2e/milli-takim.spec.ts` (teklif, kadro, taktik,
+  canlı maç, rapor, ayrılma; 360 px).
+
+**4-C inceleme notları.** Dört alanlı bağımsız incelemeden yedi gerçek kusur çıktı; hepsi doğrulanıp düzeltildi ve teste bağlandı:
+- Milli maç gününde Ana Sayfa'daki kulüp rakip analizi önerisi milli takımın taktiğine yazıyordu; o gün kulüp maç kartı gösterilmez.
+- Milli takımın düzeni kayıtlı kulüp düzeninin üstüne yazılabiliyordu; o gün kaydetme kapalıdır (`nationalPreset`), yükleme açıktır.
+- Taktik ekranındaki rol uyumu, az tanınan oyuncunun gizli özelliklerini tam sayıyla gösteriyordu; ekrandaki güç kadar sislidir.
+- Kulüp maçı sürerken ya da o günkü milli maç oynanmadan teklif düğmeleri ve ayrılma hata veriyordu; düğmeler kapanır ve nedeni yazar.
+- Aynı günkü kulüp maçından sonra görev bırakılırsa milli maç hiç oynanmıyor, turnuva ilerlemiyordu; o gün görev bırakılamaz.
+- Sakatlanıp kadrodan düşen seçilmiş oyuncu iyileşince kadroya dönmüyor, üstelik "çağrılmadı" sayılıyordu; yerine geleni çıkarıp döner (`NationalJob.cover`).
+- Milli göreve giden sayılanlar yalnız maç kadrosuydu (22); hızlı modelle aynı olarak 23 kişilik aday kadrodur.
+
+**Doğrulama (kapanış kapısı, 26 Aralık 2026).**
+- Birim testleri: 3.666 geçti, 3'ü kırmızıydı ve düzeltilip yeniden koşuldu. İkisi donmuş durum özetiydi: durum şekli (milli görev alanları) ve kupa takvimi bilerek değişti, özetler
+  yalnız bu iki değişiklik geri alınınca eski değeri verdiği gösterilerek güncellendi. Üçüncüsü kupa kuralının "gerçekten farkı" cümlesiydi; metin yeniden yazıldı. Tip denetimi, lint ve üretim derlemesi temiz.
+- Ekran testleri 70/70 (360×740); yeni ekranların görüntüleri ayrıca gözle denetlendi.
+- Denge: 109 ölçütün 102'si aralıkta. Dışarıda kalan 7'si yalnız hafta süresidir ve bu makineye bağlıdır (Paket 3'te aynı makinede 10'uydu, GitHub'da hepsi geçti). Koşunun bir bölümünde
+  aynı makinede başka bir ölçüm de sürüyordu. Gerçekçilik, ekonomi ve kayıt boyutu aralıkta.
+- Eşli hız (yayındaki `d61cd26` ile sırayla 6'şar koşu): ortalama hafta hızlı modda +%3,2 (±2,9), tam modda −%2,6 (±5,1); en yavaş hafta −%4,4 (±8,3) ve −%4,3 (±10,6).
+- Test sınırı yükseltilmedi, test silinmedi.
 
 ## 7. Riskler ve açık sorular
 

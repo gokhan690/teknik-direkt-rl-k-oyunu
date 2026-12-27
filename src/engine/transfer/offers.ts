@@ -6,6 +6,7 @@
  * Serbest oyuncu, ön anlaşma ve yenileme doğrudan sözleşme görüşmesinden başlar; kiralamada görüşme olmaz.
  */
 
+import { isFiller } from '../intl/filler';
 import { BALANCE as BALANCE_i } from '../balance';
 import { deriveRng as deriveRng_i } from '../core/rng';
 import { wageBill as wageBill_i } from '../finance/finance';
@@ -333,6 +334,8 @@ function fullTerms(input: Partial<DealTerms> | undefined, kind: OfferKind): Deal
 export function makeOffer(state: GameState, playerId: number, input: number | OfferInput = 0): Offer {
   const club = userClub(state);
   const player = findPlayer(state, playerId) ?? bad('noPlayer');
+  // Milli takımın geçici oyuncusu dünyada yoktur: transfer edilemez, kısa listeye alınamaz.
+  if (isFiller(playerId)) bad('noPlayer');
   const spec: OfferInput = typeof input === 'number' ? { terms: { fee: input } } : input;
   const kind: OfferKind = spec.kind ?? 'transfer';
   if (typeof input === 'number' && (!Number.isFinite(input) || input < 0)) bad('fee');
@@ -760,7 +763,7 @@ export function toggleShortlist(state: GameState, playerId: number): boolean {
     list.splice(index, 1);
     return false;
   }
-  if (!findPlayer(state, playerId)) bad('noPlayer');
+  if (isFiller(playerId) || !findPlayer(state, playerId)) bad('noPlayer');
   if (list.length >= 50) list.shift();
   list.push(playerId);
   return true;

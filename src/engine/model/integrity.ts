@@ -4,7 +4,10 @@
  */
 
 import { LONG_PLANS } from '../finance/longDebt';
+import { BALANCE } from '../balance';
 import { SCOPE_COUNT } from '../player/stats';
+import { tacticProblems } from '../tactics/tactic';
+import { findPlayer } from '../world/lookup';
 import { intlNationCount } from '../world/pack';
 import { ATTR_COUNT, HIDDEN_COUNT } from './attrs';
 import { FRIENDLY_ID, fixtureById, isFriendly } from './friendly';
@@ -215,7 +218,19 @@ export function stateProblems(state: GameState, limit = 20): string[] {
   for (const id of state.user.offers) if (!state.clubs[id]) add(`iş teklifi: ${id}`);
   if (!state.clubs[state.user.clubId]) add('kullanıcı kulübü');
   if (state.pending?.kind === 'match' && !fixtureById(state, state.pending.fixture)) add('bekleyen maç');
-  if (state.live !== null && state.pending?.kind !== 'match') add('canlı maç bekleyen maç olmadan');
+  if (state.pending?.kind === 'intl' && (!state.intl.job || !fixtureById(state, state.pending.fixture))) add('bekleyen milli maç');
+  if (state.live !== null && state.pending?.kind !== 'match' && state.pending?.kind !== 'intl') add('canlı maç bekleyen maç olmadan');
+  const job = state.intl.job;
+  if (job) {
+    if (!state.nations[job.nation] || !(job.confidence >= 0 && job.confidence <= 100)) add('milli görev');
+    if (job.squad.length !== BALANCE.intl.squad || new Set(job.squad).size !== job.squad.length) add('milli görev: kadro');
+    if (job.cover.some((x) => !job.squad.includes(x.into) || job.squad.includes(x.out))) add('milli görev: sakatın yerine gelen');
+    // Aradaki aylarda futbolu bırakan ya da kulüpsüz kalan oyuncu kadroda durabilir: maç durağında yerine yenisi gelir.
+    if (state.pending?.kind === 'intl' && job.squad.some((id) => findPlayer(state, id)?.nation !== job.nation)) add('milli görev: kadro oyuncusu');
+    for (const problem of tacticProblems(job.tactic)) if (problem !== 'empty') add(`milli görev: taktik ${problem}`);
+    if (job.p !== job.w + job.d + job.l) add('milli görev: karne');
+  }
+  if (state.intl.offer && !state.nations[state.intl.offer.nation]) add('milli teklif');
   // Basın: gazeteci kimlikleri sıralı; sözler ve sorular var olan gazeteciye bağlı.
   const media = state.media;
   media.journalists.forEach((j, i) => {

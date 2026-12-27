@@ -8,7 +8,8 @@ import { applyRotation } from '../career/rotation';
 import { closeRotationNote, openRotationNote } from '../career/rotationNote';
 import { expectedIncome } from '../finance/finance';
 import { EngineError } from '../model/errors';
-import { fixtureById, isFriendly, nextMatchOf } from '../model/friendly';
+import { applyIntlResult, setupIntlMatch } from '../intl/match';
+import { fixtureById, isFriendly, isNational, nextMatchOf } from '../model/friendly';
 import type { Fixture, GameState, Tactic } from '../model/state';
 import { applyMatchPlan, applyMatchSecond, applyMatchShape, applyMatchTactic, isFinished, playToEnd, setMatchCover, stepMatch, substitute } from '../match/engine';
 import { nextPeriod } from '../match/clock';
@@ -18,22 +19,20 @@ import { applyFix, applyPlan, PLAN_COUNT, planConflicts, planStatus, type PlanCo
 import { knownShape, setSecond } from '../tactics/secondShape';
 import { pickLineup } from '../tactics/select';
 import { changeFormation, cloneTactic, tacticProblems, WATCH, WATCH_MAX } from '../tactics/tactic';
-import { nextDisc } from '../player/stats';
-import { benchFor, canPlay, findPlayer, squadOf } from '../world/lookup';
+import { findPlayer } from '../world/lookup';
 import { applyFriendlyResult } from './friendly';
 import { applyMatchResult, setupMatch } from './matchday';
+import { intlFixtureOf, nationalTurn, ownTactic, ownTeam, teamPlayers, userSide } from './ownTeam';
+
+export { userSide };
 
 function bad(reason: string): never {
   throw new EngineError('game.badCommand', { reason });
 }
 
 function pendingFixture(state: GameState): Fixture {
-  if (state.pending?.kind !== 'match') bad('noMatch');
+  if (state.pending?.kind !== 'match' && state.pending?.kind !== 'intl') bad('noMatch');
   return fixtureById(state, state.pending.fixture)!;
-}
-
-export function userSide(state: GameState, fixture: Fixture): number {
-  return fixture.home === state.user.clubId ? 0 : 1;
 }
 
 /** Bekleyen maçı kurar (zaten kuruluysa dokunmaz). */
@@ -41,6 +40,10 @@ export function startUserMatch(state: GameState): MatchState {
   const fixture = pendingFixture(state);
   if (state.live === null) {
     const side = userSide(state, fixture);
+    if (isNational(fixture)) {
+      state.live = setupIntlMatch(state, intlFixtureOf(state, fixture), true, [side !== 0, side !== 1]);
+      return state.live;
+    }
     const rival = state.clubs[side === 0 ? fixture.away : fixture.home]!;
     // Hazırlık maçında rakibin denediği yerleşim kalıcı taktiğine yazılmaz (YZ–YZ hazırlık maçındaki gibi).
     const kept = isFriendly(fixture) ? cloneTactic(rival.tactic) : null;
@@ -94,9 +97,8 @@ export function userMatchPlan(state: GameState, plan: number, permanent = false,
   const side = userSide(state, pendingFixture(state));
   if (!applyMatchPlan(ms, side, plan, mirror, outlet)) bad('plan');
   if (permanent) {
-    const club = state.clubs[state.user.clubId]!;
     pushUndo(state);
-    applyPlan(club.tactic, plan, planOptions(mirror, outlet));
+    applyPlan(ownTactic(state), plan, planOptions(mirror, outlet));
   }
 }
 
@@ -125,15 +127,22 @@ export function userMatchSecond(state: GameState, formation: number, variant = 0
   if (!applyMatchSecond(ms, side, formation, variant)) bad('tactic.formation');
   if (permanent) {
     pushUndo(state);
-    setSecond(state.clubs[state.user.clubId]!.tactic, formation < 0 ? null : { formation, variant });
+    setSecond(ownTactic(state), formation < 0 ? null : { formation, variant });
   }
 }
 
-/** Kullanıcının sıradaki (ya da süren) maçtaki rakibinin kimliği; rakip belli değilse -1. */
+/** Rakip belli değil (`rivalOf`): hiçbir takımın kimliği değildir (sıfırın altındaki öteki kimlikler milli takımlardır). */
+export const NO_RIVAL = -1_000_000;
+
+/** Kullanıcının sıradaki (ya da süren) maçtaki rakibinin takım kimliği; milli maçta rakip milli takım (`nationTeam`). */
 export function rivalOf(state: GameState): number {
+  if (state.pending?.kind === 'intl') {
+    const f = pendingFixture(state);
+    return userSide(state, f) === 0 ? f.away : f.home;
+  }
   const me = state.user.clubId;
   const fixture = state.pending?.kind === 'match' ? pendingFixture(state) : nextMatchOf(state, me);
-  return !fixture || fixture.home < 0 || fixture.away < 0 ? -1 : fixture.home === me ? fixture.away : fixture.home;
+  return !fixture || fixture.home < 0 || fixture.away < 0 ? NO_RIVAL : fixture.home === me ? fixture.away : fixture.home;
 }
 
 /**
@@ -141,14 +150,14 @@ export function rivalOf(state: GameState): number {
  * maçın taktiğine, maç dışında sıradaki maç için kulübün taktiğine yazılır; maç bitince emirler silinir. En çok `WATCH_MAX` oyuncu.
  */
 export function setUserWatch(state: GameState, player: number, mode: number): void {
-  const rival = state.clubs[rivalOf(state)];
-  if (!rival || ![0, WATCH.mark, WATCH.press].includes(mode)) bad('watch');
+  const rival = rivalOf(state);
+  if (rival === NO_RIVAL || ![0, WATCH.mark, WATCH.press].includes(mode)) bad('watch');
   const ms = state.live;
   const side = ms ? userSide(state, pendingFixture(state)) : -1;
-  const club = state.clubs[state.user.clubId]!;
-  const tactic = ms ? ms.teams[side]!.tactic : club.tactic;
+  const tactic = ms ? ms.teams[side]!.tactic : ownTactic(state);
   // Başka rakipten kalan emir sayılmaz.
-  const known = (id: number) => (ms ? ms.players.some((p) => p.id === id && p.side !== side) : rival.squad.includes(id));
+  const squad = ms ? [] : teamPlayers(state, rival);
+  const known = (id: number) => (ms ? ms.players.some((p) => p.id === id && p.side !== side) : squad.includes(id));
   if (mode !== 0 && (!known(player) || !findPlayer(state, player))) bad('watch');
   const at = tactic.watch.findIndex((w) => w.id === player);
   const next = tactic.watch.filter((w) => known(w.id) && w.id !== player);
@@ -157,7 +166,7 @@ export function setUserWatch(state: GameState, player: number, mode: number): vo
     next.splice(at < 0 ? next.length : Math.min(at, next.length), 0, { id: player, mode });
   }
   if (!ms) {
-    club.tactic.watch = next;
+    tactic.watch = next;
     return;
   }
   const changed = cloneTactic(tactic);
@@ -182,6 +191,12 @@ export function finishUserMatch(state: GameState): MatchReport {
   if (!isFinished(ms)) {
     ms.auto = [true, true];
     playToEnd(ms);
+  }
+  if (isNational(fixture)) {
+    const report = applyIntlResult(state, fixture, intlFixtureOf(state, fixture), ms);
+    state.live = null;
+    state.pending = null;
+    return report;
   }
   if (isFriendly(fixture)) {
     const report = applyFriendlyResult(state, fixture, ms);
@@ -217,22 +232,23 @@ export function acknowledgeSeasonEnd(state: GameState): void {
 /** Kullanıcının taktiğini değiştirir. Yapısal olarak geçersiz taktik reddedilir; sakat/cezalı oyuncu uyarıdır. */
 export function setUserTactic(state: GameState, tactic: Tactic): void {
   if (state.live !== null) bad('matchInProgress');
-  const club = state.clubs[state.user.clubId]!;
-  const problems = tacticProblems(tactic, new Set(club.squad)).filter((p) => p !== 'empty');
+  const team = ownTeam(state);
+  const problems = tacticProblems(tactic, team.ids).filter((p) => p !== 'empty');
   if (problems.length > 0) throw new EngineError('game.badCommand', { reason: `tactic.${problems[0]!}` });
   const next = cloneTactic(tactic);
-  const inTeam = new Set<number>(next.bench);
-  for (const slot of next.slots) if (slot.player !== null) inTeam.add(slot.player);
-  const check = (id: number | null) => (id !== null && club.squad.includes(id) ? id : null);
+  const check = (id: number | null) => (id !== null && team.ids.has(id) ? id : null);
   next.pens = check(next.pens);
   next.freeKicks = check(next.freeKicks);
   next.corners = check(next.corners);
   next.captain = check(next.captain);
   // Bekleyen tek maçlık plan varken değiştirilen duran top ayarı o maça da işler (son seçim geçerlidir).
-  const once = state.user.oneOff;
-  if (once) for (const key of ['att', 'def', 'men', 'fk'] as const) if (next.pieces[key] !== club.tactic.pieces[key]) once.pieces[key] = next.pieces[key];
+  const once = team.intl ? null : state.user.oneOff;
+  if (once) for (const key of ['att', 'def', 'men', 'fk'] as const) if (next.pieces[key] !== team.tactic.pieces[key]) once.pieces[key] = next.pieces[key];
+  // Milli takımda ilk 11'e ya da kulübeye dokunan kullanıcı seçimi üstlenir: yardımcı sonraki maçta baştan kurmaz.
+  const job = nationalTurn(state);
+  if (job && (next.slots.some((s, i) => s.player !== job.tactic.slots[i]?.player) || next.bench.join() !== job.tactic.bench.join())) job.auto = false;
   pushUndo(state);
-  club.tactic = next;
+  team.tactic = next;
 }
 
 /** Geri alınabilecek en çok taktik değişikliği. */
@@ -240,8 +256,8 @@ export const UNDO_MAX = 5;
 
 /** Kalıcı taktiği değiştirmeden önce çağrılır: şimdiki hâli geri alma yığınına koyar. */
 function pushUndo(state: GameState): void {
-  const undo = state.user.undo;
-  undo.push(cloneTactic(state.clubs[state.user.clubId]!.tactic));
+  const undo = nationalTurn(state)?.undo ?? state.user.undo;
+  undo.push(cloneTactic(ownTactic(state)));
   if (undo.length > UNDO_MAX) undo.splice(0, undo.length - UNDO_MAX);
 }
 
@@ -251,10 +267,10 @@ function pushUndo(state: GameState): void {
  */
 export function undoUserTactic(state: GameState): void {
   if (state.live !== null) bad('matchInProgress');
-  const prev = state.user.undo.pop();
+  const team = ownTeam(state);
+  const prev = team.undo.pop();
   if (!prev) bad('undo');
-  const club = state.clubs[state.user.clubId]!;
-  const inSquad = new Set(club.squad);
+  const inSquad = team.ids;
   for (const s of prev.slots) if (s.player !== null && !inSquad.has(s.player)) s.player = null;
   prev.bench = prev.bench.filter((id) => inSquad.has(id));
   const check = (id: number | null) => (id !== null && inSquad.has(id) ? id : null);
@@ -263,8 +279,8 @@ export function undoUserTactic(state: GameState): void {
   prev.corners = check(prev.corners);
   prev.captain = check(prev.captain);
   // Rakibe özel talimat taktik değişikliği değildir: geri alma onu bozmaz.
-  prev.watch = club.tactic.watch;
-  club.tactic = prev;
+  prev.watch = team.tactic.watch;
+  team.tactic = prev;
 }
 
 function planOptions(mirror: number, outlet: number): { mirror?: number; outlet?: number } {
@@ -280,16 +296,17 @@ function planOptions(mirror: number, outlet: number): { mirror?: number; outlet?
 export function setUserPlan(state: GameState, plan: number, once = false, mirror = -1, outlet = -1): PlanConflict[] {
   if (state.live !== null) bad('matchInProgress');
   if (!Number.isInteger(plan) || plan < 0 || plan >= PLAN_COUNT) bad('plan');
-  const club = state.clubs[state.user.clubId]!;
-  if (once) {
-    const next = cloneTactic(club.tactic);
+  const tactic = ownTactic(state);
+  // Milli takımın taktiği kulübünkinden ayrıdır; tek maçlık plan yalnız kulüpte vardır.
+  if (once && !nationalTurn(state)) {
+    const next = cloneTactic(tactic);
     const left = applyPlan(next, plan, planOptions(mirror, outlet));
     state.user.oneOff = next;
     return left;
   }
   pushUndo(state);
-  state.user.oneOff = null;
-  return applyPlan(club.tactic, plan, planOptions(mirror, outlet));
+  if (!nationalTurn(state)) state.user.oneOff = null;
+  return applyPlan(tactic, plan, planOptions(mirror, outlet));
 }
 
 /** Yalnızca sıradaki maç için kurulan planı siler (kalıcı taktikle çıkılır). */
@@ -302,8 +319,7 @@ export function clearUserOneOff(state: GameState): void {
 export function setUserMirror(state: GameState, mirror: number): PlanConflict[] {
   if (state.live !== null) bad('matchInProgress');
   if (mirror !== 0 && mirror !== 1) bad('plan');
-  const club = state.clubs[state.user.clubId]!;
-  const tactic = club.tactic;
+  const tactic = ownTactic(state);
   pushUndo(state);
   if (tactic.plan < 0) {
     tactic.mirror = mirror;
@@ -315,7 +331,7 @@ export function setUserMirror(state: GameState, mirror: number): PlanConflict[] 
 /** Bir mevkinin görevini kilitler ya da kilidini açar: kilitli görev plan değişince korunur. Kaleci kilitlenmez. */
 export function setUserLock(state: GameState, slot: number, lock: boolean): PlanConflict[] {
   if (state.live !== null) bad('matchInProgress');
-  const tactic = state.clubs[state.user.clubId]!.tactic;
+  const tactic = ownTactic(state);
   const target = tactic.slots[slot];
   if (!Number.isInteger(slot) || slot <= 0 || !target) bad('lock');
   target.lock = lock ? 1 : 0;
@@ -325,7 +341,7 @@ export function setUserLock(state: GameState, slot: number, lock: boolean): Plan
 /** Bir plan çakışmasının önerilen çözümünü uygular (`index`: `planConflicts` sırası); kilit varsa açılır. */
 export function fixUserPlan(state: GameState, index: number): PlanConflict[] {
   if (state.live !== null) bad('matchInProgress');
-  const tactic = state.clubs[state.user.clubId]!.tactic;
+  const tactic = ownTactic(state);
   const conflict = planConflicts(tactic)[index];
   if (!conflict || !conflict.fix) bad('fix');
   pushUndo(state);
@@ -339,15 +355,14 @@ export function fixUserPlan(state: GameState, index: number): PlanConflict[] {
  * kurulur; elle değiştirilmişse ("Özel") mevkisi değişen yerler yeni mevkinin varsayılan rolüne döner.
  */
 function reshape(state: GameState, formation: number, variant: number): void {
-  const club = state.clubs[state.user.clubId]!;
-  const tactic = club.tactic;
+  const { tactic, squad } = ownTeam(state);
   if (tactic.formation === formation && tactic.variant === variant) return;
   const status = planStatus(tactic);
   const eleven = new Set<number>();
   for (const slot of tactic.slots) if (slot.player !== null) eleven.add(slot.player);
   const bench = [...tactic.bench];
   changeFormation(tactic, formation, variant);
-  const pool = squadOf(state, club).filter((p) => eleven.has(p.id));
+  const pool = squad.filter((p) => eleven.has(p.id));
   pickLineup(tactic, pool, () => true, 0, false);
   tactic.bench = bench;
   // Plan dizilişle birlikte değişmez (C7): elle değiştirilmemiş plan yeni yerleşime yeniden yazılır (kilitli yerler
@@ -360,7 +375,7 @@ export function setUserFormation(state: GameState, formation: number, variant = 
   if (state.live !== null) bad('matchInProgress');
   if (!Number.isInteger(formation) || formation < 0 || formation >= FORMATION_COUNT) bad('tactic.formation');
   if (!Number.isInteger(variant) || variant < 0 || variant >= variantCount(formation)) bad('tactic.variant');
-  const tactic = state.clubs[state.user.clubId]!.tactic;
+  const tactic = ownTactic(state);
   if (tactic.formation === formation && tactic.variant === variant) return;
   pushUndo(state);
   reshape(state, formation, variant);
@@ -368,7 +383,7 @@ export function setUserFormation(state: GameState, formation: number, variant = 
 
 /** Dizilişin varyantını değiştirir (diziliş aynı kalır); bkz. `setUserFormation`. */
 export function setUserVariant(state: GameState, variant: number): void {
-  setUserFormation(state, state.clubs[state.user.clubId]!.tactic.formation, variant);
+  setUserFormation(state, ownTactic(state).formation, variant);
 }
 
 /**
@@ -378,7 +393,7 @@ export function setUserVariant(state: GameState, variant: number): void {
 export function setUserSecond(state: GameState, formation: number, variant = 0): void {
   if (state.live !== null) bad('matchInProgress');
   if (formation !== -1 && !knownShape(formation, variant)) bad('tactic.formation');
-  const tactic = state.clubs[state.user.clubId]!.tactic;
+  const tactic = ownTactic(state);
   const now = tactic.defShape;
   if (now ? now.formation === formation && now.variant === variant : formation < 0) return;
   pushUndo(state);
@@ -388,7 +403,7 @@ export function setUserSecond(state: GameState, formation: number, variant = 0):
 /** İkinci dizilişte iki oyuncunun yerini değiştirir (`a` ve `b` asıl dizilişteki yerler; kaleci değişmez). */
 export function swapUserSecond(state: GameState, a: number, b: number): void {
   if (state.live !== null) bad('matchInProgress');
-  const second = state.clubs[state.user.clubId]!.tactic.defShape;
+  const second = ownTactic(state).defShape;
   const inside = (i: number) => Number.isInteger(i) && i >= 1 && i <= 10;
   if (!second || !inside(a) || !inside(b) || a === b) bad('tactic.formation');
   pushUndo(state);
@@ -407,9 +422,8 @@ export function chooseRotation(state: GameState, level: number): void {
 /** İlk 11 ve yedekleri otomatik seçer (diziliş ve talimatlar korunur). */
 export function autoPickUserLineup(state: GameState): void {
   if (state.live !== null) bad('matchInProgress');
-  const club = state.clubs[state.user.clubId]!;
-  const disc = nextDisc(state, club.id);
-  pickLineup(club.tactic, squadOf(state, club), (p) => canPlay(state, club, p, disc), benchFor(state, club, disc), false);
+  const team = ownTeam(state);
+  pickLineup(team.tactic, team.squad, team.can, team.bench, false);
 }
 
 
@@ -426,8 +440,10 @@ function presetSlot(slot: number): number {
 /** Şimdiki taktiği (diziliş, roller, talimatlar, ilk 11) bir yuvaya kaydeder. */
 export function savePreset(state: GameState, slot: number): void {
   const index = presetSlot(slot);
+  // Düzenler kulübündür: milli maç gününde ekrandaki taktik milli takımındır, kayıtlı kulüp düzeninin üstüne yazılmaz.
+  if (nationalTurn(state)) bad('nationalPreset');
   while (state.user.presets.length < PRESET_SLOTS) state.user.presets.push(null);
-  const saved = cloneTactic(state.clubs[state.user.clubId]!.tactic);
+  const saved = cloneTactic(ownTactic(state));
   // Rakibe özel talimat sıradaki maça aittir; düzenle birlikte saklanmaz.
   saved.watch = [];
   state.user.presets[index] = saved;
@@ -443,9 +459,9 @@ export function loadPreset(state: GameState, slot: number, once = false): void {
   if (state.live !== null) bad('matchInProgress');
   const preset = state.user.presets[presetSlot(slot)];
   if (!preset) bad('preset');
-  const club = state.clubs[state.user.clubId]!;
+  const team = ownTeam(state);
   const next = cloneTactic(preset);
-  const inSquad = new Set(club.squad);
+  const inSquad = team.ids;
   for (const s of next.slots) if (s.player !== null && !inSquad.has(s.player)) s.player = null;
   next.bench = next.bench.filter((id) => inSquad.has(id));
   const check = (id: number | null) => (id !== null && inSquad.has(id) ? id : null);
@@ -453,15 +469,14 @@ export function loadPreset(state: GameState, slot: number, once = false): void {
   next.freeKicks = check(next.freeKicks);
   next.corners = check(next.corners);
   next.captain = check(next.captain);
-  const disc = nextDisc(state, club.id);
   const starters = new Set(next.slots.map((s) => s.player));
-  pickLineup(next, squadOf(state, club), (p) => starters.has(p.id) || canPlay(state, club, p, disc), benchFor(state, club, disc), true);
-  if (once) {
+  pickLineup(next, team.squad, (p) => starters.has(p.id) || team.can(p), team.bench, true);
+  if (once && !team.intl) {
     state.user.oneOff = next;
     return;
   }
   pushUndo(state);
-  state.user.oneOff = null;
-  next.watch = club.tactic.watch;
-  club.tactic = next;
+  if (!team.intl) state.user.oneOff = null;
+  next.watch = team.tactic.watch;
+  team.tactic = next;
 }

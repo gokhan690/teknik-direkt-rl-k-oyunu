@@ -24,7 +24,7 @@ export function Career() {
   const busy = useGame((s) => s.busy);
   const [job, setJob] = useState<JobRow | null>(null);
   if (!view) return <Loading />;
-  const board = view.board;
+  const { board, national } = view;
 
   const onTake = async () => {
     if (!job) return;
@@ -145,6 +145,32 @@ export function Career() {
             <span className="text-[14px]">{formatDate(t, view.since, 'medium')}</span>
           </div>
         </div>
+      </section>
+      <section data-testid="career-national">
+        <SectionTitle>{t('intl.job.title')}</SectionTitle>
+        <ListCard>
+          <ListRow
+            title={national.job ? national.job.nation.name : national.offer ? t('intl.job.offerTitle', { nation: national.offer.nation.name }) : t('intl.job.noJob')}
+            subtitle={
+              national.job
+                ? `${t(`career.mood.${national.job.mood}`)} · %${national.job.confidence} · ${t('intl.job.record', national.job)}`
+                : national.offer
+                  ? t('intl.job.offerDays', { count: national.offer.days })
+                  : t('intl.job.open')
+            }
+            onClick={() => navigate('/game/national')}
+            chevron
+            testId="career-national-open"
+          />
+          {national.past.map((x, i) => (
+            <ListRow
+              key={i}
+              title={x.nation.name}
+              subtitle={`${t('intl.job.pastLine', { from: formatDate(t, x.from, 'medium'), to: formatDate(t, x.to, 'medium') })} · ${t('intl.job.record', { p: x.p, w: x.w, d: x.d, l: x.l })}`}
+              testId="career-national-past"
+            />
+          ))}
+        </ListCard>
       </section>
       <section>
         <SectionTitle>{t(view.fired ? 'career.offers' : 'career.jobs')}</SectionTitle>

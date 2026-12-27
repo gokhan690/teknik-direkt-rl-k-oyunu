@@ -2,15 +2,11 @@
 
 import { intlNationCount } from '../world/pack';
 import { BALANCE } from '../balance';
-import { callUp, intlKind, intlPhase, intlWinner, isFinalsSeason, summerKind } from '../intl/intl';
+import { intlKind, intlPhase, intlWinner, isFinalsSeason, summerKind } from '../intl/intl';
 import type { GameState } from '../model/state';
 import { clubRef, dateView, joinName, playerRow, type ClubRef, type DateView } from './common';
-
-export interface NationRef {
-  id: number;
-  code: string;
-  name: string;
-}
+import { nationRef, nationSquad, type NationRef } from './national';
+import { isFiller } from '../intl/filler';
 
 export interface IntlFixtureView {
   id: number;
@@ -36,6 +32,8 @@ export interface IntlSquadRow {
   caps: number;
   goals: number;
   mine: boolean;
+  /** Geçici oyuncu: oyuncu sayfası yoktur. */
+  filler: boolean;
 }
 
 export interface IntlView {
@@ -60,22 +58,22 @@ export interface IntlView {
 
 export function intlView(state: GameState, nationArg?: number): IntlView {
   const intl = state.intl;
-  const ref = (id: number): NationRef => ({ id, code: state.nations[id]?.code ?? '', name: state.nations[id]?.name ?? '' });
+  const ref = (id: number): NationRef => nationRef(state, id);
   const opt = (id: number) => (id >= 0 && state.nations[id] ? ref(id) : null);
   const userNation = state.clubs[state.user.clubId]!.nation;
   const nation = nationArg !== undefined && nationArg >= 0 && nationArg < intlNationCount(state) ? nationArg : userNation;
   const user = state.user.clubId;
-  const squad = callUp(state, nation).map((p) => {
+  const squad = nationSquad(state, nation).map((p) => {
     const row = playerRow(state, p);
     return {
       id: p.id, name: joinName(p.first, p.last), pos: row.positions[0]!, ovr: row.ovr, ovrHi: row.ovrHi, club: p.clubId === null ? null : clubRef(state.clubs[p.clubId]!),
-      caps: p.caps, goals: p.intGoals, mine: p.clubId === user,
+      caps: p.caps, goals: p.intGoals, mine: p.clubId === user, filler: isFiller(p.id),
     };
   });
   squad.sort((a, b) => a.pos - b.pos || b.ovr - a.ovr || a.id - b.id);
   let called = 0;
   if (intl.fixtures.length > 0) {
-    for (let n = 0; n < intlNationCount(state); n++) for (const p of callUp(state, n)) if (p.clubId === user) called++;
+    for (let n = 0; n < intlNationCount(state); n++) for (const p of nationSquad(state, n)) if (p.clubId === user) called++;
   }
   const rows = [...intl.table].sort((a, b) => b.pts - a.pts || b.gf - b.ga - (a.gf - a.ga) || b.gf - a.gf || a.nation - b.nation);
   return {

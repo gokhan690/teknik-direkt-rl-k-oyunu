@@ -545,4 +545,6 @@ export interface MatchReport {
    * kondisyon önce, sonra]. Resmî maçta alan yoktur.
    */
   prep?: number[];
+  /** Yalnızca yönetilen milli takımın maçında: aşama, turnuva (`INTL_KIND`) ve kullanıcının tarafı. */
+  intl?: { stage: number; kind: number; side: number };
 }

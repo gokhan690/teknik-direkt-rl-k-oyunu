@@ -14,6 +14,7 @@ import { closePenaltyWindow as closePenaltyWindow_i, penaltyRisk as penaltyRisk_
 import { dynamicsWeek as dynamicsWeek_i } from '../dynamics/dynamics';
 import { monthAward as monthAward_i } from '../career/records';
 import { intlDay as intlDay_i } from '../intl/intl';
+import { lapseNationalOffer, nationalOfferMonth, openNationalMatch } from '../intl/job';
 import {
   coachRate as coachRate_i, ensureStaff as ensureStaff_i, fitnessFactor as fitnessFactor_i, physioFactor as physioFactor_i, preventFactor as preventFactor_i,
   refreshPool as refreshPool_i, retrainFactor as retrainFactor_i, SKILL as SKILL_i,
@@ -139,7 +140,7 @@ const S = BALANCE.sim;
 const TR = BALANCE.training;
 
 /** Gün ilerlemesinin neden durduğu. */
-export type StopReason = 'maxDays' | 'match' | 'inbox' | 'seasonEnd' | 'fired';
+export type StopReason = 'maxDays' | 'match' | 'intl' | 'inbox' | 'seasonEnd' | 'fired';
 
 export interface AdvanceOptions {
   /** En fazla kaç gün ilerlenecek (varsayılan 1). Durma noktasına gelinirse daha erken biter. */
@@ -338,12 +339,13 @@ function handleEvent(state: GameState, event: ScheduledEvent): StopReason | null
       monthAward(state, month);
       const board = boardMonth(state);
       staffBidMonth(state);
+      const nationalOffer = nationalOfferMonth(state);
       if (month === 4 || month === 6) {
         const ending = expiringStaff(state);
         if (ending > 0) addInboxItem(state, 'inbox.staffExpiring', { count: ending }, { t: 'staff', id: 0 });
       }
       if ((month === 1 || month === 4) && contractWarnings(state)) return 'inbox';
-      return board ? 'inbox' : null;
+      return board || nationalOffer ? 'inbox' : null;
     }
     case 'windowOpen':
       state.transfers.window = event.arg;
@@ -418,6 +420,7 @@ function runDay(state: GameState, onMatch?: (match: MatchState, fixture: Fixture
   }
   // Hazırlık maçları kulübün resmî maçıyla aynı güne düşmez (`comp/friendlies.ts`).
   if (playFriendlies(state)) stop = 'match';
+  lapseNationalOffer(state);
   intlDay(state);
   return stop;
 }
@@ -425,8 +428,10 @@ function runDay(state: GameState, onMatch?: (match: MatchState, fixture: Fixture
 function pendingStop(state: GameState): StopReason | null {
   // Kovulan menajer yeni kulübünü seçmeden gün ilerlemez (sezon sonu özeti önce kapanır).
   if (state.pending === null && state.user.fired) state.pending = { kind: 'fired' };
+  // Yönetilen milli takımın maçı: aynı güne kulüp maçı düştüyse o bittikten sonra sıraya girer.
+  openNationalMatch(state);
   if (state.pending === null) return null;
-  return state.pending.kind === 'match' ? 'match' : state.pending.kind === 'fired' ? 'fired' : 'seasonEnd';
+  return state.pending.kind;
 }
 
 export function advance(state: GameState, options: AdvanceOptions = {}): AdvanceResult {
@@ -441,9 +446,13 @@ export function advance(state: GameState, options: AdvanceOptions = {}): Advance
     const reason = withRatingTrust(() => runDay(state, options.onMatch));
     days++;
     options.onDay?.(days, maxDays);
-    const fired = pendingStop(state) === 'fired';
-    if (fired || reason !== null) {
-      stop = fired ? 'fired' : reason!;
+    const halt = pendingStop(state);
+    if (halt === 'fired' || halt === 'intl') {
+      stop = halt;
+      break;
+    }
+    if (reason !== null) {
+      stop = reason;
       break;
     }
   }

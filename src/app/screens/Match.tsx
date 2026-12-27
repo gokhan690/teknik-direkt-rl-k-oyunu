@@ -58,6 +58,9 @@ interface SubTarget {
   empty: boolean;
 }
 
+/** Yönetilen milli takımın son maçının raporu. */
+const NATIONAL_REPORT = '/game/report?intl=1';
+
 function PreMatch() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -79,12 +82,16 @@ function PreMatch() {
   });
 
   // Önbellekteki ana ekran bir önceki maçı gösteriyor olabilir (hazırlık maçından resmî maça geçerken): bugünün maçı beklenir.
-  if (!home || !tactic || !home.next || home.next.date.dayNumber !== shell?.date.dayNumber) return <Loading />;
+  // Milli maç gününde maç, taktik ve hava yönetilen milli takımındır.
+  const intl = shell?.pending === 'intl';
+  const day = intl ? home?.national : home?.next && { fixture: home.next, weather: home.weather, video: home.video };
+  if (!tactic || !day || day.fixture.date.dayNumber !== shell?.date.dayNumber || (tactic.national !== null) !== intl) return <Loading />;
+  const next = day.fixture;
   // Yerine kimin oynadığı satır satır yazılıyorsa genel "sakat ya da cezalı var" uyarısı tekrarlanmaz.
   const problems = tactic.problems.filter((p) => p !== 'unavailable' || tactic.swaps.length === 0);
   return (
     <div data-testid="pre-match">
-      <Scoreboard clubs={[home.next.home, home.next.away]} score={null} status={matchMeta(t, home.next)} />
+      <Scoreboard clubs={[next.home, next.away]} score={null} status={matchMeta(t, next)} />
       <div className="flex flex-col gap-3 p-3">
         {tactic.swaps.length > 0 && (
           <div className="rounded-xl border border-warn/60 bg-warn/10 px-3 py-2 text-sm leading-snug" role="alert" data-testid="lineup-swaps">
@@ -103,16 +110,21 @@ function PreMatch() {
             ))}
           </div>
         )}
-        {home.next.friendly && (
+        {intl && (
+          <Button block className="h-12" onClick={() => navigate('/game/national')} data-testid="pre-national">
+            {t('match.toNational')}
+          </Button>
+        )}
+        {next.friendly && (
           <p className="text-sm text-muted" data-testid="friendly-note">
             {t('match.friendlyNote')}
           </p>
         )}
-        {catalog && <WeatherLine weather={home.weather} video={home.video} catalog={catalog} />}
+        {catalog && <WeatherLine weather={day.weather} video={day.video} catalog={catalog} />}
         <p className="text-sm text-muted">{t('match.preHint')}</p>
         {catalog && <PrePlan view={tactic} catalog={catalog} />}
         {catalog && <WatchPanel catalog={catalog} />}
-        <TeamTalk />
+        {!intl && <TeamTalk />}
         <Button block className="h-12" onClick={() => navigate('/game/squad?tab=tactic')} data-testid="pre-tactic">
           {t('match.toTactic')}
         </Button>
@@ -129,7 +141,7 @@ function PreMatch() {
           onClick={() =>
             void (async () => {
               if (blocked && (await cmd('autoPick', {})) === undefined) return;
-              if ((await cmd('matchFinish', {})) !== undefined) navigate('/game/report', { replace: true });
+              if ((await cmd('matchFinish', {})) !== undefined) navigate(intl ? NATIONAL_REPORT : '/game/report', { replace: true });
             })()
           }
         >
@@ -261,7 +273,7 @@ function LiveMatch() {
 
   const finish = async () => {
     setPlaying(false);
-    if ((await cmd('matchFinish', {})) !== undefined) navigate('/game/report', { replace: true });
+    if ((await cmd('matchFinish', {})) !== undefined) navigate(match?.intl ? NATIONAL_REPORT : '/game/report', { replace: true });
   };
 
   usePrimaryAction(
@@ -461,7 +473,7 @@ function LiveMatch() {
               <span className="shrink-0 font-semibold">{t('match.toSubs')} ›</span>
             </button>
           )}
-          {period === 2 && <TeamTalk compact />}
+          {period === 2 && !match.intl && <TeamTalk compact />}
           <LivePlan match={match} catalog={catalog} compact />
           <div className="flex justify-end gap-1.5">
             {filterButton}
@@ -671,7 +683,9 @@ function LiveMatch() {
 /** Maç ekranı: maç günü önizlemesi, canlı anlatım (hız ayarlı) ve hızlı sonuç. */
 export function Match() {
   const shell = useGame((s) => s.shell);
+  // Maç bitince hangi rapora gidileceği ekran açılırken bellidir (kulübün ya da milli takımın maçı).
+  const [intl] = useState(shell?.pending === 'intl');
   if (!shell) return null;
-  if (shell.pending !== 'match') return <Navigate to="/game/report" replace />;
+  if (shell.pending !== 'match' && shell.pending !== 'intl') return <Navigate to={intl ? NATIONAL_REPORT : '/game/report'} replace />;
   return shell.live ? <LiveMatch /> : <PreMatch />;
 }

@@ -105,7 +105,7 @@ export const RULE_FACTS: readonly RuleFact[] = [
   fact('contA', 'quota', { local: 8, club: 4, years: 3, from: 15, to: 21 }, 'ans-yetisme-k', RULE_SIMPLIFIED),
   fact('contA', 'cards', {}, null, RULE_UNKNOWN),
   fact('contA', 'next', { holderTo: 0 }, 'ans-k1-2627', RULE_SAME),
-  fact('contA', 'calendar', { q1m: 7, q1d: 7, q2m: 7, q2d: 21, q3m: 8, q3d: 4, pom: 8, pod: 18 }, 'ans-k1-2627', RULE_SIMPLIFIED),
+  fact('contA', 'calendar', { q1m: 7, q1d: 7, q2m: 7, q2d: 21, q3m: 8, q3d: 4, pom: 8, pod: 18 }, 'ans-k1-2627', RULE_SAME),
   // Orta kıta kupası.
   fact('contB', 'format', { teams: 36, top: 8, playoff: 16 }, 'ans-k2-2627', RULE_SAME),
   fact('contB', 'access', { direct: 13, poWinners: 12, fromUpper: 11, qualRounds: 4 }, 'ans-k2-2627', RULE_SIMPLIFIED),
@@ -115,7 +115,7 @@ export const RULE_FACTS: readonly RuleFact[] = [
   fact('contB', 'quota', { local: 8, club: 4, years: 3, from: 15, to: 21 }, 'ans-yetisme-k', RULE_SIMPLIFIED),
   fact('contB', 'cards', {}, null, RULE_UNKNOWN),
   fact('contB', 'next', { holderTo: 0 }, 'ans-k1-2627', RULE_SAME),
-  fact('contB', 'calendar', {}, null, RULE_UNKNOWN),
+  fact('contB', 'calendar', { q1m: 7, q1d: 9, q2m: 7, q2d: 23, q3m: 8, q3d: 6, pom: 8, pod: 20 }, 'ans-k2-2627', RULE_SAME),
   // Alt kıta kupası.
   fact('contC', 'format', { teams: 36, top: 8, playoff: 16 }, 'ans-k3-2627', RULE_SAME),
   fact('contC', 'access', { direct: 0, poWinners: 24, fromUpper: 12, qualRounds: 4 }, 'ans-k3-2627', RULE_SIMPLIFIED),
@@ -125,7 +125,7 @@ export const RULE_FACTS: readonly RuleFact[] = [
   fact('contC', 'quota', { local: 8, club: 4, years: 3, from: 15, to: 21 }, 'ans-yetisme-k', RULE_SIMPLIFIED),
   fact('contC', 'cards', {}, null, RULE_UNKNOWN),
   fact('contC', 'next', { holderTo: 1 }, 'ans-k3-2627', RULE_SAME),
-  fact('contC', 'calendar', {}, null, RULE_UNKNOWN),
+  fact('contC', 'calendar', { q1m: 7, q1d: 9, q2m: 7, q2d: 23, q3m: 8, q3d: 6, pom: 8, pod: 20 }, 'ans-k3-2627', RULE_SIMPLIFIED),
   // Türkiye ulusal kupası.
   fact('cup:TUR', 'format', { legs: 1, semiLegs: 2 }, 'ans-kupa-tur-2627', RULE_SIMPLIFIED),
   fact('cup:TUR', 'next', { cupWinnerTo: 1 }, 'ans-kupa-tur-2627', RULE_SIMPLIFIED),

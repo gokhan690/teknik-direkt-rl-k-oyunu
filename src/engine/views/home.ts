@@ -6,7 +6,7 @@ import { fromYmd } from '../core/gameDate';
 import { wageBill } from '../finance/finance';
 import { weatherOf } from '../match/weather';
 import { POS_KEYS } from '../model/attrs';
-import { clubMatches } from '../model/friendly';
+import { clubMatches, fixtureById } from '../model/friendly';
 import type { GameState, InboxParams, InboxRef } from '../model/state';
 import { unreadCount } from '../sim/inbox';
 import { fixtureDisc, nextOfficialDisc } from '../player/stats';
@@ -28,7 +28,7 @@ export interface ShellView {
   decisions: number;
   club: ClubRef;
   season: number;
-  /** Kullanıcıdan beklenen iş: 'match' | 'seasonEnd' | 'fired' | null. */
+  /** Kullanıcıdan beklenen iş: 'match' | 'intl' (yönettiği milli takımın maçı) | 'seasonEnd' | 'fired' | null. */
   pending: string | null;
   /** Maç başladı mı (yarıda bırakılmış olabilir). */
   live: boolean;
@@ -125,6 +125,10 @@ export interface HomeView {
   expiring: number;
   /** Maç kadrosunun dışında kalan, ilk 11'deki birinden onun mevkisinde belirgin iyi oyuncu (`leftOut.ts`); yoksa null. */
   leftOut: { id: number; name: string; ovr: number; pos: string; xiName: string; xiOvr: number } | null;
+  /** Milli maç durağı: yönetilen milli takımın bugünkü maçı ve havası; başka günlerde null. */
+  national: { fixture: FixtureView; weather: number; video: boolean } | null;
+  /** Yanıt bekleyen milli takım hocalığı teklifi: ülkesi ve kalan gün; yoksa null. */
+  nationalOffer: { nation: string; days: number } | null;
 }
 
 export function homeView(state: GameState): HomeView {
@@ -160,6 +164,8 @@ export function homeView(state: GameState): HomeView {
     return p !== undefined && canPlay(state, club, p, disc);
   });
   const left = strongestLeftOut(state, club, disc);
+  const national = state.pending?.kind === 'intl' ? fixtureById(state, state.pending.fixture) : undefined;
+  const offer = state.intl.offer;
   return {
     club: clubRef(club),
     comp: comp.name,
@@ -188,5 +194,7 @@ export function homeView(state: GameState): HomeView {
       id: left.out.id, name: joinName(left.out.first, left.out.last), ovr: left.ovr, pos: POS_KEYS[left.pos]!,
       xiName: joinName(left.xi.first, left.xi.last), xiOvr: left.xiOvr,
     },
+    national: national ? { fixture: fixtureView(state, national), weather: weatherOf(state, national), video: true } : null,
+    nationalOffer: offer ? { nation: state.nations[offer.nation]!.name, days: Math.max(0, offer.until - state.today) } : null,
   };
 }

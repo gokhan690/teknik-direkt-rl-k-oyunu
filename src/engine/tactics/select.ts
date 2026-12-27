@@ -171,3 +171,28 @@ export function pickLineup(
   tactic.corners = valid(tactic.corners);
   tactic.captain = valid(tactic.captain);
 }
+
+/**
+ * Taktiğin boş ve geçersiz yerlerini doldurur; `ok` oyuncuların yeri oynamaz. Kullanıcının seçtiği yedekler, kaptan ve
+ * duran top oyuncuları `stays` dediği sürece korunur; kulübede boşalan yerler otomatik seçimle tamamlanır.
+ */
+export function refillTactic(tactic: Tactic, squad: readonly Player[], ok: (p: Player) => boolean, stays: (id: number) => boolean, limit: number): void {
+  const chosen = tactic.bench;
+  const takers = [tactic.pens, tactic.freeKicks, tactic.corners, tactic.captain];
+  pickLineup(tactic, squad, ok, limit, true);
+  const taken = new Set<number>();
+  for (const slot of tactic.slots) if (slot.player !== null) taken.add(slot.player);
+  const bench: number[] = [];
+  const add = (id: number): void => {
+    if (bench.length >= limit || taken.has(id)) return;
+    taken.add(id);
+    bench.push(id);
+  };
+  const isKeeper = (id: number): boolean => squad.some((p) => p.id === id && p.pos[P.GK]! >= 15);
+  for (const id of chosen) if (stays(id)) add(id);
+  const keeper = bench.some(isKeeper);
+  for (const id of tactic.bench) if (!keeper || !isKeeper(id)) add(id);
+  tactic.bench = bench;
+  const [pens, freeKicks, corners, captain] = takers.map((id) => (id !== null && stays(id) ? id : null)) as [number | null, number | null, number | null, number | null];
+  Object.assign(tactic, { pens, freeKicks, corners, captain });
+}

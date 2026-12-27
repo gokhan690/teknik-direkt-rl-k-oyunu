@@ -13,6 +13,7 @@ import { Staff } from './screens/Staff';
 import { Press } from './screens/Press';
 import { MainMenu } from './screens/MainMenu';
 import { Match } from './screens/Match';
+import { National } from './screens/National';
 import { NewGame } from './screens/NewGame';
 import { Player } from './screens/Player';
 import { Records } from './screens/Records';
@@ -56,6 +57,7 @@ export const router = createHashRouter([
           { path: 'staff', element: <Staff /> },
           { path: 'director', element: <Director /> },
           { path: 'records', element: <Records /> },
+          { path: 'national', element: <National /> },
           { path: 'squad', element: <Squad /> },
           { path: 'expiring', element: <Expiring /> },
           { path: 'player/:id', element: <Player /> },

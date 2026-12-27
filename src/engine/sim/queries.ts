@@ -14,6 +14,7 @@ import { dynamicsView as dynamicsView_i, type DynamicsView } from '../views/dyna
 import { directorView as directorView_i, type DirectorView } from '../views/director';
 import { personnelView as personnelView_i, type PersonnelView } from '../views/personnel';
 import { intlView as intlView_i, recordsView as recordsView_i, type IntlView, type RecordsView } from '../views/intl';
+import { nationalCandidates as nationalCandidates_i, nationalView as nationalView_i, type NationalCandidatesView, type NationalView } from '../views/national';
 import { briefView as briefView_i, type BriefView } from '../views/brief';
 import { rivalAnalysisView as rivalAnalysisView_i, type RivalAnalysisView } from '../views/rivalAnalysis';
 import { watchView as watchView_i, type WatchView } from '../views/watchView';
@@ -49,6 +50,8 @@ const dynamicsView = dynamicsView_i;
 const directorView = directorView_i;
 const personnelView = personnelView_i;
 const intlView = intlView_i;
+const nationalView = nationalView_i;
+const nationalCandidates = nationalCandidates_i;
 const recordsView = recordsView_i;
 const briefView = briefView_i;
 const rivalAnalysisView = rivalAnalysisView_i;
@@ -140,6 +143,9 @@ export interface Queries {
   /** Sportif direktörün önerileri (yalnız görünüm). */
   director: { args: NoArgs; result: DirectorView };
   intl: { args: { nation?: number }; result: IntlView };
+  /** Milli takım hocalığı: görev, teklif, ülkelerin aradığı itibar ve geçmiş; `nationalPick`: kadrodaki oyuncunun yerine çağrılabilecekler. */
+  national: { args: NoArgs; result: NationalView };
+  nationalPick: { args: { out: number }; result: NationalCandidatesView };
   records: { args: NoArgs; result: RecordsView };
   news: { args: NoArgs; result: NewsItemView[] };
   offers: { args: NoArgs; result: OffersView };
@@ -152,7 +158,8 @@ export interface Queries {
   youth: { args: NoArgs; result: YouthView };
   scouting: { args: NoArgs; result: ScoutingView };
   match: { args: { from?: number }; result: MatchView | null };
-  report: { args: NoArgs; result: ReportView | null };
+  /** Son maçın raporu; `intl`: yönetilen milli takımın son maçının raporu. */
+  report: { args: { intl?: boolean }; result: ReportView | null };
   seasonSummary: { args: { season?: number }; result: SeasonSummaryView | null };
 }
 
@@ -163,7 +170,7 @@ export type QueryResults = { [K in QueryType]: Queries[K]['result'] };
 
 export const QUERY_TYPES: readonly QueryType[] = [
   'shell', 'home', 'inbox', 'debug', 'dataInfo', 'catalog', 'squad', 'player', 'playerPage', 'search', 'contractCost', 'wageInfo', 'compare', 'postMatch', 'desk', 'tactic', 'planPreview', 'table', 'fixtures', 'stats',
-  'cups', 'cup', 'club', 'career', 'press', 'media', 'brief', 'rivalAnalysis', 'watch', 'dynamics', 'personnel', 'director', 'intl', 'records', 'news', 'offers', 'expiring', 'finance', 'debtPreview', 'facilities', 'training', 'youth', 'scouting', 'match', 'report', 'seasonSummary',
+  'cups', 'cup', 'club', 'career', 'press', 'media', 'brief', 'rivalAnalysis', 'watch', 'dynamics', 'personnel', 'director', 'intl', 'national', 'nationalPick', 'records', 'news', 'offers', 'expiring', 'finance', 'debtPreview', 'facilities', 'training', 'youth', 'scouting', 'match', 'report', 'seasonSummary',
 ];
 
 export function hashGame(state: GameState): string {
@@ -248,6 +255,10 @@ export function runQuery(state: GameState, type: QueryType, rawArgs: unknown = {
       return directorView(state);
     case 'intl':
       return intlView(state, (a as AnyArgs['intl']).nation);
+    case 'national':
+      return nationalView(state);
+    case 'nationalPick':
+      return nationalCandidates(state, (a as AnyArgs['nationalPick']).out);
     case 'records':
       return recordsView(state);
     case 'news':
@@ -271,7 +282,7 @@ export function runQuery(state: GameState, type: QueryType, rawArgs: unknown = {
     case 'match':
       return matchView(state, (a as AnyArgs['match']).from);
     case 'report':
-      return reportView(state);
+      return reportView(state, (a as AnyArgs['report']).intl === true ? state.intl.report : state.lastMatch);
     case 'seasonSummary':
       return seasonSummaryView(state, (a as AnyArgs['seasonSummary']).season);
   }

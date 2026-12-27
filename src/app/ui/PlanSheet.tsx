@@ -16,8 +16,12 @@ import { Loading } from './SubHeader';
 import { Segment } from './Tabs';
 
 export function PlanSheet({
-  plan, outlet: startOutlet, catalog, slots, label, onClose,
-}: { plan: number | null; outlet: number; catalog: CatalogView; slots: readonly PlanSlot[]; label: SlotLabel; onClose: () => void }) {
+  plan, outlet: startOutlet, catalog, slots, label, onClose, national = false,
+}: {
+  plan: number | null; outlet: number; catalog: CatalogView; slots: readonly PlanSlot[]; label: SlotLabel; onClose: () => void;
+  /** Milli takımın taktiği: tek maçlık plan yalnız kulüpte vardır. */
+  national?: boolean;
+}) {
   const { t } = useTranslation();
   const cmd = useGame((s) => s.cmd);
   const busy = useGame((s) => s.busy);
@@ -52,11 +56,13 @@ export function PlanSheet({
           )}
           {preview ? <PlanPreviewBody catalog={catalog} preview={preview} slots={slots} label={label} /> : <Loading />}
           <div className="flex gap-2">
-            <Button className="min-w-0 flex-1 px-2" disabled={busy || !preview} onClick={() => void apply(true)} data-testid="plan-apply-once">
-              {t('tactic.plan.once')}
-            </Button>
+            {!national && (
+              <Button className="min-w-0 flex-1 px-2" disabled={busy || !preview} onClick={() => void apply(true)} data-testid="plan-apply-once">
+                {t('tactic.plan.once')}
+              </Button>
+            )}
             <Button variant="primary" className="min-w-0 flex-1 px-2" disabled={busy || !preview} onClick={() => void apply(false)} data-testid="plan-apply">
-              {t('tactic.plan.permanent')}
+              {t(national ? 'tactic.plan.live.apply' : 'tactic.plan.permanent')}
             </Button>
           </div>
         </div>

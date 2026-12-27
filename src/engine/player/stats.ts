@@ -6,7 +6,7 @@
  * göre ayrıdır: ligde görülen kart ligde, kupada görülen kupada cezaya döner.
  */
 
-import { DISC_FRIENDLY, isFriendly, nextMatchOf } from '../model/friendly';
+import { DISC_FRIENDLY, isFriendly, isNational, nextMatchOf } from '../model/friendly';
 import type { CardRules, ClubId, Fixture, GameState, Player, PlayerStats } from '../model/state';
 import { emptyStats as emptyStats_i } from './generate';
 
@@ -37,7 +37,8 @@ export function discOf(scope: number): number {
 
 /** Fikstürün ceza kapsamı; hazırlık maçında `DISC_FRIENDLY` (ceza işlemez, erimez). */
 export function fixtureDisc(state: GameState, fixture: Fixture): number {
-  if (isFriendly(fixture)) return DISC_FRIENDLY;
+  // Milli maçta da kulüp cezası ve federasyon tescili aranmaz.
+  if (isFriendly(fixture) || isNational(fixture)) return DISC_FRIENDLY;
   return discOf(fixtureScope(state, fixture));
 }
 

@@ -440,7 +440,9 @@ export class NameBook {
       }
     };
     // Son maç raporu: oyuncu satırlarının adı maç anında pişirilmiştir (kimlik + ad).
-    if (state.lastMatch) for (const rp of state.lastMatch.players) award({ player: rp.id, name: rp.name }, rp);
+    for (const report of [state.lastMatch, state.intl.report]) {
+      if (report) for (const rp of report.players) award({ player: rp.id, name: rp.name }, rp);
+    }
     for (const season of state.archive) for (const a of season.awards) award(a);
     for (const a of state.monthAwards) award(a);
     for (const r of state.records) {

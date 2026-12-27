@@ -19,7 +19,7 @@ import { noteShown as noteShown_i } from '../career/observe';
 import { deriveRng as deriveRng_i } from '../core/rng';
 import { earn as earn_i, L as L_i, spend as spend_i } from '../finance/ledger';
 import { attendance as attendance_i, matchdayIncome as matchdayIncome_i } from '../finance/tickets';
-import { P as P_i, POS_LINE as POS_LINE_i } from '../model/attrs';
+import { POS_LINE as POS_LINE_i } from '../model/attrs';
 import { isFriendly } from '../model/friendly';
 import type { Club, Fixture, GameState, Player, Tactic } from '../model/state';
 import { createMatch as createMatch_i, playToEnd as playToEnd_i } from '../match/engine';
@@ -30,7 +30,7 @@ import { penSideOfMatch as penSideOfMatch_i } from '../match/shootout';
 import { weatherOf } from '../match/weather';
 import { COACH as COACH_i, CT as CT_i, EV as EV_i, SHOT as SHOT_i, type MatchReport, type MatchState, type ReportPlayer } from '../match/types';
 import { injuryDays as injuryDays_i } from '../player/injury';
-import { pickLineup as pickLineup_i } from '../tactics/select';
+import { pickLineup as pickLineup_i, refillTactic as refillTactic_i } from '../tactics/select';
 import { changeFormation as changeFormation_i, cloneTactic as cloneTactic_i, tacticProblems as tacticProblems_i } from '../tactics/tactic';
 import { physioFactor as physioFactor_i } from '../staff/staff';
 import { noteAppearance as noteAppearance_i } from '../transfer/deal';
@@ -72,7 +72,6 @@ const L = L_i;
 const spend = spend_i;
 const attendance = attendance_i;
 const matchdayIncome = matchdayIncome_i;
-const P = P_i;
 const POS_LINE = POS_LINE_i;
 const createMatch = createMatch_i;
 const playToEnd = playToEnd_i;
@@ -88,6 +87,7 @@ const EV = EV_i;
 const SHOT = SHOT_i;
 const injuryDays = injuryDays_i;
 const pickLineup = pickLineup_i;
+const refillTactic = refillTactic_i;
 const cloneTactic = cloneTactic_i;
 const changeFormation = changeFormation_i;
 const tacticProblems = tacticProblems_i;
@@ -185,36 +185,11 @@ export function prepareLineup(state: GameState, club: Club, disc = 0, fixture?: 
   const inXi = new Set<number>();
   for (const slot of tactic.slots) if (slot.player !== null && ids.has(slot.player)) inXi.add(slot.player);
   if (inXi.size < tactic.slots.length || tactic.bench.length === 0 || tactic.bench.some((id) => !ids.has(id))) {
-    refill(tactic, squad, (p) => inXi.has(p.id) || available(p), (id) => ids.has(id), bench);
+    refillTactic(tactic, squad, (p) => inXi.has(p.id) || available(p), (id) => ids.has(id), bench);
   }
   // Kıta kupası için kurulan geniş kulübe lig maçına taşınmaz.
   if (tactic.bench.length > bench) tactic.bench.length = bench;
   return null;
-}
-
-/**
- * Taktiğin boş ve geçersiz yerlerini doldurur; `ok` oyuncuların yeri oynamaz. Kullanıcının seçtiği yedekler, kaptan ve
- * duran top oyuncuları `stays` dediği sürece korunur; kulübede boşalan yerler otomatik seçimle tamamlanır.
- */
-function refill(tactic: Tactic, squad: readonly Player[], ok: (p: Player) => boolean, stays: (id: number) => boolean, limit: number): void {
-  const chosen = tactic.bench;
-  const takers = [tactic.pens, tactic.freeKicks, tactic.corners, tactic.captain];
-  pickLineup(tactic, squad, ok, limit, true);
-  const taken = new Set<number>();
-  for (const slot of tactic.slots) if (slot.player !== null) taken.add(slot.player);
-  const bench: number[] = [];
-  const add = (id: number): void => {
-    if (bench.length >= limit || taken.has(id)) return;
-    taken.add(id);
-    bench.push(id);
-  };
-  const isKeeper = (id: number): boolean => squad.some((p) => p.id === id && p.pos[P.GK]! >= 15);
-  for (const id of chosen) if (stays(id)) add(id);
-  const keeper = bench.some(isKeeper);
-  for (const id of tactic.bench) if (!keeper || !isKeeper(id)) add(id);
-  tactic.bench = bench;
-  const [pens, freeKicks, corners, captain] = takers.map((id) => (id !== null && stays(id) ? id : null)) as [number | null, number | null, number | null, number | null];
-  Object.assign(tactic, { pens, freeKicks, corners, captain });
 }
 
 /**
@@ -229,7 +204,7 @@ function fillForMatch(state: GameState, club: Club, base: Tactic, disc: number):
   for (const p of squad) if (canPlay(state, club, p, disc)) fit.add(p.id);
   const valid = next.slots.every((s) => s.player !== null && fit.has(s.player)) && next.bench.length > 0 && next.bench.every((id) => fit.has(id));
   if (!valid) {
-    refill(next, squad, (p) => fit.has(p.id), (id) => fit.has(id), limit);
+    refillTactic(next, squad, (p) => fit.has(p.id), (id) => fit.has(id), limit);
     // Oynayabilen 11 kişi yoksa eksik yerler oynayamayanlarla tamamlanır: onlar da kendi yerinde kalır.
     base.slots.forEach((slot, i) => {
       if (slot.player === null || fit.has(slot.player)) return;
