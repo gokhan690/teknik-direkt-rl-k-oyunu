@@ -225,11 +225,21 @@ export function nationalPastView(state: GameState): NationalPastView[] {
   }));
 }
 
+/**
+ * Göreve gelmek için gereken itibar, yıldız olarak. Yuvarlama aynı yıldıza düşünce yeten ülkede kullanıcınınkinden çok, yetmeyende
+ * kullanıcınınki kadar ya da az görünmez.
+ */
+function needStars(state: GameState, nation: number): number {
+  const own = repStars(state.user.rep);
+  const need = repStars(nationalNeed(state, nation) / BALANCE.board.jobRepRatio);
+  return nationalOpen(state, nation) ? Math.min(need, own) : Math.min(10, Math.max(need, own + 1));
+}
+
 export function nationalView(state: GameState): NationalView {
   const { offer, job } = state.intl;
   const needs: NationalNeedView[] = [];
   if (!job) {
-    for (let n = 0; n < intlNationCount(state); n++) needs.push({ nation: nationRef(state, n), need: repStars(nationalNeed(state, n)), open: nationalOpen(state, n) });
+    for (let n = 0; n < intlNationCount(state); n++) needs.push({ nation: nationRef(state, n), need: needStars(state, n), open: nationalOpen(state, n) });
   }
   return {
     job: jobView(state),

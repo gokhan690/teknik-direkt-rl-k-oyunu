@@ -312,7 +312,7 @@ export function diagnose(
       setPieces.push(piece);
     }
   }
-  if (changed) for (const list of after) for (const view of list) view.afterChange = true;
+  if (changed && minuteNow > changeMinute) for (const list of after) for (const view of list) view.afterChange = true;
   const totals = against.map((f) => f.halves[0] + f.halves[1] + f.extra);
   const lane = worst(totals);
   let alert: DiagnosisView['alert'] = null;
@@ -328,7 +328,8 @@ export function diagnose(
     };
   }
   let change: ChangeView | null = null;
-  if (changed) {
+  // Değişiklikten sonra hiç oyun kalmadıysa (son dakika, uzatma) karşılaştırılacak bir şey yoktur.
+  if (changed && minuteNow > changeMinute) {
     // Karşılaştırma, değişiklik anında en çok giriş yenen kanat üzerindendir.
     const was = worst(before.map((list) => list.length));
     const l = was >= 0 ? was : lane >= 0 ? lane : 0;

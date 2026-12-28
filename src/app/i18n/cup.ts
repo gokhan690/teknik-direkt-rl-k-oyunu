@@ -1,11 +1,12 @@
 import type { TFunction } from 'i18next';
+import { nationName } from './nations';
 import { realCupName } from './realNames';
 
 const STAGES = new Set([1, 2, 4, 8, 16, 32]);
 
 /** Kupanın adı: ulusal kupalarda ülke adıyla, kıta kupalarında sabit. */
 export function cupName(t: TFunction, cup: { kind: number; nationName: string }): string {
-  return realCupName(cup.kind, cup.nationName) ?? t(`cup.name.${cup.kind}`, { nation: cup.nationName });
+  return realCupName(cup.kind, cup.nationName) ?? t(`cup.name.${cup.kind}`, { nation: nationName(t, cup.nationName) });
 }
 
 /**
@@ -14,6 +15,16 @@ export function cupName(t: TFunction, cup: { kind: number; nationName: string })
  */
 export function cupShort(t: TFunction, kind: number): string {
   return (kind >= 2 && kind <= 4 ? realCupName(kind, '') : undefined) ?? t(`cup.short.${kind}`);
+}
+
+/**
+ * Fikstür satırının dar sütunu için etiket: üç ve daha çok sözcüklü gerçek kıta kupası adının ayırt eden sözcüğü (sondan ikinci; baştaki kurum adı
+ * ve sondaki "lig" üç kupada da aynıdır, kırpılınca kupalar karışır). Ötekilerde kısa etiketin kendisi.
+ */
+export function cupTag(t: TFunction, kind: number): string {
+  const name = cupShort(t, kind);
+  const words = name.split(' ');
+  return kind >= 2 && kind <= 4 && words.length > 2 ? words[words.length - 2]! : name;
 }
 
 /**

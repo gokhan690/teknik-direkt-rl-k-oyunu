@@ -86,7 +86,7 @@ export function NamePackBox() {
               <p data-testid={builtIn ? 'names-builtin' : 'names-own'}>{builtIn ? t('settings.names.builtIn') : names!.stamp ? t('settings.names.present', { stamp: names!.stamp }) : t('settings.names.presentNoStamp')}</p>
               {counts && (
                 <p className="mt-1 text-muted" data-testid="names-counts">
-                  {t('settings.names.counts', {
+                  {t(counts.stadiums > 0 ? 'settings.names.counts' : 'settings.names.countsNoStadium', {
                     players: n(counts.players), clubs: n(counts.clubs), coaches: n(counts.coaches), leagues: n(counts.leagues), cups: n(counts.cups), stadiums: n(counts.stadiums),
                   })}
                 </p>

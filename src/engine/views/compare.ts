@@ -125,6 +125,8 @@ export interface CompareSlotOption {
   slot: number;
   pos: string;
   role: string;
+  /** O yerin bugünkü oyuncusu (soyadı); boşsa ''. Aynı mevki ve rolden birkaç yer varsa ayırt eder. */
+  player: string;
 }
 
 export interface CompareCandidate {
@@ -411,7 +413,7 @@ export function compareView(state: GameState, args: CompareArgs): CompareView | 
   }
   return {
     slot, pos, role, duty: ts.duty, style,
-    slots: tactic.slots.map((s, i) => ({ slot: i, pos: POS_KEYS[s.pos]!, role: ROLES[s.role]?.key ?? '' })),
+    slots: tactic.slots.map((s, i) => ({ slot: i, pos: POS_KEYS[s.pos]!, role: ROLES[s.role]?.key ?? '', player: s.player !== null ? findPlayer(state, s.player)?.last ?? '' : '' })),
     candidates, a: A.view, b: B ? B.view : null, fitter, stronger, why, uncertain,
   };
 }

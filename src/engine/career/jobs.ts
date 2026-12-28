@@ -3,7 +3,7 @@
  * kovulduktan sonra kapısı açık kulüplerden biri seçilmeden oyun ilerlemez.
  */
 
-import { writeCareerLine } from './records';
+import { closeCareerSpell } from './records';
 import { BALANCE } from '../balance';
 import { EngineError } from '../model/errors';
 import type { Club, GameState } from '../model/state';
@@ -44,7 +44,7 @@ export function takeJob(state: GameState, clubId: number): void {
   if (state.pending !== null && state.pending.kind !== 'fired') bad('busy');
   if (!canTakeJob(state, club)) bad('jobClosed');
 
-  writeCareerLine(state);
+  closeCareerSpell(state);
   const user = state.user;
   const old = state.clubs[user.clubId]!;
   if (club.manager !== null) dismiss(state, club);

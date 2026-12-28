@@ -6,6 +6,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import type { MatchPlayerView } from '../../engine';
 import { describeEvent, eventMinute, goalSide, isKeyEvent, scorers, scorerText, surname } from '../i18n/commentary';
 import { formatRating } from '../i18n/format';
+import { teamNames } from '../i18n/nations';
 import { gameStore, useGame, useQuery } from '../store';
 import { usePrefs, type MatchFeed } from '../store/prefs';
 import { usePrimaryAction } from '../store/ui';
@@ -91,7 +92,7 @@ function PreMatch() {
   const problems = tactic.problems.filter((p) => p !== 'unavailable' || tactic.swaps.length === 0);
   return (
     <div data-testid="pre-match">
-      <Scoreboard clubs={[next.home, next.away]} score={null} status={matchMeta(t, next)} />
+      <Scoreboard clubs={teamNames(t, [next.home, next.away])} score={null} status={matchMeta(t, next)} />
       <div className="flex flex-col gap-3 p-3">
         {tactic.swaps.length > 0 && (
           <div className="rounded-xl border border-warn/60 bg-warn/10 px-3 py-2 text-sm leading-snug" role="alert" data-testid="lineup-swaps">
@@ -155,7 +156,9 @@ function PreMatch() {
 function LiveMatch() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const match = useQuery('match', {});
+  const raw = useQuery('match', {});
+  // Milli maçta takım adı ülke adıdır: etkin dile çevrilir.
+  const match = useMemo(() => raw && { ...raw, clubs: teamNames(t, raw.clubs) }, [raw, t]);
   const catalog = useQuery('catalog');
   const cmd = useGame((s) => s.cmd);
   const busy = useGame((s) => s.busy);

@@ -181,7 +181,8 @@
       "coachNote": "Coaches show their real name only while they remain at their starting club.",
       "loaded": "Data pack loaded.",
       "tooLarge": "The file is too large (at most {{maxMb}} MB).",
-      "badJson": "The file is not valid JSON."
+      "badJson": "The file is not valid JSON.",
+      "countsNoStadium": "In the pack: {{players}} players, {{clubs}} clubs, {{coaches}} coaches, {{leagues}} leagues, {{cups}} cups."
     }
   },
   "tabs": {
@@ -274,6 +275,7 @@
     "reserveDemote": "Move to reserve",
     "expiring": "Contracts ending: {{count}} players",
     "expiringSub": "If not renewed, squad {{squad}} → {{after}}",
+    "expiringBack": "{{count}} back from loan",
     "group": {
       "0": "First eleven",
       "1": "Substitutes",
@@ -281,7 +283,8 @@
     },
     "summaryFiltered": "{{count}} match the filter ({{total}} in the squad) · wages {{bill}} / {{budget}}",
     "onlyForeign": "Foreign players only",
-    "reserveNoDeal": "A reserve player can't be sold or loaned out. Promote him to the first team for transfer actions, or release him here."
+    "reserveNoDeal": "A reserve player can't be sold or loaned out. Promote him to the first team for transfer actions, or release him here.",
+    "expiringGone": "loans ending {{count}}"
   },
   "cols": {
     "pos": "Pos",
@@ -299,7 +302,7 @@
     "until": "Ends",
     "value": "Value",
     "condLong": "Condition",
-    "sharpLong": "Match sharpness",
+    "sharpLong": "Sharpness",
     "moraleLong": "Morale",
     "season": "Season",
     "club": "Club",
@@ -489,7 +492,7 @@
     "pickPlayer": "Pick player",
     "unavailable": "Unavailable",
     "blocked": {
-      "title": "Cannot play this match ({{count}})",
+      "title": "Unavailable today ({{count}})",
       "show": "Show",
       "hide": "Hide",
       "euroOpen": "The next match is a continental match: only listed players and youngsters who may play unlisted can take part. The list is open ({{count}}/{{max}}); you can change it on the cup screen.",
@@ -605,15 +608,15 @@
     },
     "counter": {
       "label": "Counter-attack",
-      "hint": "After winning the ball the first moves go straight forward; the space behind a high opponent pays off more."
+      "hint": "When on, the first moves after winning the ball go straight forward; the space behind a high opponent pays off more."
     },
     "counterPress": {
       "label": "Counter-press",
-      "hint": "The team hunts the ball right after losing it; the opponent struggles to play out, but your players tire faster."
+      "hint": "When on, the team hunts the ball right after losing it; the opponent struggles to play out, but your players tire faster."
     },
     "offsideTrap": {
       "label": "Offside trap",
-      "hint": "Opponents are caught offside more often; a run that beats the trap is through on goal."
+      "hint": "When on, opponents are caught offside more often; a run that beats the trap is through on goal."
     },
     "timeWasting": {
       "label": "Time wasting when ahead",
@@ -632,7 +635,7 @@
       "0": "None",
       "1": "Left",
       "2": "Right",
-      "hint": "Balls played wide mostly go to this side."
+      "hint": "If you pick one, balls played wide mostly go to that side."
     },
     "dutyLabel": "Duty",
     "guard": {
@@ -640,7 +643,7 @@
       "0": "None",
       "1": "Left",
       "2": "Right",
-      "hint": "Makes it harder for the opponent to come down that flank, but opens your other flank a little."
+      "hint": "The opponent finds the closed flank harder, but your other flank opens a little."
     },
     "plan": {
       "title": "Game plan",
@@ -944,7 +947,7 @@
     "bench": "Invalid bench."
   },
   "player": {
-    "bio": "Age {{age}} · {{nation}} · {{height}} cm · {{weight}} kg · {{foot}}",
+    "bio": "Age {{age}} · {{nation}} · {{height}}\u00a0cm · {{weight}}\u00a0kg · {{foot}}",
     "sections": "Player sections",
     "tab": {
       "attrs": "Attributes",
@@ -1120,7 +1123,7 @@
         "nat2": "Second nationality",
         "intl": "Senior caps: {{caps}}, {{goals}} goals",
         "youth": "Youth caps: {{count}}",
-        "career": "Senior career",
+        "career": "Senior career before the game started",
         "years": "{{from}}–{{to}}",
         "yearsOpen": "{{from}}–",
         "apps": "{{apps}} apps · {{goals}} goals",
@@ -1388,7 +1391,7 @@
       "improved": "The club has raised its offer for {{name}}.",
       "withdrawn": "The club has withdrawn its offer for {{name}}."
     },
-    "loans": "Players out on loan · loaned in {{count}}/{{max}}",
+    "loans": "Players out on loan",
     "noLoanedOut": "You have no players out on loan.",
     "preSigned": "{{name}} has signed a pre-contract and will join at the end of the season.",
     "counterFor": "Counter-offer for {{name}}",
@@ -1451,9 +1454,10 @@
       "report": "Your move: decide on the medical report."
     },
     "affordableChip": "Within budget",
-    "foundShort": "{{count}} players · first {{shown}}",
+    "foundShort": "{{total}} players · first {{shown}}",
     "potLine": "★{{pot}}",
-    "potLabel": "Potential {{pot}} stars"
+    "potLabel": "Potential {{pot}} stars",
+    "loansIn": "Players loaned in: {{count}} / {{max}}"
   },
   "offerStatus": {
     "in": {
@@ -1462,7 +1466,7 @@
       "agreed": "Agreed",
       "rejected": "Rejected",
       "done": "Completed",
-      "withdrawn": "Withdrawn"
+      "withdrawn": "Fell through"
     },
     "out": {
       "pending": "Awaiting reply",
@@ -1470,7 +1474,7 @@
       "agreed": "Agreed with club",
       "rejected": "Rejected",
       "done": "Completed",
-      "withdrawn": "Withdrawn"
+      "withdrawn": "Fell through"
     }
   },
   "transferKind": {
@@ -1630,11 +1634,11 @@
         "3": "Survives on a small budget"
       },
       "trust": {
-        "1": "little trust",
-        "2": "some trust",
-        "3": "usual trust",
-        "4": "trusted",
-        "5": "highly trusted"
+        "1": "Little trust in youngsters",
+        "2": "Some trust in youngsters",
+        "3": "Usual trust in youngsters",
+        "4": "Trusts youngsters",
+        "5": "Trusts youngsters a lot"
       },
       "profile": {
         "0": "balanced",
@@ -2080,7 +2084,10 @@
     },
     "next": "Start new season",
     "champion": "CHAMPIONS!",
-    "cupWon": "Cup winners!"
+    "cupWon": "Cup winners!",
+    "shortLeague": "Short league played in the background",
+    "gain": "{{count}} places above target",
+    "gainNone": "met the target"
   },
   "window": {
     "0": "Window closed",
@@ -2232,6 +2239,10 @@
       "{{club}} make a change: {{q}} off, {{p}} on.",
       "Substitution: {{p}} comes on, {{q}} makes way."
     ],
+    "subGap": [
+      "{{club}} are back to full strength: {{p}} replaces the injured player.",
+      "{{p}} comes on to fill the gap left by the injury."
+    ],
     "tactic": [
       "{{club}} have changed their mentality.",
       "New instructions from the {{club}} bench."
@@ -2350,11 +2361,11 @@
         "{{club}}'s bench change plan to suit the match."
       ],
       "holdPress": [
-        "{{club}} see you slowing the game and start pressing high.",
+        "{{club}} see their opponents slowing the game and start pressing high.",
         "{{club}} answer the slow play: the press moves up."
       ],
       "holdWait": [
-        "{{club}} see you slowing the game and sit in.",
+        "{{club}} see their opponents slowing the game and sit in.",
         "{{club}} do not come out to press; they hold their lines and wait."
       ],
       "planGuess": [
@@ -2502,6 +2513,10 @@
       "title": "{{player}} has signed",
       "body": "{{player}} has joined the squad. Transfer fee paid: {{fee}}."
     },
+    "playerSignedFree": {
+      "title": "{{player}} has signed",
+      "body": "{{player}} has joined the squad on a free transfer."
+    },
     "offerReceived": {
       "title": "Offer for {{player}}",
       "body": "{{club}} have offered a total of {{fee}} for {{player}}. You can accept, make a counter-offer or reject it on the offers screen."
@@ -2557,6 +2572,10 @@
     "recovered": {
       "title": "{{player}} has recovered",
       "body": "{{player}} has shaken off his injury and is available again."
+    },
+    "recoveredIll": {
+      "title": "{{player}} has recovered",
+      "body": "{{player}} is over his illness and available again. His condition is low and he is short of matches."
     },
     "illness": {
       "title": "{{player}} is ill",
@@ -3334,7 +3353,8 @@
       "label": "Load",
       "0": "Low",
       "1": "Medium",
-      "2": "High"
+      "2": "High",
+      "3": "Injured"
     },
     "loadHint": "Load is based on condition and training intensity. A player on high load is closer to injury: rest him or lower the intensity.",
     "summary": "Last week's summary",
@@ -3383,7 +3403,7 @@
       },
       "matchHome": "Match: {{club}} (H)",
       "matchAway": "Match: {{club}} (A)",
-      "effectsHint": "The percentages cover these seven days; 100% equals the old Normal routine. At least 3 set-piece or tactical days a week also show in matches."
+      "effectsHint": "The percentages are the total of these seven days; 100% equals training at Normal intensity in the Weekly plan. At least 3 set-piece or tactical days a week also show in matches."
     }
   },
   "youth": {
@@ -3421,7 +3441,7 @@
       "0": "{{name}}",
       "1": "{{name}} sweep"
     },
-    "missionLine": "{{date}} · days left: {{count}}",
+    "missionLine": "Report {{date}} · days left: {{count}}",
     "found": "Players watched: {{count}}",
     "cancel": "Cancel",
     "hint": "A league sweep takes {{league}} days, young talents {{young}} and free agents {{free}}. To have a single player watched ({{player}} days), use the player screen.",
@@ -3617,7 +3637,7 @@
     "noJobs": "There are no vacancies at the moment.",
     "jobLine": "{{comp}} · Pos. {{pos}}",
     "outOfReach": "Reputation too low",
-    "jobsHint": "When a club's manager leaves, the vacancy appears here. If your reputation is high enough you can take the job; your old club will look for a new manager.",
+    "jobsHint": "When a club's manager leaves, the vacancy shows here. If your reputation is enough you can take the job; your old club will look for a new manager. Clubs from countries played in the background are not listed.",
     "offersHint": "To continue, you must take charge of one of these clubs.",
     "firedNote": "The {{club}} board has sacked you. Choose one of the clubs below.",
     "take": "Accept job",
@@ -3629,7 +3649,7 @@
     "euroGoalLine": "{{cup}} · {{stage}} or better",
     "euroNow": "Continental progress",
     "euroNowLine": "{{cup}} · {{stage}}",
-    "wageGoal": "Wage budget (weekly)",
+    "wageGoal": "Board's wage limit (weekly)",
     "wageLine": "{{bill}} / {{goal}}",
     "stageWinner": "Winners",
     "notes": "Why confidence changed",
@@ -3681,7 +3701,9 @@
       "3": "just above the relegation line"
     },
     "zoneNote": "{{text}} ({{zone}})",
-    "firstReview": "The first league review comes at the start of the week after at least {{matches}} matches; later ones come at the start of each month. Played: {{played}}."
+    "firstReview": "The first league review comes at the start of the week after at least {{matches}} matches; later ones come at the start of each month. Played: {{played}}.",
+    "targetFirst": "Win the league",
+    "euroOutLine": "{{cup}} · {{stage}} (knocked out)"
   },
   "press": {
     "title": "Press conference",
@@ -4106,7 +4128,8 @@
       "storyPath": "Stages so far: {{path}}",
       "storySource": {
         "0": "Claim by {{journalist}}",
-        "1": "Confirmed ({{journalist}})"
+        "1": "Confirmed ({{journalist}})",
+        "2": "Reported by {{journalist}}"
       },
       "storyGuess": {
         "0": "prediction: will not happen",
@@ -4347,7 +4370,7 @@
   "mood": {
     "playing": "Playing time",
     "results": "The team's recent results",
-    "wage": "His wage",
+    "wage": "Wage",
     "leaders": "Mood of the leaders",
     "cohesion": "Team cohesion",
     "promise": "A promise made",
@@ -4779,8 +4802,8 @@
       "planLine": "Match plan: deep defensive line because you play long",
       "planLong": "Match plan: more direct play against your high press",
       "planSwitch": "Changed game plan",
-      "holdPress": "Read your slow play from the passing and pressed high",
-      "holdWait": "Read your slow play from the passing and sat in",
+      "holdPress": "Saw you slowing the ball down and pressed high",
+      "holdWait": "Saw you slowing the ball down and sat in",
       "planGuess": "Match plan: guessed your play from recent matches",
       "revert": "Closing the flank did not work, went back to the old shape",
       "planMemo": "Match plan: applied what was learned in the previous meeting",
@@ -4805,7 +4828,7 @@
     "alertMatched": "In {{matched}} of the {{known}} entries with a recorded matchup, {{name}} was the defender facing the move.",
     "alertUnknown": "No matchup was recorded for these entries; there is no definite blame to assign.",
     "pick": "Area whose entries are shown",
-    "entriesOf": "{{flank}} · {{count}} entries",
+    "entriesOf": "{{flank}} ({{count}})",
     "replay": "Replay",
     "replayHide": "Close",
     "replayFrom": "From: {{band}} · {{flank}}",
@@ -4880,10 +4903,19 @@
     "observed": {
       "match": "Observation: {{n}} of your {{of}} passes were long balls.",
       "hold": "Observed: {{n}} of {{of}} passes were short and safe.",
-      "history": "Observation: {{n}} of your last {{of}} matches seen on the pitch.",
-      "flank": "Observation: {{n}} of the last {{of}} dangerous entries came down that flank.",
+      "flank": "Observation: {{n}} of your last {{of}} attacks came down that flank.",
       "profile": "No matches seen on the pitch; the decision rests on the manager's known style.",
-      "window": "Observation: {{n}} times in the last {{of}} minutes."
+      "planPress": "Observation: you played short passes in {{n}} of your last {{of}} matches seen.",
+      "planLine": "Observation: you played long in {{n}} of your last {{of}} matches seen.",
+      "planLong": "Observation: you pressed high in {{n}} of your last {{of}} matches seen.",
+      "planGuess": "Observation: they saw the same style in {{n}} of your last {{of}} matches.",
+      "centre": "Observation: saw you on top in the middle over the last {{of}} minutes.",
+      "pressPlaymaker": "Observation: saw your play running through this player over the last {{of}} minutes.",
+      "protectBehind": "Observation: could not stop {{n}} dangerous attacks in the last {{of}} minutes.",
+      "breakPress": "Observation: was losing the pressing battle over the last {{of}} minutes.",
+      "twoStrikers": "Was behind; had got into your box {{n}} times in the last {{of}} minutes.",
+      "protectScore": "Was ahead; you had made {{n}} dangerous entries in the last {{of}} minutes.",
+      "switchFlank": "Observation: one flank was clearly busier than the other over the last {{of}} minutes."
     },
     "replayLegendMove": "The white ball shows the pass, the green dot the runner and the red dot the matched defender; the dashed yellow line is the recorded defensive line. Positions are where the engine placed that player; a player without a recorded position is not drawn.",
     "replayNoSpot": "No position was recorded for {{name}}: no error is diagnosed from where they stood in this move.",
@@ -4898,7 +4930,9 @@
     "afterTag": "After",
     "showAfter": "{{flank}}: later entries",
     "offsideTitle": "Offsides",
-    "offsideLine": "{{name}} was caught offside."
+    "offsideLine": "{{name}} was caught offside.",
+    "alertMatchedNone": "In none of the {{known}} entries with a recorded matchup was {{name}} the defender facing the move.",
+    "outcomeWon": "{{outcome}}, won by {{name}}"
   },
   "brief": {
     "travel": {
@@ -5215,7 +5249,6 @@
     "signing": "Signing fee",
     "bonuses": "Appearance fee / goal bonus",
     "free": "Free agent: demand at {{pct}}%",
-    "previous": "Previous contract {{wage}}/week",
     "rivals": "{{count}} rival packages, best {{wage}}/week",
     "lines": "{{total}} guaranteed · {{contingent}} contingent · this season {{season}}",
     "loose": "You do not know this player well: he may ask for a different wage in the talks."
@@ -5402,9 +5435,9 @@
     "open": "Compare for a role",
     "title": "Player comparison",
     "slot": "Place in your tactic",
-    "slotOption": "{{pos}} · {{role}}",
+    "slotOption": "{{pos}} · {{role}} ({{player}})",
     "pick": "Pick the second candidate",
-    "pickHint": "Players of this position group first, then the rest of your squad and your shortlist.",
+    "pickHint": "Players in this or a nearby position first (your own at the top), then the rest of your squad and your shortlist.",
     "own": "Squad",
     "change": "Change candidate",
     "noCandidates": "No candidates to pick.",
@@ -5463,7 +5496,8 @@
       "same": "The higher-rated player also fits the plan better.",
       "equal": "Both fit the plan equally."
     },
-    "uncertain": "Scouting ranges overlap: the order is not certain."
+    "uncertain": "Scouting ranges overlap: the order is not certain.",
+    "slotEmpty": "{{pos}} · {{role}} (empty)"
   },
   "postMatch": {
     "title": "Post-match analysis",
@@ -5583,6 +5617,8 @@
   "expiring": {
     "title": "Expiring contracts",
     "summary": "If you renew none: squad {{squad}} → {{after}}",
+    "back": "The remaining squad includes {{count}} back from loan.",
+    "gone": "{{count}} on loan here also leave, back to their clubs.",
     "hint": "A player you do not renew leaves for free when the contract ends. No contract renews by itself.",
     "empty": "No contracts end this season.",
     "about": "{{age}} yrs · {{role}} · no. {{rank}} in squad",
@@ -5636,7 +5672,8 @@
     "rejectKeep": "Reject and mark as not for sale",
     "kept": "Offer rejected; {{name}} is now marked as not for sale.",
     "leavesOn": "The transfer window is closed: if you accept, {{name}} stays in your squad until {{date}} and leaves that day.",
-    "confirmTransferLater": "{{club}} will pay a total of {{fee}} for {{name}}. He leaves on {{date}}, and payment starts that day."
+    "confirmTransferLater": "{{club}} will pay a total of {{fee}} for {{name}}. He leaves on {{date}}, and payment starts that day.",
+    "moreOffers": "{{count}} more offers waiting for your decision"
   },
   "watch": {
     "title": "Opposition instructions",
@@ -5695,5 +5732,155 @@
       "22": "Getting older.",
       "25": "Does not suit your formation."
     }
+  },
+  "nation": {
+    "TUR": "Türkiye",
+    "ENG": "England",
+    "GER": "Germany",
+    "ESP": "Spain",
+    "ITA": "Italy",
+    "FRA": "France",
+    "BRA": "Brazil",
+    "ARG": "Argentina",
+    "NED": "Netherlands",
+    "POR": "Portugal",
+    "SEN": "Senegal",
+    "BEL": "Belgium",
+    "DEN": "Denmark",
+    "CRO": "Croatia",
+    "MAR": "Morocco",
+    "SUI": "Switzerland",
+    "CIV": "Ivory Coast",
+    "SWE": "Sweden",
+    "NGA": "Nigeria",
+    "USA": "United States",
+    "GHA": "Ghana",
+    "NOR": "Norway",
+    "SCO": "Scotland",
+    "AUT": "Austria",
+    "POL": "Poland",
+    "JPN": "Japan",
+    "SRB": "Serbia",
+    "MLI": "Mali",
+    "IRL": "Ireland",
+    "CMR": "Cameroon",
+    "ALB": "Albania",
+    "ALG": "Algeria",
+    "URU": "Uruguay",
+    "BIH": "Bosnia and Herzegovina",
+    "KOS": "Kosovo",
+    "GRE": "Greece",
+    "HUN": "Hungary",
+    "COL": "Colombia",
+    "CZE": "Czechia",
+    "KOR": "South Korea",
+    "COD": "DR Congo",
+    "WAL": "Wales",
+    "SVK": "Slovakia",
+    "UKR": "Ukraine",
+    "GEO": "Georgia",
+    "ROU": "Romania",
+    "CAN": "Canada",
+    "GAM": "Gambia",
+    "GUI": "Guinea",
+    "SVN": "Slovenia",
+    "FIN": "Finland",
+    "ISL": "Iceland",
+    "GNB": "Guinea-Bissau",
+    "TUN": "Tunisia",
+    "ANG": "Angola",
+    "GAB": "Gabon",
+    "ISR": "Israel",
+    "ECU": "Ecuador",
+    "NIR": "Northern Ireland",
+    "BFA": "Burkina Faso",
+    "CHI": "Chile",
+    "AUS": "Australia",
+    "CPV": "Cape Verde",
+    "VEN": "Venezuela",
+    "SUR": "Suriname",
+    "MNE": "Montenegro",
+    "MKD": "North Macedonia",
+    "CGO": "Congo",
+    "NZL": "New Zealand",
+    "MEX": "Mexico",
+    "RUS": "Russia",
+    "BEN": "Benin",
+    "JAM": "Jamaica",
+    "TOG": "Togo",
+    "UZB": "Uzbekistan",
+    "PAR": "Paraguay",
+    "AZE": "Azerbaijan",
+    "HAI": "Haiti",
+    "IDN": "Indonesia",
+    "ZAM": "Zambia",
+    "PAN": "Panama",
+    "EGY": "Egypt",
+    "BUL": "Bulgaria",
+    "PER": "Peru",
+    "EST": "Estonia",
+    "EQG": "Equatorial Guinea",
+    "CAF": "Central African Republic",
+    "TAN": "Tanzania",
+    "JOR": "Jordan",
+    "MAD": "Madagascar",
+    "CUW": "Curaçao",
+    "MTQ": "Martinique",
+    "ZIM": "Zimbabwe",
+    "COM": "Comoros",
+    "CYP": "Cyprus",
+    "SLE": "Sierra Leone",
+    "DOM": "Dominican Republic",
+    "ARM": "Armenia",
+    "LTU": "Lithuania",
+    "HON": "Honduras",
+    "MOZ": "Mozambique",
+    "KAZ": "Kazakhstan",
+    "BAN": "Bangladesh",
+    "TRI": "Trinidad and Tobago",
+    "RSA": "South Africa",
+    "AND": "Andorra",
+    "BLR": "Belarus",
+    "CHN": "China",
+    "CRC": "Costa Rica",
+    "FRO": "Faroe Islands",
+    "GLP": "Guadeloupe",
+    "KEN": "Kenya",
+    "KSA": "Saudi Arabia",
+    "LIB": "Lebanon",
+    "LUX": "Luxembourg",
+    "LVA": "Latvia",
+    "MDA": "Moldova",
+    "MTN": "Mauritania",
+    "NIG": "Niger",
+    "PHI": "Philippines",
+    "QAT": "Qatar",
+    "BDI": "Burundi",
+    "CHA": "Chad",
+    "GUF": "French Guiana",
+    "LBR": "Liberia",
+    "MLT": "Malta",
+    "MWI": "Malawi",
+    "NAM": "Namibia",
+    "PLE": "Palestine",
+    "THA": "Thailand",
+    "UAE": "United Arab Emirates",
+    "UGA": "Uganda",
+    "IRQ": "Iraq",
+    "IRN": "Iran",
+    "LBY": "Libya",
+    "RWA": "Rwanda",
+    "SYR": "Syria",
+    "AFG": "Afghanistan",
+    "NCA": "Nicaragua",
+    "CUB": "Cuba",
+    "BOL": "Bolivia",
+    "SLV": "El Salvador",
+    "GUA": "Guatemala",
+    "YEM": "Yemen",
+    "VIN": "St. Vincent and the Grenadines",
+    "LCA": "St. Lucia",
+    "NCL": "New Caledonia",
+    "GRN": "Grenada"
   }
 }

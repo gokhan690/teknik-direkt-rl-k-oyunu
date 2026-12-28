@@ -163,7 +163,8 @@ export function ActorList({ actors, label }: { actors: PlanActors; label: SlotLa
     ['presser', [actors.presser]],
     ['target', [actors.target]],
     ['runner', [actors.runner]],
-    ['width', actors.width],
+    // Hücumda geride kalan bek genişlik vermez: aynı oyuncu iki satırda birden yazılmaz.
+    ['width', actors.width.filter((slot) => !actors.rest.includes(slot))],
     ['rest', actors.rest],
   ];
   return (

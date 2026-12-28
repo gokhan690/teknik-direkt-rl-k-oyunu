@@ -254,6 +254,8 @@ export function syncStories(state: GameState): void {
   // Planlı geçişin talibi (gerçek takvim): katılma günü yaklaşınca kullanıcının oyuncusuna ilgi olarak duyulur.
   for (const m of state.transfers.moves) {
     if (m.from !== user || m.to === user || m.join - state.today > D.rumourLead) continue;
+    // Kullanıcının kendi onayladığı satışın haberi anlaşma günü çıkmıştır: yeniden "ilgi" diye yazılmaz.
+    if (m.origin === 0) continue;
     if (media.stories.some((s) => s.closed < 0 && s.player === m.player && s.dir === 1)) continue;
     openStory(state, m.player, 1, m.to, STAGE.interest, -1, m.kind === 'loan');
   }
@@ -276,7 +278,8 @@ export function syncStories(state: GameState): void {
       if (media.stories.some((s) => s.player === id && s.dir === 0)) continue;
       const p = findPlayer(state, id);
       const owner = p ? ownerOf(p) : null;
-      if (!p || owner === null || owner === user) continue;
+      // Geçişi kesinleşmiş (bağlayıcı anlaşması olan) oyuncu için yeni söylenti çıkmaz.
+      if (!p || owner === null || owner === user || state.transfers.moves.some((m) => m.player === id)) continue;
       if (!deriveRng(state.meta.seed, 'press', 'rumour', id, state.today).chance(D.rumourChance)) continue;
       openStory(state, id, 0, owner, STAGE.interest, -1, false);
       break;

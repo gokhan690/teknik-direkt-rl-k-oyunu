@@ -2,7 +2,7 @@
 
 import { canTakeJob, openJobs } from '../career/jobs';
 import { BALANCE } from '../balance';
-import { BOARD_NOTE, dangerZone, europeReached, stageCode, wageGoalOf } from '../career/board';
+import { BOARD_NOTE, dangerZone, europeOut, europeReached, stageCode, wageGoalOf } from '../career/board';
 import { continentalCupOf, isContinental } from '../comp/cup';
 import { wageBill } from '../finance/finance';
 import type { Club, GameState } from '../model/state';
@@ -70,8 +70,8 @@ export interface CareerView {
     /** 0 tehlikede, 1 kaygılı, 2 memnun, 3 çok memnun. */
     mood: number;
     warned: boolean;
-    /** Kıta kupası hedefi: kupa türü, beklenen aşama kodu ve şu ana kadar ulaşılan aşama (kupa türüyle); kupa yoksa null. */
-    europe: { cup: number; goal: number; nowCup: number; now: number } | null;
+    /** Kıta kupası hedefi: kupa türü, beklenen aşama kodu, şu ana kadar ulaşılan aşama (kupa türüyle) ve elenip elenmediği; kupa yoksa null. */
+    europe: { cup: number; goal: number; nowCup: number; now: number; out: boolean } | null;
     /** Sezon başında tanınan (sezon içinde kaydırılıp yeni maaşa giden payla) haftalık maaş bütçesi ve bugünkü maaş faturası (bütçe bilinmiyorsa null). */
     wages: { goal: number; bill: number } | null;
     /** Tehlike bölgesinin ilk sırası; `real`: bu sıradan aşağısı küme düşer, değilse yalnız yönetimin güveni düşer. */
@@ -147,7 +147,7 @@ export function careerView(state: GameState, limit = 12): CareerView {
       target: club.board.target, overall: comp.conf !== undefined, pos: index + 1, played: index >= 0 ? table[index]!.p : 0, confidence: c,
       mood: c < B.fireAtSeason ? 0 : c < 50 ? 1 : c < 75 ? 2 : 3, warned: club.board.warned,
       europe: start && now && board.euroGoal >= 0
-        ? { cup: start.kind, goal: stageCode(start, board.euroGoal), nowCup: now.kind, now: stageCode(now, europeReached(now, club.id)) }
+        ? { cup: start.kind, goal: stageCode(start, board.euroGoal), nowCup: now.kind, now: stageCode(now, europeReached(now, club.id)), out: europeOut(now, club.id) }
         : null,
       wages: board.wageGoal > 0 ? { goal: wageGoalOf(state, club), bill: wageBill(state, club) } : null,
       danger: danger.size > 0 ? { from: comp.clubs.length - danger.size + 1, real: danger.real } : null,

@@ -305,8 +305,8 @@ export const BALANCE = {
     /** Sayısal üstünlüğün (bölgedeki savunma payı) pas ve driplinge etkisi. */
     pressEffect: 0.22,
     /**
-     * DENGE-3: baskının pas isabetine etkisi, takımın maça başladığı tempoya göre `pressTempo` × (dizilişin dengeli tempo − tempo) kadar
-     * artar (yavaş dolaşan rölanti daha kolay baskı yer, hızlı oynayan kontra azalır; 0 = tempo etkisiz). Dengeli planda başlayan takımda sıfırdır.
+     * DENGE-3: baskının pas isabetine etkisi `pressTempo` × (dizilişin dengeli temposu − o anki tempo) kadar artar (yavaş dolaşan
+     * rölanti daha kolay baskı yer, hızlı oynayan kontra azalır; 0 = tempo etkisiz). Dengeli tempoda sıfırdır.
      */
     pressTempo: 0.6,
     mentalityForward: 0.1,
@@ -419,8 +419,8 @@ export const BALANCE = {
     guardFlank: [0.08, 0.05],
     /**
      * V4.1 / M1b — taktik ayarlarına duyarlılık (kullanıcı ve YZ aynı kanaldan):
-     * - `lineThru`: savunanın hattı basamak başına (2 = etkisiz) ara pası isteğini bu oranda artırır (yüksek hat arkada
-     *   boşluk bırakır), `lineThruP` ara pasının başarısını; `lineGap`: geride kurulan hat ceza sahası önüne (dilim 4,
+     * - `lineThru`: [derin, yüksek]; savunanın hattı basamak başına (2 = etkisiz) ara pası isteğini bu oranda azaltır (derin
+     *   hat arkasını korur) ya da artırır (yüksek hat arkada boşluk bırakır), `lineThruP` ara pasının başarısını; `lineGap`: geride kurulan hat ceza sahası önüne (dilim 4,
      *   orta) ileri pasın başarısını basamak başına artırır (hatlar arası boşluk).
      * - `guardThru`: geri dönen orta saha / hücum oyuncuları (`guard` payı) ara pası isteğini bu katla düşürür (koşucu takip edilir).
      * - `block` / `blockMid`: savunma bloğunun derinliği (savunma varlığının rakibin son iki dilimindeki payı; tipik
@@ -454,8 +454,8 @@ export const BALANCE = {
      *   0,308 (V3: 0,334), bu kollar kapalıyken 0,359; 6 tohum × 10 sezonda lig korelasyonu 0,70 → 0,74 (V3 0,77).
      */
     tact: {
-      lineThru: 0.3,
-      lineThruP: 0.04,
+      lineThru: [0.17, 0.15],
+      lineThruP: [0.02, 0],
       lineGap: 0.03,
       guardThru: 1.5,
       block: 0.6,
@@ -555,9 +555,11 @@ export const BALANCE = {
       runPull: [0.06, 0.7, 1.3],
       /**
        * Geri dönüşün savunmadaki dikey erimi: [geri dönen, yukarıda kalan] oyuncunun kendi kalesine doğru düşüş
-       * katsayısı çarpanı (1 etkisiz; küçük = yerinden geriye doğru daha geniş alanı kapatır).
+       * katsayısı çarpanı (1 etkisiz; küçük = yerinden geriye doğru daha geniş alanı kapatır). Paket 6'da 0,55'ten 0,75'e çıktı:
+       * `guard` üst sınırıyla birlikte geri dönüş bedelsiz kazandırıyordu (60. dakikada bir farkla öndeyken Defans planına geçmek
+       * dengeliye göre +0,15 puan).
        */
-      reach: [0.55, 1.25],
+      reach: [0.75, 1.25],
       /**
        * İleri koşunun hücumdaki geriye doğru erimi: koşan oyuncunun (koşu talimatı 2) bulunduğu yerin gerisindeki
        * bölgelerde düşüş katsayısı çarpanı (1 etkisiz). Geç koşu hem ceza sahası önünde hem içinde pas seçeneği verir.
@@ -573,9 +575,9 @@ export const BALANCE = {
       /**
        * Ceza sahası çevresinin korunması: [geri dönen oyuncu başına pay, en çok]. Geri dönenler = orta saha ve hücum
        * hattında geri dönüş talimatı 2 olanlar − 0 olanlar. Pay rakibin şut kalitesini (penaltı hariç) bu oranda,
-       * ceza sahasına pas isabetini `guardPass` katıyla düşürür.
+       * ceza sahasına pas isabetini `guardPass` katıyla düşürür. Üst sınır Paket 6'da 0,18'den 0,08'e indi (bkz. `reach`).
        */
-      guard: [0.035, 0.18],
+      guard: [0.035, 0.08],
       guardPass: 0.5,
       /**
        * Kanada açılan pasın yönü iki yandaki hücum varlığına göre eğilir: sol payı × (1 + laneLean × (sol − sağ) /
@@ -587,6 +589,13 @@ export const BALANCE = {
       back: 0.3,
       press: 0.2,
       pressLine: 0.15,
+      /**
+       * Zihniyet basamağı başına hücum konumu (`mentAtk`) ve savunma konumu (`mentDef`: [dengelinin altı, üstü]); savunma hattı
+       * basamağı başına savunma konumu (`line`). Birim: sahanın altı diliminden biri.
+       */
+      mentAtk: 0.18,
+      mentDef: [0.2, 0.1],
+      line: 0.3,
       pressFresh: [55, 80],
       fatigue: [0.07, 0.04, 0.08],
       expose: [0.5, 0.3],
@@ -662,10 +671,11 @@ export const BALANCE = {
       /**
        * M3b-2: hücum bedeli yalnız geçişte. Top rakip yarı sahada kaybedilince savunan takımın (= az önce hücum
        * eden) açığı: hücum görevi `duty`, bek bindirmesi `overlap`, zihniyet ≥4 her basamak için `ment`
-       * (oyuncu başına, `norm`'a bölünür, en çok 1). Kontra zincirinin ilk `window` eyleminde doğrusal söner;
-       * ileri pasa `pass`, ara pasına (savunma arkası) `thru` eklenir. Yerleşik savunmaya dokunmaz.
+       * (oyuncu başına, `norm`'a bölünür, en çok 1). Zihniyet 3'ün altında kalan her basamak açığı `close` kadar
+       * kapatır (en az `min`): geride kalanlar yalnız kendi yarı sahalarına gelen ileri pasları güçleştirir. Kontra zincirinin ilk
+       * `window` eyleminde doğrusal söner; ileri pasa `pass`, ara pasına (savunma arkası) `thru` eklenir. Yerleşik savunmaya dokunmaz.
        */
-      hole: { duty: 0.4, overlap: 0.4, ment: 0.4, norm: 6, window: 4, pass: 0.12, thru: 0.12 },
+      hole: { duty: 0.4, overlap: 0.4, ment: 0.4, close: 0.3, min: -1, norm: 6, window: 4, pass: 0.12, thru: 0.12 },
     },
     /**
      * Pas riski ayarı (taktikte `risk`: 1 güvenli, 2 dengeli, 3 riskli; 2 etkisizdir). Sıra [güvenli, riskli].
@@ -679,7 +689,7 @@ export const BALANCE = {
       forward: [0.8, 1.12],
       through: [0.55, 1.3],
       longShot: [0.6, 1.0],
-      pass: [0.012, -0.012],
+      pass: [0.033, -0.018],
       escape: 1.8,
       escapeAt: 0.56,
       outletRun: 1.25,
@@ -707,47 +717,27 @@ export const BALANCE = {
      */
     coachPlan: { pressCond: 62, pressRisk: 3, holdPatience: 4, defendRisk: 2, leadClose: 75 },
     /**
-     * V4.1 / DENGE-2: kapanmanın bedeli (kapanma planı ve zihniyeti ücretsiz bir üstünlük olmasın; ölçüm: plan laboratuvarında
-     * savunma planı rakibin beklenen golünü %43 düşürürken kendi hücumundan yalnız %13 veriyordu). Derinlik = geri çekilmiş
-     * hat (hat 1 → 1) + `mentDepth` × (3 − zihniyet; zihniyet 3'ün altındaysa). Bedel YALNIZ maça başladığı duruşa göre
-     * sonradan eklenen derinliğe uygulanır (öne geçip kapanan hoca, maç içi plan/tepki değişimi); `shift` bu eklenen derinliğin
-     * çarpanıdır. Duruşunu değiştirmeyen takımda (dengeli plan, dizilişin kendi hattı) bedel tam sıfırdır: `closing.test.ts`.
-     * Karşı tarafa: `cede` orta sahadan son üçte bire ileri pasın isabetine eklenen pay (saha ve top verilir); `crossLure` /
-     * `shotLure` orta ve uzak şut ağırlığına eklenen pay (ölçümde şut/korner sınırlarını bozdu, şimdi 0 = kapalı). Kendi
-     * tarafına: `stretch` ileri paslarının isabetinden düşen pay (hatlar arası açıklık), `stretchBreak` kontra penceresinde ek.
-     * DENGE-3 (baştan kapanma): maça savunma / kontra planıyla BAŞLAYAN takım yalnız `shift` ile yoklanmıyordu (başlangıç duruşu "ekleme"
-     * sayılmaz); plan laboratuvarında eşit güçte def ve ctr dengeliye karşı 1,63 puan alıyordu (dengeli 1,37). Çözüm: duruşun dizilişin KENDİ
-     * dengeli duruşunu aşan derinliği (`startDepth`) `abs` ile bedel öder; kendi paslarına `planStretch` (+ kontra penceresinde `planBreak`),
-     * rakibe `planCede` yazılır (maç içi `shift` payı `cede` / `stretch` ile ayrı kalır, YZ maç içi akışı değişmez). `abs` göreli güçle çarpılır:
-     * `rel = 1 + (kendi − rakip güç) / relScale`, [`relMin`, `relMax`] ile sınırlı; `güç` sahadakilerin kendi mevkilerindeki puan ortalaması
-     * (`TeamCache.power`, ilk 14'ün CA farkıyla aynı ölçek). Eşit ve üstün takım tam (üstünde biraz fazla) bedel öder; zayıf takımın kaybı küçüktür,
-     * `relScale` puan zayıfsa sıfırdır: güçlüye karşı baştan kapanmak zayıf için hâlâ iyi seçenektir. Ölçüm (7 dünya x 12 lig): sabit abs (rel = 1)
-     * sürprizi %22,7'ye, r'yi 0,42'ye; relMax 1,5 + relScale 12 r'yi 0,29'a çekti (üstün takımın gereksiz çifte bedeli); relMax 1,12 / relScale 30 dengede.
-     * Hepsi 0 ise eski davranış. Rahat farkta (`comfortLead`) kapanma aynı bedeli öder.
+     * Kapanmanın ve açılmanın bedeli (DENGE-2, DENGE-3; Paket 6'da tek kurala indi): takım O AN nasıl duruyorsa onun bedelini öder.
+     * Derinlik = `lineDepth` × geri çekilen hat basamağı + `mentDepth` [zihniyet 1, zihniyet 2] + `tempoDepth` × yavaşlatılan tempo basamağı +
+     * `pressDepth` × azaltılan pres basamağı (az preste top rakipte rahat dolaşır), dizilişin kendi dengeli duruşuna göre. Kapanana: ileri
+     * paslarının isabetinden `stretch` (kontra penceresinde ek `stretchBreak`) düşer. Rakibine: orta sahadan son üçte bire ileri pasına `cede`
+     * eklenir (saha ve top verilir). `rel = 1 + (kendi − rakip güç) / relScale`, [`relMin`, `relMax`]:
+     * zayıf takım güçlüye karşı kapanırken az öder. `overreach`: dengelinin üstündeki her zihniyet basamağında ileri pasın isabetinden düşen pay.
+     * Eskiden maç içinde sonradan eklenen derinlik 2,5 kat ödüyordu: 60. dakikada bir farkla öne geçip kapanan takım dengelide kalana göre
+     * maç başına 0,10–0,23 puan yitiriyordu. Bedel ne zaman geçildiğine bakmaz (`match/dials.test.ts`).
      */
     closing: {
-      mentDepth: 0.5,
-      abs: 1,
-      relScale: 30,
+      lineDepth: 0.6,
+      mentDepth: [0.4, 0.44],
+      tempoDepth: 0.34,
+      pressDepth: 0.34,
+      relScale: 20,
       relMin: 0,
       relMax: 1.12,
-      shift: 2.5,
-      cede: 0.03,
-      crossLure: 0,
-      shotLure: 0,
-      stretch: 0.09,
+      cede: 0.05,
+      stretch: 0.05,
       stretchBreak: 0.15,
-      planCede: 0.07,
-      planStretch: 0.05,
-      planBreak: 0.15,
-      /**
-       * Plan laboratuvarı marjı (eşit güçte atak planı dengeliye karşı ve rölanti en kötü eşleşmesi sınırda duruyordu).
-       * `planOverreach`: atak planı gibi zihniyeti dengeli duruşun üstünde başlayan takımın ileri paslarının isabetinden düşen pay
-       * (zihniyet farkı × `mentDepth` başına). `tempoDepth`: dengeli tempodan geri kalan her basamak (rölanti planı) kapanma bedeline bu kadar
-       * derinlik ekler. Hepsi 0 ise eski davranış.
-       */
-      planOverreach: 0.022,
-      tempoDepth: 0.22,
+      overreach: 0.011,
     },
     /** Uzatma dakikası sınırları: [ilk yarı en az, en çok, ikinci yarı en az, en çok]. */
     addedTime: [1, 4, 2, 9],

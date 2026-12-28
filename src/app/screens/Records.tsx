@@ -34,7 +34,7 @@ export function Records() {
                   <span className="w-11 shrink-0 text-[13px] tabular-nums text-muted">{h.season}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14px]">{h.clubName}</span>
-                    <span className="block truncate text-[12px] text-muted">
+                    <span className="block text-[12px] leading-snug text-muted">
                       {t('records.line', { comp: h.compName, pts: h.pts, target: h.target })}
                       {h.titles > 0 && ` · ${t('records.titles', { count: h.titles })}`}
                     </span>
@@ -55,7 +55,7 @@ export function Records() {
                 <li key={r.key} className="flex min-h-12 items-center gap-2 px-3 py-1.5" data-testid="records-record">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[12px] text-muted">{t(`records.key.${r.key}`)}</span>
-                    <span className="block truncate text-[14px]">
+                    <span className="block text-[14px] leading-snug">
                       {r.name}
                       {r.club !== '' && <span className="text-muted"> · {r.club}</span>} <span className="text-muted">· {r.season}</span>
                     </span>
@@ -75,7 +75,7 @@ export function Records() {
               {view.monthAwards.map((a, i) => (
                 <li key={i}>
                   <button type="button" onClick={() => navigate(`/game/player/${a.player}`)} className="flex min-h-12 w-full items-center gap-2 px-3 text-left" data-testid="records-award">
-                    <span className="w-16 shrink-0 text-[12px] text-muted">{months[a.month - 1]}</span>
+                    <span className="w-20 shrink-0 text-[12px] text-muted">{months[a.month - 1]} {a.month >= 7 ? a.season : a.season + 1}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[14px]">{a.name}</span>
                       <span className="block truncate text-[12px] text-muted">{a.club?.name ?? ''}</span>

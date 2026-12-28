@@ -57,41 +57,44 @@ describe('ödeme defteri: kalemler ayrı, iki kulübün defteri uzlaşır', () =
   });
 
   it('iki sezonluk koşuda her gün her kulübün alım / satış kalemi defterle birebir uzlaşır', () => {
-    const g = newGame('defter-uzlas', USER);
-    const seen = new WeakSet<TransferPayment>();
+    // İki dünya: taksitli ödemesi hiç olmayan dünya seyrek de olsa çıkar (24 dünyada bir); uzlaşma ikisinde de, satır sayısı her birinde aranır.
     const kinds = new Set<number>();
-    let rows = 0;
-    const end = g.season + 2;
-    while (g.season < end) {
-      const before = g.clubs.map((c) => ({ sales: c.fin.ledger[L.sales]!, purchases: c.fin.ledger[L.purchases]!, from: c.fin.ledgerFrom }));
-      const day0 = g.today;
-      const result = advance(g, { maxDays: 1 });
-      resolveStop(g, result.stop);
-      const fresh = (g.transfers.book ?? []).filter((r) => !seen.has(r));
-      for (const r of fresh) {
-        seen.add(r);
-        kinds.add(r.kind);
-        // Aynı gün: ödemenin iki ucu tek satırdır ve işlendiği günün tarihini taşır.
-        expect(r.day).toBeGreaterThanOrEqual(day0);
-        expect(r.day).toBeLessThanOrEqual(g.today);
-        expect(r.amount).toBeGreaterThan(0);
-        expect(r.payer).not.toBe(r.payee);
+    for (const seed of ['defter-uzlas', 'defter-uzlas-2']) {
+      const g = newGame(seed, USER);
+      const seen = new WeakSet<TransferPayment>();
+      let rows = 0;
+      const end = g.season + 2;
+      while (g.season < end) {
+        const before = g.clubs.map((c) => ({ sales: c.fin.ledger[L.sales]!, purchases: c.fin.ledger[L.purchases]!, from: c.fin.ledgerFrom }));
+        const day0 = g.today;
+        const result = advance(g, { maxDays: 1 });
+        resolveStop(g, result.stop);
+        const fresh = (g.transfers.book ?? []).filter((r) => !seen.has(r));
+        for (const r of fresh) {
+          seen.add(r);
+          kinds.add(r.kind);
+          // Aynı gün: ödemenin iki ucu tek satırdır ve işlendiği günün tarihini taşır.
+          expect(r.day).toBeGreaterThanOrEqual(day0);
+          expect(r.day).toBeLessThanOrEqual(g.today);
+          expect(r.amount).toBeGreaterThan(0);
+          expect(r.payer).not.toBe(r.payee);
+        }
+        rows += fresh.length;
+        g.clubs.forEach((c, i) => {
+          const b = before[i]!;
+          const rolled = c.fin.ledgerFrom !== b.from;
+          const delta = (k: number, was: number) => (rolled ? c.fin.prev[k]! - was + c.fin.ledger[k]! : c.fin.ledger[k]! - was);
+          expect(delta(L.sales, b.sales), `kulüp ${c.id} satış, gün ${g.today}`).toBe(sum(fresh, (r) => r.payee === c.id));
+          expect(delta(L.purchases, b.purchases), `kulüp ${c.id} alım, gün ${g.today}`).toBe(sum(fresh, (r) => r.payer === c.id && r.kind !== PAY.sellOn));
+        });
       }
-      rows += fresh.length;
-      g.clubs.forEach((c, i) => {
-        const b = before[i]!;
-        const rolled = c.fin.ledgerFrom !== b.from;
-        const delta = (k: number, was: number) => (rolled ? c.fin.prev[k]! - was + c.fin.ledger[k]! : c.fin.ledger[k]! - was);
-        expect(delta(L.sales, b.sales), `kulüp ${c.id} satış, gün ${g.today}`).toBe(sum(fresh, (r) => r.payee === c.id));
-        expect(delta(L.purchases, b.purchases), `kulüp ${c.id} alım, gün ${g.today}`).toBe(sum(fresh, (r) => r.payer === c.id && r.kind !== PAY.sellOn));
-      });
+      expect(rows).toBeGreaterThan(50);
+      // Defter yalnız bu sezonu tutar.
+      const from = g.transfers.book!.length > 0 ? g.transfers.book![0]!.day : g.today;
+      expect(from).toBeGreaterThanOrEqual(g.clubs[0]!.fin.ledgerFrom - 1);
     }
-    expect(rows).toBeGreaterThan(50);
     expect(kinds.has(PAY.down)).toBe(true);
     expect(kinds.has(PAY.installment)).toBe(true);
-    // Defter yalnız bu sezonu tutar.
-    const from = g.transfers.book!.length > 0 ? g.transfers.book![0]!.day : g.today;
-    expect(from).toBeGreaterThanOrEqual(g.clubs[0]!.fin.ledgerFrom - 1);
   }, 600_000);
 });
 

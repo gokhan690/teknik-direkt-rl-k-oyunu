@@ -172,6 +172,18 @@ export function europeReached(cup: Cup, club: number): number {
   return cup.groups.length > 0 && cup.groups[0]!.clubs.includes(club) ? 1 : 0;
 }
 
+/** Kulüp bu kupadan elendi mi: eşleşme kaybetti, lig aşamasından çıkamadı ya da kupa başka kulüple bitti. */
+export function europeOut(cup: Cup, club: number): boolean {
+  if (cup.winner === club) return false;
+  if (cup.winner >= 0) return true;
+  const all = [...(cup.pre ?? []), ...(cup.qual ? [cup.qual] : []), ...cup.rounds];
+  if (all.some((r) => r.ties.some((t) => (t.home === club || t.away === club) && t.winner >= 0 && t.winner !== club))) return true;
+  // Lig aşaması bitip eleme kurası çekildiyse kurada da doğrudan çıkanlarda da olmayan kulüp elenmiştir.
+  const drawn = cup.rounds[0]?.ties ?? [];
+  return drawn.length > 0 && cup.groups.some((g) => g.clubs.includes(club)) && !cup.byes.includes(club)
+    && !cup.rounds.some((r) => r.ties.some((t) => t.home === club || t.away === club));
+}
+
 /** Basamağın arayüz kodu: ön eleme, lig aşaması, tur kodu (`roundSize`) ya da şampiyonluk. */
 export function stageCode(cup: Cup, level: number): number {
   if (level <= 0) return STAGE_QUAL;

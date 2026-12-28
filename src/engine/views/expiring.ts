@@ -37,22 +37,30 @@ export interface ExpiringView {
    */
   squad: number;
   after: number;
+  /** `after` içinde: kirası sezon sonunda biten ve geri dönen kendi oyuncularımız; `gone`: kirası bitip kulübüne dönen konuklar. */
+  back: number;
+  gone: number;
 }
 
 /** Sözleşmesi bu sezonun son gününe kadar biten, kulübün kendi oyuncuları (kiralık gidenler dahil); güçlüden zayıfa. */
 export function expiringView(state: GameState): ExpiringView {
   const club = state.clubs[state.user.clubId]!;
   const seasonEnd = fromYmd(state.season + 1, 6, 30);
-  const strength = [...squadOf(state, club)].sort((a, b) => b.ca - a.ca || a.id - b.id);
-  const rank = new Map(strength.map((p, i) => [p.id, i + 1]));
+  const strength = squadOf(state, club).map((p) => ({ p, ovr: playerRow(state, p).ovr })).sort((a, b) => b.ovr - a.ovr || b.p.ca - a.p.ca || a.p.id - b.p.id);
+  const rank = new Map(strength.map((s, i) => [s.p.id, i + 1]));
   const rows: ExpiringRow[] = [];
   let after = 0;
+  let back = 0;
+  let gone = 0;
   for (const p of state.players) {
     const own = ownerOf(p) === club.id;
     const ends = p.contract !== null && p.contract.end <= seasonEnd;
     // Sezon sonunda kadroda olacak mı: kendi oyuncumuz (kiradaysa kirası bittiyse) ya da kirası süren kiralık.
     const here = p.loan !== null && p.loan.until > seasonEnd ? p.clubId === club.id : own;
-    if (here && !(own && ends)) after++;
+    if (here && !(own && ends)) {
+      after++;
+      if (p.clubId !== club.id) back++;
+    } else if (p.clubId === club.id && !own) gone++;
     if (!own || !p.contract || !ends) continue;
     const estimate = signingEstimate(state, p, club, renewalRole(state, p, club));
     rows.push({
@@ -71,5 +79,5 @@ export function expiringView(state: GameState): ExpiringView {
     });
   }
   rows.sort((a, b) => a.rank - b.rank || a.player.id - b.player.id);
-  return { rows, squad: strength.length, after };
+  return { rows, squad: strength.length, after, back, gone };
 }

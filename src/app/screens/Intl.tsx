@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { IntlFixtureView } from '../../engine';
 import { formatShortDate } from '../i18n/format';
+import { nationName } from '../i18n/nations';
 import { useQuery } from '../store';
 import { OvrBadge, PosTag } from '../ui/badges';
 import { ListCard, ListRow } from '../ui/ListRow';
@@ -23,7 +24,7 @@ export function Intl() {
 
   const side = (f: IntlFixtureView, home: boolean) => {
     const n = home ? f.home : f.away;
-    return <span className={`min-w-0 flex-1 truncate text-[14px] ${home ? 'text-right' : ''} ${n?.id === view.nation ? 'font-semibold' : ''}`}>{n ? n.name : t('intl.tbd')}</span>;
+    return <span className={`min-w-0 flex-1 truncate text-[14px] ${home ? 'text-right' : ''} ${n?.id === view.nation ? 'font-semibold' : ''}`}>{n ? nationName(t, n.name) : t('intl.tbd')}</span>;
   };
 
   return (
@@ -79,7 +80,7 @@ export function Intl() {
                   data-testid="intl-row"
                 >
                   <span className={`w-5 text-[13px] tabular-nums ${i < 4 ? 'text-good' : 'text-muted'}`}>{i + 1}</span>
-                  <span className="min-w-0 flex-1 truncate text-[14px]">{row.nation.name}</span>
+                  <span className="min-w-0 flex-1 truncate text-[14px]">{nationName(t, row.nation.name)}</span>
                   <span className="w-7 text-right text-[13px] tabular-nums text-muted">{row.p}</span>
                   <span className="w-9 text-right text-[13px] tabular-nums text-muted">{row.gf - row.ga > 0 ? `+${row.gf - row.ga}` : row.gf - row.ga}</span>
                   <span className="w-8 text-right text-[15px] font-bold tabular-nums">{row.pts}</span>
@@ -98,10 +99,10 @@ export function Intl() {
                   <li key={h.season} className="flex min-h-11 items-center gap-2 px-3" data-testid="intl-champion">
                     <span className="w-12 text-[13px] tabular-nums text-muted">{h.season + 1}</span>
                     <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">
-                      {h.winner.name}
+                      {nationName(t, h.winner.name)}
                       <span className="block truncate text-[11px] font-normal text-muted" data-testid="intl-champion-kind">{t(`intl.kind.${h.kind}`)}</span>
                     </span>
-                    <span className="truncate text-[12px] text-muted">{t('intl.runnerUp', { nation: h.runnerUp.name })}</span>
+                    <span className="truncate text-[12px] text-muted">{t('intl.runnerUp', { nation: nationName(t, h.runnerUp.name) })}</span>
                   </li>
                 ))}
               </ul>
@@ -146,7 +147,7 @@ export function Intl() {
               </button>
             ))}
           </div>
-          <SectionTitle>{t('intl.squadOf', { nation: view.nations.find((n) => n.id === view.nation)?.name ?? '' })}</SectionTitle>
+          <SectionTitle>{t('intl.squadOf', { nation: nationName(t, view.nations.find((n) => n.id === view.nation)?.name ?? '') })}</SectionTitle>
           <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
             {view.squad.map((p) => (
               <li key={p.id}>

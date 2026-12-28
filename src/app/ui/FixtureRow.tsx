@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { FixtureView } from '../../engine';
 import { formatShortDate } from '../i18n/format';
-import { cupShort } from '../i18n/cup';
+import { cupTag } from '../i18n/cup';
 import { ClubBadge } from './badges';
 
 /** Kullanıcının oynanmış maçtaki sonucu: 3 galibiyet, 1 beraberlik, 0 mağlubiyet (kupada penaltılar belirler). */
@@ -41,7 +41,7 @@ export function FixtureRow({ fixture, userClub, onClick }: { fixture: FixtureVie
   const body = (
     <>
       {side(fixture.home, false)}
-      <span className="flex w-13 shrink-0 flex-col items-center text-center">
+      <span className="flex w-14 shrink-0 flex-col items-center text-center">
         {fixture.played ? (
           <span className="text-[15px] font-bold tabular-nums">
             {fixture.hg} – {fixture.ag}
@@ -62,14 +62,14 @@ export function FixtureRow({ fixture, userClub, onClick }: { fixture: FixtureVie
           </span>
         )}
         {fixture.cup && (
-          <span className="max-w-full truncate text-[10px] text-muted" data-testid="fixture-cup">
+          <span className="max-w-full truncate text-[10px] tracking-tight text-muted" data-testid="fixture-cup">
             {fixture.cup.pens.length === 2
               ? t('cup.pens', { home: fixture.cup.pens[0], away: fixture.cup.pens[1] })
               : fixture.cup.tie && fixture.cup.tie.extra.length === 2
                 ? t('tie.short.extra')
                 : fixture.cup.tie && fixture.cup.leg === 2
                   ? t('tie.short.agg', { home: fixture.cup.tie.agg[0], away: fixture.cup.tie.agg[1] })
-                  : cupShort(t, fixture.cup.kind)}
+                  : cupTag(t, fixture.cup.kind)}
           </span>
         )}
       </span>

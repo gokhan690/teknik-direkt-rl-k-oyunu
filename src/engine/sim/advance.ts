@@ -179,13 +179,14 @@ function nightly(state: GameState): void {
     }
     if (p.injury !== null && p.injury.until <= today) {
       // Hastalıktan dönen oyuncu sakatlıktan dönmüş sayılmaz: tekrar sakatlanma riski artmaz, ama zayıf düşmüştür.
-      if (p.injury.kind === ILLNESS) {
+      const ill = p.injury.kind === ILLNESS;
+      if (ill) {
         p.ill = today;
         p.cond = Math.min(p.cond, S.illnessCond);
         p.sharp = Math.max(S.sharpFloor, p.sharp - S.illnessSharp);
       } else p.back = today;
       p.injury = null;
-      if (p.clubId === user) addInboxItem(state, 'inbox.recovered', { player: fullName(p) }, { t: 'player', id: p.id });
+      if (p.clubId === user) addInboxItem(state, ill ? 'inbox.recoveredIll' : 'inbox.recovered', { player: fullName(p) }, { t: 'player', id: p.id });
     }
     if (p.cond < 100) {
       const night = p.clubId === user && job !== undefined ? nightFactor(job) : TR.recovery[p.clubId === null ? 1 : state.clubs[p.clubId]!.regime.intensity]!;

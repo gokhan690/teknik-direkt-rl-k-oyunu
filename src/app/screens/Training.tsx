@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { formatDate } from '../i18n/format';
+import { formatDate, formatPercent } from '../i18n/format';
 import { useGame, useQuery } from '../store';
 import { OvrBadge, PosTag } from '../ui/badges';
 import { Sheet } from '../ui/Sheet';
@@ -12,7 +12,7 @@ const FOCUS = [0, 1, 2, 3] as const;
 const TEAM_FOCUS = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 /** Bir güne verilebilen işler (engine/player/weekPlan.ts DAY_JOB sırası; maç günü takvimden gelir). */
 const JOBS = [0, 1, 2, 3, 4, 5, 6, 7, 8] as const;
-const LOAD_TONE = ['text-muted', 'text-warn', 'text-danger'] as const;
+const LOAD_TONE = ['text-muted', 'text-warn', 'text-danger', 'text-danger'] as const;
 const selectClass = 'h-11 w-full rounded-xl border border-line bg-surface-2 px-3 text-[15px] text-ink focus:border-accent focus:outline-none';
 
 /**
@@ -34,7 +34,7 @@ export function Training() {
     return (
       <div className="flex items-center justify-between gap-2 py-1 text-[14px]">
         <span className="text-muted">{t(`training.effect.${key}`)}</span>
-        <span className={`tabular-nums ${tone}`}>%{value}</span>
+        <span className={`tabular-nums ${tone}`}>{formatPercent(value)}</span>
       </div>
     );
   };
@@ -187,7 +187,7 @@ export function Training() {
                     </span>
                   )}
                   <span className={LOAD_TONE[p.load]} data-testid="training-load">
-                    {t('training.load.label')}: {t(`training.load.${p.load}`)}
+                    {p.load === 3 ? t('training.load.3') : `${t('training.load.label')}: ${t(`training.load.${p.load}`)}`}
                   </span>
                 </span>
                 <OvrBadge value={p.ovr} />

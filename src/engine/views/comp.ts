@@ -16,7 +16,7 @@ import { managerOf } from '../career/managers';
 import { expectedIncome, wageBill } from '../finance/finance';
 import { EngineError } from '../model/errors';
 import { clubMatches, isFriendly } from '../model/friendly';
-import type { ClubSeasonLine, Fixture, GameState, Player, PlayerStats, SeasonAward } from '../model/state';
+import type { ClubSeasonLine, Fixture, GameState, Player, PlayerStats, SeasonArchive, SeasonAward } from '../model/state';
 import { leagueClubs, leagueStats } from '../player/stats';
 import { FORMATIONS } from '../tactics/formations';
 import { squadOf } from '../world/lookup';
@@ -445,6 +445,10 @@ export interface SeasonSummaryView {
   userTitles: { league: boolean; cups: { kind: number; nationName: string }[] };
   comps: {
     comp: CompRef;
+    /** Başlık: kullanıcının ülkesi dışındaki ligde ülke adıyla (aynı adlı ligler ayrılsın). */
+    label: string;
+    /** Arka plan ülkesinin kısa ligi: kulüp ve maç sayısı az, puanları da az olur. */
+    short: boolean;
     champion: ClubRef;
     /** Şampiyon play-off ile belli oldu: tablonun ilk sırası şampiyon demek değildir. */
     playoff: boolean;
@@ -461,23 +465,47 @@ function awardClubs(state: GameState, a: SeasonAward): string {
   return ids.map((id) => state.clubs[id]?.name ?? '').filter((n) => n !== '').join(' / ');
 }
 
+function leagueLabel(state: GameState, id: number, home: number): string {
+  const comp = state.comps[id];
+  if (!comp) return '';
+  const nation = state.nations[comp.nation]!;
+  return comp.nation === home || comp.name.includes(nation.name) ? comp.name : `${nation.name} · ${comp.name}`;
+}
+
+/**
+ * Kullanıcının o sezon kazandıkları. Kulübün göreve gelinmeden önce aldığı kupa sayılmaz: kariyer satırı hocanın kaç kupası olduğunu
+ * söyler, sayı kulübünkinden azsa takvimde sonra gelenler onundur (süper kupa sezon başında oynanır). Satırı yazılmamış kulüp (son
+ * maçtan sonra geçilen) o sezon yönetilmemiştir; hiç satırı kalmamış eski sezonda kulübün kazandıkları gösterilir.
+ */
+function userTitlesOf(state: GameState, archive: SeasonArchive): SeasonSummaryView['userTitles'] {
+  const cups = archive.cups
+    .filter((c) => c.winner === archive.userClub && c.kind !== CUP.playoff)
+    .sort((a, b) => Number(b.kind === CUP.super) - Number(a.kind === CUP.super));
+  const league = archive.userClub !== null && archive.comps.some((c) => c.comp === archive.userComp && championOf(c) === archive.userClub);
+  const lines = state.user.history.filter((h) => h.season === archive.season);
+  const total = cups.length + (league ? 1 : 0);
+  const mine = lines.length === 0 ? total : Math.min(total, lines.find((h) => h.club === archive.userClub)?.titles ?? 0);
+  return {
+    league: league && mine > 0,
+    cups: cups.slice(total - mine).map((c) => ({ kind: c.kind, nationName: state.nations[c.nation]?.name ?? '' })),
+  };
+}
+
 export function seasonSummaryView(state: GameState, season?: number): SeasonSummaryView | null {
   const archive = season === undefined ? state.archive[state.archive.length - 1] : state.archive.find((a) => a.season === season);
   if (!archive) return null;
+  const home = state.comps[archive.userComp]!.nation;
   return {
     season: archive.season,
     seasons: state.archive.map((a) => a.season),
     userClub: clubRefById(state, archive.userClub),
     userPos: archive.userPos,
     userComp: compRef(state, archive.userComp),
-    userTitles: {
-      league: archive.userClub !== null && archive.comps.some((c) => c.comp === archive.userComp && championOf(c) === archive.userClub),
-      cups: archive.cups
-        .filter((c) => c.winner === archive.userClub && c.kind !== CUP.playoff)
-        .map((c) => ({ kind: c.kind, nationName: state.nations[c.nation]?.name ?? '' })),
-    },
+    userTitles: userTitlesOf(state, archive),
     comps: archive.comps.map((c) => ({
       comp: compRef(state, c.comp),
+      label: leagueLabel(state, c.comp, home),
+      short: state.world.background.includes(state.comps[c.comp]!.nation),
       champion: clubRef(state.clubs[championOf(c)]!),
       playoff: c.champ !== undefined,
       top: c.order.slice(0, 3).map((id, i) => ({ club: clubRef(state.clubs[id]!), pts: c.pts[i]! })),
@@ -485,7 +513,7 @@ export function seasonSummaryView(state: GameState, season?: number): SeasonSumm
       relegated: c.relegated.map((id) => clubRef(state.clubs[id]!)),
     })),
     awards: archive.awards.map((a) => ({
-      ...a, clubName: awardClubs(state, a), compName: state.comps[a.comp]?.short ?? '',
+      ...a, clubName: awardClubs(state, a), compName: leagueLabel(state, a.comp, home),
     })),
   };
 }

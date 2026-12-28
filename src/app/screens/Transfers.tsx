@@ -3,7 +3,7 @@ import { Scouting } from './Scouting';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { DealTerms, OfferView, SearchArgs } from '../../engine';
-import { formatMoney, formatShortDate } from '../i18n/format';
+import { formatMoney, formatNumber, formatShortDate } from '../i18n/format';
 import { useGame, useQuery } from '../store';
 import { useKept } from '../store/kept';
 import { Chip, ClubBadge, OvrBadge } from '../ui/badges';
@@ -159,7 +159,7 @@ function Search() {
         <>
           <div className="flex items-center gap-2 px-3 py-1">
             <p className="min-w-0 flex-1 text-[12px] leading-snug text-muted" data-testid="search-count">
-              {t('transfers.foundShort', { count: result.total, shown: result.rows.length })}
+              {t('transfers.foundShort', { count: result.total, total: formatNumber(result.total), shown: result.rows.length })}
               {!result.windowOpen && ` · ${t('transfers.windowClosedShort')}`}
             </p>
             {chip}
@@ -307,7 +307,7 @@ function IncomingCard({ offer, onCounter, onResult }: { offer: OfferView; onCoun
       <OvrBadge value={offer.ovr} hi={offer.ovrHi} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[15px] font-medium">{offer.playerName}</span>
-        <span className="block truncate text-[12px] text-muted">
+        <span className="block text-[12px] leading-snug text-muted">
           {offer.club?.name} · {offer.kind === 'loan' ? t('offerKind.loan') : formatMoney(t, offer.total)} · {formatShortDate(t, offer.date)}
         </span>
       </span>
@@ -342,13 +342,13 @@ function OfferCard({ offer, onContract, onTerms, onMedical }: OfferCardProps) {
             <span className="shrink-0">· {formatShortDate(t, offer.date)}</span>
           </span>
         </span>
-        <Chip tone={STATUS_TONE[offer.status]}>{t(`offerStatus.out.${offer.status}`)}</Chip>
+        <Chip tone={STATUS_TONE[offer.status]}>{t(`offerStatus.${offer.club || offer.status !== 'agreed' ? 'out' : 'in'}.${offer.status}`)}</Chip>
       </button>
       {open && offer.kind !== 'loan' && <OfferSteps offer={offer} />}
       {open && <NextLine offer={offer} incoming={false} />}
       <p className="mt-1 text-[14px]">
-        <span className="text-muted">{t(`offerKind.${offer.kind}`)} · </span>
-        {negotiable ? <DealLine terms={offer.terms} kind={offer.kind} /> : t('transfers.noFee')}
+        {offer.club && <span className="text-muted">{t(`offerKind.${offer.kind}`)} · </span>}
+        {negotiable && offer.club ? <DealLine terms={offer.terms} kind={offer.kind} /> : t('transfers.noFee')}
       </p>
       {offer.status === 'countered' && offer.counter && (
         <p className="mt-0.5 text-[14px] text-warn" data-testid="offer-counter">
@@ -503,7 +503,7 @@ function Offers() {
                   <OvrBadge value={m.ovr} hi={m.ovrHi} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] font-medium">{m.name}</span>
-                    <span className="block truncate text-[12px] text-muted">
+                    <span className="block text-[12px] leading-snug text-muted">
                       {m.from ? m.from.name : t('transfers.planned.free')} → {m.to.name}
                       {m.side !== 0 && <span className="text-accent"> · {t(`transfers.planned.side.${m.side}`)}</span>}
                     </span>
@@ -564,7 +564,8 @@ function Offers() {
         )}
       </section>
       <section>
-        <SectionTitle>{t('transfers.loans', { count: view.loansIn, max: view.maxLoansIn })}</SectionTitle>
+        <SectionTitle>{t('transfers.loans')}</SectionTitle>
+        <p className="mb-1.5 text-[12px] text-muted" data-testid="loans-in">{t('transfers.loansIn', { count: view.loansIn, max: view.maxLoansIn })}</p>
         {view.loanedOut.length === 0 ? (
           <p className="text-sm text-muted">{t('transfers.noLoanedOut')}</p>
         ) : (

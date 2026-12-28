@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import type { InboxItemView } from '../../engine';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useGame, useQuery } from '../store';
+import { ChevronIcon } from '../ui/icons';
 import { InboxList } from '../ui/InboxList';
 import { NewsList } from '../ui/NewsList';
 import { Loading, SectionTitle, SubHeader } from '../ui/SubHeader';
@@ -9,16 +10,33 @@ import { Tabs } from '../ui/Tabs';
 
 type Tab = 'inbox' | 'news';
 
-/** "Karar bekleyen" (yanıtımızı bekleyen teklifler) üstte, geri kalan iletiler "Bilgi" altında. */
-function InboxSections({ items }: { items: readonly InboxItemView[] }) {
+/**
+ * "Karar bekleyen" (yanıtımızı bekleyen teklifler) üstte, geri kalan iletiler "Bilgi" altında. İletisi olmayan açık işler (ör. serbest
+ * oyuncuyla sözleşme görüşmesi) tek satırla Teklifler sekmesine götürür: sayı her zaman rozetle aynıdır.
+ */
+function InboxSections({ items, decisions }: { items: readonly InboxItemView[]; decisions: number }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const waiting = items.filter((item) => item.decision);
+  const elsewhere = Math.max(0, decisions - waiting.length);
+  const total = waiting.length + elsewhere;
   const info = items.filter((item) => !item.decision);
   return (
     <div className="flex flex-col gap-5">
       <section data-testid="inbox-decisions">
-        <SectionTitle>{waiting.length > 0 ? `${t('decision.waiting')} (${waiting.length})` : t('decision.waiting')}</SectionTitle>
-        {waiting.length === 0 && <p className="text-sm text-muted">{t('decision.none')}</p>}
+        <SectionTitle>{total > 0 ? `${t('decision.waiting')} (${total})` : t('decision.waiting')}</SectionTitle>
+        {total === 0 && <p className="text-sm text-muted">{t('decision.none')}</p>}
+        {elsewhere > 0 && (
+          <button
+            type="button"
+            className="mb-2 flex min-h-12 w-full items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2 text-left text-[14px] text-warn active:bg-surface-2"
+            onClick={() => navigate('/game/transfers?tab=offers')}
+            data-testid="inbox-offers"
+          >
+            <span>{t(waiting.length > 0 ? 'decision.moreOffers' : 'home.decisions', { count: elsewhere })}</span>
+            <ChevronIcon className="size-4 shrink-0 text-muted" />
+          </button>
+        )}
         {/* Liste boşalınca da takılı kalır: açık karar sayfası onun içindedir, son kararın sonucu görünmeden kapanmasın. */}
         <InboxList items={waiting} />
       </section>
@@ -72,7 +90,7 @@ export function Inbox() {
       />
       <div className="p-3">
         {tab === 'inbox' &&
-          (!inbox ? <Loading /> : inbox.length === 0 ? <p className="pt-8 text-center text-muted">{t('home.empty')}</p> : <InboxSections items={inbox} />)}
+          (!inbox ? <Loading /> : inbox.length === 0 && decisions === 0 ? <p className="pt-8 text-center text-muted">{t('home.empty')}</p> : <InboxSections items={inbox} decisions={decisions} />)}
         {tab === 'news' &&
           (!news ? (
             <Loading />

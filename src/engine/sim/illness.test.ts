@@ -62,6 +62,9 @@ describe('hastalık (normal akış)', () => {
     expect(p.ill).toBeGreaterThanOrEqual(until - 1);
     expect(p.ill).toBeLessThanOrEqual(g.today);
     expect(p.back).toBe(back);
+    // İleti hastalıktan döndüğünü söyler; "sakatlığını atlattı" demez.
+    const home = g.inbox.filter((i) => i.key.startsWith('inbox.recovered') && i.ref?.t === 'player' && i.ref.id === p.id && i.day >= until - 1);
+    expect(home.map((i) => i.key)).toEqual(['inbox.recoveredIll']);
     expect(p.sharp).toBeLessThanOrEqual(Math.max(S.sharpFloor, sharpBefore - S.illnessSharp) + 1);
     // Kondisyon tavanlanır; üstüne yalnızca dönüş gecesinin toparlanması eklenir (gecelik en çok ~8 puan).
     expect(p.cond).toBeLessThanOrEqual(S.illnessCond + 8);

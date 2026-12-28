@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { MarketRow, OwnStaffRow, StaffRow } from '../../engine';
-import { formatMoney } from '../i18n/format';
+import { formatMoney, formatPercent } from '../i18n/format';
 import { useGame, useQuery } from '../store';
 import { AttrBadge, Chip } from '../ui/badges';
 import { Button } from '../ui/Button';
@@ -80,7 +80,7 @@ export function Staff() {
     const tone = value === 100 ? '' : value > 100 === goodHigh ? 'text-tier-3' : 'text-danger';
     return (
       <div className="flex flex-col items-center rounded-xl border border-line bg-surface px-1 py-2">
-        <span className={`text-lg font-semibold tabular-nums ${tone}`} data-testid={`staff-effect-${key}`}>%{value}</span>
+        <span className={`text-lg font-semibold tabular-nums ${tone}`} data-testid={`staff-effect-${key}`}>{formatPercent(value)}</span>
         <span className="text-center text-[11px] leading-tight text-muted">{t(`staff.effect.${key}`)}</span>
       </div>
     );
@@ -88,7 +88,7 @@ export function Staff() {
   const chip = (s: OwnStaffRow) =>
     s.bid ? <Chip tone="accent">{t('staff.chip.bid')}</Chip> : s.leaving ? <Chip tone="danger">{t('staff.chip.leaving')}</Chip> : s.ending ? <Chip tone="warn">{t('staff.chip.ending')}</Chip> : null;
   const effectsOf = (role: number): string =>
-    view.detail[role]!.flatMap((value, k) => (value === null ? [] : [`${t(`staff.effectOf.${role}.${k}`)} %${value}`])).join(' · ');
+    view.detail[role]!.flatMap((value, k) => (value === null ? [] : [`${t(`staff.effectOf.${role}.${k}`)} ${formatPercent(value)}`])).join(' · ');
   const candidate = (s: MarketRow) => (
     <li key={s.id}>
       <button type="button" onClick={() => setPickId(s.id)} className="flex min-h-14 w-full items-center gap-2 px-3 text-left active:bg-surface-2" data-testid="staff-candidate">
@@ -140,7 +140,7 @@ export function Staff() {
                     >
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[15px]">{s.name}</span>
-                        <span className="block truncate text-[12px] text-muted">{t('staff.until', { year: s.until })} · {t('staff.perWeek', { wage: formatMoney(t, s.wage) })}</span>
+                        <span className="block text-[12px] leading-snug text-muted">{t('staff.until', { year: s.until })} · {t('staff.perWeek', { wage: formatMoney(t, s.wage) })}</span>
                       </span>
                       {chip(s)}
                       <AttrBadge value={s.skill} />

@@ -2,7 +2,8 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import { cupName, cupShort } from '../i18n/cup';
-import { formatDate, formatDisclosed, formatMoney, formatNumber, formatRating } from '../i18n/format';
+import { formatDate, formatDisclosed, formatMoney, formatNumber, formatPercent, formatRating } from '../i18n/format';
+import { nationName } from '../i18n/nations';
 import { useGame, useQuery } from '../store';
 import { keep } from '../store/kept';
 import { showNotice } from '../store/ui';
@@ -345,7 +346,7 @@ function PlayerScreen() {
             </p>
           )}
           <p className="mt-1 text-[13px] leading-snug text-muted">
-            {t('player.bio', { age: player.age, nation: player.nationName, height: player.height, weight: player.weight, foot: t(`foot.${player.foot}`) })}
+            {t('player.bio', { age: player.age, nation: nationName(t, player.nationName), height: player.height, weight: player.weight, foot: t(`foot.${player.foot}`) })}
             {player.caps > 0 && <span data-testid="player-caps"> · {t('player.caps', { caps: player.caps, goals: player.intGoals })}</span>}
           </p>
           {player.fullName && (
@@ -421,7 +422,7 @@ function PlayerScreen() {
                 <div className="min-w-0 flex-1">
                   <p className="flex justify-between gap-2 text-[13px]">
                     <span className="min-w-0 leading-tight">{t('player.known')}</span>
-                    <span className="tabular-nums">%{player.known}</span>
+                    <span className="tabular-nums">{formatPercent(player.known)}</span>
                   </p>
                   <div className="mt-1 h-1.5 rounded-full bg-line" aria-hidden>
                     <div className="h-full rounded-full bg-accent" style={{ width: `${player.known}%` }} />
@@ -652,7 +653,7 @@ function PlayerScreen() {
                 {player.lines.map((line, i) => (
                   <div key={i} className="flex min-h-11 items-center gap-2 border-t border-line px-3 text-[13px]">
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate">{line.scope === 0 ? line.name : cupName(t, { kind: line.scope - 1, nationName: line.nationName })}</span>
+                      <span className="block leading-tight">{line.scope === 0 ? line.name : cupName(t, { kind: line.scope - 1, nationName: line.nationName })}</span>
                       <span className="block truncate text-[11px] text-muted">{line.club || '–'}</span>
                     </span>
                     <span className="w-8 shrink-0 text-center tabular-nums">{line.stats.apps + line.stats.subs}</span>
@@ -825,7 +826,7 @@ function PlayerScreen() {
           )}
 
           {player.data?.bio && <BioBlock bio={player.data.bio} />}
-          {player.data?.deal && <DealDetails deal={player.data.deal} past={!player.contract || player.data.dealWage?.inForce === false} />}
+          {player.data?.deal && <DealDetails deal={player.data.deal} past={!player.contract || player.data.terms?.end === 'career' || player.data.dealWage?.inForce === false} />}
 
           {warnings.length > 0 && <Warnings list={warnings} />}
 

@@ -28,7 +28,7 @@ export function goalSide(kind: string, side: number): number {
   return kind === 'goal' ? side : kind === 'ownGoal' ? 1 - side : -1;
 }
 
-/** Skor tabelasına sığan ad: "Mason Greenwood" → "Greenwood", "Kevin De Bruyne" → "De Bruyne", "Neymar Jr" aynen. */
+/** Skor tabelasına sığan ad: "Mayson Grinvud" → "Grinvud", "Kevin De Broyne" → "De Broyne", "Neymer Jr" aynen. */
 export function surname(full: string): string {
   const [, ...rest] = full.trim().split(/\s+/);
   const last = rest.join(' ');
@@ -62,7 +62,7 @@ export function scorers(catalog: Pick<CatalogView, 'events' | 'shots'>, events: 
   return out;
 }
 
-/** Golcü satırı: "Greenwood 34', 71' (P)". */
+/** Golcü satırı: "Grinvud 34', 71' (P)". */
 export function scorerText(t: TFunction, scorer: Scorer): string {
   const minutes = scorer.goals.map((g) => `${g.minute}${g.pen ? ` ${t('match.penMark')}` : ''}`).join(', ');
   return `${scorer.name} ${minutes}${scorer.own ? ` ${t('match.ownMark')}` : ''}`;
@@ -93,6 +93,9 @@ export function describeEvent(
             ? `ev.var.${catalog.videoCalls[event.x] ?? 'goalOff'}`
             : kind === 'tactic' && event.x > 0
               ? 'ev.planChange'
+            // Sakatlıktan boşalan yere girenin "çıkanı" yoktur (q = −1).
+            : kind === 'sub' && !names.has(event.q)
+              ? 'ev.subGap'
               : `ev.${kind}`;
   // Olayın koridoru hücum edenin bakışıyla (mutlak bölge ev sahibinin solundan sayılır).
   const lane = event.s === 1 ? 2 - (event.z % 3) : event.z % 3;

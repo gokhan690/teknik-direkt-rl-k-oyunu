@@ -172,6 +172,11 @@ export function scoutWeek(state: GameState): void {
   const sc = state.scouting;
   const open: ScoutMission[] = [];
   for (const mission of sc.missions) {
+    // İzlenen oyuncu bu arada bizim oldu (ya da futbolu bıraktı): görev rapor yazmadan biter, gözlemci boşa çıkar.
+    if (mission.kind === SCOUT.player) {
+      const p = findPlayer(state, mission.target);
+      if (!p || p.clubId === user) continue;
+    }
     progress(state, mission);
     if (state.today >= mission.until) finish(state, mission);
     else open.push(mission);

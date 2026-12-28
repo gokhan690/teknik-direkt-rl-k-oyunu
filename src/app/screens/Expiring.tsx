@@ -172,6 +172,8 @@ export function Expiring() {
             <>
               <div className={`rounded-xl border px-3 py-2 ${view.after < view.squad ? 'border-warn/50 bg-warn/10' : 'border-line bg-surface'}`} data-testid="expiring-summary">
                 {view.after < view.squad && <p className="mb-0.5 text-[15px] font-semibold">{t('expiring.summary', { squad: view.squad, after: view.after })}</p>}
+                {view.after < view.squad && view.back > 0 && <p className="text-[12px] leading-snug text-muted" data-testid="expiring-back">{t('expiring.back', { count: view.back })}</p>}
+                {view.after < view.squad && view.gone > 0 && <p className="text-[12px] leading-snug text-muted" data-testid="expiring-gone">{t('expiring.gone', { count: view.gone })}</p>}
                 <p className="text-[12px] leading-snug text-muted">{t('expiring.hint')}</p>
               </div>
               <ul className="flex flex-col gap-2">

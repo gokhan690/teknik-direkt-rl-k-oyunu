@@ -744,4 +744,40 @@ describe('basın masası: gerçek kariyer akışı', () => {
     expect(copy.media).toEqual(a.state.media);
     expect(hashGame(copy)).toBe(hashGame(a.state));
   });
+
+  it('kullanıcının kendi onayladığı satış yeniden "ilgi" haberi olmaz; gerçek takvimdeki geçiş olur', () => {
+    for (const [origin, stories] of [[0, 0], [1, 1]] as const) {
+      const state = clone(base);
+      const own = squadOf(state, state.clubs[0]!)[0]!;
+      state.media.stories = [];
+      state.transfers.moves = [{
+        id: 1, player: own.id, from: 0, to: 1, kind: 'transfer', agreed: state.today - 60, join: state.today + 1, eligible: state.today + 1,
+        deal: cashDeal(1), terms: null, reserved: 0, feeAtJoin: false, until: 0, origin, est: false,
+      }];
+      syncStories(state);
+      expect(state.media.stories.filter((s) => s.player === own.id), `köken ${origin}`).toHaveLength(stories);
+    }
+  });
+
+  it('geçişi kesinleşmiş oyuncu kısa listede dursa da hakkında söylenti çıkmaz', () => {
+    const rumours = (planned: boolean): number => {
+      let count = 0;
+      for (let week = 0; week < 40; week++) {
+        const state = clone(base);
+        const target = state.players.find((p) => ownerOf(p) === 2 && p.loan === null)!;
+        state.media.stories = [];
+        state.transfers.shortlist = [target.id];
+        state.transfers.moves = planned ? [{
+          id: 1, player: target.id, from: 2, to: 3, kind: 'transfer', agreed: state.today - 5, join: state.today + 400, eligible: state.today + 400,
+          deal: cashDeal(1), terms: null, reserved: 0, feeAtJoin: false, until: 0, origin: 0, est: false,
+        }] : [];
+        state.today += 7 * week + ((7 - weekdayOf(state.today)) % 7);
+        syncStories(state);
+        count += state.media.stories.filter((s) => s.player === target.id).length;
+      }
+      return count;
+    };
+    expect(rumours(false)).toBeGreaterThan(0);
+    expect(rumours(true)).toBe(0);
+  });
 });

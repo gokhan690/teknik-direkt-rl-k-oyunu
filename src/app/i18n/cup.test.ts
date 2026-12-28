@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { TFunction } from 'i18next';
-import { cupName, cupRuleDiff, cupShort, matchMeta } from './cup';
+import { cupName, cupRuleDiff, cupShort, cupTag, matchMeta } from './cup';
 import tr from './tr.json';
 import { setRealCupNames } from './realNames';
 
@@ -19,6 +19,16 @@ describe('kupa adı ve kısa etiketi: gerçek isim modu', () => {
     expect(cupShort(t, 2)).toBe('Zq Kıta');
     expect(cupShort(t, 1)).toBe('cup.short.1');
     expect(cupShort(t, 3)).toBe('cup.short.3');
+  });
+
+  it('fikstür etiketi üç kıta kupasını ayırır: ortak baş ve son sözcük değil, ayırt eden sözcük yazılır', () => {
+    setRealCupNames({ '2|': 'ZQKA Yıldız Ligi', '3|': 'ZQKA Kıta Ligi', '4|': 'ZQKA Kıta Dostluk Ligi', '0|Ulke': 'Zq Ulusal Kupası Uzun' });
+    expect([2, 3, 4].map((kind) => cupTag(t, kind))).toEqual(['Yıldız', 'Kıta', 'Dostluk']);
+    // Ulusal kupada genel sözcük, kurgusal adlarda kısa ad olduğu gibi kalır.
+    expect(cupTag(t, 0)).toBe('cup.short.0');
+    setRealCupNames({ '2|': 'Zq Kıta' });
+    expect(cupTag(t, 2)).toBe('Zq Kıta');
+    expect(cupTag(t, 3)).toBe('cup.short.3');
   });
 });
 

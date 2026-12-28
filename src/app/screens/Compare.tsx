@@ -82,7 +82,7 @@ function Result({ view }: { view: CompareView & { b: ComparePlayerView } }) {
       <div className="grid grid-cols-[1fr_1fr] gap-2" data-testid="compare-head">
         {[a, b].map((p, i) => (
           <div key={p.id} className={`min-w-0 rounded-xl border bg-surface px-2 py-1.5 ${view.fitter === i ? 'border-good' : 'border-line'}`}>
-            <p className="truncate text-[14px] font-semibold">{joinName(p.first, p.last)}</p>
+            <p className="line-clamp-2 text-[14px] leading-tight font-semibold">{joinName(p.first, p.last)}</p>
             <p className="truncate text-[11px] text-muted">
               {t(`pos.${p.bestPos}`)} · {p.own ? t('compare.own') : (p.club ?? '–')}
               {p.arch ? ` · ${t(`archetype.${p.arch}`)}` : ''}
@@ -193,7 +193,7 @@ export function Compare() {
           >
             {view.slots.map((s) => (
               <option key={s.slot} value={s.slot}>
-                {t('compare.slotOption', { pos: t(`pos.${s.pos}`), role: t(`role.${s.role}`) })}
+                {t(s.player === '' ? 'compare.slotEmpty' : 'compare.slotOption', { pos: t(`pos.${s.pos}`), role: t(`role.${s.role}`), player: s.player })}
               </option>
             ))}
           </select>
@@ -225,7 +225,7 @@ export function Compare() {
                       <span className="min-w-0 flex-1 truncate text-[15px]">
                         {joinName(c.first, c.last)}
                       </span>
-                      <span className="shrink-0 text-[11px] text-muted">{c.own ? t('compare.own') : (c.club ?? '')}</span>
+                      <span className="shrink-0 text-[11px] text-muted">{c.own ? t('compare.own') : (c.club ?? t('player.freeAgent'))}</span>
                       <OvrBadge value={c.ovr} hi={c.ovrHi} />
                     </button>
                   </li>

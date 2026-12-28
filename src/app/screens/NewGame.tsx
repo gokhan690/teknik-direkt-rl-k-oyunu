@@ -6,6 +6,7 @@ import type { CensusView, ClubChoice, WorldPreview } from '../../engine';
 import type { LocalLayerError, LocalLayerInfo, StartVariant } from '../../worker/protocol';
 import { cupName } from '../i18n/cup';
 import { formatMoney, formatNumber } from '../i18n/format';
+import { nationName } from '../i18n/nations';
 import { usePrefs } from '../store/prefs';
 import { useGame } from '../store';
 import { ClubBadge, Stars } from '../ui/badges';
@@ -269,7 +270,7 @@ export function NewGame() {
                   data-testid="nation-choice"
                   className={`min-h-11 rounded-xl border px-2 py-1 text-[14px] leading-tight ${n.id === nation ? 'border-accent bg-accent/10 font-semibold text-accent' : 'border-line bg-surface'}`}
                 >
-                  {n.name}
+                  {nationName(t, n.name)}
                 </button>
               ))}
             </div>
@@ -318,12 +319,12 @@ export function NewGame() {
                       {group.map((n) => (
                         <div key={n.id} data-testid="world-nation">
                           <p className="mb-1 text-[14px]">
-                            {n.name}
+                            {nationName(t, n.name)}
                             {n.id === own && <span className="text-muted"> · {t('newGame.worldOwn')}</span>}
                           </p>
                           {n.id !== own && (
                             <Segment
-                              label={n.name}
+                              label={nationName(t, n.name)}
                               value={modeOf(n.id)}
                               onChange={(mode) => setModes((m) => ({ ...m, [n.id]: mode }))}
                               options={(k === 1 ? OUTSIDE_MODES : MODES).map((value) => ({ value, label: t(`newGame.mode.${value}`) }))}

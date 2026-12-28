@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { CompRef, CupRef, CupRoundView, CupTieView, CupView, RegListView, StatLine, TableRowView, TableView } from '../../engine';
 import { cupName, cupRuleDiff, cupStage } from '../i18n/cup';
 import { currentLocale, formatMoney, formatRating, formatShortDate } from '../i18n/format';
+import { nationName } from '../i18n/nations';
 import { Intl } from './Intl';
 import { useGame, useQuery, useStale } from '../store';
 import { ClubBadge } from '../ui/badges';
@@ -43,14 +44,14 @@ function CompPicker({ comps, value, onChange, cup }: { comps: CompRef[]; value: 
     }
     return group;
   };
-  for (const c of comps) groupOf(`n${c.nation}`, c.nationName).comps.push(c);
+  for (const c of comps) groupOf(`n${c.nation}`, nationName(t, c.nationName)).comps.push(c);
   for (const c of cups) {
-    if (c.nation >= 0) groupOf(`n${c.nation}`, c.nationName).cups.push(c);
+    if (c.nation >= 0) groupOf(`n${c.nation}`, nationName(t, c.nationName)).cups.push(c);
   }
   for (const c of cups) {
     if (c.nation < 0) groupOf('cont', t('cup.continental')).cups.push(c);
   }
-  const label = cup ? cupName(t, cup) : current ? (groups.length > 1 ? `${current.nationName} · ${current.name}` : current.name) : t('competition.pick');
+  const label = cup ? cupName(t, cup) : current ? (groups.length > 1 ? `${nationName(t, current.nationName)} · ${current.name}` : current.name) : t('competition.pick');
   const option = (key: string, text: string, active: boolean, mine: boolean, testId: string, pick: () => void) => (
     <button
       key={key}
@@ -271,7 +272,7 @@ function CoverageBlock({ coverage }: { coverage: NonNullable<CupView['rules']['c
           <p className="font-semibold">{t('cup.rules.coverage.shortTitle')}</p>
           <ul data-testid="cup-coverage-short">
             {coverage.short.map((s) => (
-              <li key={s.nation}>{t('cup.rules.coverage.short', { nation: s.name, rank: s.rank, want: s.want, got: s.got })}</li>
+              <li key={s.nation}>{t('cup.rules.coverage.short', { nation: nationName(t, s.name), rank: s.rank, want: s.want, got: s.got })}</li>
             ))}
           </ul>
         </>
@@ -400,7 +401,7 @@ function CupScreen({ id, onComp }: { id: number; onComp: (id: number) => void })
             {view.ranking.map((row, i) => (
               <li key={row.nation} className="flex min-h-11 items-center gap-2 px-3" data-testid="nation-rank-row">
                 <span className="w-6 shrink-0 text-center text-[13px] text-muted tabular-nums">{i + 1}</span>
-                <span className="min-w-0 flex-1 truncate text-[15px]">{row.name}</span>
+                <span className="min-w-0 flex-1 truncate text-[15px]">{nationName(t, row.name)}</span>
                 <span className="w-14 shrink-0 text-right text-[13px] tabular-nums">{(row.last / 100).toLocaleString(currentLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                 <span className="w-14 shrink-0 text-right text-[15px] font-bold tabular-nums">{(row.total / 100).toLocaleString(currentLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
               </li>

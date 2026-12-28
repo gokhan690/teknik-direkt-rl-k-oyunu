@@ -45,7 +45,7 @@ export interface TrainingRow {
   ovr: number;
   pot: number;
   focus: number;
-  /** Antrenman yükü: 0 düşük, 1 orta, 2 yüksek (yorgun oyuncu ağır antrenmanda sakatlığa yakındır). */
+  /** Antrenman yükü: 0 düşük, 1 orta, 2 yüksek (yorgun oyuncu ağır antrenmanda sakatlığa yakındır), 3 sakat (takımla çalışmıyor). */
   load: number;
   /** Öğrendiği mevki (-1 = yok) ve o mevkideki yatkınlığı 0..20. */
   retrain: number;
@@ -74,7 +74,7 @@ export function trainingView(state: GameState): TrainingView {
   const players = squadOf(state, club).map((p) => {
     const row = playerRow(state, p);
     const strain = (100 - p.cond) * injury;
-    const load = p.injury !== null || strain >= TR.loadLevels[1]! ? 2 : strain >= TR.loadLevels[0]! ? 1 : 0;
+    const load = p.injury !== null ? 3 : strain >= TR.loadLevels[1]! ? 2 : strain >= TR.loadLevels[0]! ? 1 : 0;
     return {
       id: p.id, first: p.first, last: p.last, age: row.age, pos: row.positions[0]!, ovr: row.ovr, pot: row.pot, focus: p.focus,
       load, retrain: p.retrain, retrainFam: p.retrain >= 0 ? p.pos[p.retrain]! : 0, canLearn: retrainable(p),
@@ -229,6 +229,13 @@ function targetNation(state: GameState, kind: number, target: number): string {
   return comp ? (state.nations[comp.nation]?.name ?? '') : '';
 }
 
+/** Raporun geleceği gün: gözlemciler haftada bir rapor verir, süre hafta içinde dolarsa rapor sıradaki hafta başına kalır. */
+function reportDay(state: GameState, until: number): number {
+  const week = state.queue.find((e) => e.type === 'week');
+  if (!week) return until;
+  return week.day + Math.max(0, Math.ceil((until - week.day) / 7)) * 7;
+}
+
 export function scoutingView(state: GameState): ScoutingView {
   const sc = state.scouting;
   return {
@@ -236,7 +243,7 @@ export function scoutingView(state: GameState): ScoutingView {
     busy: sc.missions.length,
     missions: sc.missions.map((m) => ({
       id: m.id, kind: m.kind, target: m.target, name: targetName(state, m.kind, m.target), nation: targetNation(state, m.kind, m.target),
-      until: dateView(m.until), daysLeft: Math.max(0, m.until - state.today), found: m.found.length, filter: filterView(state, m.filter),
+      until: dateView(reportDay(state, m.until)), daysLeft: Math.max(0, reportDay(state, m.until) - state.today), found: m.found.length, filter: filterView(state, m.filter),
     })),
     reports: sc.reports.map((r) => ({
       id: r.id, kind: r.kind, name: targetName(state, r.kind, r.target), nation: targetNation(state, r.kind, r.target), date: dateView(r.day),

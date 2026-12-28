@@ -94,13 +94,11 @@ describe('oyuncunun dört ücret niceliği', () => {
     expect(info.currentCost).toBeNull();
     expect(info.estimate).toBeNull();
     expect(info.demand!.free).toBe(true);
-    expect(info.demand!.previous).toBeNull();
   });
 
   it('kendi oyuncusunda yenileme talebi', () => {
     const info = runQuery(g, 'wageInfo', { id: own.id })!;
     expect(info.demand!.renewal).toBe(true);
-    expect(info.demand!.previous).toBe(own.contract!.wage);
   });
 
   it('talep aralıktır: uçları sözleşme formuyla aynı; üst uçla ilk turda imzalar, alt uç tek başına yetmez', () => {

@@ -61,7 +61,7 @@ export function PressMemory() {
                 {t('press.memory.storyPath', { path: s.path.map((stage) => t(`press.stage.${stage}`)).join(' → ') })}
               </p>
               <p className="text-[12px] leading-snug text-muted">
-                {formatShortDate(t, s.updated)} · {t(`press.memory.storySource.${s.sure ? 1 : 0}`, { journalist: s.journalist })}
+                {formatShortDate(t, s.updated)} · {t(`press.memory.storySource.${s.stage === 7 ? 2 : s.sure ? 1 : 0}`, { journalist: s.journalist })}
                 {s.guess >= 0 && ` · ${t(`press.memory.storyGuess.${s.guess}`)}`}
                 {s.said >= 0 && ` · ${t(`press.memory.storySaid.${s.said}`)}`}
               </p>

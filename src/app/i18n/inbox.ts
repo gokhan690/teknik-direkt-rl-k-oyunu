@@ -3,6 +3,7 @@ import type { CatalogView, InboxItemView } from '../../engine';
 import { boardReviewText, signed } from './board';
 import { cupName, cupStage } from './cup';
 import { currentLocale, formatMoney } from './format';
+import { nationName } from './nations';
 
 /**
  * YZ transfer kararının gerekçe metni (V4.1 / C8.2; kodlar motordaki `transfer/squadPlan.ts WHY`). `param` alımda mevki
@@ -10,8 +11,10 @@ import { currentLocale, formatMoney } from './format';
  */
 export function transferWhyText(t: TFunction, code: number, param: number): string {
   if (code <= 0) return '';
-  if (code === 30 || code === 31) return t(`transferWhy.${code}_${param === 1 ? 1 : 0}`);
-  return t(`transferWhy.${code}`, { group: t(`transfers.groups.${param}`).toLocaleLowerCase('tr') });
+  const locale = currentLocale();
+  const text = code === 30 || code === 31 ? t(`transferWhy.${code}_${param === 1 ? 1 : 0}`) : t(`transferWhy.${code}`, { group: t(`transfers.groups.${param}`).toLocaleLowerCase(locale) });
+  // Türkçe gerekçe kendi başına cümledir: mevkiyle başlasa da büyük harfle yazılır. İngilizcesi cümlenin devamıdır.
+  return locale.startsWith('tr') ? text.charAt(0).toLocaleUpperCase(locale) + text.slice(1) : text;
 }
 
 /** Motorun gönderdiği ham parametreleri (tutar, sakatlık türü, dönem) okunur metne çevirir. */
@@ -30,6 +33,7 @@ export function inboxParams(t: TFunction, item: Pick<InboxItemView, 'params'>, c
   if (typeof out.role === 'number') out.role = t(`staff.role.${out.role}`);
   if (typeof out.window === 'number') out.window = t(`windowName.${out.window}`);
   if (typeof out.cup === 'number') out.cup = cupName(t, { kind: out.cup, nationName: String(out.nation ?? '') });
+  if (typeof out.nation === 'string') out.nation = nationName(t, out.nation);
   // Ön elemede elenenin geçtiği alt kupa.
   if (typeof out.lower === 'number') out.lower = cupName(t, { kind: out.lower, nationName: '' });
   if (typeof out.left === 'number') out.stage = cupStage(t, out.left);

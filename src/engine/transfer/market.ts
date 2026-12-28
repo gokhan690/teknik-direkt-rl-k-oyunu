@@ -252,7 +252,8 @@ export function executeTransfer(state: GameState, player: Player, to: Club, deal
     addInboxItem(state, 'inbox.playerSold', { player: fullName(player), club: to.name, fee: total }, { t: 'club', id: to.id });
   } else if (to.id === user) {
     benchNewcomer(state, player);
-    addInboxItem(state, 'inbox.playerSigned', { player: fullName(player), fee: total }, { t: 'player', id: player.id });
+    if (total > 0) addInboxItem(state, 'inbox.playerSigned', { player: fullName(player), fee: total }, { t: 'player', id: player.id });
+    else addInboxItem(state, 'inbox.playerSignedFree', { player: fullName(player) }, { t: 'player', id: player.id });
   }
 }
 

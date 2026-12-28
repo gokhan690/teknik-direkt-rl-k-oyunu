@@ -5,6 +5,7 @@ import { fixtureById, INTL_ID, isFriendly, isNational, nationTeam, teamNation } 
 import { stateProblems } from '../model/integrity';
 import type { GameState } from '../model/state';
 import { advance } from '../sim/advance';
+import { runQuery } from '../sim/queries';
 import { finishUserMatch } from '../sim/userMatch';
 import { newWorldGame, play, resolveStop } from '../testkit';
 import { tacticProblems } from '../tactics/tactic';
@@ -169,6 +170,15 @@ describe('teklif', () => {
     expect(Math.max(...needs)).toBeLessThan(10000);
     // İngiltere'nin on biri Türkiye'ninkinden itibarlı kulüplerde oynar.
     expect(needs[1]!).toBeGreaterThan(needs[0]!);
+    // Görünen yıldız kararla çelişmez: yetmeyen ülke senden çok, yeten ülke senden çok olmayan yıldız ister.
+    for (let rep = 2000; rep <= 9900; rep += 50) {
+      state.user.rep = rep;
+      const view = runQuery(state, 'national');
+      for (const n of view.needs) {
+        if (n.open) expect(n.need, `itibar ${rep}`).toBeLessThanOrEqual(view.rep);
+        else expect(n.need, `itibar ${rep}`).toBeGreaterThan(view.rep);
+      }
+    }
   });
 
   it('kabul görevi başlatır, ret ve ayrılma bekleme süresi koyar; ayrılan görev geçmişe yazılır', () => {

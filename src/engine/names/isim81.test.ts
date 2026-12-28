@@ -9,6 +9,7 @@ import { playerKey } from '../datapack/localCalibration';
 import type { GameState } from '../model/state';
 import { hashGame, runQuery } from '../sim/queries';
 import { serializeGame } from '../save/save';
+import { createGame } from '../sim/newGame';
 import { newGame, playToFirstMatch } from '../testkit';
 import { finishUserMatch, startUserMatch, stepUserMatch } from '../sim/userMatch';
 import type { ReportView } from '../views/matchView';
@@ -185,6 +186,25 @@ describe('isim katmanı: tam ad görünümü, arama, komut sonuçları', () => {
     // Özel paketle başlayan kariyerde çeviri yok.
     const custom = { ...s, pack: DEFAULT_PACK } as GameState;
     expect(b.translate(custom, outcome)).toBe(outcome);
+  });
+
+  it('adı sayıyla başlayan kulübün üç harfli kodu harflerden türetilir', () => {
+    const s = newGame('isim81-rakam', 0);
+    const club = s.clubs[s.user.clubId]!;
+    const names = makeBook({ noShort: true, mark: '1907 ' });
+    names.withDisplay(s, () => {
+      expect(club.name.startsWith('1907 ')).toBe(true);
+      expect(club.code).toMatch(/^\p{L}{3}$/u);
+    });
+  });
+
+  it('kod türetilirken "i" yalnız Türk kulübünde "İ" olur, yabancı kulüpte "I"', () => {
+    const s = createGame({ seed: 'isim81-buyuk', managerName: 'Deneme', clubId: 0, nations: [0, 1], active: [0] });
+    makeBook({ noShort: true, mark: 'Virgo ' }).withDisplay(s, () => {
+      const codes = (turkish: boolean) => new Set(s.clubs.filter((c) => c.name.startsWith('Virgo ') && (s.nations[c.nation]!.code === 'TUR') === turkish).map((c) => c.code));
+      expect([...codes(true)]).toEqual(['VİR']);
+      expect([...codes(false)]).toEqual(['VIR']);
+    });
   });
 
   it('kısa ad ve kod pakette yoksa kurgusal kısa ad/kod KALMAZ: kısa ad gerçek ad, kod gerçek adın ilk üç harfi', () => {

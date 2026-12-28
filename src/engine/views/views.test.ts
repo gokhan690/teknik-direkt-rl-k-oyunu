@@ -20,6 +20,17 @@ const game = (() => {
   return g;
 })();
 
+describe('antrenman ekranı', () => {
+  it('sakat oyuncunun yükü "yüksek" değil "sakat" yazılır; ötekilerde 0–2 kalır', () => {
+    const g = newGame('gorunum-yuk', 8);
+    const p = g.players.find((x) => x.clubId === g.user.clubId)!;
+    p.injury = { kind: 0, until: g.today + 100 };
+    const rows = runQuery(g, 'training').players;
+    expect(rows.find((r) => r.id === p.id)!.load).toBe(3);
+    for (const r of rows) if (r.id !== p.id && g.players.find((x) => x.id === r.id)!.injury === null) expect(r.load).toBeLessThanOrEqual(2);
+  });
+});
+
 describe('görünüm ölçekleri', () => {
   it('iç ölçekleri görünen ölçeklere çevirir ve sınırlar', () => {
     expect(toAttr(10)).toBe(1);
@@ -356,16 +367,25 @@ describe('sorgular', () => {
       if (r.stop === 'match') finishUserMatch(g);
     }
     const summary = runQuery(g, 'seasonSummary', {})!;
+    const line0 = g.archive.at(-1)!.comps[0]!;
     expect(summary.season).toBe(2026);
     expect(summary.comps).toHaveLength(2);
     expect(summary.comps[0]!.relegated).toHaveLength(3);
     expect(summary.comps[1]!.promoted).toHaveLength(3);
     expect(summary.awards.filter((a) => a.kind === 'topScorer')).toHaveLength(2);
     expect(summary.userPos).toBeGreaterThanOrEqual(1);
+    // Kendi ülkesinin ligi yalnız adıyla, başka ülkenin ligi ülke adıyla yazılır: aynı adlı iki lig ayrılır.
+    const nationName = g.nations[g.comps[line0.comp]!.nation]!.name;
+    expect(summary.comps[0]!.label).toBe(g.comps[line0.comp]!.name);
+    const other = g.nations.findIndex((_, i) => i !== g.comps[line0.comp]!.nation);
+    const away = { ...g, comps: g.comps.map((c) => (c.id === line0.comp ? c : { ...c, nation: other })), archive: [{ ...g.archive.at(-1)!, userComp: g.archive.at(-1)!.comps[1]!.comp }] };
+    const foreign = seasonSummaryView(away)!.comps[0]!.label;
+    expect(foreign.includes(nationName)).toBe(true);
+    expect(foreign.endsWith(g.comps[line0.comp]!.name)).toBe(true);
     // Şampiyonluk kartı arşivden okunur: lig birincisi ve kupa galibi olan kulüpte dolu, ötekilerde boş; yükselme maçı kupa değildir.
     const line = g.archive.at(-1)!;
     const titles = (club: number, comp: number) => {
-      const copy = { ...g, archive: [{ ...line, userClub: club, userComp: comp }] };
+      const copy = { ...g, user: { ...g.user, history: [] }, archive: [{ ...line, userClub: club, userComp: comp }] };
       return seasonSummaryView(copy)!.userTitles;
     };
     const top = line.comps[0]!;
@@ -376,6 +396,18 @@ describe('sorgular', () => {
       expect(won).toHaveLength(cup.kind === CUP.playoff ? 0 : 1);
     }
     expect(line.cups.some((c) => c.kind === CUP.national)).toBe(true);
+    // Göreve gelmeden önce kulübün aldığı kupa kutlanmaz: kariyer satırı bir kupa diyorsa sonraki kupa gösterilir, süper kupa gösterilmez;
+    // satırı başka kulüpte olan (son maçtan sonra gelen) hocaya hiçbiri gösterilmez.
+    const [club, second] = [top.order[1]!, top.order[2]!];
+    const cups = [CUP.national, CUP.super].map((kind) => ({ kind, nation: 0, winner: club, runnerUp: second }));
+    const own = g.user.history.at(-1)!;
+    const spell = (at: number, titlesWon: number) =>
+      seasonSummaryView({ ...g, user: { ...g.user, history: [{ ...own, club: at, titles: titlesWon }] }, archive: [{ ...line, cups, userClub: club, userComp: top.comp }] })!
+        .userTitles.cups.map((c) => c.kind);
+    expect(spell(club, 2)).toEqual([CUP.super, CUP.national]);
+    expect(spell(club, 1)).toEqual([CUP.national]);
+    expect(spell(club, 0)).toEqual([]);
+    expect(spell(second, 1)).toEqual([]);
     expect(runQuery(g, 'shell').pending).toBe('seasonEnd');
     playUntilSeason(g, 2027);
     expect(runQuery(g, 'seasonSummary', { season: 2026 })!.season).toBe(2026);

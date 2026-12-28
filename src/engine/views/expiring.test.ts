@@ -20,6 +20,9 @@ describe('biten sözleşmeler', () => {
     const view = runQuery(g, 'expiring');
     expect(view.rows.map((r) => r.player.id).sort((a, b) => a - b)).toEqual(chosen.map((p) => p.id).sort((a, b) => a - b));
     expect(view.rows.map((r) => r.rank)).toEqual([...view.rows.map((r) => r.rank)].sort((a, b) => a - b));
+    // Sıra ekranda yazan güçle aynı yönde ilerler: daha güçlü görünen oyuncu daha geride yazılmaz.
+    const shown = view.rows.map((r) => r.player.ovr);
+    expect(shown).toEqual([...shown].sort((a, b) => b - a));
     // Kiralıklar sezon sonunda yer değiştirir: süresi bitenler kulübüne döner.
     const inbound = squadOf(g, club).filter((p) => p.loan !== null && p.loan.until <= end).length;
     const outbound = g.players.filter((p) => p.loan?.from === club.id && p.loan.until <= end && p.contract !== null && p.contract.end > end).length;
@@ -61,6 +64,18 @@ describe('biten sözleşmeler: kiralıklar', () => {
     const mine = squadOf(g, club).filter((p) => p.loan === null)[0]!;
     mine.loan = { from: club.id === 1 ? 2 : 1, owner: null, until: end, share: 50, option: 0 };
     expect(runQuery(g, 'expiring').after).toBe(base.after);
+    // Dönen ve ayrılan kiralık ayrı ayrı sayılır: ekranda sayının nereden geldiği yazılır.
+    const now = runQuery(g, 'expiring');
+    expect([now.back - base.back, now.gone - base.gone]).toEqual([1, 1]);
+  });
+
+  it('sayı her zaman açıklanabilir: kadro − sözleşmesi bitenler − giden kiralıklar + dönen kiralıklar = kalan', () => {
+    for (let clubId = 0; clubId < 24; clubId++) {
+      const g = newGame('biten-hesap', clubId);
+      const v = runQuery(g, 'expiring');
+      const leaving = v.rows.filter((r) => g.players.find((p) => p.id === r.player.id)!.clubId === clubId).length;
+      expect(v.squad - leaving - v.gone + v.back, `kulüp ${clubId}`).toBe(v.after);
+    }
   });
 });
 
@@ -80,6 +95,9 @@ describe('bekleyen kararlar', () => {
     expect(runQuery(g, 'shell').decisions).toBe(2);
     const flagged = () => runQuery(g, 'inbox').filter((i) => i.decision).length;
     expect(flagged()).toBe(1);
+    // Kendi oyuncumuzla sözleşme yenileme görüşmesi teklifler ekranında yoktur: bekleyen teklif de sayılmaz.
+    g.transfers.offers.push(offer(9005, { kind: 'renew', from: user, status: 'countered' }));
+    expect([...openDecisions(g)].sort()).toEqual([9001, 9002]);
     g.transfers.offers.find((o) => o.id === 9001)!.status = 'withdrawn';
     expect(runQuery(g, 'shell').decisions).toBe(1);
     expect(flagged()).toBe(0);

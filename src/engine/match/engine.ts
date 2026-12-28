@@ -493,64 +493,53 @@ function lever(def: TeamCache, att: TeamCache, x: number): number {
   return x > 0 ? x * f : x * (2 - f);
 }
 
-/** Takımın kapanma derinliği (0 = dengeli): geri çekilmiş hat ve düşük zihniyet sahayı ve topu rakibe bırakır. */
-function depthOf(t: Tactic): number {
-  return (t.defLine < 2 ? 2 - t.defLine : 0) + CL.mentDepth * (t.mentality < 3 ? 3 - t.mentality : 0);
+/** Hattın savunma arkasına etkisi: derin hat korur (artı, `by[0]`), yüksek hat boşluk bırakır (eksi, `by[1]`); basamak 2 etkisizdir. */
+function lineCover(by: readonly number[], line: number): number {
+  return line < 2 ? by[0]! * (2 - line) : by[1]! * (2 - line);
 }
 
-/** Başlama vuruşundaki derinlik (`team.base`: [plan, zihniyet, tempo, genişlik, pres, hat, …]). */
-function baseDepthOf(team: MatchTeam): number {
-  const mentality = team.base[1]!;
-  const line = team.base[5]!;
-  return (line < 2 ? 2 - line : 0) + CL.mentDepth * (mentality < 3 ? 3 - mentality : 0);
+/** Kapanma derinliği (0 = dengeli): geri çekilmiş hat ve düşük zihniyet sahayı ve topu rakibe bırakır. */
+function depthAt(line: number, mentality: number): number {
+  return (line < 2 ? CL.lineDepth * (2 - line) : 0) + (mentality < 3 ? CL.mentDepth[mentality - 1]! : 0);
 }
 
-/** Dizilişin dengeli plandaki zihniyet, tempo ve hat değerleri (dizilişin kendi taban duruşu); bedeller yalnız bunun ötesine uygulanır. */
+/** Dizilişin dengeli plandaki zihniyet, tempo, hat ve pres değerleri (dizilişin kendi taban duruşu); bedeller yalnız bunun ötesine uygulanır. */
 const formationRef = new Map<number, number[]>();
 function referenceOf(t: Tactic): number[] {
   const key = t.formation * 16 + t.variant;
   let ref = formationRef.get(key);
   if (!ref) {
     const dials = buildPlan(t.formation, t.variant, PLAN.balanced, 0).dials;
-    ref = [dials.mentality, dials.tempo, dials.defLine];
+    ref = [dials.mentality, dials.tempo, dials.defLine, dials.pressing];
     formationRef.set(key, ref);
   }
   return ref;
 }
 
 /**
- * Kapanma bedeline giren derinlik (DENGE-2): maça başlanan duruşa göre SONRADAN eklenen derinlik `shift` ile çarpılır (öne geçip
- * geri çekilen hoca, maç içi plan ya da tepki değişimi). Duruşunu değiştirmeyen takım için 0'dır.
+ * Kapanmanın bedeli (Paket 6): takımın O AN oynadığı duruşun, dizilişin KENDİ dengeli duruşunu aşan derinliği. Duruşa ne zaman
+ * geçildiği fark etmez: maça öyle çıkan da maç içinde geri çekilen de aynı bedeli öder, açılan takım bedelden hemen kurtulur.
+ * Dengeli duruşta 0'dır. Göreli güçle ölçeklenir: hücum potansiyelinden vazgeçen takım rakipten ne kadar güçlüyse o kadar çok şey
+ * bırakır (eşitte tam, üstünde biraz artan, zayıfta azalan bedel); zayıf takımın kapanması az bedel öder.
  */
-function closeDepth(team: MatchTeam): number {
-  const extra = depthOf(team.tactic) - baseDepthOf(team);
-  return extra > 0 ? CL.shift * extra : 0;
+function closedDepth(team: MatchTeam, own: TeamCache, rival: TeamCache): number {
+  const t = team.tactic;
+  const ref = referenceOf(t);
+  const deep = Math.max(0, depthAt(t.defLine, t.mentality) - depthAt(ref[2]!, ref[0]!));
+  // Yavaş tempo (rölanti): topu tutarak oynamak da rakibe saha bırakır.
+  const slow = Math.max(0, ref[1]! - t.tempo) * CL.tempoDepth;
+  // Az pres: top rakipte rahat dolaşır.
+  const idle = Math.max(0, ref[3]! - t.pressing) * CL.pressDepth;
+  if (deep + slow + idle <= 0) return 0;
+  return Math.max(CL.relMin, Math.min(CL.relMax, 1 + (own.power - rival.power) / CL.relScale)) * (deep + slow + idle);
 }
 
 /**
- * Baştan kapanmanın bedeli (DENGE-3): maça başlanan duruşun dizilişin KENDİ dengeli duruşunu aşan derinliği (savunma / kontra gibi
- * kapanma planıyla çıkan takım), `abs` ile ve göreli güçle ölçeklenir. Dengeli planda başlayan takımda 0'dır; maç içi değişimler
- * `closeDepth`te sayılır, burada sayılmaz (başlangıç duruşu sabittir).
+ * Açılmanın bedeli: o anki zihniyetin dizilişin KENDİ dengeli duruşunu aşan basamağı (atak planı, gerideyken açılan takım). Takımı öne
+ * yığan duruş ileri paslarda seçenek bırakmaz: ileri pasların isabeti `overreach` ile düşer. Dengeli ve kapanan duruşta 0'dır.
  */
-function startDepth(team: MatchTeam, own: TeamCache, rival: TeamCache): number {
-  const ref = referenceOf(team.tactic);
-  const plan = baseDepthOf(team) - ((ref[2]! < 2 ? 2 - ref[2]! : 0) + CL.mentDepth * (ref[0]! < 3 ? 3 - ref[0]! : 0));
-  // Yavaş tempo (rölanti planı): topu tutarak oynamak da rakibe saha bırakır; dengeli tempodan geri kalan her basamak `tempoDepth` sayılır.
-  const slow = Math.max(0, ref[1]! - team.base[2]!) * CL.tempoDepth;
-  if (plan + slow <= 0) return 0;
-  // Göreli güç: hücum potansiyelinden vazgeçen takım rakipten ne kadar güçlüyse o kadar çok şey bırakır (eşitte tam, üstünde biraz
-  // artan, zayıfta azalan bedel); zayıf takımın baştan kapanması az bedel öder.
-  const rel = Math.max(CL.relMin, Math.min(CL.relMax, 1 + (own.power - rival.power) / CL.relScale));
-  return CL.abs * rel * (Math.max(0, plan) + slow);
-}
-
-/**
- * Baştan açılmanın bedeli (plan laboratuvarı marjı): maça başlanan duruşun dizilişin KENDİ dengeli duruşunu aşan YUKARI yönlü zihniyet
- * derinliği (atak planı gibi). Takımı öne yığan plan, ileri paslarında seçenek bırakmaz: ileri pasların isabeti `planOverreach` ile
- * düşer. Dengeli ve kapanan planlarda 0'dır.
- */
-function openDepth(team: MatchTeam): number {
-  return Math.max(0, team.base[1]! - referenceOf(team.tactic)[0]!) * CL.mentDepth;
+function openSteps(t: Tactic): number {
+  return Math.max(0, t.mentality - referenceOf(t)[0]!);
 }
 
 /**
@@ -1948,6 +1937,13 @@ function aiReact(ms: MatchState, side: number, relaxed = false): void {
   const beforeSecs = ms.elapsed - mark[OB_COUNT]!;
   const beforeN = gauge(now, pick.kind, pick.flavour, pick.lane, false) - gauge(mark, pick.kind, pick.flavour, pick.lane, false);
   const costBeforeN = gauge(now, pick.kind, pick.flavour, pick.lane, true) - gauge(mark, pick.kind, pick.flavour, pick.lane, true);
+  // Kanat kapatmanın karar kaydı `aiGuardFlank` ile aynı dildedir: o kanattan gelen ve iki kanattan gelen ortalar (fark ve dakika değil).
+  if (pick.kind === REACT.guard) {
+    const left = now[OB.crossL]! - mark[OB.crossL]!;
+    const right = now[OB.crossR]! - mark[OB.crossR]!;
+    pick.n = pick.lane === 2 ? right : left;
+    pick.of = left + right;
+  }
   rec.length = REC.changes;
   rec[REC.kind] = pick.kind;
   rec[REC.flavour] = pick.flavour;
@@ -2913,11 +2909,9 @@ function act(ms: MatchState, rng: Rng): void {
   const dt = ms.teams[opp]!.tactic;
   const oppTeam = ms.teams[opp]!;
   // Derin duran blok (savunma hattı 1 = geri çekilmiş): karşı tarafa saha ve orta / uzak şut verir, kendi çıkışını güçleştirir.
-  const deepD = closeDepth(oppTeam);
-  const deepT = closeDepth(T);
-  const startD = startDepth(oppTeam, dc, tc);
-  const startT = startDepth(T, tc, dc);
-  const openT = CL.planOverreach > 0 ? openDepth(T) : 0;
+  const deepD = closedDepth(oppTeam, dc, tc);
+  const deepT = closedDepth(T, tc, dc);
+  const openT = openSteps(tt);
   const waste = wasting(ms, side);
   const tempo = M.tempoTime[tt.tempo - 1]! * (1 + M.wasteTime * waste);
   const since = ms.since++;
@@ -2974,11 +2968,11 @@ function act(ms: MatchState, rng: Rng): void {
   // V4.1 / M1b: savunanın hattı yüksekse arkada boşluk vardır (daha çok ara pası); geri dönenler koşucuyu takip eder.
   const wThru =
     base[3]! * tc.through[carrier]! * (1 + 0.15 * (tt.mentality - 3)) * (breaking ? M.counterThrough : 1) * (rk < 0 ? 1 : R.through[rk]!) *
-    (breaking && tt.outlet === 1 ? R.outletRun : 1) * pull * targets * Math.max(0.2, 1 - lever(dc, tc, TA.lineThru * (2 - dt.defLine)) - lever(dc, tc, TA.guardThru * dc.guard));
+    (breaking && tt.outlet === 1 ? R.outletRun : 1) * pull * targets * Math.max(0.2, 1 - lever(dc, tc, lineCover(TA.lineThru, dt.defLine)) - lever(dc, tc, TA.guardThru * dc.guard));
   // M2b: erken orta yapan (crossesEarly) oyuncu çizgiye inmeden, son dilimden önce (dilim ≤ 3) kanattan ortalar.
   const early = lane !== 1 && band <= 3 && has(playerAt(ms, side, carrier)?.habits ?? [], HB.crossesEarly) ? MH.earlyDeep : 1;
-  const wCross = base[4]! * (lane !== 1 ? tc.cross[carrier]! * Math.max(0.3, 1 + TA.edgeCross * (tc.edge[carrier]! - TA.edgeMid)) : 0.12) * (1 + M.widthCross * (tt.width - 2)) * pull * targets * early * (1 + CL.crossLure * deepD);
-  const wShot = base[5]! * tc.shoot[carrier]! * tc.far[carrier]! * (lane === 1 ? 1 : 0.35) * (rk < 0 ? 1 : R.longShot[rk]!) * (1 + CL.shotLure * deepD);
+  const wCross = base[4]! * (lane !== 1 ? tc.cross[carrier]! * Math.max(0.3, 1 + TA.edgeCross * (tc.edge[carrier]! - TA.edgeMid)) : 0.12) * (1 + M.widthCross * (tt.width - 2)) * pull * targets * early;
+  const wShot = base[5]! * tc.shoot[carrier]! * tc.far[carrier]! * (lane === 1 ? 1 : 0.35) * (rk < 0 ? 1 : R.longShot[rk]!);
   // V4.1 / M2 karar d: topu ayağında tutan kaleci kısa pasla kurar ya da uzun vurur (kendi akışından; seçilen yol
   // aşağıdaki olağan kısa pas / uzun top koduyla oynanır).
   let keep = -1;
@@ -2991,7 +2985,7 @@ function act(ms: MatchState, rng: Rng): void {
 
   // ---- Kısa pas
   if ((r -= wPass) < 0) {
-    shortPass(ms, rng, C, dsum, hole, heat, deepD, deepT, startD, startT, openT, waste, tempo, since, breaking, hounded, pull, keep, aggression);
+    shortPass(ms, rng, C, dsum, hole, heat, deepD, deepT, openT, waste, tempo, since, breaking, hounded, pull, keep, aggression);
     return;
   }
 
@@ -3079,7 +3073,7 @@ function inTheBox(ms: MatchState, rng: Rng, C: [TeamCache, TeamCache], pressure:
 /** Kısa pas: yönü, alıcısı ve sonucu. */
 function shortPass(
   ms: MatchState, rng: Rng, C: [TeamCache, TeamCache], dsum: Float64Array, hole: number, heat: number,
-  deepD: number, deepT: number, startD: number, startT: number, openT: number, waste: number, tempo: number, since: number,
+  deepD: number, deepT: number, openT: number, waste: number, tempo: number, since: number,
   breaking: boolean, hounded: boolean, pull: number, keep: number, aggression: (slot: number) => number,
 ): void {
   const side = ms.side;
@@ -3145,18 +3139,19 @@ function shortPass(
   const a = sk(tc, SK.pass, carrier) * 0.6 + sk(tc, SK.recv, recv) * 0.4;
   notePass(ms, opp, tt.slots[carrier]!.pos);
   const p = clampP(
-    basePass + W.pass[sky]! + spread * (duel(a, sk(dc, SK.intc, marker)) - 0.5) * 2 - M.pressEffect * (1 + M.pressTempo * (referenceOf(tt)[1]! - T.base[2]!)) * (targetPressure - 0.5) -
+    basePass + W.pass[sky]! + spread * (duel(a, sk(dc, SK.intc, marker)) - 0.5) * 2 - M.pressEffect * (1 + M.pressTempo * (referenceOf(tt)[1]! - tt.tempo)) * (targetPressure - 0.5) -
       M.tempoRisk * (tt.tempo - 2) +
       // Kontrada ileri pas: rakip ne kadar öndeyse arkasında o kadar boşluk var.
       (breaking && tb > band ? M.counterPass + M.counterLine * (dt.defLine - 2) + M.counterLine * (dt.mentality - 3) * 0.5 : 0) +
       // M3b-2: rakip yarı sahada top kaybettiyse hücuma katılanlar topun önünde kalır; ilk ileri paslar kolaylaşır, etki söner.
-      (tb > band ? hole * M.trans.hole.pass : 0) -
+      // Eksi boşluk (düşük zihniyet: geride kalanlar) yalnız kendi yarısını korur, rakibin kendi yarısındaki çıkışını bozmaz.
+      (tb > band && (hole > 0 || tb >= 3) ? hole * M.trans.hole.pass : 0) -
       (hounded ? M.counterPressPass : 0) +
       // Geniş savunma merkezi açar, dar savunma kanadı bırakır.
       M.widthDefence * (dt.width - 2) * (tl === 1 ? 1 : -1) +
       guardShift(dt, tl, tb) -
-      (tb > band ? (CL.stretch + (breaking ? CL.stretchBreak : 0)) * deepT + (CL.planStretch + (breaking ? CL.planBreak : 0)) * startT + CL.planOverreach * openT : 0) +
-      (tb > band && tb <= 4 ? CL.cede * deepD + CL.planCede * startD : 0) -
+      (tb > band ? (CL.stretch + (breaking ? CL.stretchBreak : 0)) * deepT + CL.overreach * openT : 0) +
+      (tb > band && tb <= 4 ? CL.cede * deepD : 0) -
       // Rakibe özel talimat: üstüne basılanın pası ve yakından izlenene giden pas zorlaşır.
       heat -
       closeness(tc, recv) -
@@ -3330,7 +3325,7 @@ function throughBall(
   // Tuzağı aşan koşu savunmayı arkada yakalar; kontrada da savunma dengesizdir.
   const p = clampP(
     M.throughBase + M.throughSpread * (duel(a, sk(dc, SK.cover, marker)) - 0.5) * 2 + M.trapBeaten * dt.offsideTrap +
-      -lever(dc, tc, TA.lineThruP * (2 - dt.defLine)) - lever(dc, tc, TA.block * (dc.block - TA.blockMid)) +
+      -lever(dc, tc, lineCover(TA.lineThruP, dt.defLine)) - lever(dc, tc, TA.block * (dc.block - TA.blockMid)) +
       // M3b-2: geçiş anında hücuma katılanların açtığı boşluk (savunma arkası).
       hole * M.trans.hole.thru +
       (breaking ? M.counterPass : 0) + guardShift(dt, lane, band) - heat - closeness(tc, recv),

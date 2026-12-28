@@ -4,7 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import type { JobRow } from '../../engine';
 import { boardNoteText, boardStage, signed } from '../i18n/board';
 import { cupName } from '../i18n/cup';
-import { formatDate, formatMoney, formatShortDate } from '../i18n/format';
+import { formatDate, formatMoney, formatPercent, formatShortDate } from '../i18n/format';
+import { nationName } from '../i18n/nations';
 import { useGame, useQuery } from '../store';
 import { Button } from '../ui/Button';
 import { BoardSources } from '../ui/BoardSources';
@@ -49,7 +50,7 @@ export function Career() {
           <div className="flex min-h-9 items-center justify-between gap-3 border-b border-line py-1.5">
             <span className="text-[13px] text-muted">{t('career.target')}</span>
             <span className="text-[14px]" data-testid="career-target">
-              {board.target > 0 ? t(board.overall ? 'career.targetLineOverall' : 'career.targetLine', { pos: board.target }) : t('career.noTarget')}
+              {board.target > 0 ? t(board.overall ? 'career.targetLineOverall' : board.target === 1 ? 'career.targetFirst' : 'career.targetLine', { pos: board.target }) : t('career.noTarget')}
             </span>
           </div>
           <div className="flex min-h-9 items-center justify-between gap-3 border-b border-line py-1.5">
@@ -68,7 +69,7 @@ export function Career() {
             <div className="flex items-center justify-between gap-3">
               <span className="text-[13px] text-muted">{t('career.confidence')}</span>
               <span className="text-[14px]" data-testid="career-mood">
-                {t(`career.mood.${board.mood}`)} · %{board.confidence}
+                {t(`career.mood.${board.mood}`)} · {formatPercent(board.confidence)}
               </span>
             </div>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-line" aria-hidden="true">
@@ -93,7 +94,7 @@ export function Career() {
                 <div className="flex min-h-11 items-center justify-between gap-3 py-1.5">
                   <span className="shrink-0 text-[13px] text-muted">{t('career.euroNow')}</span>
                   <span className="text-right text-[14px] leading-snug">
-                    {t('career.euroNowLine', { cup: cupName(t, { kind: board.europe.nowCup, nationName: '' }), stage: boardStage(t, board.europe.now) })}
+                    {t(board.europe.out ? 'career.euroOutLine' : 'career.euroNowLine', { cup: cupName(t, { kind: board.europe.nowCup, nationName: '' }), stage: boardStage(t, board.europe.now) })}
                   </span>
                 </div>
               </>
@@ -150,10 +151,10 @@ export function Career() {
         <SectionTitle>{t('intl.job.title')}</SectionTitle>
         <ListCard>
           <ListRow
-            title={national.job ? national.job.nation.name : national.offer ? t('intl.job.offerTitle', { nation: national.offer.nation.name }) : t('intl.job.noJob')}
+            title={national.job ? nationName(t, national.job.nation.name) : national.offer ? t('intl.job.offerTitle', { nation: nationName(t, national.offer.nation.name) }) : t('intl.job.noJob')}
             subtitle={
               national.job
-                ? `${t(`career.mood.${national.job.mood}`)} · %${national.job.confidence} · ${t('intl.job.record', national.job)}`
+                ? `${t(`career.mood.${national.job.mood}`)} · ${formatPercent(national.job.confidence)} · ${t('intl.job.record', national.job)}`
                 : national.offer
                   ? t('intl.job.offerDays', { count: national.offer.days })
                   : t('intl.job.open')
@@ -165,7 +166,7 @@ export function Career() {
           {national.past.map((x, i) => (
             <ListRow
               key={i}
-              title={x.nation.name}
+              title={nationName(t, x.nation.name)}
               subtitle={`${t('intl.job.pastLine', { from: formatDate(t, x.from, 'medium'), to: formatDate(t, x.to, 'medium') })} · ${t('intl.job.record', { p: x.p, w: x.w, d: x.d, l: x.l })}`}
               testId="career-national-past"
             />

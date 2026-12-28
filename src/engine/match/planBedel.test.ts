@@ -1,5 +1,5 @@
 /**
- * Plan laboratuvarı: maça kapanma planıyla başlamanın bedeli (DENGE-3, `match.closing.abs` + göreli güç).
+ * Plan laboratuvarı: maça kapanma planıyla başlamanın bedeli (DENGE-3, `match.closing` + göreli güç).
  *
  * Kuşak: eşit güçte (ilk 14 oyuncunun CA ortalaması farkı 4'ten küçük) lig maçları, altı hazır planın 6x6 çifti, iki yönelim
  * birleşik, kullanıcı kulübü hariç; maçlar sahada hocasız oynanır (plan baştan sona sabit). Ayar tohumları `v4-ayar-1..3`,

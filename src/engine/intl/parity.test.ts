@@ -23,7 +23,8 @@ describe('görevi olmayan oyunda milli maçlar', () => {
     play(state, 150);
     expect(state.intl.fixtures.filter((f) => f.played).length).toBeGreaterThan(5);
     // Değer, bu sistemden önceki motorla (şema 24) üretildi. Kırılırsa görev almamış oyuncunun dünyası değişmiş demektir.
-    expect(trace(state)).toBe('1862ee77bb0b8fdb47c34c2a54aa571b');
+    // Paket 6: maç motorunda kapanma bedeli bilerek değişti; değer, şema 24 motoruna yalnız o maç değişikliği eklenerek yeniden üretildi.
+    expect(trace(state)).toBe('ac99c60d9c6944674262591e60b4da04');
   }, 60_000);
 
   it('teklifi geri çevirmek öteki maçları değiştirmez; görev alınınca yalnız yönetilen maç başka oynanır', () => {

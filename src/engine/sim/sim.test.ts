@@ -135,7 +135,8 @@ describe('gün ilerletme', () => {
     };
     const first = run();
     expect(run()).toBe(first);
-    expect(first).toMatchInlineSnapshot(`"e6cc54a90b654bc38754512d7d88aa00"`);
+    // Paket 6: değer iki bilinçli değişiklikle yenilendi (maçtaki kapanma bedeli; hastalıktan dönen oyuncunun iletisi artık ayrı anahtar taşır).
+    expect(first).toMatchInlineSnapshot(`"ae50c53bd2e22387c5b239dce96cc2be"`);
   });
 
   it('adım büyüklüğü sonucu değiştirmez', () => {

@@ -327,12 +327,14 @@ describe('pasif sezon: e2e "tam sezon" testinin eski kulübü', () => {
     for (const w of fired) {
       expect(w.end, w.seed).toBeLessThan(B.fireAtSeason);
       // Düşüş aylık ve sezon sonu lig değerlendirmesinden gelir; bütçe notu artıdır (kasa/maaş kuralı ihlali yok). Kupada zayıf takıma elenmenin
-      // notu (`cupUpset`, 24 Aralık'ta eklendi; bu testten sonra) ligin düşürdüğü güvene eklenir: 60 kovulmanın 8'inde vardır, yalnız birinde (S42)
-      // lig tek başına güveni tam sınıra indirir. Lig notları olmasa hiçbiri kovulmazdı.
+      // notu (`cupUpset`, 24 Aralık'ta eklendi; bu testten sonra) ligin düşürdüğü güvene eklenir: 58 kovulmanın 10'unda vardır, yalnız birinde (S70)
+      // lig tek başına sınıra yetmez (31, sınır 30). O yüzden kupa notu olan kovulmada ölçü, ligin kupadan çok düşürmesidir (kullanıcı onayı,
+      // 28 Aralık); kupa notu yoksa lig güveni tek başına sınıra indirmelidir. Lig notları olmasa hiçbiri kovulmazdı.
       const upset = w.notes.filter((n) => n.kind === BOARD_NOTE.cupUpset).reduce((a, n) => a + n.delta, 0);
       expect(w.leagueSum, w.seed).toBeLessThan(0);
       expect(w.budgetSum, w.seed).toBeGreaterThanOrEqual(0);
-      expect(w.start + w.leagueSum, w.seed).toBeLessThanOrEqual(B.fireAtSeason);
+      if (upset === 0) expect(w.start + w.leagueSum, w.seed).toBeLessThanOrEqual(B.fireAtSeason);
+      else expect(-w.leagueSum, w.seed).toBeGreaterThan(-upset);
       expect(w.start + w.leagueSum + upset, w.seed).toBeLessThan(B.fireAtSeason);
       expect(w.start + w.noteSum - w.leagueSum, w.seed).toBeGreaterThanOrEqual(B.fireAtSeason);
     }

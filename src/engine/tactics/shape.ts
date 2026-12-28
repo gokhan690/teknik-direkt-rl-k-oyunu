@@ -133,12 +133,12 @@ export function slotShape(t: Tactic, slot: number): SlotShape {
     dx = Math.max(0, Math.min(2, dx + flank * V.wide * 0.5));
   }
   const duty = DUTY_SHIFT[ts.duty]!;
-  const ay = Math.max(0.4, Math.min(5.2, ATK_Y[pos]! + role.adv + duty + mentality * 0.18 + V.run * run + holderShift(t, pos)));
+  const ay = Math.max(0.4, Math.min(5.2, ATK_Y[pos]! + role.adv + duty + mentality * V.mentAtk + V.run * run + holderShift(t, pos)));
   const dy = Math.max(
     0.2,
     Math.min(
       4,
-      DEF_Y[dpos]! + role.back + duty * 0.4 + mentality * 0.1 + (t.defLine - 2) * 0.3 * LINE_EFFECT[dpos]! - V.back * back + V.pressLine * press,
+      DEF_Y[dpos]! + role.back + duty * 0.4 + mentality * V.mentDef[mentality < 0 ? 0 : 1]! + (t.defLine - 2) * V.line * LINE_EFFECT[dpos]! - V.back * back + V.pressLine * press,
     ),
   );
   const settle = Math.max(0, Math.min(1, V.expose[0]! * Math.max(0, run) + V.expose[1]! * Math.max(0, -back) - V.expose[1]! * Math.max(0, back)));

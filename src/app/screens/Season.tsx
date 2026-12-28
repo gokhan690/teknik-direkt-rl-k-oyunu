@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { cupName } from '../i18n/cup';
 import { formatRating } from '../i18n/format';
+import { leagueLabel } from '../i18n/nations';
 import { useGame, useQuery } from '../store';
 import { usePrimaryAction } from '../store/ui';
 import { ClubBadge } from '../ui/badges';
@@ -86,7 +87,8 @@ export function Season() {
         )}
         {view.comps.map((c) => (
           <section key={c.comp.id}>
-            <SectionTitle>{c.comp.name}</SectionTitle>
+            <SectionTitle>{leagueLabel(t, c.label)}</SectionTitle>
+            {c.short && <p className="-mt-1 mb-1.5 text-[12px] text-muted" data-testid="season-short">{t('season.shortLeague')}</p>}
             <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
               {c.playoff && (
                 <div className="flex min-h-11 items-center gap-2 px-3" data-testid="season-champion">
@@ -125,11 +127,14 @@ export function Season() {
               <div key={i} className="flex min-h-12 items-center gap-2 px-3 py-1.5">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[14px]">{award.name}</span>
-                  <span className="block truncate text-[12px] text-muted">
-                    {t(`season.award.${award.kind}`)} · {award.compName} · {award.clubName}
+                  <span className="block text-[12px] leading-snug text-muted">
+                    {t(`season.award.${award.kind}`)} · {leagueLabel(t, award.compName)} · {award.clubName}
+                    {award.kind === 'bestManager' && award.value >= 0 && ` · ${t(award.value > 0 ? 'season.gain' : 'season.gainNone', { count: award.value })}`}
                   </span>
                 </span>
-                <span className="shrink-0 text-[15px] font-bold tabular-nums">{award.kind === 'bestPlayer' ? formatRating(award.value) : award.value}</span>
+                {award.kind !== 'bestManager' && (
+                  <span className="shrink-0 text-[15px] font-bold tabular-nums">{award.kind === 'bestPlayer' ? formatRating(award.value) : award.value}</span>
+                )}
               </div>
             ))}
           </div>

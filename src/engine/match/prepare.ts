@@ -79,7 +79,8 @@ export interface TeamCache {
    * `transSum` bölge toplamıdır; hareket talimatı olmayan takımda `defSum` ile aynıdır.
    */
   transSum: Float64Array;
-  /** M3b-2: hücuma katılan oyuncuların (hücum görevi, bek bindirmesi, zihniyet ≥4) top kaybında açtığı boşluk, 0–1. */
+  /** M3b-2: hücuma katılan oyuncuların (hücum görevi, bek bindirmesi, zihniyet ≥4) top kaybında açtığı boşluk: 0–1; düşük zihniyette
+   * geride kalanlar yüzünden eksiye iner (en az `trans.hole.min`). */
   hole: number;
   /**
    * Presi kırılmış takımın savunma varlığı: basan oyuncular orta ve geri alanda eksik sayılır. Pres talimatı
@@ -534,7 +535,7 @@ function build(ms: MatchState, side: number): TeamCache {
     if (pos !== P.DC) {
       const H = M.trans.hole;
       const back = pos === P.DL || pos === P.DR || pos === P.WBL || pos === P.WBR;
-      cache.hole += (ts.duty === 2 ? H.duty + (back ? H.overlap : 0) : 0) + H.ment * Math.max(0, t.mentality - 3);
+      cache.hole += (ts.duty === 2 ? H.duty + (back ? H.overlap : 0) : 0) + (t.mentality > 3 ? H.ment : H.close) * (t.mentality - 3);
     }
 
     spreadRow(cache, slot, shape, ax, ay, dx, dy, stamina, stamina * hm.link, stamina * role.press * hm.mark * tied, press * (1 + extra) * coord, lost, gone);
@@ -550,7 +551,7 @@ function build(ms: MatchState, side: number): TeamCache {
     cache.box[slot] = Math.sqrt(cache.atkW[16 * SLOTS + slot]!) * cache.box[slot]!;
   }
   if (cache.pressers > 0) coverBroken(ms, side, cache);
-  cache.hole = Math.min(1, cache.hole / M.trans.hole.norm);
+  cache.hole = Math.max(M.trans.hole.min, Math.min(1, cache.hole / M.trans.hole.norm));
   for (let zone = 0; zone < ZONES; zone++) {
     cache.transSum[zone] = cache.defSum[zone]! - cache.transSum[zone]!;
     cache.brokenSum[zone] = cache.defSum[zone]! - cache.brokenSum[zone]!;

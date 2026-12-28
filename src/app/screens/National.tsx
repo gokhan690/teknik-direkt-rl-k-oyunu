@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { NationalJobView, NationalNoteView, NationalPlayerRow, NationalView } from '../../engine';
 import { signed } from '../i18n/board';
-import { formatDate, formatShortDate } from '../i18n/format';
+import { formatDate, formatPercent, formatShortDate } from '../i18n/format';
+import { nationName } from '../i18n/nations';
 import { useGame, useQuery } from '../store';
 import { OvrBadge, pctClass, PosTag, Stars } from '../ui/badges';
 import { Button } from '../ui/Button';
@@ -48,7 +49,7 @@ function Body({ view }: { view: NationalView }) {
     <div className="flex flex-col gap-4 p-3" data-testid="national">
       {offer && (
         <section className="flex flex-col gap-2 rounded-xl border border-accent bg-surface p-3" data-testid="national-offer">
-          <h2 className="text-[16px] font-semibold">{t('intl.job.offerTitle', { nation: offer.nation.name })}</h2>
+          <h2 className="text-[16px] font-semibold">{t('intl.job.offerTitle', { nation: nationName(t, offer.nation.name) })}</h2>
           <p className="text-[14px] leading-snug">{t('intl.job.offerBody')}</p>
           <p className="text-[13px] leading-snug text-muted">
             {offer.p > 0 && `${t('intl.job.offerTable', { pos: offer.pos, played: offer.p })} `}
@@ -77,7 +78,7 @@ function Body({ view }: { view: NationalView }) {
           <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
             {view.needs.map((n) => (
               <li key={n.nation.id} className="flex min-h-11 items-center gap-3 px-3" data-testid="national-need">
-                <span className="min-w-0 flex-1 truncate text-[15px]">{n.nation.name}</span>
+                <span className="min-w-0 flex-1 truncate text-[15px]">{nationName(t, n.nation.name)}</span>
                 <span className="flex shrink-0 flex-col items-end gap-0.5">
                   <Stars half={n.need} />
                   <span className={`text-[11px] ${n.open ? 'text-good' : 'text-muted'}`}>{t(n.open ? 'intl.job.needOpen' : 'intl.job.needClosed')}</span>
@@ -94,7 +95,7 @@ function Body({ view }: { view: NationalView }) {
           <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
             {view.past.map((x, i) => (
               <li key={i} className="px-3 py-2" data-testid="national-past">
-                <p className="text-[15px]">{x.nation.name}</p>
+                <p className="text-[15px]">{nationName(t, x.nation.name)}</p>
                 <p className="text-[12px] leading-snug text-muted">
                   {t('intl.job.pastLine', { from: formatDate(t, x.from, 'medium'), to: formatDate(t, x.to, 'medium') })} · {t(`intl.job.end.${x.reason}`)}
                 </p>
@@ -132,7 +133,7 @@ function Job({ job, playing }: { job: NationalJobView; playing: boolean }) {
   return (
     <>
       <section data-testid="national-job">
-        <SectionTitle>{t('intl.job.of', { nation: job.nation.name })}</SectionTitle>
+        <SectionTitle>{t('intl.job.of', { nation: nationName(t, job.nation.name) })}</SectionTitle>
         {job.turn && (
           <div className="mb-3 flex flex-col gap-2 rounded-xl border border-accent bg-accent/10 p-3" data-testid="national-turn">
             <p className="text-[14px] leading-snug">{t(job.live ? 'intl.job.live' : 'intl.job.turn')}</p>
@@ -157,7 +158,7 @@ function Job({ job, playing }: { job: NationalJobView; playing: boolean }) {
             <div className="flex items-center justify-between gap-3">
               <span className="text-[13px] text-muted">{t('intl.job.confidence')}</span>
               <span className="text-[14px]" data-testid="national-mood">
-                {t(`career.mood.${job.mood}`)} · %{job.confidence}
+                {t(`career.mood.${job.mood}`)} · {formatPercent(job.confidence)}
               </span>
             </div>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-line" aria-hidden="true">
@@ -234,7 +235,7 @@ function Job({ job, playing }: { job: NationalJobView; playing: boolean }) {
       )}
       <Sheet open={leaving} title={t('intl.job.resign')} onClose={() => setLeaving(false)}>
         <div className="flex flex-col gap-3 pb-2">
-          <p className="text-[14px] leading-snug">{t('intl.job.resignBody', { nation: job.nation.name })}</p>
+          <p className="text-[14px] leading-snug">{t('intl.job.resignBody', { nation: nationName(t, job.nation.name) })}</p>
           <Button variant="danger" block className="h-12" disabled={busy} onClick={() => void resign()} data-testid="national-resign-ok">
             {t('intl.job.resignOk')}
           </Button>
@@ -272,7 +273,7 @@ function Job({ job, playing }: { job: NationalJobView; playing: boolean }) {
 
 /** Federasyonun güven notu: maç sonucu rakip ve skorla, ötekiler nedeniyle yazılır. */
 function noteText(t: ReturnType<typeof useTranslation>['t'], n: NationalNoteView): string {
-  if (n.opponent) return t('intl.job.note.0', { nation: n.opponent.name, gf: n.score[0], ga: n.score[1] });
+  if (n.opponent) return t('intl.job.note.0', { nation: nationName(t, n.opponent.name), gf: n.score[0], ga: n.score[1] });
   return t(`intl.job.note.${n.kind}`, { a: n.a, b: n.b });
 }
 
@@ -291,7 +292,7 @@ function PlayerButton({ row, disabled, onClick, testId, catalogPos, catalogLine 
       <PosTag pos={catalogPos[pos]!} line={catalogLine[pos]!} />
       <span className="min-w-0 flex-1">
         <span className={`block truncate text-[14px] ${row.mine ? 'font-semibold text-accent' : ''}`}>{row.name}</span>
-        <span className={`block truncate text-[12px] ${row.injury ? 'text-danger' : 'text-muted'}`}>
+        <span className={`block text-[12px] leading-snug ${row.injury ? 'text-danger' : 'text-muted'}`}>
           {row.injury ? t('player.injuredDays', { count: row.injury.days }) : row.filler ? t('intl.job.filler') : t('intl.playerLine', { club: row.club?.name ?? '', caps: row.caps, goals: row.goals })}
         </span>
       </span>

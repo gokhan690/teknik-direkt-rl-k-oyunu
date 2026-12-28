@@ -39,6 +39,18 @@ describe('bedel ve istek', () => {
     expect(isInterested(g, g.players.find((p) => p.clubId === null)!, small)).toBe(true);
   });
 
+  it('imza iletisi: serbest oyuncuda "ödenen bonservis 0" denmez, bedelli transferde bedel yazar', () => {
+    const g = newGame('imza-iletisi');
+    const me = g.clubs[g.user.clubId!]!;
+    const free = g.players.find((p) => p.clubId === null)!;
+    const paid = squadOf(g, g.clubs.find((c) => c.id !== me.id)!)[12]!;
+    executeTransfer(g, free, me, cashDeal(0), simpleTerms(20_000, 2, 1));
+    executeTransfer(g, paid, me, cashDeal(1_500_000), simpleTerms(20_000, 2, 1));
+    const note = (id: number) => g.inbox.filter((i) => i.key.startsWith('inbox.playerSigned') && i.ref?.t === 'player' && i.ref.id === id);
+    expect(note(free.id)).toMatchObject([{ key: 'inbox.playerSignedFree', params: { player: `${free.first} ${free.last}` } }]);
+    expect(note(paid.id)).toMatchObject([{ key: 'inbox.playerSigned', params: { fee: 1_500_000 } }]);
+  });
+
   it('mevki grupları: her kadroda kaleci, stoper, merkez orta saha ve forvet vardır; en çok bir grup eksik kalır', () => {
     // V3: kadrosu gerçek oyuncularla dolan kulüpte gerçek kadronun boşluğu görünür (ör. kanatsız, üç stoperli bir
     // kadroda kanat grubu). Üretilen yuvalar şablonun karşılanmayan mevkilerini doldurur.

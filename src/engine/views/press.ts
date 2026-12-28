@@ -293,7 +293,9 @@ export function mediaView(state: GameState, limit = 12): MediaView {
   const captain = playerRef(state, media.bench.player);
   return {
     journalists: media.journalists.filter((j) => j.club < 0 || j.club === club).map((j) => journalistView(state, j)),
-    stories: [...media.stories].sort((a, b) => Number(a.closed >= 0) - Number(b.closed >= 0) || b.at - a.at || b.id - a.id).map((s) => storyView(state, s)),
+    stories: [...media.stories].sort((a, b) => Number(a.closed >= 0) - Number(b.closed >= 0) || b.at - a.at || b.id - a.id).map((s) => storyView(state, s))
+      // Futbolu bırakıp dünyadan silinen oyuncunun haberi adsız kalırdı.
+      .filter((s) => s.player !== null),
     vows: [...media.vows].sort((a, b) => Number(a.done) - Number(b.done) || b.made - a.made || b.id - a.id).map((v) => vowView(state, v)),
     pledges: media.pledges.flatMap((x) => {
       const player = playerRef(state, x.player);

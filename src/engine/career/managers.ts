@@ -401,7 +401,11 @@ export function fillVacancies(state: GameState): number {
     }
     let best: Manager | null = null;
     let bestScore = -1e9;
+    // Koltuğun boşaldığı gün görevden ayrılan hoca (kulübün az önce yolladığı) bu koltuğa dönmez; başka aday hiç yoksa kural aranmaz.
+    const left = (m: Manager): boolean => m.clubId === null && m.since === job.day;
+    const others = state.managers.some((m) => m.clubId === null && !left(m));
     for (const m of state.managers) {
+      if (others && left(m)) continue;
       let score = -Math.abs(m.rep - club.rep * 0.95);
       if (m.clubId !== null) {
         const current = state.clubs[m.clubId]!;

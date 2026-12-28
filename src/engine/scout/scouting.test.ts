@@ -6,7 +6,8 @@ import type { GameState, ScoutFilter } from '../model/state';
 import { stateProblems } from '../model/integrity';
 import { runQuery } from '../sim/queries';
 import { newGame, play } from '../testkit';
-import { shownAttrs } from '../views/common';
+import { ovrToCa } from '../player/scale';
+import { playerRow, shownAttrs, toStars } from '../views/common';
 import { fogWidth, rawExtra } from '../views/fog';
 import { bestPosition } from '../player/rating';
 import { deserializeGame, serializeGame } from '../save/save';
@@ -75,6 +76,35 @@ describe('scouting', () => {
       expect(runQuery(g, 'player', { id: p.id })).toEqual(v);
     }
     expect(wide).toBeGreaterThan(500);
+  });
+
+  it('potansiyel aralığının altı, ekranda yazan güncel gücün yıldızından aşağı inmez', () => {
+    const g = newGame();
+    let checked = 0;
+    for (const p of g.players) {
+      if (p.clubId === null || p.clubId === g.user.clubId) continue;
+      const row = playerRow(g, p);
+      if (row.pot === row.potHi) continue;
+      checked++;
+      // Tahmin (ortadaki sayı) güncel yeteneğin altına inmediği için sınır en çok bir basamak oynar.
+      expect(row.potHi, `oyuncu ${p.id}`).toBeGreaterThanOrEqual(row.pot);
+      expect(row.pot, `oyuncu ${p.id}: güç ${row.ovr}`).toBeGreaterThanOrEqual(toStars(ovrToCa(row.ovr)) - 1);
+    }
+    expect(checked).toBeGreaterThan(500);
+  });
+
+  it('görev ekranı raporun gerçekten geleceği günü yazar (raporlar haftada bir işlenir)', () => {
+    const g = newGame();
+    play(g, 3);
+    startScouting(g, SCOUT.free, 0);
+    const m = runQuery(g, 'scouting').missions[0]!;
+    expect(m.daysLeft).toBeGreaterThanOrEqual(g.scouting.missions[0]!.until - g.today);
+    const left = m.daysLeft;
+    play(g, left - 1);
+    if (g.scouting.missions.length > 0) expect(runQuery(g, 'scouting').missions[0]!.daysLeft).toBeGreaterThan(0);
+    play(g, 1);
+    expect(g.scouting.missions).toHaveLength(0);
+    expect(g.scouting.reports).toHaveLength(1);
   });
 
   it('oyuncu görevi: süre sonunda tam bilgi ve rapor', () => {
@@ -242,4 +272,15 @@ describe('scouting', () => {
     expect(Math.max(...known)).toBeGreaterThan(S.knownLeague);
     expect(Math.max(...known)).toBeLessThanOrEqual(S.matchCap);
   }, 60000);
+
+  it('izlenen oyuncu bizim kadroya katılınca görev rapor yazmadan biter ve gözlemci boşa çıkar', () => {
+    const g = newGame('izlenen-geldi');
+    const target = g.players.find((p) => p.clubId !== null && p.clubId !== g.user.clubId)!;
+    startScouting(g, SCOUT.player, target.id);
+    target.clubId = g.user.clubId;
+    const before = g.scouting.reports.length;
+    scoutWeek(g);
+    expect(g.scouting.missions).toEqual([]);
+    expect(g.scouting.reports).toHaveLength(before);
+  });
 });

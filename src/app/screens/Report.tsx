@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { matchMeta } from '../i18n/cup';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { eventMinute, goalSide } from '../i18n/commentary';
 import { formatDate, formatNumber, formatRating } from '../i18n/format';
+import { teamNames } from '../i18n/nations';
 import { useQuery } from '../store';
 import { Chip, PosTag } from '../ui/badges';
 import { Diagnosis } from '../ui/Diagnosis';
@@ -25,7 +26,8 @@ export function Report() {
   // `?intl=1`: yönetilen milli takımın son maçı; kulübe özgü bölümler (konuşma, analiz, rotasyon) orada yoktur.
   const [params] = useSearchParams();
   const intl = params.get('intl') === '1';
-  const report = useQuery('report', intl ? { intl } : {});
+  const raw = useQuery('report', intl ? { intl } : {});
+  const report = useMemo(() => raw && { ...raw, clubs: teamNames(t, raw.clubs) }, [raw, t]);
   const catalog = useQuery('catalog');
   const [tab, setTab] = useReturnState<'summary' | 'stats' | 'diag' | 'ratings'>(intl ? 'report/intl/tab' : 'report/tab', 'summary');
   const [side, setSide] = useReturnState<number | null>(intl ? 'report/intl/side' : 'report/side', null);

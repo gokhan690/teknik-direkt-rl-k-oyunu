@@ -155,7 +155,7 @@ export function Squad() {
               <span className="min-w-0 flex-1 leading-tight">
                 <span className="block truncate text-[14px] font-semibold">{t('squad.expiring', { count: expiring.rows.length })}</span>
                 {expiring.after < expiring.squad && (
-                  <span className="block truncate text-[12px] text-muted">{t('squad.expiringSub', { squad: expiring.squad, after: expiring.after })}</span>
+                  <span className="block text-[12px] leading-snug text-muted">{t('squad.expiringSub', { squad: expiring.squad, after: expiring.after })}{expiring.back > 0 && ` · ${t('squad.expiringBack', { count: expiring.back })}`}{expiring.gone > 0 && ` · ${t('squad.expiringGone', { count: expiring.gone })}`}</span>
                 )}
               </span>
               <ChevronIcon className="size-5 shrink-0 text-muted" />

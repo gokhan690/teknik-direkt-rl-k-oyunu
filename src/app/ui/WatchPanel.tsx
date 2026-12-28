@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CatalogView, WatchTargetView } from '../../engine';
+import { teamName } from '../i18n/nations';
 import { useGame, useQuery } from '../store';
 import { OvrBadge, PosTag } from './badges';
 import { Button } from './Button';
@@ -44,7 +45,7 @@ export function WatchPanel({ catalog, disabled = false, onSheet }: { catalog: Ca
       <Button block disabled={disabled || busy} onClick={() => toggle(true)} data-testid="watch-open">
         {t('watch.open')}
       </Button>
-      <Sheet open={open} title={t('watch.sheet', { club: view.opponent.short })} onClose={() => toggle(false)}>
+      <Sheet open={open} title={t('watch.sheet', { club: teamName(t, view.opponent).short })} onClose={() => toggle(false)}>
         <div className="flex flex-col gap-3 pb-2" data-testid="watch-sheet">
           <p className="text-[13px] leading-snug text-muted">{t('watch.hint', { max: view.max })}</p>
           {!view.live && <p className="text-[13px] leading-snug text-muted">{t('watch.lineupNote')}</p>}

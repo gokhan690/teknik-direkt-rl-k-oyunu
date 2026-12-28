@@ -168,4 +168,18 @@ describe('yönetim ve iş piyasası', () => {
     expect(view.manager?.name).toBe(`${manager.first} ${manager.last}`);
     expect(runQuery(state, 'career').board.target).toBe(state.clubs[0]!.board.target);
   });
+
+  it('kulüp az önce yolladığı hocayı aynı koltuğa geri getirmez', () => {
+    const state = newGame('geri-donmez', 0);
+    play(state, 40);
+    const club = state.clubs[5]!;
+    const old = managerOf(state, club)!;
+    // Eski hoca itibarıyla en uygun aday olsun.
+    old.rep = Math.round(club.rep * 0.95);
+    dismiss(state, club);
+    state.today += B.vacancyDays;
+    expect(fillVacancies(state)).toBe(1);
+    expect(club.manager).not.toBeNull();
+    expect(club.manager).not.toBe(old.id);
+  });
 });

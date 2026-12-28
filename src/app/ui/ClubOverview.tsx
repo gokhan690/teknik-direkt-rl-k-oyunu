@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import type { CatalogView, ClubView } from '../../engine';
 import { formatMoney, formatNumber } from '../i18n/format';
 import { transferWhyText } from '../i18n/inbox';
+import { nationName } from '../i18n/nations';
 import { ClubBadge, Stars } from './badges';
 import { FixtureRow } from './FixtureRow';
 import { PlayerList } from './PlayerList';
@@ -36,7 +37,7 @@ export function ClubOverview({ view, catalog, userClub }: { view: ClubView; cata
           <p className="truncate text-lg font-semibold" data-testid="club-title">
             {view.club.name}
           </p>
-          <p className="truncate text-[13px] text-muted">{view.nation}</p>
+          <p className="truncate text-[13px] text-muted">{nationName(t, view.nation)}</p>
         </div>
         <Stars half={view.rep} />
       </div>
@@ -44,7 +45,7 @@ export function ClubOverview({ view, catalog, userClub }: { view: ClubView; cata
         {facts.map(([key, value]) => (
           <div key={key} className="flex min-h-9 items-center justify-between gap-3 border-b border-line py-1.5 last:border-b-0" data-testid={`club-fact-${key}`}>
             <span className="shrink-0 text-[13px] text-muted">{t(`clubInfo.${key}`)}</span>
-            <span className="truncate text-[14px]">{value}</span>
+            <span className="min-w-0 text-right text-[14px] leading-tight">{value}</span>
           </div>
         ))}
       </div>
@@ -92,7 +93,7 @@ export function ClubOverview({ view, catalog, userClub }: { view: ClubView; cata
                     {a.from ? t('clubInfo.arrivals.fromClub', { origin: t(`clubInfo.arrivals.origin.${a.origin}`), club: a.from.name }) : t(`clubInfo.arrivals.origin.${a.origin}`)}
                   </span>
                   {a.why > 0 && (
-                    <span className="block truncate text-[12px] text-muted" data-testid="club-arrival-why">
+                    <span className="block text-[12px] leading-snug text-muted" data-testid="club-arrival-why">
                       {t('clubInfo.arrivals.why', { why: transferWhyText(t, a.why, a.whyParam) })}
                     </span>
                   )}

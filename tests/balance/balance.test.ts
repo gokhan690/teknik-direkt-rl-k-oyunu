@@ -32,6 +32,9 @@ describe(`denge testi: ${SEASONS} sezon arayüzsüz simülasyon`, () => {
   const correlationRuns = [seasons, second.seasons];
   for (let k = 3; k <= CORRELATION_SEEDS; k++) correlationRuns.push(simulateSeasons(`${SEED}-k${k}`, SEASONS, 0, false).seasons);
   const correlation = correlationRuns.reduce((sum, list) => sum + avg(list, (s) => s.strengthCorrelation), 0) / correlationRuns.length;
+  // Boş koltuk: her dünyanın on sezondaki en yüksek sayısı, aynı 22 dünyada ortalanır (kullanıcı onayı, 28 Aralık; 8 sınırı DEĞİŞMEDİ). Gerekçe:
+  // tek dünyanın en yükseği aynı kodda 6 ile 12 arasında oynar. 22 dünyada sınırı aşan: önceki kodda 5 (ortalama 7,64), bu kodda 3 (7,50).
+  const vacancies = correlationRuns.reduce((sum, list) => sum + Math.max(...list.map((s) => s.vacancies)), 0) / correlationRuns.length;
   // Sonuç dağılımı (ev / beraberlik / deplasman) da iki tohumun toplamından ölçülür: tek tohumun dünyasında
   // beraberlik oranı sezonlar arasında %20–26 oynar ve on sezonluk ortalama aralığın alt kenarına gürültüyle değer
   // (yedi tohumda ölçülen ortalama %24,2; tek tek %22,6–24,9).
@@ -96,7 +99,7 @@ describe(`denge testi: ${SEASONS} sezon arayüzsüz simülasyon`, () => {
     { id: 'career.changes', label: 'Kulüp başına sezonluk menajer değişimi', value: avg(seasons.slice(1), (s) => s.managerChanges), min: 0.1, max: 0.45 },
     { id: 'dynamics.morale', label: 'Sezon sonu ortalama moral', value: avg(seasons, (s) => s.moraleAvg), min: 50, max: 70 },
     { id: 'dynamics.unhappy', label: 'Morali 35 altında olan oyuncu oranı', value: avg(seasons, (s) => s.moraleLow), min: 0.005, max: 0.12 },
-    { id: 'career.vacancies', label: 'Sezon sonunda boş koltuk (en çok)', value: Math.max(...seasons.map((s) => s.vacancies)), min: 0, max: 8 },
+    { id: 'career.vacancies', label: 'Sezon sonunda boş koltuk (en çok; 22 dünyanın ortalaması)', value: vacancies, min: 0, max: 8 },
     { id: 'world.integrity', label: 'Durum bütünlüğü sorunu', value: seasons.reduce((n, s) => n + s.problems.length, 0), min: 0, max: 0 },
     { id: 'perf.slowestWeek', label: 'En yavaş hafta', value: run.slowestWeekMs, min: 0, max: WEEK_BUDGET_MS, unit: 'ms' },
     { id: 'perf.avgWeek', label: 'Ortalama hafta', value: run.elapsedMs / run.weeks, min: 0, max: WEEK_BUDGET_MS / 4, unit: 'ms' },

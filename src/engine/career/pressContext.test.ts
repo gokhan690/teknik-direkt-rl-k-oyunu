@@ -21,7 +21,7 @@ import { canPlay, findPlayer } from '../world/lookup';
 import { BOARD_NOTE } from './board';
 import { takeJob } from './jobs';
 import {
-  answerPress, AUDIENCE, captainOf, EXCUSE, openPress, OUTLET, PLEDGE, PRESS_EVENT, pressEffect, pressResult,
+  answerPress, AUDIENCE, captainOf, EXCUSE, openPress, OUTLET, PLEDGE, PRESS_EVENT, PRESS_TOPICS, pressEffect, pressResult,
 } from './press';
 
 const P = BALANCE.press;
@@ -298,7 +298,12 @@ describe('C13 maç ve transfer olayları basın hafızasına bağlanır', () => 
     // Kazanılamayan maç.
     {
       const state = ready(lostSeed);
-      const claimTo = state.press!.asks[0]!.journalist;
+      // İddiayı maçın kendisini (olağan soru ya da galibiyet serisi) ilk soran muhabir duyar; o soru her toplantıda ilk sırada olmaz.
+      const isClaim = (t: number) => t < PRESS_TOPICS || t === PRESS_EVENT.winning;
+      const claimTo = state.press!.asks[state.press!.topics.findIndex(isClaim)]!.journalist;
+      // Tutmayan her iddianın bedeli ayrıdır: toplantıda maçla ilgili kaç soru varsa o kadar iddia edilmiştir.
+      const claims = state.press!.topics.filter(isClaim).length;
+      expect(claims).toBeGreaterThan(0);
       const journalist = state.media.journalists[claimTo]!;
       const trust = journalist.trust;
       const fixture = pendingFixture(state);
@@ -307,10 +312,10 @@ describe('C13 maç ve transfer olayları basın hafızasına bağlanır', () => 
       expect(state.media.log[0]).toMatchObject({ topic: PRESS_EVENT.matchPromise, journalist: claimTo, fixture: fixture.id, ref: opponent, pledge: PLEDGE.open });
       const confidence = state.clubs[0]!.board.confidence;
       finishUserMatch(state);
-      expect(state.clubs[0]!.board.confidence).toBe(confidence + 2 * P.promiseBroken);
+      expect(state.clubs[0]!.board.confidence).toBe(confidence + claims * P.promiseBroken);
       expect(state.media.log.find((m) => m.topic === PRESS_EVENT.matchPromise)).toMatchObject({ pledge: PLEDGE.broken });
       expect(journalist.trust).toBe(trust + P.promiseTrust[1]!);
-      expect(state.clubs[0]!.board.notes).toContainEqual({ day: state.today, kind: BOARD_NOTE.promise, delta: 2 * P.promiseBroken, a: 0, b: 0, c: 0 });
+      expect(state.clubs[0]!.board.notes).toContainEqual({ day: state.today, kind: BOARD_NOTE.promise, delta: claims * P.promiseBroken, a: 0, b: 0, c: 0 });
       let i = topicIndex(state, PRESS_EVENT.promiseLost);
       expect(state.press!.asks[i]).toMatchObject({ journalist: claimTo, player: -1 });
       expect(runQuery(state, 'press')!.questions[i]).toMatchObject({ club: state.clubs[opponent]!.name });

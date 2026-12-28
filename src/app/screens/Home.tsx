@@ -3,6 +3,7 @@ import type { FixtureView } from '../../engine';
 import { matchMeta } from '../i18n/cup';
 import { useNavigate } from 'react-router-dom';
 import { formatDate, formatMoney } from '../i18n/format';
+import { nationName, teamName } from '../i18n/nations';
 import { usePrefs } from '../store/prefs';
 import { Button } from '../ui/Button';
 import { useGame, useQuery } from '../store';
@@ -15,7 +16,7 @@ import { Loading, SectionTitle } from '../ui/SubHeader';
 
 function LinkButton({ label, onClick, testId }: { label: string; onClick: () => void; testId?: string }) {
   return (
-    <button type="button" onClick={onClick} className="-my-2 flex min-h-11 items-center gap-0.5 rounded-lg px-1 text-[13px] text-accent active:bg-surface-2" data-testid={testId}>
+    <button type="button" onClick={onClick} className="-my-2 flex min-h-11 min-w-11 items-center justify-end gap-0.5 rounded-lg px-1 text-[13px] text-accent active:bg-surface-2" data-testid={testId}>
       {label}
       <ChevronIcon className="size-4" />
     </button>
@@ -37,9 +38,9 @@ function NextCard({ fixture, when, active, onClick, testId }: { fixture: Fixture
         {matchMeta(t, fixture)} · {when}
       </p>
       <div className="flex items-center gap-2">
-        {side(fixture.home)}
+        {side(teamName(t, fixture.home))}
         <span className="shrink-0 text-sm text-muted">{t('home.versus')}</span>
-        {side(fixture.away)}
+        {side(teamName(t, fixture.away))}
       </div>
     </button>
   );
@@ -67,7 +68,7 @@ export function Home() {
   const lastResult = home.last ? resultOf(home.last, shell.club.id) : 1;
   const alerts: { key: string; text: string; to: string; tone: string }[] = [];
   if (home.nationalOffer) {
-    alerts.push({ key: 'national', text: t('home.nationalOffer', { nation: home.nationalOffer.nation, count: home.nationalOffer.days }), to: '/game/national', tone: 'text-accent' });
+    alerts.push({ key: 'national', text: t('home.nationalOffer', { nation: nationName(t, home.nationalOffer.nation), count: home.nationalOffer.days }), to: '/game/national', tone: 'text-accent' });
   }
   // Milli maç gününde taktik ekranı milli takımındır: kulüp taktiğinin uyarıları maçtan sonra yine görünür.
   const clubTactic = home.national === null;
@@ -130,8 +131,8 @@ export function Home() {
           <SectionTitle>{t('home.attention')}</SectionTitle>
           <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface" data-testid="alerts">
             {alerts.map((alert) => (
-              <button key={alert.key} type="button" onClick={() => navigate(alert.to)} className="flex min-h-11 w-full items-center gap-2 px-3 text-left active:bg-surface-2">
-                <span className={`min-w-0 flex-1 text-[14px] ${alert.tone}`}>{alert.text}</span>
+              <button key={alert.key} type="button" onClick={() => navigate(alert.to)} className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left active:bg-surface-2">
+                <span className={`min-w-0 flex-1 text-[14px] leading-snug ${alert.tone}`}>{alert.text}</span>
                 <ChevronIcon className="size-4 shrink-0 text-muted" />
               </button>
             ))}

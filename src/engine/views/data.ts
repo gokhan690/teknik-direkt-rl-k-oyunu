@@ -2,12 +2,13 @@
 
 import { DEFAULT_PACK } from '../datapack/defaultPack';
 import { withOuter } from '../datapack/outer';
-import { PACK_FACTS, packDataInfo, packJoin, packKeys, packRecordRef, packRecordUrl, packSource, type DataPack, type PackSquadPlayer } from '../datapack/schema';
+import { PACK_FACTS, packDataInfo, packJoin, packKeys, packRecordRef, packRecordUrl, packSource, packSquadTeams, type DataPack, type PackSquadPlayer } from '../datapack/schema';
 import {
   addToMeasure, allLabels, entryLabels, groupLabels, newMeasure, DATA_LABELS, LABEL_FIELDS, type DataLabel, type DataMeasure, type FieldLabels, type GroupLabel,
   type LabelField,
 } from '../datapack/provenance';
 import { toYmd } from '../core/gameDate';
+import { clubPackName } from '../names/active';
 import { prevSeasonOf, type PackPrevSeason } from '../world/packData';
 import { dealWageBasis, type WageBasis } from '../world/dealCost';
 import { citedDirections, packCited } from '../datapack/citedTraits';
@@ -79,7 +80,7 @@ export interface DataSourceRef {
 
 export interface PlayerBioView extends DataSourceRef {
   no: number | null;
-  /** Kulübe katıldığı gün ya da yıl ("YYYY-AA-GG" ya da "YYYY"). */
+  /** Bugünkü kulübüne katıldığı gün ya da yıl ("YYYY-AA-GG" ya da "YYYY"); kiralık ve kulüpsüz oyuncuda null. */
   since: string | null;
   /**
    * Katılış günü bilinmiyor (kaynakta yalnız yıl var ve o yıl kariyerin başladığı yıl): oyuncu kariyer başında
@@ -137,12 +138,46 @@ function pressOf(pack: DataPack, entry: PackSquadPlayer, verified: ReadonlySet<s
   return ref ? { ...ref, fields: PACK_FACTS.filter((f) => fields.includes(f)) } : null;
 }
 
-function bioOf(pack: DataPack, entry: PackSquadPlayer, startYear: number, nation: string): PlayerBioView | null {
+const iso = (day: number): string => {
+  const d = toYmd(day);
+  return `${d.year}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')}`;
+};
+
+const homeCache = new WeakMap<DataPack, Map<PackSquadPlayer, string>>();
+
+/** Oyuncu paketteki kulübünde mi (hafif kıta kulüpleri dahil)? */
+function inPackClub(state: GameState, clubId: number, pack: DataPack, entry: PackSquadPlayer): boolean {
+  let homes = homeCache.get(pack);
+  if (!homes) {
+    homes = new Map();
+    for (const { nation, name, players } of packSquadTeams(pack.nations)) for (const x of players) homes.set(x, `${nation.code}/${name}`);
+    homeCache.set(pack, homes);
+  }
+  const club = state.clubs[clubId]!;
+  return homes.get(entry) === `${state.nations[club.nation]!.code}/${clubPackName(club)}`;
+}
+
+/**
+ * Bugünkü kulübüne katıldığı gün ya da yıl. Kariyerde kulüp değiştirdiyse oyundaki gün, değiştirmediyse paketteki. Paketteki gün
+ * kariyerin başlangıcından sonraysa (güncel kadro) oyuncu kariyer başında kulüpte sayılmıştır: yalnız yıl verilir. Kiralık ve kulüpsüz
+ * oyuncuda null (paketteki gün sahibi olan kulübündür).
+ */
+function sinceOf(state: GameState, p: Player, pack: DataPack, entry: PackSquadPlayer): string | null {
+  if (p.clubId === null || p.loan !== null) return null;
+  if (p.joined > state.meta.startDay) return iso(p.joined);
+  // Güncel kadro oyuncuyu başka kulübe taşıdıysa paketteki gün eski kulübünündür; yenisine geldiği gün bilinmez.
+  if (entry.since === undefined || !inPackClub(state, p.clubId, pack, entry)) return null;
+  return entry.since.length === 10 && entry.since > iso(state.meta.startDay) ? entry.since.slice(0, 4) : entry.since;
+}
+
+function bioOf(state: GameState, p: Player, pack: DataPack, entry: PackSquadPlayer): PlayerBioView | null {
+  const startYear = toYmd(state.meta.startDay).year;
+  const nation = state.nations[p.nation]?.code ?? '';
   if (entry.no === undefined && entry.since === undefined && entry.nat2 === undefined && entry.car === undefined && entry.intl === undefined) return null;
   const ref = bioSource(pack, entry);
   if (!ref) return null;
   return {
-    ...ref, no: entry.no ?? null, since: entry.since ?? null, sinceEst: packJoin(entry, startYear).est,
+    ...ref, no: entry.no ?? null, since: sinceOf(state, p, pack, entry), sinceEst: packJoin(entry, startYear).est,
     // Eski kariyerde oyuncu hâlâ öteki ülkesinin adına kayıtlı olabilir: aynı uyruk iki kez yazılmaz.
     nat2: entry.nat2 === undefined || entry.nat2 === nation ? null : (pack.nations.find((n) => n.code === entry.nat2)?.name ?? entry.nat2),
     // Kariyerin ilk sezonunda başlayan satırın maç ve gol sayısı verilmez: o sezonu oyuncu burada oynar, paketteki sayı da çekildiği günde kalmıştır.
@@ -209,7 +244,7 @@ export function playerDataView(p: Player, state?: GameState): PlayerDataView | n
   const pressed = new Set<string>(press?.fields ?? []);
   return {
     key: p.data.key, sid: p.data.sid ?? null, terms: termsOf(p, state), verified, estimated: PACK_FACTS.filter((f) => !seen.has(f) && !pressed.has(f)),
-    deal: p.data.deal ? { ...p.data.deal } : null, press, cited: citedOf(entry), bio: entry && pack && state ? bioOf(pack, entry, toYmd(state.meta.startDay).year, state.nations[p.nation]?.code ?? '') : null,
+    deal: p.data.deal ? { ...p.data.deal } : null, press, cited: citedOf(entry), bio: entry && pack && state ? bioOf(state, p, pack, entry) : null,
     birthdayEstimated: p.data.bdEst, measured: [...p.data.measured], packOvr: entry?.ovr ?? null,
     dealWage: p.data.deal?.wage != null && p.contract
       ? {

@@ -100,7 +100,6 @@ export function WageSummary({ playerId }: { playerId: number }) {
         <>
           <Fact label={t(info.demand.renewal ? 'wage.renewDemand' : 'wage.demand')} value={demandText(info.demand)} testId="wage-demand" />
           {info.demand.loose && <p className="text-[12px] text-muted" data-testid="wage-loose">{t('wage.loose')}</p>}
-          {info.demand.previous !== null && <p className="text-[12px] text-muted">{t('wage.previous', { wage: formatMoney(t, info.demand.previous) })}</p>}
           {info.demand.free && info.demand.freeFactor < 100 && <p className="text-[12px] text-muted">{t('wage.free', { pct: info.demand.freeFactor })}</p>}
           {info.demand.rivalBest !== null && (
             <p className="text-[12px] text-muted">{t('wage.rivals', { count: info.demand.rivals, wage: formatMoney(t, info.demand.rivalBest) })}</p>

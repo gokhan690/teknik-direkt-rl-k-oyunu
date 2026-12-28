@@ -29,6 +29,19 @@ function setup(seed = 'karsilastirma-uyum'): { g: GameState; slot: number; a: Pl
 }
 
 describe('futbolcu karşılaştırması (D11)', () => {
+  it('yer seçeneği oradaki oyuncuyu da taşır: aynı mevkideki iki yer birbirinden ayrılır', () => {
+    const { g, slot, a, b } = setup('karsilastirma-yer');
+    const tactic = g.clubs[g.user.clubId]!.tactic;
+    const view = compareView(g, { a: a.id, b: b.id, slot })!;
+    expect(view.slots).toHaveLength(tactic.slots.length);
+    view.slots.forEach((s, i) => {
+      const id = tactic.slots[i]!.player;
+      expect(s.player).toBe(id === null ? '' : findPlayer(g, id)!.last);
+    });
+    const names = view.slots.map((s) => `${s.pos}|${s.role}|${s.player}`);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
   it('genel gücü düşük ama plana uyan aday: uyumu yüksek çıkar, gerekçe gerçek farkı (alışkanlıklar) gösterir', () => {
     const { g, slot, a, b } = setup();
     // Aynı mevki, B her özellikte 2 puan (iç ölçek) güçlü; A'nın alışkanlıkları plana uyar, B'ninkiler ters düşer.

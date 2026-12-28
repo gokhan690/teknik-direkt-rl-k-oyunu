@@ -124,10 +124,12 @@ function worldSize(state: GameState): number {
   return n;
 }
 
-/** Gerçek addan 3 harfli kod türetir (harf/rakam dışı atılır, tr büyük harf); 3 harf çıkmazsa verilen yedek. */
-function derivedCode(name: string, fallback: string): string {
-  const letters = name.replace(/[^\p{L}\p{N}]/gu, '');
-  return [...letters].length >= 3 ? [...letters].slice(0, 3).join('').toLocaleUpperCase('tr') : fallback;
+/** Gerçek addan 3 harfli kod türetir (harf dışı atılır: "1907 Kulüp" → KUL); 3 harf çıkmazsa verilen yedek. "i" yalnız Türk kulübünde "İ" olur. */
+function derivedCode(name: string, fallback: string, turkish: boolean): string {
+  const letters = name.replace(/[^\p{L}]/gu, '');
+  if ([...letters].length < 3) return fallback;
+  const head = [...letters].slice(0, 3).join('');
+  return turkish ? head.toLocaleUpperCase('tr') : head.toUpperCase();
 }
 
 function add(map: Map<string, string | null>, key: string, real: string | null): void {
@@ -378,7 +380,7 @@ export class NameBook {
       rec.set(row.c, 'name', row.real.ad);
       // Kısa ad / kod pakette yoksa kurgusal olan KALMAZ: kısa ad gerçek adın kendisi, kod gerçek adın ilk üç harfidir (türetme).
       rec.set(row.c, 'short', row.real.kisa ?? row.real.ad);
-      rec.set(row.c, 'code', row.real.kod ?? derivedCode(row.real.ad, row.c.code));
+      rec.set(row.c, 'code', row.real.kod ?? derivedCode(row.real.ad, row.c.code, state.nations[row.c.nation]?.code === 'TUR'));
       if (row.real.stadyum !== undefined) ground.set(row.c.id, row.real.stadyum);
     }
     for (const row of idx.comps) {

@@ -47,6 +47,11 @@ export function formatDisclosed(amount: number, currency: string, locale = curre
 }
 
 /** Para: 1 250 000 → "€1,3 Mn", 350 000 → "€350 B", 800 → "€800". Kısaltmalar çeviriden gelir. */
+/** Yüzde: Türkçede işaret başta (%46), öbür dillerde sonda (46%). */
+export function formatPercent(value: number): string {
+  return currentLocale().startsWith('tr') ? `%${value}` : `${value}%`;
+}
+
 export function formatMoney(t: TFunction, amount: number, locale = currentLocale()): string {
   const abs = Math.abs(amount);
   const sign = amount < 0 ? '−' : '';

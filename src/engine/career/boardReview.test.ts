@@ -12,7 +12,7 @@ import { deserializeGame, serializeGame } from '../save/save';
 import { advance } from '../sim/advance';
 import { runQuery } from '../sim/queries';
 import { newWorldGame, resolveStop } from '../testkit';
-import { BOARD_NOTE, BUDGET, budgetResult, europeGoal, europeReached, europeResult, logBoard, stageCode, STAGE_WINNER } from './board';
+import { BOARD_NOTE, BUDGET, budgetResult, europeGoal, europeOut, europeReached, europeResult, logBoard, stageCode, STAGE_WINNER } from './board';
 import { boardMonth } from './managers';
 
 const B = BALANCE.board;
@@ -89,7 +89,7 @@ describe('C13 yönetim: hedefler ayrı ayrı değerlendirilir, güvenin gerekçe
     expect(club.board.wageGoal).toBe(club.fin.wageBudget);
     expect(club.board.notes).toEqual([]);
     const view = runQuery(state, 'career').board;
-    expect(view.europe).toEqual({ cup: cup.kind, goal: stageCode(cup, club.board.euroGoal), nowCup: cup.kind, now: stageCode(cup, europeReached(cup, 0)) });
+    expect(view.europe).toEqual({ cup: cup.kind, goal: stageCode(cup, club.board.euroGoal), nowCup: cup.kind, now: stageCode(cup, europeReached(cup, 0)), out: false });
     expect(view.wages).toEqual({ goal: club.board.wageGoal, bill: wageBill(state, club) });
     expect(view.notes).toEqual([]);
     // Kıta kupası olmayan kulüpte hedef de yoktur; kupadaki her kulübün hedefi vardır ve güçlüden beklenti yüksektir.
@@ -104,6 +104,24 @@ describe('C13 yönetim: hedefler ayrı ayrı değerlendirilir, güvenin gerekçe
     const outsider = state.clubs.find((c) => state.cups.every((x) => !isContinental(x) || !x.clubs.includes(c.id)))!;
     expect(outsider.board.euroCup).toBe(-1);
     expect(runQuery({ ...state, user: { ...state.user, clubId: outsider.id } }, 'career').board.europe).toBeNull();
+  });
+
+  it('elenen kulüp kariyer ekranında elenmiş görünür: sezon başında kimse, sezon sonunda şampiyon dışında herkes', () => {
+    const continental = (state: GameState) => state.cups.filter((c) => isContinental(c));
+    for (const cup of continental(run.start)) for (const id of cup.clubs) expect(europeOut(cup, id), `kupa ${cup.kind} kulüp ${id}`).toBe(false);
+    for (const cup of continental(run.end)) {
+      expect(cup.winner).toBeGreaterThanOrEqual(0);
+      for (const id of cup.clubs) expect(europeOut(cup, id), `kupa ${cup.kind} kulüp ${id}`).toBe(id !== cup.winner);
+    }
+    // Final henüz oynanmamışken: lig aşamasında kalan elenmiştir, sıradaki turda eşleşmesi olan elenmemiştir.
+    for (const cup of continental(run.end)) {
+      const open = clone(run.end).cups.find((c) => c.id === cup.id)!;
+      open.winner = -1;
+      const final = open.rounds[open.rounds.length - 1]!.ties[0]!;
+      final.winner = -1;
+      const left = open.clubs.filter((id) => !europeOut(open, id)).sort((a, b) => a - b);
+      expect(left).toEqual([final.home, final.away].sort((a, b) => a - b));
+    }
   });
 
   it('sezon içinde her ayın lig değerlendirmesi gerekçesiyle yazılır', () => {

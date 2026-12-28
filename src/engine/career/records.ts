@@ -4,6 +4,7 @@
  */
 
 import { BALANCE } from '../balance';
+import { isFriendly } from '../model/friendly';
 import type { CareerLine, Competition, GameState, Player, SeasonAward } from '../model/state';
 import { seasonClubs } from '../player/stats';
 import { addInboxItem } from '../sim/inbox';
@@ -86,20 +87,65 @@ export function managerAward(state: GameState, comp: Competition): SeasonAward |
   return { kind: 'bestManager', comp: comp.id, player: -1, name, club: club.id, clubs: [club.id], value: gain };
 }
 
-/** Kullanıcının sezon satırı (aynı sezon için ikinci kez yazılmaz). */
+/**
+ * Kullanıcının bu sezon kulübüyle kazandığı kupalar: finali o göreve geldikten sonra oynananlar. Yükselme play-off'u kupa değildir
+ * (tür 5); iki konferanslı ligin play-off'u lig şampiyonluğudur.
+ */
+export function cupsWon(state: GameState): number {
+  const club = state.clubs[state.user.clubId]!;
+  const comp = state.comps[club.comp]!;
+  let won = 0;
+  for (const cup of state.cups) {
+    if (cup.winner !== club.id || (cup.kind === 5 && !comp.conf)) continue;
+    let last = -1;
+    for (const f of state.fixtures) if (f.cup === cup.id && f.played && f.day > last) last = f.day;
+    if (last < 0 || last >= state.user.since) won++;
+  }
+  return won;
+}
+
+/** Kullanıcı göreve geldiğinden beri kulübünün bu sezon oynadığı resmî maç var mı (`league`: yalnız kendi liginin maçları). */
+function managedMatch(state: GameState, league: boolean): boolean {
+  const { clubId, since } = state.user;
+  const comp = state.clubs[clubId]!.comp;
+  return state.fixtures.some(
+    (f) => f.played && f.day >= since && (f.home === clubId || f.away === clubId) && (league ? f.comp === comp : !isFriendly(f)),
+  );
+}
+
+/** Süren sezonun özeti yazıldı mı: son maçtan yeni sezona kadar (1 Temmuz) sezon numarası aynı kalır. */
+export const seasonClosed = (state: GameState): boolean => state.archive[state.archive.length - 1]?.season === state.season;
+
+/**
+ * Kullanıcının kulüpteki döneminin satırı: kulüpten ayrılırken ve sezon bitince yazılır. O kulüple hiç resmî maça çıkmamış hocaya
+ * satır yazılmaz; özeti yazılmış sezonun satırı da değişmez.
+ */
+export function closeCareerSpell(state: GameState): void {
+  if (!seasonClosed(state) && managedMatch(state, false)) writeCareerLine(state);
+}
+
+/**
+ * Kullanıcının bu kulüpteki sezon satırı. Aynı sezon ve kulüp için ikinci satır açılmaz: sezon içinde eski kulübüne dönen hocanın
+ * satırı güncellenir, bu dönemde kazandıkları eskisine eklenir (dönem başına bir kez çağrılır: `closeCareerSpell`).
+ */
 export function writeCareerLine(state: GameState): void {
   const user = state.user;
-  if (user.history.some((h) => h.season === state.season)) return;
   const club = state.clubs[user.clubId]!;
   const comp = state.comps[club.comp]!;
   const index = comp.table.findIndex((r) => r.club === club.id);
-  let titles = !comp.conf && index === 0 && comp.table[0]!.p > 0 && comp.table[0]!.p >= (comp.clubs.length - 1) * 2 ? 1 : 0;
-  // Yükselme play-off'u kupa değildir (tür 5): şampiyonluk sayılmaz. İki konferanslı ligin play-off'u lig şampiyonluğudur.
-  for (const cup of state.cups) if (cup.winner === club.id && (cup.kind !== 5 || comp.conf)) titles++;
+  const first = !comp.conf && index === 0 && comp.table[0]!.p > 0 && comp.table[0]!.p >= (comp.clubs.length - 1) * 2;
+  // Lig bittikten sonra gelen hoca şampiyonluğu kazanmış sayılmaz.
+  const champion = first && managedMatch(state, true) ? 1 : 0;
+  const titles = champion + cupsWon(state);
   const line: CareerLine = {
     season: state.season, club: club.id, clubName: club.name, compName: comp.name, pos: index + 1,
     pts: index >= 0 ? comp.table[index]!.pts : 0, target: club.board.target, titles,
   };
+  const old = user.history.find((h) => h.season === state.season && h.club === club.id);
+  if (old) {
+    Object.assign(old, line, { titles: old.titles + titles });
+    return;
+  }
   user.history.push(line);
   if (user.history.length > R.careerKept) user.history.shift();
 }

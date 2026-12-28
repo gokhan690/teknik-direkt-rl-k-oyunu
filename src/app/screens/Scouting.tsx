@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { CatalogView, ScoutFilterView, ScoutingView } from '../../engine';
 import { formatDate, formatMoney } from '../i18n/format';
+import { nationName } from '../i18n/nations';
 import { useGame, useQuery } from '../store';
 import { OvrBadge, PosCell } from '../ui/badges';
 import { Button } from '../ui/Button';
@@ -19,7 +20,7 @@ const VALUES = [0, 2_000_000, 10_000_000, 30_000_000] as const;
 /** Süzgeçli aramanın ölçütleri tek satırda. */
 function filterText(t: TFunction, catalog: CatalogView, f: ScoutFilterView): string {
   return [
-    f.nation, positionText(t, catalog, { positions: f.positions, playable: false }), f.maxAge > 0 && t('scout.filterAge', { age: f.maxAge }),
+    f.nation && nationName(t, f.nation), positionText(t, catalog, { positions: f.positions, playable: false }), f.maxAge > 0 && t('scout.filterAge', { age: f.maxAge }),
     f.maxValue > 0 && t('scout.filterValue', { value: formatMoney(t, f.maxValue) }),
   ].filter((x) => x).join(' · ');
 }
@@ -48,7 +49,7 @@ function FilterSheet({ view, catalog, open, onClose }: { view: ScoutingView; cat
             data-testid="scout-filter-nation"
           >
             <option value={-1}>{t('scout.anyCountry')}</option>
-            {view.nations.map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}
+            {view.nations.map((n) => <option key={n.id} value={n.id}>{nationName(t, n.name)}</option>)}
           </select>
         </label>
         <PositionFilter catalog={catalog} value={pos} onChange={setPos} mainOnly />
@@ -93,7 +94,7 @@ export function Scouting() {
   const [filtering, setFiltering] = useState(false);
   if (!view || !catalog) return <Loading />;
   const free = view.scouts - view.busy;
-  const label = (kind: number, name: string, nation: string) => (kind <= 1 && name ? t(`scout.kindNamed.${kind}`, { name: nation ? t('scout.leagueOf', { name, nation }) : name }) : t(`scout.kind.${kind}`));
+  const label = (kind: number, name: string, nation: string) => (kind <= 1 && name ? t(`scout.kindNamed.${kind}`, { name: nation ? t('scout.leagueOf', { name, nation: nationName(t, nation) }) : name }) : t(`scout.kind.${kind}`));
   const start = async (kind: number, target: number) => {
     if ((await cmd('startScouting', { kind, target })) !== undefined) setPicking(false);
   };
@@ -192,7 +193,7 @@ export function Scouting() {
             <Button key={c.id} block className="h-12" onClick={() => void start(1, c.id)} data-testid="scout-comp">
               <span className="min-w-0 leading-tight">
                 <span className="block truncate">{c.name}</span>
-                <span className="block truncate text-[12px] font-normal text-muted" data-testid="scout-comp-nation">{c.nation}</span>
+                <span className="block truncate text-[12px] font-normal text-muted" data-testid="scout-comp-nation">{nationName(t, c.nation)}</span>
               </span>
             </Button>
           ))}

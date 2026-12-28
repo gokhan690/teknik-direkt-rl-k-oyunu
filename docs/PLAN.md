@@ -38,7 +38,8 @@ Faz 0 sonrası); her faz "kapanış kapısı"ndan geçer ve kısa bir durum notu
 | 18 maddelik liste, Paket 2: rakibe özel talimat, duran top düzeni, rakip analizi, hızlı maç, hava ve VAR (şema v23) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; hafta süresinin 6 ölçütü bu makinede dışarıda (Paket 1'de 9'u dışarıdaydı, GitHub'da hepsi geçmişti). Yayımlandı (26 Aralık 2026); GitHub testinde birim testleri ve 107/109 denge ölçütü geçti, ilk maç haftasının iki hız ölçütü sınırı aştı, bu yüzden derleme ve ekran adımları orada koşmadı (düzeltmesi Paket 3'te) |
 | 18 maddelik liste, Paket 3: personel nitelikleri ve sözleşmesi, sportif direktör, süzgeçli gözlem, borç yapılandırma, mali ceza (şema v24) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; hafta süresinin 10 ölçütü bu makinede dışarıda (aynı gün yeniden ölçülen yayındaki Paket 2'de 9'u; yan yana ölçümde yeni kod daha yavaş değil). 26 Aralık'ta bu durum bildirilerek kullanıcı onayıyla gönderildi; GitHub testleri yeşil (hız dahil bütün denge ölçütleri ve ekran testleri) |
 | 18 maddelik liste, Paket 4: Avrupa'da üçüncü ön eleme turu, milli takım hocalığı (şema v25) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; hafta süresinin 7 ölçütü bu makinede dışarıda (yayındaki Paket 3'te 10'uydu, GitHub'da hepsi geçmişti; yan yana ölçümde yeni kod aynı hızda). 27 Aralık 2026'da kullanıcı onayıyla gönderildi; GitHub testleri yeşil (birim 3.665, denge 109/109, ekran 70/70) |
-| 18 maddelik liste, Paket 5: Suudi Arabistan, Brezilya ve ABD ligleri (şema v26) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; hafta süresinin 11 ölçütü bu makinede dışarıda (yedisi eski dünya: Paket 4'te GitHub'da hepsi geçti; dördü yeni ligler). 27 Aralık 2026'da kullanıcı onayıyla gönderildi |
+| 18 maddelik liste, Paket 5: Suudi Arabistan, Brezilya ve ABD ligleri (şema v26) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; hafta süresinin 11 ölçütü bu makinede dışarıda (yedisi eski dünya: Paket 4'te GitHub'da hepsi geçti; dördü yeni ligler). 27 Aralık 2026'da kullanıcı onayıyla gönderildi; GitHub testleri yeşil (yeni liglerin dört ölçütü dahil) |
+| Paket 6: taktik ayarları, eksik oyuncu verisi, kusur avı (şema değişmedi) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam (birimde bir, dengede bir ölçü kullanıcı onayıyla değişti, 6-D); hafta süresinin 13 ölçütü bu makinede dışarıda (yan yana ölçümde yeni kod aynı hızda). 28 Aralık 2026'da kullanıcı onayıyla gönderildi |
 
 ### Verilen kararlar (Faz 0 sonrası)
 
@@ -2560,7 +2561,7 @@ Süren kariyerde de çalışır: hız, iki diziliş, antrenman, geri çağırma.
 #### 2-F — şema v23
 - Yeni alanlar: `Tactic.watch`, `Tactic.pieces`; süren maçta isteğe bağlı `weather`, `varRng`. Göç eski kariyeri talimatsız ve karışık düzenle açar; yarım kalmış maç açık havada, VAR'sız biter. Örnek kayıt `tests/fixtures/saves/v23.json`; eski örnekler değişmedi.
 - Hız: ilk hâli haftaları %5–6, en yavaş haftayı %13–21 uzatıyordu. İki düzeltme (sonuç birebir aynı): maç belleği her olayda yeniden aranmaz (`prepare.ts cacheOf`), maç nesnesi her maçta aynı alanlarla kurulur (`engine.ts`). Yayındaki sürüme göre eşli ölçüm (6 dünya): varsayılan kipte ortalama hafta +%2,3 ± 3,8; bütün ülkelerin tam oynandığı kipte +%5,3 ± 1,3, en yavaş hafta 697 → 819 ms (tarayıcının ilk maç haftasında kodu ısıtması; ısındıktan sonra maç başına ≈0,1 ms fark kalır).
-- **Ölçülürken görülen, düzeltilmeyen bulgu:** tek başına derin savunma hattı takımı bütünüyle zayıflatıyor (2.156 eşli maç: attığı 1,55 → 0,98, yediği 1,31 → 1,55 gol; puan 1,58 → 1,05). Yayındaki şema v22 sürümünde de aynıdır (2.271 eşli maç: attığı 1,55 → 1,03, yediği 1,37 → 1,53; puan 1,53 → 1,10); bu paketin kapsamında değildir, kullanıcıya bildirildi.
+- **Ölçülürken görülen bulgu (Paket 6-A'da düzeltildi):** tek başına derin savunma hattı takımı bütünüyle zayıflatıyor (2.156 eşli maç: attığı 1,55 → 0,98, yediği 1,31 → 1,55 gol; puan 1,58 → 1,05). Yayındaki şema v22 sürümünde de aynıdır (2.271 eşli maç: attığı 1,55 → 1,03, yediği 1,37 → 1,53; puan 1,53 → 1,10); bu paketin kapsamında değildir, kullanıcıya bildirildi.
 
 #### Doğrulama
 - Birim: 3.575 geçti, 0 kırık. Ekran: 64/64. Tip, lint ve derleme temiz.
@@ -2714,6 +2715,128 @@ dünya 420 gün, havuzlu dünya 200 gün ilerletildi, yeni `world.outer` alanı 
   oradaki sınır 1.200 ms. Profilde tek bir yavaş adım yok, yük eklenen kulüplerle orantılı.
 - Kırılan birim testi `player/worth.test.ts`: "düzey adımından geçen küçük liglerin payı artar" ölçüsü, güçleri baştan bu ölçekte yazılan üç yeni ligi de sayıyordu. Eski 27 lig için sınır (%90) aynı kaldı,
   üç yeni lig için payın iki tabloda birebir aynı olması ayrıca denetlenir.
+
+### Paket 6: taktik ayarları, eksik oyuncu verisi, kusur avı (kullanıcı seçimi, 27 Aralık 2026) — şema değişmedi (v26)
+
+| Görev | Durum |
+| --- | --- |
+| 6-A: her taktik ayarı adının söylediğini yapar, hiçbiri tek başına takımı bozmaz | ✅ |
+| 6-B: eksik sözleşme, değer, ayak, boy ve doğum tarihleri (yalnız kaynaklı) | ✅ |
+| 6-C: motorda ve bütün ekranlarda kusur avı | ✅ |
+| 6-D: kapanış kapısı, yayın onayı | ✅ |
+
+#### 6-A — taktik ayarları
+**Kök neden.** Kapanma bedeli (`match.closing`) maça başlanan duruşa göre hesaplanıyordu ve hazır savunma planları için ayarlanmıştı. Yalnız hattı geriye çeken takım bedelin tamamını ödüyor, planın öbür
+ayarlarının karşılığını almıyordu; aynı ayarı maç içinde veren takım da baştan verenden 2,5 kat ağır bedel ödüyordu.
+- **Kural:** bedel takımın **o an** oynadığı duruştan, dizilişin dengeli duruşuna göre hesaplanır ve göreli güçle ölçeklenir. Duruşa ne zaman geçildiği fark etmez (`closing.test.ts`: maça öyle çıkan ile ilk düdükte
+  öyle isteyen takım birebir aynı maçı oynar). Hat, zihniyet, tempo ve pres ayrı ayrı pay taşır; rakip takımlara aynı kural işler, gizli avantaj yoktur.
+- **Ölçüt** (sonuçlar görülmeden yazıldı): tek ayarı değişen takım eşit güçte maç başına 1,28–1,48 puan alır (hazır planların var olan aralığı); 60. dakikada bir farkla öndeyken geri çekilmek dengeli kalmaya göre
+  −0,06 ile +0,12 puan arasında kalır; derin hat daha az gol yedirir ve daha az attırır, yüksek hat tersini.
+- **Ölçüm:** kol başına 5.400 maç (standart hata 0,017). Ayar tohumları `v4-ayar-1..3`, bağımsız diziler `v4-dogrulama-1..3` ve `v4-son-1..3`. İlk aday `v4-dogrulama`da üç kolda sınırı bir standart hata kadar aştı
+  (1,501; 1,262; 1,2796); üç katsayı oynatıldı. Dizi artık bağımsız sayılmadığı için son karar, ölçülmeden önce yazılan kuralla, hiç koşulmamış `v4-son` eklenerek verildi: iki dizinin ortalaması (10.800 maç) aralıkta olmalı.
+
+Eşit güçte maç başına puan (öbür bütün ayarlar dengeli; "—" yayındaki sürümde bu dizide ölçülmedi):
+
+| Ayar | Yayındaki (`v4-ayar`) | Yeni (`v4-ayar`) | Yeni (`v4-dogrulama` / `v4-son`) | İki bağımsız dizinin ortalaması |
+| --- | --- | --- | --- | --- |
+| dengeli (hiçbiri) | 1,367 | 1,367 | 1,360 / 1,370 | 1,365 |
+| zihniyet: çok savunmacı | 1,133 | 1,288 | 1,309 / 1,317 | 1,313 |
+| zihniyet: savunmacı | 1,252 | 1,312 | 1,280 / 1,307 | 1,293 |
+| zihniyet: hücumcu | 1,337 | 1,337 | 1,340 / 1,334 | 1,337 |
+| zihniyet: çok hücumcu | 1,291 | 1,288 | 1,317 / 1,324 | 1,321 |
+| tempo: yavaş | — | 1,349 | 1,350 / 1,334 | 1,342 |
+| tempo: hızlı | 1,292 | 1,294 | 1,309 / 1,283 | 1,296 |
+| genişlik: dar | — | 1,397 | 1,394 / 1,393 | 1,393 |
+| genişlik: geniş | — | 1,343 | 1,362 / 1,328 | 1,345 |
+| pres: az | — | 1,351 | 1,317 / 1,338 | 1,328 |
+| pres: yüksek | — | 1,344 | 1,347 / 1,336 | 1,341 |
+| hat: derin | 1,281 | 1,335 | 1,348 / 1,345 | 1,347 |
+| hat: yüksek | 1,252 | 1,310 | 1,336 / 1,318 | 1,327 |
+| pas: kısa | — | 1,378 | 1,417 / 1,398 | 1,407 |
+| pas: uzun | — | 1,338 | 1,334 / 1,370 | 1,352 |
+| kontra | — | 1,419 | 1,417 / 1,419 | 1,418 |
+| kontra, arkaya koşu | 1,474 | 1,475 | 1,464 / 1,468 | 1,466 |
+| kontra, ayağa | — | 1,425 | 1,436 / 1,448 | 1,442 |
+| karşı baskı | — | 1,426 | 1,435 / 1,473 | 1,454 |
+| ofsayt taktiği | — | 1,371 | 1,408 / 1,373 | 1,390 |
+| pas riski: güvenli | 1,249 | 1,295 | 1,330 / 1,329 | 1,329 |
+| pas riski: riskli | — | 1,393 | 1,383 / 1,416 | 1,399 |
+| derin hat + kontra | 1,156 | 1,305 | 1,341 / 1,320 | 1,331 |
+| derin hat + az pres | 1,305 | 1,298 | 1,307 / 1,274 | 1,290 |
+| yüksek hat + yüksek pres | 1,217 | 1,294 | 1,284 / 1,279 | 1,281 |
+| yüksek hat + ofsayt | 1,217 | 1,311 | 1,379 / 1,313 | 1,346 |
+| odak: kanat | — | 1,358 | 1,368 / 1,376 | 1,372 |
+| odak: merkez | — | 1,352 | 1,392 / 1,339 | 1,365 |
+| yüklenilen kanat: sol | — | 1,359 | 1,374 / 1,342 | 1,358 |
+| yüklenilen kanat: sağ | — | 1,359 | 1,376 / 1,404 | 1,390 |
+| korunan kanat: sol | — | 1,388 | 1,397 / 1,366 | 1,381 |
+| korunan kanat: sağ | — | 1,381 | 1,393 / 1,390 | 1,391 |
+| zaman geçirme | — | 1,340 | 1,382 / 1,373 | 1,377 |
+| plan: atak | 1,435 | 1,403 | 1,423 / 1,410 | 1,417 |
+| plan: defans | 1,346 | 1,362 | 1,376 / 1,330 | 1,353 |
+| plan: rölanti | 1,271 | 1,299 | 1,304 / 1,314 | 1,309 |
+| plan: kontra | 1,401 | 1,433 | 1,474 / 1,406 | 1,440 |
+| plan: önde baskı | 1,328 | 1,440 | 1,443 / 1,452 | 1,448 |
+
+- Tek dizide sınırın altında kalan iki kol: derin hat + az pres 1,274 ve yüksek hat + yüksek pres 1,279 (ikisi de `v4-son`; ortalamaları 1,290 ve 1,281). Yüksek hat + yüksek pres sınıra en yakın koldur.
+
+60. dakikada bir farkla öndeyken ayarı değiştirmenin dengeli kalmaya göre puan farkı (her dizide ≈1.000 an × 20 devam, standart hata 0,009):
+
+| Hamle | Yayındaki (`v4-ayar`) | Yeni `v4-ayar` | Yeni `v4-dogrulama` | Yeni `v4-son` |
+| --- | --- | --- | --- | --- |
+| derin hat | −0,170 | +0,014 | +0,011 | +0,001 |
+| plan: defans | −0,048 | +0,116 | +0,111 | +0,112 |
+| plan: rölanti | +0,136 | +0,118 | +0,114 | +0,105 |
+| plan: kontra | −0,132 | +0,014 | +0,022 | +0,019 |
+
+- Derin hat üç dizide de daha az gol yedirir (−0,015 ile −0,020) ve daha az attırır (−0,030 ile −0,046). Defans planı yenen golü 0,12–0,13 azaltır, atılanı 0,12 azaltır.
+- `dials.test.ts` yeni kalıcı testtir. Var olan taktik, hoca ve diziliş testlerinin sınırları, örneklemi ve tohumları değişmedi.
+
+#### 6-B — oyuncu verisi
+Yalnız `src/worker/veri/guncel-kadro.json` değişti. Kulübü belli 7.730 oyuncuda eksik (önce → sonra):
+
+| Bilgi | Önce | Sonra |
+| --- | --- | --- |
+| Sözleşme bitişi | 2.447 | 1.228 (175'i kiralık) |
+| Sözleşme bitişi, Türk kulüpleri | 51 | 37 |
+| Güncel piyasa değeri | 452 | 432 (hiç değeri olmayan 391 → 367) |
+| Ayak | 382 | 331 |
+| Boy | 355 | 289 |
+| Doğum günü | 155 | 71 |
+
+- Eski kulüpten kalan bitiş yılı yeni kulübe yazılmadı; kiralıkta yalnız sahibinin sözleşmesi, 2027 ve sonrası alındı. Kaynakları çelişen 7 oyuncu ile kimliği kesinleşmeyen 4 oyuncu boş bırakıldı.
+- Kalanlar için kaynak bulunamadı: oyun bitişi ve değeri bugünkü gibi hesaplar. API-Football'a sorgu gönderilmedi, FM ve EA verisi alınmadı.
+- İki büyük kulübün eşitliği yeniden ölçüldü: yeni veriyle önceki değerler birebir aynı (Fenerbahça − Galatasaroy: en güçlü 11 −0,11, mevkisindeki puan −0,18, genel güç +0,18; üç tohum).
+
+#### 6-C — kusur avı
+Altı kariyer (Fenerbahça, küçük bir Süper Lig kulübü, alt lig kulübü, Avrupa devi, yeni liglerden bir kulüp, milli takım) üçer sezon oynatıldı, bütün ekranlar 360 px'te Türkçe ve İngilizce gezildi. Her bulgu düzeltilmeden önce
+yeniden üretildi; düzeltmelerin testleri yayındaki kodda kırılır (30 test), yeni kodda geçer.
+- **Kariyer:** süren sezonda kazanılan kupa kariyer sayfasında sayılmıyordu; sezon içinde kulüp değiştiren hocanın ilk kulübü geçmişinde yoktu; göreve gelmeden önce oynanmış final ve kazanılmış şampiyonluk ona yazılabiliyordu;
+  hiç maça çıkmadan ayrıldığı kulübe satır açılıyordu. Kulübün az önce yolladığı hoca aynı koltuğa geri dönebiliyordu.
+- **Yönetim ve basın:** kıta kupasından elenen kulübün hedefi "sürüyor" görünüyordu; kullanıcının kendi onayladığı satış birkaç gün sonra yeniden "ilgi" haberi oluyordu; geçişi kesinleşmiş oyuncu için söylenti çıkıyordu.
+- **Kadro ve sözleşme:** biten sözleşmeler ekranındaki sayı kiralıkları hesaba katmıyordu; sakat oyuncunun antrenman yükü "yüksek" yazıyordu; "karar bekleyen" sayısı okunmamış iletiyi de sayıyordu.
+- **Gözlem ve transfer:** rapor günü ekranda yazandan sonra geliyordu; izlenen oyuncu kadroya katılınca görev boşa sürüyordu; potansiyel aralığının altı güncel gücün altına inebiliyordu; serbest oyuncuda "ödenen bonservis 0"
+  yazıyordu; oyuncu sayfasında yeni kulübe katılış günü olarak eskisininki yazıyordu.
+- **Maç ve teşhis:** sakatlıktan boşalan yere giren oyuncunun anlatımında ad boş kalıyordu; son dakikada yapılan değişiklik "0 dakika" ile karşılaştırılıyordu; rakip hocanın kanat gözlemi atak sayısını yanlış yazıyordu.
+- **Milli takım:** ekranda yazan gereken itibar kararla çelişebiliyordu: yeten ülke senden çok, yetmeyen ülke senin kadar yıldız istiyor görünüyordu.
+- **Metin:** Türkçe ve İngilizce ≈60 cümle düzeldi (hitap, büyük harf, satır sonunda kopan "mn €", karışan kupa etiketleri, anlaşılmayan ipuçları). İngilizcede ülke adları Türkçe, yüzde işareti başta yazılıyordu:
+  148 ülkenin adı iki dilde çeviri dosyasındadır (`nation.<kod>`, `i18n/nations.ts`; motor ve kayıt Türkçe adı taşımayı sürdürür), yüzde `formatPercent` ile yazılır. Yabancı kulüplerin rozetinde Türkçe "İ" çıkmıyor.
+- **Doğrulama:** düzeltmelerden sonra oyun kendi kendine oynatıldı: altı kariyer, 993 hafta, 0 bulgu (düzeltmelerden önceki tur 1.523 hafta). Bütün ekranlar altı kayıtla iki dilde yeniden gezildi (tur başına 44 ekran, 13 tur):
+  taşan yazı, ham anahtar, konsol hatası ya da 44 pikselden küçük düğme yok; yalnız sığmayan uzun adlar kısaltılıyor.
+- **Kuralı değişen testler:** `intl/parity.test.ts` altın değeri yenilendi (şema 24 motoruna yalnız bu paketin maç değişikliği eklenince aynı değer çıkar). `sim.test.ts` özeti iki bilinçli değişiklikle kaydı (kapanma bedeli; hastalıktan
+  dönen oyuncunun iletisine ayrı anahtar). `pressContext.test.ts` iddiayı ilk soran muhabire değil, maçı soran muhabire bakar; motorun kuralı zaten buydu. `transfer/book.test.ts` uzlaşmayı tek yerine iki dünyada arar:
+  taksitli ödemesi hiç olmayan dünya yayındaki kodda da yeni kodda da 24'te birdir (toplam taksit 773 → 715) ve bu kez testin tek tohumuna denk geldi; ölçüler aynı kaldı.
+
+#### 6-D — kapanış
+- **Birim:** 3.734 geçti, 12 atlandı, 1 kaldı: `kovulma.test.ts`, S70 dünyası; ölçü aşağıdaki gibi değişince o da geçti. **Ekran:** 74/74. Tip, lint ve derleme temiz.
+- **Kovulma ölçüsü (kullanıcı onayıyla değişti, 28 Aralık):** test, kovulan her hocada lig düşüşünün güveni tek başına sınıra (30) indirmesini ister. S70'te lig 56'yı 31'e indiriyor, kupada zayıfa elenmenin −4'ü sınırı geçiriyor (son 29). Oyun kuralı doğru
+  işliyor; dünya, yollanan hocanın aynı koltuğa dönmemesi yüzünden değişti. 58 kovulmanın 10'unda kupa notu var, lig yalnız bu birinde tek başına yetmiyor. Yeni ölçü: kupa notu olan kovulmada lig düşüşü kupa düşüşünden büyük olmalı;
+  kupa notu olmayanlarda eski ölçü aynen kaldı. 58 kovulmanın hepsinde tutuyor. Bu bir gevşetmedir; oyun kuralı değişmedi.
+- **Boş koltuk ölçüsü (kullanıcı onayıyla değişti, 28 Aralık):** `career.vacancies` tek dünyanın on sezonundaki en yüksek sayıdır, sınır 8. Test dünyası yayında 8 (tam sınır), yeni kodda 10 verdi. Aynı testin 22 dünyasında sınırı aşan dünya yayında 5, yeni kodda 3;
+  dünya başına en yüksek sayının ortalaması 7,64 → 7,50, sezon sonu ortalaması 4,59 → 4,37. Sınır aynı (8), değer artık zaten koşulan 22 dünyanın ortalaması (korelasyon ölçütündeki yöntem).
+- **Denge:** kalan 113 ölçüt geçti; ayrıca 13 hafta süresi ölçütü bu makinede dışarıda. Yayındaki sürümle sırayla, aynı dünyalarda ölçüldü: altı dünya × üç sezon, hafta ortalaması %0,2 ±4,1; on dünyanın ilk haftaları hızlı modda %2,2 ±3,2,
+  tam modda %−1,0 ±4,5. Yani yeni kod yavaş değil, koşunun yapıldığı saatte makine yavaştı. Yayındaki sürüm GitHub'da bu ölçütlerin hepsinden geçti.
+- **GitHub süresi:** son iki koşu 54–55 dakika; yeni testler ≈3 dakika ekler, işi bölmek gerekmedi.
 
 ## 7. Riskler ve açık sorular
 

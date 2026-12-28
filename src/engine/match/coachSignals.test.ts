@@ -173,7 +173,11 @@ describe('sahadaki beş sinyal motor içinde tepki doğurur; sinyal yokken (pas 
     expect(fired(present, REACT.guard)).toBe(1);
     expect(present.teams[0]!.tactic.guard).toBe(2);
     expect(firstFlavour(present)).toBe(1);
-    expect(present.events.filter((e) => e.t === EV.coach && e.s === 0 && e.x === COACH.guardFlank)).toHaveLength(1);
+    const moves = present.events.filter((e) => e.t === EV.coach && e.s === 0 && e.x === COACH.guardFlank);
+    expect(moves).toHaveLength(1);
+    // Karar kaydı: o kanattan gelen orta ve iki kanattan gelen toplam orta (eskiden kanat farkı ve dakika yazılıyordu).
+    expect(moves[0]!.n).toBeGreaterThanOrEqual(24);
+    expect(moves[0]!.of).toBeGreaterThanOrEqual(moves[0]!.n!);
 
     const absent = reactive('m3b-kanat');
     decide(absent, (ms) => {

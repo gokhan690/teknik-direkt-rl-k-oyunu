@@ -3,6 +3,7 @@
 import { intlNationCount } from '../world/pack';
 import { BALANCE } from '../balance';
 import { intlKind, intlPhase, intlWinner, isFinalsSeason, summerKind } from '../intl/intl';
+import { cupsWon, seasonClosed } from '../career/records';
 import type { GameState } from '../model/state';
 import { clubRef, dateView, joinName, playerRow, type ClubRef, type DateView } from './common';
 import { nationRef, nationSquad, type NationRef } from './national';
@@ -113,13 +114,14 @@ const RECORD_ORDER = ['seasonGoals', 'seasonAssists', 'seasonPoints', 'fee', 'ca
 export function recordsView(state: GameState): RecordsView {
   const club = (id: number) => (state.clubs[id] ? clubRef(state.clubs[id]!) : null);
   const history = [...state.user.history].reverse();
-  let titles = 0;
+  // Süren dönemde kazanılan kupa da sayılır; satırı sezon sonunda ya da kulüpten ayrılırken yazılır.
+  let titles = seasonClosed(state) ? 0 : cupsWon(state);
   for (const h of history) titles += h.titles;
   return {
     history: history.map((h) => ({ season: h.season, club: club(h.club), clubName: h.clubName, compName: h.compName, pos: h.pos, pts: h.pts, target: h.target, titles: h.titles })),
     records: RECORD_ORDER.flatMap((key) => state.records.filter((r) => r.key === key)).map((r) => ({ ...r })),
     monthAwards: [...state.monthAwards].reverse().slice(0, 12).map((a) => ({ season: a.season, month: a.month, player: a.player, name: a.name, club: club(a.club), value: a.value })),
-    seasons: history.length,
+    seasons: new Set(history.map((h) => h.season)).size,
     titles,
   };
 }

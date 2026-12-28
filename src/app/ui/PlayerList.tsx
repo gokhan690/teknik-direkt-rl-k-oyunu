@@ -117,7 +117,7 @@ export function PlayerList({ rows, catalog, columns, onSelect, showClub = false,
                   <span className="block truncate text-[15px]" data-testid="player-row-name">
                     <ShortName first={row.first} last={row.last} />
                   </span>
-                  {note && <span className={`flex min-h-4 items-center gap-x-1 overflow-hidden text-[11px] text-muted ${showClub ? 'flex-wrap' : ''}`}>
+                  {note && <span className="flex min-h-4 flex-wrap items-center gap-x-1 overflow-hidden text-[11px] text-muted">
                     {chip && <Chip tone={row.lineup === 0 ? 'accent' : 'muted'}>{t(row.lineup === 0 ? 'squad.xi' : 'squad.bench')}</Chip>}
                     {row.injury && <Chip tone="danger">{t('player.injuredDays', { count: row.injury.days })}</Chip>}
                     {row.away > 0 && <Chip tone="warn">{t('player.awayDays', { count: row.away })}</Chip>}

@@ -17,12 +17,15 @@ function xgText(value: number): string {
 
 /** Menajer kararını doğuran gözlemin türü (karar kaydındaki `n` / `of` neyi sayıyor). */
 const OBSERVED: Readonly<Record<string, string>> = {
-  dropLine: 'match', pushLine: 'match', easePress: 'match', guardFlank: 'flank',
-  planPress: 'history', planLine: 'history', planLong: 'history', planGuess: 'history', holdPress: 'hold', holdWait: 'hold',
-  // V4.1 maç içi tepkiler: tetikleyen gözlemin sayısı ve penceresi (dakika).
-  centre: 'window', pressPlaymaker: 'window', protectBehind: 'window', breakPress: 'window', twoStrikers: 'window', protectScore: 'window',
-  switchFlank: 'window', undo: 'window',
+  dropLine: 'match', pushLine: 'match', easePress: 'match', guardFlank: 'flank', holdPress: 'hold', holdWait: 'hold',
+  // Maç önü planı: izlenen maçlarda ne gördüğü.
+  planPress: 'planPress', planLine: 'planLine', planLong: 'planLong', planGuess: 'planGuess',
+  // V4.1 maç içi tepkiler: tetikleyen gözlem ve penceresi (dakika).
+  centre: 'centre', pressPlaymaker: 'pressPlaymaker', protectBehind: 'protectBehind', breakPress: 'breakPress', twoStrikers: 'twoStrikers',
+  protectScore: 'protectScore', switchFlank: 'switchFlank',
 };
+/** Penceresi dakika olan gözlemler: uzatma süresi yüzünden pencere hamlenin dakikasını aşmasın. */
+const TIMED: ReadonlySet<string> = new Set(['centre', 'pressPlaymaker', 'protectBehind', 'breakPress', 'twoStrikers', 'protectScore', 'switchFlank']);
 
 function FlankTable({ title, flanks, testId }: { title: string; flanks: readonly FlankView[]; testId: string }) {
   const { t } = useTranslation();
@@ -162,7 +165,7 @@ export function Diagnosis({
   const outcomeOf = (e: EntryView): string => {
     let text = outcomeText(e.outcome);
     if (e.outcome === undefined) return text;
-    if (e.who !== undefined && name(e.who) !== '') text = t('diag.outcomeBy', { outcome: text, name: name(e.who) });
+    if (e.who !== undefined && name(e.who) !== '') text = t(catalog.outcomes[e.outcome] === 'lost' ? 'diag.outcomeWon' : 'diag.outcomeBy', { outcome: text, name: name(e.who) });
     if (e.outcomeAt !== undefined && (e.outcomeAt !== e.m || (e.outcomeAdded ?? 0) !== e.a)) {
       text = t('diag.outcomeAt', { outcome: text, m: (e.outcomeAdded ?? 0) > 0 ? `${e.outcomeAt}+${e.outcomeAdded}` : e.outcomeAt });
     }
@@ -192,7 +195,7 @@ export function Diagnosis({
             {name(diag.alert.defender) !== '' && <p className="text-muted">{t('diag.alertDefender', { name: name(diag.alert.defender) })}</p>}
             <p className="text-muted" data-testid="diagnosis-matchup">
               {diag.alert.known > 0 && name(diag.alert.defender) !== ''
-                ? t('diag.alertMatched', { known: diag.alert.known, matched: diag.alert.matched, name: name(diag.alert.defender) })
+                ? t(diag.alert.matched > 0 ? 'diag.alertMatched' : 'diag.alertMatchedNone', { known: diag.alert.known, matched: diag.alert.matched, name: name(diag.alert.defender) })
                 : t('diag.alertUnknown')}
             </p>
           </>
@@ -304,9 +307,11 @@ export function Diagnosis({
             <SpanRows label={t('diag.watched', { flank: t(`diag.flank.${change.lane}`) })} span={change} />
             {change.other && <SpanRows label={t('diag.opposite', { flank: t(`diag.flank.${change.other.lane}`) })} span={change.other} />}
           </div>
-          <p className="mt-2 text-[13px] leading-snug" data-testid="diagnosis-shift">
-            {change.other && change.shifted ? t('diag.shifted', { flank: t(`diag.flank.${change.other.lane}`) }) : t('diag.notShifted')}
-          </p>
+          {change.other && (
+            <p className="mt-2 text-[13px] leading-snug" data-testid="diagnosis-shift">
+              {change.shifted ? t('diag.shifted', { flank: t(`diag.flank.${change.other.lane}`) }) : t('diag.notShifted')}
+            </p>
+          )}
           <p className="text-[12px] leading-snug text-muted">{t('diag.changeCaveat')}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {[change.lane, ...(change.other ? [change.other.lane] : [])].map((l) => (
@@ -440,8 +445,8 @@ export function Diagnosis({
                   <span className="min-w-0 flex-1">
                     {t(`diag.coachMove.${kind}`, { p: name(move.p), shape: catalog.formations[move.n ?? -1]?.key ?? '' })}
                     {observed !== undefined && (move.n !== undefined && move.of !== undefined ? (
-                      <span className="block text-muted" data-testid="diagnosis-observed">{t(`diag.observed.${observed}`, { n: move.n, of: move.of })}</span>
-                    ) : observed === 'history' ? (
+                      <span className="block text-muted" data-testid="diagnosis-observed">{t(`diag.observed.${observed}`, { n: move.n, of: TIMED.has(observed) ? Math.min(move.of, Math.max(1, move.m)) : move.of })}</span>
+                    ) : observed.startsWith('plan') ? (
                       <span className="block text-muted" data-testid="diagnosis-observed">{t('diag.observed.profile')}</span>
                     ) : null)}
                   </span>

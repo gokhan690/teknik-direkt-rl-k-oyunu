@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Duty, Tactic, TacticPlayerView } from '../../engine';
+import { nationName } from '../i18n/nations';
 import { useGame, useQuery, useStale } from '../store';
 import { Chip, OvrBadge, ovrTier, pctClass, PosTag } from '../ui/badges';
 import { Button } from '../ui/Button';
@@ -144,7 +145,7 @@ export function Tactics() {
     <div className="flex flex-col gap-4 p-3" data-testid="tactics" aria-busy={stale}>
       {view.national && (
         <p className="rounded-xl border border-accent bg-accent/10 px-3 py-2 text-sm leading-snug" data-testid="tactic-national">
-          {t('tactic.national', { nation: view.national.name })}
+          {t('tactic.national', { nation: nationName(t, view.national.name) })}
         </p>
       )}
       {live && <p className="rounded-xl border border-warn/50 bg-warn/10 px-3 py-2 text-sm text-warn">{t('tactic.liveNote')}</p>}
@@ -181,7 +182,7 @@ export function Tactics() {
           />
         </div>
         <div className="flex items-center gap-2" data-testid="plan-card">
-          <p className="min-w-0 flex-1 truncate pl-1 text-[15px] font-semibold" data-testid="plan-status">
+          <p className="min-w-0 flex-1 line-clamp-2 pl-1 text-[14px] leading-tight font-semibold" data-testid="plan-status">
             {shapeName(t, catalog, tactic.formation, tactic.variant)} · {planStatusText(t, catalog, panel.plan, panel.custom)}
           </p>
           <Button className="shrink-0" disabled={live} onClick={() => void cmd('autoPick', {}, { quiet: true })} data-testid="auto-pick">

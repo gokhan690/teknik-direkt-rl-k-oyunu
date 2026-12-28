@@ -60,6 +60,14 @@ describe('taktik teşhis — sayım', () => {
     expect(d.alert).toBeNull();
     expect(d.change).toBeNull();
   });
+
+  it('değişiklikten sonra hiç oyun kalmadıysa "0 dakika" ile karşılaştırma yapılmaz', () => {
+    const events = [event(EV.entry, 1, 12, 15), event(EV.entry, 1, 40, 15), event(EV.tactic, 0, 90, 0), event(EV.entry, 1, 90, 15)];
+    const d = diagnose(events, 0, 90, [-1, -1, -1]);
+    expect(d.change).toBeNull();
+    expect(d.against[0]!.entries.some((e) => e.afterChange)).toBe(false);
+    expect(diagnose(events, 0, 95, [-1, -1, -1]).change).toMatchObject({ beforeMin: 90, afterMin: 5, before: 2, after: 1 });
+  });
 });
 
 describe('taktik teşhis — kayıtlı maç', () => {

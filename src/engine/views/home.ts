@@ -40,11 +40,13 @@ export interface ShellView {
 /**
  * Kullanıcının yanıtını bekleyen teklifler: başka kulübün oyuncumuza yaptığı yanıtsız teklif, bizim teklifimize gelen karşı teklif ve
  * bedelde anlaşılıp sözleşme / sağlık raporu kararını bekleyen teklif. Durumdan sayılır (iletiden değil): teklif düşünce kendiliğinden azalır.
+ * Kendi oyuncumuzla sözleşme yenileme görüşmesi teklif değildir: teklifler ekranında da yer almaz (`offersView`).
  */
 export function openDecisions(state: GameState): Set<number> {
   const user = state.user.clubId;
   const out = new Set<number>();
   for (const o of state.transfers.offers) {
+    if (o.kind === 'renew') continue;
     if (o.to === user && o.from !== user && o.status === 'pending') out.add(o.id);
     else if (o.from === user && (o.status === 'countered' || o.status === 'agreed')) out.add(o.id);
   }
