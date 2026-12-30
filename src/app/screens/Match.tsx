@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { cueOf, matchSound, topCue, type Cue } from '../audio/matchSound';
 import { matchMeta } from '../i18n/cup';
 import { Navigate, useNavigate } from 'react-router-dom';
-import type { MatchPlayerView } from '../../engine';
+import type { MatchPlayerView, MatchView } from '../../engine';
 import { describeEvent, eventMinute, goalSide, isKeyEvent, scorers, scorerText, surname } from '../i18n/commentary';
 import { formatRating } from '../i18n/format';
 import { teamNames } from '../i18n/nations';
@@ -16,10 +16,11 @@ import { CandidateHead, CandidateRow } from '../ui/CandidateRow';
 import { Diagnosis } from '../ui/Diagnosis';
 import { LivePlan, PrePlan } from '../ui/LivePlan';
 import { matchColors } from '../ui/matchColors';
-import { MatchCanvas, type SceneFrame } from '../ui/MatchCanvas';
+import { useMatchStage } from '../ui/matchStage';
+import { MatchCanvas, type CanvasDot } from '../ui/MatchCanvas';
 import { Fold, KeeperCompare, Scoreboard, StatCompare, type GoalFlash } from '../ui/MatchParts';
 import { POS_ROW } from '../ui/Pitch';
-import { frameKind, sceneFrames, type Frame } from '../ui/pitchLayout';
+import type { Scene } from '../ui/pitchMotion';
 import { Sheet } from '../ui/Sheet';
 import { Loading } from '../ui/SubHeader';
 import { Segment, Tabs } from '../ui/Tabs';
@@ -36,16 +37,19 @@ const SPEEDS = [
   { value: 2, seconds: 50, goalMs: 2500, nearMs: 700 },
   { value: 4, seconds: 140, goalMs: 800, nearMs: 0 },
 ] as const;
+/** Oyunun sürdüğü devreler (öbürleri ara ya da maç sonu). */
+const IN_PLAY = new Set([0, 1, 3, 6, 8]);
 const speedOf = (value: number) => SPEEDS.find((s) => s.value === value) ?? SPEEDS[0];
 const TICK_MS = 450;
 const SHOWN_EVENTS = 60;
-/** Gol bandı en az bu kadar durur; yavaş hızlarda maçın beklediği süre boyunca kalır. */
-const BANNER_MIN_MS = 1500;
+/** Gol bandının ekranda kaldığı süre. */
+const BANNER_MS = 1800;
 /** Canlı maçta "Hızlı sonuç" onayının açık kaldığı süre. */
 const CONFIRM_MS = 3500;
 /** Kondisyonu bunun altına düşen oyuncu devre arasında "yorgun" diye yazılır. */
 const TIRED_COND = 70;
-const NEAR = new Set(['shotSaved', 'post', 'penaltyMissed', 'var']);
+/** Gol tekrarının süresi (ms): hazırlık, şut ve kısa sevinç, ağır çekim. */
+const REPLAY_MS = 4500;
 /** Maçı engellemeyen kadro sorunları: motor maçlık yedeği kendisi koyar. */
 const SELF_FILLED = new Set(['unavailable', 'bench', 'empty', 'notInSquad']);
 
@@ -153,6 +157,13 @@ function PreMatch() {
   );
 }
 
+/** Sahadaki oyuncular (2D sahanın noktaları). */
+function dotsOf(match: MatchView): CanvasDot[] {
+  return match.players
+    .filter((p) => p.slot >= 0)
+    .map((p) => ({ id: p.id, name: surname(p.name), side: p.side, row: POS_ROW[p.pos] ?? 3, lateral: p.x, spot: p.spot }));
+}
+
 function LiveMatch() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -174,14 +185,50 @@ function LiveMatch() {
   const [confirming, setConfirming] = useState(false);
   const [flash, setFlash] = useState<GoalFlash | null>(null);
   const stepping = useRef(false);
+  /** Son golün ağır çekim tekrarı oynarken maç bekler. */
+  const [replay, setReplay] = useState<{ scene: Scene; dots: readonly CanvasDot[] } | null>(null);
+  /** Gol olduğunda sahada olanlar: golcü sonra oyundan çıksa da tekrarda yerindedir. */
+  const goalDots = useRef<readonly CanvasDot[] | null>(null);
+
+  // Yeni olaylar sahada anı gelince görünür: golde bant ve ses top fileye girince gelir.
+  const onShown = (view: MatchView, from: number, to: number) => {
+    if (!catalog) return;
+    const cues: (Cue | null)[] = [];
+    view.events.slice(from, to).forEach((event, i) => {
+      const kind = catalog.events[event.t] ?? '';
+      const side = goalSide(kind, event.s);
+      cues.push(cueOf(kind, side === view.userSide));
+      if (kind === 'var') {
+        setFlash({ key: from + i, text: t(`match.varBanner.${catalog.videoCalls[event.x] ?? 'goalOff'}`), club: view.clubs[event.s === 1 ? 1 : 0].short, mine: false, check: true });
+      }
+      if (side >= 0) {
+        goalDots.current = dotsOf(view);
+        const mark = kind === 'ownGoal' ? ` ${t('match.ownMark')}` : catalog.shots[event.x] === 'penalty' ? ` ${t('match.penMark')}` : '';
+        const scorer = view.players.find((p) => p.id === event.p);
+        setFlash({
+          key: from + i,
+          text: `${t('match.goalBanner', { minute: eventMinute(event), name: surname(scorer?.name ?? '') })}${mark}`,
+          club: view.clubs[side === 1 ? 1 : 0].short,
+          mine: side === view.userSide,
+        });
+      }
+    });
+    const cue = topCue(cues);
+    if (cue) matchSound.play(cue);
+  };
+  const { stage, replayOf } = useMatchStage({ match: match ?? undefined, catalog, pace: speedOf(speed), stepMs: TICK_MS, onShown });
   /** Golden / kurtarıştan sonra maçın beklediği an (performance.now); o ana dek adım atılmaz. */
   const holdUntil = useRef(0);
-  const seenEvents = useRef(-1);
+  useEffect(() => {
+    holdUntil.current = stage.scene && stage.scene.hold > 0 ? stage.startedAt + stage.scene.hold : 0;
+  }, [stage.scene, stage.startedAt]);
 
-  const period = match?.period ?? 0;
-  const inPlay = period === 0 || period === 1 || period === 3 || period === 6 || period === 8;
-  // Değişiklik ya da diziliş penceresi açıkken saat durur; kapanınca kendiliğinden sürer.
-  const running = playing && inPlay && subOut === null && !planSheet;
+  const inPlay = match !== undefined && match !== null && IN_PLAY.has(match.period);
+  // Ekrandaki devre: son dakikada gelen gol sahada oynanmadan ara özeti ya da "maç bitti" yazılmaz.
+  const board = stage.board ?? match;
+  const period = board?.period ?? 0;
+  // Değişiklik ya da diziliş penceresi açıkken ve tekrar oynarken saat durur; kapanınca kendiliğinden sürer.
+  const running = playing && inPlay && subOut === null && !planSheet && replay === null;
   // Aralar: devre arası (2), uzatma öncesi (5), uzatma arası (7). Sonraki devreyi kullanıcı başlatır.
   const resumeKey = period === 2 ? 'match.secondHalf' : period === 5 ? 'match.extraStart' : period === 7 ? 'match.extraSecond' : null;
 
@@ -192,7 +239,8 @@ function LiveMatch() {
     if (!running) return;
     const { seconds } = speedOf(speed);
     const timer = setInterval(() => {
-      if (stepping.current || performance.now() < holdUntil.current) return;
+      // Uygulama arkadayken maç bekler: görülmeyen adım atılmaz.
+      if (stepping.current || document.hidden || performance.now() < holdUntil.current) return;
       stepping.current = true;
       void gameStore
         .getState()
@@ -205,8 +253,9 @@ function LiveMatch() {
     return () => clearInterval(timer);
   }, [running, speed]);
 
-  // Tribün sesi maç duraklatılınca ve ekrandan çıkınca susar; devre arasında sürer (bitiş düdüğü yarıda kesilmesin).
-  const audible = sound && match !== undefined && match !== null && (playing || !inPlay);
+  // Tribün sesi maç duraklatılınca ve ekrandan çıkınca susar; devre arasında sürer (bitiş düdüğü yarıda kesilmesin). Gol sahadayken
+  // duraklatılırsa sevinci bant kalkana kadar duyulur.
+  const audible = sound && match !== undefined && match !== null && (playing || !inPlay || stage.hidden !== Infinity || flash !== null);
   useEffect(() => {
     if (!audible) return;
     matchSound.start();
@@ -218,42 +267,21 @@ function LiveMatch() {
 
   const names = useMemo(() => new Map((match?.players ?? []).map((p) => [p.id, p.name])), [match]);
 
-  // Yeni olaylar: golde bant ve bekleme, kurtarış ile direkte kısa bekleme. Ekrana dönüşte eski goller yeniden gösterilmez.
-  useEffect(() => {
-    if (!match || !catalog) return;
-    const from = seenEvents.current;
-    seenEvents.current = match.eventCount;
-    if (from < 0 || match.eventCount <= from) return;
-    let hold = 0;
-    const cues: (Cue | null)[] = [];
-    match.events.slice(from).forEach((event, i) => {
-      const kind = catalog.events[event.t] ?? '';
-      const side = goalSide(kind, event.s);
-      cues.push(cueOf(kind, side === match.userSide));
-      if (kind === 'var') {
-        setFlash({ key: from + i, text: t(`match.varBanner.${catalog.videoCalls[event.x] ?? 'goalOff'}`), club: match.clubs[event.s === 1 ? 1 : 0].short, mine: false, check: true });
-      }
-      if (side >= 0) {
-        hold = Math.max(hold, speedOf(speed).goalMs);
-        const mark = kind === 'ownGoal' ? ` ${t('match.ownMark')}` : catalog.shots[event.x] === 'penalty' ? ` ${t('match.penMark')}` : '';
-        setFlash({
-          key: from + i,
-          text: `${t('match.goalBanner', { minute: eventMinute(event), name: surname(names.get(event.p) ?? '') })}${mark}`,
-          club: match.clubs[side === 1 ? 1 : 0].short,
-          mine: side === match.userSide,
-        });
-      } else if (NEAR.has(kind)) hold = Math.max(hold, speedOf(speed).nearMs);
-    });
-    const cue = topCue(cues);
-    if (cue) matchSound.play(cue);
-    if (hold > 0) holdUntil.current = performance.now() + hold;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnız olay sayısı artınca çalışır
-  }, [match?.eventCount, catalog]);
   useEffect(() => {
     if (flash === null) return;
-    const timer = setTimeout(() => setFlash(null), Math.max(BANNER_MIN_MS, speedOf(speed).goalMs));
-    return () => clearTimeout(timer);
-  }, [flash, speed]);
+    // Bant yalnız ekran görünürken eskir: uygulamaya dönünce gol yine okunur.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const arm = () => {
+      clearTimeout(timer);
+      if (!document.hidden) timer = setTimeout(() => setFlash(null), BANNER_MS);
+    };
+    arm();
+    document.addEventListener('visibilitychange', arm);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', arm);
+    };
+  }, [flash]);
   useEffect(() => {
     if (!confirming) return;
     const timer = setTimeout(() => setConfirming(false), CONFIRM_MS);
@@ -265,12 +293,14 @@ function LiveMatch() {
     setTab('feed');
     // Diziliş penceresi sekmeyle birlikte kapanır: ikinci yarıda saat onun yüzünden durmasın.
     setPlanSheet(false);
+    setReplay(null);
     document.getElementById('game-main')?.scrollTo(0, 0);
   }, [onBreak]);
 
   /** Değişiklik sekmesine geçince maç bir kez durur; kullanıcı sekmedeyken de sürdürebilir. */
   const openTab = (next: Tab) => {
     if (next === 'lineup' && tab !== 'lineup' && inPlay) setPlaying(false);
+    setReplay(null);
     setTab(next);
   };
 
@@ -291,36 +321,20 @@ function LiveMatch() {
         : { label: t(playing ? 'match.pause' : 'match.resume'), testId: 'match-toggle', onClick: () => setPlaying(!playing), ...(playing ? { icon: 'pause' as const } : {}) },
   );
 
-  const pitch = useMemo(() => {
-    if (!match || !catalog) return null;
-    const dots = match.players
-      .filter((p) => p.slot >= 0)
-      .map((p) => ({ id: p.id, name: surname(p.name), side: p.side, row: POS_ROW[p.pos] ?? 3, lateral: p.x, spot: p.spot }));
-    const events: SceneFrame[] = [];
-    match.events.forEach((event, index) => {
-      const kind = frameKind(catalog.events[event.t] ?? '');
-      // Kendi kalesine gol: top, olayın tarafının kendi kalesine gider.
-      const own = catalog.events[event.t] === 'ownGoal';
-      if (kind === null) return;
-      const side = own ? 1 - event.s : event.s;
-      // Giriş, kademe, ofsayt ve kaleci çıkışı motorun kaydettiği konumlarla oynatılır (teşhisteki tekrarla aynı kayıt).
-      const frames = sceneFrames({ name: catalog.events[event.t] ?? '', kind, side, zone: event.z, p: event.p, q: event.q, f: event.f, e: event.e, d: event.d, rp: event.rp, dp: event.dp, l: event.l });
-      const name = catalog.events[event.t] ?? '';
-      const hold = kind === 'goal' ? speedOf(speed).goalMs : NEAR.has(name) ? speedOf(speed).nearMs : 0;
-      for (const frame of frames) events.push({ index, hold, ...frame });
-    });
-    // Topun şimdiki sahibi: son olayda topla oynayan, takımı hâlâ topa sahipse ve sahadaysa; bilinmiyorsa ad yazılmaz.
-    const last = events[events.length - 1];
-    const holder = last && last.kind === '' && last.side === match.ball.side && dots.some((d) => d.id === last.carrier) ? last.carrier : -1;
-    const now: Frame = { zone: match.ball.zone, side: match.ball.side, carrier: holder, kind: '' };
-    return { dots, events, now, colors: matchColors(match.clubs) };
-  }, [match, catalog, speed]);
-  if (!match || !catalog || !pitch) return <Loading />;
+  const pitch = useMemo(() => (match ? { dots: dotsOf(match), colors: matchColors(match.clubs) } : null), [match]);
+  if (!match || !catalog || !pitch || !board || !stage.scene) return <Loading />;
 
   // Toplam skor (rövanşta ilk maçla birlikte): turu belirleyen maçta eşitse uzatma ve penaltılar gelir.
   // Toplam skoru motor verir (`match.agg`); ekranda maçın skoruyla ayrı satırda durur.
   const first = match.cup && match.cup.leg === 2 && match.cup.first.length === 2 && match.agg.length === 2 ? match.cup.first : null;
-  const agg = match.agg;
+  const agg = board.agg;
+  // Sahada henüz oynanmayan golleri skor da anlatım da yazmaz.
+  const seen = match.events.slice(0, stage.hidden);
+  const score = [...match.score] as [number, number];
+  for (const event of match.events.slice(seen.length)) {
+    const side = goalSide(catalog.events[event.t] ?? '', event.s);
+    if (side === 0 || side === 1) score[side]--;
+  }
   const status =
     period === 4
       ? match.toPens
@@ -334,20 +348,27 @@ function LiveMatch() {
             ? t('match.extraBreak')
             : period === 0
           ? t('match.aboutToStart')
-          : match.added > 0
-            ? `${match.minute}+${match.added}'`
-            : `${match.minute}'`;
+          : board.added > 0
+            ? `${board.minute}+${board.added}'`
+            : `${board.minute}'`;
 
   // Süzgeç son olaylar kesilmeden önce uygulanır: "Önemli anlar"da da son 60 satır kalır.
-  const feed = match.events
+  const feed = seen
     .map((event, index) => ({ event, index }))
     .filter(({ event }) => feedMode === 'all' || isKeyEvent(catalog.events[event.t] ?? ''))
     .slice(-SHOWN_EVENTS)
     .map(({ event, index }) => ({ index, ...describeEvent(t, catalog, event, index, names, match.clubs) }))
     .reverse();
-  const [homeGoals, awayGoals] = scorers(catalog, match.events, names);
+  const [homeGoals, awayGoals] = scorers(catalog, seen, names);
   const goals = [homeGoals.map((s) => scorerText(t, s)), awayGoals.map((s) => scorerText(t, s))] as const;
-  const mine = match.players.filter((p) => p.side === match.userSide);
+  // Golcü rozeti ve maç puanı da sahadaki anı bekler; yer, kart ve sakatlık günceldir (değişiklik onlara göre yapılır).
+  const shownBefore = new Map(board === match ? [] : board.players.map((p) => [p.id, p] as const));
+  const mine = match.players
+    .filter((p) => p.side === match.userSide)
+    .map((p) => {
+      const was = shownBefore.get(p.id);
+      return was ? { ...p, goals: was.goals, rating: was.rating } : p;
+    });
   const onPitch = mine.filter((p) => p.slot >= 0).sort((a, b) => a.slot - b.slot);
   // Yedekler: önce o mevkiye uyanlar, uygunluk eşitse o mevkideki gücü yüksek olan. Saha oyuncusu çıkarken kaleci sona iner.
   const at = (p: MatchPlayerView) => ({ ovr: p.at?.ovr[subOut?.pos ?? 0] ?? 0, fam: p.at?.fam[subOut?.pos ?? 0] ?? 0 });
@@ -396,17 +417,17 @@ function LiveMatch() {
 
   return (
     <div data-testid="live-match">
-      <Scoreboard clubs={match.clubs} score={match.score} status={status} note={paused ? t('match.paused') : undefined} goals={goals} flash={flash} />
-      {(first || match.reg.length === 2 || (match.decider && period !== 4)) && (
+      <Scoreboard clubs={match.clubs} score={score} status={status} note={paused ? t('match.paused') : undefined} goals={goals} live flash={flash} />
+      {(first || board.reg.length === 2 || (match.decider && period !== 4)) && (
         <div className="border-b border-line bg-surface px-3 py-1.5 text-center text-[12px] leading-snug text-muted tabular-nums" data-testid="tie-live">
           {first && <p>{t('tie.live.first', { home: first[0], away: first[1], aggHome: agg[0], aggAway: agg[1] })}</p>}
           {first && period !== 4 && (
-            <p className={match.through < 0 ? '' : match.lead > 0 ? 'font-semibold text-good' : 'font-semibold text-warn'} data-testid="tie-through">
-              {match.through < 0 ? t('tie.live.level') : t('tie.live.through', { club: match.clubs[match.through]!.name })}
+            <p className={board.through < 0 ? '' : board.lead > 0 ? 'font-semibold text-good' : 'font-semibold text-warn'} data-testid="tie-through">
+              {board.through < 0 ? t('tie.live.level') : t('tie.live.through', { club: match.clubs[board.through]!.name })}
             </p>
           )}
-          {match.reg.length === 2 && <p>{t('tie.live.normal', { home: match.reg[0], away: match.reg[1] })}</p>}
-          {match.decider && period !== 4 && match.reg.length === 0 && <p>{t('tie.live.decider')}</p>}
+          {board.reg.length === 2 && <p>{t('tie.live.normal', { home: board.reg[0], away: board.reg[1] })}</p>}
+          {match.decider && period !== 4 && board.reg.length === 0 && <p>{t('tie.live.decider')}</p>}
         </div>
       )}
       {match.vacant.map((v) => {
@@ -450,7 +471,7 @@ function LiveMatch() {
           options={[
             { value: 'feed', label: t(onBreak ? 'match.tab.break' : 'match.tab.feed') },
             { value: 'stats', label: t('match.tab.stats') },
-            { value: 'diag', label: t('match.tab.diag'), badge: match.diagnosis.alert ? match.diagnosis.alert.count : 0 },
+            { value: 'diag', label: t('match.tab.diag'), badge: board.diagnosis.alert ? board.diagnosis.alert.count : 0 },
             { value: 'lineup', label: t('match.tab.lineup') },
           ]}
         />
@@ -486,21 +507,47 @@ function LiveMatch() {
       )}
       {tab === 'feed' && !onBreak && (
         <div className="px-2 pt-2">
-          <MatchCanvas
-            dots={pitch.dots}
-            events={pitch.events}
-            count={match.eventCount}
-            now={pitch.now}
-            stepMs={TICK_MS}
-            colors={pitch.colors}
-            codes={[match.clubs[0].code, match.clubs[1].code]}
-            label={t('match.pitchLabel', { home: match.clubs[0].short, away: match.clubs[1].short })}
-            weather={catalog.weathers[match.weather] ?? 'clear'}
-          />
-          <div className="flex min-h-8 items-center gap-2 px-1">
+          <div className="relative">
+            <MatchCanvas
+              dots={pitch.dots}
+              scene={stage.scene}
+              startedAt={stage.startedAt}
+              running={running}
+              replay={replay}
+              onReplayEnd={() => setReplay(null)}
+              colors={pitch.colors}
+              codes={[match.clubs[0].code, match.clubs[1].code]}
+              label={t('match.pitchLabel', { home: match.clubs[0].short, away: match.clubs[1].short })}
+              videoTag={t('match.videoTag')}
+              weather={catalog.weathers[match.weather] ?? 'clear'}
+            />
+            {replay && (
+              <span className="pointer-events-none absolute top-1.5 left-1/2 -translate-x-1/2 rounded bg-bg/85 px-2 py-0.5 text-[12px] font-bold text-warn" data-testid="replay-tag">
+                {t('match.replayTag')}
+              </span>
+            )}
+          </div>
+          <div className="flex min-h-9 items-center gap-1 px-1">
             <div className="min-w-0 flex-1">
               <WeatherLine weather={match.weather} video={match.video} catalog={catalog} brief />
             </div>
+            {homeGoals.length + awayGoals.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const scene = replay ? null : replayOf(REPLAY_MS);
+                  setReplay(scene && { scene, dots: goalDots.current ?? pitch.dots });
+                }}
+                className="-my-1.5 flex h-11 shrink-0 items-center gap-1 rounded-xl px-2 text-[13px] font-semibold text-accent active:bg-surface-2"
+                aria-label={t(replay ? 'match.replayStop' : 'match.replayGoal')}
+                data-testid="goal-replay"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5" />
+                </svg>
+                {t(replay ? 'match.replayStop' : 'match.replayTag')}
+              </button>
+            )}
             <button
               type="button"
               role="switch"
@@ -540,8 +587,8 @@ function LiveMatch() {
 
       {tab === 'stats' && (
         <>
-          <StatCompare stats={match.stats} clubs={match.clubs} />
-          {match.keeper && <KeeperCompare keeper={match.keeper} />}
+          <StatCompare stats={board.stats} clubs={match.clubs} />
+          {board.keeper && <KeeperCompare keeper={board.keeper} />}
         </>
       )}
 
@@ -555,7 +602,7 @@ function LiveMatch() {
               </p>
             </div>
           )}
-          <Diagnosis diag={match.diagnosis} names={names} catalog={catalog} title={period === 2 ? t('diag.halfTime') : undefined} />
+          <Diagnosis diag={board.diagnosis} names={names} catalog={catalog} title={period === 2 ? t('diag.halfTime') : undefined} />
         </>
       )}
 

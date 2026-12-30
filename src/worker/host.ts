@@ -5,13 +5,14 @@
  */
 
 import {
-  acceptCounter, acknowledgeSeasonEnd, censusPreview, answerPress, talkToPlayer, teamTalk, hireStaff, fireStaff, poachStaff, renewStaff, answerStaffBid, loadPreset, savePreset, takeJob, advance, autoPickUserLineup, chooseRotation, counterOffer, createGame, dateView, deserializeGame, EngineError,
+  acceptCounter, acknowledgeSeasonEnd, censusPreview, answerPress, talkToPlayer, teamTalk, hireStaff, fireStaff, poachStaff, renewStaff, answerStaffBid, loadPreset, savePreset, takeJob, advanceResult, beginAdvance, stepAdvance, autoPickUserLineup, chooseRotation, counterOffer, createGame, dateView, deserializeGame, EngineError,
   finishUserMatch, extendByOption, makeOffer, DEFAULT_PACK, OUTER_NATIONS, withOuter, packStats, markInboxRead, previewClubs, previewWorld, proposeContract, medicalDecision, releaseOwnPlayer, renewContract,
-  cancelScouting, chooseSponsor, demoteUserToReserve, promoteUserReserve, releaseUserReserve, promoteUserYouth, releaseUserYouth, repayLoan, restructureDebt, setPlayerFocus, setPlayerHabit, setPlayerRetrain, setTraining, startScouting, respondOffer, reviseOffer, runQuery, saveTexts, setForLoan, setKeep, setListed, setTicketPrice, shiftBudget, startUserProject, takeLoan, setEuroList, setLeagueList, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
+  cancelScouting, chooseSponsor, demoteUserToReserve, promoteUserReserve, releaseUserReserve, promoteUserYouth, releaseUserYouth, repayLoan, restructureDebt, setPlayerFocus, setPlayerHabit, setPlayerRetrain, setTraining, startScouting, respondOffer, reviseOffer, runQuery, saveSlices, saveTexts, setForLoan, setKeep, setListed, setTicketPrice, shiftBudget, startUserProject, takeLoan, setEuroList, setLeagueList, setUserFormation, setUserTactic, startUserMatch, stepUserMatch, toggleShortlist,
   userMatchTactic, userSubstitute, withdrawOffer, parseLocalLayer, START_YEAR, NameBook, NamePackError, validateNamePack, namePackForStorage, DEFAULT_PACK_ID,
   acceptNational, assistantNational, refuseNational, resignNational, swapNational,
-  clearUserOneOff, fixUserPlan, setUserLock, setUserMirror, setUserPlan, setUserVariant, undoUserTactic, userMatchCover, setUserSecond, setUserWatch, swapUserSecond, userMatchSecond, setProgram, setProgramDay, setProgramPreset, recallLoan, userMatchPlan, userMatchShape, type GameState, type NamePack, type NamePackCounts, type SaveTexts,
+  clearUserOneOff, fixUserPlan, setUserLock, setUserMirror, setUserPlan, setUserVariant, undoUserTactic, userMatchCover, setUserSecond, setUserWatch, swapUserSecond, userMatchSecond, setProgram, setProgramDay, setProgramPreset, recallLoan, userMatchPlan, userMatchShape, type AdvanceRun, type GameState, type NamePack, type NamePackCounts, type SaveTexts,
 } from '../engine';
+import { Ahead } from './ahead';
 import type { NameStore } from './nameStore';
 import { packSaveFile, unpackSaveFile, type SaveStore, type SlotRecord, type SlotTarget } from './persistence';
 import type {
@@ -23,8 +24,17 @@ export const AUTOSAVE_SLOT_ID = 'auto';
 export const AUTOSAVE_EVERY_DAYS = 7;
 /** Ertelenen otomatik kayıt, son istekten bu kadar ms sonra yazılır (önce ekranın sorguları yanıtlanır). */
 const AUTOSAVE_QUIET_MS = 250;
-/** Sorgular hiç kesilmese de (canlı maç) kayıt en çok bu kadar bekler. */
+/** Sorgular hiç kesilmese de (canlı maç) kayıt en çok bu kadar bekler; önden hazırlama da kaydı en çok bu kadar geciktirir. */
 const AUTOSAVE_WAIT_MS = 4000;
+/** Dilim dilim bitemeyen kayıt (canlı maçta her adım yarım metni atar) bu kadar bekledikten sonra tek seferde yazılır. */
+const AUTOSAVE_FORCE_MS = 8000;
+/** Boş zamanda yapılan işin (dünyayı kopyalama, kaydı metne çevirme) bir dilimi: araya giren dokunuş en çok bu kadar bekler (gün hesabı bölünmez). */
+const IDLE_SLICE_MS = 25;
+/** Hazırlık üst üste bundan çok boşa giderse (oyuncu taktik kuruyor, transfer yapıyor) her defasında iki katı beklenir. */
+const AHEAD_WASTE = 1;
+const AHEAD_MAX_WAIT_MS = 4000;
+/** İlk hazırlığın gün sayısı: "Devam et"in istediği kadar (arayüzde `CONTINUE_MAX_DAYS`). Sonrakiler son istenen sayıyı izler. */
+export const AHEAD_DAYS = 7;
 /** Oyuncu hiç duraklamadan ilerlese de kayıt en çok bu kadar oyun günü geride kalır. */
 export const AUTOSAVE_LAG_DAYS = 14;
 /** Hız göstergesinin "haftası" (oyun günü). */
@@ -52,8 +62,8 @@ export interface HostDeps {
   /** Süre ölçümü için ince saat (ms); verilmezse `now`. Yalnız Ayarlar'daki hız göstergesine yazılır, oyuna ve kayda girmez. */
   clock?: () => number;
   /**
-   * İşi `ms` sonra çalıştırır. Verilirse otomatik kayıt komutun yanıtını bekletmez, ekran çizildikten sonra yazılır; verilmezse (testler)
-   * komutun içinde yazılır.
+   * İşi `ms` sonra çalıştırır. Verilirse otomatik kayıt komutun yanıtını bekletmez, ekran çizildikten sonra yazılır ve sıradaki günler oyuncu
+   * ekranlara bakarken önden hazırlanır (`ahead.ts`); verilmezse (testler) kayıt komutun içinde yazılır, hazırlama yoktur.
    */
   later?: (run: () => void, ms: number) => void;
   /**
@@ -87,6 +97,20 @@ const NO_DISPLAY: ReadonlySet<string> = new Set(['debug', 'catalog']);
  * çevrilir. Yeni bir komutun sonucu ad taşıyorsa BURAYA eklenir (`names.test.ts` bu listeyi sınar).
  */
 export const NAMED_RESULTS: ReadonlySet<string> = new Set(['answerPress', 'proposeContract', 'renewContract', 'talkToPlayer', 'teamTalk']);
+
+/**
+ * Açık oyunu değiştirmeyen komutlar: önden hazırlanan günler bunlarda atılmaz. Listede OLMAYAN her komut hazırlığı atar (yeni komut unutulursa
+ * yalnız hız kaybolur, sonuç bozulmaz). `advance` ve `markInboxRead` ayrıca ele alınır.
+ */
+const HARMLESS: ReadonlySet<CommandName> = new Set<CommandName>([
+  'previewClubs', 'previewWorld', 'previewCensus', 'defaultPack', 'checkPack', 'localLayers', 'namesInfo', 'namesLoad', 'namesRemove', 'namesMode', 'speedInfo',
+  'autosave', 'saveGame', 'listSlots', 'deleteSlot', 'exportSlot', 'importSave',
+]);
+
+/** Kayıt deposuna dokunan komutlar: arka planda süren yazma önce biter. */
+const STORE: ReadonlySet<CommandName> = new Set<CommandName>([
+  'autosave', 'newGame', 'closeGame', 'saveGame', 'loadGame', 'listSlots', 'deleteSlot', 'exportSlot', 'importSave',
+]);
 
 function toSlotInfo(record: SlotRecord, book: NameBook | null = null): SlotInfo {
   return {
@@ -141,11 +165,23 @@ export class EngineHost {
   private slotCounter = 0;
   /** Yeni oyun ekranının sayımı için kurulan dünya: oyuncu aynı seçeneklerle başlarsa oyun olarak açılır, yoksa ilk fırsatta bırakılır. */
   private preview: { key: string; world: GameState } | null = null;
-  /** Yazılmayı bekleyen otomatik kayıt var mı ve onun için kurulu bekleme var mı. */
+  /** Yazılmayı bekleyen otomatik kayıt var mı ve ne zamandır bekliyor. */
   private saveDue = false;
-  private saveArmed = false;
   private saveDueAt = 0;
+  /** Boş zamanda metne çevrilen kayıt: hangi dünyanın olduğu ve şimdiye kadar harcadığı süre (ms). */
+  private saving: { game: GameState; work: ReturnType<typeof saveSlices>; ms: number } | null = null;
+  /** Arka planda süren yazma (hiç reddedilmez). */
+  private writing: Promise<void> = Promise.resolve();
   private lastRequestAt = 0;
+  /** Boş zaman işi: kurulu bekleme var mı; uygulama gizlenince sonraki isteğe kadar durur. */
+  private idleArmed = false;
+  private hidden = false;
+  /** Önden hazırlanan günler (yalnız `later` varsa) ve üst üste boşa giden hazırlık sayısı. */
+  private readonly ahead: Ahead | null;
+  private aheadWasted = 0;
+  private aheadDays = AHEAD_DAYS;
+  /** Açık gerçek ad gösterimi: arka arkaya gelen sorgular adları bir kez uygular (`display`, `undress`). */
+  private closeDisplay: (() => void) | null = null;
   /** Hız göstergesi: son günlerin süresi (ms), bu açılıştaki en uzun hafta ve son kaydın süresi. */
   private dayMs: number[] = [];
   private worstWeekMs = 0;
@@ -162,13 +198,17 @@ export class EngineHost {
 
   constructor(deps: HostDeps) {
     this.deps = deps;
+    this.ahead = deps.later ? new Ahead(deps.clock ?? deps.now) : null;
   }
 
   /** İstekler geliş sırasıyla, biri bitmeden diğeri başlamadan işlenir. */
   handle(request: Request): Promise<Response> {
     this.lastRequestAt = this.deps.now();
+    // Uygulama gizlenirken kaydettirir; kaydın bildirimine arayüzün kendisi `listSlots` ile karşılık verir, o oyuncunun dönüşü sayılmaz.
+    if (request.kind === 'cmd' && request.name === 'autosave') this.hidden = true;
+    else if (request.kind !== 'cmd' || request.name !== 'listSlots') this.hidden = false;
     const run = this.queue.then(() => this.process(request));
-    this.queue = run.catch(() => undefined);
+    this.queue = run.catch(() => undefined).then(() => this.armIdle());
     return run;
   }
 
@@ -179,11 +219,13 @@ export class EngineHost {
         await this.ensureNames();
         const game = this.requireGame();
         // Gerçek isim modu: görünüm gösterim katmanı içinde üretilir (oyun durumu hiç değişmez; bkz. names/book.ts).
-        const book = this.activeBook();
-        data = book !== null && !NO_DISPLAY.has(request.type)
-          ? book.withDisplay(game, () => runQuery(game, request.type, request.args as never))
-          : runQuery(game, request.type, request.args as never);
+        this.dress(game, !NO_DISPLAY.has(request.type));
+        data = runQuery(game, request.type, request.args as never);
       } else {
+        // Komut oyunu gerçek adlarla görmez: açık kalan gösterim önce kapanır.
+        this.undress();
+        if (STORE.has(request.name)) await this.writing;
+        this.beforeCommand(request.name);
         data = await this.execute(request);
         // Ad taşıyan komut sonuçları gerçek modda çevrilir (durum değişmez; yalnız dönen nesne).
         const book = this.activeBook();
@@ -193,6 +235,28 @@ export class EngineHost {
     } catch (error) {
       return { id: request.id, ok: false, error: toErrorInfo(error) };
     }
+  }
+
+  /** Sorgudan önce gerçek ad gösterimini açar ya da (`on` değilse, kip kurgusalsa) kapatır. Açık gösterim sonraki sorgularda yeniden kurulmaz. */
+  private dress(game: GameState, on: boolean): void {
+    const book = on ? this.activeBook() : null;
+    if (book === null) this.undress();
+    else this.closeDisplay ??= book.openDisplay(game);
+  }
+
+  /** Gösterimi kapatır: oyun durumu kurgusal adlarına döner. Durumu değiştiren, kopyalayan ya da kaydeden her işten ÖNCE çağrılır. */
+  private undress(): void {
+    const close = this.closeDisplay;
+    this.closeDisplay = null;
+    close?.();
+  }
+
+  /** Oyunu değiştirebilecek komut, önden hazırlanan günleri ve yarım kalmış kayıt metnini geçersiz kılar. */
+  private beforeCommand(name: CommandName): void {
+    if (HARMLESS.has(name) || name === 'advance' || name === 'markInboxRead') return;
+    if (this.saving !== null && this.saving.game === this.game) this.saving = null;
+    if (this.ahead !== null && this.game !== null && this.ahead.world(this.game) !== null) this.aheadWasted++;
+    this.ahead?.drop();
   }
 
   /** Kipe uygun, doğrulanmış katman (ham JSON) ya da null. Geçersiz katman yok sayılır (içeriği hiçbir yere yazılmaz); ret nedeni `error` ile döner. */
@@ -443,19 +507,22 @@ export class EngineHost {
         return null;
       }
       case 'advance': {
-        const game = this.requireGame();
+        const run = this.takeAhead(this.requireGame(), request.args.maxDays ?? 1);
+        const { state: game, maxDays: total } = run;
         this.preview = null;
         const clock = this.deps.clock ?? this.deps.now;
-        let from = clock();
-        const result = advance(game, {
-          maxDays: request.args.maxDays,
-          onDay: (done, total) => {
-            const at = clock();
-            this.noteDay(at - from);
-            from = at;
-            if (total > 1) this.deps.emit({ kind: 'progress', done, total });
-          },
-        });
+        /** `part`: uzun süren günün (sezon devri) biten payı; çubuk o gün boyunca da ilerler. */
+        const progress = (part = 0): void => {
+          if (total > 1 && run.days + part > 0) this.deps.emit({ kind: 'progress', done: run.days + part, total });
+        };
+        progress();
+        while (run.stop === null) {
+          const from = clock();
+          stepAdvance(run, { onPart: progress });
+          this.noteDay(clock() - from);
+          progress();
+        }
+        const result = advanceResult(run);
         this.invalidate();
         // Otomatik kayıt: sezon sonu durağında ve maçsız dönemde haftada bir (maç sonları ayrıca kaydedilir).
         if (result.stop === 'seasonEnd' || game.today - this.autosavedOn >= AUTOSAVE_EVERY_DAYS) await this.autosaveSoon(game);
@@ -464,7 +531,15 @@ export class EngineHost {
       case 'autosave':
         return this.autosave(this.requireGame());
       case 'markInboxRead': {
-        if (markInboxRead(this.requireGame(), request.args.id) > 0) this.invalidate();
+        const game = this.requireGame();
+        const changed = markInboxRead(game, request.args.id) > 0;
+        // Okundu işaretinin günlere etkisi yoktur: oyuncunun gördüğü iletiler hazır dünyada da işaretlenir, hazırlık atılmaz.
+        const ready = this.ahead?.world(game) ?? null;
+        if (ready !== null) markInboxRead(ready, request.args.id, game.nextInboxId);
+        else if (changed) this.ahead?.drop();
+        // Yarım kayıt metni gelen kutusunu eski hâliyle taşıyor olabilir: baştan yazılır.
+        if (changed && this.saving?.game === game) this.saving = null;
+        if (changed) this.invalidate();
         return null;
       }
       case 'matchStart':
@@ -699,11 +774,27 @@ export class EngineHost {
     this.saveDue = false;
     const clock = this.deps.clock ?? this.deps.now;
     const from = clock();
-    const info = await this.writeSlot({ id: AUTOSAVE_SLOT_ID, name: '', kind: 'auto' }, ready ?? saveTexts(game));
+    const info = await this.writeAuto(ready ?? this.textsOf(game), game.today);
     this.lastSaveMs = clock() - from;
-    this.autosavedOn = game.today;
+    return info;
+  }
+
+  private async writeAuto(texts: SaveTexts, day: number): Promise<SlotInfo> {
+    const info = await this.writeSlot({ id: AUTOSAVE_SLOT_ID, name: '', kind: 'auto' }, texts);
+    this.autosavedOn = day;
     this.deps.emit({ kind: 'slotsChanged', autosaved: true });
     return info;
+  }
+
+  /** Oyunun kayıt metni; boş zamanda yarım kalmış aynı metin varsa oradan sürer. */
+  private textsOf(game: GameState): SaveTexts {
+    const saving = this.saving;
+    this.saving = null;
+    if (saving === null || saving.game !== game) return saveTexts(game);
+    for (;;) {
+      const next = saving.work.next();
+      if (next.done === true) return next.value;
+    }
   }
 
   /**
@@ -712,27 +803,115 @@ export class EngineHost {
    */
   private async autosaveSoon(game: GameState): Promise<void> {
     if (!this.deps.later || (this.saveDue && game.today - this.autosavedOn >= AUTOSAVE_LAG_DAYS)) {
+      await this.writing;
       await this.autosave(game);
       return;
     }
     if (!this.saveDue) this.saveDueAt = this.deps.now();
     this.saveDue = true;
-    this.armAutosave();
   }
 
-  private armAutosave(): void {
-    if (this.saveArmed || !this.deps.later) return;
-    this.saveArmed = true;
-    this.deps.later(() => {
-      this.saveArmed = false;
-      if (!this.saveDue) return;
-      const now = this.deps.now();
-      if (now - this.lastRequestAt < AUTOSAVE_QUIET_MS && now - this.saveDueAt < AUTOSAVE_WAIT_MS) {
-        this.armAutosave();
-        return;
+  /** Hazır günleri devralır (varsa oyun artık hazırlanmış dünyadır) ya da ilerlemeyi baştan kurar. */
+  private takeAhead(game: GameState, maxDays: number): AdvanceRun {
+    this.aheadDays = maxDays;
+    const ready = this.ahead?.take(game, maxDays) ?? null;
+    this.aheadWasted = 0;
+    if (ready === null) {
+      // İlerleme bu dünyayı değiştirecek: onun yarım kalmış kayıt metni atılır.
+      if (this.saving !== null && this.saving.game === game) this.saving = null;
+      return beginAdvance(game, maxDays);
+    }
+    for (const ms of ready.dayMs) this.noteDay(ms);
+    this.nameBook?.carry(game, ready.run.state);
+    this.game = ready.run.state;
+    return ready.run;
+  }
+
+  /** Boş zamanda yapılacak iş varsa ve bekleme kurulu değilse kurar. */
+  private armIdle(): void {
+    const later = this.deps.later;
+    if (!later || this.idleArmed || this.hidden || !this.idleWork()) return;
+    this.idleArmed = true;
+    later(() => {
+      this.idleArmed = false;
+      this.queue = this.queue.then(() => this.idle()).catch(() => undefined).then(() => this.armIdle());
+    }, this.idleWait());
+  }
+
+  private idleWork(): boolean {
+    return this.game !== null && (this.saveDue || this.aheadPending(this.game));
+  }
+
+  private aheadPending(game: GameState): boolean {
+    return this.ahead !== null && this.ahead.pending(game);
+  }
+
+  /** Sıradaki dilime kadar beklenecek süre (ms): oyuncu ekrana dokunurken iş yapılmaz. */
+  private idleWait(): number {
+    const save = this.saveDue ? this.saveWait() : AHEAD_MAX_WAIT_MS;
+    return this.game !== null && this.aheadPending(this.game) ? Math.min(save, this.aheadWait()) : save;
+  }
+
+  private saveWait(): number {
+    const now = this.deps.now();
+    return now - this.saveDueAt >= AUTOSAVE_WAIT_MS ? 0 : Math.max(0, AUTOSAVE_QUIET_MS - (now - this.lastRequestAt));
+  }
+
+  /** Hazırlık üst üste boşa gittiyse gereken sessizlik uzar: taktik kuran oyuncunun telefonu boş yere çalışmasın. */
+  private aheadWait(): number {
+    const extra = Math.max(0, this.aheadWasted - AHEAD_WASTE);
+    return Math.max(0, Math.min(AHEAD_MAX_WAIT_MS, AUTOSAVE_QUIET_MS * 2 ** extra) - (this.deps.now() - this.lastRequestAt));
+  }
+
+  /** Boş zamanın bir dilimi: önce sıradaki günler, sonra bekleyen kayıt (`AUTOSAVE_WAIT_MS` dolduysa önce kayıt). */
+  private idle(): void {
+    const game = this.game;
+    if (game === null || this.hidden) return;
+    const late = this.saveDue && this.deps.now() - this.saveDueAt >= AUTOSAVE_WAIT_MS;
+    if (!late && this.aheadPending(game) && this.aheadWait() === 0) {
+      this.undress();
+      this.ahead!.step(game, this.aheadDays, IDLE_SLICE_MS);
+    } else if (this.saveDue && this.saveWait() === 0) {
+      this.undress();
+      this.saveSlice(game);
+    }
+  }
+
+  /** Bekleyen otomatik kaydın bir dilimi; metin bitince yazma arka planda sürer, istekleri bekletmez. */
+  private saveSlice(game: GameState): void {
+    const clock = this.deps.clock ?? this.deps.now;
+    const from = clock();
+    const saving = (this.saving ??= { game, work: saveSlices(game), ms: 0 });
+    // Canlı maçta her adım yarım metni atar: kayıt çok geciktiyse tek seferde biter.
+    const budget = this.deps.now() - this.saveDueAt >= AUTOSAVE_FORCE_MS ? Infinity : IDLE_SLICE_MS;
+    let texts: SaveTexts | null = null;
+    try {
+      do {
+        const next = saving.work.next();
+        if (next.done === true) texts = next.value;
+      } while (texts === null && clock() - from < budget);
+    } catch (error) {
+      this.saving = null;
+      this.saveDue = false;
+      this.deps.emit({ kind: 'autosaveFailed', error: toErrorInfo(error) });
+      return;
+    }
+    saving.ms += clock() - from;
+    if (texts === null) return;
+    this.saving = null;
+    // Metin alındıktan sonra oyun ilerlediyse (hazır günler devralındı) yeni durum ayrıca kaydedilir.
+    this.saveDue = saving.game !== game;
+    this.saveDueAt = this.deps.now();
+    const ready = texts;
+    this.writing = this.writing.then(async () => {
+      const start = clock();
+      try {
+        await this.writeAuto(ready, ready.summary.today);
+        this.lastSaveMs = saving.ms + clock() - start;
+      } catch (error) {
+        this.deps.emit({ kind: 'autosaveFailed', error: toErrorInfo(error) });
       }
-      this.queue = this.queue.then(() => this.flushAutosave());
-    }, AUTOSAVE_QUIET_MS);
+    });
   }
 
   /** Bekleyen otomatik kaydı yazar (oyun değişmeden ya da kapanmadan önce de çağrılır). Yazılamazsa arayüze bildirilir, asıl komut sürer. */
@@ -749,6 +928,9 @@ export class EngineHost {
 
   /** Yeni açılan oyun: kayıt sayacı ve hız ölçümü baştan başlar (dünyanın büyüklüğü değişmiş olabilir). */
   private opened(game: GameState): void {
+    this.saving = null;
+    this.aheadWasted = 0;
+    this.aheadDays = AHEAD_DAYS;
     this.autosavedOn = game.today;
     this.dayMs = [];
     this.worstWeekMs = 0;

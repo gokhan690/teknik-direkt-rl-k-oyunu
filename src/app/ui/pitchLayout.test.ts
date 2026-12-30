@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  attackingSide, BLOCK_SHIFT, dotTarget, entryFrames, frameKind, goalPoint, MAX_FRAMES, replayShape, sceneFrames, spotPoint, spotTarget,
-  trimFrames, zonePoint, type Frame,
+  attackingSide, BLOCK_SHIFT, dotTarget, entryFrames, frameKind, goalPoint, replayShape, sceneFrames, spotPoint, spotTarget,
+  zonePoint,
 } from './pitchLayout';
 
 describe('pitchLayout', () => {
@@ -51,7 +51,7 @@ describe('pitchLayout', () => {
     expect(dotTarget({ side: 0, row: 3, lateral: far }, mid, 0).x).toBeGreaterThan(dotTarget({ side: 0, row: 1, lateral: far }, mid, 0).x);
   });
 
-  it('olay türlerini sınıflar, sahada gösterilmeyenleri eler ve kare sayısını sınırlar', () => {
+  it('olay türlerini sınıflar, sahada gösterilmeyenleri eler', () => {
     expect(frameKind('goal')).toBe('goal');
     expect(frameKind('shotSaved')).toBe('shot');
     expect(frameKind('yellow')).toBe('foul');
@@ -60,10 +60,6 @@ describe('pitchLayout', () => {
     expect(frameKind('claim')).toBe('');
     expect(frameKind('sub')).toBeNull();
     expect(frameKind('halfTime')).toBeNull();
-    const frames: Frame[] = Array.from({ length: 10 }, (_, i) => ({ zone: i, side: 0, carrier: -1, kind: '' }));
-    const cut = trimFrames(frames);
-    expect(cut).toHaveLength(MAX_FRAMES);
-    expect(cut[cut.length - 1]!.zone).toBe(9);
   });
 
   it('giriş tekrarını yalnızca kaydedilen bölgelerden kurar; kayıt yoksa nokta üretmez', () => {

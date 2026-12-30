@@ -2011,6 +2011,10 @@
     "video": "VAR var",
     "videoHint": "Bu maçta VAR var.",
     "sound": "Maç sesi",
+    "replayGoal": "Son golü tekrar izle",
+    "replayStop": "Canlı",
+    "replayTag": "Tekrar",
+    "videoTag": "VAR",
     "varBanner": {
       "goalOff": "VAR: gol iptal",
       "penaltyOff": "VAR: penaltı iptal",

@@ -638,7 +638,7 @@ export function importPlayers(state: GameState): number {
 }
 
 /** 1 Temmuz: yeni sezona geçiş. */
-export function startSeason(state: GameState): void {
+export function startSeason(state: GameState, onPart?: (part: number) => void): void {
   const ended = state.season;
   const archive = state.archive[state.archive.length - 1];
   state.season = ended + 1;
@@ -650,16 +650,19 @@ export function startSeason(state: GameState): void {
   closePlayerSeason(state, ended);
   state.transfers.history = [];
   state.transfers.offers = [];
+  onPart?.(0.1);
   returnLoans(state);
   // Dönem kapalıyken anlaşılan oyuncular (planlı geçiş) biten sözleşmelerden, emekliliklerden ve yeni bütçelerden önce geçer.
   const joined = runSeasonMoves(state);
   retirePlayers(state, rng, joined);
+  onPart?.(0.2);
   // Yeni sezonda henüz maç oynanmadı: bu adımlar boyunca piyasa bağlamı sabittir (bkz. withHeldMarket).
   const youth = withHeldMarket(state, () => {
     expireContracts(state, rng);
     reserveNewSeason(state);
     return u19NewSeason(state, rng);
   });
+  onPart?.(0.3);
   // Yürürlükte kalan sözleşmelerde yeni sezonun ücreti (sezona göre değişen tarife): bütçelerden ve maaş ödemesinden
   // önce, sezon başına bir kez. Biten sözleşmeler yukarıda kapandı; yeni imzalananların tarifesi kendi kaydıdır.
   const stepped = applySeasonWages(state);
@@ -675,14 +678,17 @@ export function startSeason(state: GameState): void {
       ensureSquad(state, club, rng);
     }
   });
+  onPart?.(0.4);
   importPlayers(state);
   const market = marketContext(state);
   for (const p of state.players) p.value = marketValue(p, state.today, market);
+  onPart?.(0.5);
   // V4.1 (W1): sezon başı değerlemesi ve etkenleri değer geçmişine yazılır ("değer neden değişti?").
   markValues(state, market);
   // V4.1 / T1: biten sezonun bonservis satışı ve alımı kulübün üç sezonluk geçmişine yazılır (defter kapanmadan); sezon
   // devrinden sonra kimlik (mali duruma göre) yavaşça kayabilir ve YZ bütçesi kimliğin harcama tavanına iner.
   for (const club of state.clubs) noteSeasonTrade(club);
+  onPart?.(0.6);
   const notes = rolloverFinance(state);
   driftIdentities(state);
   applyCeilings(state);
@@ -695,13 +701,16 @@ export function startSeason(state: GameState): void {
     addInboxItem(state, 'inbox.relegationClause', { count: notes.relegation.count, amount: notes.relegation.weekly }, { t: 'finance', id: 0 });
   }
   ownerInbox(state);
+  onPart?.(0.7);
   managersNewSeason(state);
   staffNewSeason(state);
   for (const club of state.clubs) {
     if (club.id === state.user.clubId) continue;
     pickLineup(club.tactic, squadOf(state, club), () => true, state.comps[club.comp]!.rules.bench);
   }
+  onPart?.(0.8);
   scheduleFixtures(state);
+  onPart?.(0.9);
   scheduleSeasonEvents(state);
   state.transfers.window = 1;
   state.lastMatch = null;

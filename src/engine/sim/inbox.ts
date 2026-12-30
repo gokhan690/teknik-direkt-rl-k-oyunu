@@ -12,10 +12,11 @@ export function addInboxItem(
   return item;
 }
 
-export function markInboxRead(state: GameState, id: number | 'all'): number {
+/** `before`: yalnız bu kimlikten önceki kayıtlar (önden hazırlanan dünyada oyuncunun henüz görmediği iletiler okunmuş sayılmaz). */
+export function markInboxRead(state: GameState, id: number | 'all', before: number = state.nextInboxId): number {
   let changed = 0;
   for (const item of state.inbox) {
-    if (!item.read && (id === 'all' || item.id === id)) {
+    if (!item.read && item.id < before && (id === 'all' || item.id === id)) {
       item.read = true;
       changed++;
     }

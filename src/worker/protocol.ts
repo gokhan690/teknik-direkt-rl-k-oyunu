@@ -292,6 +292,7 @@ export type Response =
 
 /** Worker'ın kendiliğinden gönderdiği bildirimler. */
 export type Push =
+  /** İlerleyen gün sayısı; uzun süren günün içinde ondalıklı ilerler. */
   | { kind: 'progress'; done: number; total: number }
   /** Oyun durumu değişti: önbellekteki bütün görünümler bayat. */
   | { kind: 'invalidate' }

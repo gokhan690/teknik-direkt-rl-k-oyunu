@@ -371,12 +371,21 @@ describe('EngineHost — ertelenen otomatik kayıt', () => {
       // Kayıt istek kuyruğunda yazılır: sıradaki istek onu bekler.
       return s.cmd('listSlots', {});
     };
-    return { ...s, jobs, fire, wait: (ms: number) => { at += ms; } };
+    /** Uzun sessizlik: sıradaki günlerin hazırlığı (`ahead.ts`) ve ardından kayıt, iş kalmayana dek. */
+    const rest = async () => {
+      while (jobs.length > 0) {
+        at += 500;
+        for (const run of jobs.splice(0)) run();
+        await new Promise((done) => setTimeout(done, 0));
+      }
+      return s.cmd('listSlots', {});
+    };
+    return { ...s, jobs, fire, rest, wait: (ms: number) => { at += ms; } };
   }
   const autosaves = (pushes: Push[]) => pushes.filter((p) => p.kind === 'slotsChanged' && p.autosaved).length;
 
   it('komut kaydı beklemez; sessizlikten sonra bir kez yazılır', async () => {
-    const { cmd, query, pushes, jobs, fire, wait } = deferred();
+    const { cmd, query, pushes, jobs, fire, rest } = deferred();
     await cmd('newGame', { seed: 'ertele', managerName: 'x', clubId: 0 });
     await cmd('advance', { maxDays: 7 });
     expect(autosaves(pushes)).toBe(0);
@@ -385,8 +394,7 @@ describe('EngineHost — ertelenen otomatik kayıt', () => {
     await query('shell');
     expect(await fire()).toHaveLength(0);
     expect(jobs).toHaveLength(1);
-    wait(1000);
-    expect((await fire())[0]).toMatchObject({ id: AUTOSAVE_SLOT_ID, date: { day: 8 } });
+    expect((await rest())[0]).toMatchObject({ id: AUTOSAVE_SLOT_ID, date: { day: 8 } });
     expect(autosaves(pushes)).toBe(1);
     expect(jobs).toHaveLength(0);
   });
@@ -453,8 +461,7 @@ describe('EngineHost — ertelenen otomatik kayıt', () => {
     await s.cmd('newGame', { seed: 'ertele', managerName: 'x', clubId: 0 });
     await s.cmd('advance', { maxDays: 7 });
     s.store.write = () => Promise.reject(Object.assign(new Error('dolu'), { name: 'QuotaExceededError' }));
-    s.wait(1000);
-    await s.fire();
+    await s.rest();
     expect(s.pushes.filter((p) => p.kind === 'autosaveFailed')).toEqual([{ kind: 'autosaveFailed', error: { code: 'host.storage', params: {} } }]);
     expect((await s.cmd('advance', { maxDays: 1 })).stop).not.toBe('fired');
   });

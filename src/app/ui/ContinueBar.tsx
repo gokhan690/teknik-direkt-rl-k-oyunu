@@ -105,7 +105,7 @@ export function ContinueBar() {
         </p>
         <p className="truncate text-[12px] text-muted" data-testid="today-detail">
           {progress
-            ? t('continueBar.progress', progress)
+            ? t('continueBar.progress', { done: Math.floor(progress.done), total: progress.total })
             : showSaved
               ? t('continueBar.autosaved')
               : t('continueBar.detail', { weekday: t(`date.weekdays.${shell.date.weekday}`), season: shell.season, next: (shell.season + 1) % 100 })}

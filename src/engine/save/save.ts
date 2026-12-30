@@ -1308,7 +1308,8 @@ function packPlayer(p: Raw): unknown {
   });
 }
 
-const packList = (players: unknown): unknown => mapList(players, (p) => (isRecord(p) ? packPlayer(p) : p));
+const packAny = (p: unknown): unknown => (isRecord(p) ? packPlayer(p) : p);
+const packList = (players: unknown): unknown => mapList(players, packAny);
 
 /** Oyuncu kayıtlarını satırdan nesneye açar (alt kayıtlar olduğu gibi kalır). */
 function unpackPlayerRecords(players: unknown): void {
@@ -1355,9 +1356,46 @@ export function serializeGame(state: GameState): SaveEnvelope {
   return deepCopy<SaveEnvelope>(envelopeView(state));
 }
 
-/** Yazılmaya hazır zarf (otomatik ve elle kayıt). `serializeGame` ile aynı içeriktedir, onlarca kat hızlıdır. */
+/** Dilim başına metne çevrilen liste kaydı (oyuncu, kulüp, fikstür…): ağır parçalar böyle bölünür. */
+const SLICE_ROWS = 400;
+
+/**
+ * Yazılmaya hazır zarf (otomatik ve elle kayıt). `serializeGame` ile aynı içeriktedir, onlarca kat hızlıdır.
+ */
 export function saveTexts(state: GameState): SaveTexts {
-  return envelopeTexts(envelopeView(state));
+  const work = saveSlices(state);
+  for (;;) {
+    const step = work.next();
+    if (step.done === true) return step.value;
+  }
+}
+
+/**
+ * `saveTexts`in dilimli hâli: her `yield`de çağıran ara verebilir (Worker araya giren dokunuşu yanıtlar). Bitene kadar durum DEĞİŞMEMELİDİR;
+ * değişirse yarım kalan metin atılır.
+ */
+export function* saveSlices(state: GameState): Generator<undefined, SaveTexts, undefined> {
+  const { chunks, ...head } = envelopeView(state, false);
+  const texts: Record<string, string> = {};
+  for (const key of Object.keys(chunks).sort()) {
+    const value = chunks[key];
+    const row = key === 'players' ? packAny : key === 'clubs' ? clubRow : null;
+    if (!Array.isArray(value) || (row === null && value.length <= SLICE_ROWS)) {
+      texts[key] = plainStringify(value);
+      yield undefined;
+      continue;
+    }
+    const parts: string[] = [];
+    // Kulüp satırı onlarca genç oyuncu taşır: dilimi oyuncuya göre küçüktür.
+    const size = key === 'clubs' ? SLICE_ROWS / 10 : SLICE_ROWS;
+    for (let i = 0; i < value.length; i += size) {
+      const slice = value.slice(i, i + size) as unknown[];
+      parts.push(plainStringify(row === null ? slice : slice.map(row)).slice(1, -1));
+      yield undefined;
+    }
+    texts[key] = `[${parts.join(',')}]`;
+  }
+  return { ...head, summary: { ...head.summary }, texts };
 }
 
 /** Var olan zarfın yazılmaya hazır biçimi (içe aktarılan kayıt, testler). */
@@ -1373,8 +1411,14 @@ export function parseChunk(text: string): unknown {
   return canonicalParse(text);
 }
 
-/** Durumun zarf görünümü: kopya değildir, durumun kendi nesnelerine başvurur. Hemen kopyalanır ya da metne çevrilir; değiştirilmez. */
-function envelopeView(state: GameState): SaveEnvelope {
+/** Kulübün kayıt satırı: genç ve yedek kadrolar da oyuncu satırıdır. */
+const clubRow = (c: unknown): unknown => (isRecord(c) ? { ...c, u19: packList(c.u19), reserve: packList(c.reserve) } : c);
+
+/**
+ * Durumun zarf görünümü: kopya değildir, durumun kendi nesnelerine başvurur. Hemen kopyalanır ya da metne çevrilir; değiştirilmez.
+ * `packed` değilse oyuncu ve kulüp satırları kurulmaz (dilimli yazım onları kendisi, parça parça kurar).
+ */
+function envelopeView(state: GameState, packed = true): SaveEnvelope {
   return {
     format: SAVE_FORMAT,
     schemaVersion: SCHEMA_VERSION,
@@ -1398,8 +1442,8 @@ function envelopeView(state: GameState): SaveEnvelope {
       },
       inbox: state.inbox,
       nations: state.nations,
-      clubs: state.clubs.map((c) => ({ ...c, u19: packList(c.u19), reserve: packList(c.reserve) })),
-      players: packList(state.players),
+      clubs: packed ? state.clubs.map(clubRow) : state.clubs,
+      players: packed ? packList(state.players) : state.players,
       comps: state.comps,
       fixtures: state.fixtures,
       friendlies: state.friendlies,

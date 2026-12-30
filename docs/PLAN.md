@@ -40,6 +40,7 @@ Faz 0 sonrası); her faz "kapanış kapısı"ndan geçer ve kısa bir durum notu
 | 18 maddelik liste, Paket 4: Avrupa'da üçüncü ön eleme turu, milli takım hocalığı (şema v25) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; hafta süresinin 7 ölçütü bu makinede dışarıda (yayındaki Paket 3'te 10'uydu, GitHub'da hepsi geçmişti; yan yana ölçümde yeni kod aynı hızda). 27 Aralık 2026'da kullanıcı onayıyla gönderildi; GitHub testleri yeşil (birim 3.665, denge 109/109, ekran 70/70) |
 | 18 maddelik liste, Paket 5: Suudi Arabistan, Brezilya ve ABD ligleri (şema v26) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; hafta süresinin 11 ölçütü bu makinede dışarıda (yedisi eski dünya: Paket 4'te GitHub'da hepsi geçti; dördü yeni ligler). 27 Aralık 2026'da kullanıcı onayıyla gönderildi; GitHub testleri yeşil (yeni liglerin dört ölçütü dahil) |
 | Paket 6: taktik ayarları, eksik oyuncu verisi, kusur avı (şema değişmedi) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam (birimde bir, dengede bir ölçü kullanıcı onayıyla değişti, 6-D); hafta süresinin 13 ölçütü bu makinede dışarıda (yan yana ölçümde yeni kod aynı hızda). 28 Aralık 2026'da kullanıcı onayıyla gönderildi |
+| Paket 7: hız (önden hazırlama) ve maç ekranı (şema değişmedi) | kod, birim ve ekran testleri tamam; dengede yalnız bu makinedeki hafta süresinin 13 ölçütü dışarıda (motor yayındaki sürümle aynı hızda ölçüldü); yayınlandı (30 Aralık 2026) |
 
 ### Verilen kararlar (Faz 0 sonrası)
 
@@ -2837,6 +2838,57 @@ yeniden üretildi; düzeltmelerin testleri yayındaki kodda kırılır (30 test)
 - **Denge:** kalan 113 ölçüt geçti; ayrıca 13 hafta süresi ölçütü bu makinede dışarıda. Yayındaki sürümle sırayla, aynı dünyalarda ölçüldü: altı dünya × üç sezon, hafta ortalaması %0,2 ±4,1; on dünyanın ilk haftaları hızlı modda %2,2 ±3,2,
   tam modda %−1,0 ±4,5. Yani yeni kod yavaş değil, koşunun yapıldığı saatte makine yavaştı. Yayındaki sürüm GitHub'da bu ölçütlerin hepsinden geçti.
 - **GitHub süresi:** son iki koşu 54–55 dakika; yeni testler ≈3 dakika ekler, işi bölmek gerekmedi.
+
+### Paket 7: hız ve maç ekranı (kullanıcı seçimi, 28 Aralık 2026) — şema değişmedi (v26)
+
+| Görev | Durum |
+| --- | --- |
+| 7-A: "Devam et" beklemesi: günleri önden hazırlama, dilimli kayıt, açık kalan ad gösterimi, sezon devrinde ilerleyen çubuk | ✅ |
+| 7-B: maç ekranı: akıcı hareket, sonucu ele vermeyen gol anı, ayrışan şutlar, saha işaretleri, gol tekrarı | ✅ |
+| 7-C: kapanış kapısı, yayın onayı | kapı tamam (süre notu aşağıda), 30 Aralık 2026’da yayınlandı |
+
+#### 7-A — hız
+**Durum.** Haftanın yükü dağınıktır (en pahalı işlev toplamın %3,6'sı); tek tek ince ayar daha önce ölçülür kazanç vermedi. Bu yüzden iş, hesabı kısaltmak yerine **beklemeyi** kaldırmaktı.
+- **Önden hazırlama** (`src/worker/ahead.ts`, `host.ts`): oyuncu ekranlara bakarken Worker, oyunun bir kopyasında "Devam et"in günlerini oynatır. Düğmeye basılınca hazır günler hemen devralınır, yalnız kalanlar beklenir.
+  Oyunu değiştiren her komut hazırlığı atar, ekranda gezmek atmaz; üst üste boşa giden hazırlık seyrekleşir. Uygulama gizlenince, maç gününde, sezon sonunda ve kovulmada durur. Kayda her zaman oyuncunun günü yazılır. Hazırlanan
+  günde hata olursa hazırlık atılır, gün asıl oyunda işlenir ve hata oyuncuya orada bildirilir.
+- **Kopyalama** (`engine/core/clone.ts`): tarayıcının genel kopyalayıcısı 280 ms, düz veriye özel kopyalayıcı ≈82 ms; 25 ms'lik dilimlere bölünür. Kopya ≈38 MB yer tutar; ikinci bir Worker gerekmedi.
+- **Kayıt** 25 ms'lik dilimlerle yazılır (`saveSlices`; tek parça 311 ms idi). Dilim dilim bitemeyen kayıt (canlı maçın adımları yarım metni atar) 8 saniyeden sonra tek seferde yazılır.
+- **Gerçek adlar** arka arkaya gelen ekran sorgularında bir kez uygulanır (`openDisplay`); durumu değiştiren, kopyalayan ya da kaydeden her işten önce geri alınır.
+- **Sezon devri** yılın en ağır günüdür ve önden başlatılmaz; "Devam et" çubuğu o gün boyunca da ilerler (dokuz ara bildirim).
+- **Birebir aynı oyun:** hazırlık açıkken ve kapalıyken altı dünyada birer sezon, arada rastgele komutlarla, her durakta durum alan alan (alan sırası dahil) karşılaştırıldı; hepsi aynı (`ahead.test.ts`). Rakip hoca kararları ve 400 transfer
+  adayı azaltılmadı.
+
+Bekleme, ms (aynı makine, yayındaki sürümle yan yana; basışlar arasında 2,5–3 saniye):
+
+| Ölçüm | Yayındaki: ortanca / %90 / en uzun | Yeni: ortanca / %90 / en uzun |
+| --- | --- | --- |
+| Tarayıcı: basıştan yeni tarihin çizilmesine (16 basış) | 111 / 265 / 292 | 45 / 59 / 65 |
+| Worker: gün hesabı (hızlı mod, 40 basış) | 155 / 321 / 448 | 1 / 1 / 58 |
+| Worker: gün hesabı ve üç ekran (hızlı mod) | 173 / 388 / 486 | 20 / 39 / 100 |
+| Worker: gün hesabı ve üç ekran (tam mod, 16 basış) | 112 / 273 / 351 | 21 / 27 / 87 |
+| Arkada süren işin en uzun dilimi (hızlı mod) | 472 | 333 |
+
+Ölçüt (ortanca en az yarıya iner) tarayıcıda da tuttu. Hiç duraklamadan art arda basılırsa ya da basıştan hemen önce bir komut verilirse hazırlık yetişmez ve bekleme eskisi kadardır. Telefondaki süre ölçülemedi.
+
+#### 7-B — maç ekranı
+Yalnız `src/app` değişti; maç motoru, sonuçlar ve maçın süresi aynıdır. Hareket hesabı saf ve sınanabilir bir modüldedir (`ui/pitchMotion.ts`), sahne ve açılış zamanları `ui/matchStage.ts`, çizim `ui/MatchCanvas.tsx` içindedir.
+- **Kusur:** faul ve kartta saha, faulü yapan takımı topa sahip sayıyordu; 22 oyuncu bir an ters yere gidip dönüyordu. Düzeltildi.
+- **Akıcı hareket:** oyuncular ve top kareler arasında durmadan ilerler, hedefi aşmaz, her hızda hedefe varır; sıradaki sahne kaldığı yerden sürer.
+- **Gol anı:** skor, bant, ses, golcü satırı, anlatım, istatistik, teşhis rozeti ve oyuncu puanı top fileye girince değişir; eskiden sonucu önceden söylüyorlardı. Kurtarış, direk, kaçan penaltı ve VAR kararı da sahadaki anını bekler.
+- **Şutlar ayrışır:** gol, kurtarış, direk, aut ve blok ayrı oynar. Korner bayraktan, penaltı noktasından kullanılır; kart, sakatlık, değişiklik ve VAR sahada işaretlidir. Oyundan çıkan oyuncu çıkış anına kadar oynar, giren kenarda bekler.
+- **Gol tekrarı:** son gol ağır çekim izlenir, maç o sırada bekler. Eskiden bilerek konmamıştı; kullanıcı istedi.
+- **Görünüm:** daha iri top ve oyuncular, gölge, köşe yayı, file. İki takım halka biçimiyle de ayrılır (renk körlüğü). Hareket azaltma ayarı bütün efektleri kapsar.
+- **Pil:** sabit zemin bir kez çizilir, hareket yokken çizim durur. **Davranış değişikliği:** uygulama arkadayken maç ilerlemez; dönünce kaldığı yerden sürer.
+- **Sınır:** motorun kaydetmediği şey olmuş gibi gösterilmez. Topun yolu, kalecinin uzanışı ve sevinç canlandırmadır; Teşhis'teki tekrara dokunulmadı.
+
+#### 7-C — inceleme ve kapanış
+- **İnceleme** (dört okuyucu, dört çürütücü; yalnız okuma): 11 ayrı bulgunun hepsi gerçekti, hepsi düzeltildi ve sınandı. Öne çıkanlar: golden hemen önce değişiklik ya da sakatlık varsa tekrar açılmıyordu; tekrar ve golcü rozeti henüz
+  girmemiş golü ele veriyordu; arkaya alınan uygulamada hazırlık sürüyordu; kayıt yazılırken okunan iletiler kayda okunmamış geçiyordu; canlı maçın adımları bekleyen kaydı her seferinde baştan başlatıyordu.
+**Kapanış kapısı** (28 Aralık 2026, yerel): tip denetimi, lint ve derleme temiz; birim testleri 3.777 geçti, 12 bilinçli atlama; ekran testleri 79/79; denge 114/127.
+- Dengede sınır dışında kalan 13 ölçütün hepsi bu makinedeki hafta süresidir. Sınırlar değişmedi; oynanış, ekonomi ve kayıt boyutu ölçütlerinin hepsi geçti.
+- Motor yayındaki sürümle sırayla üçer kez ölçüldü (havuzlu dünya, bir sezon): toplam 13,5 sn (eski) ve 13,4 sn (yeni), sezon devri 614 ve 572 ms. Hesap yavaşlamadı; kazanç beklemenin kalkmasındadır.
+- **Paket 6 yayını:** gönderim `3389b2a`; web ve Android derlemeleri yeşil, canlı sayfada yeni metinler görüldü. GitHub testleri yeşil (52 dk 45 sn; birim 27, denge 14, ekran 10 dakika).
 
 ## 7. Riskler ve açık sorular
 

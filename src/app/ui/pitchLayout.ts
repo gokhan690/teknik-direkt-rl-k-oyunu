@@ -147,13 +147,6 @@ export function frameKind(event: string): FrameKind | null {
   }
 }
 
-/** Bir adımda oynatılacak en fazla kare; fazlası baştan atılır (son kareler en günceldir). */
-export const MAX_FRAMES = 6;
-
-export function trimFrames(frames: readonly Frame[]): Frame[] {
-  return frames.length > MAX_FRAMES ? frames.slice(frames.length - MAX_FRAMES) : [...frames];
-}
-
 /** Pozisyon tekrarının girdisi: motorun olay kaydına yazdığı bölgeler (yazılmadıysa alan yoktur). */
 export interface ReplayInput {
   /** Girişin kaydedildiği mutlak bölge (her kayıtta vardır). */

@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { cloneTree } from '../core/clone';
 import { DEFAULT_PACK } from '../datapack/defaultPack';
 import { playerKey } from '../datapack/localCalibration';
 import { deserializeGame, serializeGame } from '../save/save';
@@ -465,5 +466,29 @@ describe('isim defteri: dünyadan bağımsız yardımcılar', () => {
     expect(out[0]).toEqual({ ...rows[0], name: `${MARK}${team.name}`, compName: `${MARK} ${t.leagues[0]!.name}` });
     expect(out[1]!.name).toBe('Üretilmiş FK');
     expect(rows[0]!.name).toBe(team.name);
+  });
+});
+
+describe('isim defteri: açık tutulan gösterim', () => {
+  it('kapatana kadar gerçek ad görünür, kapatınca kurgusal ad birebir döner; ikinci kapatış zararsızdır', () => {
+    const before = hashGame(state);
+    const mapped = state.players.find((p) => p.data?.key)!;
+    const last = mapped.last;
+    const close = book.openDisplay(state);
+    expect(mapped.last).toBe(`${MARK}${last}`);
+    close();
+    expect(mapped.last).toBe(last);
+    close();
+    expect(hashGame(state)).toBe(before);
+  });
+
+  it('dünya kopyasıyla değişince eşleşmeler taşınır', () => {
+    const copy = cloneTree(state);
+    const own = makeBook();
+    const shown = (g: GameState) => own.withDisplay(g, () => g.players.slice(0, 200).map(fullName));
+    const names = shown(state);
+    own.carry(state, copy);
+    expect(shown(copy)).toEqual(names);
+    expect(hashGame(copy)).toBe(hashGame(state));
   });
 });

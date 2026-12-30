@@ -27,6 +27,8 @@ interface ScoreboardProps {
   note?: string | undefined;
   /** İki takımın golcü satırları [ev, deplasman]. */
   goals?: readonly [readonly string[], readonly string[]];
+  /** Maç sürüyor: gol satırının yeri gol yokken de ayrılır. */
+  live?: boolean;
   flash?: GoalFlash | null;
 }
 
@@ -38,7 +40,7 @@ function nameSize(name: string, tight: boolean): string {
 }
 
 /** Skor tabelası: durum satırı, iki kulüp ve skor, altında golcüler. Uzun ad kesilmez, ikinci satıra iner. */
-export function Scoreboard({ clubs, score, status, meta, note, goals, flash }: ScoreboardProps) {
+export function Scoreboard({ clubs, score, status, meta, note, goals, live = false, flash }: ScoreboardProps) {
   // Yazı büyütülmüşse satıra daha az yer kalır: ad küçülür, rozet daralır, uzun ad üçüncü satıra inebilir.
   const tight = usePrefs((p) => p.zoom) > 0;
   const badge = tight ? 22 : 28;
@@ -68,8 +70,9 @@ export function Scoreboard({ clubs, score, status, meta, note, goals, flash }: S
           <ClubBadge club={clubs[1]} size={badge} />
         </span>
       </div>
-      {scored && (
-        <div className="mt-1 flex gap-3 text-[12px] leading-tight text-muted tabular-nums" data-testid="scorers">
+      {/* Canlı maçta satırın yeri baştan ayrılır: ilk golde saha aşağı kaymaz. */}
+      {(scored || live) && goals !== undefined && (
+        <div className="mt-1 flex min-h-[15px] gap-3 text-[12px] leading-tight text-muted tabular-nums" data-testid="scorers">
           <p className="min-w-0 flex-1">{goals[0].join(', ')}</p>
           <p className="min-w-0 flex-1 text-right">{goals[1].join(', ')}</p>
         </div>

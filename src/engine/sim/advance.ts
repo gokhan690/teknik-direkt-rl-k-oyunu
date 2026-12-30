@@ -149,6 +149,8 @@ export interface AdvanceOptions {
   onDay?: (done: number, total: number) => void;
   /** Arka planda oynanan her maçtan sonra çağrılır (denge ölçümleri için). Durumu değiştirmemelidir. */
   onMatch?: (match: MatchState, fixture: Fixture) => void;
+  /** Uzun süren günün (sezon devri) içinde, biten payıyla (0..1) çağrılır (ilerleme göstergesi için). Durumu değiştirmemelidir. */
+  onPart?: (part: number) => void;
 }
 
 export interface AdvanceResult {
@@ -322,7 +324,7 @@ function contractWarnings(state: GameState): boolean {
 }
 
 /** Olayı işler; kullanıcının dikkatini gerektiriyorsa durma nedenini döndürür. */
-function handleEvent(state: GameState, event: ScheduledEvent): StopReason | null {
+function handleEvent(state: GameState, event: ScheduledEvent, onPart?: (part: number) => void): StopReason | null {
   switch (event.type) {
     case 'week':
       weekly(state);
@@ -364,19 +366,19 @@ function handleEvent(state: GameState, event: ScheduledEvent): StopReason | null
       endSeason(state);
       return 'seasonEnd';
     case 'newSeason':
-      startSeason(state);
+      startSeason(state, onPart);
       return 'inbox';
   }
 }
 
 /** Bir sonraki güne geçer ve o günün boru hattını çalıştırır. */
-function runDay(state: GameState, onMatch?: (match: MatchState, fixture: Fixture) => void): StopReason | null {
+function runDay(state: GameState, { onMatch, onPart }: Pick<AdvanceOptions, 'onMatch' | 'onPart'>): StopReason | null {
   nightly(state);
   state.today += 1;
   expirePress(state);
   let stop: StopReason | null = null;
   for (let event = popDueEvent(state, state.today); event; event = popDueEvent(state, state.today)) {
-    const reason = handleEvent(state, event);
+    const reason = handleEvent(state, event, onPart);
     if (reason === 'seasonEnd' || (reason !== null && stop === null)) stop = reason;
   }
   // Dönemin son günleri: bir kez hatırlatılır, açılış ve kapanış haberleri gibi oyunu durdurmaz. İleti günler sonra okunabildiği
@@ -435,27 +437,49 @@ function pendingStop(state: GameState): StopReason | null {
   return state.pending.kind;
 }
 
+/** Yarım kalabilen gün ilerlemesi: `advance` bunu tek seferde, Worker'ın önden hazırlaması gün gün bitirir. */
+export interface AdvanceRun {
+  readonly state: GameState;
+  readonly maxDays: number;
+  readonly inboxBefore: number;
+  /** Şimdiye kadar geçen gün. */
+  days: number;
+  /** Durma nedeni; ilerleme sürüyorsa null. */
+  stop: StopReason | null;
+}
+
+export function beginAdvance(state: GameState, maxDays = 1): AdvanceRun {
+  const max = Math.min(Math.max(1, Math.floor(maxDays)), MAX_ADVANCE_DAYS);
+  return { state, maxDays: max, inboxBefore: state.nextInboxId, days: 0, stop: pendingStop(state) };
+}
+
+/** Bir gün ilerler. İlerleme sürüyorsa true; durma noktasında (ya da zaten durmuşsa) false. */
+export function stepAdvance(run: AdvanceRun, options: Omit<AdvanceOptions, 'maxDays'> = {}): boolean {
+  if (run.stop !== null) return false;
+  const { state } = run;
+  // Gün boyunca özellikler yalnızca haftalık gelişimle değişir (`develop.ts` satırları bildirir): mevki puanı satırları
+  // gün içinde bir kez doğrulanır (`withRatingTrust`).
+  const reason = withRatingTrust(() => runDay(state, options));
+  run.days++;
+  options.onDay?.(run.days, run.maxDays);
+  const halt = pendingStop(state);
+  if (halt === 'fired' || halt === 'intl') run.stop = halt;
+  else if (reason !== null) run.stop = reason;
+  else if (run.days >= run.maxDays) run.stop = 'maxDays';
+  return run.stop === null;
+}
+
+export function advanceResult(run: AdvanceRun): AdvanceResult {
+  return { daysAdvanced: run.days, stop: run.stop ?? 'maxDays', newInboxItems: run.state.nextInboxId - run.inboxBefore };
+}
+
+/** Sıradaki gün yeni sezonu mu kuruyor (yılın açık ara en ağır günü). */
+export function seasonStartsNext(state: GameState): boolean {
+  return state.queue.some((event) => event.type === 'newSeason' && event.day <= state.today + 1);
+}
+
 export function advance(state: GameState, options: AdvanceOptions = {}): AdvanceResult {
-  const maxDays = Math.min(Math.max(1, Math.floor(options.maxDays ?? 1)), MAX_ADVANCE_DAYS);
-  const inboxBefore = state.nextInboxId;
-  let days = 0;
-  let stop: StopReason = pendingStop(state) ?? 'maxDays';
-  if (stop !== 'maxDays') return { daysAdvanced: 0, stop, newInboxItems: 0 };
-  while (days < maxDays) {
-    // Gün boyunca özellikler yalnızca haftalık gelişimle değişir (`develop.ts` satırları bildirir): mevki puanı satırları
-    // gün içinde bir kez doğrulanır (`withRatingTrust`).
-    const reason = withRatingTrust(() => runDay(state, options.onMatch));
-    days++;
-    options.onDay?.(days, maxDays);
-    const halt = pendingStop(state);
-    if (halt === 'fired' || halt === 'intl') {
-      stop = halt;
-      break;
-    }
-    if (reason !== null) {
-      stop = reason;
-      break;
-    }
-  }
-  return { daysAdvanced: days, stop, newInboxItems: state.nextInboxId - inboxBefore };
+  const run = beginAdvance(state, options.maxDays ?? 1);
+  while (stepAdvance(run, options));
+  return advanceResult(run);
 }

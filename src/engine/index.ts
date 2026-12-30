@@ -55,6 +55,7 @@ export {
   MIN_SUPPORTED_VERSION,
   parseChunk,
   SAVE_FORMAT,
+  saveSlices,
   saveTexts,
   SCHEMA_VERSION,
   serializeGame,
@@ -64,7 +65,11 @@ export {
   type SaveSummary,
   type SaveTexts,
 } from './save/save';
-export { advance, MAX_ADVANCE_DAYS, type AdvanceOptions, type AdvanceResult, type StopReason } from './sim/advance';
+export {
+  advance, advanceResult, beginAdvance, MAX_ADVANCE_DAYS, seasonStartsNext, stepAdvance,
+  type AdvanceOptions, type AdvanceResult, type AdvanceRun, type StopReason,
+} from './sim/advance';
+export { cloneSlices, cloneTree } from './core/clone';
 export { markInboxRead } from './sim/inbox';
 export {
   createGame, MAX_NAME_LENGTH, MAX_SEED_LENGTH, previewClubs, previewWorld, START_YEAR, type ClubChoice, type NewGameOptions, type WorldPreview,

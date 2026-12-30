@@ -245,6 +245,15 @@ export class NameBook {
   }
 
 
+  /**
+   * `from`un yerine geçen dünyaya (önden hazırlanmış kopya) eşleşmeleri taşır: kimlikler aynıdır. Kulüp değiştirmiş ama bir kez eşleşmiş hocanın
+   * gerçek adı böyle korunur; oyuncular da yeniden aranmaz.
+   */
+  carry(from: GameState, to: GameState): void {
+    const idx = this.indexes.get(from);
+    if (idx) this.indexes.set(to, { ...idx, sig: '' });
+  }
+
   private index(state: GameState): Index {
     const sig = `${state.players.length}|${worldSize(state)}|${state.nextPlayerId}|${state.clubs.length}|${state.comps.length}`;
     let idx = this.indexes.get(state);
@@ -349,16 +358,36 @@ export class NameBook {
    * `run` OYUN DURUMUNU DEĞİŞTİRMEMELİDİR (yalnız görünüm sorguları); yoksa gerçek ad kalıcı olurdu.
    */
   withDisplay<T>(state: GameState, run: () => T): T {
-    if (!this.applies(state)) return run();
-    const idx = this.index(state);
-    const rec = new Recorder();
+    const close = this.openDisplay(state);
     try {
-      this.apply(state, idx, rec);
       return run();
     } finally {
+      close();
+    }
+  }
+
+  /**
+   * Gerçek adları duruma uygular ve hepsini geri yazan işlevi döndürür. Arka arkaya gelen sorgular adları bir kez uygulasın diye Worker
+   * gösterimi açık tutabilir; durum DEĞİŞMEDEN, KOPYALANMADAN ya da KAYDEDİLMEDEN önce kapatmak zorundadır.
+   */
+  openDisplay(state: GameState): () => void {
+    if (!this.applies(state)) return () => undefined;
+    const idx = this.index(state);
+    const rec = new Recorder();
+    let open = true;
+    const close = (): void => {
+      if (!open) return;
+      open = false;
       leaveDisplay();
       rec.restore();
+    };
+    try {
+      this.apply(state, idx, rec);
+    } catch (error) {
+      close();
+      throw error;
     }
+    return close;
   }
 
   private apply(state: GameState, idx: Index, rec: Recorder): void {

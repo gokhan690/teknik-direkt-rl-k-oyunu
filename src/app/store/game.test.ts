@@ -1,12 +1,12 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PACK, fakeNamePack } from '../../engine';
-import { EngineHost } from '../../worker/host';
+import { AHEAD_DAYS, EngineHost } from '../../worker/host';
 import { MemoryNameStore } from '../../worker/nameStore';
 import { DexieSaveStore } from '../../worker/persistence';
 import type { Request, WorkerMessage } from '../../worker/protocol';
 import { EngineClient, type WorkerPort } from '../bridge/engineClient';
-import { createGameStore, queryKey } from './game';
+import { CONTINUE_MAX_DAYS, createGameStore, queryKey } from './game';
 import { keep, keepScroll, keptScroll, keptStore } from './kept';
 
 let dbCounter = 0;
@@ -35,6 +35,10 @@ function setup(embedded?: unknown) {
   const client = new EngineClient(inProcessWorker(embedded));
   return createGameStore(() => client);
 }
+
+it('Worker önden, "Devam et"in istediği kadar gün hazırlar', () => {
+  expect(AHEAD_DAYS).toBe(CONTINUE_MAX_DAYS);
+});
 
 describe('oyun deposu (arayüz ↔ köprü ↔ motor sunucusu uçtan uca)', () => {
   it('yeni oyun kabuğu doldurur; görünümler istenince önbelleğe girer', async () => {

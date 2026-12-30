@@ -2011,6 +2011,10 @@
     "video": "VAR in use",
     "videoHint": "VAR is in use for this match.",
     "sound": "Match sound",
+    "replayGoal": "Watch the last goal again",
+    "replayStop": "Live",
+    "replayTag": "Replay",
+    "videoTag": "VAR",
     "varBanner": {
       "goalOff": "VAR: goal disallowed",
       "penaltyOff": "VAR: no penalty",
