@@ -76,6 +76,17 @@ describe('uzatma (tam motor)', () => {
         // Uzatmanın golleri 91. dakikadan sonradır ve sayıları tutar.
         const late = ms.events.filter((e) => (e.t === EV.goal || e.t === EV.ownGoal) && e.m > 90).length;
         expect(late).toBe(ms.score[0] + ms.score[1] - ms.reg[0]! - ms.reg[1]!);
+        // Uzatmasız turda aynı maç 90 dakikada, aynı skorla biter: eşitliği penaltılar bozar.
+        if (extra <= 3) {
+          const short = match(fixture, [0, 0], true);
+          short.noExtra = true;
+          playToEnd(short);
+          expect(short.score).toEqual(ms.reg);
+          expect(short.reg).toEqual([]);
+          expect(short.sec).toBeLessThan(EXTRA_END);
+          expect(count(short, EV.normalEnd)).toBe(0);
+          expect(count(short, EV.fullTime)).toBe(1);
+        }
       } else {
         plain++;
         expect(ms.score[0]).not.toBe(ms.score[1]);

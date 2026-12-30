@@ -26,7 +26,12 @@ describe('kupa adı ve kısa etiketi: gerçek isim modu', () => {
     expect([2, 3, 4].map((kind) => cupTag(t, kind))).toEqual(['Yıldız', 'Kıta', 'Dostluk']);
     // Ulusal kupada genel sözcük, kurgusal adlarda kısa ad olduğu gibi kalır.
     expect(cupTag(t, 0)).toBe('cup.short.0');
+    // Öbür kıtaların kupaları: ikinci sözcük; gerçek ad yoksa kurgusal kısa ad olduğu gibi.
+    setRealCupNames({ '7|': 'ZQC Yıldız Ligi Üst', '8|': 'Kupa Zqtadores', '9|': 'ZQCACAF Yıldız Kupası' });
+    expect([7, 8, 9].map((kind) => cupTag(t, kind))).toEqual(['Yıldız', 'Zqtadores', 'Yıldız']);
+    expect(cupName(t, { kind: 8, nationName: '' })).toBe('Kupa Zqtadores');
     setRealCupNames({ '2|': 'Zq Kıta' });
+    expect(cupTag(t, 7)).toBe('cup.short.7');
     expect(cupTag(t, 2)).toBe('Zq Kıta');
     expect(cupTag(t, 3)).toBe('cup.short.3');
   });

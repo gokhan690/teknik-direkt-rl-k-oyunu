@@ -83,8 +83,8 @@ export function stateProblems(state: GameState, limit = 20): string[] {
     if (comp.table.length !== comp.clubs.length || comp.u19.table.length !== comp.clubs.length) add(`müsabaka ${i}: tablo`);
     for (const id of comp.clubs) if (state.clubs[id]?.comp !== i) add(`müsabaka ${i}: kulüp ${id}`);
   });
-  // Avrupa dışı ligler (`datapack/outer.ts`): ligi yüklü ülkelerdir; konferanslar ligin bütün kulüplerini bir kez taşır.
-  for (const n of state.world.outer) if (!state.comps.some((c) => c.nation === n) || state.world.background.includes(n)) add(`Avrupa dışı ülke ${n}: lig düzeni`);
+  // Avrupa dışı ülkeler (`datapack/outer.ts`): ligi yüklü ya da hafif kayıtlı (havuz) ülkelerdir; konferanslar ligin bütün kulüplerini bir kez taşır.
+  for (const n of state.world.outer) if (!state.comps.some((c) => c.nation === n) || (state.world.background.includes(n) && !state.world.light.includes(n))) add(`Avrupa dışı ülke ${n}: lig düzeni`);
   state.comps.forEach((comp, i) => {
     if (comp.conf && [...comp.conf.flat()].sort((a, b) => a - b).join() !== [...comp.clubs].sort((a, b) => a - b).join()) add(`müsabaka ${i}: konferanslar`);
   });

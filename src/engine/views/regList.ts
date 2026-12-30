@@ -9,7 +9,7 @@ import { ageOn } from '../core/gameDate';
 import { BALANCE } from '../balance';
 import { POS_COUNT } from '../model/attrs';
 import type { Club, GameState } from '../model/state';
-import { countList, euroListOpen, isListYouth, leagueListOpen, leagueRuleOf, REG_CONT, REG_LEAGUE, trainedFor } from '../comp/registration';
+import { contCupOf, countList, euroListOpen, isListYouth, leagueListOpen, leagueRuleOf, REG_CONT, REG_LEAGUE, trainedFor } from '../comp/registration';
 import { contListRule, type ListRule } from '../comp/ruleBook';
 import { ratingAt } from '../player/rating';
 import { squadOf } from '../world/lookup';
@@ -76,7 +76,7 @@ function view(state: GameState, club: Club, kind: number, rule: ListRule, ids: r
 export function euroRegView(state: GameState): RegListView | null {
   const club = state.clubs[state.user.clubId]!;
   if (club.euro.length === 0) return null;
-  return view(state, club, REG_CONT, contListRule(), club.euro, euroListOpen(state, club));
+  return view(state, club, REG_CONT, contListRule(contCupOf(state, club.id)), club.euro, euroListOpen(state, club));
 }
 
 /** Kullanıcının lig listesi; liginde liste kuralı yoksa ya da liste kurulmadıysa null. */

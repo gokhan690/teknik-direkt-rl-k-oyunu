@@ -445,7 +445,9 @@ describe('isim defteri: dünyadan bağımsız yardımcılar', () => {
     const cups = book.cupNames();
     expect(cups['0|Türkiye']).toBe(`${MARK} Türkiye Ulusal Kupası`);
     expect(cups['2|']).toBe(`${MARK} Kıta Şampiyonlar`);
-    expect(Object.keys(cups).length).toBe(21);
+    // Üç Avrupa kupası, üç kıta kupası (Asya, Güney ve Kuzey Amerika) ve ulusal kupalar.
+    expect(Object.keys(cups).length).toBe(24);
+    for (const kind of [7, 8, 9]) expect(cups[`${kind}|`], String(kind)).toBeDefined();
   });
 
   it('kayıt yuvası kulüp etiketi: tek bir pakete ait ad gerçeğe, bilinmeyen ad aynen çevrilir', () => {

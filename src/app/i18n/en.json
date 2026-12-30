@@ -65,7 +65,7 @@
     "worldSolo": "My league only, others as cup opponents",
     "pack": "Using edited pack: {{name}}",
     "worldEuropeOn": "Continental cups are played. League phases with this choice:",
-    "worldEuropeOff": "No European cups with this choice: continental cups need at least {{min}} nations (the continental pool counts when it is on).",
+    "worldEuropeOff": "No European cups with this choice: they need at least {{min}} European nations (the continental pool counts when it is on).",
     "worldOff": "Switch the others off completely",
     "worldButtonCups": "Leagues: {{full}} detailed · {{quick}} quick · {{cups}} cup-only",
     "worldCup": "{{name}}: {{teams}} teams, {{matches}} matches each",
@@ -97,7 +97,9 @@
       "player": " (player {{player}})"
     },
     "outsideTitle": "Leagues outside Europe",
-    "outsideHint": "These leagues start switched off; turn on the ones you want. Picking one of their clubs turns its league on. They do not enter the European cups, have no relegation and start in August. Every league you turn on makes weeks a little slower and the save larger."
+    "outsideHint": "These leagues start switched off; turn on the ones you want. Picking one of their clubs turns its league on. Their clubs do not enter the European cups; they play in their own continent's cup, and the clubs from the other countries of that cup join the game too (you cannot manage them). There is no relegation and the season starts in August. Every league you turn on makes weeks a little slower and the save larger.",
+    "worldRegion": "{{name}}: {{teams}} teams; {{pool}} clubs join the game from other countries",
+    "worldRegions": "Continental cups of the leagues you turned on:"
   },
   "saves": {
     "title": "Saves",
@@ -1574,7 +1576,7 @@
         "slots": "In reality the league shares 241 international slots and clubs trade them; the game has no foreign limit here.",
         "titleShort": "In reality 9 clubs per conference qualify, the last two play a single-match preliminary and the first round is a best-of-three; in the game 8 clubs qualify and every round is a single match.",
         "calendar": "In reality the 2026 season was played within one calendar year; in the game the league runs from August to May.",
-        "noCont": "In reality clubs from this league enter the cups of their own continent; those cups are not in the game."
+        "noCont": "In reality clubs from this league enter the cups of their own continent; in the game those cups come with new careers, not this one."
       },
       "titleValue": "The top {{count}} clubs of each conference enter the championship play-offs: {{total}} clubs, single-match rounds, the club that finished higher in the league at home. The play-off winner is the champion."
     },
@@ -2719,7 +2721,7 @@
     },
     "cupDraw": {
       "title": "{{cup}}: {{stage}} draw",
-      "body": "You face {{opp}} in the {{cup}} ({{stage}}). You will play {{venue}}. A draw goes to penalties."
+      "body": "You face {{opp}} in the {{cup}} ({{stage}}). You will play {{venue}}. If the sides cannot be separated, it goes to penalties."
     },
     "cupOut": {
       "title": "{{cup}}: end of the road",
@@ -2835,7 +2837,7 @@
     },
     "cupDrawLegs": {
       "title": "{{cup}}: {{stage}} draw",
-      "body": "You face {{opp}} in the {{cup}} {{stage}}. You play the first leg {{venue}} and the tie is decided on aggregate. If it is level after the second leg, it goes to penalties."
+      "body": "You face {{opp}} in the {{cup}} {{stage}}. You play the first leg {{venue}} and the tie is decided on aggregate. If the sides still cannot be separated after the second leg, it goes to penalties."
     },
     "cupPhaseDraw": {
       "title": "{{cup}}: league phase draw",
@@ -3088,6 +3090,18 @@
     "titleLost": {
       "title": "Championship final lost",
       "body": "You lost the final to {{opp}}; the {{comp}} title went to your opponent."
+    },
+    "cupGroupDraw": {
+      "title": "{{cup}}: group draw",
+      "body": "You will play {{matches}} matches in your group. Your opponents: {{opps}}. The top two reach the quarter-finals. Your continental list is set; you can change it on the cup screen until the first match."
+    },
+    "cupTableThrough": {
+      "title": "{{cup}}: into the quarter-finals",
+      "body": "You finished the league phase in position {{pos}}; the top {{count}} reached the quarter-finals."
+    },
+    "cupTableOut": {
+      "title": "{{cup}}: out in the league phase",
+      "body": "You finished the league phase in position {{pos}}; only the top {{count}} reached the quarter-finals, so your {{cup}} run ends here."
     }
   },
   "error": {
@@ -3491,11 +3505,15 @@
           "phase": "A single table of {{teams}} teams, {{matches}} matches each (half at home). The top {{direct}} go straight to the next round, the next {{playoff}} teams play a play-off, the remaining {{out}} teams are out. The knockout has {{rounds}} rounds.",
           "groups": "{{groups}} groups, {{matches}} matches each; the top two of each group reach the knockout. The knockout has {{rounds}} rounds.",
           "knockout": "A knockout of {{clubs}} clubs, {{rounds}} rounds.",
-          "single": "One match."
+          "single": "One match.",
+          "table": "A single table of {{teams}} teams, {{matches}} matches each (half at home). The top {{direct}} reach the quarter-finals, the remaining {{out}} are out. The knockout has {{rounds}} rounds."
         },
         "access": {
           "ranking": "Access follows the nation ranking and last season's league order. {{qual}} ties are played in qualifying; the real intermediate qualifying rounds are not in the game.",
-          "rankingPre": "Entry follows the country ranking and the previous season's league position. {{pre}} qualifying rounds ({{preTies}} ties) are played before the play-off: clubs from stronger countries enter later, and a team knocked out moves to a lower cup. The play-off has {{qual}} ties."
+          "rankingPre": "Entry follows the country ranking and the previous season's league position. {{pre}} qualifying rounds ({{preTies}} ties) are played before the play-off: clubs from stronger countries enter later, and a team knocked out moves to a lower cup. The play-off has {{qual}} ties.",
+          "region7": "16 clubs: Saudi Arabia {{n0}}, United Arab Emirates {{n1}}, Qatar {{n2}}, Iran {{n3}}, Uzbekistan {{n4}}. Places follow the previous season's league order of each country; the winners of the national cup and of this cup take their country's last place if the league did not give them one. In reality East Asia has its own table; it is not in the game.",
+          "region8": "16 clubs: Brazil {{n0}}, Argentina {{n1}}, Uruguay {{n2}}, Colombia {{n3}}, Chile {{n4}}. Places follow the previous season's league order of each country; the winners of the national cup and of this cup take their country's last place if the league did not give them one. In reality there are 32 clubs and qualifying rounds; they are not in the game.",
+          "region9": "16 clubs: USA {{n0}}, Mexico {{n1}}, Costa Rica {{n2}}. Places follow the previous season's league order of each country; the winners of the national cup and of this cup take their country's last place if the league did not give them one. In reality the cup has 27 clubs and starts one round earlier."
         },
         "tie": {
           "goalDiff": "Teams level on points are separated by goal difference, then goals scored, then wins."
@@ -3504,14 +3522,17 @@
           "extra1": "Rounds are single matches. If level: extra time, then penalties.",
           "extra2": "Rounds before the final are two-legged and decided on aggregate. If the aggregate is level, extra time is played in the second leg, then penalties. There is no away-goals rule.",
           "pens1": "If level there is no extra time: straight to penalties.",
-          "pens2": "Two-legged rounds are decided on aggregate; if level there is no extra time, straight to penalties. There is no away-goals rule."
+          "pens2": "Two-legged rounds are decided on aggregate; if level there is no extra time, straight to penalties. There is no away-goals rule.",
+          "final2": "Rounds before the final are two-legged and decided on aggregate. If the aggregate is level there is no extra time, straight to penalties. In the final extra time comes first. There is no away-goals rule.",
+          "final1": "If the final is level: extra time, then penalties. Earlier rounds go straight to penalties."
         },
         "subs": {
           "plain": "{{subs}} substitutions, {{bench}} players on the bench.",
           "extra": "{{extra}} more substitution in extra time."
         },
         "list": {
-          "squad": "At most {{max}} players on the list. Players born in {{year}} or later can play without being listed. The list closes with the first league-phase match and reopens in transfer windows."
+          "squad": "At most {{max}} players on the list. Players born in {{year}} or later can play without being listed. The list closes with the first league-phase match and reopens in transfer windows.",
+          "region": "At most {{max}} players on the list. Players born in {{year}} or later can play without being listed. The list closes with your first match in the cup and reopens in transfer windows."
         },
         "bans": {
           "yellow": "{{yellow}} yellow cards bring a one-match ban.",
@@ -3523,7 +3544,10 @@
           "carryNo": "An unserved ban does not carry over to the new season."
         },
         "prize": {
-          "money": "Qualifying entry {{qual}}, league-phase entry {{entry}}, league-phase win {{win}}, draw {{draw}}. {{round}} per knockout round won (multiplied by the round number), title {{winner}}. A prize is booked once when it is earned; a match that is not played brings no income."
+          "money": "Qualifying entry {{qual}}, league-phase entry {{entry}}, league-phase win {{win}}, draw {{draw}}. {{round}} per knockout round won (multiplied by the round number), title {{winner}}. A prize is booked once when it is earned; a match that is not played brings no income.",
+          "region7": "Entry {{entry}}, league-phase win {{win}}. Reaching the quarter-finals pays {{r0}}, the semi-finals {{r1}}, the final {{r2}}; the winners get {{winner}} more. A prize is booked once when it is earned.",
+          "region8": "Group-stage entry {{entry}}, group win {{win}}. Reaching the quarter-finals pays {{r0}}, the semi-finals {{r1}}, the final {{r2}}; the winners get {{winner}} more. A prize is booked once when it is earned.",
+          "region9": "Entry {{entry}}. Reaching the quarter-finals pays {{r1}}, the semi-finals {{r2}}, the final {{r3}}; the winners get {{winner}} more. A prize is booked once when it is earned."
         }
       },
       "coverage": {
@@ -3549,7 +3573,10 @@
       "3": "Continental Cup",
       "4": "Continental Conference Cup",
       "5": "{{nation}} promotion play-off",
-      "6": "{{nation}} championship play-offs"
+      "6": "{{nation}} championship play-offs",
+      "7": "Asian Stars Cup",
+      "8": "South American Cup",
+      "9": "North American Cup"
     },
     "short": {
       "0": "Cup",
@@ -3558,7 +3585,10 @@
       "3": "Cont. Cup",
       "4": "Conf. Cup",
       "5": "Play-off",
-      "6": "Play-offs"
+      "6": "Play-offs",
+      "7": "Asian Cup",
+      "8": "S. Am. Cup",
+      "9": "N. Am. Cup"
     },
     "stage": {
       "group": "Group stage",
@@ -3605,6 +3635,7 @@
       "show": "Show",
       "hide": "Hide",
       "hintOpen": "From the league phase on, only the {{max}} listed players and youngsters born in {{year}} or later can play continental matches. The list can change until the first league phase match and during transfer windows.",
+      "hintRegion": "Only the {{max}} listed players and youngsters born in {{year}} or later can play in this cup. The list can change until your first match in the cup and during transfer windows.",
       "hintClosed": "The list is closed for now and reopens in the winter transfer window. Unlisted players can play only if they were born in {{year}} or later.",
       "on": "Listed",
       "off": "Not listed",
@@ -3614,7 +3645,8 @@
     "path": {
       "champions": "Champions path",
       "league": "League path"
-    }
+    },
+    "tableHint": "Every team plays {{matches}} different opponents. The top {{direct}} reach the quarter-finals, the rest are out."
   },
   "career": {
     "board": "Board",
@@ -3689,7 +3721,7 @@
       "count": "Records: {{count}}",
       "name": {
         "0": "League target",
-        "1": "Europe",
+        "1": "Continental cup",
         "2": "Cup",
         "3": "Finances",
         "4": "Promises",
@@ -5171,7 +5203,9 @@
       "normal": "Normal time {{home}}–{{away}}",
       "through": "As it stands, going through: {{club}}",
       "level": "Aggregate is level: as it stands, extra time.",
-      "decider": "If it stays level: extra time, then penalties."
+      "decider": "If it stays level: extra time, then penalties.",
+      "levelPens": "Aggregate is level: as it stands, penalties.",
+      "deciderPens": "If it stays level: straight to penalties, no extra time."
     }
   },
   "habit": {
@@ -5431,8 +5465,8 @@
     "load": {
       "title": "Workload",
       "rest": "Will have had {{rest}} days of rest. Matches in the previous {{days}} days: {{recent}} (league average {{typical}}).",
-      "euroAfter": "They play in Europe {{count}} days after this match; key players may be rested.",
-      "euroBefore": "They play in Europe {{count}} days before this match."
+      "euroAfter": "They have a continental cup match {{count}} days after this one; key players may be rested.",
+      "euroBefore": "They have a continental cup match {{count}} days before this one."
     }
   },
   "compare": {

@@ -179,9 +179,11 @@ export interface MatchSetup {
   big?: boolean;
   /**
    * Turu belirleyen kupa maçı: eşleşmenin bu maçtan önceki skoru [ev, deplasman] (tek maçta [0, 0]). Verilirse
-   * 90 dakika sonunda toplam skor eşitken uzatma oynanır.
+   * 90 dakika sonunda toplam skor eşitken uzatma oynanır (`noExtra` verilmediyse).
    */
   tieAgg?: readonly number[];
+  /** Turu belirleyen bu maçta uzatma yok: eşitlikte doğrudan penaltılar atılır. */
+  noExtra?: boolean;
   /** Maç günü: sakatlıktan yeni dönenlerin tekrar sakatlanma riski buna göre hesaplanır (verilmezse risk yok). */
   today?: number;
   /**
@@ -270,6 +272,7 @@ export function createMatch(setup: MatchSetup): MatchState {
     rng: [...rng.getState()],
     period: 0, sec: 0, elapsed: 0, periodEnd: 0, stop: 0, added: [0, 0], nextTick: TICK,
     tieAgg: setup.tieAgg ? [setup.tieAgg[0] ?? 0, setup.tieAgg[1] ?? 0] : [], reg: [],
+    ...(setup.noExtra ? { noExtra: true as const } : {}),
     score: [0, 0],
     side: 0, band: 2, lane: 1, carrier: 9, assist: -1, via: 0, restart: -1,
     teams: [teams[0]!, teams[1]!],
@@ -3550,7 +3553,7 @@ export function stepMatch(ms: MatchState, untilSec: number): void {
       if (period === 1) {
         emit(ms, EV.halfTime, 0, -1, -1);
         ms.period = 2;
-      } else if (second && ms.tieAgg.length === 2 && aggLead(ms, 0) === 0) {
+      } else if (second && ms.tieAgg.length === 2 && !ms.noExtra && aggLead(ms, 0) === 0) {
         // Turu belirleyen maçta toplam skor eşit: uzatma oynanır. Normal sürenin skoru ayrıca saklanır.
         emit(ms, EV.normalEnd, 0, -1, -1);
         ms.reg = [ms.score[0]!, ms.score[1]!];

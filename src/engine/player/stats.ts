@@ -14,13 +14,13 @@ import { emptyStats as emptyStats_i } from './generate';
 // bu ölçülebilir bir maliyettir. Yerel sabitler bir kez okunur (davranış ve üretim paketi aynı).
 const emptyStats = emptyStats_i;
 
-/** Yarışma kapsamı: 0 lig; kupalarda kupa türü + 1 (1 ulusal kupa, 2 süper kupa, 3–5 kıta kupaları, 6 play-off). */
+/** Yarışma kapsamı: 0 lig; kupalarda kupa türü + 1 (1 ulusal kupa, 2 süper kupa, 3–5 Avrupa kupaları, 6 play-off, 8–10 Avrupa dışı kıta kupaları). */
 export const SCOPE_LEAGUE = 0;
-export const SCOPE_COUNT = 7;
+export const SCOPE_COUNT = 11;
 
 /** Ceza kapsamı (kart birikimi ve men cezası): 0 lig (yükselme play-off'u dahil), 1 ulusal kupalar, 2 kıta kupaları. */
 export const DISC_COUNT = 3;
-const DISC_OF_SCOPE: readonly number[] = [0, 1, 1, 2, 2, 2, 0];
+const DISC_OF_SCOPE: readonly number[] = [0, 1, 1, 2, 2, 2, 0, 0, 2, 2, 2];
 
 export function fixtureScope(state: GameState, fixture: Fixture): number {
   return fixture.cup < 0 ? SCOPE_LEAGUE : state.cups[fixture.cup]!.kind + 1;

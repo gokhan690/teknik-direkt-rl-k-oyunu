@@ -6,7 +6,8 @@
  */
 
 import { BALANCE } from '../balance';
-import { continentalCupOf, CUP, hasRelPlayoff, isContinental, playoffCupOf, relPlayoffPair, roundSize, STAGE_PHASE, STAGE_QUAL } from '../comp/cup';
+import { continentalCupOf, CUP, hasRelPlayoff, isContinental, playoffCupOf, relPlayoffPair, roundSize, STAGE_GROUP, STAGE_PHASE, STAGE_QUAL } from '../comp/cup';
+import { hasPlayoffRound } from '../comp/regions';
 import { clamp } from '../core/detMath';
 import { wageBill, wageRatio } from '../finance/finance';
 import { MAX_BOARD_NOTES, type Club, type Competition, type Cup, type GameState } from '../model/state';
@@ -126,7 +127,7 @@ function topLevel(cup: Cup): number {
 
 /** Lig aşamasındaki takım sayısı; kura çekilmediyse yer tutucu maçlardan okunur. */
 function phaseTeams(state: GameState, cup: Cup): number {
-  const drawn = cup.groups[0]?.clubs.length ?? 0;
+  const drawn = cup.groups.reduce((n, g) => n + g.clubs.length, 0);
   if (drawn > 0) return drawn;
   let slots = 0;
   for (const f of state.fixtures) if (f.cup === cup.id && f.round === 1) slots += 2;
@@ -140,7 +141,7 @@ function reach(state: GameState, cup: Cup, level: number): number {
   const round = cup.rounds[level - 2]!;
   const ties = round.fixtures.length / round.legs;
   // Play-off turunu oynayanlar ve o turu oynamadan geçenler birlikte "lig aşamasını geçenler"dir.
-  return level === 2 ? ties * 2 + cup.direct : ties * 2;
+  return level === 2 && hasPlayoffRound(cup) ? ties * 2 + cup.direct : ties * 2;
 }
 
 function inQualifying(cup: Cup, club: number): boolean {
@@ -155,7 +156,8 @@ function inQualifying(cup: Cup, club: number): boolean {
 export function europeGoal(state: GameState, cup: Cup, club: number): number {
   const ranked = [...cup.clubs].sort((a, b) => state.clubs[b]!.rep - state.clubs[a]!.rep || a - b);
   const rank = ranked.indexOf(club) + 1;
-  const entry = inQualifying(cup, club) ? 0 : 1;
+  // Baştan elemeli kupada (Kuzey Amerika) lig aşaması basamağı yoktur: herkes ilk eleme turundan girer.
+  const entry = inQualifying(cup, club) ? 0 : cup.groupRounds === 0 ? 2 : 1;
   for (let level = topLevel(cup); level > entry; level--) {
     if (rank <= reach(state, cup, level) * B.euroShare) return level;
   }
@@ -169,7 +171,7 @@ export function europeReached(cup: Cup, club: number): number {
     if (cup.rounds[i]!.ties.some((t) => t.home === club || t.away === club)) return 2 + i;
   }
   if (cup.direct > 0 && cup.byes.includes(club)) return 3;
-  return cup.groups.length > 0 && cup.groups[0]!.clubs.includes(club) ? 1 : 0;
+  return cup.groups.some((g) => g.clubs.includes(club)) ? 1 : 0;
 }
 
 /** Kulüp bu kupadan elendi mi: eşleşme kaybetti, lig aşamasından çıkamadı ya da kupa başka kulüple bitti. */
@@ -187,7 +189,7 @@ export function europeOut(cup: Cup, club: number): boolean {
 /** Basamağın arayüz kodu: ön eleme, lig aşaması, tur kodu (`roundSize`) ya da şampiyonluk. */
 export function stageCode(cup: Cup, level: number): number {
   if (level <= 0) return STAGE_QUAL;
-  if (level === 1) return STAGE_PHASE;
+  if (level === 1) return cup.direct > 0 ? STAGE_PHASE : STAGE_GROUP;
   if (level >= topLevel(cup)) return STAGE_WINNER;
   return roundSize(cup, level - 2);
 }

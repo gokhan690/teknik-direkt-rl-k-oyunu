@@ -26,9 +26,9 @@ const MAX_LIST_PARTS = 8;
 /** Gazeteci adı taşıyan parametre/alan anahtarları: pakette karşılığı yoktur, oyuncu adıyla çakışsa da çevrilmez. */
 const NOT_A_NAME_PARAM: ReadonlySet<string> = new Set(['journalist', 'flips']);
 
-/** Gerçek ad paketinin kapsadığı kupa türleri: 0 ulusal, 1 süper, 5 yükselme play-off'u, 6 şampiyonluk play-off'u (ülkeli); 2-4 kıta (ülkesiz). */
+/** Gerçek ad paketinin kapsadığı kupa türleri: 0 ulusal, 1 süper, 5 yükselme play-off'u, 6 şampiyonluk play-off'u (ülkeli); 2-4 ve 7-9 kıta (ülkesiz). */
 const NATIONAL_CUPS: readonly number[] = [0, 1, 5, 6];
-const CONTINENTAL_CUPS: readonly number[] = [2, 3, 4];
+const CONTINENTAL_CUPS: readonly number[] = [2, 3, 4, 7, 8, 9];
 
 export interface MatchCount {
   /** Paketten tanınan (gerçek adı olan) kayıt sayısı, bu dünyada bulunanlar arasından. */

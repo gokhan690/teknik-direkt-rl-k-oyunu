@@ -109,7 +109,7 @@ function FindingCard({ view, f, suggested, canApply, onApply }: FindingCardProps
   );
 }
 
-/** Rakibin takvim yükü: dinlenme günü, son günlerdeki maç sayısı ve yakındaki Avrupa maçı. */
+/** Rakibin takvim yükü: dinlenme günü, son günlerdeki maç sayısı ve yakındaki kıta kupası maçı. */
 function LoadLine({ load }: { load: RivalAnalysisView['load'] }) {
   const { t } = useTranslation();
   if (load.rest < 0 && load.euro === 0) return null;

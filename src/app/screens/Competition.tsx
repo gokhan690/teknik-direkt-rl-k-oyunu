@@ -140,9 +140,10 @@ function TieRow({ tie, userClub }: { tie: CupTieView; userClub: number }) {
 /**
  * Kayıt listesi (kıta kupası ya da lig listesi; V4.1 / A1.2, D9.1): listedekiler ve listesiz oynayabilen gençler
  * oynar. Yetişmiş oyuncu kotası varsa satırda oyuncunun yetişme düzeyi, başlıkta kotanın durumu görünür; kotayı
- * bozacak ekleme motor tarafından reddedilir ve nedeni gösterilir.
+ * bozacak ekleme motor tarafından reddedilir ve nedeni gösterilir. `phase`: kıta kupasında lig aşaması var mı (yoksa
+ * açıklama lig aşamasından söz etmez).
  */
-function RegList({ list }: { list: RegListView }) {
+function RegList({ list, phase = true }: { list: RegListView; phase?: boolean }) {
   const { t } = useTranslation();
   const cmd = useGame((g) => g.cmd);
   const [open, setOpen] = useState(false);
@@ -162,7 +163,7 @@ function RegList({ list }: { list: RegListView }) {
       <p className="px-3 pt-2 text-[12px] leading-snug text-muted">
         {league
           ? t(list.open ? 'reg.leagueHintOpen' : 'reg.leagueHintClosed', { max: list.max, year: list.youthYear })
-          : t(list.open ? 'cup.list.hintOpen' : 'cup.list.hintClosed', { max: list.max, age: list.youthAge, year: list.youthYear })}
+          : t(!list.open ? 'cup.list.hintClosed' : phase ? 'cup.list.hintOpen' : 'cup.list.hintRegion', { max: list.max, age: list.youthAge, year: list.youthYear })}
       </p>
       {list.local > 0 && (
         <p className={`px-3 pt-1 text-[12px] leading-snug ${list.count > list.cap ? 'text-danger' : 'text-muted'}`} data-testid="reg-quota">
@@ -304,7 +305,7 @@ function CupRulesSheet({ view, open, onClose }: { view: CupView; open: boolean; 
           t(v.carry === 1 ? 'cup.rules.value.bans.carryYes' : 'cup.rules.value.bans.carryNo'),
         ].filter(Boolean).join(' ');
       case 'prize':
-        return t('cup.rules.value.prize.money', { qual: money(v.qual), entry: money(v.entry), win: money(v.win), draw: money(v.draw), round: money(v.round), winner: money(v.winner) });
+        return t(`cup.rules.value.prize.${row.variant}`, Object.fromEntries(Object.entries(v).map(([key, amount]) => [key, money(amount)])));
       default:
         return t(`cup.rules.value.${row.key}.${row.variant}`, v);
     }
@@ -347,7 +348,7 @@ function CupScreen({ id, onComp }: { id: number; onComp: (id: number) => void })
           {t('cup.winner', { club: view.winner.name })}
         </p>
       )}
-      {view.list && <RegList list={view.list} />}
+      {view.list && <RegList list={view.list} phase={view.phase} />}
       {view.pre.map((round, j) => (
         <RoundSection key={`pre${j}`} round={round} userClub={view.userClub} />
       ))}
@@ -359,7 +360,7 @@ function CupScreen({ id, onComp }: { id: number; onComp: (id: number) => void })
       )}
       {view.groups.length > 0 && (
         <p className="px-3 pt-3 text-[12px] leading-snug text-muted">
-          {view.phase ? t('cup.phaseHint', { matches: view.phaseMatches, direct: view.advance, playoff: view.playoff }) : t('cup.groupHint', { count: view.advance })}
+          {view.phase ? t(view.playoff > 0 ? 'cup.phaseHint' : 'cup.tableHint', { matches: view.phaseMatches, direct: view.advance, playoff: view.playoff }) : t('cup.groupHint', { count: view.advance })}
         </p>
       )}
       {view.groups.map((group, g) => (

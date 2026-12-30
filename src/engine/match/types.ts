@@ -432,9 +432,11 @@ export interface MatchState {
   added: [number, number];
   /**
    * Turu belirleyen kupa maçında eşleşmenin bu maçtan önceki skoru [ev, deplasman] (tek maçta [0, 0]); 90 dakika
-   * sonunda toplam skor eşitse uzatma oynanır. Uzatma oynanmayan maçta (lig, grup, ilk maç, süper kupa) boş.
+   * sonunda toplam skor eşitse uzatma oynanır. Tur belirlemeyen maçta (lig, grup, ilk maç) ve süper kupada boş.
    */
   tieAgg: number[];
+  /** Uzatmasız tur (Güney Amerika kupası, final öncesi): toplam skor eşitse maç 90 dakikada biter, penaltılar atılır. Yoksa alan yok. */
+  noExtra?: true;
   /** Uzatmaya gidildiyse normal sürenin skoru [ev, deplasman]; aksi halde boş. */
   reg: number[];
   nextTick: number;

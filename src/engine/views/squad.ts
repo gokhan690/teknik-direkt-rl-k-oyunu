@@ -7,6 +7,7 @@ import { EngineError } from '../model/errors';
 import { POS_COMPETENT, POS_COUNT } from '../model/attrs';
 import { BALANCE } from '../balance';
 import { continentalCupOf, euroListOpen, shownKind } from '../comp/cup';
+import { contListRule } from '../comp/ruleBook';
 import { wageBill } from '../finance/finance';
 import { EXTERNAL_OWNER, type Club, type ContractTerms, type GameState, type Player, type PlayerSeasonLine, type PlayerStats, type SquadRole } from '../model/state';
 import { GROUP_OF_POS, groupOf } from '../player/groups';
@@ -293,10 +294,11 @@ export interface PlayerView {
 
 /** Kıta kupası kaydı açısından bu alım: 0 engel yok, 1 liste dolu, 2 liste kapalı (bkz. `PlayerView.market.euro`). */
 export function euroRegistration(state: GameState, club: Club, p: Player): number {
-  if (club.euro.length === 0 || !continentalCupOf(state, club.id)) return 0;
+  const cup = continentalCupOf(state, club.id);
+  if (club.euro.length === 0 || !cup) return 0;
   if (ageOn(p.birth, state.today) <= BALANCE.cup.listYouthAge) return 0;
   if (!euroListOpen(state, club)) return 2;
-  return club.euro.filter((id) => club.squad.includes(id)).length >= BALANCE.cup.listSize ? 1 : 0;
+  return club.euro.filter((id) => club.squad.includes(id)).length >= contListRule(cup).max ? 1 : 0;
 }
 
 function compLines(state: GameState, p: Player): CompLineView[] {

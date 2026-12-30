@@ -423,11 +423,11 @@ function LiveMatch() {
           {first && <p>{t('tie.live.first', { home: first[0], away: first[1], aggHome: agg[0], aggAway: agg[1] })}</p>}
           {first && period !== 4 && (
             <p className={board.through < 0 ? '' : board.lead > 0 ? 'font-semibold text-good' : 'font-semibold text-warn'} data-testid="tie-through">
-              {board.through < 0 ? t('tie.live.level') : t('tie.live.through', { club: match.clubs[board.through]!.name })}
+              {board.through < 0 ? t(match.noExtra || board.reg.length === 2 ? 'tie.live.levelPens' : 'tie.live.level') : t('tie.live.through', { club: match.clubs[board.through]!.name })}
             </p>
           )}
           {board.reg.length === 2 && <p>{t('tie.live.normal', { home: board.reg[0], away: board.reg[1] })}</p>}
-          {match.decider && period !== 4 && board.reg.length === 0 && <p>{t('tie.live.decider')}</p>}
+          {match.decider && period !== 4 && board.reg.length === 0 && <p>{t(match.noExtra ? 'tie.live.deciderPens' : 'tie.live.decider')}</p>}
         </div>
       )}
       {match.vacant.map((v) => {

@@ -482,8 +482,9 @@ export function regBlock(state: GameState, club: Club, p: Player, disc: number, 
   if (disc === REG_CONT) {
     if (euroListOpen(state, club)) {
       const listed = club.euro.filter((id) => club.squad.includes(id));
-      if (listed.length >= contListRule().max) return 'euroFull';
-      return wouldFit(state, club, listed, p, contListRule(), players) ? 'euroOff' : 'euroLocal';
+      const rule = contListRule(contCupOf(state, club.id));
+      if (listed.length >= rule.max) return 'euroFull';
+      return wouldFit(state, club, listed, p, rule, players) ? 'euroOff' : 'euroLocal';
     }
     const lock = euroLockDay(state, club);
     return lock >= 0 && p.joined >= lock ? 'euroLate' : 'euroClosed';

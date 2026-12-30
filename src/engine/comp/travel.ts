@@ -19,7 +19,8 @@ const GEO: Readonly<Record<string, readonly [number, number]>> = {
   BEL: [51, 4], DEN: [56, 13], CRO: [46, 16], SUI: [47, 7], SWE: [59, 18], NOR: [60, 11], SCO: [56, -3], AUT: [48, 16],
   POL: [52, 21], SRB: [45, 20], BIH: [44, 18], GRE: [38, 24], HUN: [47, 19], CZE: [50, 14], SVK: [48, 17], UKR: [50, 31],
   ROU: [44, 26], SVN: [46, 15], FIN: [60, 25], ISR: [32, 35], AZE: [40, 50], BUL: [43, 23], CYP: [35, 33], ARM: [40, 45],
-  LVA: [57, 24],
+  LVA: [57, 24], KSA: [25, 47], UAE: [24, 54], QAT: [25, 51], IRN: [36, 51], UZB: [41, 69], BRA: [-16, -48], ARG: [-35, -58], URU: [-35, -56],
+  COL: [5, -74], CHI: [-33, -71], USA: [39, -77], MEX: [19, -99], CRC: [10, -84],
 };
 
 /** İki ülke "yakın" mı (aynı ülke dahil): başkentler arası uzaklık `nearDeg` dereceyi aşmıyorsa. Bilinmeyen ülke yakındır. */

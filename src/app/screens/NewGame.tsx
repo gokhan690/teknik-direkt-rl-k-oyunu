@@ -291,6 +291,16 @@ export function NewGame() {
                       ))}
                     </ul>
                   )}
+                  {current && current.regions.length > 0 && (
+                    <>
+                      <p className="mt-1">{t('newGame.worldRegions')}</p>
+                      <ul className="text-muted">
+                        {current.regions.map((r) => (
+                          <li key={r.kind} data-testid="world-region">{t('newGame.worldRegion', { name: cupName(t, { kind: r.kind, nationName: '' }), teams: r.teams, pool: r.pool })}</li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
                   {current && <p className="mt-1 text-muted" data-testid="world-clubs">{t('newGame.worldClubs', { clubs: current.clubs })}</p>}
                 </div>
                 {current && current.poolNations > 0 && (

@@ -10,7 +10,12 @@ export function setRealCupNames(names: Readonly<Record<string, string>>): void {
   cupNames = names;
 }
 
-/** Kıta kupaları (2..4) ülkesiz anahtarlanır; ulusal kupalar ülke adıyla. */
+/** Kıta kupası mı (türünden): 2–4 Avrupa, 7–9 Asya, Güney ve Kuzey Amerika. */
+export function isContinentalKind(kind: number): boolean {
+  return (kind >= 2 && kind <= 4) || kind >= 7;
+}
+
+/** Kıta kupaları ülkesiz anahtarlanır; ulusal kupalar ülke adıyla. */
 export function realCupName(kind: number, nationName: string): string | undefined {
-  return cupNames[`${kind}|${kind >= 2 && kind <= 4 ? '' : nationName}`];
+  return cupNames[`${kind}|${isContinentalKind(kind) ? '' : nationName}`];
 }

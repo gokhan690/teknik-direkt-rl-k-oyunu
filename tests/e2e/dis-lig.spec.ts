@@ -15,7 +15,7 @@ import { closeDecision } from './karar';
 
 const SHOTS = process.env.E2E_SCREENSHOT_DIR;
 const [BRA, USA] = OUTER_NATIONS as [number, number, number];
-const isimler = JSON.parse(readFileSync(new URL('../../src/worker/veri/isimler.json', import.meta.url), 'utf8')) as { kulupler: Record<string, { ad: string }>; ligler: Record<string, { ad: string }> };
+const isimler = JSON.parse(readFileSync(new URL('../../src/worker/veri/isimler.json', import.meta.url), 'utf8')) as { kulupler: Record<string, { ad: string }>; ligler: Record<string, { ad: string }>; kupalar: Record<string, { ad: string }> };
 /** Kulübün ekrandaki (gerçek) adı: isim paketindeki anahtarı ülke kodu ve paket adından gelir. */
 const gercekAd = (code: string, name: string) => isimler.kulupler[`k${createHash('sha256').update(`${code}|${name}`).digest('hex').slice(0, 16)}`]!.ad;
 const kulupAdlari = new Set(Object.values(isimler.kulupler).map((c) => c.ad));
@@ -119,7 +119,7 @@ test('ABD: iki konferansın tablosu ayrı, genel tablo ayrıca; şampiyonu play-
   await expect(page.getByTestId('zone-title')).toHaveCount(0);
   await shot(page, 'd07-abd-genel');
   await page.getByTestId('comp-picker').click();
-  await page.getByTestId('cup-option').last().click();
+  await page.getByTestId('cup-option').filter({ hasText: isimler.kupalar['6|USA']!.ad }).click();
   await expect(page.getByTestId('cup-view')).toBeVisible();
   await expect(page.getByTestId('cup-round').first().getByTestId('cup-tie')).toHaveCount(8);
   await shot(page, 'd08-abd-playoff');

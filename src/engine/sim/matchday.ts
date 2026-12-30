@@ -6,7 +6,7 @@
 import { drillOf } from '../player/weekPlan';
 import { watchMatch as watchMatch_i } from '../scout/scouting';
 import { BALANCE as BALANCE_i } from '../balance';
-import { applyCupResult as applyCupResult_i, applyLeagueResult as applyLeagueResult_i, fixtureRules as fixtureRules_i, hasVar, isBigMatch as isBigMatch_i, isContinental as isContinental_i, isNeutral as isNeutral_i, noteFirstLeg as noteFirstLeg_i, tieContext as tieContext_i, wipeYellowsAfter as wipeYellowsAfter_i } from '../comp/cup';
+import { applyCupResult as applyCupResult_i, applyLeagueResult as applyLeagueResult_i, fixtureRules as fixtureRules_i, hasVar, isBigMatch as isBigMatch_i, isContinental as isContinental_i, isNeutral as isNeutral_i, noteFirstLeg as noteFirstLeg_i, playsExtraTime as playsExtraTime_i, tieContext as tieContext_i, wipeYellowsAfter as wipeYellowsAfter_i } from '../comp/cup';
 import { applyTravel as applyTravel_i } from '../comp/travel';
 import { applyRestRisk as applyRestRisk_i } from '../comp/restRisk';
 import { stakeOutcome as stakeOutcome_i } from '../comp/tie';
@@ -51,6 +51,7 @@ const isContinental = isContinental_i;
 const isNeutral = isNeutral_i;
 const noteFirstLeg = noteFirstLeg_i;
 const tieContext = tieContext_i;
+const playsExtraTime = playsExtraTime_i;
 const wipeYellowsAfter = wipeYellowsAfter_i;
 const applyTravel = applyTravel_i;
 const applyRestRisk = applyRestRisk_i;
@@ -318,8 +319,8 @@ export function setupMatch(state: GameState, fixture: Fixture, verbose: boolean,
     hands,
     weather: weatherOf(state, fixture),
     video: hasVar(state, fixture),
-    // Turu belirleyen kupa maçı: toplam skor eşit biterse uzatma oynanır.
-    ...(tieAgg ? { tieAgg } : {}),
+    // Turu belirleyen kupa maçı: toplam skor eşit biterse uzatma oynanır (uzatmasız turda doğrudan penaltılar).
+    ...(tieAgg ? { tieAgg, noExtra: !playsExtraTime(state.cups[fixture.cup]!, fixture.round) } : {}),
   });
   // V4.1 / D9.4: kısa dinlenme ve kıta kupası yolculuğu maç içi sakatlık olasılığını doğrudan büyütür.
   applyRestRisk(state, ms);

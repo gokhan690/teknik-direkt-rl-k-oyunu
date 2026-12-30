@@ -69,5 +69,8 @@ export function fakeNamePack(base: DataPack, options: FakePackOptions = {}): Nam
   pack.kupalar['2|-'] = { ad: `${mark} Kıta Şampiyonlar` };
   pack.kupalar['3|-'] = { ad: `${mark} Kıta İkinci Kupa` };
   pack.kupalar['4|-'] = { ad: `${mark} Kıta Üçüncü Kupa` };
+  pack.kupalar['7|-'] = { ad: `${mark} Asya Kupası` };
+  pack.kupalar['8|-'] = { ad: `${mark} Güney Kupası` };
+  pack.kupalar['9|-'] = { ad: `${mark} Kuzey Kupası` };
   return pack;
 }

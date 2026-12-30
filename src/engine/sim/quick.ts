@@ -12,7 +12,7 @@
 import { BALANCE as BALANCE_i } from '../balance';
 import { coachOf as coachOf_i } from '../career/managers';
 import { matchStyle as matchStyle_i, noteQuickMeeting as noteQuickMeeting_i } from '../career/coachStyle';
-import { applyCupResult as applyCupResult_i, applyLeagueResult as applyLeagueResult_i, fixtureRules as fixtureRules_i, isBigMatch as isBigMatch_i, isNeutral as isNeutral_i, tieContext as tieContext_i, wipeYellowsAfter as wipeYellowsAfter_i } from '../comp/cup';
+import { applyCupResult as applyCupResult_i, applyLeagueResult as applyLeagueResult_i, fixtureRules as fixtureRules_i, isBigMatch as isBigMatch_i, isNeutral as isNeutral_i, playsExtraTime as playsExtraTime_i, tieContext as tieContext_i, wipeYellowsAfter as wipeYellowsAfter_i } from '../comp/cup';
 import { applyTravel as applyTravel_i } from '../comp/travel';
 import { stakeOutcome as stakeOutcome_i } from '../comp/tie';
 import { clamp as clamp_i, exp as exp_i } from '../core/detMath';
@@ -64,6 +64,7 @@ const fixtureRules = fixtureRules_i;
 const isBigMatch = isBigMatch_i;
 const isNeutral = isNeutral_i;
 const tieContext = tieContext_i;
+const playsExtraTime = playsExtraTime_i;
 const wipeYellowsAfter = wipeYellowsAfter_i;
 const applyTravel = applyTravel_i;
 const stakeOutcome = stakeOutcome_i;
@@ -653,7 +654,7 @@ function posture(team: Team, t0: number, diff: number): [number, number] {
  */
 export function playQuick(
   rng: Rng, sides: readonly [QuickSide, QuickSide], coaches: readonly [readonly number[] | null, readonly number[] | null],
-  maxSubs: number, edge: number, tie: readonly number[] | null, today: number, big = false,
+  maxSubs: number, edge: number, tie: readonly number[] | null, today: number, big = false, extraTime = true,
 ): QuickMatch {
   const teams = sides.map((side, i): Team => ({
     side,
@@ -709,7 +710,7 @@ export function playQuick(
   for (let i = 0; i + 1 < SEGMENTS.length; i++) segment(SEGMENTS[i]!, SEGMENTS[i + 1]!, FULL_TIME, i - 1, i + 2 === SEGMENTS.length);
   let reg: number[] = [];
   let end = FULL_TIME;
-  if (tie && lead(0) === 0) {
+  if (tie && extraTime && lead(0) === 0) {
     // Uzatma: bir değişiklik hakkı daha; menajer kalan haklarını burada kullanır.
     reg = [teams[0].goals.length, teams[1].goals.length];
     end = EXTRA[EXTRA.length - 1]!;
@@ -969,7 +970,7 @@ export function quickMatch(state: GameState, fixture: Fixture, rng: Rng): { matc
   }
   restOf = rest;
   try {
-    return { match: playQuick(rng, [h, a], [coach(home), coach(away)], rules.subs, edge, tie, state.today, big), sides: [h, a] };
+    return { match: playQuick(rng, [h, a], [coach(home), coach(away)], rules.subs, edge, tie, state.today, big, tie === null || playsExtraTime(state.cups[fixture.cup]!, fixture.round)), sides: [h, a] };
   } finally {
     restOf = null;
   }

@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import { nationName } from './nations';
-import { realCupName } from './realNames';
+import { isContinentalKind, realCupName } from './realNames';
 
 const STAGES = new Set([1, 2, 4, 8, 16, 32]);
 
@@ -14,17 +14,19 @@ export function cupName(t: TFunction, cup: { kind: number; nationName: string })
  * ad bilindiğinde onun yerine gerçek ad (satırda sığmazsa kırpılır) gösterilir. Ulusal/süper kupa kısa adı ("Kupa", "Süper Kupa") genel sözcüktür.
  */
 export function cupShort(t: TFunction, kind: number): string {
-  return (kind >= 2 && kind <= 4 ? realCupName(kind, '') : undefined) ?? t(`cup.short.${kind}`);
+  return (isContinentalKind(kind) ? realCupName(kind, '') : undefined) ?? t(`cup.short.${kind}`);
 }
 
 /**
- * Fikstür satırının dar sütunu için etiket: üç ve daha çok sözcüklü gerçek kıta kupası adının ayırt eden sözcüğü (sondan ikinci; baştaki kurum adı
- * ve sondaki "lig" üç kupada da aynıdır, kırpılınca kupalar karışır). Ötekilerde kısa etiketin kendisi.
+ * Fikstür satırının dar sütunu için etiket: gerçek kıta kupası adının ayırt eden sözcüğü. Avrupa kupalarında üç ve daha çok sözcüklü adın sondan
+ * ikincisi (baştaki kurum adı ve sondaki "lig" üç kupada da aynıdır, kırpılınca kupalar karışır); öbür kıtalarda ikinci sözcük (baştaki kurum ya
+ * da "kupa" sözcüğüdür). Ötekilerde kısa etiketin kendisi.
  */
 export function cupTag(t: TFunction, kind: number): string {
   const name = cupShort(t, kind);
   const words = name.split(' ');
-  return kind >= 2 && kind <= 4 && words.length > 2 ? words[words.length - 2]! : name;
+  if (kind >= 7) return realCupName(kind, '') !== undefined && words.length > 1 ? words[1]! : name;
+  return isContinentalKind(kind) && words.length > 2 ? words[words.length - 2]! : name;
 }
 
 /**

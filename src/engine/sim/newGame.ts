@@ -15,9 +15,10 @@ import { seedU19 } from '../youth/u19';
 import { sellSeasonTickets } from '../finance/finance';
 import { scheduleFixtures, scheduleRecurring, scheduleSeasonEvents } from '../comp/season';
 import { europeShape, type EuropeShape } from '../comp/cup';
+import { REGION_CUPS } from '../comp/regions';
 import { syncRegistrations } from '../comp/lists';
 import { fromYmd } from '../core/gameDate';
-import { OUTER_NATIONS, withOuter } from '../datapack/outer';
+import { OUTER_ALL, OUTER_NATIONS, poolNations, withOuter } from '../datapack/outer';
 import { parseLocalLayer, playerKey, type LocalCalibration } from '../datapack/localCalibration';
 import { isSourced, packDataInfo, packRules, packView, validatePack, type DataPack, type PackNation } from '../datapack/schema';
 import { BALANCE } from '../balance';
@@ -89,7 +90,7 @@ export interface ClubChoice {
 }
 
 function resolvePack(raw: unknown): DataPack {
-  return raw === undefined || raw === null ? withOuter(OUTER_NATIONS) : validatePack(raw);
+  return raw === undefined || raw === null ? withOuter(OUTER_ALL) : validatePack(raw);
 }
 
 function checkSeed(raw: string): string {
@@ -143,7 +144,7 @@ function seedContinent(pack: DataPack, world: World, loaded: readonly number[]):
     world.nations[n]!.coef = [values[i]!];
   });
   // Kıta havuzlu dünya: beş sezonluk katsayı geçmişi gerçek sıradan doldurulur (tek sezon sıralamayı altüst etmesin).
-  if (loaded.some((n) => pack.nations[n]!.leagues.length === 0)) {
+  if (ranked.some((n) => pack.nations[n]!.leagues.length === 0)) {
     for (const n of ranked) world.nations[n]!.coef = new Array<number>(5).fill(coefSeed(pack.nations[n]!.coefRank!));
   }
   const out: { nation: number; order: number[]; cup: number }[] = [];
@@ -196,8 +197,10 @@ export interface WorldPreview {
   /** Paketteki kıta havuzu: ülke ve kulüp sayısı (seçilmese de gösterilir). */
   poolNations: number;
   poolClubs: number;
-  /** Kıta kupaları, üstten alta; kurulmuyorsa boş. */
+  /** Avrupa kupaları, üstten alta; kurulmuyorsa boş. */
   cups: EuropeShape[];
+  /** Açılan Avrupa dışı liglerin kıta kupaları: tür, kulüp sayısı ve ligi oynanmayan rakiplerin dünyaya eklediği kulüp. */
+  regions: { kind: number; teams: number; pool: number }[];
 }
 
 /**
@@ -213,9 +216,19 @@ export function previewWorld(rawPack: unknown, nations: readonly number[], backg
   const counts = new Map<number, number>();
   let clubs = 0;
   for (const n of loaded) {
-    // Avrupa dışı ülke kulüp sayısına girer, kıta kupalarına girmez.
+    // Avrupa dışı ülke kulüp sayısına girer, Avrupa kupalarına girmez.
     if (!pack.nations[n]!.outside) counts.set(n, pack.nations[n]!.leagues[0]!.clubs);
     clubs += pack.nations[n]!.leagues.reduce((sum, l) => sum + l.clubs, 0);
+  }
+  // Açılan Avrupa dışı ligin kıta kupası ve o kupayı dolduran, ligi oynanmayan kulüpler.
+  const regions: WorldPreview['regions'] = [];
+  for (const region of REGION_CUPS) {
+    if (!loaded.some((n) => pack.nations[n]!.outside && pack.nations[n]!.code === region.host)) continue;
+    let own = 0;
+    for (const [code] of region.slots) own += pack.nations.find((n) => n.code === code)?.light?.teams.length ?? 0;
+    if (own === 0) continue;
+    regions.push({ kind: region.kind, teams: region.slots.reduce((sum, [, count]) => sum + count, 0), pool: own });
+    clubs += own;
   }
   for (const n of back) {
     const size = backgroundNation(pack.nations[n]!).leagues[0]!.clubs;
@@ -230,7 +243,7 @@ export function previewWorld(rawPack: unknown, nations: readonly number[], backg
   const rankOf = (n: number) => pack.nations[n]!.coefRank ?? Number.MAX_SAFE_INTEGER;
   const order = [...counts.keys()].sort((a, b) => rankOf(a) - rankOf(b) || a - b);
   return {
-    clubs, poolNations: pool.length, poolClubs,
+    clubs, poolNations: pool.length, poolClubs, regions,
     cups: europeShape(order.map((n) => counts.get(n)!), light && pool.length > 0),
   };
 }
@@ -287,11 +300,14 @@ export function createGame(options: NewGameOptions): GameState {
   // Yerleşik pakette Avrupa dışı ligler yalnız açılanlarla dünyaya girer: kapalıyken paket birebir ana pakettir.
   if (background.some((n) => whole.nations[n]!.outside)) throw new EngineError('game.invalidOptions', { field: 'background' });
   const builtin = options.pack === undefined || options.pack === null;
-  const outer = builtin ? OUTER_NATIONS.filter((n) => loaded.includes(n)) : [];
+  const hosts = builtin ? OUTER_NATIONS.filter((n) => loaded.includes(n)) : [];
+  // Açılan ligin kıta kupasını dolduran ülkeler de gelir (hafif kayıtla); Avrupa havuzu seçiminden bağımsızdır.
+  const pools = poolNations(hosts);
+  const outer = [...hosts, ...pools].sort((a, b) => a - b);
   const pack = builtin ? withOuter(outer) : whole;
   const view = worldPack(pack, background);
   const inWorld = [...loaded, ...background].sort((a, b) => a - b);
-  const light = options.light === true ? lightNations(pack) : [];
+  const light = [...(options.light === true ? lightNations(pack) : []), ...pools];
   const calibration = options.calibration === undefined || options.calibration === null ? undefined : parseLocalLayer(options.calibration, START_YEAR);
   const world = buildWorld(view, seed, inWorld, light, calibration);
   const sizeIn = (n: number) => view.nations[n]!.leagues.reduce((sum, l) => sum + l.clubs, 0);

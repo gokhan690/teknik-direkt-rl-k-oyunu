@@ -159,7 +159,7 @@ export interface RivalLoad {
   recent: number;
   typical: number;
   days: number;
-  /** En yakın Avrupa maçı: bu maçtan kaç gün önce (eksi) ya da sonra (artı); yakında yoksa 0. */
+  /** En yakın kıta kupası maçı: bu maçtan kaç gün önce (eksi) ya da sonra (artı); yakında yoksa 0. */
   euro: number;
 }
 

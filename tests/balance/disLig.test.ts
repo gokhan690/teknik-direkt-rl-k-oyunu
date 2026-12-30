@@ -1,11 +1,12 @@
 /**
- * En büyük dünya (Paket 5): altı Avrupa ülkesi + kıta havuzu + üç Avrupa dışı lig (290 lig kulübü, 90 havuz kulübü). Bu ligler yeni oyunda
+ * En büyük dünya: altı Avrupa ülkesi + kıta havuzu + üç Avrupa dışı lig ve onların kıta kupaları (290 lig kulübü, 90 + 32 havuz kulübü). Bu ligler yeni oyunda
  * kapalı gelir; hepsini açan kullanıcı için süre ve kayıt bütçesi var olan sınırlarla ölçülür (`world.test.ts` ile aynı eşikler).
  */
 
 import { describe, expect, it } from 'vitest';
 import { OUTER_NATIONS } from '../../src/engine';
 import { championOf, CUP } from '../../src/engine/comp/cup';
+import { REGION_CUPS } from '../../src/engine/comp/regions';
 import { annualIncome } from '../../src/engine/finance/income';
 import { packNation } from '../../src/engine/world/pack';
 import { formatReport, isInRange, saveSizeBytes, simulateSeasons, type Metric } from './harness';
@@ -35,10 +36,13 @@ describe(`Avrupa dışı ligler açık: ${SEASONS} sezon`, () => {
   const complete = game.archive.filter((a) => OUTER_NATIONS.every((n) =>
     a.comps.some((c) => game.comps[c.comp]!.nation === n && championOf(c) >= 0) && a.cups.some((c) => c.nation === n && c.kind === CUP.national && c.winner >= 0))).length;
 
+  const regions = game.archive.filter((a) => REGION_CUPS.every((r) => a.cups.some((c) => c.nation < 0 && c.kind === r.kind && c.winner >= 0))).length;
+
   const metrics: Metric[] = [
-    { id: 'outer.clubs', label: 'Kulüp sayısı (lig + havuz)', value: game.clubs.length, min: 380, max: 380 },
+    { id: 'outer.clubs', label: 'Kulüp sayısı (lig + havuz)', value: game.clubs.length, min: 412, max: 412 },
     { id: 'outer.integrity', label: 'Durum bütünlüğü sorunu', value: seasons.reduce((n, s) => n + s.problems.length, 0), min: 0, max: 0 },
     { id: 'outer.complete', label: 'Üç ligin de şampiyonu ve kupa sahibi olan sezon', value: complete, min: SEASONS, max: SEASONS },
+    { id: 'outer.regions', label: 'Üç kıta kupasının da sahibini bulduğu sezon', value: regions, min: SEASONS, max: SEASONS },
     { id: 'outer.caDrift', label: 'Ortalama CA kayması', value: (100 * (last.avgCa - run.start.avgCa)) / run.start.avgCa, min: -4, max: 4, unit: '%' },
     { id: 'outer.wages', label: 'Maaş / gelir (bütün dünya)', value: 100 * avg((s) => s.wageToIncome), min: 45, max: 70, unit: '%' },
     { id: 'outer.valueMedian', label: 'Oyuncu değeri medyanı (ilk sezon sonuna göre)', value: (100 * (last.valueMedian - first.valueMedian)) / first.valueMedian, min: -25, max: 25, unit: '%' },

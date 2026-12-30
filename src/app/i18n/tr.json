@@ -65,7 +65,7 @@
     "worldSolo": "Yalnız benim ligim, diğerleri kupa rakibi",
     "pack": "Düzenlenmiş paket kullanılıyor: {{name}}",
     "worldEuropeOn": "Kıta kupaları oynanır. Bu seçimle kurulacak lig aşamaları:",
-    "worldEuropeOff": "Bu seçimle Avrupa kupaları oynanmaz: kıta kupaları için en az {{min}} ülke gerekir (kıta havuzu açıksa o ülkeler de sayılır).",
+    "worldEuropeOff": "Bu seçimle Avrupa kupaları oynanmaz: en az {{min}} Avrupa ülkesi gerekir (kıta havuzu açıksa o ülkeler de sayılır).",
     "worldOff": "Diğerlerini tamamen kapat",
     "worldButtonCups": "Ligler: {{full}} ayrıntılı · {{quick}} hızlı · {{cups}} kupa ülkesi",
     "worldCup": "{{name}}: {{teams}} takım, takım başına {{matches}} maç",
@@ -97,7 +97,9 @@
       "player": " (oyuncu {{player}})"
     },
     "outsideTitle": "Avrupa dışı ligler",
-    "outsideHint": "Bu ligler kapalı başlar; istediğini aç. Bir kulübünü seçersen ligi kendiliğinden açılır. Avrupa kupalarına katılmazlar, küme düşme yoktur ve sezon ağustosta başlar. Açık her lig haftaları biraz yavaşlatır, kaydı büyütür."
+    "outsideHint": "Bu ligler kapalı başlar; istediğini aç. Bir kulübünü seçersen ligi kendiliğinden açılır. Açılan ligin kulüpleri Avrupa kupalarına değil, kendi kıtasının kupasına katılır; o kupanın öbür ülkelerden kulüpleri de oyuna gelir (yönetilemezler). Küme düşme yoktur ve sezon ağustosta başlar. Açık her lig haftaları biraz yavaşlatır, kaydı büyütür.",
+    "worldRegion": "{{name}}: {{teams}} takım; {{pool}} kulüp öbür ülkelerden oyuna gelir",
+    "worldRegions": "Açtığın liglerin kıta kupaları:"
   },
   "saves": {
     "title": "Kayıtlar",
@@ -1574,7 +1576,7 @@
         "slots": "Gerçekte ligde toplam 241 yabancı kontenjanı vardır, kulüpler bunları takas eder; oyunda yabancı sınırı yok.",
         "titleShort": "Gerçekte her konferanstan 9 kulüp çıkar, son ikisi tek maçlı ön tur oynar ve ilk tur üç maç üzerindendir; oyunda 8 kulüp çıkar ve bütün turlar tek maçtır.",
         "calendar": "Gerçekte 2026 sezonu bir takvim yılı içinde oynandı; oyunda lig ağustos–mayıs arasındadır.",
-        "noCont": "Gerçekte bu ligin kulüpleri kendi kıtasının kupalarına katılır; o kupalar oyunda yok."
+        "noCont": "Gerçekte bu ligin kulüpleri kendi kıtasının kupalarına katılır; oyunda bu kupalar yeni kariyerlerde vardır, bu kariyerde yok."
       },
       "titleValue": "Her konferansın ilk {{count}} kulübü şampiyonluk play-off'una girer: {{total}} kulüp, tek maçlı turlar, ligde üstte bitiren ev sahibi. Şampiyon play-off'un galibidir."
     },
@@ -2719,7 +2721,7 @@
     },
     "cupDraw": {
       "title": "{{cup}}: {{stage}} kurası",
-      "body": "{{cup}} {{stage}} turunda rakibin {{opp}}. Maçı {{venue}} oynayacaksın. Beraberlikte penaltılara gidilir."
+      "body": "{{cup}} {{stage}} turunda rakibin {{opp}}. Maçı {{venue}} oynayacaksın. Eşitlik bozulmazsa penaltılara gidilir."
     },
     "cupOut": {
       "title": "{{cup}}: yolun sonu",
@@ -2835,7 +2837,7 @@
     },
     "cupDrawLegs": {
       "title": "{{cup}}: {{stage}} kurası",
-      "body": "{{cup}} {{stage}} eşleşmesinde rakibin {{opp}}. İlk maçı {{venue}} oynayacaksın, tur iki maçın toplam skoruyla belli olur. Eşitlikte rövanşın sonunda penaltılara gidilir."
+      "body": "{{cup}} {{stage}} eşleşmesinde rakibin {{opp}}. İlk maçı {{venue}} oynayacaksın, tur iki maçın toplam skoruyla belli olur. Eşitlik rövanşın sonunda da bozulmazsa penaltılara gidilir."
     },
     "cupPhaseDraw": {
       "title": "{{cup}}: lig aşaması kurası",
@@ -3088,6 +3090,18 @@
     "titleLost": {
       "title": "Şampiyonluk finali kaybedildi",
       "body": "Finalde {{opp}} karşısında kaybettin; {{comp}} şampiyonluğu rakibe gitti."
+    },
+    "cupGroupDraw": {
+      "title": "{{cup}}: grup kurası",
+      "body": "Grubunda {{matches}} maç oynayacaksın. Rakiplerin: {{opps}}. İlk iki takım çeyrek finale çıkar. Kıta listen kuruldu; ilk maça kadar kupa ekranından değiştirebilirsin."
+    },
+    "cupTableThrough": {
+      "title": "{{cup}}: çeyrek finaldesin",
+      "body": "Lig aşamasını {{pos}}. sırada bitirdin; ilk {{count}} takım çeyrek finale çıktı."
+    },
+    "cupTableOut": {
+      "title": "{{cup}}: lig aşamasında elendin",
+      "body": "Lig aşamasını {{pos}}. sırada bitirdin; yalnız ilk {{count}} takım çeyrek finale çıktığı için {{cup}} yolculuğu burada sona erdi."
     }
   },
   "error": {
@@ -3491,11 +3505,15 @@
           "phase": "{{teams}} takımlı tek tablo, takım başına {{matches}} maç (yarısı içeride). İlk {{direct}} takım doğrudan sonraki tura çıkar, sonraki {{playoff}} takım play-off oynar, kalan {{out}} takım elenir. Eleme {{rounds}} turdur.",
           "groups": "{{groups}} grup, takım başına {{matches}} maç; her grubun ilk iki takımı elemeye çıkar. Eleme {{rounds}} turdur.",
           "knockout": "{{clubs}} kulüplü eleme, {{rounds}} tur.",
-          "single": "Tek maç."
+          "single": "Tek maç.",
+          "table": "{{teams}} takımlı tek tablo, takım başına {{matches}} maç (yarısı içeride). İlk {{direct}} takım çeyrek finale çıkar, kalan {{out}} takım elenir. Eleme {{rounds}} turdur."
         },
         "access": {
           "ranking": "Katılım ülke sıralamasına ve bir önceki sezonun lig sırasına göre belirlenir. Ön elemede {{qual}} eşleşme oynanır; gerçekteki ara eleme turları oyunda yoktur.",
-          "rankingPre": "Katılım ülke sıralamasına ve bir önceki sezonun lig sırasına göre belirlenir. Play-off'tan önce {{pre}} ön tur oynanır ({{preTies}} eşleşme): güçlü ülkenin kulübü daha geç turdan girer, elenen bir alt kupaya geçer. Play-off'ta {{qual}} eşleşme oynanır."
+          "rankingPre": "Katılım ülke sıralamasına ve bir önceki sezonun lig sırasına göre belirlenir. Play-off'tan önce {{pre}} ön tur oynanır ({{preTies}} eşleşme): güçlü ülkenin kulübü daha geç turdan girer, elenen bir alt kupaya geçer. Play-off'ta {{qual}} eşleşme oynanır.",
+          "region7": "16 kulüp: Suudi Arabistan {{n0}}, Birleşik Arap Emirlikleri {{n1}}, Katar {{n2}}, İran {{n3}}, Özbekistan {{n4}}. Yerler ülkenin bir önceki sezonki lig sırasıyla dolar; ulusal kupayı ve bu kupayı kazanan kulüp ligden yer alamadıysa ülkesinin son yerini alır. Gerçekte Doğu Asya'nın ayrı bir tablosu vardır; oyunda yok.",
+          "region8": "16 kulüp: Brezilya {{n0}}, Arjantin {{n1}}, Uruguay {{n2}}, Kolombiya {{n3}}, Şili {{n4}}. Yerler ülkenin bir önceki sezonki lig sırasıyla dolar; ulusal kupayı ve bu kupayı kazanan kulüp ligden yer alamadıysa ülkesinin son yerini alır. Gerçekte 32 kulüp ve ön eleme vardır; oyunda yok.",
+          "region9": "16 kulüp: ABD {{n0}}, Meksika {{n1}}, Kosta Rika {{n2}}. Yerler ülkenin bir önceki sezonki lig sırasıyla dolar; ulusal kupayı ve bu kupayı kazanan kulüp ligden yer alamadıysa ülkesinin son yerini alır. Gerçekte kupa 27 kulüple bir tur önce başlar."
         },
         "tie": {
           "goalDiff": "Puan eşitliğinde sırayla averaja, atılan gole ve galibiyet sayısına bakılır."
@@ -3504,14 +3522,17 @@
           "extra1": "Turlar tek maçtır. Eşitlikte uzatma oynanır, bozulmazsa penaltılar atılır.",
           "extra2": "Final dışındaki turlar çift maçlıdır ve toplam skora bakılır. Toplam skor eşitse rövanşta uzatma oynanır, bozulmazsa penaltılar atılır. Deplasman golü kuralı yoktur.",
           "pens1": "Eşitlikte uzatma oynanmaz, doğrudan penaltılar atılır.",
-          "pens2": "Çift maçlı turda toplam skora bakılır; eşitlikte uzatma oynanmaz, doğrudan penaltılar atılır. Deplasman golü kuralı yoktur."
+          "pens2": "Çift maçlı turda toplam skora bakılır; eşitlikte uzatma oynanmaz, doğrudan penaltılar atılır. Deplasman golü kuralı yoktur.",
+          "final2": "Final dışındaki turlar çift maçlıdır ve toplam skora bakılır. Toplam skor eşitse uzatma oynanmaz, doğrudan penaltılar atılır. Finalde eşitlikte önce uzatma oynanır. Deplasman golü kuralı yoktur.",
+          "final1": "Finalde eşitlikte uzatma oynanır, bozulmazsa penaltılar atılır. Önceki turlarda doğrudan penaltılar atılır."
         },
         "subs": {
           "plain": "Maçta {{subs}} değişiklik, kulübede {{bench}} yedek.",
           "extra": "Uzatmada {{extra}} değişiklik hakkı daha tanınır."
         },
         "list": {
-          "squad": "Listede en çok {{max}} oyuncu. {{year}} ve sonrasında doğanlar listeye yazılmadan oynar. Liste lig aşamasının ilk maçıyla kapanır, transfer dönemlerinde yeniden açılır."
+          "squad": "Listede en çok {{max}} oyuncu. {{year}} ve sonrasında doğanlar listeye yazılmadan oynar. Liste lig aşamasının ilk maçıyla kapanır, transfer dönemlerinde yeniden açılır.",
+          "region": "Listede en çok {{max}} oyuncu. {{year}} ve sonrasında doğanlar listeye yazılmadan oynar. Liste kupadaki ilk maçla kapanır, transfer dönemlerinde yeniden açılır."
         },
         "bans": {
           "yellow": "{{yellow}} sarı kart 1 maç ceza getirir.",
@@ -3523,7 +3544,10 @@
           "carryNo": "Çekilmemiş ceza yeni sezona taşınmaz."
         },
         "prize": {
-          "money": "Ön elemeye katılım {{qual}}, lig aşamasına katılım {{entry}}, lig aşamasında galibiyet {{win}}, beraberlik {{draw}}. Geçilen eleme turu başına {{round}} (tur sırasıyla çarpılır), şampiyonluk {{winner}}. Ödül hak edildiğinde bir kez yazılır; oynanmayan maç gelir getirmez."
+          "money": "Ön elemeye katılım {{qual}}, lig aşamasına katılım {{entry}}, lig aşamasında galibiyet {{win}}, beraberlik {{draw}}. Geçilen eleme turu başına {{round}} (tur sırasıyla çarpılır), şampiyonluk {{winner}}. Ödül hak edildiğinde bir kez yazılır; oynanmayan maç gelir getirmez.",
+          "region7": "Katılım {{entry}}, lig aşamasında galibiyet {{win}}. Çeyrek finale çıkan {{r0}}, yarı finale çıkan {{r1}}, finale çıkan {{r2}} alır; şampiyona {{winner}} daha verilir. Ödül hak edildiğinde bir kez yazılır.",
+          "region8": "Grup aşamasına katılım {{entry}}, grupta galibiyet {{win}}. Çeyrek finale çıkan {{r0}}, yarı finale çıkan {{r1}}, finale çıkan {{r2}} alır; şampiyona {{winner}} daha verilir. Ödül hak edildiğinde bir kez yazılır.",
+          "region9": "Katılım {{entry}}. Çeyrek finale çıkan {{r1}}, yarı finale çıkan {{r2}}, finale çıkan {{r3}} alır; şampiyona {{winner}} daha verilir. Ödül hak edildiğinde bir kez yazılır."
         }
       },
       "coverage": {
@@ -3549,7 +3573,10 @@
       "3": "Kıta Kupası",
       "4": "Kıta Konferans Kupası",
       "5": "{{nation}} yükselme play-off'u",
-      "6": "{{nation}} şampiyonluk play-off'u"
+      "6": "{{nation}} şampiyonluk play-off'u",
+      "7": "Asya Yıldızlar Kupası",
+      "8": "Güney Amerika Kupası",
+      "9": "Kuzey Amerika Kupası"
     },
     "short": {
       "0": "Kupa",
@@ -3558,7 +3585,10 @@
       "3": "Kıta K.",
       "4": "Konferans K.",
       "5": "Play-off",
-      "6": "Play-off"
+      "6": "Play-off",
+      "7": "Asya K.",
+      "8": "G. Amerika K.",
+      "9": "K. Amerika K."
     },
     "stage": {
       "group": "Grup aşaması",
@@ -3605,6 +3635,7 @@
       "show": "Göster",
       "hide": "Gizle",
       "hintOpen": "Lig aşamasından itibaren kıta maçlarında yalnızca listedeki {{max}} oyuncu ile {{year}} ve sonrasında doğmuş gençler oynar. Liste ilk lig aşaması maçına kadar ve transfer dönemlerinde değişir.",
+      "hintRegion": "Bu kupada yalnızca listedeki {{max}} oyuncu ile {{year}} ve sonrasında doğmuş gençler oynar. Liste kupadaki ilk maçına kadar ve transfer dönemlerinde değişir.",
       "hintClosed": "Liste şu an kapalı; kış transfer döneminde yeniden açılır. Listede olmayanlardan yalnızca {{year}} ve sonrasında doğmuş olanlar oynayabilir.",
       "on": "Listede",
       "off": "Liste dışı",
@@ -3614,7 +3645,8 @@
     "path": {
       "champions": "Şampiyonlar yolu",
       "league": "Lig yolu"
-    }
+    },
+    "tableHint": "Her takım {{matches}} farklı rakiple oynar. İlk {{direct}} takım çeyrek finale çıkar, kalanlar elenir."
   },
   "career": {
     "board": "Yönetim kurulu",
@@ -3689,7 +3721,7 @@
       "count": "{{count}} kayıt",
       "name": {
         "0": "Lig hedefi",
-        "1": "Avrupa",
+        "1": "Kıta kupası",
         "2": "Kupa",
         "3": "Mali durum",
         "4": "Sözler",
@@ -5171,7 +5203,9 @@
       "normal": "Normal süre {{home}}–{{away}}",
       "through": "Böyle biterse turu geçen: {{club}}",
       "level": "Toplam skor eşit: böyle biterse uzatma oynanır.",
-      "decider": "Eşitlik bozulmazsa uzatma, sonra penaltılar."
+      "decider": "Eşitlik bozulmazsa uzatma, sonra penaltılar.",
+      "levelPens": "Toplam skor eşit: böyle biterse penaltılar atılır.",
+      "deciderPens": "Eşitlik bozulmazsa uzatma oynanmaz, penaltılar atılır."
     }
   },
   "habit": {
@@ -5431,8 +5465,8 @@
     "load": {
       "title": "Yorgunluk",
       "rest": "Bu maça {{rest}} gün dinlenerek çıkacak. Önceki {{days}} günde maç sayısı: {{recent}} (ligde ortalama {{typical}}).",
-      "euroAfter": "Bu maçtan {{count}} gün sonra Avrupa maçı var; en iyileri dinlenebilir.",
-      "euroBefore": "Bu maçtan {{count}} gün önce Avrupa maçı oynuyor."
+      "euroAfter": "Bu maçtan {{count}} gün sonra kıta kupası maçı var; en iyileri dinlenebilir.",
+      "euroBefore": "Bu maçtan {{count}} gün önce kıta kupası maçı oynuyor."
     }
   },
   "compare": {

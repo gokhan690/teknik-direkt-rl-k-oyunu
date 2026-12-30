@@ -3,6 +3,7 @@
 import { EngineError } from '../model/errors';
 import type { Cup, CupRound, Fixture, GameState } from '../model/state';
 import { continentalCupOf, nationRanking, roundSize, shownKind, STAGE_PRE, STAGE_QUAL, stageOf, tieOf } from '../comp/cup';
+import { hasPlayoffRound, isEuropean } from '../comp/regions';
 import { tieResult } from '../comp/tie';
 import { clubRef, clubRefById, dateView, type ClubRef, type DateView } from './common';
 import { cupRulesView, type CupRulesView } from './cupRules';
@@ -10,7 +11,7 @@ import { euroRegView, type RegListRow, type RegListView } from './regList';
 
 export interface CupRef {
   id: number;
-  /** 0 ulusal kupa, 1 süper kupa, 2 kıta kupası (üst), 3 kıta kupası (orta), 4 kıta kupası (alt). */
+  /** 0 ulusal kupa, 1 süper kupa, 2–4 Avrupa kupası (üst, orta, alt), 5–6 play-off, 7 Asya, 8 Güney Amerika, 9 Kuzey Amerika kupası. */
   kind: number;
   /** Ülke kimliği ve adı; kıta kupalarında -1 ve boş. */
   nation: number;
@@ -165,7 +166,7 @@ export interface CupView {
   list: EuroListView | null;
   winner: ClubRef | null;
   userClub: number;
-  /** Kıta kupalarında ülke sıralaması (katılım kontenjanını belirler); ulusal kupalarda boş. */
+  /** Avrupa kupalarında ülke sıralaması (katılım kontenjanını belirler); ötekilerde boş. */
   ranking: NationRankRow[];
   /** Kupanın bu sezon uygulanan kuralları ve başlık başına kaynak durumu (bkz. `views/cupRules.ts`). */
   rules: CupRulesView;
@@ -218,14 +219,14 @@ export function cupView(state: GameState, id = 0): CupView {
     phase,
     phaseMatches: phase ? cup.groupRounds : 0,
     advance: phase ? cup.direct : cup.groups.length > 0 ? 2 : 0,
-    playoff: phase && first ? (first.fixtures.length / first.legs) * 2 : 0,
+    playoff: hasPlayoffRound(cup) && first ? (first.fixtures.length / first.legs) * 2 : 0,
     pre: (cup.pre ?? []).map((round, j) => roundView(state, cup, round, STAGE_PRE - j)),
     qual: cup.qual ? roundView(state, cup, cup.qual, STAGE_QUAL) : null,
     rounds: cup.rounds.map((round, index) => roundView(state, cup, round, roundSize(cup, index))),
     list: cup.nation < 0 ? euroListView(state, cup) : null,
     winner: clubRefById(state, cup.winner >= 0 ? cup.winner : null),
     userClub: state.user.clubId,
-    ranking: cup.nation >= 0 ? [] : nationRanking(state).map((n) => {
+    ranking: !isEuropean(cup) ? [] : nationRanking(state).map((n) => {
       const coef = state.nations[n]!.coef;
       return { nation: n, name: state.nations[n]!.name, total: coef.reduce((a, b) => a + b, 0), last: coef[coef.length - 1] ?? 0 };
     }),

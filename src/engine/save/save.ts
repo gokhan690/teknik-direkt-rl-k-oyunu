@@ -28,7 +28,7 @@ import { rateOf, wageSteps } from '../world/dealCost';
 import { playerDataOf } from '../world/packData';
 
 export const SAVE_FORMAT = 'tdsave';
-export const SCHEMA_VERSION = 26;
+export const SCHEMA_VERSION = 27;
 /** Açılabilen en eski şema sürümü. Daha eskisi `save.tooOld` ile reddedilir (v1 = Faz 0 iskeleti). */
 export const MIN_SUPPORTED_VERSION = 2;
 
@@ -1118,7 +1118,15 @@ function v25to26(chunks: SaveChunks): SaveChunks {
   return { ...chunks, world: { ...(chunks.world as Raw), outer: [] } };
 }
 
-export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14, v14to15, v15to16, v16to17, v17to18, v18to19, v19to20, v20to21, v21to22, v22to23, v23to24, v24to25, v25to26];
+/**
+ * v26 → v27 (Paket 8: kıta kupaları). Durumun biçimi aynıdır; yeni olan, Avrupa dışı kıta kupalarının türleri (7–9), istatistik satırındaki
+ * kapsamları (8–10) ve `world.outer` içindeki havuz ülkeleridir. Süren kariyerde o ülkeler yoktur: kupa da kulüp de eklenmez.
+ */
+function v26to27(chunks: SaveChunks): SaveChunks {
+  return { ...chunks };
+}
+
+export const MIGRATIONS: readonly Migration[] = [v2to3, v3to4, v4to5, v5to6, v6to7, v7to8, v8to9, v9to10, v10to11, v11to12, v12to13, v13to14, v14to15, v15to16, v16to17, v17to18, v18to19, v19to20, v20to21, v21to22, v22to23, v23to24, v24to25, v25to26, v26to27];
 
 function deepCopy<T>(value: T): T {
   return canonicalParse(canonicalStringify(value)) as T;

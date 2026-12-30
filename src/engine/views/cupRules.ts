@@ -8,8 +8,9 @@
  */
 
 import { BALANCE } from '../balance';
-import { accessCup, CUP, fixtureIsActive, isContinental, nationRanking } from '../comp/cup';
-import { RULE_GUESS, RULE_UNKNOWN, ruleFact, ruleSource, type RuleFact, type RuleFamily } from '../comp/ruleBook';
+import { accessCup, CUP, fixtureIsActive, hasEuroPool, isContinental, nationRanking, playsExtraTime } from '../comp/cup';
+import { contIndex, hasPlayoffRound, isEuropean, regionOf } from '../comp/regions';
+import { contListRule, RULE_GUESS, RULE_UNKNOWN, ruleFact, ruleSource, type RuleFact, type RuleFamily } from '../comp/ruleBook';
 import type { Cup, GameState } from '../model/state';
 
 /**
@@ -68,10 +69,10 @@ export const CONT_ASSOCIATIONS = 55;
 
 /** Kıta kupalarının kapsam raporu; dünyada kıta kupası yoksa null. */
 export function europeCoverage(state: GameState): EuropeCoverage | null {
-  const cups = state.cups.filter(isContinental).sort((a, b) => a.kind - b.kind);
+  const cups = state.cups.filter(isEuropean).sort((a, b) => a.kind - b.kind);
   if (cups.length === 0) return null;
   const C = BALANCE.cup;
-  const table: readonly string[] = state.world.light.length > 0 ? C.accessFull : C.access;
+  const table: readonly string[] = hasEuroPool(state) ? C.accessFull : C.access;
   const entrants = new Set<number>();
   for (const cup of cups) {
     for (const id of cup.clubs) entrants.add(id);
@@ -133,9 +134,9 @@ export interface CupRulesView {
 /** Ekran başlığının künye tablosundaki karşılığı (`comp/ruleBook.ts`); karşılığı olmayan başlık tahmindir. */
 const FAMILY_OF: Partial<Record<CupRuleKey, RuleFamily>> = { format: 'format', access: 'access', tie: 'tie', list: 'list', bans: 'cards' };
 
-/** Kupanın künye tablosundaki kodu: kıta kupalarında `contA`/`contB`/`contC`, ulusal kupada `cup:<ülke kodu>`. */
+/** Kupanın künye tablosundaki kodu: Avrupa kupalarında `contA`/`contB`/`contC`, ulusal kupada `cup:<ülke kodu>`; Avrupa dışı kıta kupasında yoktur. */
 function ruleTarget(state: GameState, cup: Cup): string {
-  if (isContinental(cup)) return ['contA', 'contB', 'contC'][cup.kind - CUP.contA]!;
+  if (isEuropean(cup)) return ['contA', 'contB', 'contC'][cup.kind - CUP.contA]!;
   if (cup.kind === CUP.national && cup.nation >= 0) return `cup:${state.nations[cup.nation]!.code}`;
   return '';
 }
@@ -149,21 +150,22 @@ function ruleOf(state: GameState, cup: Cup, key: CupRuleKey): RuleFact | null {
 
 /**
  * Kupanın kuralları, uygulanan değerleriyle. Çeşitler:
- * - `format`: `phase` (tek tablolu lig aşaması: takım, maç, doğrudan çıkan, play-off oynayan, elenen), `groups`
+ * - `format`: `phase` (tek tablolu lig aşaması: takım, maç, doğrudan çıkan, play-off oynayan, elenen), `table` (play-off'suz lig aşaması), `groups`
  *   (dörderli gruplar), `knockout` (eleme; `legs` 2 ise finale kadar çift maç), `single` (tek maç);
- * - `access`: `ranking` (ülke sıralaması + lig sırası; `qual` ön eleme eşleşmesi);
+ * - `access`: `ranking` (ülke sıralaması + lig sırası; `qual` ön eleme eşleşmesi), `region<tür>` (Avrupa dışı kupa: `n0`… ülke başına yer, `comp/regions.ts` sırasıyla);
  * - `tie`: `goalDiff` (averaj → atılan gol → galibiyet);
- * - `decider`: `extra` (toplam skor eşitse uzatma, sonra penaltılar) ya da `pens` (doğrudan penaltılar); `legs` 2
+ * - `decider`: `extra` (toplam skor eşitse uzatma, sonra penaltılar), `pens` (doğrudan penaltılar) ya da `final` (uzatma yalnız finalde); `legs` 2
  *   ise toplam skora bakılır; deplasman golü kuralı hiçbir kupada yoktur;
  * - `subs`: `plain` (değişiklik, kulübe; `extra` uzatmadaki ek hak);
- * - `list`: `squad` (en çok oyuncu, listesiz oynayan gençlerin en erken doğum yılı);
+ * - `list`: `squad` (en çok oyuncu, listesiz oynayan gençlerin en erken doğum yılı), `region` (Avrupa dışı kupa: aynı değerler);
  * - `bans`: `wipe` (belirli turdan sonra tek sarılar silinir; `wipeTies` eşleşmeli tur) ya da `keep`;
- * - `prize`: `money` (ön eleme, katılım, galibiyet, beraberlik, tur, şampiyonluk).
+ * - `prize`: `money` (ön eleme, katılım, galibiyet, beraberlik, tur, şampiyonluk) ya da `region<tür>` (katılım, galibiyet, `r0`… eleme turuna çıkma, şampiyonluk).
  */
 export function cupRulesView(state: GameState, cup: Cup): CupRulesView {
   const C = BALANCE.cup;
   const cont = isContinental(cup);
-  const k = cup.kind - CUP.contA;
+  const k = contIndex(cup.kind);
+  const region = regionOf(cup);
   const rows: CupRuleRow[] = [];
   const add = (key: CupRuleKey, variant: string, values: Record<string, number>): void => {
     const f = ruleOf(state, cup, key);
@@ -176,13 +178,13 @@ export function cupRulesView(state: GameState, cup: Cup): CupRulesView {
   const twoLegged = cup.rounds.some((r) => r.legs === 2) || (cup.qual?.legs ?? 1) === 2;
   const legs = twoLegged ? 2 : 1;
   const first = cup.rounds[0];
-  const playoff = cup.direct > 0 && first ? (first.fixtures.length / first.legs) * 2 : 0;
+  const playoff = hasPlayoffRound(cup) && first ? (first.fixtures.length / first.legs) * 2 : 0;
   const teams = cup.groups[0]?.clubs.length ?? 0;
   if (cup.direct > 0) {
     // Lig aşaması kurası çekilmediyse takım sayısı yer tutucu maçlardan okunur.
     let slots = teams;
     if (slots === 0) for (const f of state.fixtures) if (f.cup === cup.id && f.round === 1) slots += 2;
-    add('format', 'phase', {
+    add('format', region ? 'table' : 'phase', {
       teams: slots, matches: cup.groupRounds, direct: cup.direct, playoff, out: Math.max(0, slots - cup.direct - playoff), rounds: cup.rounds.length, legs,
     });
   } else if (cup.groups.length > 0) add('format', 'groups', { groups: cup.groups.length, matches: cup.groupRounds, rounds: cup.rounds.length, legs });
@@ -192,30 +194,41 @@ export function cupRulesView(state: GameState, cup: Cup): CupRulesView {
     if (cup.rounds.length <= 1 && clubs <= 2) add('format', 'single', { clubs });
     else add('format', 'knockout', { clubs, rounds: cup.rounds.length, legs });
   }
-  if (cont) {
+  if (region) add('access', `region${region.kind}`, Object.fromEntries(region.slots.map(([, count], i) => [`n${i}`, count])));
+  else if (cont) {
     const qual = cup.qual ? cup.qual.fixtures.length / cup.qual.legs : 0;
     const pre = cup.pre ?? [];
     if (pre.length > 0) add('access', 'rankingPre', { qual, clubs: cup.clubs.length, pre: pre.length, preTies: pre.reduce((n, r) => n + r.size, 0) });
     else add('access', 'ranking', { qual, clubs: cup.clubs.length });
   }
   if (cup.groupRounds > 0) add('tie', 'goalDiff', {});
-  add('decider', C.extraTime[cup.kind] === false ? 'pens' : 'extra', { legs });
+  // Uzatma: finalde ve ilk eleme turunda ayrı ayrı bakılır (Güney Amerika kupasında yalnız finalde oynanır).
+  const late = playsExtraTime(cup, cup.groupRounds + cup.rounds.length);
+  const early = playsExtraTime(cup, cup.groupRounds + 1);
+  add('decider', !late ? 'pens' : early ? 'extra' : 'final', { legs });
   // Ulusal kupada ev sahibinin liginin kuralı geçer (ligden lige değişebilir): burada kupanın ülkesinin birinci ligi.
   const league = cup.nation >= 0 ? state.comps.find((c) => c.nation === cup.nation && c.tier === 1) : undefined;
   add('subs', 'plain', {
     subs: cont ? C.contSubs : (league?.rules.subs ?? 5), bench: cont ? C.contBench : (league?.rules.bench ?? 9),
-    extra: C.extraTime[cup.kind] === false ? 0 : C.extraSubs,
+    extra: late ? C.extraSubs : 0,
   });
-  if (cont) add('list', 'squad', { max: C.listSize, year: state.season - C.listYouthAge });
-  add('bans', cup.cards.wipeAfterTies > 0 || cup.cards.wipeAfterQual ? 'wipe' : 'keep', {
+  if (cont) add('list', region ? 'region' : 'squad', { max: contListRule(cup).max, year: state.season - C.listYouthAge });
+  // Ön elemesi olmayan kupada (Avrupa dışı üç kupa) "ön eleme bitince silinir" yazılmaz.
+  const wipeQual = cup.cards.wipeAfterQual && !region;
+  add('bans', cup.cards.wipeAfterTies > 0 || wipeQual ? 'wipe' : 'keep', {
     yellow: cup.yellowLimit, second: cup.cards.redBan[0] ?? 1, direct: cup.cards.redBan[1] ?? 2, wipeTies: cup.cards.wipeAfterTies,
-    wipeQual: cup.cards.wipeAfterQual ? 1 : 0, carry: cup.cards.carryRed ? 1 : 0,
+    wipeQual: wipeQual ? 1 : 0, carry: cup.cards.carryRed ? 1 : 0,
   });
-  if (cont) {
+  if (region) {
+    const reach = C.moneyReach[k - 3]!;
+    add('prize', `region${region.kind}`, {
+      entry: C.moneyEntry[k]!, win: C.moneyWin[k]!, winner: C.moneyWinner[k]!, ...Object.fromEntries(reach.map((amount, i) => [`r${i}`, amount])),
+    });
+  } else if (cont) {
     add('prize', 'money', {
       qual: C.moneyQual[k]!, entry: C.moneyEntry[k]!, win: C.moneyWin[k]!, draw: C.moneyDraw[k]!, round: C.moneyRound[k]!, winner: C.moneyWinner[k]!,
     });
   }
   const main = rows.find((r) => r.key === 'format' && r.source !== '');
-  return { rows, coverage: cont ? europeCoverage(state) : null, source: main?.source ?? '', date: main?.read ?? '' };
+  return { rows, coverage: isEuropean(cup) ? europeCoverage(state) : null, source: main?.source ?? '', date: main?.read ?? '' };
 }

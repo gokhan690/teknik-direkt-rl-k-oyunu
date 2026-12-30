@@ -1940,7 +1940,7 @@ export interface WorldSetup {
    * ligin bitiş sırası ve kupa şampiyonu (-1: bilinmiyor). Sonraki sezonlarda arşiv (kariyer sonuçları) kullanılır.
    */
   prev: { nation: NationId; order: ClubId[]; cup: ClubId }[];
-  /** Açık Avrupa dışı ligler (şema v26, `datapack/outer.ts`): kıta kupalarına ve milli eleme grubuna girmeyen ülkeler. */
+  /** Açık Avrupa dışı ülkeler (`datapack/outer.ts`): ligler (şema v26) ve onların kıta kupasını dolduran havuz ülkeleri (şema v27; `light` içinde de durur). */
   outer: NationId[];
 }
 

@@ -11,7 +11,7 @@ const V: PackEstimate = { by: ['club', 'age'], conf: 2 };
 const R: PackEstimate = { by: ['club', 'role'], conf: 1 };
 const B: PackFact = { src: 'vikipedi-kadro', date: '2026-12-26' };
 
-export const OUTER_LEAGUES: readonly OuterLeague[] = [{"code":"KSA","wealth":1.5,"foreignLimit":10,"cities":[
+export const OUTER_LEAGUES: readonly OuterLeague[] = [{"code":"KSA","wealth":1.5,"prev":{"season":2025,"order":["Al-Nessr","Al-Hilel","Al-Ahle","Al-Qedsiah","Al-Ittihed"],"src":"vikipedi-kadro","date":"2026-12-28"},"foreignLimit":10,"cities":[
 {"name":"Riyad","pop":7000},
 {"name":"Cidde","pop":3800},
 {"name":"Mekke","pop":2400},
@@ -581,7 +581,7 @@ export const OUTER_LEAGUES: readonly OuterLeague[] = [{"code":"KSA","wealth":1.5
 {"first":"Jan","last":"Petak","pos":"G","nat":"SVN","p":"GK","no":28,"born":2005,"bd":"12-02","ovr":59,"pot":67,"est":R,"bio":B},
 {"first":"Emad","last":"Al-Fede","pos":"G","nat":"KSA","p":"GK","no":97,"born":1997,"bd":"06-19","ovr":59,"pot":59,"h":181,"est":R,"bio":B},
 {"first":"Sultan","last":"Al-Esse","pos":"D","nat":"KSA","p":"DR","alt":["AMR"],"no":2,"born":2005,"bd":"06-30","ovr":59,"pot":68,"h":174,"foot":"R","est":V,"bio":B},
-{"first":"Yasser","last":"Al-Mouse","pos":"D","nat":"KSA","p":"DL","alt":["DC"],"no":3,"born":2002,"bd":"12-10","ovr":56,"pot":66,"foot":"L","est":V,"bio":B}],"ground":"SHK Arena","cap":13537,"rep":4480}]}]},{"code":"BRA","wealth":0.9,"foreignLimit":9,"cities":[
+{"first":"Yasser","last":"Al-Mouse","pos":"D","nat":"KSA","p":"DL","alt":["DC"],"no":3,"born":2002,"bd":"12-10","ovr":56,"pot":66,"foot":"L","est":V,"bio":B}],"ground":"SHK Arena","cap":13537,"rep":4480}]}]},{"code":"BRA","wealth":0.9,"prev":{"season":2025,"order":["Flamenga","Palmeires","Cruzeira","Fluminensa","Bahie","Grêmia","Athletica Paranaensa","Santes"],"src":"vikipedi-kadro","date":"2026-12-28"},"foreignLimit":9,"cities":[
 {"name":"São Paulo","pop":11900},
 {"name":"Rio de Janeiro","pop":6700},
 {"name":"Brasília","pop":2900},
@@ -1204,7 +1204,7 @@ export const OUTER_LEAGUES: readonly OuterLeague[] = [{"code":"KSA","wealth":1.5
 {"first":"Taco","last":"Tica","pos":"F","nat":"BRA","p":"AMR","alt":["ST"],"no":61,"born":2006,"bd":"09-21","ovr":63,"pot":71,"h":163,"foot":"L","est":R,"bio":B},
 {"first":"Patrick","last":"Brei","pos":"D","nat":"BRA","p":"DL","alt":["ML"],"no":12,"born":1997,"bd":"06-05","ovr":63,"pot":63,"h":177,"foot":"L","est":V,"bio":B},
 {"first":"Ítalo","last":"Carvalha","pos":"F","nat":"BRA","p":"ST","alt":["AMR"],"no":9,"born":1996,"bd":"11-07","ovr":62,"pot":62,"h":184,"foot":"L","est":V,"bio":B},
-{"first":"Ygor","last":"Vinhes","pos":"G","nat":"BRA","p":"GK","no":94,"born":1994,"bd":"04-15","ovr":62,"pot":62,"h":192,"foot":"R","est":V,"bio":B}],"ground":"Mangueirõa","cap":53645,"rep":4540,"president":"Glauber Gonçalvas"}]}]},{"code":"USA","wealth":0.8,"foreignLimit":0,"cities":[
+{"first":"Ygor","last":"Vinhes","pos":"G","nat":"BRA","p":"GK","no":94,"born":1994,"bd":"04-15","ovr":62,"pot":62,"h":192,"foot":"R","est":V,"bio":B}],"ground":"Mangueirõa","cap":53645,"rep":4540,"president":"Glauber Gonçalvas"}]}]},{"code":"USA","wealth":0.8,"prev":{"season":2025,"order":["Vancouver Whitecops","Nashvilla SC","New England Revolutian","Inter Miame","FC Dalles","St. Louis Cita"],"src":"vikipedi-kadro","date":"2026-12-28"},"foreignLimit":0,"cities":[
 {"name":"New York","pop":8300},
 {"name":"Los Angeles","pop":3800},
 {"name":"Chicago","pop":2700},

@@ -61,7 +61,7 @@ describe('isim paketi doğrulama', () => {
       },
       kulupler: { 'plain|name': { ad: 'Düz Anahtar' }, [K1]: { ad: 'Kodlu', kod: 'AB' } },
       ligler: { 'tur|1': { ad: 'Küçük' }, 'TUR|1000': { ad: 'Kademe' } },
-      kupalar: { '9|TUR': { ad: 'Tür' }, '0|': { ad: 'Boş ülke' } },
+      kupalar: { '10|TUR': { ad: 'Tür' }, '0|': { ad: 'Boş ülke' } },
     });
     expect(Object.keys(pack.oyuncular)).toEqual([P1]);
     expect(pack.kulupler[K1]).toBeUndefined();

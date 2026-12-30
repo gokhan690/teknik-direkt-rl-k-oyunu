@@ -41,6 +41,7 @@ Faz 0 sonrası); her faz "kapanış kapısı"ndan geçer ve kısa bir durum notu
 | 18 maddelik liste, Paket 5: Suudi Arabistan, Brezilya ve ABD ligleri (şema v26) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam; hafta süresinin 11 ölçütü bu makinede dışarıda (yedisi eski dünya: Paket 4'te GitHub'da hepsi geçti; dördü yeni ligler). 27 Aralık 2026'da kullanıcı onayıyla gönderildi; GitHub testleri yeşil (yeni liglerin dört ölçütü dahil) |
 | Paket 6: taktik ayarları, eksik oyuncu verisi, kusur avı (şema değişmedi) | kod, birim, ekran ve gerçekçilik/ekonomi denge ölçütleri tamam (birimde bir, dengede bir ölçü kullanıcı onayıyla değişti, 6-D); hafta süresinin 13 ölçütü bu makinede dışarıda (yan yana ölçümde yeni kod aynı hızda). 28 Aralık 2026'da kullanıcı onayıyla gönderildi |
 | Paket 7: hız (önden hazırlama) ve maç ekranı (şema değişmedi) | kod, birim ve ekran testleri tamam; dengede yalnız bu makinedeki hafta süresinin 13 ölçütü dışarıda (motor yayındaki sürümle aynı hızda ölçüldü); yayınlandı (30 Aralık 2026) |
+| Paket 8: Asya, Güney Amerika ve Kuzey Amerika kupaları (şema v27) | kapanış kapısı tamam, yayınlandı (30 Aralık 2026) |
 
 ### Verilen kararlar (Faz 0 sonrası)
 
@@ -2931,3 +2932,49 @@ Bu soruların hiçbiri Faz 0'ı engellemiyor; yanıtların Faz 1 başlamadan net
 - `npm run e2e` (Playwright, 360×740): yeni oyun → ilerle → kaydet → sayfayı yenile → yükle → dışa aktar →
   içe aktar; çevrimdışı açılış. Ekran görüntüleri sana gösterilir.
 - GitHub Actions dalda yeşil; değişiklikler `claude/compassionate-wright-fnfo3b` dalına gönderilir (PR açılmaz).
+
+### Paket 8: üç kıta kupası (kullanıcı seçimi, 28 Aralık 2026) — şema v27
+
+| Görev | Durum |
+| --- | --- |
+| 8-A: bölge ayrımı (Avrupa kodu yalnız Avrupa'yı görür) | ✅ |
+| 8-B: üç kupanın düzeni, kurası, parası, itibarı | ✅ |
+| 8-C: 32 havuz kulübü ve kadroları | ✅ |
+| 8-D: ekranlar, kural sayfası, gelen kutusu, iki dil | ✅ |
+| 8-E: inceleme, kapanış kapısı, yayın onayı | ✅ kapı tamam (süre notu aşağıda), 30 Aralık 2026’da yayınlandı |
+
+**Sonuç notları.** Suudi, Brezilya ya da ABD ligi açılan **yeni kariyerde** o kıtanın üst kupası da oynanır. Ligler kapalıyken ve süren kariyerlerde hiçbir şey değişmez: beş dünya (v14 örneği, v26 Suudi kariyeri, tek
+ülke, altı ülke + kıta havuzu, 60 gün ve birer sezon) eski motorla aynı durum özetini verdi.
+
+| Kupa | Düzen (16 kulüp) | Yerler | Kulübün kazancı (en az / şampiyon) |
+| --- | --- | --- | --- |
+| Asya | tek tabloda 8 maç, ilk 8 çeyrek finale | Suudi 5, BAE 4, Katar 3, İran 2, Özbekistan 2 | 0,7 M€ / ≈11 M€ |
+| Güney Amerika | dört grupta 6 maç, ilk ikiler çeyrek finale | Brezilya 6, Arjantin 5, Uruguay 2, Kolombiya 2, Şili 1 | 2,6 M€ / ≈30 M€ |
+| Kuzey Amerika | baştan eleme | ABD 7, Meksika 7, Kosta Rika 2 | 0,1 M€ / ≈4,4 M€ |
+
+- **Bölge ayrımı** (`comp/regions.ts`): kod birçok yerde "havuz kulübü varsa Avrupa'dır" diyordu. Kupalar 7–9 türündedir (`contIndex` ayar dizilerindeki yerini verir); katsayı, ön eleme, torba ve ülke sıralaması yalnız Avrupa kupalarında çalışır.
+- **Düzen:** son turlar çift maç, final tarafsız sahada tek maç. Tabloda ve grupta üstte bitiren rövanşı içeride oynar. Güney Amerika'da final öncesinde uzatma yoktur, doğrudan penaltılar atılır; öbür ikisinde her turda uzatma vardır.
+  Uzatmasız rövanşta da maç ilk maçın skoruyla oynanır (`MatchState.noExtra`): hocalar turdaki duruma göre karar verir.
+  Yerler ülkenin geçen sezonki lig sırasıyla dolar (ilk sezonda paketteki 2025 sırası); son kupa şampiyonu ve ulusal kupanın sahibi de kupadadır.
+- **Para** (`BALANCE.cup.moneyEntry … moneyReach`): Asya ve Güney Amerika tutarları kaynaktaki dolar tablosundan avroya çevrildi (0,87). **Kuzey Amerika'nın tur tablosu bulunamadı:** yalnız şampiyonun toplamı kaynaklıdır,
+  turlara dağılımı tahmindir. Havuz ülkelerinin ekonomi ölçeği (`wealth`) ve piyasa payı da tahmindir.
+- **Havuz** (`datapack/outerPools.ts`, yalnız ev sahibi lig açılınca okunur): 10 ülkeden 32 kulüp, 839 oyuncu, Aralık 2026 kadroları; kaynak kulüplerin ansiklopedi sayfaları. Gerçek adlar, değer (771), sözleşme bitişi (493) ve kiralık (58)
+  bilgisi iki gömülü dosyadadır. Doğum tarihi hiçbir yerde bulunamayan 78 oyuncu (çoğu altyapıdan) ve uyruğu oyunda olmayan 2 oyuncu alınmadı; kimse uydurulmadı. Bir kulübün teknik direktörü bulunamadı, oyundaki hocası üretilmiştir.
+  Kaynakta yeri boş kalan mevkilere on kulüpte toplam 25 yedek üretilir (örnek dünyada 832 A takım oyuncusunun 25'i; bir İran kulübünün ikinci kalecisi de bunlardandır): gerçekmiş gibi gösterilmezler, adları üretilmiştir.
+  Kiralıktaki 36 oyuncunun sahibi oyunda yoktur: dönem bitince oyundan ayrılırlar. Kolombiya ve Şili birer yedek kulüple gelir; o ülkelerin kupaya giden kulübü sezondan sezona değişebilir.
+- **Kayıt:** v26 → v27 göçü hiçbir alana dokunmaz; sürüm, eski oyunun yeni kaydı açmaya çalışmaması için arttı. Örnekler: `v27.json`, `v26-dis.json.gz` (Suudi ligiyle süren eski kariyer: kupasız sürer).
+- Basitleştirildi: Asya'da yalnız Batı bölgesinin düzeni vardır (Doğu Asya yok); Güney Amerika'da ön eleme yok, 32 yerine 16 kulüp oynar; Kuzey Amerika'da deplasman golü yok, kupa 27 yerine 16 kulüple son 16'dan başlar;
+  kıtaların ikinci kupaları yok; ulusal kupa sahibi ek yer açmaz, ülkesinin son yerini alır; kupa listesi üç kupada da 35 kişidir (gerçekte 35–50); kupalar Avrupa'dakiler gibi ağustos–mayıs oynanır.
+- **İnceleme** (dört okuyucu, yalnız okuma; her bulgu kodda doğrulandı): yedi bulgu düzeltildi ve sınandı. Güney Amerika'da rövanş oynayan takımlar ilk maçın skorunu bilmiyordu, 0–0 başlıyormuş gibi oynuyorlardı;
+  ligin son yerinden gelen kupa sahibi, dışarıdaki öbür kupa sahibine yer açmak için kupadan düşebiliyordu; gruba aynı ülkeden üç kulüp düşmesi iki gruba ikişer düşmesiyle eşit sayılıyordu; dört ekranda yazı Avrupa'ya göreydi
+  (kupa listesi açıklaması, rakip analizi, güven başlığı, kart kuralı). "Eski dünya" okuyucusu ligi kapalı kariyerde fark bulmadı.
+- **İkinci bakış** (düzeltmelerden sonra üç yeni okuyucu): iki küçük bulgu daha düzeltildi. Arjantin, Uruguay, Şili ve Meksika iklim tablosunda yoktu, karasal ve kuzey yarımküre sayılıyordu: aralıkta Arjantin'de kar yağabiliyordu
+  (yalnız bu kupalarda ev sahibi olurlar; kapalı dünyaya dokunmaz). Kulüp seçme ekranı "kıta kupaları için en az N ülke" diyordu, cümle artık Avrupa kupalarını söyler. Eskiden kalan bir yazı da düzeldi: Avrupa rövanşında uzatma
+  oynanırken "böyle biterse uzatma oynanır" yazıyordu, artık penaltıları söyler.
+- Gerçek kupa adları isim dosyasında duruyor ama okuyucu 0–6 dışındaki türleri atlıyordu; üçü de artık gerçek adıyla görünür (birim ve ekran testi).
+- **Kapanış kapısı (28 Aralık 2026):** 3.808 birim testi (12 atlama), 82/82 ekran testi (üç kupa Suudi, Brezilya ve ABD kulübüyle ilk maçtan finale ekrandan oynanır, her biri ≈20 sn), tip, lint, derleme. Eski motorla dokuz durum özeti
+  birebir aynı. Denge 116/130, 2 atlama; kalan 12'sinin hepsi bu makinenin hafta süresidir. En büyük dünya (412 kulüp, 10 sezon): üç kupa her sezon sahibini bulur, iflas yok, maaş/gelir %50 (Brezilya 45, ABD 49, Suudi 41),
+  kayıt 18,1 MB (Paket 7'de 16,9; sınır 20,97).
+- **Süre:** ligleri açmayan dünyada fark yok (yan yana üçer koşu: 14,2 / 13,9 / 14,0 sn eski, 14,4 / 13,8 / 13,8 sn yeni). En büyük dünyada 32 kulüp daha oynadığı için hafta ortalama %10 uzar (469 → 518 ms), sezon devri %17.
+  GitHub makinesinde Paket 6'da aynı ölçüler sınırın yarısı kadardı (264 / 528 ms, 815 / 1.200 ms); iki paketin GitHub'a eklediği süre birkaç dakikadır, testleri iki işe bölmek gerekmedi.
+- **Ölçü değişikliği:** en büyük dünyanın "kulüp sayısı" ölçüsü 380 → 412 (32 havuz kulübü eklendi) ve yeni ölçü "üç kıta kupası da sahibini bulur". Hiçbir sınır yükseltilmedi, test silinmedi.

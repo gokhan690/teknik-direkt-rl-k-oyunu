@@ -3,8 +3,10 @@
 import { describe, expect, it } from 'vitest';
 import { leagueRules } from '../comp/rules';
 import { DEFAULT_PACK } from './defaultPack';
-import { OUTER_NATIONS, withOuter } from './outer';
+import { REGION_CUPS } from '../comp/regions';
+import { OUTER_ALL, OUTER_NATIONS, poolNations, withOuter } from './outer';
 import { OUTER_LEAGUES, OUTER_NATIONALITIES } from './outerLeagues';
+import { OUTER_POOLS } from './outerPools';
 import { packKeys, packRules, packSquadTeams, validatePack, withRules } from './schema';
 
 const plain = (name: string) => name.normalize('NFD').replace(/[^\p{L}\p{N}]/gu, '').toLocaleLowerCase('en');
@@ -76,5 +78,54 @@ describe('Avrupa dışı ligler: veri', () => {
     }
     const all = new Set(full.nations.map((n) => n.code));
     for (const league of OUTER_LEAGUES) for (const team of league.leagues![0]!.teams!) for (const p of team.players!) if (p.nat !== undefined) expect(all.has(p.nat), p.nat).toBe(true);
+  });
+});
+
+describe('Kıta kupalarının havuz ülkeleri: veri (şema v27)', () => {
+  const leagues = withOuter(OUTER_NATIONS);
+  const full = withOuter(OUTER_ALL);
+  const pools = poolNations(OUTER_NATIONS);
+  const teams = pools.flatMap((n) => full.nations[n]!.light!.teams);
+
+  it('paket doğrulamasından geçer; her kupanın yeri kadar kulüp vardır ve her kadro oynanabilir', () => {
+    expect(() => validatePack(JSON.parse(JSON.stringify(full)))).not.toThrow();
+    expect(pools).toHaveLength(OUTER_POOLS.length);
+    for (const region of REGION_CUPS) {
+      const host = full.nations.findIndex((n) => n.code === region.host);
+      expect(region.slots.reduce((sum, [, count]) => sum + count, 0), region.host).toBe(16);
+      expect(poolNations([host]).map((n) => full.nations[n]!.code).sort()).toEqual(region.slots.slice(1).map(([code]) => code).sort());
+      for (const [code, count] of region.slots.slice(1)) expect(full.nations.find((n) => n.code === code)!.light!.teams.length, code).toBeGreaterThanOrEqual(count);
+    }
+    expect(teams).toHaveLength(32);
+    for (const team of teams) {
+      expect(team.players!.length, team.name).toBeGreaterThanOrEqual(18);
+      expect(team.players!.length, team.name).toBeLessThanOrEqual(32);
+      // Bir kulübün ikinci kalecisinin doğum tarihi hiçbir kaynakta yok, kaydı yazılmadı: oyundaki yedeği üretilir (`sim/outer.test.ts`).
+      expect(team.players!.filter((p) => p.pos === 'G').length, team.name).toBeGreaterThanOrEqual(team.name === 'Tractar' ? 1 : 2);
+      for (const p of team.players!) expect(full.nations.some((n) => n.code === p.nat), `${team.name} ${p.nat}`).toBe(true);
+    }
+  });
+
+  it('yalnız ligi açılan ülkenin rakipleri gelir; liglerin paketi ve oyuncu kimlikleri aynı kalır', () => {
+    expect(poolNations([])).toEqual([]);
+    expect(poolNations([0, 1])).toEqual([]);
+    // v26'da başlayan kariyerin listesinde yalnız lig vardır: havuz ülkesinin hafif kaydı gelmez.
+    for (const n of pools) expect(leagues.nations[n]!.light).toBeUndefined();
+    const before = packKeys(leagues);
+    const after = packKeys(full);
+    for (const [player, key] of before) expect(after.get(player)).toBe(key);
+    expect(after.size - before.size).toBe(teams.reduce((sum, t) => sum + t.players!.length, 0));
+    expect(new Set(after.values()).size).toBe(after.size);
+    expect([...after].filter(([p, key]) => !before.has(p) && key.includes('~'))).toEqual([]);
+  });
+
+  it('geçen sezonun sırası paketteki kulüplerin adıyla yazılır', () => {
+    for (const n of OUTER_NATIONS) {
+      const nation = full.nations[n]!;
+      const names = nation.leagues[0]!.teams!.map((t) => t.name);
+      expect(nation.prev!.order.length, nation.code).toBeGreaterThanOrEqual(5);
+      for (const name of nation.prev!.order) expect(names, nation.code).toContain(name);
+      expect(full.sources!.some((s) => s.id === nation.prev!.src)).toBe(true);
+    }
   });
 });

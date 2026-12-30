@@ -78,6 +78,8 @@ export interface MatchView {
   reg: number[];
   /** Turu belirleyen eleme maçı mı (toplam skor eşit biterse uzatma ve penaltılara gidilir). İlk maçın skoru `cup.first`. */
   decider: boolean;
+  /** Bu turda uzatma yok: toplam skor eşit biterse doğrudan penaltılar atılır. */
+  noExtra: boolean;
   /**
    * Rövanşta canlı toplam skor [ev, deplasman] (ilk maç + bu maçın o anki skoru); rövanş değilse boş. Maçın kendi
    * skoru `score` içinde ayrı durur: ikisi karıştırılmaz.
@@ -229,6 +231,7 @@ export function matchView(state: GameState, from = 0): MatchView | null {
     score: [ms.score[0], ms.score[1]],
     reg: [...ms.reg],
     decider: ms.tieAgg.length === 2,
+    noExtra: ms.noExtra === true,
     agg: firstLeg ? agg : [],
     through: firstLeg ? (level ? -1 : agg[0] > agg[1] ? 0 : 1) : -2,
     lead: agg[userSide]! - agg[1 - userSide]!,

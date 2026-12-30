@@ -1,7 +1,7 @@
 /** Taktik ekranının görünümü ve arayüzün ihtiyaç duyduğu sabit kataloglar (diziliş, rol, mevki adları). */
 
-import { BALANCE } from '../balance';
 import { continentalCupOf, euroListOpen } from '../comp/cup';
+import { contListRule } from '../comp/ruleBook';
 import { isIncome, LEDGER_KEYS } from '../finance/ledger';
 import { COACH, ENTRY, EV, OUTCOME, SHOT } from '../match/types';
 import { VAR } from '../match/var';
@@ -418,7 +418,7 @@ export function tacticView(state: GameState): TacticView {
     plan: planPanel(tactic, team.undo.length > 0, job ? null : state.user.oneOff, (id) => findPlayer(state, id)),
     scope: disc,
     euro: euroCup && club.euro.length > 0 && disc === 2
-      ? { count: club.euro.filter((id) => club.squad.includes(id)).length, max: BALANCE.cup.listSize, open: euroListOpen(state, club), cup: euroCup.id }
+      ? { count: club.euro.filter((id) => club.squad.includes(id)).length, max: contListRule(euroCup).max, open: euroListOpen(state, club), cup: euroCup.id }
       : null,
     swaps: state.pending?.kind === 'match' && state.live === null ? swapViews(state, disc) : [],
     national: job ? nationRef(state, job.nation) : null,

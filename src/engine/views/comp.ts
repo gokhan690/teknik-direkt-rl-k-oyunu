@@ -5,6 +5,7 @@ import { identOf } from '../transfer/identity';
 import { arrivalOf } from '../transfer/economy';
 import { championOf, CUP, hasRelPlayoff } from '../comp/cup';
 import { matchesInHand } from '../comp/postpone';
+import { regionOf } from '../comp/regions';
 import { leagueListRule } from '../comp/ruleBook';
 import { leagueRegView, type RegListView } from './regList';
 import { packNation, packOf, packTeam } from '../world/pack';
@@ -120,7 +121,8 @@ function compRules(state: GameState, comp: GameState['comps'][number]): CompRule
     status: PACK_RULE_KEYS.map((key) => official?.status[key] ?? RULE_GUESS),
     realClubs: record?.clubs ?? 0,
     // Yetişmiş oyuncu kotası artık uygulanıyor: "uygulanmaz" notu yerine uygulandığını söyleyen not.
-    notes: (record?.notes ?? []).map((n) => (n === 'homegrown' && reg ? 'homegrownApplied' : n)),
+    // Kendi kıtasının kupası bu kariyerde oynanıyorsa "o kupalar yok" notu yazılmaz (v26'da başlayan kariyerde oynanmaz).
+    notes: (record?.notes ?? []).filter((n) => n !== 'noCont' || !state.cups.some((c) => regionOf(c)?.host === code)).map((n) => (n === 'homegrown' && reg ? 'homegrownApplied' : n)),
     source: official ? (pack.sources?.find((x) => x.id === official.src)?.name ?? official.src) : '',
     date: official?.date ?? '',
     regList: reg ? { max: reg.max, local: reg.local, club: reg.club, status: reg.status } : null,

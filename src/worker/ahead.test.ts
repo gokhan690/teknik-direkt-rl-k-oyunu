@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  createGame, deserializeGame, digestChunk, envelopeTexts, fakeNamePack, OUTER_NATIONS, parseChunk, SAVE_FORMAT, withOuter, type DebugView, type InboxItemView, type SearchView, type ShellView, type SquadView, type TacticView,
+  createGame, deserializeGame, digestChunk, envelopeTexts, fakeNamePack, OUTER_ALL, parseChunk, SAVE_FORMAT, withOuter, type DebugView, type InboxItemView, type SearchView, type ShellView, type SquadView, type TacticView,
 } from '../engine';
 import { Ahead } from './ahead';
 import { AUTOSAVE_SLOT_ID, EngineHost } from './host';
@@ -322,7 +322,7 @@ describe('önden hazırlama', () => {
   });
 
   it('gerçek ad kipinde açık kalan gösterim oyuna, hazırlığa ve kayda sızmaz', async () => {
-    const pack = fakeNamePack(withOuter(OUTER_NATIONS));
+    const pack = fakeNamePack(withOuter(OUTER_ALL));
     const [plain, ahead] = [open(false), open(true, { names: new MemoryNameStore(), embeddedNames: async () => pack })];
     for (const s of [plain, ahead]) await s.cmd('newGame', { seed: 'gosterim', managerName: 'x', clubId: 0, ...small });
     for (let i = 0; i < 12; i++) {

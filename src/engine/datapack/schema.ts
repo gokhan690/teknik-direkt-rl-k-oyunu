@@ -718,11 +718,11 @@ export interface PackNation {
   /** Başlangıçtaki kıta sıralaması (1 en iyi; hedef sezonun erişim listesindeki ülke sırası). Verilmezse lig itibarından. */
   coefRank?: number;
   prev?: PackPrev;
-  /** Avrupa dışı ülke: ligi vardır ama kıta kupalarına ve milli eleme grubuna girmez (`datapack/outer.ts`). */
+  /** Avrupa dışı ülke: ligi ya da hafif kaydı vardır ama Avrupa kupalarına ve milli eleme grubuna girmez (`datapack/outer.ts`). */
   outside?: boolean;
   /** Lig şampiyonu ile kupa şampiyonunun oynadığı süper kupa yok. */
   noSuper?: boolean;
-  /** Hafif kıta ülkesi kaydı (yalnızca ligi olmayan ülkede; `coefRank` ile birlikte verilir). */
+  /** Hafif kıta ülkesi kaydı (yalnızca ligi olmayan ülkede; `coefRank` ya da `outside` ile birlikte verilir). */
   light?: PackLight;
 }
 
@@ -1392,7 +1392,7 @@ function validateNation(raw: unknown, path: string): PackNation {
   if (raw.coefRank !== undefined) nation.coefRank = int(raw.coefRank, `${path}.coefRank`, 1, 99);
   if (raw.prev !== undefined) nation.prev = validatePrev(raw.prev, `${path}.prev`);
   if (raw.outside !== undefined) {
-    if (raw.outside !== true || leagues.length === 0 || nation.coefRank !== undefined) fail(`${path}.outside`);
+    if (raw.outside !== true || (leagues.length === 0 && raw.light === undefined) || nation.coefRank !== undefined) fail(`${path}.outside`);
     nation.outside = true;
   }
   if (raw.noSuper !== undefined) {
@@ -1402,8 +1402,8 @@ function validateNation(raw: unknown, path: string): PackNation {
   // --- ligler başlangıç ---
   if (raw.light !== undefined) {
     const v = raw.light;
-    // Hafif kayıt yalnızca ligi olmayan, kıta sırası verilmiş ülkede anlamlıdır.
-    if (!isRecord(v) || leagues.length > 0 || nation.coefRank === undefined) fail(`${path}.light`);
+    // Hafif kayıt yalnızca ligi olmayan ülkede anlamlıdır: Avrupa'da kıta sırası verilmiş, dışında `outside` işaretli.
+    if (!isRecord(v) || leagues.length > 0 || (nation.coefRank === undefined && !nation.outside)) fail(`${path}.light`);
     const light: PackLight = {
       name: str(v.name, `${path}.light.name`),
       short: str(v.short, `${path}.light.short`, 8),

@@ -97,9 +97,9 @@ export function syncRegistrations(state: GameState): void {
     euro ??= euroContext(state);
     const open = euroListOpenIn(state, club, euro);
     if (club.id === user) {
-      club.euro = userList(state, club, club.euro, open, contListRule());
+      club.euro = userList(state, club, club.euro, open, contListRule(euro.cupOf.get(club.id)));
     } else if (open) {
-      club.euro = buildList(state, club.id, squadOf(state, club), contListRule(), []);
+      club.euro = buildList(state, club.id, squadOf(state, club), contListRule(euro.cupOf.get(club.id)), []);
     } else {
       club.euro = stillIn(club.squad, club.euro);
     }

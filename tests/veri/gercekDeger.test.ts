@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { createGame, OUTER_NATIONS, parseLocalLayer, previewClubs, START_YEAR, validateNamePack, withOuter, type GameState } from '../../src/engine';
+import { createGame, OUTER_ALL, OUTER_NATIONS, parseLocalLayer, previewClubs, START_YEAR, validateNamePack, withOuter, type GameState } from '../../src/engine';
 import { BALANCE } from '../../src/engine/balance';
 import { ageOn, fromYmd } from '../../src/engine/core/gameDate';
 import { DEFAULT_PACK } from '../../src/engine/datapack/defaultPack';
@@ -35,11 +35,12 @@ const seed = 'gercek-deger';
 const nations = [...new Set(previewClubs(seed).filter((c) => !c.outside).map((c) => c.nation))].sort((a, b) => a - b);
 const kur = (calibration: unknown): GameState => createGame({ seed, managerName: 'Denetim', clubId: 1, nations, active: [0], light: true, calibration });
 const game = kur(katman);
-/** Avrupa dışı liglerin oyuncuları: ligi açılmayan dünyada yokturlar; açık dünyada ayrıca denetlenir (dosyanın sonu). */
-const DIS_PAKET = withOuter(OUTER_NATIONS);
+/** Avrupa dışı liglerin ve onların kıta kupasına gelen havuz kulüplerinin oyuncuları: ligi açılmayan dünyada yokturlar; açık dünyada ayrıca denetlenir (dosyanın sonu). */
+const DIS_PAKET = withOuter(OUTER_ALL);
+const disTakimlar = (n: number) => DIS_PAKET.nations[n]!.leagues[0]?.teams ?? DIS_PAKET.nations[n]!.light!.teams;
 const anaAnahtar = new Set([...packKeys(DEFAULT_PACK).values()].map(playerKey));
 const disAnahtar = new Set([...packKeys(DIS_PAKET).values()].map(playerKey).filter((key) => !anaAnahtar.has(key)));
-const disKulup = new Set(OUTER_NATIONS.flatMap((n) => DIS_PAKET.nations[n]!.leagues[0]!.teams!.map((t) => clubKey(DIS_PAKET.nations[n]!.code, t.name))));
+const disKulup = new Set(OUTER_ALL.flatMap((n) => disTakimlar(n).map((t) => clubKey(DIS_PAKET.nations[n]!.code, t.name))));
 /** Aynı dünya, düzey adımı (`guc`) ve kulüp güç ayarı olmadan: yalnız değer kuralı işler. */
 const orta = kur({ ...katman, guc: undefined, kulupAyari: undefined });
 /** Aynı dünya, piyasa değerleri, düzey adımı ve kulüp güç ayarı olmadan. */
@@ -277,8 +278,8 @@ describe('güncel piyasa değerleri (yeni kariyer)', () => {
     const hocalar = game.clubs.map((c) => ({ m: game.managers.find((m) => m.clubId === c.id && m.id === c.manager), anahtar: clubKey(DEFAULT_PACK.nations[c.nation]!.code, c.name), user: c.id === game.user.clubId }));
     const kurgusal = hocalar.map((x) => (x.m ? `${x.m.first} ${x.m.last}` : ''));
     expect(hocalar.length).toBe(312);
-    // 312 kulüp + Avrupa dışı liglerin 68 kulübü; birinin koltuğu kaynağa göre boştur (adı yazılmaz).
-    expect(Object.keys(paket.hocalar).length).toBe(379);
+    // 312 kulüp + Avrupa dışı liglerin 68 ve kupa havuzunun 32 kulübü; ikisinin hocası kaynakta yoktur (adı yazılmaz).
+    expect(Object.keys(paket.hocalar).length).toBe(410);
     const yanlis: string[] = [];
     defter.withDisplay(game, () => {
       for (const x of hocalar) {
@@ -419,7 +420,7 @@ describe('Avrupa dışı ligler açık dünya', () => {
   const herkes = adli(dunya);
 
   it('bu liglerin her oyuncusu oyundadır; bilinen değeri, sözleşme bitişi, ayağı ve kiralığı katmandaki gibidir', () => {
-    expect(disAnahtar.size).toBe(1935);
+    expect(disAnahtar.size).toBe(1935 + 839);
     const say = { deger: 0, bitis: 0, ayak: 0, kira: 0 };
     const sapan: string[] = [];
     for (const key of disAnahtar) {
@@ -449,9 +450,9 @@ describe('Avrupa dışı ligler açık dünya', () => {
       }
     }
     expect(sapan).toEqual([]);
-    expect(say.deger).toBe(1739);
+    expect(say.deger).toBe(1739 + 771);
     expect(say.bitis).toBeGreaterThan(1300);
-    expect(say.kira).toBe(151);
+    expect(say.kira).toBe(151 + 58);
     expect(stateProblems(dunya)).toEqual([]);
   });
 
@@ -470,7 +471,7 @@ describe('Avrupa dışı ligler açık dünya', () => {
       if (!o) continue;
       const kulup = (g: GameState, x: Player) => (x.clubId === null ? '' : g.clubs[x.clubId]!.name);
       // Kiralığın değeri sahibinin ligine göredir: sahibi yeni liglerde olan 11 oyuncunun değeri, ligi açılınca o lige göre hesaplanır.
-      const sahibiDista = p.loan !== null && p.loan.from >= 0 && OUTER_NATIONS.includes(dunya.clubs[p.loan.from]!.nation);
+      const sahibiDista = p.loan !== null && p.loan.from >= 0 && OUTER_ALL.includes(dunya.clubs[p.loan.from]!.nation);
       if (kulup(game, o) !== kulup(dunya, p) || (o.value !== p.value && !sahibiDista)) farkli++;
       if (sahibiDista) disSahipli++;
     }
@@ -485,7 +486,7 @@ describe('Avrupa dışı ligler açık dünya', () => {
     const temmuz = adli(createGame({ seed, managerName: 'Denetim', clubId: 1, nations: [...nations, ...OUTER_NATIONS], active: [0], light: true }));
     const ikizler = [...packKeys(DIS_PAKET).keys()].filter((e) => e.twin !== undefined);
     const paketAnahtari = packKeys(DIS_PAKET);
-    expect(ikizler.length).toBe(54);
+    expect(ikizler.length).toBe(54 + 10);
     for (const e of ikizler) {
       const dis = playerKey(paketAnahtari.get(e)!);
       const ana = playerKey(e.twin!);
@@ -517,15 +518,16 @@ describe('Avrupa dışı ligler açık dünya', () => {
       const g = isim.oyuncular[key]!;
       if (duz(`${e.first} ${e.last}`) === duz(`${g.ad ?? ''} ${g.soyad}`)) ayni.push(id);
     }
-    for (const n of OUTER_NATIONS) {
+    for (const n of OUTER_ALL) {
       const nation = DIS_PAKET.nations[n]!;
-      expect(duz(nation.leagues[0]!.name)).not.toBe(duz(isim.ligler[`${nation.code}|1`]!.ad!));
-      for (const team of nation.leagues[0]!.teams!) {
+      const lig = nation.leagues[0]?.name ?? nation.light!.name;
+      expect(duz(lig)).not.toBe(duz(isim.ligler[`${nation.code}|${nation.leagues.length > 0 ? 1 : 0}`]!.ad!));
+      for (const team of disTakimlar(n)) {
         kulup++;
         if (duz(team.name) === duz(isim.kulupler[clubKey(nation.code, team.name)]!.ad!)) ayni.push(team.name);
       }
     }
-    expect([oyuncu, kulup]).toEqual([1935, 68]);
+    expect([oyuncu, kulup]).toEqual([1935 + 839, 68 + 32]);
     expect(ayni).toEqual([]);
   });
 
@@ -556,8 +558,9 @@ describe('Avrupa dışı ligler açık dünya', () => {
       if (dista && !disKulup.has(l.owner)) say.distanDonen++;
       if (ikiz.has(key)) say.ikizDonen++;
     }
-    // Avrupa'daki kiralığı biten 11 oyuncu yeni liglerdeki kulübüne, yeni liglerdeki 29 oyuncu Avrupa'daki kulübüne döner.
-    expect(say).toEqual({ disaDonen: 11, distanDonen: 29, ikizDonen: 18, ayrilan: 45 });
+    // Avrupa'daki kiralığı biten 11 oyuncu yeni liglerdeki kulübüne, yeni liglerdeki 29 ve kupa havuzundaki 6 oyuncu Avrupa'daki kulübüne
+    // döner; sahibi oyunda olmayan 45 ve 36 oyuncu ayrılır.
+    expect(say).toEqual({ disaDonen: 11, distanDonen: 29 + 6, ikizDonen: 18 + 4, ayrilan: 45 + 36 });
   });
 
   it('Avrupa liglerinden yeni liglere giden oyuncunun ölçülmüş özellikleri yeni kulübünde de aynıdır', () => {
@@ -568,10 +571,10 @@ describe('Avrupa dışı ligler açık dünya', () => {
       expect(cal.players.get(playerKey(id)), id).toEqual(eski);
       say++;
     }
-    expect(say).toBe(41);
+    expect(say).toBe(41 + 9);
   });
 
-  it('teknik direktörler gerçek adıyla görünür; koltuğu kaynağa göre boş olan tek kulübünki üretilmiş kalır', () => {
+  it('teknik direktörler gerçek adıyla görünür; hocası kaynakta olmayan iki kulübünki üretilmiş kalır', () => {
     const paket = validateNamePack(JSON.parse(readFileSync(join(__dirname, '../../src/worker/veri/isimler.json'), 'utf8'))).pack;
     const defter = new NameBook(paket, DIS_PAKET);
     const hocalar = dunya.clubs.filter((c) => DIS_PAKET.nations[c.nation]!.outside).map((c) => ({ m: dunya.managers.find((m) => m.id === c.manager), ad: paket.hocalar[clubKey(DIS_PAKET.nations[c.nation]!.code, c.name)], kulup: c.name }));
@@ -579,8 +582,8 @@ describe('Avrupa dışı ligler açık dünya', () => {
     defter.withDisplay(dunya, () => {
       for (const x of hocalar) if (x.ad && (!x.m || x.m.last !== x.ad.soyad || x.m.first !== (x.ad.ad ?? ''))) yanlis.push(x.kulup);
     });
-    expect(hocalar.length).toBe(68);
-    expect(hocalar.filter((x) => !x.ad).length).toBe(1);
+    expect(hocalar.length).toBe(68 + 32);
+    expect(hocalar.filter((x) => !x.ad).length).toBe(2);
     expect(yanlis).toEqual([]);
   });
 });

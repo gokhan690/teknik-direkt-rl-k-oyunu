@@ -13,7 +13,9 @@
  * `league:<ülke>:<kademe>` lig. Ülke kodları paketteki kodlardır.
  */
 
+import { BALANCE } from '../balance';
 import type { PackSourceKind } from '../datapack/schema';
+import { regionOf } from './regions';
 
 /**
  * Doğrulama durumu kodları, veri paketindekilerle aynı (`datapack/schema` `RULE_SOURCED`, `RULE_GUESS`; eşitliği test
@@ -174,8 +176,9 @@ export interface ListRule {
   status: number;
 }
 
-/** Kıta kupası listesinin kuralı (üç kupada aynı). */
-export function contListRule(): ListRule {
+/** Kıta kupası listesinin kuralı: üç Avrupa kupasında aynı; Avrupa dışı kupalarda yetişmiş oyuncu şartı yoktur (`cup` verilmezse Avrupa). */
+export function contListRule(cup?: { kind: number; nation: number }): ListRule {
+  if (cup && regionOf(cup)) return REGION_LIST;
   // Kural nesnesi okunur (çağıranlar değiştirmez): her çağrıda yeniden kurulmaz.
   if (contRule === null) {
     const f = ruleFact('contA', 'list')!;
@@ -185,6 +188,7 @@ export function contListRule(): ListRule {
 }
 
 let contRule: ListRule | null = null;
+const REGION_LIST: ListRule = { max: BALANCE.cup.listSizeRegion, local: 0, club: 0, status: RULE_GUESS };
 const leagueRules = new Map<string, Map<number, ListRule | null>>();
 
 /** Ligin kayıt listesi kuralı; ligde liste modellenmiyorsa (kaynağı olan kural yoksa) null. */

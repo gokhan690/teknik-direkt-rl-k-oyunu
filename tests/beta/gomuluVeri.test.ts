@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { OUTER_NATIONS, parseLocalLayer, START_YEAR, validateNamePack, withOuter } from '../../src/engine';
+import { OUTER_ALL, parseLocalLayer, START_YEAR, validateNamePack, withOuter } from '../../src/engine';
 import { clubKey, playerKey } from '../../src/engine/datapack/localCalibration';
 import { packKeys, packSquadTeams } from '../../src/engine/datapack/schema';
 
@@ -20,7 +20,7 @@ interface Uretici {
 const uretici = (await import(/* @vite-ignore */ new URL('../../scripts/beta/gomulu-veri.mjs', import.meta.url).href)) as Uretici;
 const oku = (ad: string): Nesne => JSON.parse(readFileSync(join(__dirname, '../../src/worker/veri', ad), 'utf8')) as Nesne;
 /** Ana paket ve Avrupa dışı ligler: gömülü dosyalar ikisinin oyuncularını da taşır. */
-const PAKET = withOuter(OUTER_NATIONS);
+const PAKET = withOuter(OUTER_ALL);
 const isimler = oku('isimler.json');
 const katman = oku('guncel-kadro.json');
 
@@ -151,7 +151,7 @@ describe('depodaki gömülü veri', () => {
     expect(yabanci(Object.keys(isimler.kulupler as Nesne), kulup)).toBe(0);
     expect(kat.adjust?.size ?? 0).toBe(8); // Fenerbahça ilk 11'inin güç ayarı
     // Güncel piyasa değerleri: her kayıt pakette olan bir oyuncunundur; bozuk kayıt yoktur (`skipped` 0).
-    expect(kat.counts.worth).toBe(9908); // ana paket 8.169, Avrupa dışı ligler 1.739
+    expect(kat.counts.worth).toBe(10_679); // ana paket 8.169, Avrupa dışı ligler 1.739, kıta kupalarının havuzu 771
     expect(yabanci(kat.worth!.keys(), oyuncu)).toBe(0);
     // Güncel değeri bulunamayanın eski gerçek rakamı ayrı bölümdedir: güncelmiş gibi sayılmaz, ikisi birden olmaz.
     expect(kat.past!.size).toBe(93);
@@ -175,7 +175,7 @@ describe('depodaki gömülü veri', () => {
     // Kadro günü, sözleşme bitişleri, kiralıklar, ayak/boy ve tek tek güç hedefleri: oyuncusu da kiralığın sahibi de pakettedir.
     expect(kat.asOf).toBe('2026-12-25');
     for (const bolum of [kat.ends!, kat.loans!, kat.body!, kat.level!]) expect(yabanci(bolum.keys(), oyuncu)).toBe(0);
-    expect([kat.ends!.size, kat.loans!.size, kat.body!.size, kat.level!.size]).toEqual([8542, 808, 4097, 386]);
+    expect([kat.ends!.size, kat.loans!.size, kat.body!.size, kat.level!.size]).toEqual([8542 + 493, 808 + 58, 4097, 386]);
     expect(yabanci([...kat.loans!.values()].map((l) => l.owner).filter((c): c is string => c !== null), kulup)).toBe(0);
     expect(Math.min(...kat.ends!.values(), ...[...kat.loans!.values()].map((l) => l.until))).toBeGreaterThan(START_YEAR);
     // Kiralık oyuncu sahibinde değil, kiralandığı kulüptedir.

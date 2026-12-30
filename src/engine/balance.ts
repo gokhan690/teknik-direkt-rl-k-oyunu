@@ -1786,8 +1786,11 @@ export const BALANCE = {
    * taban değerlerden saptıkça olasılık oynar.
    */
   cup: {
-    /** Kupa türüne göre kaç sarı kartın bir maç ceza getirdiği (ulusal kupa, süper kupa, üç kıta kupası). */
-    yellowLimit: [2, 2, 3, 3, 3],
+    /**
+     * Kupa türüne göre kaç sarı kartın bir maç ceza getirdiği (ulusal kupa, süper kupa, üç Avrupa kupası; 5 ve 6 play-off'tur, ligin
+     * kuralını kullanır; Asya, Güney Amerika, Kuzey Amerika).
+     */
+    yellowLimit: [2, 2, 3, 3, 3, 0, 0, 2, 3, 2],
     /**
      * Kıta kupalarına katılım, ülke sırasına göre (sıradan sonraki ülkeler son satırı kullanır). Harf kupadır
      * (A üst, B orta, C alt); büyük harf doğrudan lig aşaması, küçük harf ön eleme. K / k orta kupadaki ulusal
@@ -1853,34 +1856,48 @@ export const BALANCE = {
     /** Kıta kupası maç kuralları: değişiklik hakkı ve yedek kulübesi. */
     contSubs: 5,
     contBench: 12,
-    /** Kıta kupası listesi: en çok oyuncu; bu yaşa kadar olanlar listeye girmeden oynar. */
+    /** Avrupa kupası listesi: en çok oyuncu; bu yaşa kadar olanlar listeye girmeden oynar. */
     listSize: 25,
+    /** Avrupa dışı kıta kupasının listesi: yetişmiş oyuncu şartı yoktur, sınırı geniştir (tahmin: kupadan kupaya 35–50). */
+    listSizeRegion: 35,
     listYouthAge: 21,
     /**
      * Kıta kupası gelirleri (€), kupaya göre [üst, orta, alt]: ön eleme katılımı, lig aşaması katılımı, lig
      * aşamasında galibiyet ve beraberlik, geçilen eleme turu başına (tur sırasıyla çarpılır), şampiyonluk.
      */
-    moneyQual: [400_000, 250_000, 150_000],
+    moneyQual: [400_000, 250_000, 150_000, 0, 0, 0],
     // --- b9 başlangıç ---
     // Üst kupanın lig aşaması 16 kulüp × 6 maçtan 22 kulüp × 8 maça çıktı (2026/27 düzeni). Toplam ödül havuzu
     // aynı kalsın diye üst kupanın katılım payı 14 → 9,5 milyon; maç başı ödül, gerçekte 6 maçtan 8 maça
     // geçişteki oranla (×0,75) 1,8 → 1,35 milyon ve 0,6 → 0,45 milyon oldu. Orta ve alt kupa değişmedi.
-    moneyEntry: [9_500_000, 4_000_000, 2_800_000],
-    moneyWin: [1_350_000, 450_000, 350_000],
-    moneyDraw: [450_000, 150_000, 120_000],
+    // Avrupa dışı üç kupa (Asya, Güney Amerika, Kuzey Amerika) aynı dizilerin 3–5. sırasındadır: dolar tutarları 0,87 ile avroya çevrilip
+    // yuvarlandı. Asya: katılım 0,8 M$, galibiyet 0,1 M$. Güney Amerika: grupta iç saha maçı başına 1 M$ (üç maç), galibiyet 0,34 M$.
+    // Kuzey Amerika'nın tur tablosu bulunamadı: yalnız şampiyonun toplamı (5 M$'ın üstü) kaynaklı, turlara dağılımı tahmindir.
+    moneyEntry: [9_500_000, 4_000_000, 2_800_000, 700_000, 2_600_000, 90_000],
+    moneyWin: [1_350_000, 450_000, 350_000, 90_000, 300_000, 0],
+    moneyDraw: [450_000, 150_000, 120_000, 0, 0, 0],
     // --- b9 son ---
     moneyRound: [5_000_000, 1_200_000, 700_000],
-    moneyWinner: [6_000_000, 2_500_000, 1_500_000],
+    /** Şampiyonluk primi; Avrupa dışı kupalarda finalist priminin üstüne eklenen pay (Asya 10 − 4, Güney Amerika 25 − 7 M$). */
+    moneyWinner: [6_000_000, 2_500_000, 1_500_000, 5_200_000, 15_700_000, 2_900_000],
+    /**
+     * Avrupa dışı kupalarda (Asya, Güney Amerika, Kuzey Amerika) eleme turuna çıkmanın primi, tur sırasıyla; son sayı finalisttir. Asya ve
+     * Güney Amerika'da gruptan çeyrek finale çıkılır: ilk sayı gerçekteki son 16 ve çeyrek final primlerinin toplamıdır.
+     */
+    moneyReach: [[520_000, 520_000, 3_500_000], [2_550_000, 2_000_000, 6_100_000], [0, 180_000, 350_000, 870_000]],
+    /** Dörderli grup kurasında aynı ülkeyi ayırmak için en çok deneme. */
+    groupTries: 60,
     /** Sezon sonu itibar: kıta puanı (galibiyet 2, beraberlik 1, eleme maçı +1) başına itibar, kupaya göre. */
     // b9: üst ve orta kupada lig aşaması 6 maçtan 8 maça çıktı; sezonluk itibar kazancı aynı kalsın diye ×6/8.
-    repPerPoint: [7, 4, 3],
+    // Avrupa dışı kupalar: Güney Amerika'nınki orta kupa, öbür ikisi alt kupa düzeyindedir (tahmin).
+    repPerPoint: [7, 4, 3, 3, 4, 3],
     /**
      * V4.1 / P1c: kıta kazancı ülkenin en üst lig basamağının (`repTop`) bu kadar üstünde doyar (`cup.ts
      * applyEuropeReputation`); daha yukarısı yalnız lig sırasından gelir.
      */
     repHead: 150,
     /** Transfer çekiciliği: o sezon kıta kupasında oynayan kulübün itibarına eklenen pay, kupaya göre. */
-    appeal: [450, 250, 150],
+    appeal: [450, 250, 150, 150, 250, 150],
     penBase: 0.76,
     penAttr: 120,
     penPerAttr: 0.002,
@@ -1896,7 +1913,7 @@ export const BALANCE = {
     /**
      * Uzatma: turu belirleyen maçta (tek maç ya da rövanş) toplam skor eşitse iki 15 dakikalık devre oynanır,
      * eşitlik sürerse penaltılara gidilir. Kupa türüne göre (ulusal kupa, süper kupa, üç kıta kupası, yükselme
-     * play-off'u): süper kupada uzatma yoktur, doğrudan penaltılar atılır. extraSubs: uzatmada tanınan ek
+     * play-off'u; Avrupa dışı kupalar `comp/regions.ts`): süper kupada uzatma yoktur, doğrudan penaltılar atılır. extraSubs: uzatmada tanınan ek
      * değişiklik hakkı.
      */
     extraTime: [true, false, true, true, true, true],
@@ -3328,6 +3345,8 @@ export const BALANCE = {
         SCO: [0.24], SWE: [0.24], AZE: [0.24], ISR: [0.24], HUN: [0.24], POL: [0.22], SVN: [0.2],
         // Avrupa dışı ligler: lig değiştiren oyuncuların gerçek değerindeki değişimden (26 Aralık 2026).
         KSA: [0.55], BRA: [0.65], USA: [0.7],
+        // Kıta kupalarının havuz ülkeleri (tahmin: benzer düzeydeki ölçülmüş ligler arasından; güçleri bu payla kuruldu).
+        UAE: [0.5], QAT: [0.5], IRN: [0.4], UZB: [0.4], ARG: [0.6], URU: [0.45], COL: [0.48], CHI: [0.44], MEX: [0.65], CRC: [0.36],
       },
       light: 0.25,
       settle: 0.6,
@@ -3340,6 +3359,7 @@ export const BALANCE = {
           CYP: [0.48], SRB: [0.47], CRO: [0.46], BUL: [0.44], ROU: [0.43], AZE: [0.42], LVA: [0.41], ISR: [0.4], SCO: [0.4], SVK: [0.39], POL: [0.37],
           ARM: [0.36], BIH: [0.36], HUN: [0.36], SVN: [0.35], FIN: [0.24],
           KSA: [0.55], BRA: [0.65], USA: [0.7],
+          UAE: [0.5], QAT: [0.5], IRN: [0.4], UZB: [0.4], ARG: [0.6], URU: [0.45], COL: [0.48], CHI: [0.44], MEX: [0.65], CRC: [0.36],
         },
         light: 0.44,
       },
@@ -3466,6 +3486,10 @@ export const BALANCE = {
       'TUR',
       'KSA QAT UAE IRQ IRN JOR MTN NIG CHA MLI',
       'BRA COL ECU VEN PER PAN CRC HON NCA CUB DOM HAI JAM TRI MTQ GLP CUW SUR GUF SEN CIV NGA GHA CMR COD CGO GAM GUI GNB ANG GAB BFA CPV BEN TOG ZAM EQG CAF TAN MAD ZIM COM SLE MOZ BAN KEN BDI LBR MWI UGA RWA PHI THA IDN',
+      // Güney yarımkürenin ılıman ülkeleri: mevsimleri terstir (aralık–şubat yazdır).
+      'ARG URU CHI',
+      // Yüksek yayla: kışı kuru, yazı yağışlıdır.
+      'MEX',
     ],
     odds: [
       [[20, 22, 0, 8], [26, 2, 0, 8], [20, 0, 18, 4], [28, 2, 0, 8]],
@@ -3474,6 +3498,8 @@ export const BALANCE = {
       [[28, 10, 0, 8], [24, 1, 2, 8], [6, 0, 42, 5], [20, 1, 8, 6]],
       [[6, 0, 5, 8], [5, 0, 45, 10], [0, 0, 80, 5], [3, 0, 45, 6]],
       [[34, 0, 28, 3], [34, 0, 24, 3], [34, 0, 24, 3], [34, 0, 26, 3]],
+      [[24, 0, 26, 6], [26, 0, 6, 6], [28, 0, 0, 8], [26, 0, 4, 8]],
+      [[5, 0, 4, 6], [16, 0, 24, 6], [44, 0, 12, 3], [24, 0, 6, 4]],
     ],
   },
   rivalAnalysis: {
@@ -3569,7 +3595,7 @@ export const BALANCE = {
       AUTh: -4.3, AZEh: -1.9, BELh: -3.4, CROh: -2.7, CYPh: -0.9, CZEh: -3.9, DENh: -2.4, FINh: -0.1, GREh: -1.9, HUNh: -2.2, NEDh: -2.7,
       NORh: -3.3, POLh: -2.2, PORh: -3, ROUh: -2.3, SCOh: -2.3, SUIh: -3.1, SWEh: -3.1, UKRh: -3.9,
       // Avrupa dışı liglerin güçleri pakete doğrudan bu ölçekte yazılmıştır.
-      KSA1: 0, BRA1: 0, USA1: 0,
+      KSA1: 0, BRA1: 0, USA1: 0, UAEh: 0, QATh: 0, IRNh: 0, UZBh: 0, ARGh: 0, URUh: 0, COLh: 0, CHIh: 0, MEXh: 0, CRCh: 0,
     },
     other: -3.3,
     base: 63.4,
@@ -3579,7 +3605,7 @@ export const BALANCE = {
       TUR2: 0.4, ENG2: 1.8, ESP2: 3, ITA2: 2.5, GER2: 2, FRA2: 2,
       AUTh: -1.7, AZEh: -0.1, BELh: -1, CROh: -0.8, CYPh: 0.1, CZEh: -1.2, DENh: -0.5, FINh: 0.1, GREh: 0.3, HUNh: -0.5, NEDh: -0.1,
       NORh: -1.3, POLh: -0.4, PORh: 0.2, ROUh: -0.9, SCOh: 0.1, SUIh: -1.6, SWEh: -1.5, UKRh: -1.5,
-      KSA1: 0.9, BRA1: 0.9, USA1: 0.5,
+      KSA1: 0.9, BRA1: 0.9, USA1: 0.5, UAEh: 0.9, QATh: 0.9, IRNh: 0.9, UZBh: 0.9, ARGh: 0.9, URUh: 0.9, COLh: 0.9, CHIh: 0.9, MEXh: 0.9, CRCh: 0.9,
     },
     ages: [19, 21, 24, 27, 30, 33],
     age: [0, 0.6, 1.5, 2.2, 2.7, 4.4, 6.4],

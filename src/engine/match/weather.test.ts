@@ -49,6 +49,16 @@ describe('hava', () => {
     expect(tally('ENG', 11)[WEATHER.rain]!).toBeGreaterThan(summer[WEATHER.rain]!);
   });
 
+  it('güney yarımkürede mevsim terstir: Arjantin, Uruguay ve Şili aralıkta sıcak, kar yağmaz; Meksika yaylasında da kar yoktur', () => {
+    for (const code of ['ARG', 'URU', 'CHI']) {
+      const summer = tally(code, 12);
+      expect(summer[WEATHER.snow], code).toBe(0);
+      expect(summer[WEATHER.heat]!, code).toBeGreaterThan(tally(code, 7)[WEATHER.heat]! + 30);
+    }
+    expect(tally('MEX', 2)[WEATHER.snow]).toBe(0);
+    expect(tally('MEX', 7)[WEATHER.rain]!).toBeGreaterThan(tally('MEX', 1)[WEATHER.rain]! * 3);
+  });
+
   it('bütün bölgelerin olasılıkları geçerlidir ve açık havaya yer bırakır', () => {
     for (const region of BALANCE.climate.odds) {
       expect(region).toHaveLength(4);
